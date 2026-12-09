@@ -12,7 +12,7 @@ mod prefix;
 mod rs64;
 mod tables;
 mod tiles;
-use super::{shape::Shape, *};
+use super::{shape::Shape, tiling::LocalPoint, *};
 use crate::transcript::grinding_bits;
 pub(super) use fold::FoldMatrices;
 use primitives::{
