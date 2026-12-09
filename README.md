@@ -119,6 +119,7 @@ RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --features bench 
 - [Writing programs in the typed DSL](src/dsl/README.md)
 - [Protocol and program interfaces](docs/protocol.txt)
 - [RS64 Boolean zerocheck and recursive XMSS verification](docs/rs64.txt)
+- [Auditing the verifier and running its Lean extraction](docs/verifier-extraction.txt)
 - [XMSS signature dispatch, witness generation and benchmark method](docs/xmss.txt)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 

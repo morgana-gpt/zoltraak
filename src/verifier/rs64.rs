@@ -6,6 +6,7 @@
 //! A product of two such polynomials is fixed by its values on S and on the
 //! coset L, the bytes 64..128.
 use crate::transcript::{ONE, ZERO};
+use crate::verifier::protocol::Scalar;
 use crate::{E, K};
 use std::sync::OnceLock;
 
@@ -84,32 +85,34 @@ fn vanishing(n: usize, x: E) -> (E, E) {
 
 /// The Lagrange basis of the bytes `first..first + 64` among the bytes below
 /// `n`, at `z`.
-fn lagrange(n: usize, first: usize, z: E) -> [E; 64] {
-    let (value, derivative) = vanishing(n, z);
-    let table = bytes();
-    // At a node the rational formula has a removable 0/0. When evaluating
-    // the message, omitted nodes in S have value zero by construction.
-    if value == ZERO {
-        return std::array::from_fn(|i| {
-            if z == E::new(table[first + i], 0) {
-                ONE
-            } else {
-                ZERO
-            }
-        });
+fn lagrange<F: Scalar>(n: usize, first: usize, z: F) -> [F; 64] {
+    // Polynomial Lagrange evaluation works at every node and in symbolic
+    // verifier extraction. Only the public constant derivative is inverted.
+    let points = bytes();
+    let factors: Vec<F> = points[..n]
+        .iter()
+        .map(|&p| z + F::constant(E::new(p, 0)))
+        .collect();
+    let mut prefix = vec![F::ONE; n + 1];
+    for i in 0..n {
+        prefix[i + 1] = prefix[i] * factors[i];
     }
-    let scale = value * derivative.inv();
-    std::array::from_fn(|i| scale * (z + E::new(table[first + i], 0)).inv())
+    let mut suffix = vec![F::ONE; n + 1];
+    for i in (0..n).rev() {
+        suffix[i] = suffix[i + 1] * factors[i];
+    }
+    let derivative = points[1..n].iter().fold(ONE, |v, &p| v * E::new(p, 0));
+    let inverse = F::constant(derivative.inv());
+    std::array::from_fn(|i| prefix[first + i] * suffix[first + i + 1] * inverse)
 }
 
-/// The weight of each instance of a pack in a claim at `z`.
-pub fn weights(z: E) -> [E; 64] {
+/// The weight of each instance of a pack in a claim at z.
+pub fn weights<F: Scalar>(z: F) -> [F; 64] {
     lagrange(64, 0, z)
 }
 
-/// The polynomial of degree below 128 that is zero on S and takes `values`
-/// on L, at `z`.
-pub fn evaluate(values: &[E], z: E) -> E {
+/// The degree-below-128 polynomial that is zero on S and takes values on L.
+pub fn evaluate<F: Scalar>(values: &[F], z: F) -> F {
     lagrange(128, 64, z)
         .into_iter()
         .zip(values)
