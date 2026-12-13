@@ -1,11 +1,15 @@
 # IR3 — transactional key-value stores
 
-IR3 retains [IR2](IR2-description.md)'s `stack`, `ram`, `kv`, `both` and `choose` and adds `txn start ops stop`. Each transactional leaf has a current map and its own stack of saved maps. The first map is start and the snapshot stack starts empty.
+**Definition 1. Transactional store.** A transaction is an interval of operations whose changes can be kept or undone together. Transactions may nest. At each point the state consists of a visible map and a list of saved maps, with the most recent first. A saved map is called a snapshot.
+
+**Definition 2. Scoped history.** Fix an initial and a final map. Start with the initial map visible and no snapshots. Apply the rules below in order. Accept exactly when the visible map equals the final map and no snapshots remain. Lean calls this predicate `Scope.accepts KV.step`.
+
+IR3 adds [txn start ops stop](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L14-L38) to [IR2](IR2.md). Each occurrence checks a separate scoped history.
 
 | [Command](../ZoltraakEVM/ZkEvm/Store.lean#L42-L67) | Effect |
 |---|---|
-| `act (read k v)` | Check the visible value at k equals v. |
-| `act (write k v)` | Update the visible value. Saved maps stay unchanged. |
+| `act (read key reply)` | Require the visible value at `key` to equal `reply`. |
+| `act (write key value)` | Set `key` to `value` in the visible map. Saved maps stay unchanged. |
 | `save` | Push the current map as a snapshot. |
 | `release` | Remove the top snapshot, keeping the current map. |
 | `restore` | Replace the current map with the top snapshot and remove that snapshot. |
@@ -16,4 +20,4 @@ A child release leaves the parent's snapshot intact. A subsequent parent restore
 
 An IR3 product can express separate transaction domains. IR4 currently exposes one transactional domain and one ordinary shared map. The resource ID of a compiled leaf is represented by its position in the product.
 
-[All levels](README.md) · [Lower IR3 to IR2](IR3-lowering.md)
+[All levels](README.md) · [Lower IR3 to IR2](IR3_lowering.md)

@@ -6,78 +6,78 @@ set_option autoImplicit false
 namespace ZkEvm.Tagged
 open MemoryBus
 
-variable {A B K V : Type}
+variable {TokenType LeftToken RightToken Key Value : Type}
 
-structure Bags (A : Type) where
-  send : List A
-  receive : List A
+structure Bags (TokenType : Type) where
+  send : List TokenType
+  receive : List TokenType
 
-def Bags.balanced (p : Bags A) : Prop := p.send.Perm p.receive
+def Bags.balanced (bags : Bags TokenType) : Prop := bags.send.Perm bags.receive
 
-def tag (xs : List A) (ys : List B) : List (A ⊕ B) :=
-  xs.map Sum.inl ++ ys.map Sum.inr
+def tag (leftTokens : List LeftToken) (rightTokens : List RightToken) : List (LeftToken ⊕ RightToken) :=
+  leftTokens.map Sum.inl ++ rightTokens.map Sum.inr
 
-def merge (p : Bags A) (q : Bags B) : Bags (A ⊕ B) :=
-  ⟨tag p.send q.send, tag p.receive q.receive⟩
+def merge (leftBags : Bags LeftToken) (rightBags : Bags RightToken) : Bags (LeftToken ⊕ RightToken) :=
+  ⟨tag leftBags.send rightBags.send, tag leftBags.receive rightBags.receive⟩
 
-private theorem left (xs : List A) (ys : List B) :
-    (tag xs ys).filterMap Sum.getLeft? = xs := by
-  induction xs with
-  | nil => induction ys <;> simp_all [tag]
+private theorem left (leftTokens : List LeftToken) (rightTokens : List RightToken) :
+    (tag leftTokens rightTokens).filterMap Sum.getLeft? = leftTokens := by
+  induction leftTokens with
+  | nil => induction rightTokens <;> simp_all [tag]
   | cons _ _ ih => simp [tag] at ih ⊢; exact ih
 
-private theorem right (xs : List A) (ys : List B) :
-    (tag xs ys).filterMap Sum.getRight? = ys := by
-  induction xs with
-  | nil => induction ys <;> simp_all [tag]
+private theorem right (leftTokens : List LeftToken) (rightTokens : List RightToken) :
+    (tag leftTokens rightTokens).filterMap Sum.getRight? = rightTokens := by
+  induction leftTokens with
+  | nil => induction rightTokens <;> simp_all [tag]
   | cons _ _ ih => exact ih
 
-theorem merge_iff (p : Bags A) (q : Bags B) :
-    (merge p q).balanced ↔ p.balanced ∧ q.balanced := by
+theorem merge_iff (leftBags : Bags LeftToken) (rightBags : Bags RightToken) :
+    (merge leftBags rightBags).balanced ↔ leftBags.balanced ∧ rightBags.balanced := by
   constructor
-  · intro h
-    change (tag p.send q.send).Perm (tag p.receive q.receive) at h
-    exact ⟨by simpa only [Bags.balanced,left] using h.filterMap Sum.getLeft?,
-           by simpa only [Bags.balanced,right] using h.filterMap Sum.getRight?⟩
-  · rintro ⟨a,b⟩
-    exact (a.map Sum.inl).append (b.map Sum.inr)
+  · intro balance
+    change (tag leftBags.send rightBags.send).Perm (tag leftBags.receive rightBags.receive) at balance
+    exact ⟨by simpa only [Bags.balanced,left] using balance.filterMap Sum.getLeft?,
+           by simpa only [Bags.balanced,right] using balance.filterMap Sum.getRight?⟩
+  · rintro ⟨leftBalance,rightBalance⟩
+    exact (leftBalance.map Sum.inl).append (rightBalance.map Sum.inr)
 
 /-- A channel is indexed by its source history and endpoints before merging.
 Its local relation binds the tokens to that history. -/
-abbrev Channel (A : Type) := Bags A → Prop
+abbrev Channel (TokenType : Type) := Bags TokenType → Prop
 
-def accepts (c : Channel A) : Prop := ∃ p, c p ∧ p.balanced
+def accepts (channel : Channel TokenType) : Prop := ∃ bags, channel bags ∧ bags.balanced
 
-def combine (a : Channel A) (b : Channel B) : Channel (A ⊕ B) :=
-  fun r => ∃ p q, a p ∧ b q ∧ r = merge p q
+def combine (leftChannel : Channel LeftToken) (rightChannel : Channel RightToken) : Channel (LeftToken ⊕ RightToken) :=
+  fun combined => ∃ leftBags rightBags, leftChannel leftBags ∧ rightChannel rightBags ∧ combined = merge leftBags rightBags
 
-theorem combine_iff (a : Channel A) (b : Channel B) :
-    accepts (combine a b) ↔ accepts a ∧ accepts b := by
+theorem combine_iff (leftChannel : Channel LeftToken) (rightChannel : Channel RightToken) :
+    accepts (combine leftChannel rightChannel) ↔ accepts leftChannel ∧ accepts rightChannel := by
   constructor
-  · rintro ⟨_,⟨p,q,h,k,rfl⟩,eq⟩
-    exact ⟨⟨p,h,((merge_iff p q).mp eq).1⟩,⟨q,k,((merge_iff p q).mp eq).2⟩⟩
-  · rintro ⟨⟨p,h,x⟩,⟨q,k,y⟩⟩
-    exact ⟨_,⟨p,q,h,k,rfl⟩,(merge_iff p q).mpr ⟨x,y⟩⟩
+  · rintro ⟨_,⟨leftBags,rightBags,leftValid,rightValid,rfl⟩,balance⟩
+    exact ⟨⟨leftBags,leftValid,((merge_iff leftBags rightBags).mp balance).1⟩,⟨rightBags,rightValid,((merge_iff leftBags rightBags).mp balance).2⟩⟩
+  · rintro ⟨⟨leftBags,leftValid,leftBalance⟩,⟨rightBags,rightValid,rightBalance⟩⟩
+    exact ⟨_,⟨leftBags,rightBags,leftValid,rightValid,rfl⟩,(merge_iff leftBags rightBags).mpr ⟨leftBalance,rightBalance⟩⟩
 
-variable [DecidableEq K]
+variable [DecidableEq Key]
 
 /-- Ordinary sparse KV. A RAMlet specializes the initial map to its default
 and hides the final map. No order on keys is required. -/
-def cellsChannel (start : KV.Map K V) (ops : List (KV.Op K V)) (stop : KV.Map K V) :
-    Channel (Token K V) := fun bags =>
-  let keys := touched ops
-  (∀ k, k ∉ keys → stop k = start k) ∧
-  ∃ rs : List (Row K V), ∃ ft : K → Nat,
-    rs.map Row.op = ops ∧ ordered 1 rs ∧
-    bags = ⟨cells keys (fun _ => 0) start ++ rs.map giveCell,
-            rs.map takeCell ++ cells keys ft stop⟩
+def cellsChannel (start : KV.Map Key Value) (operations : List (KV.Op Key Value)) (stop : KV.Map Key Value) :
+    Channel (Token Key Value) := fun bags =>
+  let keys := touched operations
+  (∀ key, key ∉ keys → stop key = start key) ∧
+  ∃ rows : List (Row Key Value), ∃ finalTime : Key → Nat,
+    rows.map Row.op = operations ∧ ordered 1 rows ∧
+    bags = ⟨cells keys (fun _ => 0) start ++ rows.map giveCell,
+            rows.map takeCell ++ cells keys finalTime stop⟩
 
-theorem cells_iff (start : KV.Map K V) (ops : List (KV.Op K V)) (stop : KV.Map K V) :
-    accepts (cellsChannel start ops stop) ↔ Run KV.step start ops stop := by
+theorem cells_iff (start : KV.Map Key Value) (operations : List (KV.Op Key Value)) (stop : KV.Map Key Value) :
+    accepts (cellsChannel start operations stop) ↔ Run KV.step start operations stop := by
   rw [MemoryBus.sparse]
   constructor
-  · rintro ⟨_,⟨same,rs,ft,path,time,rfl⟩,balance⟩
-    exact ⟨same,rs,ft,path,time,balance⟩
-  · rintro ⟨same,rs,ft,path,time,balance⟩
-    exact ⟨_,⟨same,rs,ft,path,time,rfl⟩,balance⟩
+  · rintro ⟨_,⟨same,rows,finalTime,path,time,rfl⟩,balance⟩
+    exact ⟨same,rows,finalTime,path,time,balance⟩
+  · rintro ⟨same,rows,finalTime,path,time,balance⟩
+    exact ⟨_,⟨same,rows,finalTime,path,time,rfl⟩,balance⟩
 end ZkEvm.Tagged

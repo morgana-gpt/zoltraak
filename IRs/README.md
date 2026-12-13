@@ -6,19 +6,19 @@ Suppose a parent writes 7 to address 12 of RAMlet 0. A child using RAMlet 0 sees
 
 ## Where to look
 
-Start with [IR4 commands](IR4-description.md) to write an application. Read from IR0 upward to see what each abstraction adds. The number on a lowering page denotes its source level.
+Start with [IR4 commands](IR4.md) to write an application. Read from IR0 upward to see what each abstraction adds. The number on a lowering page denotes its source level.
 
 | Layer | Command reference | Lowering |
 |---|---|---|
-| IR4 | [Hot state, local names, cold fields, shared maps and calls](IR4-description.md) | [Resolve names and lifetimes](IR4-lowering.md) |
-| IR3 | [Scoped maps and checkpoints](IR3-description.md) | [Compile the undo journal](IR3-lowering.md) |
-| IR2 | [Typed Stacklets](IR2-description.md) | [Assign RAM addresses](IR2-lowering.md) |
-| IR1 | [RAMlets and ordinary KV](IR1-description.md) | [Issue timestamped cells](IR1-lowering.md) |
-| IR0 | [Local constraints and tagged permutations](IR0-description.md) | Target |
+| IR4 | [Hot state, local names, cold fields, shared maps and calls](IR4.md) | [Resolve names and lifetimes](IR4_lowering.md) |
+| IR3 | [Scoped maps and checkpoints](IR3.md) | [Compile the undo journal](IR3_lowering.md) |
+| IR2 | [Typed Stacklets](IR2.md) | [Assign RAM addresses](IR2_lowering.md) |
+| IR1 | [RAMlets and ordinary KV](IR1.md) | [Issue timestamped cells](IR1_lowering.md) |
+| IR0 | [Local constraints and tagged permutations](IR0.md) | Target |
 
 ## Quick lookup
 
-The following are the three [command constructors](../ZoltraakEVM/ZkEvm/IR/Control.lean#L9-L13).
+The following are the three [command constructors](../ZoltraakEVM/ZkEvm/IR/Control.lean#L10-L13).
 
 | Command | Meaning |
 |---|---|
@@ -34,7 +34,7 @@ The root opens an implicit checkpoint and closes it at the outcome bound to the 
 |---|---|---|
 | `cold op` | `read field value`, `write field value` | One table per frame, numbered fields, initial `coldDefault`. |
 | `ram name op` | `read address value`, `write address value` | One RAMlet per (frame, name), natural-number addresses, initial `zero`. |
-| `stack name op` | [Stack operations](IR2-description.md) | One initially empty Stacklet per (frame, name). |
+| `stack name op` | [Stack operations](IR2.md) | One initially empty Stacklet per (frame, name). |
 | `ordinary op` | `read key value`, `write key value` | Shared map, bound endpoints, survives all rollbacks. |
 | `transactional op` | `read key value`, `write key value` | Separate shared map with one nested rollback domain. A parent can undo committed child writes. |
 
@@ -47,14 +47,14 @@ These layers describe resource histories. Control continues through the componen
 | Constructor | Available in | Meaning |
 |---|---|---|
 | `txn start ops stop` | IR3 | [Scoped commands](../ZoltraakEVM/ZkEvm/Store.lean#L42-L67) are `act (read …)`, `act (write …)`, `save`, `release`, `restore`. Check both maps and require all scopes closed. |
-| `stack ops` | IR3, IR2 | Check the typed Stacklet operations above from empty. The final stack is private. |
+| `stack ops` | IR3, IR2 | Check the typed [Stacklet operations](IR2.md) from empty. The final stack is private. |
 | `ram zero ops` | IR3, IR2, IR1 | Check numbered reads and writes from the default map. The final map is private. |
 | `kv start ops stop` | IR3, IR2, IR1 | Check reads and writes against both bound maps, including unchanged untouched keys. |
-| `both a b` | IR3, IR2, IR1 | Require both checks with disjoint token namespaces. |
-| `choose ok body` | IR3, IR2, IR1 | Supply private advice satisfying a local predicate, then check the corresponding body. |
+| `both left right` | IR3, IR2, IR1 | Require both checks with disjoint token namespaces. |
+| `choose allowed body` | IR3, IR2, IR1 | Supply private advice satisfying a local predicate, then check the corresponding body. |
 
 IR3 exposes explicit IDs through the compiled projections. IR2 replaces each transaction history by a KV history and two private Stacklets. IR1 replaces Stacklets by indexed RAMlet accesses plus height constraints.
 
 ## IR0 — what the checker receives
 
-A [channel](../ZoltraakEVM/ZkEvm/Tagged.lean) constrains the lists of tokens it sends and receives. An ordinary access consumes a previous cell and issues a timestamped cell. Read values must agree. [Program.target](../ZoltraakEVM/ZkEvm/IR/Program.lean#L91-L111) combines the resource channels with control tickets and numbered request packets into a single tagged permutation. The tags prevent one resource from satisfying another's obligations.
+A [channel](../ZoltraakEVM/ZkEvm/Tagged.lean) constrains the lists of tokens it sends and receives. An ordinary access consumes a previous cell and issues a timestamped cell. Read values must agree. [Program.target](../ZoltraakEVM/ZkEvm/IR/Program.lean#L95-L115) combines the resource channels with control tickets and numbered request packets into a single tagged permutation. The tags prevent one resource from satisfying another's obligations.

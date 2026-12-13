@@ -9,47 +9,47 @@ structure Bundle where
   Token : Type
   body : IR3 Token
 
-def Bundle.ok (p : Bundle) := holds p.body
+def Bundle.ok (bundle : Bundle) := holds bundle.body
 
-def Bundle.pair (a b : Bundle) : Bundle := ⟨_,.both a.body b.body⟩
+def Bundle.pair (left right : Bundle) : Bundle := ⟨_, .both left.body right.body⟩
 
-def product {I T : Type} (leaf : I → IR3 T) : List I → Bundle
+def product {ResourceId TokenType : Type} (leaf : ResourceId → IR3 TokenType) : List ResourceId → Bundle
   | [] => ⟨_, .ram () []⟩
-  | i :: is => Bundle.pair ⟨_,leaf i⟩ (product leaf is)
+  | resourceId :: resourceIds => Bundle.pair ⟨_, leaf resourceId⟩ (product leaf resourceIds)
 
-theorem product_iff {I T : Type} (leaf : I → IR3 T) (is : List I) :
-    (product leaf is).ok ↔ ∀ i ∈ is, holds (leaf i) := by
-  induction is with
-  | nil => exact ⟨fun _ _ h => (nomatch h), fun _ => ⟨_,.nil _⟩⟩
-  | cons i is ih =>
-    change holds (leaf i) ∧ (product leaf is).ok ↔ _
-    rw [ih,List.forall_mem_cons]
+theorem product_iff {ResourceId TokenType : Type} (leaf : ResourceId → IR3 TokenType) (resourceIds : List ResourceId) :
+    (product leaf resourceIds).ok ↔ ∀ resourceId ∈ resourceIds, holds (leaf resourceId) := by
+  induction resourceIds with
+  | nil => exact ⟨fun _ _ membership => (nomatch membership), fun _ => ⟨_, .nil _⟩⟩
+  | cons resourceId resourceIds inductionHypothesis =>
+    change holds (leaf resourceId) ∧ (product leaf resourceIds).ok ↔ _
+    rw [inductionHypothesis, List.forall_mem_cons]
 
-variable {I A T : Type} [DecidableEq I]
+variable {ResourceId Operation TokenType : Type} [DecidableEq ResourceId]
 
-def project (i : I) (es : List (I × A)) : List A :=
-  es.filterMap fun (j,a) => if i = j then some a else none
+def project (resourceId : ResourceId) (operations : List (ResourceId × Operation)) : List Operation :=
+  operations.filterMap fun (ownerId, operation) => if resourceId = ownerId then some operation else none
 
-def family (leaf : List A → IR3 T) (es : List (I × A)) : Bundle :=
-  product (fun i => leaf (project i es)) (es.map Prod.fst).eraseDups
+def family (leaf : List Operation → IR3 TokenType) (operations : List (ResourceId × Operation)) : Bundle :=
+  product (fun resourceId => leaf (project resourceId operations)) (operations.map Prod.fst).eraseDups
 
-theorem family_iff (leaf : List A → IR3 T) (init : holds (leaf [])) (es : List (I × A)) :
-    (family leaf es).ok ↔ ∀ i, holds (leaf (project i es)) := by
-  rw [family,product_iff]
+theorem family_iff (leaf : List Operation → IR3 TokenType) (init : holds (leaf [])) (operations : List (ResourceId × Operation)) :
+    (family leaf operations).ok ↔ ∀ resourceId, holds (leaf (project resourceId operations)) := by
+  rw [family, product_iff]
   constructor
-  · intro h i
-    by_cases hit : i ∈ es.map Prod.fst
-    · exact h i (by simpa using hit)
-    have idle : project i es = [] := by
-      clear h
-      induction es with
+  · intro allValid resourceId
+    by_cases hit : resourceId ∈ operations.map Prod.fst
+    · exact allValid resourceId (by simpa using hit)
+    have idle : project resourceId operations = [] := by
+      clear allValid
+      induction operations with
       | nil => rfl
-      | cons e es ih =>
-        rcases e with ⟨j,a⟩
-        simp only [List.map_cons,List.mem_cons,not_or] at hit
-        simpa [project,hit.1] using ih hit.2
+      | cons entry operations inductionHypothesis =>
+        rcases entry with ⟨ownerId, operation⟩
+        simp only [List.map_cons, List.mem_cons, not_or] at hit
+        simpa [project, hit.1] using inductionHypothesis hit.2
     rw [idle]
     exact init
-  · exact fun h i _ => h i
+  · exact fun allValid resourceId _ => allValid resourceId
 
 end ZkEvm.IR

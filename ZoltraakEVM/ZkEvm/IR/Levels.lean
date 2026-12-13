@@ -8,100 +8,100 @@ set_option autoImplicit false
 namespace ZkEvm.IR
 open MemoryBus
 
-abbrev StackToken (V : Type) := Token Nat (Option V)
-abbrev LogToken (K V : Type) := Token K V ⊕ (StackToken (K × V) ⊕ StackToken Nat)
+abbrev StackToken (Value : Type) := Token Nat (Option Value)
+abbrev LogToken (Key Value : Type) := Token Key Value ⊕ (StackToken (Key × Value) ⊕ StackToken Nat)
 
 inductive Code (level : Nat) : Type → Type 1 where
-  | kv {K V : Type} [DecidableEq K] (start : KV.Map K V) (ops : List (KV.Op K V))
-      (stop : KV.Map K V) : Code level (Token K V)
-  | ram {V : Type} (zero : V) (ops : List (KV.Op Nat V)) : Code level (Token Nat V)
-  | stack {V : Type} (enabled : 2 ≤ level) (ops : List (Stack.Op V)) : Code level (StackToken V)
-  | txn {K V : Type} [DecidableEq K] (enabled : 3 ≤ level)
-      (start : KV.Map K V) (ops : List (Log.Cmd K V)) (stop : KV.Map K V) :
-      Code level (LogToken K V)
-  | both {A B : Type} (a : Code level A) (b : Code level B) : Code level (A ⊕ B)
-  | choose {X A : Type} (ok : X → Prop) (body : X → Code level A) : Code level A
+  | kv {Key Value : Type} [DecidableEq Key] (start : KV.Map Key Value) (ops : List (KV.Op Key Value))
+      (stop : KV.Map Key Value) : Code level (Token Key Value)
+  | ram {Value : Type} (zero : Value) (ops : List (KV.Op Nat Value)) : Code level (Token Nat Value)
+  | stack {Value : Type} (enabled : 2 ≤ level) (ops : List (Stack.Op Value)) : Code level (StackToken Value)
+  | txn {Key Value : Type} [DecidableEq Key] (enabled : 3 ≤ level)
+      (start : KV.Map Key Value) (ops : List (Log.Cmd Key Value)) (stop : KV.Map Key Value) :
+      Code level (LogToken Key Value)
+  | both {LeftToken RightToken : Type} (left : Code level LeftToken) (right : Code level RightToken) : Code level (LeftToken ⊕ RightToken)
+  | choose {Advice TokenType : Type} (allowed : Advice → Prop) (body : Advice → Code level TokenType) : Code level TokenType
 
 abbrev IR3 := Code 3
 abbrev IR2 := Code 2
 abbrev IR1 := Code 1
 abbrev IR0 := Tagged.Channel
 
-variable {n : Nat} {T : Type}
+variable {level : Nat} {TokenType : Type}
 
-def holds : {T : Type} → Code n T → Prop
-  | _, @Code.kv _ K V _inst s xs t => Run KV.step s xs t
-  | _, .ram zero xs => ∃ t, Run KV.step (fun _ => zero) xs t
-  | _, .stack _ xs => ∃ t, Run Stack.step [] xs t
-  | _, @Code.txn _ K V _inst _ s xs t => Scope.accepts KV.step s xs t
-  | _, .both a b => holds a ∧ holds b
-  | _, .choose ok f => ∃ x, ok x ∧ holds (f x)
+def holds : {TokenType : Type} → Code level TokenType → Prop
+  | _, @Code.kv _ Key Value _keyEquality initialMap operations finalState => Run KV.step initialMap operations finalState
+  | _, .ram zero operations => ∃ finalState, Run KV.step (fun _ => zero) operations finalState
+  | _, .stack _ operations => ∃ finalState, Run Stack.step [] operations finalState
+  | _, @Code.txn _ Key Value _keyEquality _ initialMap operations finalState => Scope.accepts KV.step initialMap operations finalState
+  | _, .both left right => holds left ∧ holds right
+  | _, .choose allowed body => ∃ advice, allowed advice ∧ holds (body advice)
 
-def lower32 : {T : Type} → IR3 T → IR2 T
-  | _, @Code.kv _ K V _inst s xs t => .kv s xs t
-  | _, .ram z xs => .ram z xs
-  | _, .stack _ xs => .stack (by decide) xs
-  | _, @Code.txn _ K V _inst _ s xs t => .choose (Log.Lower xs) fun x =>
-      .both (.kv s x.map t) (.both (.stack (by decide) x.undo)
-        (.stack (by decide) (x.cuts ++ [.height 0])))
-  | _, .both a b => .both (lower32 a) (lower32 b)
-  | _, .choose ok f => .choose ok fun x => lower32 (f x)
+def lower32 : {TokenType : Type} → IR3 TokenType → IR2 TokenType
+  | _, @Code.kv _ Key Value _keyEquality initialMap operations finalMap => .kv initialMap operations finalMap
+  | _, .ram defaultValue operations => .ram defaultValue operations
+  | _, .stack _ operations => .stack (by decide) operations
+  | _, @Code.txn _ Key Value _keyEquality _ initialMap operations finalMap => .choose (Log.Lower operations) fun batch =>
+      .both (.kv initialMap batch.map finalMap) (.both (.stack (by decide) batch.undo)
+        (.stack (by decide) (batch.cuts ++ [.height 0])))
+  | _, .both left right => .both (lower32 left) (lower32 right)
+  | _, .choose allowed body => .choose allowed fun advice => lower32 (body advice)
 
-def lower21 : {T : Type} → IR2 T → IR1 T
-  | _, @Code.kv _ K V _inst s xs t => .kv s xs t
-  | _, .ram z xs => .ram z xs
-  | _, .stack _ xs => .choose (fun ops => ∃ h, History.Emits Stack.emit 0 xs ops h)
-      fun ops => .ram none ops
-  | _, @Code.txn _ K V _inst h .. => False.elim (by omega)
-  | _, .both a b => .both (lower21 a) (lower21 b)
-  | _, .choose ok f => .choose ok fun x => lower21 (f x)
+def lower21 : {TokenType : Type} → IR2 TokenType → IR1 TokenType
+  | _, @Code.kv _ Key Value _keyEquality initialMap operations finalMap => .kv initialMap operations finalMap
+  | _, .ram defaultValue operations => .ram defaultValue operations
+  | _, .stack _ operations => .choose (fun accesses => ∃ finalHeight, History.Emits Stack.emit 0 operations accesses finalHeight)
+      fun accesses => .ram none accesses
+  | _, @Code.txn _ Key Value _keyEquality enabled .. => False.elim (by omega)
+  | _, .both left right => .both (lower21 left) (lower21 right)
+  | _, .choose allowed body => .choose allowed fun advice => lower21 (body advice)
 
-def lower10 : {T : Type} → IR1 T → IR0 T
-  | _, @Code.kv _ K V _inst s xs t => Tagged.cellsChannel s xs t
-  | _, .ram z xs => Tagged.ramlet z xs
-  | _, .stack h .. => False.elim (by omega)
-  | _, @Code.txn _ K V _inst h .. => False.elim (by omega)
-  | _, .both a b => Tagged.combine (lower10 a) (lower10 b)
-  | _, .choose ok f => fun p => ∃ x, ok x ∧ lower10 (f x) p
+def lower10 : {TokenType : Type} → IR1 TokenType → IR0 TokenType
+  | _, @Code.kv _ Key Value _keyEquality initialMap operations finalMap => Tagged.cellsChannel initialMap operations finalMap
+  | _, .ram defaultValue operations => Tagged.ramlet defaultValue operations
+  | _, .stack enabled .. => False.elim (by omega)
+  | _, @Code.txn _ Key Value _keyEquality enabled .. => False.elim (by omega)
+  | _, .both left right => Tagged.combine (lower10 left) (lower10 right)
+  | _, .choose allowed body => fun messages => ∃ advice, allowed advice ∧ lower10 (body advice) messages
 
-theorem lower32_iff (p : IR3 T) : holds p ↔ holds (lower32 p) := by
-  induction p with
+theorem lower32_iff (code : IR3 TokenType) : holds code ↔ holds (lower32 code) := by
+  induction code with
   | kv | ram | stack => rfl
-  | txn _ s xs t => exact Log.correct s t xs
-  | both a b ia ib => exact and_congr ia ib
-  | choose ok f ih => exact exists_congr fun x => and_congr Iff.rfl (ih x)
+  | txn _ initialMap operations finalMap => exact Log.correct initialMap finalMap operations
+  | both left right leftProof rightProof => exact and_congr leftProof rightProof
+  | choose allowed body inductionHypothesis => exact exists_congr fun advice => and_congr Iff.rfl (inductionHypothesis advice)
 
-theorem lower21_iff (p : IR2 T) : holds p ↔ holds (lower21 p) := by
-  induction p with
+theorem lower21_iff (code : IR2 TokenType) : holds code ↔ holds (lower21 code) := by
+  induction code with
   | kv | ram => rfl
-  | txn h => omega
-  | stack _ xs =>
-    rw [holds,Stack.correct]
+  | txn enabled => omega
+  | stack _ operations =>
+    rw [holds, Stack.correct]
     constructor
-    · rintro ⟨h,ops,t,emit,run⟩
-      exact ⟨ops,⟨h,emit⟩,t,run⟩
-    · rintro ⟨ops,⟨h,emit⟩,t,run⟩
-      exact ⟨h,ops,t,emit,run⟩
-  | both a b ia ib => exact and_congr ia ib
-  | choose ok f ih => exact exists_congr fun x => and_congr Iff.rfl (ih x)
+    · rintro ⟨finalHeight, accesses, finalCells, emit, run⟩
+      exact ⟨accesses, ⟨finalHeight, emit⟩, finalCells, run⟩
+    · rintro ⟨accesses, ⟨finalHeight, emit⟩, finalCells, run⟩
+      exact ⟨finalHeight, accesses, finalCells, emit, run⟩
+  | both left right leftProof rightProof => exact and_congr leftProof rightProof
+  | choose allowed body inductionHypothesis => exact exists_congr fun advice => and_congr Iff.rfl (inductionHypothesis advice)
 
-theorem lower10_iff (p : IR1 T) : holds p ↔ Tagged.accepts (lower10 p) := by
-  induction p with
-  | kv s xs t => exact (Tagged.cells_iff s xs t).symm
-  | ram z xs => exact (Tagged.ramlet_iff z xs).symm
-  | stack h | txn h => omega
-  | both a b ia ib => exact (and_congr ia ib).trans (Tagged.combine_iff _ _).symm
-  | choose ok f ih =>
+theorem lower10_iff (code : IR1 TokenType) : holds code ↔ Tagged.accepts (lower10 code) := by
+  induction code with
+  | kv initialMap operations finalMap => exact (Tagged.cells_iff initialMap operations finalMap).symm
+  | ram defaultValue operations => exact (Tagged.ramlet_iff defaultValue operations).symm
+  | stack enabled | txn enabled => omega
+  | both left right leftProof rightProof => exact (and_congr leftProof rightProof).trans (Tagged.combine_iff _ _).symm
+  | choose allowed body inductionHypothesis =>
     constructor
-    · rintro ⟨x,valid,high⟩
-      obtain ⟨p,low,eq⟩ := (ih x).mp high
-      exact ⟨p,⟨x,valid,low⟩,eq⟩
-    · rintro ⟨p,⟨x,valid,low⟩,eq⟩
-      exact ⟨x,valid,(ih x).mpr ⟨p,low,eq⟩⟩
+    · rintro ⟨advice, valid, high⟩
+      obtain ⟨messages, low, balance⟩ := (inductionHypothesis advice).mp high
+      exact ⟨messages, ⟨advice, valid, low⟩, balance⟩
+    · rintro ⟨messages, ⟨advice, valid, low⟩, balance⟩
+      exact ⟨advice, valid,(inductionHypothesis advice).mpr ⟨messages, low, balance⟩⟩
 
-def compile (p : IR3 T) : IR0 T := lower10 (lower21 (lower32 p))
+def compile (code : IR3 TokenType) : IR0 TokenType := lower10 (lower21 (lower32 code))
 
-theorem compile_iff (p : IR3 T) : holds p ↔ Tagged.accepts (compile p) :=
-  (lower32_iff p).trans ((lower21_iff _).trans (lower10_iff _))
+theorem compile_iff (code : IR3 TokenType) : holds code ↔ Tagged.accepts (compile code) :=
+  (lower32_iff code).trans ((lower21_iff _).trans (lower10_iff _))
 
 end ZkEvm.IR
