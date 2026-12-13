@@ -10,3 +10,4 @@ import ZkEvm.MachineOffline
 import ZkEvm.ResourceCost
 import ZkEvm.ResourceLowering
 import ZkEvm.ResourceChannels
+import ZkEvm.IR.Program
