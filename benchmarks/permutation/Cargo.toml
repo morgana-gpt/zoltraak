@@ -1,0 +1,22 @@
+[package]
+name = "permutation-bench"
+version = "0.1.0"
+publish = false
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[dependencies]
+rayon = "1"
+serde_json = "1"
+om-field = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
+om-sumcheck = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
+om-mosaic = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
+om-transcript = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
+om-pcs = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
+lean-grandproduct = { git = "https://github.com/levs57/twist-vs-spice-char2", rev = "d8b0b663dbfec35911a8e5fe21f09c83b1d8b6e4" }
