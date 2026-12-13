@@ -1,0 +1,5 @@
+name = "zoltraak_evm_contracts"
+defaultTargets = ["ZkEvm"]
+
+[[lean_lib]]
+name = "ZkEvm"
