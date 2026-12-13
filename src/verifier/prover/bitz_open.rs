@@ -49,7 +49,8 @@ pub(super) fn prove(
         let block = words
             .get(start..start + (16 << tile.instance_bits))
             .ok_or(crate::Error::Statement("missing Mul256 words"))?;
-        let (proof, q) = mul::prove(&mut ws, &seed, block)
+        let (proof, q) = tracing::info_span!("Mul256 to binary")
+            .in_scope(|| mul::prove(&mut ws, &seed, block))
             .ok_or(crate::Error::Statement("BitZ multiplication"))?;
         for bytes in [&proof.narg_string, &proof.hints] {
             for chunk in bytes.as_chunks::<16>().0 {

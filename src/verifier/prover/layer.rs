@@ -499,7 +499,8 @@ pub(super) fn prove(
         }
         tracing::info_span!("Tiled packed Keccak base with R1CS").in_scope(|| {
             k.base(ps, s, |ps, axis, coeff, normalized| {
-                common.with_keccak(ps, axis, coeff, normalized)
+                tracing::info_span!("Shared base callback")
+                    .in_scope(|| common.with_keccak(ps, axis, coeff, normalized))
             })
         })
     });

@@ -55,3 +55,7 @@ required-features = ["bench"]
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+[[example]]
+name = "xmss_bitz"
+required-features = ["bench", "bitz"]

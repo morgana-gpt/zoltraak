@@ -71,7 +71,8 @@ impl Verifier {
         ps.add_root(&commitment.root);
         let ood = pcs::ood::ood_sample(&mut ps, &stack, s.stack);
         #[cfg(feature = "bitz")]
-        let products = bitz_open::prove(&mut ps, &s, &stack[..live])?;
+        let products = tracing::info_span!("Mul256 reduction")
+            .in_scope(|| bitz_open::prove(&mut ps, &s, &stack[..live]))?;
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
