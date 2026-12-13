@@ -1,0 +1,19 @@
+[package]
+name = "hashcaster2-measure"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+hashcaster2 = { path = "../target/hashcaster2" }
+rand_chacha = "0.3"
+rand_core = "0.6"
+rayon = "1.10"
+serde_json = "1"
+keccak256 = { git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

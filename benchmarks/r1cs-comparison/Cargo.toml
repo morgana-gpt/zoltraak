@@ -1,0 +1,51 @@
+[package]
+name = "r1cs-comparison"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+exclude = ["target/upstream"]
+
+[features]
+adapter = ["rcs/flock","dep:flock-core"]
+standalone = ["dep:flock-prover", "dep:flock-core", "dep:flock-field"]
+
+[[bin]]
+name = "hybrid"
+required-features = ["adapter"]
+
+[[bin]]
+name = "flock_boolean"
+required-features = ["standalone"]
+
+[[bin]]
+name = "config"
+required-features = ["standalone"]
+
+[dependencies]
+rcs = { path = "../..", features = ["bench"] }
+flock-prover = { optional = true, path = "target/upstream/crates/flock-prover" }
+flock-core = { optional = true, path = "target/upstream/crates/flock-core" }
+flock-field = { optional = true, path = "target/upstream/crates/flock-field" }
+serde_json = "1"
+rayon = "1.10"
+tracing = "0.1"
+bincode = "1.3"
+allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc" }
+leanvm_verifier = { package = "verifier", git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc" }
+keccak256 = { git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc" }
+parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc" }
+
+lean_xmss = { git = "https://github.com/morgana-proofs/leanVM", rev = "9f2d222a6ef7cc18530717ea45e81d01dc22d4cc", default-features = false }
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# Pin the RCS adapter to the same local archive and calibrated Fast TOMLs as the mixer.
+[patch."https://github.com/succinctlabs/flock"]
+flock-prover = { path = "target/upstream/crates/flock-prover" }
+
+[[bin]]
+name = "ram"
+required-features = ["adapter"]

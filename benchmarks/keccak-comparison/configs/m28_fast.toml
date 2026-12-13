@@ -1,0 +1,74 @@
+m = 28
+log_n = 21
+initial_k = 6
+target_security_bits = 125
+analysis_version = "f256_split_johnson_two_point_ood_query128_c3_algebraic_row_union_over_bchks25_thm_4_6"
+field = "f256"
+hash = "blake3"
+grinding_step = "post_commit_pre_queries"
+
+[[levels]]
+log_inv_rate = 1
+log_msg_cols = 15
+log_num_interleaved = 6
+k_recursive = 6
+regime = "johnson_ood"
+eta = 0.0111
+queries = 233
+grinding_bits = 17
+fold_grinding_bits = 0
+claim_batch_grinding_bits = 13
+consistency_batch_grinding_bits = 13
+ood_samples = 1
+target_security_bits = 125
+expected_eps_pg_bits = 208.97312316226834
+expected_eps_query_bits = 111.2642150923252
+expected_eps_ood_bits = 235.81373462876496
+expected_eps_claim_batch_bits = 122.00670348680066
+expected_eps_sumcheck_bits = 249.00670348680066
+expected_eps_consistency_batch_bits = 119.00670348680066
+
+[[levels]]
+log_inv_rate = 4
+log_msg_cols = 11
+log_num_interleaved = 5
+k_recursive = 5
+regime = "johnson_ood"
+eta = 0.003
+queries = 56
+grinding_bits = 17
+fold_grinding_bits = 0
+claim_batch_grinding_bits = 13
+consistency_batch_grinding_bits = 13
+ood_samples = 2
+target_security_bits = 125
+expected_eps_pg_bits = 204.53800778906356
+expected_eps_query_bits = 111.0362797581955
+expected_eps_ood_bits = 230.23835643211814
+expected_eps_claim_batch_bits = 118.61917821605907
+expected_eps_sumcheck_bits = 245.61917821605908
+expected_eps_consistency_batch_bits = 116.03421571533791
+
+[[levels]]
+log_inv_rate = 7
+log_msg_cols = 7
+log_num_interleaved = 5
+k_recursive = 5
+regime = "johnson_ood"
+eta = 0.0018
+queries = 34
+grinding_bits = 17
+fold_grinding_bits = 0
+claim_batch_grinding_bits = 13
+consistency_batch_grinding_bits = 15
+ood_samples = 2
+target_security_bits = 125
+expected_eps_pg_bits = 204.7228357544826
+expected_eps_query_bits = 118.01111478474326
+expected_eps_ood_bits = 226.5945002423434
+expected_eps_claim_batch_bits = 116.38221262189286
+expected_eps_sumcheck_bits = 243.38221262189288
+expected_eps_consistency_batch_bits = 113.79725012117171
+
+[final_block]
+yr_log_n = 7
