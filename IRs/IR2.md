@@ -17,4 +17,4 @@ Push v with `replace [] [v]`. Pop v with `replace [v] []`. Exchange the top pair
 
 There is no intrinsic height limit. Any application-specific limit must be checked in its transition rules. Reset discards every logical entry, including entries whose values were never read.
 
-[All levels](README.md) · [Lower IR2 to IR1](IR2_lowering.md)
+[All levels](README.md) · [Lower IR2 to IR1](IR2-lowering.md)

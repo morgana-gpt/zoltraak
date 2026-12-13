@@ -10,10 +10,10 @@ Start with [IR4 commands](IR4.md) to write an application. Read from IR0 upward 
 
 | Layer | Command reference | Lowering |
 |---|---|---|
-| IR4 | [Hot state, local names, cold fields, shared maps and calls](IR4.md) | [Resolve names and lifetimes](IR4_lowering.md) |
-| IR3 | [Scoped maps and checkpoints](IR3.md) | [Compile the undo journal](IR3_lowering.md) |
-| IR2 | [Typed Stacklets](IR2.md) | [Assign RAM addresses](IR2_lowering.md) |
-| IR1 | [RAMlets and ordinary KV](IR1.md) | [Issue timestamped cells](IR1_lowering.md) |
+| IR4 | [Hot state, local names, cold fields, shared maps and calls](IR4.md) | [Resolve names and lifetimes](IR4-lowering.md) |
+| IR3 | [Scoped maps and checkpoints](IR3.md) | [Compile the undo journal](IR3-lowering.md) |
+| IR2 | [Typed Stacklets](IR2.md) | [Assign RAM addresses](IR2-lowering.md) |
+| IR1 | [RAMlets and ordinary KV](IR1.md) | [Issue timestamped cells](IR1-lowering.md) |
 | IR0 | [Local constraints and tagged permutations](IR0.md) | Target |
 
 ## Quick lookup

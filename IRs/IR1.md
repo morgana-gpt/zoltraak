@@ -22,4 +22,4 @@ For a read following a write to the same key, the reply must equal the written v
 
 Each RAMlet or KV leaf represents one resource. Addresses within a leaf need no extra resource selector. The surrounding product distinguishes leaves. A range access requires multiple requests. There is no built-in byte width, key ordering, allocation operation or commitment scheme.
 
-[All levels](README.md) · [Lower IR1 to IR0](IR1_lowering.md)
+[All levels](README.md) · [Lower IR1 to IR0](IR1-lowering.md)
