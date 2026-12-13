@@ -92,4 +92,25 @@ theorem object_read_iff (i : Site) (id : Nat) (data : Bytes) (s t : State K B) :
   · rintro ⟨ok,hit,rfl⟩
     exact ⟨⟨ok,rfl⟩,rfl,rfl,rfl,⟨hit,rfl⟩,rfl⟩
 
+/-- A write changes the visible map and leaves every pending snapshot intact. -/
+def withSlot (s : State K B) (k : Key) (v : Word) : State K B :=
+  (s.1, s.2.1, s.2.2.1, ⟨KV.put (current s) k v,s.2.2.2.1.saved⟩, s.2.2.2.2)
+
+theorem write_iff (i : Site) (a : Area) (key val : Word) (s t : State K B) :
+    (manager b other).step s (.act i.frame (.storage (.write ⟨a,i.env.owner,key⟩ val))) t ↔
+      i.frame = s.1.active ∧ t = withSlot s ⟨a,i.env.owner,key⟩ val := by
+  simp only [manager, Manager.both, frames, Manager.project, ctrl, move,
+    Option.ite_none_right_eq_some, local_act, stack?, memory?, actions, reversible, effect,
+    projectCmd, storage?, object?, extra?, Option.map_none, Option.map_some,
+    Option.toList_none, Option.toList_some, nil_iff, one_iff, exists_eq_left, put_self, Option.some.injEq,
+    rollback, Scope.step, KV.step]
+  constructor
+  · rintro ⟨⟨ok,c⟩, st,d,⟨m,r⟩,f,g⟩
+    have j : t.2.2.2.1 = ⟨KV.put (current s) ⟨a,i.env.owner,key⟩ val,s.2.2.2.1.saved⟩ := by
+      generalize t.2.2.2.1 = y at m r ⊢
+      cases y; simp_all [current]
+    exact ⟨ok, Prod.ext c.symm (Prod.ext st (Prod.ext d (Prod.ext j (Prod.ext f g))))⟩
+  · rintro ⟨ok,rfl⟩
+    exact ⟨⟨ok,rfl⟩, rfl,rfl,⟨rfl,rfl⟩,rfl,rfl⟩
+
 end ZkEvm.Evm.Machine

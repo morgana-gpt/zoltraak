@@ -1,10 +1,8 @@
 import Integration.Projection
-import ZkEvm.TLoadRows
+import ZkEvm.ResourceLowering
 import ZkEvm.Cost
 
-/-! The message theorem uses all resource projections. The TLOAD application
-    starts at an interior cut, so it uses the online relation between two
-    service states, without reinitializing the stack or opening a root scope. -/
+/-! Bounded acceptance for the message machine with independent resource checks. -/
 set_option autoImplicit false
 namespace ZkEvm.Integration
 open Dispatch Evm Machine
@@ -45,30 +43,19 @@ theorem message (b : Machine.Boundary S R B) (other : Step B X)
     (toPermCS p (Projection.project p) _ planner each cover init
       (check b.why c) (Machine.replace b other ok) bound)
 
+/-- Lower an arbitrary ordered policy directly to bounded control visits
+and budgeted resource histories. No external interpreter is required. -/
+theorem lowerIR (b : Machine.Boundary S R B) (other : Step B X)
+    (p : Plan S (Wire K X) R L n) (legal : Edge S (Wire K X) R → Prop)
+    (planner : Planner S (Wire K X) R L (Fin n))
+    (each : ∀ tag, p.soundAt legal tag) (cover : Covers legal p.variants planner)
+    (init : ∀ s, planner.ok p.layout (.go s)) (bound : Nat) :
+    Bounded (source ⟨legal, (manager b other).service⟩)
+      (linked p (check b.why (budgeted b other)) bound)
+      (sourceBound p ⟨legal, (manager b other).service⟩ planner bound) :=
+  toPermCS p (Projection.project p) _ planner each cover init _
+    (Machine.replace b other (budgeted_agrees b other)) bound
+
 end Message
-
-section TLoad
-open Evm.TLoad
-variable {S R K X B : Type} [DecidableEq K]
-    (b : Machine.Boundary S R B) (other : Step B X) (s t : State K B)
-
-/-- One boot and one opcode row. A successful transition is equality of the
-    entire post-state, including the untouched services and suspended callers. -/
-theorem tload_iff (q : Claim Input Outcome) (live : q.input.site.frame = s.1.active)
-    (bound : (s.2.1 q.input.site.frame).length ≤ 1024) :
-    linked program (fragment b other s t).service 1 q ↔
-      (q.output,t) = expected q.input.site s q.input.gas := by
-  let a := fragment b other s t
-  have compiler := toPermCS program (Projection.project program) a plan each cover
-    (fun _ => trivial) a.service (fun _ _ => Iff.rfl) 1
-  rw [← source_iff b other s t q live bound]
-  refine ⟨compiler.sound q, fun h => compiler.complete q h ?_⟩
-  intro xs path _
-  obtain ⟨e,rfl⟩ := List.length_eq_one_iff.mp (once path)
-  refine ⟨Nat.le_refl _, fun tag => ?_⟩
-  simp [paint, Bus.stamp, List.count_cons]
-  split <;> decide
-
-end TLoad
 
 end ZkEvm.Integration
