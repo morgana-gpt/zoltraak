@@ -4,6 +4,15 @@ Suppose a parent writes 7 to address 12 of RAMlet 0. A child using RAMlet 0 sees
 
 [Lean source directory](../ZoltraakEVM/ZkEvm/IR) · [Lowering proofs and costs](../ZoltraakEVM/LOWERINGS.md) · [Jaune alignment](Jaune.md)
 
+## Current compilation process
+
+1. [IR4](IR4.md) specifies legal execution paths. [Conformations](Conformations.md) assign each step a fixed-port implementation and bind its ordered commands to numbered packets.
+2. [Slice lowering](IR4-lowering.md) turns immutable call buffers into reads through frame-owned descriptors and routes operations to IR3 histories.
+3. [Journal lowering](IR3-lowering.md) expands restores into bounded visits. [Stack lowering](IR2-lowering.md) and [cell lowering](IR1-lowering.md) produce the resource messages.
+4. [IR0](IR0.md) checks one tagged balance for control, packets and resources.
+
+**Proof status.** The extended path is implemented as Lean relations. Its [new statements](Obligations.md) are propositions awaiting proofs. The [proved base hierarchy](../ZoltraakEVM/LOWERINGS.md) is retained separately.
+
 ## Where to look
 
 Start with [IR4 commands](IR4.md) to write an application. Read from IR0 upward to see what each abstraction adds. The number on a lowering page denotes its source level.
@@ -18,17 +27,22 @@ Start with [IR4 commands](IR4.md) to write an application. Read from IR0 upward 
 
 ## Quick lookup
 
-The following are the three [command constructors](../ZoltraakEVM/ZkEvm/IR/Control.lean#L10-L13).
+A **region** names a RAMlet in the current frame and gives a starting offset and length in cells. A **slice** is the immutable list captured from such a region. The input slice is calldata. The return slice is the most recent returndata, initially empty.
 
-| Command | Meaning |
+| [Command](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L8-L24) | Meaning |
 |---|---|
-| `act request` | Issue one request in the active frame. |
-| `enter (hot, continuation)` | Check depth, suspend the caller, open a transactional checkpoint and allocate a fresh frame. |
-| `leave (hot, continuation) why` | Match the entire saved pair, resume the parent and retire the child. `success` releases the checkpoint. `reverted` and `fault` restore it. |
+| `act request` | Issue one resource request in the active frame. |
+| `enter saved input destination` | Check depth, suspend the caller, save the destination, checkpoint the transaction and start a fresh frame with the input slice. |
+| `leave saved outcome output` | Match the saved pair, retire the child and resume the parent. Replace returndata with the output slice and copy the prefix that fits in the destination. |
+| `inputRead index reply` | Check the input value, using the RAM default beyond the end. |
+| `returnRead index reply` | Require an in-range index and check the returned value. |
+| `inputSize length` | Check the exact input length. |
+| `returnSize length` | Check the entire returned length, including any uncopied suffix. |
+| `clearReturn` | Discard the previous return buffer, for instance on a call attempt that never enters a child. |
 
-The root opens an implicit checkpoint and closes it at the outcome bound to the claim. A root halt is an edge destination. A return value, call policy, and the relation between the saved hot state and the caller's actual state belong to the application rule.
+`saved` pairs a hot state with an application continuation. Success releases the checkpoint. Revert and fault restore it. A fault requires zero output length. A revert may return data. The root has an implicit checkpoint closed by the outcome specified for the claim. The application binds the saved state, policy, result and any gas or memory expansion checks.
 
-### Requests inside `act`
+## Requests inside `act`
 
 | [Request](../ZoltraakEVM/ZkEvm/IR/Context.lean#L12-L40) | Operations | Address and lifetime |
 |---|---|---|
@@ -38,7 +52,7 @@ The root opens an implicit checkpoint and closes it at the outcome bound to the 
 | `ordinary op` | `read key value`, `write key value` | Shared map, bound endpoints, survives all rollbacks. |
 | `transactional op` | `read key value`, `write key value` | Separate shared map with one nested rollback domain. A parent can undo committed child writes. |
 
-A **local name** is a natural number chosen by the application. RAMlet 0 and Stacklet 0 are distinct. The program cannot specify a frame ID or access the compiler's private stacks. A key can include a store ID to partition a shared map. There is no instruction to enumerate a map, read another frame's locals, or allocate a cross-frame pointer.
+A **local name** is a natural number chosen by the application. RAMlet 0 and Stacklet 0 are distinct. The program cannot specify a frame ID or access the compiler's private stacks. A key can include a store ID to partition a shared map. There is no instruction to enumerate a map, select another frame's locals directly, or allocate a cross-frame pointer.
 
 ## IR3, IR2 and IR1 — what a lowering can emit
 
@@ -57,4 +71,4 @@ IR3 exposes explicit IDs through the compiled projections. IR2 replaces each tra
 
 ## IR0 — what the checker receives
 
-A [channel](../ZoltraakEVM/ZkEvm/Tagged.lean) constrains the lists of tokens it sends and receives. An ordinary access consumes a previous cell and issues a timestamped cell. Read values must agree. [Program.target](../ZoltraakEVM/ZkEvm/IR/Program.lean#L95-L115) combines the resource channels with control tickets and numbered request packets into a single tagged permutation. The tags prevent one resource from satisfying another's obligations.
+A [channel](../ZoltraakEVM/ZkEvm/Tagged.lean) constrains the lists of tokens it sends and receives. An ordinary access consumes a previous cell and issues a timestamped cell. Read values must agree. [Slices.target](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L64-L71) combines the resource channels with control tickets and numbered request packets into a single tagged permutation. The tags prevent one resource from satisfying another's obligations.

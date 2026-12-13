@@ -13,3 +13,4 @@ import ZkEvm.ResourceChannels
 import ZkEvm.IR.Program
 import ZkEvm.IR.Cost
 import ZkEvm.ReadAgreement
+import ZkEvm.IR.Conformations

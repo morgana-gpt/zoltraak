@@ -1,36 +1,49 @@
-# IR4 → IR3. Resolve ownership once
+# IR4 → IR3. Immutable call slices
 
-[IR4 commands](IR4.md) · [IR3 target](IR3.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Context.lean#L71-L81) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Context.lean#L103-L111)
+[IR4 commands](IR4.md) · [IR3 target](IR3.md) · [Lowering](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L130-L172) · [Open statements](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L174-L202)
 
-**Construction.** Given the commands of an execution, assign a fresh number to each frame when it starts. A **frame annotation** records the active frame on each request and the two frames involved in each call or return. Lean calls an annotated command a `Wire`. Removing its identifiers with `erase` must give back the original command.
+A child may inspect part of its caller's memory. Later the caller may inspect all the data returned by the child, even if the caller asked for only a short copy. How can both parties see an immutable list without allocating another RAMlet?
 
-A **projection** keeps the operations on one resource in their original order. For example, projecting onto a parent's RAMlet omits the child interval entirely. We combine the projections with `both`, so every history must pass. The resulting IR3 program and its token type form a [Bundle](../ZoltraakEVM/ZkEvm/IR/Family.lean#L8-L18).
+## Definition 1. Region and snapshot
 
-**Theorem (lower43_iff).** For any given frame annotation, the annotated trace is legal exactly when the compiled IR3 product accepts. [Generation](../ZoltraakEVM/ZkEvm/IR/Resolve.lean#L64-L77) removes the need to guess the frame IDs.
+A region consists of a local RAMlet name, an offset and a length in cells. Its **snapshot** is the list of values at the consecutive addresses starting at that offset, taken when the region is exported. A length of zero gives the empty list. No command supplies the owner's frame identifier.
 
-| Request | IR3 destination |
+The [source](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L43-L88) gives each frame its own memory, immutable input and most recent return list. Entry saves the caller and the output destination. The child starts with default memory, an input snapshot and empty returndata. On return the parent regains its original input and receives a new return list. The caller's output area receives only the requested prefix. Faults require empty output. A revert can carry output despite restoring transactional storage.
+
+## Definition 2. Descriptor
+
+A [descriptor](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L90-L114) identifies external root input, the empty list, or a region paired with its owner's frame ID. The lower checker carries the active ID, the next fresh ID and two descriptors. The continuation Stacklet stores the caller ID, saved hot state, application continuation, caller input descriptor and copy destination. The old return descriptor expires on return.
+
+| Command | Lower action |
 |---|---|
-| Cold field | RAMlet for the active frame |
-| Named RAMlet or Stacklet | Corresponding resource for the active frame and name |
-| Ordinary read or write | Shared KV history |
-| Transactional read or write | Shared transaction history, wrapped in `act` |
-| Enter or leave | Private continuation Stacklet and a transaction command |
+| Enter | Save the augmented record, checkpoint the shared transaction, issue a fresh child ID and point its input at the caller's region. |
+| Leave | Check the saved record, close the checkpoint, restore the caller's input, point its return descriptor at the child's output and perform the prefix copy. |
+| Size | Compare the claimed length against the descriptor or the claim-bound root input. |
+| In-range local read | Issue a read at (owner, name, offset + index) in the original RAMlet. |
+| External input read | Check the claimed value against the root input. |
+| Out-of-range input read | Require the default value. |
+| Out-of-range return read | Reject the history. An application can check size and take a fault edge. |
+| Clear return | Replace the current return descriptor with the empty descriptor. |
 
-## Representation and cost
+The parent is suspended while its input region is visible to a child. A child has retired by the time its output is visible to the parent. Frame IDs are never reused. These lifetime rules are the reason reads may address a different frame. The interface exposes no arbitrary cross-frame reads or writes.
 
-The hot state crosses every component boundary. A cold request reads or writes a numbered field of the active frame, initially set to the boundary default. A local transition can initialize fields on entry. The control ticket carries no array of cold fields or Stacklet heights. A field used on nearly every step may be cheaper in `HotState`. Compare its contribution to every ticket against the cost of its projected cell history.
+## Definition 3. Projection into histories
 
-The legal transition relation binds the hot state saved on enter and determines how a resumed value affects the next hot state. Mode restrictions belong to that relation. There is no permission primitive. The manager checks equality of the complete `(HotState, Continuation)` return record, even if the application only needs part of it.
+A projection keeps operations on one resource in their original order. A read through a descriptor goes into the owner's history, alongside direct accesses. The parent's RAMlet can therefore have reads during the child interval. Only the parent writes to it.
 
-The context manager keeps an active ID, a monotonically increasing fresh ID and a continuation stack. Root starts at 0 with next ID 1. A local name resolves to (frame ID, local name). Shared IDs are independent of the active frame. The program cannot choose another frame's ID. Internal stacks occupy reserved namespaces.
+[Emission](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L116-L162) produces two kinds of events. RAM operations go to the family indexed by (frame, name). The other events go through the [base lowering](../ZoltraakEVM/ZkEvm/IR/Context.lean#L71-L81). It checks the augmented continuation stack, numbered cold fields, named Stacklets, ordinary KV and transactional KV. Enter saves a checkpoint. Success releases it. Fault and revert restore it. The root has its own implicit checkpoint.
 
-* Enter checks depth, pushes the caller ID and continuation, checkpoints the transaction domain, then installs a fresh child ID.
-* Commit releases the checkpoint and restores the exact suspended caller and continuation.
-* Rollback restores the checkpoint and resumes the same way. The return value is a separate control payload.
-* Root exit requires no suspended callers and closes the implicit root checkpoint according to the claimed outcome.
+## Cost and observable behavior
 
-A retired ID is never reused. Its private cells can remain in the witness. The caller resumes without copying its memory. Expect one continuation write on entry and one read on return, plus a marker operation per transaction domain. This assumes a bounded continuation payload. No work scales with allocated frame memory at the point of return.
+Binding either slice takes constant descriptor space independent of its length. With output length n and destination capacity m the [copy](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L124-L128) issues exactly min(n,m) child reads and the same number of parent writes. Every pair shares its value. The rest of the destination is untouched. A later return read still sees the full length n.
 
-[resolve](../ZoltraakEVM/ZkEvm/IR/Resolve.lean) computes the unique frame annotation or fails on invalid control. [control_iff](../ZoltraakEVM/ZkEvm/IR/Control.lean) proves that a cursor and a private continuation Stacklet check exactly the same annotations as the logical call stack. [family_iff](../ZoltraakEVM/ZkEvm/IR/Family.lean) reduces quantification over all names to a finite product over the deduplicated touched names. The compiler uses typed sum positions as namespaces. Each position is fixed by the projection, so swapping two channels cannot justify a different reply.
+For example, if a child reverts with [1,2,3] and the destination holds [7,7,7] with capacity two, the parent sees [1,2,7] and may still read 3 at return index two. If input and destination overlap, copying starts only after the child exits. Memory expansion, gas checks, physical copy scheduling and authentication of external input lie outside this count.
+
+## Open statements
+
+* **Lifetime.** At each command boundary of a checked run, reading the two descriptors from the current RAMlet maps gives exactly the input and return lists of the corresponding source frame.
+* **LoweringCorrect.** For every fixed trace, source acceptance is equivalent to existence of emitted events whose IR3 bundle accepts.
+
+The original [lower43_iff](../ZoltraakEVM/ZkEvm/IR/Context.lean#L103-L111) remains proved for the base language. Its scope excludes the new descriptor invariant.
 
 [All levels](README.md)

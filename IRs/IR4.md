@@ -12,30 +12,36 @@ An **edge** is one proposed step in this graph. Write it as
 
 The label is the ordered list of commands completed during the step. It may be empty. A read includes its claimed answer, so a step can use the answer to decide where to go. A step can perform several commands, including a call or return. The paper uses an edge in an RCS witness tree for a call between component instances. Here the graph describes application execution.
 
-In Lean, [Dispatch.Edge](../ZoltraakEVM/ZkEvm/Dispatch.lean#L8-L22) calls the three parts `src`, `events` and `dst`. [Edge4](../ZoltraakEVM/ZkEvm/IR/Program.lean#L14-L16) takes the events to be IR4 commands. An **execution** is a finite path starting at the claimed input and ending at the claimed result. Every continuing edge must lead to the source of the next edge. A terminal vertex has no outgoing edges.
+In Lean, [Dispatch.Edge](../ZoltraakEVM/ZkEvm/Dispatch.lean#L8-L22) calls the three parts `src`, `events` and `dst`. [Slices.Program](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L9-L12) takes the events to be IR4 commands. An **execution** is a finite path starting at the claimed input and ending at the claimed result. Every continuing edge must lead to the source of the next edge. A terminal vertex has no outgoing edges.
 
 ## Definition 2. Program
 
-A [Program](../ZoltraakEVM/ZkEvm/IR/Program.lean#L18-L22) specifies four things.
+A **claim** pairs the initial hot state with a proposed final result. A [program](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L9-L18) specifies three things.
 
-1. `boundary` assigns the resource conditions to each claim. These include the depth limit, cold and RAM defaults, initial and final maps for both shared stores, and the root outcome.
-2. `legal` selects the allowed edges. For instance, it can require that the destination contains the value returned by a read.
-3. `ports` bounds how many commands a single edge may complete.
-4. `fits` proves that every legal edge obeys this bound.
+1. `boundary` assigns the depth limit, cold and RAM defaults, initial and final maps for both shared stores, and the root outcome to each claim.
+2. `rootInput` assigns an immutable input list to each claim.
+3. `legal` selects the allowed edges. For instance, it can require that the destination contains a value returned by a read.
+
+Each physical conformation fixes its command count. The same program can have different implementations.
 
 A **frame** is one invocation, from entry until return. It owns its cold fields and named resources. The current frame is active. To suspend it we save a pair consisting of its hot state and a `Continuation`, the application data needed to resume the caller. `ColdValue` is the type of a cold field. `Key` and `Value` give the domain and range of both shared maps. RAMlets and Stacklets also hold values of type `Value`.
 
 ## Definition 3. Commands
 
-The following are the three [command constructors](../ZoltraakEVM/ZkEvm/IR/Control.lean#L10-L13).
+A **region** names a RAMlet in the current frame and gives a starting offset and length in cells. A **slice** is the immutable list captured from such a region. The input slice is calldata. The return slice is the most recent returndata, initially empty.
 
-| Command | Meaning |
+| [Command](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L8-L24) | Meaning |
 |---|---|
-| `act request` | Issue one request in the active frame. |
-| `enter (hot, continuation)` | Check depth, suspend the caller, open a transactional checkpoint and allocate a fresh frame. |
-| `leave (hot, continuation) why` | Match the entire saved pair, resume the parent and retire the child. `success` releases the checkpoint. `reverted` and `fault` restore it. |
+| `act request` | Issue one resource request in the active frame. |
+| `enter saved input destination` | Check depth, suspend the caller, save the destination, checkpoint the transaction and start a fresh frame with the input slice. |
+| `leave saved outcome output` | Match the saved pair, retire the child and resume the parent. Replace returndata with the output slice and copy the prefix that fits in the destination. |
+| `inputRead index reply` | Check the input value, using the RAM default beyond the end. |
+| `returnRead index reply` | Require an in-range index and check the returned value. |
+| `inputSize length` | Check the exact input length. |
+| `returnSize length` | Check the entire returned length, including any uncopied suffix. |
+| `clearReturn` | Discard the previous return buffer, for instance on a call attempt that never enters a child. |
 
-The root opens an implicit checkpoint and closes it at the outcome bound to the claim. A root halt is an edge destination. A return value, call policy, and the relation between the saved hot state and the caller's actual state belong to the application rule.
+`saved` pairs a hot state with an application continuation. Success releases the checkpoint. Revert and fault restore it. A fault requires zero output length. A revert may return data. The root has an implicit checkpoint closed by the outcome specified for the claim. The application binds the saved state, policy, result and any gas or memory expansion checks.
 
 ## Requests inside `act`
 
@@ -47,7 +53,7 @@ The root opens an implicit checkpoint and closes it at the outcome bound to the 
 | `ordinary op` | `read key value`, `write key value` | Shared map, bound endpoints, survives all rollbacks. |
 | `transactional op` | `read key value`, `write key value` | Separate shared map with one nested rollback domain. A parent can undo committed child writes. |
 
-A **local name** is a natural number chosen by the application. RAMlet 0 and Stacklet 0 are distinct. The program cannot specify a frame ID or access the compiler's private stacks. A key can include a store ID to partition a shared map. There is no instruction to enumerate a map, read another frame's locals, or allocate a cross-frame pointer.
+A **local name** is a natural number chosen by the application. RAMlet 0 and Stacklet 0 are distinct. The program cannot specify a frame ID or access the compiler's private stacks. A key can include a store ID to partition a shared map. There is no instruction to enumerate a map, select another frame's locals directly, or allocate a cross-frame pointer.
 
 ## Stacklet operations
 
@@ -71,12 +77,12 @@ A [claim](../ZoltraakEVM/ZkEvm/Pipeline.lean#L10-L24) specifies an input and a r
 
 The distinction matters for a read. An edge may correctly add one to its claimed reply, yet the entire execution fails if the last write supplied a different value.
 
-Lean calls the boundary together with the concatenated commands [IR4](../ZoltraakEVM/ZkEvm/IR/Context.lean#L65-L67). [IR4.accepts](../ZoltraakEVM/ZkEvm/IR/Context.lean#L87-L98) checks property 2 by requiring a consistent assignment of frame identifiers. [Program.policy](../ZoltraakEVM/ZkEvm/IR/Program.lean#L58-L66) combines both properties.
+The [trace](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L28-L41) combines the boundary, root input and concatenated commands. [Acceptance](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L64-L88) checks the frame memory and slice rules on the whole sequence. The original checker receives the remaining commands, including every enter and leave, so it still verifies the saved pair, depth and shared stores.
 
 ## From edges to components
 
-A **component** checks the local rule for one step using a fixed number of command slots. A **visit** is one use of such a component. The [compiler](../ZoltraakEVM/ZkEvm/IR/Program.lean#L29-L40) creates one family with a variant for each count from zero through `ports`. A variant is also called a conformation. The planner chooses the variant with exactly as many slots as the edge has commands. The resource checks use the same ordered commands, including the replies.
+A **component** checks one step using a fixed number of command slots. A **visit** is one use of such a component. An application chooses a family of physical variants called conformations. See [Conformations](Conformations.md) for the planner, optimistic and exceptional paths, and the statement of the final equivalence.
 
-**Theorem.** For each program and claim, such an execution exists if and only if the compiled local checks admit a witness satisfying the single tagged permutation. [Program.correct](../ZoltraakEVM/ZkEvm/IR/Program.lean#L95-L115) proves this for unbounded finite histories.
+The [original theorem](../ZoltraakEVM/ZkEvm/IR/Program.lean#L113-L115) covers the base language with variants chosen by command count. The [extended statement](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L80-L87) remains open.
 
 [All levels](README.md) · [Lower IR4 to IR3](IR4-lowering.md)
