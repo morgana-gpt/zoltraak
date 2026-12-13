@@ -23,4 +23,4 @@
 
 [The bounded adapter](../ZoltraakEVM/Integration/Hierarchy.lean) adds a visit limit per control component, including boot. Resource histories are still checked at a private interface. The model leaves physical token width, helper-row capacity, field encoding and cryptographic implementation open.
 
-[All levels](README.md) · [How IR1 produces cells](IR1_lowering.md)
+[All levels](README.md) · [How IR1 produces cells](IR1-lowering.md)

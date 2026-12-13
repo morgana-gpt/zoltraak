@@ -20,4 +20,4 @@ A child release leaves the parent's snapshot intact. A subsequent parent restore
 
 An IR3 product can express separate transaction domains. IR4 currently exposes one transactional domain and one ordinary shared map. The resource ID of a compiled leaf is represented by its position in the product.
 
-[All levels](README.md) · [Lower IR3 to IR2](IR3_lowering.md)
+[All levels](README.md) · [Lower IR3 to IR2](IR3-lowering.md)

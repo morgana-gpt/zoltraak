@@ -79,4 +79,4 @@ A **component** checks the local rule for one step using a fixed number of comma
 
 **Theorem.** For each program and claim, such an execution exists if and only if the compiled local checks admit a witness satisfying the single tagged permutation. [Program.correct](../ZoltraakEVM/ZkEvm/IR/Program.lean#L95-L115) proves this for unbounded finite histories.
 
-[All levels](README.md) · [Lower IR4 to IR3](IR4_lowering.md)
+[All levels](README.md) · [Lower IR4 to IR3](IR4-lowering.md)
