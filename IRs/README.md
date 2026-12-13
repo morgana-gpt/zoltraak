@@ -4,9 +4,19 @@ Suppose a parent writes 7 to address 12 of RAMlet 0. A child using RAMlet 0 sees
 
 [Lean source directory](../ZoltraakEVM/ZkEvm/IR) · [Lowering proofs and costs](../ZoltraakEVM/LOWERINGS.md) · [Jaune alignment](Jaune.md)
 
-## IR4 — what an application can request
+## Where to look
 
-A [program](../ZoltraakEVM/ZkEvm/IR/Program.lean#L16-L32) supplies a relation on edges. Each edge contains incoming hot state, an ordered list of completed commands and either the next hot state or a terminal result. The program bounds the command count per edge. The compiler selects a fixed-port component by that count. A read includes a proposed reply. The local rule may branch on the reply and the service checks it.
+Start with [IR4 commands](IR4-description.md) to write an application. Read from IR0 upward to see what each abstraction adds. The number on a lowering page denotes its source level.
+
+| Layer | Command reference | Lowering |
+|---|---|---|
+| IR4 | [Hot state, local names, cold fields, shared maps and calls](IR4-description.md) | [Resolve names and lifetimes](IR4-lowering.md) |
+| IR3 | [Scoped maps and checkpoints](IR3-description.md) | [Compile the undo journal](IR3-lowering.md) |
+| IR2 | [Typed Stacklets](IR2-description.md) | [Assign RAM addresses](IR2-lowering.md) |
+| IR1 | [RAMlets and ordinary KV](IR1-description.md) | [Issue timestamped cells](IR1-lowering.md) |
+| IR0 | [Local constraints and tagged permutations](IR0-description.md) | Target |
+
+## Quick lookup
 
 The following are the three [command constructors](../ZoltraakEVM/ZkEvm/IR/Control.lean#L9-L13).
 
@@ -24,24 +34,11 @@ The root opens an implicit checkpoint and closes it at the outcome bound to the 
 |---|---|---|
 | `cold op` | `read field value`, `write field value` | One table per frame, numbered fields, initial `coldDefault`. |
 | `ram name op` | `read address value`, `write address value` | One RAMlet per (frame, name), natural-number addresses, initial `zero`. |
-| `stack name op` | Stack operations below | One initially empty Stacklet per (frame, name). |
+| `stack name op` | [Stack operations](IR2-description.md) | One initially empty Stacklet per (frame, name). |
 | `ordinary op` | `read key value`, `write key value` | Shared map, bound endpoints, survives all rollbacks. |
 | `transactional op` | `read key value`, `write key value` | Separate shared map with one nested rollback domain. A parent can undo committed child writes. |
 
 A **local name** is a natural number chosen by the application. RAMlet 0 and Stacklet 0 are distinct. The program cannot specify a frame ID or access the compiler's private stacks. A key can include a store ID to partition a shared map. There is no instruction to enumerate a map, read another frame's locals, or allocate a cross-frame pointer.
-
-### Stacklet operations
-
-The list head is the top. [Stack.step](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L10-L21) accepts exactly these changes.
-
-| Operation | Check and effect |
-|---|---|
-| `replace xs ys` | Require the stack to equal `xs ++ tail`, then leave `ys ++ tail`. Push uses `replace [] [v]`. Pop uses `replace [v] []`. |
-| `peek depth value` | Check the word at zero-based depth without changing the stack. |
-| `height n` | Check exact height without changing the stack. |
-| `reset` | Drop all entries without reading them. |
-
-Failed checks reject a proposed witness. To model a program fault the application must supply a valid fault transition, including evidence such as a height reply. There is no built-in stack limit, opcode table or permission primitive.
 
 ## IR3, IR2 and IR1 — what a lowering can emit
 
