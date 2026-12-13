@@ -1,0 +1,62 @@
+diff --git a/Jaune/FrameRun/Order.lean b/Jaune/FrameRun/Order.lean
+index 6e13d8771a7664c5129651f6cc76cea6e2881ffa..b98a0c74c45e3cdade06cb58b491a1c002a4a0f5 100644
+--- a/Jaune/FrameRun/Order.lean
++++ b/Jaune/FrameRun/Order.lean
+@@ -39 +39 @@ theorem strongRec (P : ∀ {r out}, Frame.Run r (.exit out) → Prop)
+-  | h depth ih =>
++  | ind depth ih =>
+diff --git a/Jaune/Machine.lean b/Jaune/Machine.lean
+index a3ce5313ad6e7d8dd0c1bd51ca263cd37512ef65..52d1da27929411d73f4d55752df11aef2dcdeff7 100644
+--- a/Jaune/Machine.lean
++++ b/Jaune/Machine.lean
+@@ -3042 +3042 @@ private lemma scanStarts_false_cover :
+-  | h n ih =>
++  | ind n ih =>
+@@ -3179 +3179 @@ private lemma scanStarts_true_iff :
+-  | h n ih =>
++  | ind n ih =>
+diff --git a/Jaune/RPow.lean b/Jaune/RPow.lean
+index bbab28939a23d23e675e878b6c1b75723c7aa0ae..78433e6b5cf12b7479fa46dc5796e089dcdf8e35 100644
+--- a/Jaune/RPow.lean
++++ b/Jaune/RPow.lean
+@@ -240 +240 @@ theorem rpowTreeLoop_evaluate (s c x initial : Nat) (zt xt : RoundTree) (n : Nat
+-  | h n ih =>
++  | ind n ih =>
+@@ -539 +539 @@ theorem rpowTreeLoop_baseCount (c : Nat) (z x : RoundTree) (n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -556 +556 @@ theorem rpowTreeLoop_scaleCount (c : Nat) (z x : RoundTree) (n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -574 +574 @@ theorem rpowTreeLoop_initialCount (c : Nat) (z x : RoundTree) (n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -606 +606 @@ theorem rpowTreeLoop_valid {s c : Nat} (hc : c < s) {z x : RoundTree}
+-  | h n ih =>
++  | ind n ih =>
+@@ -723 +723 @@ theorem rpowLoopMultiplicationCount_eq_depth_add_weight (n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -754 +754 @@ theorem rpowLoop_eq_mulRoundedChain (s c z x n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -768 +768 @@ theorem rpowLoopFactors_length (s c x n : Nat) :
+-  | h n ih =>
++  | ind n ih =>
+@@ -1217 +1217 @@ theorem U256.toNat_rpowLoop {s c z x : U256} (hs : s ≠ 0) (n : Nat)
+-  | h n ih =>
++  | ind n ih =>
+diff --git a/lakefile.lean b/lakefile.lean
+index 26ef76eb4ddcff5ed8ee9ce6a678d4126d39e35e..f66745deb68670ca7687810d02bc80c8700c097f 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -10 +10 @@ require mathlib from git
+-  "https://github.com/leanprover-community/mathlib4.git" @ "v4.35.0"
++  "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
+diff --git a/lean-toolchain b/lean-toolchain
+index a6aff065db2882c535684f8c5bcd4f16e9a23915..00f848359b1cdaf7c12cd6b7acc5b4364752e154 100644
+--- a/lean-toolchain
++++ b/lean-toolchain
+@@ -1 +1 @@
+-leanprover/lean4:v4.35.0
++leanprover/lean4:v4.36.0

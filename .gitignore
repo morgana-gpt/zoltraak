@@ -1,4 +1,5 @@
 *.md
+!/IRs/*.md
 !/README.md
 !/src/dsl/README.md
 !/lean_model/README.md
