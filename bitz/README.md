@@ -44,3 +44,31 @@ Five-run medians on AMD EPYC 7443P in milliseconds
 |---|---|---|---|
 | 20 | 4053.34 | 12.81 | 11.61 |
 | 22 | 16229.83 | 51.95 | 45.04 |
+
+## RCS use and scope
+
+The default build enables the `bitz` feature. Use
+`rcs::programs::mul256::callable(id)` once in the program. The incoming
+tuple contains the two ordinary call words (zero and component ID),
+then the 16 witness words in the order above. For example, to prove a
+single public multiplication set the entry and ID to zero and provide
+the 16 limbs as the public input. Use the ordinary frame packer and
+execution proof API. Verifier-only builds can select
+`--no-default-features --features bitz`. A build without BitZ rejects
+programs requiring it.
+
+Each set bit of the call count gives one tile and one reduction. Every
+tile seed comes from the outer transcript after the WHIR commitment
+and out-of-domain sampling. The verifier checks the prime sumcheck,
+column reconstruction and product GKR. One more quadratic sumcheck
+turns the row weights into an evaluation point, which joins the
+ordinary tiling claims in the existing WHIR opening. There is no
+separate witness commitment.
+
+The upstream dynamic prime field uses process-global metadata.
+Prime-field operations are serialized across concurrent proofs, with
+a dedicated Rayon pool for the upstream parallel kernels. Applications
+must avoid changing the same upstream dynamic modulus independently.
+The binary prover runs outside that lock. Recursive circuit verification
+of Mul256 is unsupported and rejected. This port targets little-endian
+machines and has not undergone an independent cryptographic audit.

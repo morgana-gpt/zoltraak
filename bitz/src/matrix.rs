@@ -6,14 +6,8 @@ use std::{
     ops::{BitAnd, BitXor, BitXorAssign, Deref, Not, Shl, Shr},
 };
 
-/// The word `packed` is sliced into: one `F128` element. [`crate::BitTable::BITS`]
-/// is derived from this, so changing it is the only step needed to repack
-/// into a different word size of at least 64 bits.
-///
-/// 128 rather than 64 bits because `bit_transpose` is bound by its strided
-/// loads and stores, and each one then moves 16 bytes instead of 8: the same
-/// code with `u64` measured 20-55% slower on `BitMatrix::transpose`. It
-/// drops to a narrower word only for an axis shorter than this.
+/// Each strided load moves 16 bytes. The transpose switches to narrower
+/// words for shorter axes.
 pub(crate) type Word = u128;
 /// Bits in a [`Word`].
 const BITS: usize = Word::BITS as usize;
@@ -23,15 +17,8 @@ const BITS: usize = Word::BITS as usize;
 /// `xs[i1]` is contiguous, so that is what reads fast; [`BitMatrix::transpose`]
 /// swaps which axis that is.
 ///
-/// Geometry only: unlike BitTable it carries no Shape,
-/// so no protocol gate applies to it, and an `xs[i1]` shorter than a word
-/// shares that word with its neighbours. Only `dim2` is stored; `dim1` is
-/// whatever the words hold beyond it, so [`BitMatrix::reshape`] changes one
-/// number.
-///
-/// The words are owned or borrowed: [`crate::BitTable::as_matrix`] reads the
-/// table's words where they lie, and [`BitMatrix::transpose`] always returns
-/// an owned copy.
+/// A row shorter than a word shares it with its neighbours. Transposition
+/// allocates an owned matrix and leaves the borrowed input intact.
 #[derive(Debug, Clone)]
 pub struct BitMatrix<'a> {
     packed: Cow<'a, [Word]>,

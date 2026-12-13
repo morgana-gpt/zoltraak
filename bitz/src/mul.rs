@@ -48,18 +48,29 @@ fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool
     acc == claims[0] + rho * (claims[1] + rho * claims[2])
 }
 
-// DynField uses process-wide metadata. Only prime-field stages need this
-// guard. A nested Rayon caller must not block the pool running sumcheck.
-fn install(q: u128) -> Option<std::sync::MutexGuard<'static, ()>> {
-    let guard = if rayon::current_thread_index().is_some() {
-        MODULUS.try_lock().ok()?
-    } else {
-        MODULUS.lock().unwrap_or_else(|e| e.into_inner())
+// Upstream DynField shares one process-wide modulus. Give prime-field
+// work its own pool so a caller waiting on the mutex cannot starve it.
+// Rayon workers can steal other proofs while waiting in install(), so
+// submit from outside Rayon in that case to prevent reentrant locking.
+fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
+    static POOL: std::sync::LazyLock<rayon::ThreadPool> = std::sync::LazyLock::new(|| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(rayon::current_num_threads().min(4))
+            .build()
+            .unwrap()
+    });
+    let run = || {
+        let _guard = MODULUS.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: all DynField operations run under this guard and no
+        // DynField values cross the boundary to the binary reduction.
+        unsafe { F::set_modulus(q) };
+        POOL.install(f)
     };
-    // SAFETY: all DynField operations run under this guard, and no
-    // DynField values cross the boundary to the binary reduction.
-    unsafe { F::set_modulus(q) };
-    Some(guard)
+    if rayon::current_thread_index().is_some() {
+        std::thread::scope(|scope| scope.spawn(run).join().unwrap())
+    } else {
+        run()
+    }
 }
 
 /// Sixteen little-endian u64 lanes, each containing all instances.
@@ -72,8 +83,7 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
     let (k, _) = shape(b);
     let mut ps = build_prover(DOMAIN, seed);
     ps.public_message(&(b as u64).to_le_bytes());
-    let weights = {
-        let _guard = install(ps.squeeze_prime((128 - k) as u32))?;
+    let weights = with_prime(ps.squeeze_prime((128 - k) as u32), || {
         let tau: Vec<F> = (0..b).map(|_| ps.squeeze()).collect();
         let radix = F::from(1u128 << 64);
         let radix2 = radix * radix;
@@ -93,6 +103,10 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
             bz: mle(4, 8)?,
             cz: mle(8, 16)?,
         };
+        // Upstream assumes a satisfying witness and asserts the terminal identity.
+        if (0..n).any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
+            return None;
+        }
         let out = spartan::prove_outer_sumcheck(
             &mut ps,
             F::ZERO,
@@ -106,8 +120,8 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
         }
         ps.hint(&[p.az_mle_claim, p.bz_mle_claim, p.cz_mle_claim]);
         let _: F = ps.squeeze();
-        weights(&out.eval_points, k)
-    };
+        Some(weights(&out.eval_points, k))
+    })?;
     let bits: Vec<_> = words
         .as_chunks::<2>()
         .0
@@ -126,24 +140,25 @@ pub fn verify(seed: &[u8; 32], b: usize, proof: &Proof) -> Option<Query> {
     let mut vs = build_verifier(DOMAIN, seed, proof);
     vs.public_message(&(b as u64).to_le_bytes());
     let q = vs.squeeze_prime((128 - k) as u32);
-    let _guard = install(q)?;
-    let tau: Vec<F> = (0..b).map(|_| vs.squeeze()).collect();
-    let round_polynomials = (0..b).map(|_| vs.hint().ok()).collect::<Option<_>>()?;
-    let claims: [F; 3] = vs.hint().ok()?;
-    let [az_mle_claim, bz_mle_claim, cz_mle_claim] = claims;
-    let p = OuterSumcheckProof {
-        sumcheck: SumcheckProof { round_polynomials },
-        az_mle_claim,
-        bz_mle_claim,
-        cz_mle_claim,
-    };
-    let r = p.verify(&mut vs, F::ZERO, &tau).ok()?.eval_points;
-    let rho = vs.squeeze();
-    let query = check(&mut vs, &weights(&r, k), 1 << s, q, |sums| {
-        reconstruct(&r, k, rho, claims, sums)
-    })?;
-    vs.check_eof().ok()?;
-    Some(query)
+    with_prime(q, || {
+        let tau: Vec<F> = (0..b).map(|_| vs.squeeze()).collect();
+        let round_polynomials = (0..b).map(|_| vs.hint().ok()).collect::<Option<_>>()?;
+        let claims: [F; 3] = vs.hint().ok()?;
+        let [az_mle_claim, bz_mle_claim, cz_mle_claim] = claims;
+        let p = OuterSumcheckProof {
+            sumcheck: SumcheckProof { round_polynomials },
+            az_mle_claim,
+            bz_mle_claim,
+            cz_mle_claim,
+        };
+        let r = p.verify(&mut vs, F::ZERO, &tau).ok()?.eval_points;
+        let rho = vs.squeeze();
+        let query = check(&mut vs, &weights(&r, k), 1 << s, q, |sums| {
+            reconstruct(&r, k, rho, claims, sums)
+        })?;
+        vs.check_eof().ok()?;
+        Some(query)
+    })
 }
 
 /// Number of 16-byte transcript elements, including the outer sumcheck.
@@ -179,5 +194,64 @@ fn integer_products() {
         p.narg_string[0] ^= 1;
         p.hints.pop();
         assert!(verify(&[9; 32], b, &p).is_none());
+    }
+}
+
+#[test]
+fn concurrent_moduli() {
+    use rayon::prelude::*;
+    (0..8u8).into_par_iter().for_each(|i| {
+        let words = vec![0; 16usize << i];
+        let (p, q) = prove(&mut Workspace::default(), &[i; 32], &words).unwrap();
+        assert_eq!(verify(&[i; 32], i as usize, &p), Some(q));
+    });
+}
+
+#[test]
+fn dense_limbs_and_binary_opening() {
+    let mut state = 0x734e5224e5a7abc1u64;
+    let mut random = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut ws = Workspace::default();
+    for b in [8, 4, 0, 5] {
+        let n = 1 << b;
+        let mut words = vec![0; 16 * n];
+        for i in 0..n {
+            for l in 0..8 {
+                words[l * n + i] = random();
+            }
+            // Schoolbook reference with a 128-bit accumulator.
+            for j in 0..4 {
+                let mut carry = 0;
+                for k in 0..4 {
+                    let pos = (8 + j + k) * n + i;
+                    let x = words[j * n + i] as u128 * words[(4 + k) * n + i] as u128
+                        + words[pos] as u128
+                        + carry;
+                    words[pos] = x as u64;
+                    carry = x >> 64;
+                }
+                words[(12 + j) * n + i] = carry as u64;
+            }
+        }
+        let (mut p, q) = prove(&mut ws, &[1; 32], &words).unwrap();
+        assert_eq!(verify(&[1; 32], b, &p).as_ref(), Some(&q));
+        let mut total = crate::E::ZERO;
+        for (j, word) in words.into_iter().enumerate() {
+            for bit in 0..64 {
+                if word >> bit & 1 == 1 {
+                    let pos = j * 64 + bit;
+                    total += q.row[pos % q.row.len()] * q.column[pos / q.row.len()];
+                }
+            }
+        }
+        assert_eq!(total, q.value);
+        let end = p.hints.len();
+        p.hints[end - 16] ^= 1;
+        assert!(verify(&[1; 32], b, &p).is_none());
     }
 }

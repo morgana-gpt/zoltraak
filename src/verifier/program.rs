@@ -21,7 +21,7 @@ impl Program {
         let mut max_input = 0;
         let mut max_output = 0;
         for (id, c) in rcs.components.iter().enumerate() {
-            let view = if matches!(c.relation, Relation::FieldR1cs { .. }) {
+            let view = if matches!(c.relation, Relation::FieldR1cs { .. } | Relation::Mul256) {
                 View::Word
             } else {
                 View::Bit
@@ -37,6 +37,7 @@ impl Program {
                 boolean_words,
                 slots,
                 keccak,
+                mul256: matches!(c.relation, Relation::Mul256),
             });
             max_output = max_output.max((slots[0].max(slots[1]) as usize) << word_bits);
             if keccak {

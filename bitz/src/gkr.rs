@@ -10,7 +10,6 @@ use primitives::field::{F128 as Field, F128Unreduced as Wide256};
 
 const CUBIC_GRINDING_LABEL: &[u8] = b"gkr/cubic/v1";
 
-// TODO replace this with a proper approach
 /// Matches `poly`'s `PARALLEL_FOLD_THRESHOLD`, chosen for the same per-round
 /// MLE-fold shape.
 const PARALLEL_MIN_LANES: usize = 1 << 12;
