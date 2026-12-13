@@ -9,106 +9,110 @@ set_option autoImplicit false
 namespace ZkEvm.IR
 open Dispatch
 
-variable {H D C K V R : Type}
+variable {HotState Continuation ColdValue Key Value Result : Type}
 
-abbrev Edge4 (H D C K V R : Type) := Edge H (Cmd H D C K V) R
+/-- One application step, labelled by the commands it completes in order. -/
+abbrev Edge4 (HotState Continuation ColdValue Key Value Result : Type) :=
+  Edge HotState (Cmd HotState Continuation ColdValue Key Value) Result
 
-structure Program (H D C K V R : Type) where
-  boundary : Claim H R → Boundary C K V
-  legal : Edge4 H D C K V R → Prop
+structure Program (HotState Continuation ColdValue Key Value Result : Type) where
+  boundary : Claim HotState Result → Boundary ColdValue Key Value
+  legal : Edge4 HotState Continuation ColdValue Key Value Result → Prop
   ports : Nat
-  fits : ∀ e, legal e → e.events.length ≤ ports
+  fits : ∀ edge, legal edge → edge.events.length ≤ ports
 
 namespace Program
-variable (p : Program H D C K V R)
+variable (program : Program HotState Continuation ColdValue Key Value Result)
 
 /-- Hot state travels between components. The local relation binds any
 saved data, cold reads and branch conditions to these transitions. -/
-def components : Abstract.Program H (Cmd H D C K V) R Unit (Fin (p.ports+1)) where
+def components : Abstract.Program HotState (Cmd HotState Continuation ColdValue Key Value) Result Unit (Fin (program.ports+1)) where
   family _ := 0
   layout := ()
-  component tag := ⟨0,tag.val,fun a => p.legal ⟨a.input,List.ofFn a.effects,a.output⟩⟩
+  component tag := ⟨0, tag.val, fun assignment => program.legal ⟨assignment.input, List.ofFn assignment.effects, assignment.output⟩⟩
 
-def planner : Planner H (Cmd H D C K V) R Unit (Fin (p.ports+1)) where
+def planner : Planner HotState (Cmd HotState Continuation ColdValue Key Value) Result Unit (Fin (program.ports+1)) where
   ok _ _ := True
-  pick _ e := (⟨min e.events.length p.ports,by omega⟩,())
+  pick _ edge := (⟨min edge.events.length program.ports, by omega⟩,())
 
-theorem each (tag) : p.components.soundAt p.legal tag := fun _ _ h => h
+theorem each (tag) : program.components.soundAt program.legal tag := fun _ _ legalEdge => legalEdge
 
-theorem coverage : Covers p.legal p.components.variants p.planner := by
-  intro l e _ legal
-  refine ⟨⟨rfl,?_⟩,trivial⟩
-  let n := (p.components.component (p.planner.pick l e).1).count
-  have eq : e.events.length = n := (Nat.min_eq_left (p.fits e legal)).symm
-  have enumerate (xs : List (Cmd H D C K V)) (k : Nat) (h : xs.length = k) :
-      ∃ f : Fin k → Cmd H D C K V, xs = List.ofFn f := by
-    subst k
-    exact ⟨fun i => xs[i.val],List.ofFn_getElem.symm⟩
-  obtain ⟨f,h⟩ := enumerate _ _ eq
-  refine ⟨f,h,?_⟩
-  change p.legal ⟨e.src,List.ofFn f,e.dst⟩
-  rw [← h]
+theorem coverage : Covers program.legal program.components.variants program.planner := by
+  intro layout edge _ legal
+  refine ⟨⟨rfl, ?_⟩, trivial⟩
+  let portCount := (program.components.component (program.planner.pick layout edge).1).count
+  have countMatches : edge.events.length = portCount := (Nat.min_eq_left (program.fits edge legal)).symm
+  have enumerate (commands : List (Cmd HotState Continuation ColdValue Key Value))
+      (count : Nat) (lengthMatches : commands.length = count) :
+      ∃ effects : Fin count → Cmd HotState Continuation ColdValue Key Value, commands = List.ofFn effects := by
+    subst count
+    exact ⟨fun index => commands[index.val], List.ofFn_getElem.symm⟩
+  obtain ⟨effects, enumerated⟩ := enumerate _ _ countMatches
+  refine ⟨effects, enumerated, ?_⟩
+  change program.legal ⟨edge.src, List.ofFn effects, edge.dst⟩
+  rw [← enumerated]
   exact legal
 
-variable [DecidableEq K]
+variable [DecidableEq Key]
 
-def service : Service H (Cmd H D C K V) R :=
-  fun q cmds => lowered (IR4.mk (p.boundary q) cmds)
+def service : Service HotState (Cmd HotState Continuation ColdValue Key Value) Result :=
+  fun claim commands => lowered (IR4.mk (program.boundary claim) commands)
 
-variable [DecidableEq H] [DecidableEq D]
+variable [DecidableEq HotState] [DecidableEq Continuation]
 
-def policy : Policy H (Cmd H D C K V) R :=
-  ⟨p.legal,fun q cmds => (IR4.mk (p.boundary q) cmds).accepts⟩
+def policy : Policy HotState (Cmd HotState Continuation ColdValue Key Value) Result :=
+  ⟨program.legal, fun claim commands => (IR4.mk (program.boundary claim) commands).accepts⟩
 
-theorem service_iff (q es) : p.policy.service q es ↔ p.service q es := hierarchy _
+theorem service_iff (claim commands) : program.policy.service claim commands ↔ program.service claim commands := hierarchy _
 
-theorem flat_iff (q : Claim H R) :
-    source p.policy q ↔ Bus.flat p.components.variants () p.service q := by
-  have h := Exact.trans
-    (selectExact p.policy p.components.variants () p.planner
-      (p.components.safe p.legal p.each) p.coverage (fun _ => trivial))
-    (Exact.trans (swapService _ _ p.service_iff) (Bus.exactBus _ _ _))
-  exact ⟨h.complete q,h.sound q⟩
+theorem flat_iff (claim : Claim HotState Result) :
+    source program.policy claim ↔ Bus.flat program.components.variants () program.service claim := by
+  have equivalence := Exact.trans
+    (selectExact program.policy program.components.variants () program.planner
+      (program.components.safe program.legal program.each) program.coverage (fun _ => trivial))
+    (Exact.trans (swapService _ _ program.service_iff) (Bus.exactBus _ _ _))
+  exact ⟨equivalence.complete claim, equivalence.sound claim⟩
 
 end Program
 
 /-! One exact permutation for control tickets, ordered service packets and
 all resource channels. The sum constructors are the separation tags. -/
 namespace Program
-variable (p : Program H D C K V R) [DecidableEq K]
+variable (program : Program HotState Continuation ColdValue Key Value Result) [DecidableEq Key]
 
-abbrev VisitRow := Bus.Row H (Cmd H D C K V) R Unit (Fin (p.ports+1))
+abbrev VisitRow := Bus.Row HotState (Cmd HotState Continuation ColdValue Key Value) Result Unit (Fin (program.ports+1))
 
-def tickets (q : Claim H R) (first : Fin (p.ports+1)) (ws : List p.VisitRow) :
-    Tagged.Bags (Bus.Ticket H Unit (Fin (p.ports+1))) :=
-  ⟨⟨q.input,(),first,0,0⟩ :: ws.flatMap (fun w => Spine.outs (Bus.following w)),
-   ws.map Bus.receipt⟩
+def tickets (claim : Claim HotState Result) (firstTag : Fin (program.ports+1)) (rows : List program.VisitRow) :
+    Tagged.Bags (Bus.Ticket HotState Unit (Fin (program.ports+1))) :=
+  ⟨⟨claim.input,(), firstTag,0,0⟩ :: rows.flatMap (fun row => Spine.outs (Bus.following row)),
+   rows.map Bus.receipt⟩
 
-def packets (q : Claim H R) (ws : List p.VisitRow) (cmds : List (Cmd H D C K V)) :
-    Tagged.Bags (Bus.Packet (Cmd H D C K V) R) :=
-  ⟨ws.flatMap Bus.payload,Bus.canonical cmds q.output⟩
+def packets (claim : Claim HotState Result) (rows : List program.VisitRow)
+    (commands : List (Cmd HotState Continuation ColdValue Key Value)) :
+    Tagged.Bags (Bus.Packet (Cmd HotState Continuation ColdValue Key Value) Result) :=
+  ⟨rows.flatMap Bus.payload, Bus.canonical commands claim.output⟩
 
-def target (q : Claim H R) : Prop :=
-  ∃ (first : Fin (p.ports+1)) (ws : List p.VisitRow), (∀ w ∈ ws, p.components.variants.check w.visit) ∧
-    ∃ (cmds : List (Cmd H D C K V)), ∃ es bags,
-      compile (lower43 ⟨p.boundary q,cmds⟩ es).body bags ∧
-      (Tagged.merge (p.tickets q first ws)
-        (Tagged.merge (p.packets q ws cmds) bags)).balanced
+def target (claim : Claim HotState Result) : Prop :=
+  ∃ (firstTag : Fin (program.ports+1)) (rows : List program.VisitRow), (∀ row ∈ rows, program.components.variants.check row.visit) ∧
+    ∃ (commands : List (Cmd HotState Continuation ColdValue Key Value)), ∃ annotatedEvents resourceBags,
+      compile (lower43 ⟨program.boundary claim, commands⟩ annotatedEvents).body resourceBags ∧
+      (Tagged.merge (program.tickets claim firstTag rows)
+        (Tagged.merge (program.packets claim rows commands) resourceBags)).balanced
 
-theorem target_iff (q : Claim H R) :
-    p.target q ↔ Bus.flat p.components.variants () p.service q := by
+theorem target_iff (claim : Claim HotState Result) :
+    program.target claim ↔ Bus.flat program.components.variants () program.service claim := by
   constructor
-  · rintro ⟨first,ws,checks,cmds,es,bags,ok,h⟩
-    rw [Tagged.merge_iff,Tagged.merge_iff] at h
-    exact ⟨first,ws,checks,h.1,cmds,⟨es,bags,ok,h.2.2⟩,h.2.1⟩
-  · rintro ⟨first,ws,checks,control,cmds,⟨es,bags,ok,bal⟩,pack⟩
-    refine ⟨first,ws,checks,cmds,es,bags,ok,?_⟩
-    rw [Tagged.merge_iff,Tagged.merge_iff]
-    exact ⟨control,pack,bal⟩
+  · rintro ⟨firstTag, rows, checks, commands, annotatedEvents, resourceBags, resourcesValid, balance⟩
+    rw [Tagged.merge_iff, Tagged.merge_iff] at balance
+    exact ⟨firstTag, rows, checks, balance.1, commands, ⟨annotatedEvents, resourceBags, resourcesValid, balance.2.2⟩, balance.2.1⟩
+  · rintro ⟨firstTag, rows, checks, control, commands, ⟨annotatedEvents, resourceBags, resourcesValid, resourceBalance⟩, packetBalance⟩
+    refine ⟨firstTag, rows, checks, commands, annotatedEvents, resourceBags, resourcesValid, ?_⟩
+    rw [Tagged.merge_iff, Tagged.merge_iff]
+    exact ⟨control, packetBalance, resourceBalance⟩
 
 /-- Exact, unbounded IR4 to IR0 equivalence at the public claim. -/
-theorem correct [DecidableEq H] [DecidableEq D] (q : Claim H R) :
-    source p.policy q ↔ p.target q := (p.flat_iff q).trans (p.target_iff q).symm
+theorem correct [DecidableEq HotState] [DecidableEq Continuation] (claim : Claim HotState Result) :
+    source program.policy claim ↔ program.target claim := (program.flat_iff claim).trans (program.target_iff claim).symm
 
 end Program
 end ZkEvm.IR

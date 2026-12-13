@@ -1,8 +1,10 @@
 # IR2 → IR1. Lower Stacklets
 
-[IR2 commands](IR2-description.md) · [IR1 target](IR1-description.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L50-L57) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L74-L86)
+[IR2 commands](IR2.md) · [IR1 target](IR1.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L50-L57) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L74-L86)
 
-A stack history accepts exactly when there is a valid [height and access history](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L26-L41) whose RAMlet reads agree with previous writes. Other leaves carry through unchanged.
+**Representation.** Number a stack's cells from the bottom, starting at zero. A list of height h is represented by h and a RAMlet if the value at each depth i from the top equals the cell at address h − 1 − i for every i < h. Cells at addresses ≥ h are unrestricted. Lean defines this invariant recursively in [Stored and rep](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L47-L52).
+
+**Theorem (lower21_iff).** A stack history accepts exactly when there is a valid [height and access history](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L26-L42) whose RAMlet reads agree with previous writes. Other leaves carry through unchanged.
 
 | Command at height h | RAMlet work | Next height |
 |---|---|---|

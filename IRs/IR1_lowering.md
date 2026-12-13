@@ -1,13 +1,15 @@
 # IR1 → IR0. One tagged permutation
 
-[IR1 commands](IR1-description.md) · [IR0 target](IR0-description.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L59-L65) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L88-L100)
+[IR1 commands](IR1.md) · [IR0 target](IR0.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L59-L65) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L88-L100)
 
-An IR1 program holds exactly when its IR0 channel admits a balanced pair of message lists. Each `both` combines the two channels with disjoint tags. Each `choose` keeps the private witness and its predicate in the local check.
+**Construction.** For each key, imagine a chain of versions of its value. Each access takes the last version and issues the next. A version is represented by a token containing the key, time and value. Different resources receive disjoint tags. Balance pairs each version with its unique consumer, and increasing times exclude cycles.
+
+**Theorem (lower10_iff).** An IR1 program holds exactly when its IR0 channel admits a balanced pair of message lists. Each `both` combines the two channels with disjoint tags. Each `choose` keeps the private witness and its predicate in the local check.
 
 | Operation | Consumed value | Issued value |
 |---|---|---|
-| Read k v | v | v |
-| Write k v | Previous value supplied by the witness | v |
+| Read key reply | reply | reply |
+| Write key value | Previous value supplied by the witness | value |
 
 Each touched key starts at time zero. Its final token closes the chain.
 

@@ -1,8 +1,12 @@
 # IR3 → IR2. Lower revert-KV
 
-[IR3 commands](IR3-description.md) · [IR2 target](IR2-description.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L40-L48) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L67-L72)
+[IR3 commands](IR3.md) · [IR2 target](IR2.md) · [Implementation](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L40-L48) · [Equivalence proof](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L67-L72)
 
-A history passes the snapshot check exactly when some [synchronized batches](../ZoltraakEVM/ZkEvm/IR/Journal.lean#L19-L30) pass all three IR2 checks. Other leaves carry through unchanged.
+**Representation.** A snapshot can be recovered by undoing all writes made since it was saved. Keep the current map and two Stacklets. The undo Stacklet holds pairs of keys and previous values, newest first. Each entry of the marker Stacklet is the undo height at the corresponding save. To recover any open snapshot, apply inverse writes until the undo height reaches its marker.
+
+A **batch** is the triple of operation lists emitted for one command. Lean calls these lists [map, undo and cuts](../ZoltraakEVM/ZkEvm/IR/Journal.lean#L10-L13). Concatenating each list across commands gives three histories that must agree on the same old values and markers.
+
+**Theorem (lower32_iff).** A history passes the snapshot check exactly when some [synchronized batches](../ZoltraakEVM/ZkEvm/IR/Journal.lean#L19-L30) pass all three IR2 checks. Other leaves carry through unchanged.
 
 | Command | Current KV | Undo Stacklet | Marker Stacklet |
 |---|---|---|---|
@@ -17,7 +21,7 @@ The marker stack must finish empty.
 
 ## Representation and cost
 
-Use a current map, an undo stack of (key, old value) and a checkpoint stack of undo heights. For several stores sharing one transaction domain, use (store ID, key) as the map key and one log for the domain. Independent domains need independent markers.
+For several stores sharing one transaction domain, use (store ID, key) as the map key and one log for the domain. Independent domains need independent markers.
 
 A scoped write reads the old value, pushes it, then writes the new value. A checkpoint pushes the undo height. Release pops a marker and retains the log while a parent is open. The last release can reset the log height. Restore pops a marker and replays inverse writes newest first down to that height, without logging them. Internal writes must be bound to the popped records.
 

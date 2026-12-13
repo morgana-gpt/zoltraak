@@ -1,72 +1,72 @@
 import ZkEvm.Core
 
-/-! The KV API is extensional. K may include a namespace and storage owner.
+/-! The KV API is extensional. Key may include a namespace and storage owner.
     Missing cells get their value from the initial function supplied by the application. -/
 set_option autoImplicit false
 namespace ZkEvm
 
 namespace KV
-variable {K V : Type}
+variable {Key Value : Type}
 
-inductive Op (K V : Type) where
-  | read (key : K) (reply : V)
-  | write (key : K) (value : V)
+inductive Op (Key Value : Type) where
+  | read (key : Key) (reply : Value)
+  | write (key : Key) (value : Value)
   deriving Repr, DecidableEq
 
-abbrev Map (K V : Type) := K → V
+abbrev Map (Key Value : Type) := Key → Value
 
-def put [DecidableEq K] (m : Map K V) (key : K) (v : V) : Map K V :=
-  fun k => if k = key then v else m k
+def put [DecidableEq Key] (store : Map Key Value) (key : Key) (value : Value) : Map Key Value :=
+  fun query => if query = key then value else store query
 
-def step [DecidableEq K] : Step (Map K V) (Op K V)
-  | m, .read k v, m' => m k = v ∧ m' = m
-  | m, .write k v, m' => m' = put m k v
+def step [DecidableEq Key] : Step (Map Key Value) (Op Key Value)
+  | store, .read key value, updatedStore => store key = value ∧ updatedStore = store
+  | store, .write key value, updatedStore => updatedStore = put store key value
 
-@[simp] theorem same [DecidableEq K] (m : Map K V) (k : K) (v : V) :
-    put m k v k = v := by simp [put]
+@[simp] theorem same [DecidableEq Key] (store : Map Key Value) (key : Key) (value : Value) :
+    put store key value key = value := by simp [put]
 
-theorem other [DecidableEq K] (m : Map K V) (k j : K) (v : V) (h : j ≠ k) :
-    put m k v j = m j := by simp [put, h]
+theorem other [DecidableEq Key] (store : Map Key Value) (key otherKey : Key) (value : Value) (distinct : otherKey ≠ key) :
+    put store key value otherKey = store otherKey := by simp [put, distinct]
 
-theorem undo [DecidableEq K] (m : Map K V) (k : K) (v : V) :
-    put (put m k v) k (m k) = m := by
-  funext j
-  by_cases h : j = k <;> simp [put, h]
+theorem undo [DecidableEq Key] (store : Map Key Value) (key : Key) (value : Value) :
+    put (put store key value) key (store key) = store := by
+  funext otherKey
+  by_cases distinct : otherKey = key <;> simp [put, distinct]
 end KV
 
 namespace Scope
-variable {S E : Type}
+variable {StateType Effect : Type}
 
-inductive Cmd (E : Type) where
-  | act (op : E)
+inductive Cmd (Effect : Type) where
+  | act (op : Effect)
   | save
   | release
   | restore
   deriving Repr, DecidableEq
 
-structure State (S : Type) where
-  now : S
-  saved : List S := []
+structure State (StateType : Type) where
+  now : StateType
+  saved : List StateType := []
 
 /-- The snapshot stack is ghost state. No full-state copy is implied. -/
-def step (base : Step S E) : Step (State S) (Cmd E)
-  | s, .act e, t => base s.now e t.now ∧ t.saved = s.saved
-  | s, .save, t => t = ⟨s.now, s.now :: s.saved⟩
-  | ⟨m, _ :: rest⟩, .release, t => t = ⟨m, rest⟩
-  | ⟨_, m :: rest⟩, .restore, t => t = ⟨m, rest⟩
+def step (base : Step StateType Effect) : Step (State StateType) (Cmd Effect)
+  | state, .act effect, nextState => base state.now effect nextState.now ∧ nextState.saved = state.saved
+  | state, .save, nextState => nextState = ⟨state.now, state.now :: state.saved⟩
+  | ⟨store, _ :: outerSnapshots⟩, .release, nextState => nextState = ⟨store, outerSnapshots⟩
+  | ⟨_, store :: outerSnapshots⟩, .restore, nextState => nextState = ⟨store, outerSnapshots⟩
   | ⟨_, []⟩, .release, _ | ⟨_, []⟩, .restore, _ => False
 
 /-- Require every marker to be closed, even if the final visible store agrees. -/
-def accepts (base : Step S E) (start : S) (es : List (Cmd E)) (stop : S) : Prop :=
-  Run (step base) ⟨start, []⟩ es ⟨stop, []⟩
+def accepts (base : Step StateType Effect) (start : StateType) (commands : List (Cmd Effect)) (stop : StateType) : Prop :=
+  Run (step base) ⟨start, []⟩ commands ⟨stop, []⟩
 
 /-- A child can commit arbitrarily many mutations. A later parent abort
     restores exactly the state before the parent was opened. -/
-theorem nested (base : Step S E) (s a b : S) (tail : List S) (body : List (Cmd E))
-    (inside : Run (step base) ⟨s, s :: tail⟩ body ⟨b, a :: s :: tail⟩) :
-    Run (step base) ⟨s, tail⟩ ([.save] ++ body ++ [.release, .restore]) ⟨s, tail⟩ := by
-  have last : Run (step base) ⟨b, a :: s :: tail⟩ [.release, .restore] ⟨s, tail⟩ :=
-    Run.cons (t := ⟨b, s :: tail⟩) (by simp [step]) (Run.cons (t := ⟨s, tail⟩) (by simp [step]) (.nil _))
-  exact Run.cons (t := ⟨s, s :: tail⟩) (by simp [step]) (inside.append last)
+theorem nested (base : Step StateType Effect) (parentEntry childEntry childExit : StateType) (tail : List StateType) (body : List (Cmd Effect))
+    (inside : Run (step base) ⟨parentEntry, parentEntry :: tail⟩ body ⟨childExit, childEntry :: parentEntry :: tail⟩) :
+    Run (step base) ⟨parentEntry, tail⟩ ([.save] ++ body ++ [.release, .restore]) ⟨parentEntry, tail⟩ := by
+  have last : Run (step base) ⟨childExit, childEntry :: parentEntry :: tail⟩ [.release, .restore] ⟨parentEntry, tail⟩ :=
+    Run.cons (t := ⟨childExit, parentEntry :: tail⟩) (by simp [step]) (Run.cons (t := ⟨parentEntry, tail⟩) (by simp [step]) (.nil _))
+  exact Run.cons (t := ⟨parentEntry, parentEntry :: tail⟩) (by simp [step]) (inside.append last)
 end Scope
 end ZkEvm

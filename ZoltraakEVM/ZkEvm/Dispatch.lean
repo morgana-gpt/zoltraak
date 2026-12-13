@@ -5,92 +5,92 @@ import ZkEvm.Core
 set_option autoImplicit false
 namespace ZkEvm.Dispatch
 
-inductive Next (S R : Type) where
-  | go (state : S)
-  | halt (result : R)
+inductive Next (State Result : Type) where
+  | go (state : State)
+  | halt (result : Result)
   deriving Repr, DecidableEq
 
-structure Edge (S E R : Type) where
-  src : S
-  events : List E
-  dst : Next S R
+structure Edge (State Effect Result : Type) where
+  src : State
+  events : List Effect
+  dst : Next State Result
   deriving Repr, DecidableEq
 
-variable {S E R L Tag : Type}
+variable {State Effect Result Layout Tag : Type}
 
-def flow (legal : Edge S E R → Prop) : Step (Next S R) (Edge S E R) :=
-  fun a e b => a = .go e.src ∧ legal e ∧ b = e.dst
+def flow (legal : Edge State Effect Result → Prop) : Step (Next State Result) (Edge State Effect Result) :=
+  fun before edge after => before = .go edge.src ∧ legal edge ∧ after = edge.dst
 
-structure Visit (S E R L Tag : Type) where
-  edge : Edge S E R
-  before : L
+structure Visit (State Effect Result Layout Tag : Type) where
+  edge : Edge State Effect Result
+  before : Layout
   tag : Tag
-  after : L
+  after : Layout
   deriving Repr, DecidableEq
 
-structure Variants (S E R L Tag : Type) where
-  family : S → Nat
+structure Variants (State Effect Result Layout Tag : Type) where
+  family : State → Nat
   owner : Tag → Nat
-  guard : Visit S E R L Tag → Prop
+  guard : Visit State Effect Result Layout Tag → Prop
 
-def Variants.check (v : Variants S E R L Tag) (r : Visit S E R L Tag) : Prop :=
-  v.owner r.tag = v.family r.edge.src ∧ v.guard r
+def Variants.check (variants : Variants State Effect Result Layout Tag) (visit : Visit State Effect Result Layout Tag) : Prop :=
+  variants.owner visit.tag = variants.family visit.edge.src ∧ variants.guard visit
 
 /-- The planner does not appear in this relation. -/
-def selected (v : Variants S E R L Tag) :
-    Step (Next S R × L) (Visit S E R L Tag) :=
-  fun a r b => a = (.go r.edge.src, r.before) ∧ v.check r ∧ b = (r.edge.dst, r.after)
+def selected (variants : Variants State Effect Result Layout Tag) :
+    Step (Next State Result × Layout) (Visit State Effect Result Layout Tag) :=
+  fun before visit after => before = (.go visit.edge.src, visit.before) ∧ variants.check visit ∧ after = (visit.edge.dst, visit.after)
 
 /-- Soundness for arbitrary prover-selected conformations. -/
-def Safe (legal : Edge S E R → Prop) (v : Variants S E R L Tag) : Prop :=
-  ∀ r, v.check r → legal r.edge
+def Safe (legal : Edge State Effect Result → Prop) (variants : Variants State Effect Result Layout Tag) : Prop :=
+  ∀ visit, variants.check visit → legal visit.edge
 
 /-- An honest planner gets only the entry layout and one completed component.
     It can use the observed reads and the outcome. It cannot inspect the suffix. -/
-structure Planner (S E R L Tag : Type) where
-  ok : L → Next S R → Prop
-  pick : L → Edge S E R → Tag × L
+structure Planner (State Effect Result Layout Tag : Type) where
+  ok : Layout → Next State Result → Prop
+  pick : Layout → Edge State Effect Result → Tag × Layout
 
-def Covers (legal : Edge S E R → Prop) (v : Variants S E R L Tag)
-    (p : Planner S E R L Tag) : Prop :=
-  ∀ l e, p.ok l (.go e.src) → legal e →
-    v.check ⟨e, l, (p.pick l e).1, (p.pick l e).2⟩ ∧ p.ok (p.pick l e).2 e.dst
+def Covers (legal : Edge State Effect Result → Prop) (variants : Variants State Effect Result Layout Tag)
+    (planner : Planner State Effect Result Layout Tag) : Prop :=
+  ∀ layout edge, planner.ok layout (.go edge.src) → legal edge →
+    variants.check ⟨edge, layout, (planner.pick layout edge).1, (planner.pick layout edge).2⟩ ∧ planner.ok (planner.pick layout edge).2 edge.dst
 
-def paint (p : Planner S E R L Tag) (l : L) :
-    List (Edge S E R) → List (Visit S E R L Tag)
+def paint (planner : Planner State Effect Result Layout Tag) (layout : Layout) :
+    List (Edge State Effect Result) → List (Visit State Effect Result Layout Tag)
   | [] => []
-  | e :: es =>
-    let (tag, next) := p.pick l e
-    ⟨e, l, tag, next⟩ :: paint p next es
+  | edge :: remainingEdges =>
+    let (tag, nextLayout) := planner.pick layout edge
+    ⟨edge, layout, tag, nextLayout⟩ :: paint planner nextLayout remainingEdges
 
-@[simp] theorem erase_paint (p : Planner S E R L Tag) (l : L) (xs : List (Edge S E R)) :
-    (paint p l xs).map Visit.edge = xs := by
-  induction xs generalizing l with
+@[simp] theorem erase_paint (planner : Planner State Effect Result Layout Tag) (layout : Layout) (edges : List (Edge State Effect Result)) :
+    (paint planner layout edges).map Visit.edge = edges := by
+  induction edges generalizing layout with
   | nil => rfl
-  | cons e es ih => simp [paint, ih]
+  | cons edge remainingEdges inductionHypothesis => simp [paint, inductionHypothesis]
 
-variable {legal : Edge S E R → Prop} {v : Variants S E R L Tag}
-  {p : Planner S E R L Tag}
+variable {legal : Edge State Effect Result → Prop} {variants : Variants State Effect Result Layout Tag}
+  {planner : Planner State Effect Result Layout Tag}
 
 /-- Arbitrary accepted choices erase to the same ordered effects and exit. -/
-theorem erase (safe : Safe legal v) {a b rs} (h : Run (selected v) a rs b) :
-    Run (flow legal) a.1 (rs.map Visit.edge) b.1 := by
-  induction h with
+theorem erase (safe : Safe legal variants) {before after visits} (execution : Run (selected variants) before visits after) :
+    Run (flow legal) before.1 (visits.map Visit.edge) after.1 := by
+  induction execution with
   | nil => exact .nil _
-  | cons first _ ih =>
+  | cons first _ inductionHypothesis =>
     exact Run.cons ⟨congrArg Prod.fst first.1, safe _ first.2.1,
-      congrArg Prod.fst first.2.2⟩ ih
+      congrArg Prod.fst first.2.2⟩ inductionHypothesis
 
 /-- Coverage includes every reachable entry layout, so local choices compose. -/
-theorem decorate (cover : Covers legal v p) {a b xs l}
-    (h : Run (flow legal) a xs b) (start : p.ok l a) :
-    ∃ u, Run (selected v) (a, l) (paint p l xs) (b, u) ∧ p.ok u b := by
-  induction h generalizing l with
+theorem decorate (cover : Covers legal variants planner) {before after edges layout}
+    (execution : Run (flow legal) before edges after) (start : planner.ok layout before) :
+    ∃ finalLayout, Run (selected variants) (before, layout) (paint planner layout edges) (after, finalLayout) ∧ planner.ok finalLayout after := by
+  induction execution generalizing layout with
   | nil => exact ⟨_, .nil _, start⟩
-  | @cons s e t es u first _ ih =>
+  | @cons initialState edge nextState remainingEdges finalState first _ inductionHypothesis =>
     obtain ⟨rfl, ok, rfl⟩ := first
-    obtain ⟨pass, next⟩ := cover l e start ok
-    obtain ⟨last, run, terminal⟩ := ih next
+    obtain ⟨pass, next⟩ := cover layout edge start ok
+    obtain ⟨last, run, terminal⟩ := inductionHypothesis next
     exact ⟨last, Run.cons ⟨rfl, pass, rfl⟩ run, terminal⟩
 
 end ZkEvm.Dispatch
