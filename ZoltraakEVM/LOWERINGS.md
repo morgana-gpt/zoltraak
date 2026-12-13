@@ -16,9 +16,27 @@ The IRs describe programs with arbitrary local transitions. Each step supplies c
 | IR1 | Default-initialized RAMlets and boundary-bound KV | Ordinary cell histories |
 | IR0 | Local relations and tagged message balance | Target interface to permutation constraints |
 
-These are semantic interfaces. A compiler can emit the shared argument directly from IR2. It need not carry each intermediate representation through the execution context.
+[Program.correct](ZkEvm/IR/Program.lean) states the overall result for any claim q.
+
+    source p.policy q ↔ p.target q
+
+The left side runs legal transitions in order. The right side checks an unordered collection of fixed-port component visits and **one multiset equality** for control, requests and all resources. Each execution has finitely many requests. The program supplies a bound on the number per transition, and the compiler uses that count as its conformation index.
+
+[Code](ZkEvm/IR/Levels.lean) is a typed language of resource checks. Its level index rules out Stacklets in IR1 and revert-KV below IR3. A product separates two token types. A choice binds shared private advice subject to a local constraint. The lowerings build relations on witnesses. They do not implement a prover. Each equivalence quantifies over arbitrary proposed replies.
+
+| Pass | Lean entry point | Equivalence |
+|---|---|---|
+| IR4 → IR3 | [generate](ZkEvm/IR/Resolve.lean) and [lower43](ZkEvm/IR/Context.lean) | `generate_iff` and `lower43_iff` |
+| IR3 → IR2 | [lower32](ZkEvm/IR/Levels.lean) | `lower32_iff` |
+| IR2 → IR1 | [lower21](ZkEvm/IR/Levels.lean) | `lower21_iff` |
+| IR1 → IR0 | [lower10](ZkEvm/IR/Levels.lean) | `lower10_iff` |
+| Complete resource trace | [hierarchy](ZkEvm/IR/Context.lean) | IR4 acceptance iff a compiled channel balances |
 
 ## IR4 → IR3. Resolve ownership once
+
+The application chooses the hot state H, continuation D, cold cell C, key K and value V. The hot state crosses every component boundary. A cold request reads or writes a numbered field of the active frame, initially set to the boundary default. A local transition can initialize fields on entry. The control ticket carries no array of cold fields or Stacklet heights. A field used on nearly every step may be cheaper in H. Compare its contribution to every ticket against the cost of its projected cell history.
+
+The legal transition relation binds the hot state saved on enter and determines how a resumed value affects the next hot state. Mode restrictions belong to that relation. There is no permission primitive. The manager checks equality of the complete (H,D) return record, even if the application only needs part of it.
 
 The context manager keeps an active ID, a monotonically increasing fresh ID and a continuation stack. Root starts at 0 with next ID 1. A local name resolves to (frame ID, local name). Shared IDs are independent of the active frame. The program cannot choose another frame's ID. Internal stacks occupy reserved namespaces.
 
@@ -29,7 +47,7 @@ The context manager keeps an active ID, a monotonically increasing fresh ID and 
 
 A retired ID is never reused. Its private cells can remain in the witness. The projection onto a caller's local history omits the entire child interval. This is why the caller can resume without copying its memory. Expect one continuation write on entry and one read on return, plus a marker operation per transaction domain. This assumes a bounded continuation payload. No work scales with allocated frame memory at the point of return.
 
-[Context](ZkEvm/Context.lean) checks explicit frame events. [FrameLocal](ZkEvm/FrameLocal.lean) and [Machine.split](ZkEvm/Machine.lean) justify projection. A standalone compiler from implicit local names to these explicit events remains to be proved. The existing machine has a fixed resource family.
+[resolve](ZkEvm/IR/Resolve.lean) computes the unique frame annotation or fails on invalid control. [control_iff](ZkEvm/IR/Control.lean) proves that a cursor and a private continuation Stacklet check exactly the same annotations as the logical call stack. [family_iff](ZkEvm/IR/Family.lean) reduces quantification over all names to a finite product over the deduplicated touched names. The compiler uses typed sum positions as namespaces. Each position is fixed by the projection, so swapping two channels cannot justify a different reply.
 
 ## IR3 → IR2. Lower revert-KV
 
@@ -39,13 +57,15 @@ A scoped write reads the old value, pushes it, then writes the new value. A chec
 
 The invariant recovers **every** saved map by undoing the suffix above its marker. For R reads, W scoped writes and U undone entries from an empty log, map traffic is R + 2W + U, at most R + 3W. Count W log pushes, U log pops and the markers separately. A long restore needs helper visits or a separate expansion argument.
 
-[Journal.correct](ZkEvm/JournalProof.lean) proves snapshot equivalence. [Journal.cost](ZkEvm/ResourceCost.lean) proves the amortized map bound. The book is still represented by lists. Compiling the log and markers to explicit, private Stacklets requires a further proof, including reset and capacity. The application stack's 1024-word limit does not justify a limit on undo entries.
+[Log.correct](ZkEvm/IR/Journal.lean) compiles the snapshot semantics into three synchronized streams, the current map, private undo Stacklet and marker Stacklet. Ending with a nonempty marker stack fails the final height check. The IR4 boundary opens one root scope and closes it on exit. A failed child restores the scoped map while writes to ordinary KV persist.
+
+[Log.cost](ZkEvm/IR/Cost.lean) bounds data-cell accesses **including both Stacklets** by R + 5W + M, where M counts saves, releases and restores including the root pair. Each write can pay for three immediate accesses and two future accesses. A restore consumes one undo cell and writes one old value per record. A release can discard remaining credit. This bound excludes metadata, boundary tokens and encoding costs.
 
 ## IR2 → IR1. Lower Stacklets
 
-Each Stacklet starts empty. Maintain height h and the live prefix of a bottom-indexed RAMlet. For a replacement of x by y, check the top |x| cells in descending order, then write y bottom first beginning at h − |x|. Check underflow before subtraction and bound the new height. A peek reads one cell and a height check uses none. Stale words above the height are unobservable.
+Each Stacklet starts empty. Maintain height h and the live prefix of a bottom-indexed RAMlet. For a replacement of x by y, check the top |x| cells in descending order, then write y bottom first beginning at h − |x|. Check underflow before subtraction. An application can impose a height limit separately. A peek reads one cell and a height check uses none. Stale words above the height are unobservable.
 
-[StackRam.correct](ZkEvm/StackRam.lean) proves the history law for the archive's word stack. [StackRam.cost](ZkEvm/ResourceCost.lean) gives exactly |x| + |y| accesses. In a fused implementation the component issues these cell tokens directly. The height must still be authenticated across visits. It can live in a per-stack metadata history instead of growing the control tuple by one field per stack. The metadata placement and its cost remain open.
+[Stack.correct](ZkEvm/IR/Stack.lean) handles arbitrary payload types, including saved contexts, key-value pairs and marker heights. [Stack.cost](ZkEvm/IR/Cost.lean) counts exactly |x| + |y| data accesses per replacement. Reset sets height to zero without an access. The height chain is checked locally by the emitted history. Encoding this chain in fixed-size physical components is a separate cost.
 
 ## IR1 → IR0. One tagged permutation
 
@@ -59,10 +79,18 @@ For each channel i let Sᵢ contain initial and issued tokens and Tᵢ contain c
 
 where equality is multiset equality. Projecting a balanced union recovers each balance, including multiplicities. Conversely the independent witnesses concatenate. [Tagged.combine_iff](ZkEvm/Tagged.lean) proves the binary rule, which can be nested. [Tagged.resources_iff](ZkEvm/ResourceChannels.lean) instantiates it for KV, RAMlet and Stacklet together, with different key and value types allowed. The sum constructors are trusted tags in Lean. A physical encoding must enforce disjoint tags, canonical payloads and valid padding.
 
-For Aᵢ accesses and Dᵢ distinct touched cells per channel, each side has Σᵢ(Aᵢ + Dᵢ) tokens. Sharing removes separate balance obligations. It does not reduce that token count. Compare field widths, padding and metadata traffic before choosing one physical table over several. The current byte RAM costs one access per byte. Whole-object cells and continuations can have variable-size payloads.
+For Aᵢ accesses and Dᵢ distinct touched cells per channel, each side has Σᵢ(Aᵢ + Dᵢ) tokens. Sharing removes separate balance obligations. It does not reduce that token count. Compare field widths, padding and metadata traffic before choosing one physical table over several. A RAMlet request transfers one typed cell. Cell and continuation widths depend on the application.
 
 ## Joining control and resources
 
 Control tickets carry local control, layout, component ID, clock and effect cursor. Each visit advances the clock and numbers its requests. This binds the resource projections to execution order even when rows are grouped by component.
 
-[Integration.lowerIR](Integration/Evm.lean) links the existing control program to separately checked budgeted histories. Soundness holds at any control capacity and completeness requires the selected visits to fit. The new tagged theorem operates on fixed histories. The next composition step is to bind every channel to the projections of one ticket-ordered trace, then prove equivalence to the existing service predicate. Translating that combined argument to bounded physical components and measuring the width of the encoding remain open.
+[Program.target_iff](ZkEvm/IR/Program.lean) splits the single balance into tickets, ordered packets and the compiled resource channel. The proof uses the same numbered packet list for the component output and resource input. [Program.correct](ZkEvm/IR/Program.lean) then connects this target to the top-level program.
+
+The [upstream adapter](Integration/Hierarchy.lean) provides three results.
+
+* `boundedIR` gives soundness for any control capacity. Completeness follows when the selected visits fit.
+* `linked_iff_fused` proves that the linked upstream predicate at a given capacity is equivalent to a single tagged balance with the same visit bounds.
+* `hierarchy_iff` gives exact equivalence with existence of some finite control capacity. One successful source execution is enough.
+
+The upstream program bounds visits per control component, including boot. The resource channel is checked at the private service boundary. It has no physical helper-row limit here. Encoding all auxiliary histories as bounded components, authenticating external state and implementing a concrete instruction set remain separate work.

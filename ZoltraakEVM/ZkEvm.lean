@@ -11,3 +11,4 @@ import ZkEvm.ResourceCost
 import ZkEvm.ResourceLowering
 import ZkEvm.ResourceChannels
 import ZkEvm.IR.Program
+import ZkEvm.IR.Cost
