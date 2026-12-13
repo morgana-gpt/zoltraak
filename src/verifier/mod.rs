@@ -258,7 +258,7 @@ fn close(
     r: &LocalPoint,
     p: E,
     endpoints: Option<[keccak::Opening; 2]>,
-    #[cfg(feature = "bitz")] products: Vec<bitz::Opening>,
+    #[cfg(feature = "bitz")] products: Option<sumcheck::EvaluationClaim>,
     mut trace: Option<&mut round_matrix::ChildTrace>,
 ) -> Result<()> {
     let width = usize::from(s.header.word_bits);
@@ -278,12 +278,12 @@ fn close(
     }
     let target = p + extra.iter().map(|(_, v, w)| *v * *w).sum::<E>();
     #[cfg(feature = "bitz")]
-    let products = products
-        .into_iter()
-        .map(|o| (o, t.sample()))
-        .collect::<Vec<_>>();
+    let products = products.map(|o| (o, t.sample()));
     #[cfg(feature = "bitz")]
-    let target = target + products.iter().map(|(o, mix)| o.value * *mix).sum::<E>();
+    let target = target
+        + products
+            .as_ref()
+            .map_or(crate::transcript::ZERO, |(o, mix)| o.value * *mix);
     let open = sumcheck::verify(t, target, width + 6, 2)?;
     let v = t.next_scalar()?;
     let mut record = |kind, p: &LocalPoint, source: &[E], value| {
@@ -304,10 +304,14 @@ fn close(
         weight += *mix * value;
     }
     #[cfg(feature = "bitz")]
-    for (o, mix) in products {
-        let (low, high) = open.point.split_at(o.point.len());
-        weight +=
-            mix * crate::transcript::eq_eval(low, &o.point) * eq_index(high, o.base >> low.len());
+    if let Some((o, mix)) = products {
+        for (base, point, scale) in bitz::pieces(s, &o.point) {
+            let (low, high) = open.point.split_at(point.len());
+            weight += mix
+                * scale
+                * crate::transcript::eq_eval(low, &point)
+                * eq_index(high, base >> low.len());
+        }
     }
     require(open.value == weight * v, "initial tiling")?;
     let slices = t.next_scalars(64)?;

@@ -10,7 +10,7 @@ use std::sync::Mutex;
 pub use transcript::Proof;
 use transcript::{SqueezableTranscript, build_prover, build_verifier};
 
-const DOMAIN: &[u8] = b"zoltraak/bitz/mul256/v1";
+const DOMAIN: &[u8] = b"zoltraak/bitz/mul256/v2";
 static MODULUS: Mutex<()> = Mutex::new(());
 
 fn shape(b: usize) -> (usize, usize) {
@@ -36,12 +36,8 @@ fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool
     for (range, scale) in [(0..4, F::ONE), (4..8, rho), (8..16, rho * rho)] {
         let mut w = scale;
         for lane in range {
-            let col = &sums[lane * eq.len()..(lane + 1) * eq.len()];
-            acc += w * col
-                .iter()
-                .zip(&eq)
-                .map(|(&x, &e)| F::from(x) * e)
-                .sum::<F>();
+            let col = sums[lane..].iter().step_by(16);
+            acc += w * col.zip(&eq).map(|(&x, &e)| F::from(x) * e).sum::<F>();
             w *= radix;
         }
     }
@@ -73,12 +69,65 @@ fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+/// Gather the compact commitment's lane-major power-of-two blocks into
+/// one lane-major domain. The offset is determined by the block size,
+/// independent of physical commitment order. Borrow a single full block.
+pub fn gather<'a>(
+    live: usize,
+    blocks: impl IntoIterator<Item = &'a [u64]>,
+) -> Option<std::borrow::Cow<'a, [u64]>> {
+    use std::borrow::Cow;
+    let mut blocks = blocks.into_iter();
+    if live.is_power_of_two() {
+        let block = blocks.next()?;
+        return (block.len() == live.checked_mul(16)? && blocks.next().is_none())
+            .then_some(Cow::Borrowed(block));
+    }
+    if live == 0 {
+        return None;
+    }
+    let n = live.checked_next_power_of_two()?;
+    let mut words = vec![0; n.checked_mul(16)?];
+    let mut seen = 0;
+    for block in blocks {
+        let len = block.len() / 16;
+        if !len.is_power_of_two() || len * 16 != block.len() || live & len == 0 || seen & len != 0 {
+            return None;
+        }
+        seen |= len;
+        let start = live & !(2 * len - 1);
+        for (src, dst) in block.chunks_exact(len).zip(words.chunks_exact_mut(n)) {
+            dst[start..start + len].copy_from_slice(src);
+        }
+    }
+    (seen == live).then_some(Cow::Owned(words))
+}
+
 /// Sixteen little-endian u64 lanes, each containing all instances.
 pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proof, Query)> {
+    prove_padded(ws, seed, words, words.len() / 16)
+}
+
+/// The committed prefix is followed by zero instances in each lane.
+/// The padded domain uses the identical transcript as a full dense proof.
+pub fn prove_padded(
+    ws: &mut Workspace,
+    seed: &[u8; 32],
+    words: &[u64],
+    live: usize,
+) -> Option<(Proof, Query)> {
     if words.len() < 16 || !words.len().is_power_of_two() {
         return None;
     }
     let n = words.len() / 16;
+    if live == 0
+        || live.checked_next_power_of_two()? != n
+        || words
+            .chunks_exact(n)
+            .any(|lane| lane[live..].iter().any(|&x| x != 0))
+    {
+        return None;
+    }
     let b = n.ilog2() as usize;
     let (k, _) = shape(b);
     let mut ps = build_prover(DOMAIN, seed);
@@ -88,7 +137,7 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
         let radix = F::from(1u128 << 64);
         let radix2 = radix * radix;
         let mle = |start: usize, end: usize| {
-            let values = (0..n)
+            let mut values: Vec<_> = (0..live)
                 .map(|i| {
                     (start..end).step_by(2).rev().fold(F::ZERO, |acc, l| {
                         let x = words[l * n + i] as u128 | ((words[(l + 1) * n + i] as u128) << 64);
@@ -96,6 +145,7 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
                     })
                 })
                 .collect();
+            values.resize(n, F::ZERO);
             DenseMultilinearExtension::from_evaluations(b, values).ok()
         };
         let products = R1csProductMles {
@@ -104,7 +154,7 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
             cz: mle(8, 16)?,
         };
         // Upstream assumes a satisfying witness and asserts the terminal identity.
-        if (0..n).any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
+        if (0..live).any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
             return None;
         }
         let out = spartan::prove_outer_sumcheck(
@@ -122,14 +172,30 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
         let _: F = ps.squeeze();
         Some(weights(&out.eval_points, k))
     })?;
-    let bits: Vec<_> = words
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|&[a, b]| a as u128 | ((b as u128) << 64))
-        .collect();
-    let query = ws.reduce(&mut ps, &bits, &weights);
-    Some((ps.finish(), query))
+    // Column index = 16 * instance_group + lane. Every full zero group
+    // contributes exactly one word of sixteen identity nibbles per LUT.
+    let stride = 1usize << (k - 6);
+    let columns = 16 * live.div_ceil(stride);
+    let mut bits = vec![0u128; words.len() / 2];
+    let dst = bytemuck::cast_slice_mut::<u128, u64>(&mut bits);
+    for (group, chunk) in dst[..columns * stride]
+        .chunks_exact_mut(16 * stride)
+        .enumerate()
+    {
+        for (lane, col) in chunk.chunks_exact_mut(stride).enumerate() {
+            let start = lane * n + group * stride;
+            col.copy_from_slice(&words[start..start + stride]);
+        }
+    }
+    let query = ws.reduce_prefix(&mut ps, &bits, &weights, columns);
+    Some((ps.finish(), canonical(query)))
+}
+
+// Return to the RCS bit order [bit, instance, lane].
+fn canonical(mut q: Query) -> Query {
+    q.column_point.rotate_left(4);
+    q.column = crate::eq_table_serial(&q.column_point);
+    q
 }
 
 pub fn verify(seed: &[u8; 32], b: usize, proof: &Proof) -> Option<Query> {
@@ -157,7 +223,7 @@ pub fn verify(seed: &[u8; 32], b: usize, proof: &Proof) -> Option<Query> {
             reconstruct(&r, k, rho, claims, sums)
         })?;
         vs.check_eof().ok()?;
-        Some(query)
+        Some(canonical(query))
     })
 }
 
@@ -253,5 +319,33 @@ fn dense_limbs_and_binary_opening() {
         let end = p.hints.len();
         p.hints[end - 16] ^= 1;
         assert!(verify(&[1; 32], b, &p).is_none());
+    }
+}
+
+#[test]
+fn padded_transcript_matches_dense() {
+    for live in [3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023] {
+        let n = live.next_power_of_two();
+        let mut w = vec![0; 16 * n];
+        for i in 0..live {
+            let a = (i as u64 + 1).wrapping_mul(0xcac17248567349);
+            let b = !a;
+            w[3 * n + i] = a;
+            w[7 * n + i] = b;
+            let c = a as u128 * b as u128;
+            w[14 * n + i] = c as u64;
+            w[15 * n + i] = (c >> 64) as u64;
+        }
+        let mut ws = Workspace::default();
+        let (p, q) = prove_padded(&mut ws, &[23; 32], &w, live).unwrap();
+        let k = shape(n.ilog2() as usize).0;
+        let stride = 1 << (k - 6);
+        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 512);
+        let (dense, dq) = prove(&mut ws, &[23; 32], &w).unwrap();
+        assert!(p == dense, "transcript mismatch for {live}");
+        assert_eq!(dq, q);
+        assert_eq!(verify(&[23; 32], n.ilog2() as usize, &p), Some(q));
+        w[live] = 1;
+        assert!(prove_padded(&mut ws, &[23; 32], &w, live).is_none());
     }
 }

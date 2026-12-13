@@ -59,3 +59,8 @@ codegen-units = 1
 [[example]]
 name = "xmss_bitz"
 required-features = ["bench", "bitz"]
+
+[[example]]
+name = "bitz_padding"
+path = "examples/xmss_bitz/padding.rs"
+required-features = ["bench", "bitz"]

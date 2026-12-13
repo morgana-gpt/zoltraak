@@ -57,13 +57,27 @@ execution proof API. Verifier-only builds can select
 `--no-default-features --features bitz`. A build without BitZ rejects
 programs requiring it.
 
-Each set bit of the call count gives one tile and one reduction. Every
-tile seed comes from the outer transcript after the WHIR commitment
-and out-of-domain sampling. The verifier checks the prime sumcheck,
-column reconstruction and product GKR. One more quadratic sumcheck
-turns the row weights into an evaluation point, which joins the
-ordinary tiling claims in the existing WHIR opening. There is no
-separate witness commitment.
+All calls share one power-of-two domain and one seed sampled after
+the WHIR commitment and out-of-domain sampling. A 1,023-call batch
+therefore proves one 1,024-instance statement with one zero instance.
+Only live instances enter the commitment. The verifier restricts the
+terminal evaluation to its compact storage tiles by fixing high instance
+coordinates. Each tile receives the corresponding equality weight and
+the absent suffix contributes zero. One shared mixing challenge batches
+this evaluation into the existing WHIR opening.
+
+The v2 multiplication transcript uses column order [lane, high instance]
+so whole inactive groups form a suffix. One group spans 2^(k-6)
+instances. Its 16 columns fill a word of LUT nibbles. For a fully padded
+column all GKR nodes equal one, including after any row bindings.
+The prover omits these columns from the integer fold, LUT scans,
+scratch arrays, vector products and row sumcheck folds. Summing the
+missing column equality weights restores the constant contribution.
+The slope term vanishes. Before binding the column coordinates the
+prover restores the constant suffix on two short vectors. The last
+partly filled group, bit transpose, prime sumcheck and final column
+rounds still see padding. Tests compare the complete transcript with a
+dense run. Historical Mul256 proofs require the earlier verifier.
 
 The upstream dynamic prime field uses process-global metadata.
 Prime-field operations are serialized across concurrent proofs, with

@@ -53,7 +53,7 @@ def summarize(n):
                             isolated_bytes=isolated["bytes"]))
             continue
         blocks = layout["blocks"]
-        assert len(blocks) == span_count(mixed) == span_count(isolated)
+        assert span_count(mixed) == span_count(isolated) == 1
         assert sum(blocks) == n
         bus = "Tiled product preparation"
         prof.append(dict(base_stages=stages(base), mixed_stages=stages(mixed),
@@ -70,8 +70,12 @@ def summarize(n):
                          mixed_commit=span(mixed, "Tiled commitment"),
                          base_pcs=span(base, "Tiled PCS opening"),
                          mixed_pcs=span(mixed, "Tiled PCS opening")))
+    b = (n-1).bit_length()
+    stride = 1 << (min(24, (3*(b+10)+4)//5)-6)
     result = dict(xmss=layout["xmss"], keccak=layout["keccak"], products=n,
-                  blocks=len(layout["blocks"]), words=layout["words"],
+                  storage_blocks=len(layout["blocks"]), gkr_runs=span_count(mixed),
+                  padded=1 << b, active_slots=((n+stride-1)//stride)*stride,
+                  words=layout["words"],
                   word_bits=layout["word_bits"][1], tiles=layout["tiles"][1],
                   sites=sum(layout["ports"]), callers=sum(bool(x) for x in layout["ports"]),
                   raw_trials=len(raw), trace_trials=len(prof))

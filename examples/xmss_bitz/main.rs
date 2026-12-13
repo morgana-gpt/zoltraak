@@ -21,31 +21,8 @@ use zoltraak_bitz::{Workspace, mul};
 static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;
 
 type Frames = Vec<Vec<Vec<u64>>>;
-struct Random(u64);
-impl Random {
-    fn next(&mut self) -> u64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0
-    }
-    fn product(&mut self) -> [u64; 16] {
-        let mut row = [0; 16];
-        for x in &mut row[..8] {
-            *x = self.next();
-        }
-        for a in 0..4 {
-            let mut carry = 0;
-            for b in 0..4 {
-                let x = row[a] as u128 * row[4 + b] as u128 + row[8 + a + b] as u128 + carry;
-                row[8 + a + b] = x as u64;
-                carry = x >> 64;
-            }
-            row[12 + a] = carry as u64;
-        }
-        row
-    }
-}
+mod data;
+use data::Random;
 
 // Randomize static call sites. Every instance of a selected component
 // executes the new port. Counts of one allow exact boundary probes.
@@ -149,27 +126,23 @@ impl Case<'_> {
         let guard = trace.then(|| tracing::subscriber::set_default(profile.clone()));
         let start = Instant::now();
         let mut ws = Workspace::default();
-        let proofs: Vec<_> = blocks
-            .iter()
-            .enumerate()
-            .map(|(i, block)| mul::prove(&mut ws, &[i as u8; 32], block).unwrap())
-            .collect();
+        let live = *self.st.counts.last().unwrap() as usize;
+        let words = mul::gather(live, blocks).unwrap();
+        let (proof, q) = mul::prove_padded(&mut ws, &[0; 32], &words, live).unwrap();
         drop(ws);
         let prove = ms(start);
         drop(guard);
         let start = Instant::now();
-        for (i, ((proof, q), block)) in proofs.iter().zip(blocks).enumerate() {
-            assert_eq!(q.row.len() * q.column.len(), 64 * block.len());
-            assert_eq!(
-                mul::verify(&[i as u8; 32], block.len().ilog2() as usize - 4, proof).as_ref(),
-                Some(q)
-            );
-        }
+        assert_eq!(
+            q.row.len() * q.column.len(),
+            1024 * live.next_power_of_two()
+        );
+        assert_eq!(
+            mul::verify(&[0; 32], live.next_power_of_two().ilog2() as usize, &proof).as_ref(),
+            Some(&q)
+        );
         let verify = ms(start);
-        let bytes: usize = proofs
-            .iter()
-            .map(|(p, _)| p.hints.len() + p.narg_string.len())
-            .sum();
+        let bytes = proof.hints.len() + proof.narg_string.len();
         json!({"case":"isolated","prove":prove,"verify":verify,"bytes":bytes,"spans":profile.report()})
     }
 }
@@ -254,7 +227,7 @@ fn main() {
                     _ => mixed.standalone(trace),
                 };
                 if trace && matches!(sample["case"].as_str(), Some("mixed" | "isolated")) {
-                    assert_eq!(sample["spans"]["Prove GKR"][0], blocks.len());
+                    assert_eq!(sample["spans"]["Prove GKR"][0], 1);
                 }
                 if pass != 0 {
                     println!(

@@ -177,12 +177,22 @@ impl Workspace {
     /// The caller must bind the commitment and prime claim first, then
     /// authenticate the returned factored functional in the same commitment.
     pub fn reduce(&mut self, ps: &mut ProverState, bits: &[u128], weights: &[u128]) -> Query {
+        self.reduce_prefix(ps, bits, weights, bits.len() * 128 / weights.len())
+    }
+    fn reduce_prefix(
+        &mut self,
+        ps: &mut ProverState,
+        bits: &[u128],
+        weights: &[u128],
+        live: usize,
+    ) -> Query {
         assert!(
             bits.len().is_power_of_two() && weights.len().is_power_of_two() && weights.len() >= 64
         );
         let columns = bits.len() * 128 / weights.len();
         assert!(columns >= 16);
-        let sums = fold(bits, weights);
+        let mut sums = fold(&bits[..live * weights.len() / 128], weights);
+        sums.resize(columns, 0);
         for x in &sums {
             ps.prover_message(&x.to_le_bytes());
         }
@@ -192,7 +202,7 @@ impl Workspace {
             .collect();
         let matrix = matrix::BitMatrix::new(bits, weights.len().ilog2() as usize);
 
-        let (point, value) = gkr::gpgkr_prove(ps, &zeta, matrix, &row, &mut self.0, SECURITY);
+        let (point, value) = gkr::gpgkr_prove(ps, &zeta, matrix, &row, &mut self.0, live, SECURITY);
         terminal(point, value, &row)
     }
 }

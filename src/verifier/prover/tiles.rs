@@ -151,7 +151,7 @@ pub(super) fn claims(
     stack: &[F64],
     r: &LocalPoint,
     endpoints: Option<&[keccak::Opening; 2]>,
-    #[cfg(feature = "bitz")] products: Vec<(usize, Vec<F128>)>,
+    #[cfg(feature = "bitz")] products: Option<Vec<E>>,
 ) -> RingSwitchOpen {
     let width = usize::from(s.header.word_bits);
     let mut q = vec![(r, F128::ONE)];
@@ -164,11 +164,18 @@ pub(super) fn claims(
     let mut tiles = pieces(s, View::Word, &q[..1]);
     tiles.extend(pieces(s, View::Bit, &q));
     #[cfg(feature = "bitz")]
-    tiles.extend(products.into_iter().map(|(base, point)| Piece {
-        base,
-        point,
-        scale: ps.sample(),
-    }));
+    if let Some(point) = products {
+        let mix = ps.sample();
+        tiles.extend(
+            bitz::pieces(s, &point)
+                .into_iter()
+                .map(|(base, point, scale)| Piece {
+                    base,
+                    point: native_point(&point),
+                    scale: mix * native(scale),
+                }),
+        );
+    }
     // Keep the six-bit window for short or heavily fragmented commitments.
     // The wider window projects 256 field elements per piece.
     let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {

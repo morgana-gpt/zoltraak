@@ -32,14 +32,15 @@ pub fn gpgkr_prove(
     bits: BitMatrix<'_>,
     row_images: &[Field],
     scratch: &mut Vec<Field>,
+    live: usize,
     security: SecurityLevel,
 ) -> (Vec<Field>, Field) {
     assert_eq!(row_images.len(), bits.dim2());
-    let lut_layers = LutLayers::new(bits, row_images);
+    let lut_layers = LutLayers::new(bits, row_images, live);
     let mut point = point.to_owned();
     // The upper layers occupy less than N/4 fields. Reuse that space
     // for each LUT bind; only the last layer needs all N/2 fields.
-    let size = lut_layers.nodes::<LAYER1>();
+    let size = live * row_images.len() / 2;
     if scratch.len() < size {
         scratch.resize(size, Field::ZERO);
     }
@@ -47,8 +48,7 @@ pub fn gpgkr_prove(
     let mut width = size / 4;
     layer3(&lut_layers, &mut bound_children[..width]);
     let mut offset = 0;
-    let columns = 1 << lut_layers.log_trees;
-    while width > 2 * columns {
+    while width > 2 * live {
         let (src, tail) = bound_children[offset..].split_at_mut(width);
         offset += width;
         width /= 2;
@@ -66,7 +66,7 @@ pub fn gpgkr_prove(
     let mut eq_memory = EqMemory::new(lut_layers.nodes::<LAYER1>(), lut_layers.eq_split());
     loop {
         let children = &mut bound_children[offset..offset + width];
-        (point, _) = prove_layer(ps, &mut eq_memory, &point, children, security);
+        (point, _) = prove_layer(ps, &mut eq_memory, &point, children, &lut_layers, security);
         if offset == 0 {
             break;
         }
@@ -111,13 +111,14 @@ fn prove_layer(
     eq_memory: &mut EqMemory,
     point: &[Field],
     children: &mut [Field],
+    layout: &LutLayers,
     security: SecurityLevel,
 ) -> (Vec<Field>, Field) {
     let eq_tables = eq_memory.tables(point);
     // The top index bit of `children` picks the half: `L`, then `R`.
     let mid = children.len() / 2;
     let (left, right) = children.split_at_mut(mid);
-    prove_rounds(ps, &eq_tables, point, None, left, right, security)
+    prove_rounds(ps, &eq_tables, point, None, left, right, layout, security)
 }
 
 /// The dense rounds of a layer, then its last message. A LUT-backed layer
@@ -130,8 +131,9 @@ fn prove_rounds(
     eq_tables: &SplitEqTables,
     point: &[Field],
     round_one: Option<Field>,
-    mut left: &mut [Field],
-    mut right: &mut [Field],
+    left: &mut [Field],
+    right: &mut [Field],
+    layout: &LutLayers,
     security: SecurityLevel,
 ) -> (Vec<Field>, Field) {
     let n = point.len();
@@ -146,21 +148,53 @@ fn prove_rounds(
         None => (point, Field::ONE),
     };
 
+    // Each omitted tree has L = R = 1 throughout the row rounds.
+    // Its slope vanishes. The outer eq weights sum to one, hence the
+    // constant correction for *all* omitted nodes is one suffix sum.
+    let columns = 1usize << layout.log_trees;
+    let padded = layout.live < columns;
+    let missing = if padded && remaining.len() > layout.log_trees {
+        eq_tables.round(layout.log_trees).inner[layout.live..]
+            .iter()
+            .copied()
+            .sum()
+    } else {
+        Field::ZERO
+    };
+    let mut tail = vec![Field::ONE; if padded { 2 * columns } else { 0 }];
+    let mut tail = Some(tail.as_mut_slice());
+    let (mut left, mut right) = (&mut left[..], &mut right[..]);
     for (i, &z) in remaining.iter().enumerate().rev() {
+        // Expand just the last two column vectors before binding columns.
+        if padded && i + 1 == layout.log_trees {
+            let (l, r) = tail.take().unwrap().split_at_mut(columns);
+            l[..layout.live].copy_from_slice(left);
+            r[..layout.live].copy_from_slice(right);
+            (left, right) = (l, r);
+        }
         // `x_i = 0` in the low half of each, `x_i = 1` in the high half.
-        let half = 1 << i;
+        let compact = padded && i >= layout.log_trees;
+        let half = if compact {
+            layout.live << (i - layout.log_trees)
+        } else {
+            1 << i
+        };
         let (left0, left1) = left.split_at_mut(half);
         let (right0, right1) = right.split_at_mut(half);
 
         // Branch once per round: `round_sums` takes `b` as a const generic,
         // so the hot fold has no per-element check.
-        let eq = eq_tables.round(i);
+        let mut eq = eq_tables.round(i);
+        if compact {
+            eq.inner = &eq.inner[..layout.live];
+        }
         let (sum_b, sum_inf) = if sends_one(z) {
             round_sums::<true>(left0, left1, right0, right1, eq)
         } else {
             round_sums::<false>(left0, left1, right0, right1, eq)
         };
-        send(ps, [eq_bound * sum_b.reduce(), eq_bound * sum_inf.reduce()]);
+        let at_b = sum_b.reduce() + if compact { missing } else { Field::ZERO };
+        send(ps, [eq_bound * at_b, eq_bound * sum_inf.reduce()]);
 
         ps.grind(CUBIC_GRINDING_LABEL, security.grinding_bits(3));
         let r = challenge(ps.verifier_message());
@@ -251,7 +285,7 @@ fn round_sums<const AT_ONE: bool>(
     } else {
         (0..eq.outer.len())
             .into_par_iter()
-            .with_min_len(PARALLEL_MIN_LANES / n)
+            .with_min_len((PARALLEL_MIN_LANES / n).max(1))
             .map(block)
             .reduce(no_sums, add_sums)
     }
@@ -334,6 +368,8 @@ const MASK: [[usize; 4]; 3] = [
 /// them: layer-2 node `k = (g << s) | c` is nibble `k` of the matrix, looked
 /// up in the lookup table of node position `g`, which all `2^s` trees share.
 struct LutLayers {
+    /// Prefix of physically stored trees in each scratch row.
+    live: usize,
     /// The nibbles of the layer-2 nodes; see [`LutLayers::new`].
     matrix: BitMatrix<'static>,
     luts: Vec<[Field; LUT_ENTRIES]>,
@@ -342,7 +378,7 @@ struct LutLayers {
 }
 
 impl LutLayers {
-    fn new(matrix: BitMatrix<'_>, images: &[Field]) -> Self {
+    fn new(matrix: BitMatrix<'_>, images: &[Field], live: usize) -> Self {
         // Leaf `(b << s) | c` is `images[b]` where `bit(c, b)` is set and one
         // elsewhere: the low `s` index bits pick one of the `2^s` trees and
         // the rest are the leaf's position in it. Each layer folds the top
@@ -365,7 +401,9 @@ impl LutLayers {
             1 << log_trees >= NIBBLES_IN_WORD,
             "each lookup table needs at least a word of nibbles"
         );
+        assert!(live > 0 && live <= 1 << log_trees && live.is_multiple_of(NIBBLES_IN_WORD));
         Self {
+            live,
             matrix,
             luts: lower_luts(images),
             log_trees,
@@ -390,22 +428,33 @@ impl LutLayers {
     /// The positions of round 1 handled as one piece: a lookup table's run,
     /// or a part of it, so that a piece never spans two lookup tables.
     fn piece(&self) -> usize {
-        (1 << self.log_trees).min(PARALLEL_MIN_LANES)
+        if self.live == 1 << self.log_trees {
+            self.live.min(PARALLEL_MIN_LANES)
+        } else {
+            self.live
+        }
     }
-
-    /// Eq tables split point: a block of positions is a piece of round 1,
-    /// so the inner table has at most `PARALLEL_MIN_LANES` weights and every
-    /// piece reads it whole.
     fn eq_split(&self) -> usize {
-        // Measured alternatives:
-        // * splitting at the tree bits, `log_trees` - the same up to `s = 15`, worse above
-        // * a block of `PARALLEL_MIN_LANES` positions whatever `s` - no improvement
-        self.piece().ilog2() as usize
+        if self.live == 1 << self.log_trees {
+            self.piece().ilog2() as usize
+        } else {
+            self.log_trees
+        }
     }
 
-    /// Round 1's positions `0..half` in pieces; see [`pieces`].
+    /// Scratch stores only live nodes. Lookup offsets still address the
+    /// complete transposed bit matrix, so skip the suffix of every LUT run.
     fn pieces(&self, half: usize) -> impl IndexedParallelIterator<Item = Range<usize>> + use<> {
-        pieces(half, self.piece())
+        let piece = self.piece();
+        let stride = if self.live == 1 << self.log_trees {
+            piece
+        } else {
+            1 << self.log_trees
+        };
+        (0..half / piece)
+            .into_par_iter()
+            .with_min_len((PARALLEL_MIN_LANES / piece).max(1))
+            .map(move |i| i * stride..i * stride + piece)
     }
 
     /// The pairs that round 1 binds at `positions`, which lie in one lookup
@@ -456,16 +505,6 @@ impl LutLayers {
     }
 }
 
-/// The positions `0..half` in pieces of `piece`, as a parallel iterator
-/// taking at least `PARALLEL_MIN_LANES` positions per task, whatever the
-/// piece.
-fn pieces(half: usize, piece: usize) -> impl IndexedParallelIterator<Item = Range<usize>> {
-    (0..half / piece)
-        .into_par_iter()
-        .with_min_len(PARALLEL_MIN_LANES / piece)
-        .map(move |p| p * piece..(p + 1) * piece)
-}
-
 /// The operands `[l0, l1, r0, r1]` of one position of round 1 of layer
 /// `LAYER`, from their lookup tables and nibbles.
 fn operands<const LAYER: usize>(
@@ -497,14 +536,31 @@ fn prove_lut_layer<const LAYER: usize>(
     } else {
         round_one_sums::<LAYER, false>(lut_layers, eq)
     };
-    send(ps, [sum_b.reduce(), sum_inf.reduce()]);
+    let missing: Field = eq_tables
+        .round(top)
+        .inner
+        .get(lut_layers.live..)
+        .unwrap_or_default()
+        .iter()
+        .copied()
+        .sum();
+    send(ps, [sum_b.reduce() + missing, sum_inf.reduce()]);
 
     ps.grind(CUBIC_GRINDING_LABEL, security.grinding_bits(3));
     let r = challenge(ps.verifier_message());
-    let half = 1 << top;
+    let half = lut_layers.live << (top - lut_layers.log_trees);
     let (left, right) = bound_children[..2 * half].split_at_mut(half);
     lut_bind::<LAYER>(r, lut_layers, left, right);
-    prove_rounds(ps, &eq_tables, point, Some(r), left, right, security)
+    prove_rounds(
+        ps,
+        &eq_tables,
+        point,
+        Some(r),
+        left,
+        right,
+        lut_layers,
+        security,
+    )
 }
 
 /// Round 1's sum at the boolean point `b` (`1` if `AT_ONE`) and its leading
@@ -535,8 +591,8 @@ fn piece_sums(
 ) -> (Wide256, Wide256) {
     let block = eq.inner.len();
     // A piece lies in one block, as it lies in one lookup table's run.
-    let piece = lut_layers.piece().min(block);
-    pieces(block * eq.outer.len(), piece)
+    lut_layers
+        .pieces(block.min(lut_layers.live) * eq.outer.len())
         .map(|positions| {
             let e = eq.outer[positions.start / block];
             let inner = &eq.inner[positions.start % block..][..positions.len()];
@@ -1026,7 +1082,7 @@ fn lower_luts(images: &[Field]) -> Vec<[Field; LUT_ENTRIES]> {
 /// Those are the two nibbles that round 1 of layer 1 reads at position `k`,
 /// here read whole.
 fn layer3(lut_layers: &LutLayers, layer3: &mut [Field]) {
-    let half = lut_layers.nodes::<LAYER2>() / 2;
+    let half = layer3.len();
 
     layer3
         .par_chunks_mut(lut_layers.piece())

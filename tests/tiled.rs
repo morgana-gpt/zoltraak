@@ -548,9 +548,9 @@ fn full_integer_product() {
 
 #[cfg(feature = "bitz")]
 #[test]
-fn mul256_dyadic_calls() {
+fn mul256_padded_calls() {
     use rcs::description::{FieldAffine, Relation, WordSource::Constant};
-    const N: usize = 19;
+    const N: usize = 67;
     let rows: Vec<_> = (0..N)
         .map(|i| {
             let mut row = vec![0; 16];
@@ -585,13 +585,25 @@ fn mul256_dyadic_calls() {
         components: vec![caller, rcs::programs::mul256::callable(1)],
     };
     let p = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
-    let (mut h, words) = pack_frames(&p, &[vec![vec![0]], rows], vec![]).unwrap();
+    let (mut h, mut words) = pack_frames(&p, &[vec![vec![0]], rows], vec![]).unwrap();
     assert_eq!(words.len(), 16 * N + 1);
     let key = verifier::Verifier::new(p).unwrap();
     let statement = st(vec![1, N as u32], vec![]);
+    // The logical instance order must follow the offsets, even when
+    // the physical tile descriptors arrive in reverse order.
+    h.tiles.reverse();
     let proof = key.prove(&statement, &h, &words).unwrap();
     key.verify(&statement, &h, &proof).unwrap();
-    let tile = h.tiles.iter().find(|t| t.component == 1).unwrap().clone();
+    let tile = h
+        .tiles
+        .iter()
+        .find(|t| t.component == 1 && t.instance_bits == 0)
+        .unwrap()
+        .clone();
+    let high = tile.source_offset as usize / 64 + 15;
+    words[high] ^= 1;
+    assert!(key.prove(&statement, &h, &words).is_err());
+    words[high] ^= 1;
     h.tiles.push(tile);
     assert!(key.prove(&statement, &h, &words).is_err());
 }

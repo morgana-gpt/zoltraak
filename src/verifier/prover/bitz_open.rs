@@ -31,40 +31,40 @@ fn project(words: &[u64], column: &[F128]) -> Vec<F128> {
     rows
 }
 
-pub(super) fn prove(
-    ps: &mut ProverState,
-    s: &Shape,
-    stack: &[F64],
-) -> Result<Vec<(usize, Vec<F128>)>> {
+pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Option<Vec<E>>> {
+    let Some((id, live)) = bitz::batch(s) else {
+        return Ok(None);
+    };
     let words: &[u64] = primitives::cast_slice(stack);
-    let mut out = vec![];
+    let blocks = s
+        .header
+        .tiles
+        .iter()
+        .filter(|t| t.component as usize == id)
+        .map(|tile| {
+            let start = tile.source_offset as usize / 64;
+            words
+                .get(start..start + (16 << tile.instance_bits))
+                .ok_or(crate::Error::Statement("missing Mul256 words"))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let block = mul::gather(live, blocks).ok_or(crate::Error::Statement("Mul256 layout"))?;
+    let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
     let mut ws = Workspace::default();
-    for tile in &s.header.tiles {
-        if !s.program.components[tile.component as usize].mul256 {
-            continue;
+    let (proof, q) = tracing::info_span!("Mul256 to binary")
+        .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
+        .ok_or(crate::Error::Statement("BitZ multiplication"))?;
+    for bytes in [&proof.narg_string, &proof.hints] {
+        for chunk in bytes.as_chunks::<16>().0 {
+            let [lo, hi] = chunk.as_chunks::<8>().0 else {
+                unreachable!()
+            };
+            ps.add_scalar(F128::new(u64::from_le_bytes(*lo), u64::from_le_bytes(*hi)));
         }
-        let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
-        let base = tile.source_offset as usize;
-        let start = base / 64;
-        let block = words
-            .get(start..start + (16 << tile.instance_bits))
-            .ok_or(crate::Error::Statement("missing Mul256 words"))?;
-        let (proof, q) = tracing::info_span!("Mul256 to binary")
-            .in_scope(|| mul::prove(&mut ws, &seed, block))
-            .ok_or(crate::Error::Statement("BitZ multiplication"))?;
-        for bytes in [&proof.narg_string, &proof.hints] {
-            for chunk in bytes.as_chunks::<16>().0 {
-                let [lo, hi] = chunk.as_chunks::<8>().0 else {
-                    unreachable!()
-                };
-                ps.add_scalar(F128::new(u64::from_le_bytes(*lo), u64::from_le_bytes(*hi)));
-            }
-        }
-        let projected = project(block, &q.column);
-        let (mut point, _, value) = poly::product(ps, q.row, projected);
-        ps.add_scalar(value);
-        point.extend(q.column_point);
-        out.push((base, point));
     }
-    Ok(out)
+    let projected = project(&block, &q.column);
+    let (mut point, _, value) = poly::product(ps, q.row, projected);
+    ps.add_scalar(value);
+    point.extend(q.column_point);
+    Ok(Some(scalars(&point)))
 }
