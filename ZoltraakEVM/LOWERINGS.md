@@ -1,4 +1,6 @@
-# Contexts and resource lowerings
+# Contexts and resource lowerings in the proved base hierarchy
+
+For the extended process with call slices, selectable conformations and rollback visits, see the [current guide](../IRs/README.md).
 
 A caller suspends with a live stack and a partly written memory. A child uses the same local stack name and writes a shared key. On return the caller must find its stack and memory unchanged. Whether it sees the new value of the key depends on how the child exited.
 

@@ -2,7 +2,7 @@
 
 See the [IR command reference](../IRs/README.md) and [optional Jaune comparison](../IRs/Jaune.md).
 
-Start with [the lowering specification](LOWERINGS.md) for the current design, costs and proof boundaries. The [original mathematical report](REPORT.md) describes the v0.3 snapshot. Its standalone examples and regression programs are available in the original archive.
+See [the current process](../IRs/README.md), [open statements](../IRs/Obligations.md) and [proved base hierarchy](LOWERINGS.md). The [original mathematical report](REPORT.md) describes the v0.3 snapshot. Its standalone examples and regression programs are available in the original archive.
 
 The current development uses Lean 4.36.0 and its standard library.
 

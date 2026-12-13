@@ -19,8 +19,8 @@
 * **Control tickets** bind the hot input, layout, component tag, clock and effect cursor. A continuing visit advances the clock. The terminal visit supplies a result.
 * **Numbered packets** bind every completed command and the terminal result to their positions in the ordered execution.
 
-[Program.target](../ZoltraakEVM/ZkEvm/IR/Program.lean#L95-L115) checks the local component relations and merges these three balances. The control clock rules out disconnected cycles. Packet positions prevent reordering replies when visits are grouped by component.
+[Slices.target](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L64-L71) checks the local component relations and merges these three balances. [FusionCorrect](../ZoltraakEVM/ZkEvm/IR/Conformations.lean#L73-L76) is the open equivalence with separate checks. The control clock rules out disconnected cycles. Packet positions prevent reordering replies when visits are grouped by component.
 
-[The bounded adapter](../ZoltraakEVM/Integration/Hierarchy.lean) adds a visit limit per control component, including boot. Resource histories are still checked at a private interface. The model leaves physical token width, helper-row capacity, field encoding and cryptographic implementation open.
+[The base hierarchy’s bounded adapter](../ZoltraakEVM/Integration/Hierarchy.lean) adds a visit limit per control component, including boot. Resource histories are still checked at a private interface. The model leaves physical token width, helper-row capacity, field encoding and cryptographic implementation open.
 
 [All levels](README.md) · [How IR1 produces cells](IR1-lowering.md)
