@@ -11,6 +11,18 @@ use std::ops::ControlFlow::{self, Break, Continue};
 pub enum BooleanBackend {
     Ordinary,
     Rmfe16,
+    /// Packs of 64 instances in a Reed-Solomon code over GF(2^8).
+    Rs64,
+}
+impl BooleanBackend {
+    /// Low instance coordinates bound after all the others.
+    pub fn low(self) -> usize {
+        match self {
+            Self::Ordinary => 0,
+            Self::Rmfe16 => 4,
+            Self::Rs64 => super::rs64::LOW,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Profile {
@@ -149,12 +161,11 @@ pub struct SparseProgram {
 pub(super) fn log(n: u64) -> usize {
     leanvm_verifier::multilinear::log2_ceil(n)
 }
-pub(super) fn require_or_reject_statement(ok: bool, msg: &'static str) -> ControlFlow<&'static str, ()> {
-    if ok {
-        Continue(())
-    } else {
-        Break(msg)
-    }
+pub(super) fn require_or_reject_statement(
+    ok: bool,
+    msg: &'static str,
+) -> ControlFlow<&'static str, ()> {
+    if ok { Continue(()) } else { Break(msg) }
 }
 impl ProgramShape {
     pub(super) fn z(&self) -> usize {
@@ -248,7 +259,10 @@ impl ProgramShape {
                         .is_none_or(|x| u64::from(x) < 1u64 << self.input_bits),
                 "tensor index",
             )?;
-            require_or_reject_statement(!c.keccak, "Keccak component has fixed gates and call port")?;
+            require_or_reject_statement(
+                !c.keccak,
+                "Keccak component has fixed gates and call port",
+            )?;
             match e.channel {
                 // Field equations can use explicitly reconstructed bit-view operands.
                 Channel::A | Channel::B | Channel::C => {}
@@ -361,16 +375,24 @@ impl<'a> Shape<'a> {
         feature = "profile-verifier",
         tracing::instrument(name = "Verify tiled header", skip_all)
     )]
-    pub fn new(key: &'a super::Verifier, st: &'a Statement, h: &'a Header) -> ControlFlow<&'static str, Self> {
+    pub fn new(
+        key: &'a super::Verifier,
+        st: &'a Statement,
+        h: &'a Header,
+    ) -> ControlFlow<&'static str, Self> {
         let program = &key.program().shape;
         let y = usize::from(h.instance_bits);
         let stack = usize::from(h.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
-        if transcript_control(leanvm_verifier::derive_config(stack, st.log_inv_rate as usize)).is_break() {
+        if transcript_control(leanvm_verifier::derive_config(
+            stack,
+            st.log_inv_rate as usize,
+        ))
+        .is_break()
+        {
             return Break("invalid WHIR shape");
         }
         require_or_reject_statement(
-            h.instance_bits <= program.profile.y_max
-                && (program.profile.boolean != BooleanBackend::Rmfe16 || y >= 4),
+            h.instance_bits <= program.profile.y_max && y >= program.profile.boolean.low(),
             "tiled instance width",
         )?;
         require_or_reject_statement(
@@ -408,10 +430,7 @@ impl<'a> Shape<'a> {
             tile.local.validate(usize::from(program.input_bits))?;
             let last = tile.local.offset + ((1u64 << tile.local.free_bits) - 1);
             let view = component.view_at(tile.local.offset);
-            require_or_reject_statement(
-                component.view_at(last) == view,
-                "tiled source view",
-            )?;
+            require_or_reject_statement(component.view_at(last) == view, "tiled source view")?;
             let b = usize::from(tile.instance_bits);
             require_or_reject_statement(
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,

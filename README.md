@@ -126,6 +126,7 @@ RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --features bench 
 - [Protocol and program interfaces](docs/protocol.txt)
 - [Auditing the verifier and running its Lean extraction](docs/verifier-extraction.txt)
 - [Standalone Lean verifier, accumulator, and program correctness proofs](lean_model/README.md)
+- [RS64 Boolean zerocheck and example](docs/rs64.txt)
 - [XMSS signature dispatch, witness generation and benchmark method](docs/xmss.txt)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 

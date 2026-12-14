@@ -1,7 +1,6 @@
 //! Batched final product layer and native/Boolean sumchecks. In each shared
 //! coordinate every active polynomial is fixed before a challenge is drawn.
 use super::Verification;
-use std::ops::ControlFlow::Continue;
 use super::{
     protocol::{Scalar, Transcript},
     shape::{BooleanBackend, Shape},
@@ -11,9 +10,10 @@ use super::{
 use crate::{
     E,
     transcript::grinding_bits,
-    verifier::{product, rmfe},
+    verifier::{product, rmfe, rs64},
 };
 use leanvm_verifier::keccak::PRODUCT_BITS;
+use std::ops::ControlFlow::Continue;
 
 pub(super) fn fingerprint_degree(s: &Shape) -> u128 {
     let public = [
@@ -73,6 +73,7 @@ fn frontier<T: Transcript>(t: &mut T, s: &Shape) -> Verification<Frontier<T::F>>
 pub(super) struct Schedule<F> {
     pub points: [Vec<F>; 3],
     widths: [usize; 3],
+    private_keccak_bits: usize,
     gate: usize,
     slot: usize,
 }
@@ -82,9 +83,16 @@ impl<F> Schedule<F> {
         Self {
             points: std::array::from_fn(|_| Vec::new()),
             widths: [s.y() - low, s.z(), s.a().max(slot)],
+            // Pack(0) selects a Keccak half. RS64 also defers instance bits
+            // 4 and 5 to its own normalization, so Keccak consumes Pack(1)
+            // and Pack(2) independently before sharing bit 6 and above.
+            private_keccak_bits: 1 + low.saturating_sub(BooleanBackend::Rmfe16.low()),
             gate: s.a(),
             slot,
         }
+    }
+    pub fn keccak_only(&self, axis: super::keccak::LayerAxis) -> bool {
+        matches!(axis, super::keccak::LayerAxis::Pack(i) if i < self.private_keccak_bits)
     }
     pub fn axis(&self) -> usize {
         (0..3)
@@ -171,7 +179,7 @@ impl<F: Scalar> Common<F> {
         eq: Option<F>,
     ) -> Verification<(F, F)> {
         use crate::verifier::keccak::LayerAxis;
-        if matches!(axis, LayerAxis::Pack(0)) {
+        if self.schedule.keccak_only(axis) {
             return super::keccak::challenge(t, axis, claim, eq);
         }
         if matches!(axis, LayerAxis::Local) {
@@ -206,26 +214,38 @@ pub(super) fn reduce<T: Transcript>(
 ) -> Verification<Reduction<T::F>> {
     let tau = LocalPoint::from_rounds(super::query(t, s.a() + s.y() + s.z())?, s.a(), s.y());
     let q = LocalPoint::from_rounds(super::query(t, s.a() + s.y() + s.z())?, s.a(), s.y());
-    let rmfe = s.program.profile.boolean == BooleanBackend::Rmfe16;
-    let low = if rmfe { 4 } else { 0 };
-    let (bit_start, mu, kappa) = if rmfe {
-        let coeff = t.next_scalars(PRODUCT_BITS)?;
-        let qmu = T::F::eq_kernel(&q.y[..4]).try_into().unwrap();
-        t.check_equal(
-            T::F::dot(&rmfe::projection_weights(&qmu), &coeff),
-            T::F::ZERO,
-            "tiled RMFE zero projection",
-        )?;
-        t.grind_check(grinding_bits(rmfe::PROJECTION_DEGREE))?;
-        let xi = t.sample();
-        let next = rmfe::embedding_weights(xi);
-        (
-            T::F::poly_eval(&coeff, xi),
-            next,
-            next.into_iter().sum::<T::F>(),
-        )
-    } else {
-        (T::F::ZERO, [T::F::ZERO; 16], T::F::ONE)
+    let backend = s.program.profile.boolean;
+    let low = backend.low();
+    let (bit_start, mu, kappa) = match backend {
+        BooleanBackend::Rmfe16 => {
+            let coeff = t.next_scalars(PRODUCT_BITS)?;
+            let qmu = T::F::eq_kernel(&q.y[..4]).try_into().unwrap();
+            t.check_equal(
+                T::F::dot(&rmfe::projection_weights(&qmu), &coeff),
+                T::F::ZERO,
+                "tiled RMFE zero projection",
+            )?;
+            t.grind_check(grinding_bits(rmfe::PROJECTION_DEGREE))?;
+            let xi = t.sample();
+            let next = rmfe::embedding_weights(xi);
+            (
+                T::F::poly_eval(&coeff, xi),
+                next.to_vec(),
+                next.into_iter().sum::<T::F>(),
+            )
+        }
+        BooleanBackend::Rs64 => {
+            // The product polynomial is zero on S by construction.
+            let values = t.next_scalars(rs64::MESSAGE)?;
+            t.grind_check(grinding_bits(rs64::PRODUCT_DEGREE))?;
+            let zeta = t.sample();
+            (
+                rs64::evaluate(&values, zeta),
+                rs64::weights(zeta).to_vec(),
+                T::F::ONE,
+            )
+        }
+        BooleanBackend::Ordinary => (T::F::ZERO, vec![], T::F::ONE),
     };
     let f = frontier(t, s)?;
     let mut common = Common {
@@ -233,7 +253,7 @@ pub(super) fn reduce<T: Transcript>(
         claims: [T::F::ZERO, bit_start, f.value],
     };
     let endpoints = if let Some(k) = prefix {
-        if !rmfe {
+        if low == 0 {
             for _ in 0..s.y().min(4) {
                 common.round(t, None)?;
             }
@@ -255,19 +275,32 @@ pub(super) fn reduce<T: Transcript>(
     let an = &rows[..s.a()];
     let mut slot = rows[..s.slot_bits.saturating_sub(1)].to_vec();
     let [nvalue, bvalue, pvalue] = common.claims;
-    let b_eq =
-        T::F::eq_eval(&q.a, an) * T::F::eq_eval(&q.y[low..], &high) * T::F::eq_eval(&q.z, &z);
+    let packs = if backend == BooleanBackend::Rs64 {
+        // Fixed weights on the first pack coordinates, random ones above.
+        let m = rs64::INNER.min(high.len());
+        T::F::multilinear_eval(
+            &rs64::inner()[..1 << m]
+                .iter()
+                .copied()
+                .map(T::F::constant)
+                .collect::<Vec<_>>(),
+            &high[..m],
+        ) * T::F::eq_eval(&q.y[low + m..], &high[m..])
+    } else {
+        T::F::eq_eval(&q.y[low..], &high)
+    };
+    let b_eq = T::F::eq_eval(&q.a, an) * packs * T::F::eq_eval(&q.z, &z);
     let bit = abc(t, bvalue, b_eq, kappa)?;
     let mut bit_scale = [T::F::ONE; 3];
-    let (y, nvalue, pvalue, bit_value) = if rmfe {
+    let (y, nvalue, pvalue, bit_value) = if low != 0 {
         bit_scale = std::array::from_fn(|_| t.sample());
         let mut pending = [nvalue, T::F::dot(&bit_scale, &bit), pvalue];
-        let lowpoint = shared(t, 4, &mut pending, [3, 2, 3])?;
+        let lowpoint = shared(t, low, &mut pending, [3, 2, 3])?;
         let merged = t.next_scalar()?;
         t.check_equal(
             pending[1],
             T::F::multilinear_eval(&mu, &lowpoint) * merged,
-            "tiled RMFE ordinary-point normalization",
+            "tiled packed Boolean ordinary-point normalization",
         )?;
         (
             [lowpoint, high].concat(),
