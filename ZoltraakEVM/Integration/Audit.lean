@@ -1,3 +1,4 @@
+import ZkEvm.EVM.Lowering.Add
 import ZkEvm.EVM.Endpoints
 import ZkEvm.EVM
 import ZkEvm.Lowering.Dispatch
@@ -78,3 +79,7 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.CodeBook.intern_valid
 #print axioms ZkEvm.EVM.Endpoints.accepts_iff
 #print axioms ZkEvm.EVM.Endpoints.collision_or_determinism
+#print axioms ZkEvm.EVM.Opcode.Add.circuit_eq
+#print axioms ZkEvm.EVM.Opcode.Add.valid
+#print axioms ZkEvm.EVM.Opcode.Add.witness
+#print axioms ZkEvm.EVM.Opcode.Add.one_visit

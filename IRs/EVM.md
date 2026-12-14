@@ -142,3 +142,22 @@ A concrete authenticated storage scheme must still implement the openings, prove
 | Child rollback | One inverse operation per retained record since entry |
 
 These are logical access counts. Authentication, cryptographic backends, code indexing and actual copied bytes still require work. Physical RCS costs depend on the chosen witnesses, field widths and layout. Gas, lengths and identifiers use natural numbers in the semantic model. A concrete encoding must establish suitable bounds.
+
+## ADD lowering
+
+The [ADD witness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L221-L232) implements a complete [deterministic unit](#deterministic-unit) using the fixed-width [choice rule](../ZoltraakEVM/ZkEvm/Lowering/Choice.lean#L60-L88). Its six local tags are alternatives for one invocation. [Every accepted invocation uses exactly one client visit](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L234-L246). Each visit consumes one claim and produces the listed number of resource packets plus one trailer. The resource implementation and the field encoding of 256-bit addition have separate costs.
+
+| Local tag | Resource packets | Accepted path |
+|---|---:|---|
+| 0 | 4 | Successful ADD and fetch |
+| 1 | 3 | First pop fails at root |
+| 2 | 4 | Second pop fails or gas is insufficient at root |
+| 3 | 5 | First pop fails in a child, or the sum push fails at root |
+| 4 | 6 | Second pop fails or gas is insufficient in a child |
+| 5 | 7 | Sum push fails in a child |
+
+The [success relation](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L136-L147) checks two successful pops, at least three gas, a successful push of the sum modulo 2²⁵⁶ and the next opcode fetch. It advances the byte position by one, subtracts three gas and preserves the memory size.
+
+A [failed attempt](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L126-L134) is followed by a [frame exit](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L95-L101). A root fault inspects the parent and leaves the frame. A child fault also pushes zero and fetches the next caller opcode. A rejected push during that recovery rejects the transcript. The local contract must handle a failed sum push even though two successful pops guarantee space in a valid stack. This accounts for tag 5.
+
+The [script equality](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L62-L90) connects the opcode to an explicit decision tree. [Soundness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L160-L183) checks each row against that tree. [Coverage](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L193-L219) assigns every completed transcript a row.

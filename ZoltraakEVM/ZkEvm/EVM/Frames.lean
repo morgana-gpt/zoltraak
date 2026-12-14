@@ -123,7 +123,7 @@ def resume (parent : Caller) (result : Result) (output : Source) : Body Next := 
   match continuation.resume with
   | .call offset size =>
     let copied := min size result.size
-    if copied != 0 then perform (.copy .returnData 0 offset copied)
+    if result.size != 0 && size != 0 then perform (.copy .returnData 0 offset copied)
     push (flag success)
   | .create target => push (if success then word target.toNat else 0)
   fetch
