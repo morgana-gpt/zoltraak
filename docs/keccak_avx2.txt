@@ -1,0 +1,139 @@
+Keccak GKR on AVX2
+===================
+
+What is measured
+
+For each size, generate N deterministic, dense 1600-bit inputs and run all
+24 Keccak-f rounds. Split them into 24 / D consecutive segments of depth D.
+Group blocks by segment, then by instance.
+D=12 matches the number of layers in Zoltraak. The benchmark puts segment
+bits above the instance bits for both methods. Each method receives the very
+same precomputed, bit-sliced witness, output point and output evaluation.
+
+RMFE uses the Zoltraak 16:1 embedding, product polynomial, four-variable
+skip on packs, power-basis field tables and shared-cofactor CLMUL kernel.
+It uses compact wire indices and AVX2 shuffles to pack 48-bit payloads.
+For CPUs without GFNI, the competition code also selects byte buckets.
+See the [RMFE dispatch](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/keccak_gkr/src/prover.rs#L256-L269)
+and [bucket layout](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/keccak_gkr/src/prover.rs#L136-L152).
+
+Unpacked starts from the [recursion.fast four-variable reduction](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/keccak_gkr/src/unpacked.rs#L1-L14).
+It expands c instance variables to 3^c evaluations. The AVX2 kernel packs
+the chi masks into the same wire-weight buckets as RMFE and transposes
+the sums before doing the field dot products. It streams two rounds for
+c=4, then materializes one row per 64 instances. For c=5 and 6 it starts
+the resident table immediately after the skip, with one row per 32 or 64
+instances respectively. A quad produces two regular sumcheck messages.
+All three choices have identical transcripts, checked by the tests.
+
+Both methods include Fiat-Shamir, grinding at the project's existing
+degrees, eleven cubic position rounds per layer and the linear transpose.
+The layers column ends here. Total time also includes reducing to a single
+evaluation of the initial state table and writing the proof. That includes
+four extra variables for RMFE. Bytes count the reduction transcript only.
+Witness generation, common output claim preparation, reusable scratch
+allocation, verification, WHIR, segment linking and full recursion are
+outside the timer. Compare the two methods within a row. Changing D also
+changes the number of state boundaries a full proof would have to commit.
+
+Checks
+
+Each block is checked against Keccak-f on its first instance. Outside
+the timed region a checked verifier transcript replays every sumcheck
+and grind, checks the RMFE projection where applicable, and checks the
+end evaluation directly by summing weights over set bits of the input.
+The independent oracle deliberately does not use the fast opening path.
+Every timed proof must exactly match its own verified warmup.
+
+Reproduction
+
+From the repository root on Linux, run cargo xtask codegen once. Then run
+
+    python3 scripts/bench_chi.py --cores 15 --log 10 12 14 --depth 12 --skip 4 --reps 10 --csv /tmp/chi.csv
+
+Repeat with --skip 5 and --skip 6, and with --vpclmul for each width.
+Choose available core IDs on your machine. A list selects a pool of
+that size restricted to the given CPU mask. The default target is
+x86-64-v3 with PCLMUL, explicitly disabling VPCLMUL. The optional target
+adds VPCLMUL. Neither enables GFNI or AVX-512. Without VPCLMUL the CPU
+only offers 128-bit carry-less products. Individual dependent field
+operations also use hardware PCLMUL. Control, indexing, transcript
+bookkeeping and the untimed reference checks include scalar operations.
+
+Run details
+
+AMD EPYC 7443P (Zen 3), rustc 1.98.1, Cargo locked release profile.
+One worker on CPU 15 or four workers on CPUs 12 through 15.
+Two untimed calls per engine, followed
+by ten paired samples in alternating RMFE-first and skip-first order.
+Use the same input and challenges within each method on every repeat.
+Different proof messages produce different Fiat-Shamir challenges.
+Times are wall-clock medians. Paired ratios use skip time / RMFE time
+per pair. Values above one favor RMFE. These are repeated timings of a
+fixed fixture, with normal OS scheduling and frequency scaling.
+
+For the additional cases use --log 12 with either --cores 15 --depth 3 24
+or --cores 12 13 14 15 --depth 12. Use separate CSV paths for each run.
+Both locked release builds passed 28 library tests each. The ignored
+benchmark ran separately. Disassembly showed XMM carry-less products in
+both binaries and YMM products only when VPCLMUL was enabled. Neither
+binary used ZMM registers or GFNI. The dependency retains fallback code
+for other shapes. These measurements use aligned, full rows.
+
+Results
+
+P uses AVX2 with PCLMUL. VP adds VPCLMUL. T counts worker threads.
+R means RMFE and S means unpacked skip. Times are in milliseconds.
+The last two columns give the median paired total ratio and its middle
+50 percent range using inclusive quartiles.
+
+   T     N  D c layer R layer S total R total S   R B   S B   S/R Q1-Q3
+P  1  1024 12 4   41.86   54.31   43.27   54.69 19328 11520 1.265 1.263-1.265
+P  1  1024 12 5   42.93   47.71   44.10   48.09 19328 11520 1.090 1.086-1.094
+P  1  1024 12 6   41.61   44.68   42.53   45.06 19328 11520 1.060 1.058-1.063
+P  1  4096  3 4  143.29  199.79  149.97  206.65  5600  3552 1.377 1.370-1.383
+P  1  4096  3 5  145.73  179.87  152.11  186.72  5600  3552 1.225 1.202-1.231
+P  1  4096  3 6  141.69  168.76  147.56  175.54  5600  3552 1.193 1.185-1.195
+P  1  4096 12 4  151.91  210.23  153.65  211.69 20096 12288 1.378 1.376-1.379
+P  1  4096 12 5  152.37  181.51  154.21  182.98 20096 12288 1.185 1.184-1.189
+P  1  4096 12 6  149.50  169.67  151.32  171.13 20096 12288 1.131 1.130-1.132
+P  1  4096 24 4  152.33  212.22  153.56  212.96 38912 23424 1.386 1.385-1.388
+P  1  4096 24 5  153.50  165.37  154.76  166.11 38912 23424 1.073 1.072-1.074
+P  1  4096 24 6  153.45  161.99  154.68  162.76 38912 23424 1.053 1.052-1.053
+P  1 16384 12 4  566.29  779.92  571.69  786.62 20864 13056 1.376 1.376-1.376
+P  1 16384 12 5  567.72  736.07  573.13  742.78 20864 13056 1.294 1.293-1.297
+P  1 16384 12 6  567.98  602.49  573.40  609.22 20864 13056 1.062 1.061-1.063
+P  4  4096 12 4   44.73   57.38   46.35   57.82 20096 12288 1.246 1.244-1.249
+P  4  4096 12 5   44.31   49.44   45.90   49.90 20096 12288 1.080 1.075-1.083
+P  4  4096 12 6   43.99   45.64   45.58   46.10 20096 12288 1.011 1.004-1.016
+VP 1  1024 12 4   28.79   37.73   30.07   38.04 19328 11520 1.265 1.261-1.269
+VP 1  1024 12 5   28.62   36.59   29.73   36.91 19328 11520 1.239 1.238-1.249
+VP 1  1024 12 6   28.61   40.44   29.41   40.76 19328 11520 1.387 1.386-1.398
+VP 1  4096  3 4   93.33  133.78   99.61  140.40  5600  3552 1.411 1.402-1.415
+VP 1  4096  3 5   92.09  137.69   98.41  144.45  5600  3552 1.457 1.449-1.479
+VP 1  4096  3 6   92.85  147.10   98.59  153.61  5600  3552 1.554 1.548-1.570
+VP 1  4096 12 4   98.08  142.18   99.68  143.42 20096 12288 1.439 1.436-1.440
+VP 1  4096 12 5   97.50  135.96   99.21  137.27 20096 12288 1.385 1.379-1.390
+VP 1  4096 12 6  100.22  150.25  101.92  151.50 20096 12288 1.487 1.486-1.487
+VP 1  4096 24 4  100.96  143.22  102.08  143.84 38912 23424 1.409 1.409-1.412
+VP 1  4096 24 5  102.78  140.41  103.95  141.03 38912 23424 1.356 1.355-1.359
+VP 1  4096 24 6  101.14  154.62  102.32  155.24 38912 23424 1.517 1.517-1.518
+VP 1 16384 12 4  367.66  521.39  372.85  528.02 20864 13056 1.415 1.414-1.417
+VP 1 16384 12 5  366.73  494.49  371.93  501.27 20864 13056 1.348 1.345-1.351
+VP 1 16384 12 6  368.16  512.17  373.38  518.78 20864 13056 1.389 1.387-1.390
+VP 4  4096 12 4   30.69   39.26   32.22   39.64 20096 12288 1.229 1.226-1.233
+VP 4  4096 12 5   30.32   37.58   31.87   37.99 20096 12288 1.193 1.189-1.198
+VP 4  4096 12 6   29.88   39.60   31.35   39.99 20096 12288 1.282 1.273-1.288
+
+Interpretation
+
+RMFE had the lower median paired time in all 36 comparisons. At D=12,
+c=6 gave the fastest unpacked time with P and c=5 with VP. At D=3 with VP
+the smallest tested skip won among unpacked variants. Wider multiplication
+changes the tradeoff between expanding ternary points and doing field work.
+
+At N=4096 and D=12, unpacked saved 7,808 bytes (38.9%) per reduction.
+With four workers on P the paired time difference was only 1.1%, close
+enough that a full prover measurement could change the choice. Keep RMFE
+for reduction throughput on this machine. Evaluate unpacked separately
+if transcript size or recursive verification dominates the application.
