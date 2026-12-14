@@ -18,3 +18,4 @@ import ZkEvm.Lowering.Helpers
 import ZkEvm.Lowering.Manager
 import ZkEvm.Lowering.Dispatch
 import ZkEvm.EVM
+import ZkEvm.EVM.Endpoints

@@ -15,22 +15,24 @@ def environment (opcode : Nat) : Body Next := do
   | 0x34 => push (← context).value
   | 0x35 =>
     let offset ← pop
-    push (decode (slice (← context).calldata offset.toNat 32))
-  | 0x36 => push (word (← context).calldata.length)
-  | 0x38 => push (word (← context).code.entries.size)
-  | 0x3d => push (word (← issue .returnData).bytes.length)
-  | 0x47 => push (← issue (.inspect (← context).owner)).value
+    push (← issue (.read .calldata offset.toNat))
+  | 0x36 => push (word (← issue (.size .calldata)))
+  | 0x38 => push (word (← issue (.size .activeCode)))
+  | 0x3d => push (word (← issue (.size .returnData)))
+  | 0x47 =>
+    let account : Metadata ← issue (.inspect (← context).owner)
+    push account.balance
   | _ =>
     let index ← if opcode == 0x40 || opcode == 0x49 then pop else pure 0
-    push (← issue (.environment opcode index)).value
+    push (← issue (.environment opcode index))
   fetch
 
-def external (crypto : Primitives) (opcode : Nat) : Body Next := do
+def external (opcode : Nat) : Body Next := do
   let account ← touch (address (← pop))
   match opcode with
-  | 0x31 => push account.value
-  | 0x3b => push (word account.code.entries.size)
-  | _ => push (if account.dead then 0 else crypto.keccak account.code.bytes)
+  | 0x31 => push account.balance
+  | 0x3b => push (word account.length)
+  | _ => push (if account.dead then 0 else account.digest)
   fetch
 
 def copy (opcode : Nat) : Body Next := do
@@ -38,40 +40,43 @@ def copy (opcode : Nat) : Body Next := do
       pure (← touch (address (← pop))).code
     else do
       charge 3
-      pure (default : LoadedCode)
+      pure 0
   let destination := (← pop).toNat
   let source := (← pop).toNat
   let size := (← pop).toNat
   charge (3 * wordsFor size)
   expand destination size
-  let data ← match opcode with
-    | 0x37 => do pure (slice (← context).calldata source size)
-    | 0x39 => do pure (← issue (.codeSlice source size)).bytes
-    | 0x3c => pure (externalCode.slice source size)
-    | 0x3e => do
-      let bytes := (← issue .returnData).bytes
-      if source + size > bytes.length then throw ()
-      pure (slice bytes source size)
-    | _ => load source size
-  perform (.write destination data)
+  match opcode with
+  | 0x37 => perform (.copy .calldata source destination size)
+  | 0x39 => perform (.copy .activeCode source destination size)
+  | 0x3c => perform (.copy (.code externalCode) source destination size)
+  | 0x3e =>
+    let available : Nat ← issue (.size .returnData)
+    if source + size > available then throw ()
+    perform (.copy .returnData source destination size)
+  | _ =>
+    expand source size
+    perform (.copy (.memory ⟨source, size⟩) 0 destination size)
   fetch
 
 def memory (opcode : Nat) : Body Next := do
   charge 3
   let offset := (← pop).toNat
-  if opcode == 0x51 then push (decode (← load offset 32))
+  if opcode == 0x51 then
+    expand offset 32
+    push (← issue (.read (.memory ⟨offset, 32⟩) 0))
   else
-    let size := if opcode == 0x52 then 32 else 1
     let value ← pop
-    expand offset size
-    perform (.write offset (encode size value.toNat))
+    expand offset (if opcode == 0x52 then 32 else 1)
+    perform (.write offset value (opcode == 0x53))
   fetch
 
-def hash (crypto : Primitives) : Body Next := do
+def hash : Body Next := do
   let offset := (← pop).toNat
   let size := (← pop).toNat
   charge (30 + 6 * wordsFor size)
-  push (crypto.keccak (← load offset size))
+  expand offset size
+  push (← issue (.hash ⟨offset, size⟩))
   fetch
 
 def emitLog (count : Nat) : Body Next := do
@@ -80,7 +85,8 @@ def emitLog (count : Nat) : Body Next := do
   let size := (← pop).toNat
   charge (375 * (count + 1) + 8 * size)
   let topics ← (List.range count).mapM fun _ => pop
-  perform (.log topics (← load offset size))
+  expand offset size
+  perform (.log topics ⟨offset, size⟩)
   fetch
 
 /-- Warm charge and signed refund change. The first cold access adds 2100. -/
@@ -98,20 +104,20 @@ def storage (opcode : Nat) : Body Next := do
   let key ← pop
   match opcode with
   | 0x54 =>
-    let slot ← issue (.slot key)
-    charge (if slot.warm then 100 else 2100)
-    push slot.value
+    let (value, warm) ← issue (.sload key)
+    charge (if warm then 100 else 2100)
+    push value
   | 0x55 =>
     writable
     if (← get).gas ≤ 2300 then throw ()
     let next ← pop
-    let slot ← issue (.slot key)
+    let slot : Slot ← issue (.slot key)
     let (cost, refund) := storagePrice slot.original slot.value next
     charge (cost + if slot.warm then 0 else 2100)
-    perform (.save key next refund)
+    if slot.value != next then perform (.save key next refund)
   | 0x5c =>
     charge 100
-    push (← issue (.tload key)).value
+    push (← issue (.tload key))
   | _ =>
     writable
     charge 100
