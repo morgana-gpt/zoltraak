@@ -1,3 +1,4 @@
+import ZkEvm.Lowering.Dispatch
 import Integration.Lowering
 import ZkEvm.Lowering.Manager
 import ZkEvm.IR.Cost
@@ -50,3 +51,8 @@ open ZkEvm.Lowering
 #print axioms compile_rcs_iff
 #print axioms compile_rcs_deterministic
 #print axioms compile_rcs_budget
+#print axioms Layout.hole
+#print axioms Ownership.link
+#print axioms Ownership.placed_rcs_iff
+#print axioms Dispatch.DispatchTable.connect
+#print axioms Dispatch.DispatchTable.dispatch_iff

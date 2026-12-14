@@ -16,3 +16,4 @@ import ZkEvm.ReadAgreement
 import ZkEvm.IR.Conformations
 import ZkEvm.Lowering.Helpers
 import ZkEvm.Lowering.Manager
+import ZkEvm.Lowering.Dispatch
