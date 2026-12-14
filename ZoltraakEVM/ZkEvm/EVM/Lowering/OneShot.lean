@@ -8,13 +8,13 @@ abbrev Output := Hot ⊕ Result
 abbrev History := List (Sigma Reply)
 
 /-- Unroll exactly the selected number of request/reply pairs. -/
-def row : Nat → ScriptBody Output → Output → History → Prop
+def row {Answer : Type} : Nat → ScriptBody Answer → Answer → History → Prop
   | 0, .pure expected, result, events => result = expected ∧ events = []
   | n+1, .ask command next, result, events =>
     ∃ reply tail, events = ⟨command, reply⟩ :: tail ∧ row n (next reply) result tail
   | _, _, _, _ => False
 
-theorem row_sound {width : Nat} {code : ScriptBody Output} {result : Output} {events : History}
+theorem row_sound {Answer : Type} {width : Nat} {code : ScriptBody Answer} {result : Answer} {events : History}
     (checked : row width code result events) : Script.Local code result events := by
   induction width generalizing code events with
   | zero =>
@@ -26,7 +26,7 @@ theorem row_sound {width : Nat} {code : ScriptBody Output} {result : Output} {ev
     obtain ⟨reply, tail, rfl, rest⟩ := checked
     exact .ask (shorter rest)
 
-theorem row_complete {code : ScriptBody Output} {result : Output} {events : History}
+theorem row_complete {Answer : Type} {code : ScriptBody Answer} {result : Answer} {events : History}
     (ran : Script.Local code result events) : row events.length code result events := by
   induction ran with
   | pure => simp [row]

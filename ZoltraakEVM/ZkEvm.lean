@@ -21,3 +21,4 @@ import ZkEvm.EVM
 import ZkEvm.EVM.Endpoints
 import ZkEvm.EVM.Lowering.Add
 import ZkEvm.EVM.Lowering.Packed
+import ZkEvm.EVM.Lowering.FaultDispatch

@@ -1,10 +1,10 @@
 # Lowering EVM deterministic units to IR4
 
-A [deterministic unit](EVM.md#deterministic-unit) executes one opcode through the next dispatch or the end of the message. Entry and native execution are also deterministic units. We give each [dispatch](EVM.md#dispatch) a [function witness](Core.md#function-witness) with one [IR4 visit](Core.md#component-and-visit) per invocation. The witness checks the commands issued by the unit and how it uses their replies. The [resource protocol](Core.md#protocol) checks whether those replies were correct.
+A [deterministic unit](EVM.md#deterministic-unit) executes one opcode through the next dispatch or the end of the message. Entry and native execution are also deterministic units. Each defined opcode has a client that uses one [IR4 visit](Core.md#component-and-visit). All clients use the same [recovery component](#shared-recovery) on faults. The client checks the commands issued by the unit and how it uses their replies. The [resource protocol](Core.md#protocol) checks whether those replies were correct.
 
 ## Width
 
-The width of a completed invocation is the number of command and reply pairs in its ordered history. Each pair occupies one [packet](Core.md#packet). The visit consumes one claim and sends width + 1 packets, including a final trailer.
+The width of a completed invocation is the number of command and reply pairs in its ordered history. Each pair occupies one [packet](Core.md#packet). A visit consumes one claim. Its active packets consist of the command and reply pairs plus a final trailer.
 
 ## Profile
 
@@ -12,39 +12,44 @@ A [profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Profile.lean#L8-L31) consists of t
 
 For sets A and B write A + B = {a + b | a ∈ A, b ∈ B}. A branch takes the union in each coordinate. [Sequencing](../ZoltraakEVM/ZkEvm/EVM/Lowering/Profile.lean#L56-L72) gives (D₁ + D₂, F₁ ∪ (D₁ + F₂)). If the first action throws, the second action issues no commands. Bounds may include widths that cannot occur, for example when two branches depend on the same value.
 
-The [outer fault handler](../ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean#L44-L81) adds two interactions at the root, inspecting the parent and leaving the frame. Returning to a caller adds two more, pushing zero and fetching the caller’s next opcode. If that push fails, the invocation has no completed history. Thus W = D ∪ (F + {2, 4}) covers every completed invocation.
-
 ## Conformation
 
-The [selector](../ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean#L35-L42) assigns one [conformation](Core.md#one-shot-conformation) to each distinct member of W from the [profile](#profile). For width n, the [row predicate](../ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean#L9-L33) unfolds exactly n commands. Each command must match the next packet and the reply determines the continuation. At zero remaining commands the script must return the claimed output with no history left. Merely choosing the right width cannot justify an incorrect command, reply-dependent branch or result.
+An [installed dispatch](../ZoltraakEVM/ZkEvm/EVM/Lowering/Routing.lean#L11-L38) has a nonempty D in its [profile](#profile). Lean proves that every omitted dispatch throws immediately. No component is installed for any of those bytes.
 
-For ADD, D = {4} and F = {1, 2, 3}. The five tags select widths 4, 3, 5, 6 and 7 in that order. The successful path and a root fault after two pops both use width 4. The [specialized ADD witness](EVM.md#add-lowering) gives them distinct tags.
+An installed [client](../ZoltraakEVM/ZkEvm/EVM/Lowering/Routing.lean#L40-L71) has one pessimistic [conformation](Core.md#one-shot-conformation) and one optimistic conformation per width in D. The [selection rule](../ZoltraakEVM/ZkEvm/EVM/Lowering/Padded.lean#L34-L46) is as follows.
+
+- Tag 0 covers any exception and any ordinary completion whose next opcode is undefined. Its capacity is max(D ∪ F). The client checks the commands up to the exception or through the fetch of the undefined byte.
+- Each positive tag covers an ordinary completion at its specified width, ending in a root result or another installed dispatch. [All slots are active](../ZoltraakEVM/ZkEvm/EVM/Lowering/Padded.lean#L59-L65).
+
+A [slot](../ZoltraakEVM/ZkEvm/EVM/Lowering/Padded.lean#L8-L19) holds one numbered packet or is inactive. For capacity c and history length n, the table emits n + 1 active packets and c − n inactive slots. [Row correctness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Padded.lean#L67-L100) proves that discarding inactive slots and checking the numbered packets accepts exactly the histories of the deterministic script. This is a typed interface. The physical encoding of inactive slots still belongs to the resource lowering.
+
+For ADD, D = {4} and F = {1, 2, 3}. Both tags have capacity four. If the first pop fails, tag 0 checks one pop and leaves three slots inactive. If both pops and the push succeed but the fetch returns an undefined byte, tag 0 checks all four interactions. The ADD has completed and its effects precede the fault. If the fetch returns a defined byte, tag 1 checks the same four interactions.
+
+## Shared recovery
+
+[One component](../ZoltraakEVM/ZkEvm/EVM/Lowering/Routing.lean#L73-L81) handles every fault. It inspects the parent and leaves the frame. At the root, two slots are inactive. With a suspended caller it also pushes zero and fetches the caller’s next opcode. A failed recovery push rejects the history. An undefined byte fetched during recovery routes back to the same component.
+
+The [invocation relation](../ZoltraakEVM/ZkEvm/EVM/Lowering/Shared.lean#L11-L32) distinguishes two cases. An exception appends recovery to the current invocation using its original registers. A successfully fetched undefined byte goes directly to recovery at the next deterministic unit boundary using the updated registers. The byte remains in the semantic trace, so it accounts for exactly the same execution budget as before. It has no client visit.
+
+[Local equivalence](../ZoltraakEVM/ZkEvm/EVM/Lowering/Shared.lean#L34-L70) preserves every ordered history, including replies that the resource protocol might reject. [Whole-message equivalence](../ZoltraakEVM/ZkEvm/EVM/Lowering/Shared.lean#L72-L95) preserves acceptance, the result and the final resource state.
 
 ## Coverage and cost
 
-[Dispatch coverage](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean#L74-L87) and [row correctness](../ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean#L83-L94) give a witness for every byte, entry and every native target. [One visit](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean#L89-L99) suffices for each accepted local invocation. [Whole-message equivalence](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean#L101-L105) states that EVM acceptance is equivalent to a finite run of these witnesses with the same result and final resource state.
-
-Counting distinct widths in the [opcode profiles](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean#L10-L30) gives 974 installed opcode IDs. The counts include conservative alternatives and all fault-only bytes. Entry uses one tag. Native execution has ten widths per target. Both use separate dispatch paths outside these 974 IDs.
+Summing the [installed tag count](../ZoltraakEVM/ZkEvm/EVM/Lowering/Routing.lean#L83-L84) across the 256 [opcode profiles](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean#L10-L30) gives 353 opcode IDs and one additional shared recovery ID. The earlier [width-based witness](../ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean#L35-L42) used 974 opcode IDs by counting recovery interactions inside each opcode. Entry uses two tags and native execution uses eight per target, outside both opcode counts.
 
 | Tags per byte | Bytes | Opcodes |
 |---:|---:|---|
-| 2 | 107 | Fault-only bytes |
-| 3 | 1 | JUMPDEST |
-| 4 | 90 | Includes PUSH, DUP and SWAP families |
-| 5 | 34 | Includes ADD, SLOAD and TSTORE |
-| 6 | 10 | STOP, ADDMOD, MULMOD, CALLDATACOPY, CODECOPY, MLOAD, SSTORE, JUMPI, MCOPY, LOG1 |
-| 7 | 3 | EXTCODECOPY, RETURNDATACOPY, LOG2 |
-| 8 | 2 | LOG3, REVERT |
-| 9 | 1 | LOG4 |
-| 11 | 1 | RETURN |
-| 12 | 1 | SELFDESTRUCT |
-| 15 | 2 | CREATE, CREATE2 |
-| 17 | 4 | CALL, CALLCODE, DELEGATECALL, STATICCALL |
+| 0 | 107 | Undefined bytes including INVALID |
+| 2 | 138 | All other defined bytes, including ADD, PUSH, DUP and SWAP |
+| 3 | 1 | SSTORE |
+| 4 | 3 | STOP, REVERT, SELFDESTRUCT |
+| 8 | 1 | RETURN |
+| 9 | 6 | CREATE, CREATE2, CALL, CALLCODE, DELEGATECALL, STATICCALL |
 
-The [call profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/FramePorts.lean#L15-L44) combines optional amount and static checks, delegation, entry failure, transfer and child dispatch. The four CALL opcodes share this bound. Specializing by opcode could remove unreachable widths. A single tag can still contain expensive pure computation or several reply-dependent branches. These counts measure ID use only. Field constraints, resource implementations and any later splits require separate estimates.
+The largest families still use conservative ordinary completion widths. These counts measure IDs. They do not estimate field constraints or resource implementation costs.
 
 ## Packed dispatch
 
-The [two-byte layout](Core.md#two-byte-dispatch) assigns address b + 256t to opcode byte b and local tag t. [The maximum is 17 tags and installed addresses are injective](../ZoltraakEVM/ZkEvm/EVM/Lowering/Packed.lean#L11-L30). All 256 possible guesses for each byte are reserved, including guesses without an installed tag.
+The [two-byte layout](Core.md#two-byte-dispatch) uses address b + 256t for opcode byte b and tag t. [Installed addresses are unique](../ZoltraakEVM/ZkEvm/EVM/Lowering/FaultDispatch.lean#L7-L40). The [shared recovery ID](../ZoltraakEVM/ZkEvm/EVM/Lowering/FaultDispatch.lean#L42-L48) is 65536, outside the entire two-byte space, including uninstalled guesses.
 
-[Packed acceptance](../ZoltraakEVM/ZkEvm/EVM/Lowering/Packed.lean#L32-L49) fixes the opcode byte selected by the caller and quantifies over the guessed high byte. A guess is accepted for some high byte exactly when the corresponding local witness accepts. The [whole-message theorem](#coverage-and-cost) uses the local witnesses. Wiring every caller and resource component into one physical RCS network remains open.
+[Packed acceptance](../ZoltraakEVM/ZkEvm/EVM/Lowering/FaultDispatch.lean#L68-L79) allows the caller to guess the high byte. A fetched opcode has an optimistic destination exactly when some local tag exists. The typed proof uses this condition explicitly. A physical implementation can rely on the destination consuming the jump. Linking all callers, recovery and resources into one physical RCS network remains open.
