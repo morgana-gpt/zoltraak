@@ -129,7 +129,6 @@ structure Primitives where
   precompile : Address → Bytes → Nat → Option (Nat × Bytes)
 
 inductive Command where
-  | idle
   | context | depth | environment (opcode : Nat) (index : Word)
   | pop | push (value : Word) | dup (index : Nat) | swap (index : Nat)
   | read (offset size : Nat) | write (offset : Nat) (data : Bytes)
@@ -193,7 +192,6 @@ def handle (command : Command) (store : Store) : Reply × Store := Id.run do
   let change := fun next => (({}, { store with journal := next }) : Reply × Store)
   let invalid : Reply × Store := ({valid := false}, store)
   match command with
-  | .idle => return ({}, store)
   | .context => return ({context := frame.context}, store)
   | .depth => return ({value := word store.parents.length}, store)
   | .environment opcode index => return ({value := environmentWord store.environment opcode index}, store)

@@ -58,27 +58,20 @@ structure Creation where
   initcode : Bytes
   salt : Option Word
 
-inductive Phase where
-  | fetch
-  | opcode (byte : Nat)
-  | power (base exponent accumulator : Word)
-  | jump (destination cursor : Nat)
-  | resolve (call : Call)
-  | invoke (call : Call) (code : Bytes) (native : Bool)
-  | create (creation : Creation)
-  | launch (creation : Creation) (target : Address)
+inductive Dispatch where
+  | entry
+  | opcode (byte : UInt8)
   | native (target : Address)
-  | exit (status : Status) (data : Bytes)
-  | resume (result : Result)
-  | halt (result : Result)
+
+abbrev Next := Dispatch ⊕ Result
 
 def pushWidth (opcode : Nat) : Nat := if opcode ≤ 0x7f then opcode - 0x5f else 0
 
-def fetch : Body Phase := do
+def fetch : Body Next := do
   let pc := (← get).pc
-  let opcode := ((← context).code[pc]?.getD 0).toNat
+  let opcode := (← context).code[pc]?.getD 0
   modify fun registers => {registers with pc := pc + 1}
-  return .opcode opcode
+  return .inl (.opcode opcode)
 
 def flag (value : Bool) : Word := if value then 1 else 0
 
@@ -110,50 +103,62 @@ def binary (opcode : Nat) (left right : Word) : Word :=
   | 0x1d => right.sshiftRight (min 256 left.toNat)
   | _ => 0
 
-def arithmetic (opcode : Nat) : Body Phase := do
+/-- Repeated squaring, bounded by the width of the exponent. -/
+def power (base exponent : Word) : Word :=
+  let rec loop : Nat → Word → Word → Word → Word
+    | 0, _, _, accumulator => accumulator
+    | remaining + 1, factor, bits, accumulator =>
+      if bits == 0 then accumulator else
+      loop remaining (factor * factor) (bits >>> 1)
+        (if bits.getLsbD 0 then accumulator * factor else accumulator)
+  loop 256 base exponent 1
+
+def arithmetic (opcode : Nat) : Body Next := do
   let left ← pop
   if opcode == 0x15 || opcode == 0x19 || opcode == 0x1e then
     charge (if opcode == 0x1e then 5 else 3)
     push (if opcode == 0x15 then flag (left == 0) else if opcode == 0x19 then ~~~left else left.clz)
-    return .fetch
+    return ← fetch
   let right ← pop
   if opcode == 0x0a then
     let length := if right == 0 then 0 else right.toNat.log2 / 8 + 1
     charge (10 + 50 * length)
-    return .power left right 1
+    push (power left right)
+    return ← fetch
   if opcode == 8 || opcode == 9 then
     charge 8
     let modulus ← pop
     let wide := if opcode == 8 then left.toNat + right.toNat else left.toNat * right.toNat
     push (if modulus == 0 then 0 else word (wide % modulus.toNat))
-    return .fetch
+    return ← fetch
   charge (if [2,4,5,6,7,11].contains opcode then 5 else 3)
   push (binary opcode left right)
-  return .fetch
+  fetch
 
-def power (base exponent accumulator : Word) : Body Phase := do
-  if exponent == 0 then
-    push accumulator
-    return .fetch
-  return .power (base * base) (exponent >>> 1)
-    (if exponent.getLsbD 0 then accumulator * base else accumulator)
+/-- Scan instruction boundaries, skipping immediate bytes. -/
+def validJump (code : Bytes) (destination : Nat) : Bool :=
+  let rec scan : Nat → Bytes → Nat → Bool
+    | 0, _, _ | _, [], _ => false
+    | fuel + 1, byte :: rest, cursor =>
+      if cursor == destination then byte == 0x5b
+      else if cursor > destination then false
+      else
+        let width := pushWidth byte.toNat
+        scan fuel (rest.drop width) (cursor + 1 + width)
+  scan code.length code 0
 
-def jump (destination cursor : Nat) : Body Phase := do
-  if cursor > destination then throw ()
-  let some byte := (← context).code[cursor]? | throw ()
-  if cursor == destination then
-    if byte != 0x5b then throw ()
-    modify fun registers => {registers with pc := destination}
-    return .fetch
-  return .jump destination (cursor + 1 + pushWidth byte.toNat)
+def jump (destination : Nat) : Body Next := do
+  unless validJump (← context).code destination do throw ()
+  modify fun registers => {registers with pc := destination + 1}
+  return .inl (.opcode 0x5b)
 
-def stackControl (opcode : Nat) : Body Phase := do
+def stackControl (opcode : Nat) : Body Next := do
   if opcode == 0x56 || opcode == 0x57 then
     charge (if opcode == 0x56 then 8 else 10)
     let destination ← pop
     if opcode == 0x57 then
-      if (← pop) == 0 then return .fetch
-    return .jump destination.toNat 0
+      if (← pop) == 0 then return ← fetch
+    return ← jump destination.toNat
   if opcode ≥ 0x80 then
     charge 3
     perform (if opcode < 0x90 then .dup (opcode - 0x80) else .swap (opcode - 0x8f))
@@ -172,6 +177,6 @@ def stackControl (opcode : Nat) : Body Phase := do
     | 0x5a => push (word (← get).gas)
     | 0x5b => pure ()
     | _ => push 0
-  return .fetch
+  fetch
 
 end ZkEvm.EVM

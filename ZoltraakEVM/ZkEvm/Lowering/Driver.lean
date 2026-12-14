@@ -1,48 +1,49 @@
 import ZkEvm.Lowering.Reference
 
-/-! A loop of deterministic components. The client sees one resource reply
-per visit. Only the boundary receives a claim and supplies store endpoints. -/
+/-! A loop of deterministic components. Each visit checks one complete
+script and emits its ordered transcript as a single packet. Only the boundary receives a claim and supplies store endpoints. -/
 set_option autoImplicit false
 namespace ZkEvm.Lowering
 
 structure Driver (Hot Result Query Reply : Type) where
   count : Nat
   tag : Hot → Fin count
-  query : Hot → Query
-  advance : Hot → Reply → Hot ⊕ Result
+  body : Hot → Script.Code (fun _ : Query => Reply) (Hot ⊕ Result)
 
 namespace Driver
 variable {Hot Result Query Reply Store : Type}
   (driver : Driver Hot Result Query Reply)
 
-abbrev Event (Query Reply : Type) := Sigma (fun _ : Query => Reply)
+abbrev Batch (Query Reply : Type) := List (Sigma (fun _ : Query => Reply))
 abbrev Ticket (Hot Result : Type) := Nat × (Hot ⊕ Result)
-abbrev Row (Hot Reply : Type) := Nat × Hot × Reply
+structure Row where
+  index : Nat
+  hot : Hot
+  next : Hot ⊕ Result
+  batch : Batch Query Reply
+  valid : Script.Local (driver.body hot) next batch
 
-def source (row : Row Hot Reply) : Ticket Hot Result := (row.1, .inl row.2.1)
+def source (row : driver.Row) : Ticket Hot Result := (row.index, .inl row.hot)
 
-def target (row : Row Hot Reply) : Ticket Hot Result :=
-  (row.1 + 1, driver.advance row.2.1 row.2.2)
+def target (row : driver.Row) : Ticket Hot Result := (row.index + 1, row.next)
 
-def event (hot : Hot) (reply : Reply) : Event Query Reply :=
-  ⟨driver.query hot, reply⟩
+def packet (row : driver.Row) : Bus.Packet (Batch Query Reply) (Store × Store) :=
+  (.inl row.batch, row.index)
 
-def packet (row : Row Hot Reply) : Bus.Packet (Event Query Reply) (Store × Store) :=
-  (.inl (driver.event row.2.1 row.2.2), row.1)
-
-inductive Local : Hot ⊕ Result → List (Event Query Reply) → Result → Prop where
+inductive Local : Hot ⊕ Result → List (Batch Query Reply) → Result → Prop where
   | finish (result : Result) : Local (.inr result) [] result
-  | step (hot : Hot) (reply : Reply) {rest result} :
-      Local (driver.advance hot reply) rest result →
-      Local (.inl hot) (driver.event hot reply :: rest) result
+  | step {hot next batch rest result} :
+      Script.Local (driver.body hot) next batch →
+      Local next rest result →
+      Local (.inl hot) (batch :: rest) result
 
-def Balance (start finish : Ticket Hot Result) (rows : List (Row Hot Reply)) : Prop :=
-  (start :: rows.map driver.target).Perm (finish :: rows.map source)
+def Balance (start finish : Ticket Hot Result) (rows : List (driver.Row)) : Prop :=
+  (start :: rows.map driver.target).Perm (finish :: rows.map driver.source)
 
-private theorem noCycles {rows : List (Row Hot Reply)}
-    (balance : (rows.map driver.target).Perm (rows.map (source (Result := Result)))) :
+private theorem noCycles {rows : List (driver.Row)}
+    (balance : (rows.map driver.target).Perm (rows.map driver.source)) :
     rows = [] := by
-  have absent : ∀ bound : Nat, ∀ row ∈ rows, row.1 < bound → False := by
+  have absent : ∀ bound : Nat, ∀ row ∈ rows, row.index < bound → False := by
     intro bound
     induction bound with
     | zero => intros; omega
@@ -51,21 +52,21 @@ private theorem noCycles {rows : List (Row Hot Reply)}
       obtain ⟨prior, member, equal⟩ := List.mem_map.mp
         (balance.mem_iff.mpr (List.mem_map.mpr ⟨row, present, rfl⟩))
       have index := congrArg Prod.fst equal
-      change prior.1 + 1 = row.1 at index
+      change prior.index + 1 = row.index at index
       exact smaller prior member (by omega)
   cases rows with
   | nil => rfl
-  | cons row rest => exact (absent (row.1 + 1) row (by simp) (by omega)).elim
+  | cons row rest => exact (absent (row.index + 1) row (by simp) (by omega)).elim
 
-private def numbered (history : List (Event Query Reply)) (start : Nat) :
-    List (Bus.Packet (Event Query Reply) (Store × Store)) :=
+private def numbered (history : List (Batch Query Reply)) (start : Nat) :
+    List (Bus.Packet (Batch Query Reply) (Store × Store)) :=
   (history.map Sum.inl).zipIdx start
 
-private theorem follow (rows : List (Row Hot Reply)) (start : Ticket Hot Result)
+private theorem follow (rows : List (driver.Row)) (start : Ticket Hot Result)
     (last : Nat) (result : Result) (balance : driver.Balance start (last, .inr result) rows) :
     ∃ history, driver.Local start.2 history result ∧ last = start.1 + history.length ∧
       (rows.map (driver.packet (Store := Store))).Perm (numbered history start.1) := by
-  suffices aux : ∀ fuel : Nat, ∀ (rows : List (Row Hot Reply)) (start : Ticket Hot Result),
+  suffices aux : ∀ fuel : Nat, ∀ (rows : List (driver.Row)) (start : Ticket Hot Result),
       rows.length < fuel → driver.Balance start (last, .inr result) rows →
       ∃ history, driver.Local start.2 history result ∧ last = start.1 + history.length ∧
         (rows.map (driver.packet (Store := Store))).Perm (numbered history start.1) from
@@ -85,12 +86,12 @@ private theorem follow (rows : List (Row Hot Reply)) (start : Ticket Hot Result)
     have order : (before ++ row :: after).Perm (row :: (before ++ after)) := List.perm_middle
     have bound := order.length_eq
     rw [List.length_cons] at bound
-    have moved := ((order.map driver.target).symm.cons (source row)).trans
-      (balanced.trans ((order.map source).cons _))
+    have moved := ((order.map driver.target).symm.cons (driver.source row)).trans
+      (balanced.trans ((order.map driver.source).cons _))
     have tail := (moved.trans (List.Perm.swap _ _ _)).cons_inv
     obtain ⟨history, localRun, length, packets⟩ :=
       smaller (before ++ after) (driver.target row) (by omega) tail
-    refine ⟨driver.event row.2.1 row.2.2 :: history, .step _ _ localRun, ?_, ?_⟩
+    refine ⟨row.batch :: history, .step row.valid localRun, ?_, ?_⟩
     · simp only [target, source, List.length_cons] at *
       omega
     · exact (order.map driver.packet).trans (packets.cons _)
@@ -100,21 +101,21 @@ private theorem build {start history result} (run : driver.Local start history r
       rows.map (driver.packet (Store := Store)) = numbered history index := by
   induction run generalizing index with
   | finish result => exact ⟨[], .refl _, rfl⟩
-  | @step hot reply rest result _ inductionHypothesis =>
+  | @step hot next batch rest result valid _ inductionHypothesis =>
     obtain ⟨rows, balance, packets⟩ := inductionHypothesis (index + 1)
-    refine ⟨(index, hot, reply) :: rows, ?_, ?_⟩
+    refine ⟨⟨index, hot, next, batch, valid⟩ :: rows, ?_, ?_⟩
     · rw [List.length_cons, show index + (rest.length + 1) = index + 1 + rest.length by omega]
       exact (balance.cons (index, .inl hot)).trans (.swap _ _ _)
     · exact congrArg (List.cons _) packets
 
 abbrev Message (Query Reply Store : Type) :=
-  Bus.Packet (Event Query Reply) (Store × Store)
+  Bus.Packet (Batch Query Reply) (Store × Store)
 
 abbrev table (Store : Type) : Network (Judgment Hot Result Store)
     (Message Query Reply Store) (Ticket Hot Result) where
-  Visit := (Judgment Hot Result Store × Nat) ⊕ Row Hot Reply
+  Visit := (Judgment Hot Result Store × Nat) ⊕ driver.Row
   count := driver.count + 1
-  tag := Sum.elim (fun _ => 0) (fun row => (driver.tag row.2.1).succ)
+  tag := Sum.elim (fun _ => 0) (fun row => (driver.tag row.hot).succ)
   sends _ := 2
   receives := Fin.cases 2 (fun _ => 1)
   check _ := True
@@ -123,7 +124,7 @@ abbrev table (Store : Type) : Network (Judgment Hot Result Store)
       { consume := [claim], produce := [(.inr (claim.initial, claim.finalState), last)]
         send := [(0, .inl claim.argument)], receive := [(last, .inr claim.result)] }
     | .inr row => { produce := [driver.packet row], send := [driver.target row],
-                    receive := [source row] }
+                    receive := [driver.source row] }
 
 private theorem singles {A B : Type} (items : List A) (value : A → B) :
     (items.flatMap fun item => [value item]) = items.map value := by
@@ -131,7 +132,7 @@ private theorem singles {A B : Type} (items : List A) (value : A → B) :
 
 private theorem grouped (claim : Judgment Hot Result Store)
     (messages : List (Message Query Reply Store))
-    (bounds : List (Judgment Hot Result Store × Nat)) (rows : List (Row Hot Reply)) :
+    (bounds : List (Judgment Hot Result Store × Nat)) (rows : List (driver.Row)) :
     (driver.table Store).realizes [claim] messages (Tagged.tag bounds rows) ↔
     ∃ last, bounds = [(claim, last)] ∧
       ((Sum.inr (claim.initial, claim.finalState), last) :: rows.map driver.packet).Perm messages ∧
@@ -154,7 +155,7 @@ private theorem grouped (claim : Judgment Hot Result Store)
     · rintro ⟨_, ⟨rfl, rfl⟩, runs⟩
       exact ⟨rfl, runs⟩
 
-private theorem trailer (history : List (Event Query Reply)) (ends : Store × Store) :
+private theorem trailer (history : List (Batch Query Reply)) (ends : Store × Store) :
     (Bus.canonical history ends).Perm ((Sum.inr ends, history.length) :: numbered history 0) := by
   simp only [Bus.canonical, List.zipIdx_append, List.length_map, Nat.zero_add,
     List.zipIdx_cons, List.zipIdx_nil, numbered]
@@ -184,8 +185,13 @@ def handler (ops : Query → Store → Reply × Store) :
     Script.Handler (fun _ : Query => Reply) Store :=
   fun request store => some (ops request store)
 
+def protocol (ops : Query → Store → Reply × Store) : Protocol (Message Query Reply Store) where
+  domain messages := ∃ history endpoints, messages.Perm (Bus.canonical history endpoints)
+  accepts messages := ∃ history endpoints, messages.Perm (Bus.canonical history endpoints) ∧
+    Run (Run (Script.step (handler ops))) endpoints.1 history endpoints.2
+
 def program (ops : Query → Store → Reply × Store) :
-    IR4 (Judgment Hot Result Store) (interaction (handler ops)) (Ticket Hot Result) where
+    IR4 (Judgment Hot Result Store) (protocol ops) (Ticket Hot Result) where
   table := driver.table Store
   shape claim messages accepts := by
     obtain ⟨history, _, order⟩ := (driver.table_iff claim messages).mp accepts
@@ -198,14 +204,15 @@ def execute : Nat → Hot ⊕ Result → Store → Option (Result × Store)
   | _, .inr result, store => some (result, store)
   | 0, .inl _, _ => none
   | fuel + 1, .inl hot, store =>
-    let (reply, after) := ops (driver.query hot) store
-    execute fuel (driver.advance hot reply) after
+    match Script.run (handler ops) store (driver.body hot) with
+    | none => none
+    | some (next, after, _) => execute fuel next after
 
 private theorem execute_iff (fuel : Nat) (start : Hot ⊕ Result)
     (initial : Store) (result : Result) (finalState : Store) :
     driver.execute ops fuel start initial = some (result, finalState) ↔
     ∃ history, history.length ≤ fuel ∧ driver.Local start history result ∧
-      Run (Script.step (handler ops)) initial history finalState := by
+      Run (Run (Script.step (handler ops))) initial history finalState := by
   induction fuel generalizing start initial <;> cases start
   case zero.inl =>
     simp only [execute, reduceCtorEq, false_iff]
@@ -222,21 +229,23 @@ private theorem execute_iff (fuel : Nat) (start : Hot ⊕ Result)
       cases run
       rfl
   case succ.inl fuel smaller hot =>
-    rw [execute, smaller]
+    rw [execute]
     constructor
-    · rintro ⟨history, bound, localRun, run⟩
-      let reply := (ops (driver.query hot) initial).1
-      exact ⟨driver.event hot reply :: history, Nat.succ_le_succ bound,
-        .step hot reply localRun, .cons rfl run⟩
+    · intro execution
+      split at execution
+      · contradiction
+      next next after batch equation =>
+        obtain ⟨localStep, effects⟩ := (Script.coupled ..).mp equation
+        obtain ⟨history, bound, localRun, run⟩ := (smaller next after).mp execution
+        exact ⟨batch :: history, Nat.succ_le_succ bound,
+          .step localStep localRun, .cons effects run⟩
     · rintro ⟨_, bound, localRun, run⟩
       cases localRun with
-      | step hot reply tail =>
+      | step localStep tail =>
         cases run with
-        | cons valid rest =>
-          simp only [Script.step, handler, event, Option.some.injEq] at valid
-          rw [valid]
-          simp only
-          exact ⟨_, Nat.le_of_succ_le_succ bound, tail, rest⟩
+        | cons effects rest =>
+          rw [(Script.coupled ..).mpr ⟨localStep, effects⟩]
+          exact (smaller _ _).mpr ⟨_, Nat.le_of_succ_le_succ bound, tail, rest⟩
 
 theorem program_iff (claim : Judgment Hot Result Store) :
     (driver.program ops).accepts claim ↔

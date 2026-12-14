@@ -61,3 +61,4 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.Lowering.Driver.program_iff
 #print axioms ZkEvm.EVM.accepts_iff
 #print axioms ZkEvm.EVM.deterministic
+#print axioms ZkEvm.EVM.split_iff

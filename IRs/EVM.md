@@ -4,7 +4,7 @@ An EVM message runs bytecode with a gas allowance, can invoke nested messages an
 
 ## Input
 
-An [input](../ZoltraakEVM/ZkEvm/EVM.lean#L85-L103) starts one root [frame](#frame). It supplies the block and transaction [environment](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L43-L55), the original world for SSTORE, two [journals](#journal), the root frame context, gas and an entry mode.
+An [input](../ZoltraakEVM/ZkEvm/EVM.lean#L61-L79) starts one root [frame](#frame). It supplies the block and transaction [environment](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L43-L55), the original world for SSTORE, two [journals](#journal), the root frame context, gas and an entry mode.
 
 * In code mode the caller supplies resolved bytecode. Execution starts at byte zero.
 * In precompile mode the caller supplies the precompile address. The precompile receives calldata and gas.
@@ -16,7 +16,7 @@ The caller prepares the initial warm sets, including any access list. The checkp
 
 A [frame](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L81-L115) is the private execution state of one message. It has an initially empty stack of at most 1024 words, zero-initialized byte memory, immutable [context](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L57-L64) and a replaceable return-data buffer. The context contains the storage owner, caller, call value, static flag, code and calldata. Each word has 256 bits. Each address has 160 bits.
 
-The active registers are the byte position, remaining gas and memory size in words. These are passed between [phases](#phase). A suspended frame retains its registers, a continuation describing how to consume the child result and a [journal](#journal) checkpoint. The number of suspended frames is the depth. Root depth is zero. At depth 1024 the caller cannot enter another frame.
+The active registers are the byte position, remaining gas and memory size in words. These are passed between [deterministic units](#deterministic-unit). A suspended frame retains its registers, a continuation describing how to consume the child result and a [journal](#journal) checkpoint. The number of suspended frames is the depth. Root depth is zero. At depth 1024 the caller cannot enter another frame.
 
 ## Journal
 
@@ -26,13 +26,13 @@ Warmth and stored values have separate keys. Reading an absent slot can warm it 
 
 ## Command
 
-A [command](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L131-L159) is one request to the EVM resource [handler](Core.md#handler). The [handler](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L186-L266) maps a command and a resource state to one reply and a new resource state. Here the resource state includes the active frame, suspended frames, environment, original world and journals.
+A [command](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L131-L158) is one request to the EVM resource [handler](Core.md#handler). The [handler](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L185-L265) maps a command and a resource state to one reply and a new resource state. Here the resource state includes the active frame, suspended frames, environment, original world and journals.
 
 | Commands | Effect |
 |---|---|
-| idle, context, depth, environment | Leave the state unchanged. Return the requested field or an empty reply. |
+| context, depth, environment | Leave the state unchanged. Return the requested field. |
 | pop, push, dup, swap | Operate on the active stack. A missing operand or overflow gives an invalid reply and causes a frame fault. |
-| read, write | Read or replace a byte range in active memory. The [phase](#phase) charges for expansion. |
+| read, write | Read or replace a byte range in active memory. The [deterministic unit](#deterministic-unit) charges for expansion. |
 | returnData, setReturnData | Read or replace the active return-data buffer. |
 | inspect, touch | Read balance, nonce, code, occupancy and previous warmth. Only touch warms the address. |
 | slot, save | Read original and current values and warm the slot, or update the current value and refund. |
@@ -41,28 +41,46 @@ A [command](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L131-L159) is one request to
 | transfer, destroy | Transfer from the suspended caller to the target, or pay the beneficiary and mark a newly created owner for deletion. |
 | enter, parent, leave | Suspend the caller and start a child, inspect the continuation, or restore the caller and commit or roll back the journal. At root, leave resolves the root checkpoint. |
 
-## Phase
+## Dispatch
 
-A [phase](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L47-L73) names one deterministic computation. Its [body](../ZoltraakEVM/ZkEvm/EVM.lean#L8-L42) takes the registers and builds a [script](Core.md#script) of [commands](#command). The script returns the next phase and registers or signals a fault. Fetch reads one opcode, using STOP beyond the code, and increments the byte position. An opcode can finish in one phase or select a helper phase.
+A [dispatch](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L61-L74) selects the next computation. It is one of three values.
 
-* [Arithmetic and control](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L77-L175) include a power phase consuming one exponent bit and a jump phase scanning one instruction boundary. The scan skips PUSH payloads.
-* [Data operations](../ZoltraakEVM/ZkEvm/EVM/Data.lean#L6-L119) handle environmental queries, external accounts, byte copying, memory, hashing, logs and persistent and transient storage. MCOPY reads the source before writing. SSTORE uses original, current and proposed values, with a separate cold surcharge.
-* [CALL preparation](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L15-L72) obtains operands and expands memory. Resolve warms the target and follows at most one delegation. Invoke limits forwarded gas, checks depth and balance, selects the child context and enters the child before transferring value. CALLCODE retains the owner. DELEGATECALL also retains the caller and value. STATICCALL sets the inherited static flag. Write-sensitive operations test that flag directly.
-* [CREATE preparation](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L74-L118) meters initcode. Create computes the address from the creator and nonce or the CREATE2 salt and initcode hash. Launch checks occupancy and enters the child. The creator nonce increment and target warming precede the child checkpoint.
-* [Exit and resume](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L130-L158) check code deposit, resolve the checkpoint and return unused gas. REVERT preserves the output bytes and unused gas. Fault returns neither. A call copies at most the requested output length. Successful nested creation pushes the address and clears return data.
+* Entry reads the first opcode of a root frame running bytecode.
+* Opcode carries the byte already read. The byte position points immediately past it.
+* Native carries the address of a precompile.
 
-## Visit
+The [hot state](../ZoltraakEVM/ZkEvm/EVM.lean#L30-L37) is a dispatch and the active [registers](#frame). It contains no pending Lean function. Reading beyond the end of code selects STOP.
 
-An EVM [visit](Core.md#component-and-visit) handles one pending request or a phase transition. The [hot state](../ZoltraakEVM/ZkEvm/EVM.lean#L44-L83) consists of a phase tag and the pending script, including its captured registers and operands. A request advances the script with the reply. A phase transition emits idle and starts the next script or returns the result.
+## Deterministic unit
 
-The [table](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L113-L126) reserves tag 0 for the boundary, tags 1 through 256 for opcode byte plus one, and tags 257 through 267 for helper phases. Undefined bytes fault. The halt phase is consumed by the preceding transition, so its reserved tag needs no ordinary visit. These are semantic tags. No physical component ID allocation or conformation count follows from them.
+Fix [primitives](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L127-L129) for Keccak and precompiles. The optional [Osaka backend](../ZoltraakEVM/Reference/Primitives.lean#L7-L12) supplies those functions from the pinned Jaune checkout.
 
-The boundary consumes the claim, sends the initial private ticket and receives the final ticket. It emits one endpoint [packet](Core.md#packet). Each other visit consumes a ticket (i, hot state), emits a command and reply at i and sends a ticket at i + 1. Thus a phase issuing k commands takes k + 1 visits. The ticket order forces one execution even though the witness lists visits in arbitrary order. A disconnected nonempty set of balanced visits would have a least input index with no preceding output.
+For each [dispatch](#dispatch) d, the [deterministic unit](../ZoltraakEVM/ZkEvm/EVM.lean#L8-L49) maps registers to a [script](Core.md#script) of [commands](#command). The script returns either the next hot state or the root result. An ordinary opcode includes the read of the next opcode. For example, a successful ADD pops two words, pushes their sum modulo 2²⁵⁶, reads the next opcode and returns its dispatch with updated registers. No separate Fetch invocation follows ADD.
+
+A helper is a Lean definition used inside a deterministic unit. Calling a helper imposes no component boundary.
+
+* [EXP](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L106-L137) performs repeated squaring inside the opcode. [Jump validation](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L138-L154) skips PUSH payloads and dispatches the validated JUMPDEST directly. JUMPDEST still executes and charges gas.
+* [Data operations](../ZoltraakEVM/ZkEvm/EVM/Data.lean#L6-L119) handle environmental queries, external accounts, copying, memory, hashing, logs and storage. MCOPY reads the source before writing. SSTORE uses original, current and proposed values, with a separate cold surcharge.
+* [CALL](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L15-L68) includes preparation, delegation resolution, gas forwarding and entry. Success dispatches the first child opcode or a precompile. A depth or balance failure pushes zero and dispatches the next caller opcode. CALLCODE retains the owner. DELEGATECALL also retains the caller and value. STATICCALL sets the inherited static flag.
+* [CREATE](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L70-L114) includes initcode metering, address derivation, collision checking and child initialization. The creator nonce increment and target warming precede the child checkpoint.
+* [Frame completion](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L116-L158) reads the parent once, checks any code deposit, resolves the checkpoint and restores the caller or returns the root result. REVERT preserves output bytes and unused gas. Fault returns neither. A call copies at most the requested output length. Successful nested creation pushes the address and clears return data.
+
+## Reference visit
+
+One reference [visit](Core.md#component-and-visit) checks one complete [deterministic unit](#deterministic-unit). Its [row](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L17-L38) contains an index i, incoming hot state, outgoing hot state or result, and the ordered list of command and reply pairs. The local condition requires that those replies lead the script to exactly that output.
+
+The [table](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L114-L127) reserves tag 0 for the boundary. The [driver](../ZoltraakEVM/ZkEvm/EVM.lean#L51-L59) assigns tags 1 through 256 to opcode byte plus one, 257 to entry and 258 to native execution. Undefined bytes fault.
+
+The boundary consumes the claim, sends the initial private ticket and receives the final ticket. It emits one endpoint [packet](Core.md#packet). Each other visit consumes a ticket at i, emits a packet containing its complete ordered list at i and sends a ticket at i + 1. A disconnected nonempty set of balanced visits would have a least input index with no preceding output. The [protocol](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L184-L199) replays the lists in ticket order and every command within each list in order.
+
+## Split lowering
+
+For each [dispatch](#dispatch), supply a [function witness](Core.md#function-witness) for the entire [deterministic unit](#deterministic-unit). Its network may check an invocation in one visit or split the work across multiple visits, including different conformations or loop iterations. The proof must account for every possible ordered interaction history. There is no obligation to supply witnesses for the internal helpers.
+
+A [split step](../ZoltraakEVM/ZkEvm/EVM.lean#L97-L108) invokes the selected witness with the incoming registers and resource state. Its output and final resource state become the next step's input. The [split theorem](../ZoltraakEVM/ZkEvm/EVM.lean#L159-L165) proves that the reference network accepts exactly when some finite sequence of these invocations reaches the same root result and final resource state. This theorem assumes a family of witnesses. Building optimized witnesses and laying out their networks in one physical table remain separate tasks.
 
 ## Acceptance
 
-Fix [primitives](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L127-L129) for Keccak and precompiles. The optional [Osaka backend](../ZoltraakEVM/Reference/Primitives.lean#L7-L12) supplies those functions from the pinned Jaune checkout. The EVM implementation supplies the instruction and frame semantics.
+For [input](#input) x, result r and final resource state s, [accepts_iff](../ZoltraakEVM/ZkEvm/EVM.lean#L81-L89) proves that IR4 accepts (x, r, s) exactly when some finite budget makes run return (r, s). Each budget unit pays for one [deterministic unit](#deterministic-unit), including entry when used. Exhausting this budget is inconclusive. EVM gas exhaustion instead produces a fault. [Determinism](../ZoltraakEVM/ZkEvm/EVM.lean#L91-L95) gives uniqueness of r and s.
 
-For [input](#input) x, result r and final resource state s, [accepts_iff](../ZoltraakEVM/ZkEvm/EVM.lean#L105-L113) proves that IR4 accepts (x, r, s) exactly when some finite visit budget makes run return (r, s). Running out of this budget is inconclusive. EVM gas exhaustion instead produces a fault. [Determinism](../ZoltraakEVM/ZkEvm/EVM.lean#L115-L119) gives uniqueness of r and s. Both follow from the [driver theorems](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L241-L271).
-
-These results concern this implementation. Equivalence to another EVM specification remains open. The pending script can contain Lean functions, and byte ranges and cryptographic operations are semantic values and operations. A later lowering must choose finite encodings and supply [component and resource witnesses](Core.md). Visit counts alone do not measure the cost of those operations.
+The [driver theorems](../ZoltraakEVM/ZkEvm/Lowering/Driver.lean#L250-L279) concern the reference implementation. Equivalence to another EVM specification remains open. Byte ranges and entire transcripts are semantic values. Reference visit counts alone do not measure physical RCS cost.
