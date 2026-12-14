@@ -1,12 +1,16 @@
 # IR2 — typed Stacklets
 
-**Definition 1. Stacklet.** Fix a set of values. A Stacklet is a finite list of those values with a distinguished end called the top. We write the top first. A command can inspect one entry, check the length, replace a prefix or discard the list.
+## Stacklet
 
-**Definition 2. Stacklet history.** A history is valid if we can start with the empty list and perform its commands in order according to the rules below. The final list can be arbitrary. Lean expresses this as existence of a final stack satisfying `Run Stack.step [] operations finalStack`.
+Fix a set of values. A Stacklet is a finite list of those values with a distinguished end called the top. We write the top first. A Stacklet operation can inspect one entry, check the length, replace a prefix or discard the list.
 
-IR2 adds this check as the [stack constructor](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L14-L38) and retains [IR1](IR1.md)'s four constructors. One Stacklet can hold continuation records while another holds pairs of keys and old values.
+## Stacklet history
 
-| [Operation](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L10-L21) | Precondition | Result |
+A Stacklet history is a finite list of [Stacklet](#stacklet) operations. It is valid if we can start with the empty Stacklet and perform its operations in order according to the rules below. The final Stacklet can be arbitrary. Lean expresses this as existence of a final Stacklet satisfying `Run Stack.step [] operations finalStack`.
+
+IR2 adds this check as the [stack constructor](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L14-L38) and retains [IR1](IR1.md#program-constructors)'s four constructors. One Stacklet can hold [saved pairs](IR4.md#saved-pair) while another holds pairs of keys and old values.
+
+| [Operation](../ZoltraakEVM/ZkEvm/IR/Stack.lean#L10-L21) | Precondition | Next Stacklet |
 |---|---|---|
 | `replace removed inserted` | Current list is `removed ++ tail` | `inserted ++ tail` |
 | `peek depth value` | Zero-based position depth exists and contains value | Unchanged |
