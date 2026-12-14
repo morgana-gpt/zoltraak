@@ -3,7 +3,7 @@ import ZkEvm.EVM.Steps
 set_option autoImplicit false
 namespace ZkEvm.EVM
 
-def environment (opcode : Nat) : Body Phase := do
+def environment (opcode : Nat) : Body Next := do
   charge (match opcode with
     | 0x40 => 20
     | 0x47 => 5
@@ -23,17 +23,17 @@ def environment (opcode : Nat) : Body Phase := do
   | _ =>
     let index ← if opcode == 0x40 || opcode == 0x49 then pop else pure 0
     push (← issue (.environment opcode index)).value
-  return .fetch
+  fetch
 
-def external (crypto : Primitives) (opcode : Nat) : Body Phase := do
+def external (crypto : Primitives) (opcode : Nat) : Body Next := do
   let account ← touch (address (← pop))
   match opcode with
   | 0x31 => push account.value
   | 0x3b => push (word account.bytes.length)
   | _ => push (if account.dead then 0 else crypto.keccak account.bytes)
-  return .fetch
+  fetch
 
-def copy (opcode : Nat) : Body Phase := do
+def copy (opcode : Nat) : Body Next := do
   let externalCode ← if opcode == 0x3c then do
       pure (← touch (address (← pop))).bytes
     else do
@@ -54,9 +54,9 @@ def copy (opcode : Nat) : Body Phase := do
       pure (slice bytes source size)
     | _ => load source size
   perform (.write destination data)
-  return .fetch
+  fetch
 
-def memory (opcode : Nat) : Body Phase := do
+def memory (opcode : Nat) : Body Next := do
   charge 3
   let offset := (← pop).toNat
   if opcode == 0x51 then push (decode (← load offset 32))
@@ -65,23 +65,23 @@ def memory (opcode : Nat) : Body Phase := do
     let value ← pop
     expand offset size
     perform (.write offset (encode size value.toNat))
-  return .fetch
+  fetch
 
-def hash (crypto : Primitives) : Body Phase := do
+def hash (crypto : Primitives) : Body Next := do
   let offset := (← pop).toNat
   let size := (← pop).toNat
   charge (30 + 6 * wordsFor size)
   push (crypto.keccak (← load offset size))
-  return .fetch
+  fetch
 
-def emitLog (count : Nat) : Body Phase := do
+def emitLog (count : Nat) : Body Next := do
   writable
   let offset := (← pop).toNat
   let size := (← pop).toNat
   charge (375 * (count + 1) + 8 * size)
   let topics ← (List.range count).mapM fun _ => pop
   perform (.log topics (← load offset size))
-  return .fetch
+  fetch
 
 /-- Warm charge and signed refund change. The first cold access adds 2100. -/
 def storagePrice (original current next : Word) : Nat × Int :=
@@ -94,7 +94,7 @@ def storagePrice (original current next : Word) : Nat × Int :=
     let reset : Int := if original != next then 0 else if original == 0 then 19900 else 2800
     (100, undo + clear + reset)
 
-def storage (opcode : Nat) : Body Phase := do
+def storage (opcode : Nat) : Body Next := do
   let key ← pop
   match opcode with
   | 0x54 =>
@@ -116,6 +116,6 @@ def storage (opcode : Nat) : Body Phase := do
     writable
     charge 100
     perform (.tstore key (← pop))
-  return .fetch
+  fetch
 
 end ZkEvm.EVM
