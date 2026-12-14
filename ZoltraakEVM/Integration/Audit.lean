@@ -62,3 +62,9 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.accepts_iff
 #print axioms ZkEvm.EVM.deterministic
 #print axioms ZkEvm.EVM.split_iff
+#print axioms ZkEvm.EVM.LoadedCode.instruction_iff
+#print axioms ZkEvm.EVM.LoadedCode.jumpdest_iff
+#print axioms ZkEvm.EVM.LoadedCode.size_eq
+#print axioms ZkEvm.EVM.LoadedCode.slice_get
+#print axioms ZkEvm.EVM.fetch_jumpdest_iff
+#print axioms ZkEvm.EVM.jump_lookup

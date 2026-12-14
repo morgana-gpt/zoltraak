@@ -23,7 +23,7 @@ def cannotEnter (amount : Word) : Body Bool := do
   let depth := (← issue .depth).value
   return balance < amount || depth.toNat ≥ 1024
 
-def invoke (call : Call) (code : Bytes) (native : Bool) : Body Next := do
+def invoke (call : Call) (code : LoadedCode) (native : Bool) : Body Next := do
   let gas := (← forward call.gas) + if call.amount == 0 then 0 else 2300
   if ← cannotEnter call.amount then
     modify fun current => {current with gas := current.gas + gas}
@@ -48,10 +48,10 @@ def resolve (call : Call) : Body Next := do
   if call.amount != 0 then
     charge 9000
     if call.opcode == 0xf1 && account.dead then charge 25000
-  if let some target := delegation account.bytes then
+  if let some target := delegation account.code.bytes then
     let destination ← touch target
-    return ← invoke call destination.bytes false
-  invoke call account.bytes (nativeAddress call.target)
+    return ← invoke call destination.code false
+  invoke call account.code (nativeAddress call.target)
 
 def prepareCall (opcode : Nat) : Body Next := do
   let gas := (← pop).toNat
@@ -84,7 +84,7 @@ def launch (creation : Creation) (target : Address) : Body Next := do
     push 0
     return ← fetch
   let child : Context := {owner := target, caller := (← context).owner
-                          value := creation.amount, code := creation.initcode}
+                          value := creation.amount, code := .load creation.initcode}
   perform (.enter child (← get) (.create target))
   perform (.initAccount target)
   perform (.transfer target creation.amount)

@@ -65,11 +65,9 @@ inductive Dispatch where
 
 abbrev Next := Dispatch ⊕ Result
 
-def pushWidth (opcode : Nat) : Nat := if opcode ≤ 0x7f then opcode - 0x5f else 0
-
 def fetch : Body Next := do
   let pc := (← get).pc
-  let opcode := (← context).code[pc]?.getD 0
+  let opcode := (← issue (.fetch pc)).opcode
   modify fun registers => {registers with pc := pc + 1}
   return .inl (.opcode opcode)
 
@@ -135,22 +133,13 @@ def arithmetic (opcode : Nat) : Body Next := do
   push (binary opcode left right)
   fetch
 
-/-- Scan instruction boundaries, skipping immediate bytes. -/
-def validJump (code : Bytes) (destination : Nat) : Bool :=
-  let rec scan : Nat → Bytes → Nat → Bool
-    | 0, _, _ | _, [], _ => false
-    | fuel + 1, byte :: rest, cursor =>
-      if cursor == destination then byte == 0x5b
-      else if cursor > destination then false
-      else
-        let width := pushWidth byte.toNat
-        scan fuel (rest.drop width) (cursor + 1 + width)
-  scan code.length code 0
-
-def jump (destination : Nat) : Body Next := do
-  unless validJump (← context).code destination do throw ()
+private def jumpTo (destination : Nat) (opcode : UInt8) : Body Next := do
+  if opcode != 0x5b then throw ()
   modify fun registers => {registers with pc := destination + 1}
   return .inl (.opcode 0x5b)
+
+def jump (destination : Nat) : Body Next := do
+  jumpTo destination (← issue (.fetch destination)).opcode
 
 def stackControl (opcode : Nat) : Body Next := do
   if opcode == 0x56 || opcode == 0x57 then
@@ -166,7 +155,7 @@ def stackControl (opcode : Nat) : Body Next := do
     charge 3
     let pc := (← get).pc
     let size := pushWidth opcode
-    push (decode (slice (← context).code pc size))
+    push (decode (← issue (.codeSlice pc size)).bytes)
     modify fun registers => {registers with pc := pc + size}
   else
     charge (if opcode == 0x5b then 1 else 2)
@@ -178,5 +167,27 @@ def stackControl (opcode : Nat) : Body Next := do
     | 0x5b => pure ()
     | _ => push 0
   fetch
+
+/-- Destination validation makes exactly one request, including on failure. -/
+theorem jump_lookup (destination : Nat) (registers : Registers) (store : Store) :
+    Script.run (Lowering.Driver.handler handle) store ((jump destination).run registers).run =
+      some ((if store.frame.context.code.fetch destination == 0x5b then
+          .ok (.inl (.opcode 0x5b), {registers with pc := destination + 1})
+        else .error ()), store, [⟨.fetch destination, (handle (.fetch destination) store).1⟩]) := by
+  let response := (handle (.fetch destination) store).1
+  let runAfter := fun opcode => do
+    let (result, after, tail) ← Script.run (Lowering.Driver.handler handle) store
+      ((jumpTo destination opcode).run registers).run
+    return (result, after, (⟨Command.fetch destination, response⟩ : Sigma (fun _ : Command => Reply)) :: tail)
+  change runAfter (store.frame.context.code.fetch destination) = _
+  generalize store.frame.context.code.fetch destination = opcode
+  by_cases correct : opcode = 0x5b
+  · subst opcode; rfl
+  · have failed : jumpTo destination opcode = throw () := by
+      simp [jumpTo, correct]
+      rfl
+    unfold runAfter
+    rw [failed, ite_eq_right (by simpa using correct)]
+    rfl
 
 end ZkEvm.EVM

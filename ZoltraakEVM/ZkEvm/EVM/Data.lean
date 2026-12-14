@@ -17,7 +17,7 @@ def environment (opcode : Nat) : Body Next := do
     let offset ← pop
     push (decode (slice (← context).calldata offset.toNat 32))
   | 0x36 => push (word (← context).calldata.length)
-  | 0x38 => push (word (← context).code.length)
+  | 0x38 => push (word (← context).code.entries.size)
   | 0x3d => push (word (← issue .returnData).bytes.length)
   | 0x47 => push (← issue (.inspect (← context).owner)).value
   | _ =>
@@ -29,16 +29,16 @@ def external (crypto : Primitives) (opcode : Nat) : Body Next := do
   let account ← touch (address (← pop))
   match opcode with
   | 0x31 => push account.value
-  | 0x3b => push (word account.bytes.length)
-  | _ => push (if account.dead then 0 else crypto.keccak account.bytes)
+  | 0x3b => push (word account.code.entries.size)
+  | _ => push (if account.dead then 0 else crypto.keccak account.code.bytes)
   fetch
 
 def copy (opcode : Nat) : Body Next := do
   let externalCode ← if opcode == 0x3c then do
-      pure (← touch (address (← pop))).bytes
+      pure (← touch (address (← pop))).code
     else do
       charge 3
-      pure []
+      pure (default : LoadedCode)
   let destination := (← pop).toNat
   let source := (← pop).toNat
   let size := (← pop).toNat
@@ -46,8 +46,8 @@ def copy (opcode : Nat) : Body Next := do
   expand destination size
   let data ← match opcode with
     | 0x37 => do pure (slice (← context).calldata source size)
-    | 0x39 => do pure (slice (← context).code source size)
-    | 0x3c => pure (slice externalCode source size)
+    | 0x39 => do pure (← issue (.codeSlice source size)).bytes
+    | 0x3c => pure (externalCode.slice source size)
     | 0x3e => do
       let bytes := (← issue .returnData).bytes
       if source + size > bytes.length then throw ()
