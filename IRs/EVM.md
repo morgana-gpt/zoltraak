@@ -6,9 +6,9 @@ An EVM message runs bytecode with a gas allowance, can invoke nested messages an
 
 An [input](../ZoltraakEVM/ZkEvm/EVM.lean#L61-L79) starts one root [frame](#frame). It supplies the block and transaction [environment](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L43-L55), the original world for SSTORE, two [journals](#journal), the root frame context, gas and an entry mode.
 
-* In code mode the caller supplies resolved bytecode. Execution starts at byte zero.
+* In code mode the caller supplies resolved [loaded code](#loaded-code). Execution starts at byte zero.
 * In precompile mode the caller supplies the precompile address. The precompile receives calldata and gas.
-* In initcode mode the caller supplies the initialized account and initcode. Success checks and deposits the returned code.
+* In initcode mode the caller supplies the initialized account and [loaded initcode](#loaded-code). Success checks and deposits the returned code.
 
 The caller prepares the initial warm sets, including any access list. The checkpoint precedes reversible root effects. The live journal includes any root transfer or account initialization. Transaction admission, fees, refund settlement and final deletion of marked accounts lie outside this interface. Input consistency is a caller obligation.
 
@@ -24,13 +24,22 @@ A [journal](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L71-L79) is the part of the 
 
 Warmth and stored values have separate keys. Reading an absent slot can warm it without creating a storage entry. A child revert restores the entire checkpoint. Changes already made by the caller survive that child revert.
 
+## Loaded code
+
+[Loaded code](../ZoltraakEVM/ZkEvm/EVM/Code.lean#L89-L112) stores the original bytes and an immutable array indexed by byte offset. Each entry contains the byte and a flag indicating whether an instruction starts there. A proof ties the array to the bytes. The caller builds root and account code with `LoadedCode.load`. [CALL and delegation](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L26-L54) reuse the selected account’s table. [CREATE and CREATE2](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L81-L92) load fresh initcode. [Deployment](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L245) loads the returned runtime bytes separately. A suspended frame retains its own table.
+
+The [loader](../ZoltraakEVM/ZkEvm/EVM/Code.lean#L20-L32) visits each byte once. Its counter starts at zero. At zero it marks the byte as an instruction and sets the counter to the number of PUSH operand bytes. Otherwise it leaves the flag clear and decrements the counter. STOP and undefined opcodes leave the next byte eligible. A truncated PUSH ends at the end of the byte string.
+
+An [instruction boundary](../ZoltraakEVM/ZkEvm/EVM/Code.lean#L10-L18) is defined independently by starting at byte zero and advancing by one plus the PUSH width. The [lookup theorem](../ZoltraakEVM/ZkEvm/EVM/Code.lean#L114-L128) proves that fetching 0x5b is equivalent to finding 0x5b at such a boundary. For example, in `60 5b 5b` only offset 2 is a valid destination. [Raw reads](../ZoltraakEVM/ZkEvm/EVM/Code.lean#L130-L146) preserve both occurrences and return zero beyond the end.
+
 ## Command
 
-A [command](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L131-L158) is one request to the EVM resource [handler](Core.md#handler). The [handler](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L185-L265) maps a command and a resource state to one reply and a new resource state. Here the resource state includes the active frame, suspended frames, environment, original world and journals.
+A [command](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L131-L161) is one request to the EVM resource [handler](Core.md#handler). The [handler](../ZoltraakEVM/ZkEvm/EVM/Resources.lean#L188-L269) maps a command and a resource state to one reply and a new resource state. Here the resource state includes the active frame, suspended frames, environment, original world and journals.
 
 | Commands | Effect |
 |---|---|
 | context, depth, environment | Leave the state unchanged. Return the requested field. |
+| fetch, codeSlice | Look up an opcode in [loaded code](#loaded-code), or read a range of raw bytes including PUSH operands. Fetch returns STOP outside instruction starts. |
 | pop, push, dup, swap | Operate on the active stack. A missing operand or overflow gives an invalid reply and causes a frame fault. |
 | read, write | Read or replace a byte range in active memory. The [deterministic unit](#deterministic-unit) charges for expansion. |
 | returnData, setReturnData | Read or replace the active return-data buffer. |
@@ -59,7 +68,7 @@ For each [dispatch](#dispatch) d, the [deterministic unit](../ZoltraakEVM/ZkEvm/
 
 A helper is a Lean definition used inside a deterministic unit. Calling a helper imposes no component boundary.
 
-* [EXP](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L106-L137) performs repeated squaring inside the opcode. [Jump validation](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L138-L154) skips PUSH payloads and dispatches the validated JUMPDEST directly. JUMPDEST still executes and charges gas.
+* [EXP](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L104-L134) performs repeated squaring inside the opcode. [JUMP and taken JUMPI](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L136-L150) validate the destination with [exactly one fetch](../ZoltraakEVM/ZkEvm/EVM/Steps.lean#L171-L191), including on failure. Success dispatches JUMPDEST directly. Untaken JUMPI only fetches the next opcode. JUMPDEST still executes and charges gas.
 * [Data operations](../ZoltraakEVM/ZkEvm/EVM/Data.lean#L6-L119) handle environmental queries, external accounts, copying, memory, hashing, logs and storage. MCOPY reads the source before writing. SSTORE uses original, current and proposed values, with a separate cold surcharge.
 * [CALL](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L15-L68) includes preparation, delegation resolution, gas forwarding and entry. Success dispatches the first child opcode or a precompile. A depth or balance failure pushes zero and dispatches the next caller opcode. CALLCODE retains the owner. DELEGATECALL also retains the caller and value. STATICCALL sets the inherited static flag.
 * [CREATE](../ZoltraakEVM/ZkEvm/EVM/Frames.lean#L70-L114) includes initcode metering, address derivation, collision checking and child initialization. The creator nonce increment and target warming precede the child checkpoint.

@@ -1,4 +1,5 @@
 import ZkEvm.Lowering.Driver
+import ZkEvm.EVM.Code
 import Std.Data.HashMap
 import Std.Data.HashSet
 
@@ -7,7 +8,6 @@ namespace ZkEvm.EVM
 
 abbrev Word := BitVec 256
 abbrev Address := BitVec 160
-abbrev Bytes := List UInt8
 abbrev Slots := Std.HashMap Word Word
 abbrev Memory := Std.HashMap Nat UInt8
 
@@ -31,12 +31,12 @@ def writeMemory (memory : Memory) (offset : Nat) (bytes : Bytes) : Memory :=
 structure Account where
   nonce : Nat := 0
   balance : Word := 0
-  code : Bytes := []
+  code : LoadedCode := default
   storage : Slots := {}
   deriving Inhabited
 
 def Account.dead (account : Account) : Bool :=
-  account.nonce == 0 && account.balance == 0 && account.code.isEmpty
+  account.nonce == 0 && account.balance == 0 && account.code.entries.isEmpty
 
 abbrev World := Std.HashMap Address Account
 
@@ -59,7 +59,7 @@ structure Context where
   caller : Address
   value : Word := 0
   static : Bool := false
-  code : Bytes := []
+  code : LoadedCode := default
   calldata : Bytes := []
   deriving Inhabited
 
@@ -130,6 +130,7 @@ structure Primitives where
 
 inductive Command where
   | context | depth | environment (opcode : Nat) (index : Word)
+  | fetch (offset : Nat) | codeSlice (offset size : Nat)
   | pop | push (value : Word) | dup (index : Nat) | swap (index : Nat)
   | read (offset size : Nat) | write (offset : Nat) (data : Bytes)
   | returnData | setReturnData (data : Bytes)
@@ -145,6 +146,8 @@ inductive Command where
 
 structure Reply where
   valid : Bool := true
+  opcode : UInt8 := 0
+  code : LoadedCode := default
   value : Word := 0
   original : Word := 0
   warm : Bool := false
@@ -193,6 +196,8 @@ def handle (command : Command) (store : Store) : Reply × Store := Id.run do
   let invalid : Reply × Store := ({valid := false}, store)
   match command with
   | .context => return ({context := frame.context}, store)
+  | .fetch offset => return ({opcode := frame.context.code.fetch offset}, store)
+  | .codeSlice offset size => return ({bytes := frame.context.code.slice offset size}, store)
   | .depth => return ({value := word store.parents.length}, store)
   | .environment opcode index => return ({value := environmentWord store.environment opcode index}, store)
   | .pop =>
@@ -218,8 +223,8 @@ def handle (command : Command) (store : Store) : Reply × Store := Id.run do
     let after := match command with
       | .touch _ => {journal with warmAccounts := journal.warmAccounts.insert target}
       | _ => journal
-    return ({value := other.balance, bytes := other.code, nonce := other.nonce, dead := other.dead
-             occupied := other.nonce != 0 || !other.code.isEmpty || !other.storage.isEmpty
+    return ({value := other.balance, code := other.code, nonce := other.nonce, dead := other.dead
+             occupied := other.nonce != 0 || !other.code.entries.isEmpty || !other.storage.isEmpty
              warm := journal.warmAccounts.contains target}, {store with journal := after})
   | .slot key =>
     let original := (store.original.getD owner default).storage.getD key 0
@@ -237,7 +242,7 @@ def handle (command : Command) (store : Store) : Reply × Store := Id.run do
   | .initAccount target =>
     let initialized := journal.modify target fun old => {nonce := 1, balance := old.balance}
     return change {initialized with created := journal.created.insert target}
-  | .deploy code => return change (journal.modify owner fun current => {current with code})
+  | .deploy code => return change (journal.modify owner fun current => {current with code := .load code})
   | .transfer target amount =>
     let sender := match store.parents with
       | parent :: _ => parent.frame.context.owner
@@ -262,5 +267,10 @@ def handle (command : Command) (store : Store) : Reply × Store := Id.run do
     return ({}, {store with
                            parents := rest, frame := parent.frame,
                            journal := if commit then journal else parent.checkpoint})
+
+theorem fetch_jumpdest_iff (store : Store) (offset : Nat) :
+    (handle (.fetch offset) store).1.opcode = 0x5b ↔
+      InstructionAt store.frame.context.code.bytes offset 0x5b :=
+  store.frame.context.code.jumpdest_iff offset
 
 end ZkEvm.EVM
