@@ -132,7 +132,7 @@ def arithmetic (opcode : Nat) : Body Next := do
   push (binary opcode left right)
   fetch
 
-private def jumpTo (destination : Nat) (opcode : UInt8) : Body Next := do
+def jumpTo (destination : Nat) (opcode : UInt8) : Body Next := do
   if opcode != 0x5b then throw ()
   modify fun registers => {registers with pc := destination + 1}
   return .inl (.opcode 0x5b)

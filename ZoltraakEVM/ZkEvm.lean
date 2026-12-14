@@ -20,3 +20,4 @@ import ZkEvm.Lowering.Dispatch
 import ZkEvm.EVM
 import ZkEvm.EVM.Endpoints
 import ZkEvm.EVM.Lowering.Add
+import ZkEvm.EVM.Lowering.Packed
