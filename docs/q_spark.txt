@@ -1,0 +1,109 @@
+V-SPARK patch counts for recursion.fast #256
+===========================================
+
+One instruction is one scaled patch, including each occurrence of a scalar
+inside a template. Count definitions once across the four roots A, B, D, W.
+The scalar unit, node headers, selectors outside Q and evaluator work are
+free in this model. Counts come from [Description::patch_count](https://github.com/morgana-gpt/zoltraak/blob/51606cde57657d6553ee01fd41806f19292a9dcd/src/recursive_tensor.rs#L165-L175).
+These results measure representation size. Timing and verifier constraints
+would also depend on scheduling, equality tables, fanout and field costs.
+
+Results                                final (P17S)     every (P17)
+Nonzero entries                            2,904,334       3,627,274
+6+6 scalar patches                           216,620         396,625
+6+6 template placements                      101,387         113,753
+6+6 total                                    318,007         510,378
+6+6 after inlining                           305,924         491,785
+Best two levels, 100 shapes                  308,071         419,359
+Best two levels with inlining                299,073         409,158
+Four levels before refinement                171,763         253,829
+Nested starting at 6+6                        66,743         106,330
+Best nested scalar patches                    14,637          20,947
+Best nested child placements                  50,591          84,148
+Best nested total                             65,228         105,095
+Savings against 6+6                           79.49%          79.41%
+Savings against tuned and inlined             78.19%          74.31%
+Nested nodes incl. unit and four roots         8,358          14,397
+Longest patch path                                16              17
+
+Here final names the competition track. Its Q is the circuit used for
+intermediate proofs. The [terminal shape](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/r3typed/src/prove.rs#L2013-L2026)
+uses Q ⊕ Q. Explicitly representing it adds two placements per matrix,
+giving 318,015 versus 65,236. The latter leaves 300 patches before 2^16.
+Using an external copy equality factor instead leaves the original counts.
+The head includes a separate every-track Q. We applied the final prover's
+6+6 strategy to both inputs for a controlled comparison. The every-track
+count makes no claim about which kernel its shipped binary executes.
+
+Method
+
+The [Rust tile plan](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/r3typed/src/circuit.rs#L1019-L1115)
+uses the low six bits of each axis within a tile. Its key for reuse is
+the exact list of local coordinates and coefficients. The selector and
+high coordinates belong to the placement. Our baseline translates this
+plan into patches including singletons and tiles used once.
+
+We searched two-level widths 2 through 11 independently on each axis.
+The best were (5,6) and (5,5). To separate the benefit of nesting from
+inlining, also remove an n-patch definition with r calls if n*r <= n+r.
+Propagate multiplicities from the roots before expanding removed nodes.
+
+The nested search uses four seeds, (5,7), (5,6), (6,6), and the chain
+(4,5) -> (8,9) -> (12,13). The chain alone gives the four-level control.
+The first seed won on final and the chain won on every. Each refinement
+scans aligned rectangles with widths a,b from 0 through 18 and 1 <= a+b
+<= 30, in increasing (a+b,a) order. Collect calls that fit each rectangle,
+leaving larger children in place. Share a relative patch list when the
+definition and its calls save instructions. Scan across all parents,
+including earlier templates. Modes group all eligible patches, only equal
+child IDs, or only equal child shapes. The pass order is all, all, ID,
+shape, all, ID, shape, all. Between passes, canonicalize and merge equal
+definitions and inline unprofitable ones to a fixed point. This greedy
+construction gives achievable counts, with no global optimality claim.
+
+Checks
+
+Read [compact Q](https://github.com/Layr-Labs/recursion.fast/blob/3ef32e7f34bc09c42f1110ed51919378a7323fa6/submissions/final/prover/crates/r3typed/src/qbin.rs#L323-L346)
+from the .quad data without assembling or executing the submission.
+Validate payload length and checksum, strict (x,o,y) ordering, coefficient
+uniqueness and coordinate bounds. The 20-bit row and 21-bit word axes
+are unchanged. Coefficients retain both 64-bit limbs.
+
+track  payload checksum  distinct coefficients      A       B        D       W
+final  86651d72cfa3acee                  7703 568555  566554  1374486  394739
+every  de7429193364c157                  7564 725963  724367  1800953  375991
+
+Expand each reported graph to its original sorted coordinates and IDs.
+For 6+6 and the best nested graph, construct the branch's Description,
+validate it, check the patch count, serialize it and reload it. Expand
+each root again with sparse_entries and compare every coordinate and
+coefficient to the input. Compare both evaluations at a non-Boolean
+point. For Q ⊕ Q also evaluate the two-copy graph and check the factor
+1 + x_copy + y_copy in characteristic two.
+
+Reproduction
+
+From the Zoltraak checkout, with the pinned vspark commit available locally,
+set RF to the absolute path of a recursion.fast Git checkout containing
+PR 256. The following uses a fresh temporary directory and leaves the
+JSON descriptions there. The shell commands assume Bash.
+
+    set -euo pipefail
+    work=$(mktemp -d)
+    echo "$work"
+    git archive 51606cde57657d6553ee01fd41806f19292a9dcd | tar -x -C "$work"
+    cp -R scripts/q_spark "$work/examples/"
+    cd "$work"
+    cargo xtask codegen
+    cargo test --release --locked --no-default-features --lib recursive_tensor
+    cargo test --release --locked --no-default-features --example q_spark
+    commit=3ef32e7f34bc09c42f1110ed51919378a7323fa6
+    for track in final every; do
+        git -C "$RF" show "$commit:submissions/$track/prover/qblob.s" > "$track.s"
+        cargo run --release --locked --no-default-features --example q_spark -- "$track.s" "$track" --sweep
+    done
+
+Each output directory contains tiles.json and nested.json, serialized
+as [Description, root IDs in A B D W order]. The final directory also
+has tiles.double.json and nested.double.json with the diagonal roots.
+Omit --sweep to skip the 100-shape control. The nested search is unchanged.
