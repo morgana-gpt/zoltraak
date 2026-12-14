@@ -29,5 +29,6 @@ lake exe cache get Mathlib.Data.Nat.Basic Mathlib.Data.List.Lemmas \
 lake build +Jaune:olean
 deps=$(lake env printenv LEAN_PATH)
 cd "$root"
-lake build ZkEvm.ReadAgreement
+lake build ZkEvm.ReadAgreement ZkEvm.EVM
 LEAN_PATH="$root/.lake/build/lib/lean:$deps" lean Reference/JauneBridge.lean
+LEAN_PATH="$root/.lake/build/lib/lean:$deps" lean Reference/Primitives.lean

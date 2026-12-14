@@ -1,5 +1,7 @@
 # Zoltraak IR hierarchy
 
+The [EVM implementation](../IRs/EVM.md) executes one initialized Osaka message on IR4. The optional `sh Reference/check.sh` also checks the Jaune-backed Keccak and precompile functions.
+
 See the [IR command reference](../IRs/README.md) and [optional Jaune comparison](../IRs/Jaune.md).
 
 Start with [the three IRs and proved composition theorem](../IRs/Core.md). For the earlier slice hierarchy see [open statements](../IRs/Obligations.md) and [proved base hierarchy](LOWERINGS.md). The [original mathematical report](REPORT.md) describes the v0.3 snapshot. Its standalone examples and regression programs are available in the original archive.
