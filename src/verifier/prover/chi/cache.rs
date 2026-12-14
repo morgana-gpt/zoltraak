@@ -12,7 +12,7 @@ use primitives::hash::positions::linear;
 const WORDS: usize = 8;
 type Plane = [u64; WORDS];
 pub(in crate::verifier::prover) struct Cache {
-    blocks: Vec<Vec<Plane>>,
+    pub(super) blocks: Vec<Vec<Plane>>,
 }
 
 impl Cache {

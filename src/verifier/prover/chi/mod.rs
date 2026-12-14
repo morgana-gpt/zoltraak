@@ -726,10 +726,23 @@ pub(super) fn prove_layer(
 
     // The bit positions, in the standard basis. The cube's entries past the positions are zero,
     // so the tables hold only the positions, and a zero where a round's last pair needs one.
-    let local_span = tracing::info_span!("Local").entered();
+    let _local_span = tracing::info_span!("Local").entered();
     let t0: Vec<F128> = (0..BITS)
         .map(|j| field.to_field(&get(table, BITS, j)))
         .collect();
+    finish_layer(ps, claim, point, &t0, kappa, mu_at(s), draw)
+}
+
+/// Both representations end in the same 11 cubic position rounds.
+fn finish_layer(
+    ps: &mut ProverState,
+    claim: &Claim,
+    point: Vec<F128>,
+    t0: &[F128],
+    kappa: F128,
+    mu: [F128; 16],
+    mut draw: impl FnMut(&mut ProverState, LayerAxis, &[F128], bool) -> F128,
+) -> Claim {
     let mut tables: Vec<[F128; 4]> = (0..BITS)
         .map(|j| [claim.weights[j], t0[j], t0[along(j, 1)], t0[along(j, 2)]])
         .collect();
@@ -748,7 +761,7 @@ pub(super) fn prove_layer(
             .map(|[lo, hi]| std::array::from_fn(|k| interp(lo[k], hi[k], challenge)))
             .collect();
     }
-    drop(local_span);
+
     let t = [1, 2, 3].map(|k| tables[0][k]);
     ps.add_scalars(&t);
     // `beta`: the next claim is quadratic in it.
@@ -757,7 +770,7 @@ pub(super) fn prove_layer(
     let transpose_span = tracing::info_span!("Transpose").entered();
     let output = Claim {
         value: t[0] + beta * (t[1] + beta * t[2]),
-        mu: mu_at(s),
+        mu,
         point,
         weights: {
             let w = eq_table(&local);
@@ -794,3 +807,12 @@ pub(crate) fn mixed_points() -> [usize; MIXED] {
         _ => index((2, 2), HIGH[i - 56]),
     })
 }
+
+#[cfg(all(
+    test,
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    target_feature = "pclmulqdq",
+    not(target_feature = "avx512f")
+))]
+mod compare;

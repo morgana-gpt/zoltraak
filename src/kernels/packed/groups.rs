@@ -50,6 +50,54 @@ pub(crate) struct Part(pub(crate) [u64; PART_WORDS]);
 impl Part {
     pub(crate) const ZERO: Self = Self([0; PART_WORDS]);
 
+    /// Four pairs of six-byte products concatenate to 48 bytes in each
+    /// 128-bit lane. Reassemble the two streams in pack order at the end.
+    #[cfg(all(
+        target_arch = "x86_64",
+        target_feature = "avx2",
+        not(target_feature = "avx512f")
+    ))]
+    #[inline(always)]
+    pub(crate) fn pack(products: &[u64; PART]) -> Self {
+        use std::arch::x86_64::*;
+        // SAFETY: PART is 32. Each group reads exactly four YMM registers
+        // and emits three. The shuffle drops the unused top 16 bits.
+        unsafe {
+            let mask = _mm256_broadcastsi128_si256(_mm_setr_epi8(
+                0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, -1, -1, -1, -1,
+            ));
+            let mut out = Self::ZERO;
+            for (p, q) in products
+                .as_chunks::<16>()
+                .0
+                .iter()
+                .zip(out.0.as_chunks_mut::<12>().0.iter_mut())
+            {
+                let load = |i: usize| {
+                    _mm256_shuffle_epi8(_mm256_loadu_si256(p.as_ptr().add(4 * i).cast()), mask)
+                };
+                let (a, b, c, d) = (load(0), load(1), load(2), load(3));
+                let x = _mm256_permute2x128_si256::<0x20>(a, c);
+                let y = _mm256_permute2x128_si256::<0x31>(a, c);
+                let z = _mm256_permute2x128_si256::<0x20>(b, d);
+                let t = _mm256_permute2x128_si256::<0x31>(b, d);
+                let lo = _mm256_or_si256(x, _mm256_slli_si256::<12>(y));
+                let mid = _mm256_or_si256(_mm256_srli_si256::<4>(y), _mm256_slli_si256::<8>(z));
+                let hi = _mm256_or_si256(_mm256_srli_si256::<8>(z), _mm256_slli_si256::<4>(t));
+                let dst = q.as_mut_ptr().cast::<__m256i>();
+                _mm256_storeu_si256(dst, _mm256_permute2x128_si256::<0x20>(lo, mid));
+                _mm256_storeu_si256(dst.add(1), _mm256_permute2x128_si256::<0x30>(hi, lo));
+                _mm256_storeu_si256(dst.add(2), _mm256_permute2x128_si256::<0x31>(mid, hi));
+            }
+            out
+        }
+    }
+
+    #[cfg(not(all(
+        target_arch = "x86_64",
+        target_feature = "avx2",
+        not(target_feature = "avx512f")
+    )))]
     /// Product `q` at bits `48 * q ..`: four products to three words.
     #[inline(always)]
     pub(crate) fn pack(products: &[u64; PART]) -> Self {
@@ -137,14 +185,16 @@ fn digit(weight: F128, d: usize) -> usize {
 /// The positions grouped by each digit of their weight: those whose digit `d` is `v` are
 /// `order[d][starts[d][v]..starts[d][v + 1]]`.
 pub(crate) struct Groups {
-    order: Vec<Vec<usize>>,
-    starts: Vec<[usize; (1 << DIGIT_BITS) + 1]>,
+    // Compact indices as in recursion.fast #256. A Keccak layer has 1600 wires.
+    order: Vec<Vec<u16>>,
+    starts: Vec<[u16; (1 << DIGIT_BITS) + 1]>,
 }
 
 impl Groups {
     pub(crate) fn new(weights: &[F128]) -> Self {
-        let mut order = vec![vec![0usize; weights.len()]; DIGITS];
-        let mut starts = vec![[0usize; (1 << DIGIT_BITS) + 1]; DIGITS];
+        assert!(u16::try_from(weights.len()).is_ok());
+        let mut order = vec![vec![0u16; weights.len()]; DIGITS];
+        let mut starts = vec![[0u16; (1 << DIGIT_BITS) + 1]; DIGITS];
         for (d, (order, starts)) in order.iter_mut().zip(&mut starts).enumerate() {
             let digits: Vec<usize> = weights.iter().map(|&w| digit(w, d)).collect();
             for &v in &digits {
@@ -155,7 +205,7 @@ impl Groups {
             }
             let mut next = *starts;
             for (p, &v) in digits.iter().enumerate() {
-                order[next[v]] = p;
+                order[next[v] as usize] = p as u16;
                 next[v] += 1;
             }
         }
@@ -168,6 +218,7 @@ impl Groups {
     /// high one, the latter kept in registers; those make the rows of the digit's low bits and of
     /// its high bits.
     pub(crate) fn add_rows(&self, payloads: &[Part], rows: &mut [Part; 128]) {
+        assert_eq!(payloads.len(), self.order[0].len());
         for (rows, (order, starts)) in rows
             .as_chunks_mut::<DIGIT_BITS>()
             .0
@@ -180,9 +231,9 @@ impl Groups {
                 for (l, low) in low.iter_mut().enumerate() {
                     let v = 16 * h + l;
                     let mut acc = Part::ZERO;
-                    for &p in &order[starts[v]..starts[v + 1]] {
+                    for &p in &order[starts[v] as usize..starts[v + 1] as usize] {
                         // SAFETY: `order` holds positions.
-                        acc.add(unsafe { payloads.get_unchecked(p) });
+                        acc.add(unsafe { payloads.get_unchecked(p as usize) });
                     }
                     nibble.add(&acc);
                     low.add(&acc);
@@ -228,5 +279,20 @@ impl Quad {
             f0 + r * (f0 + f1 + q01) + r2 * q01,
             q02 + r * (q02 + q13 + q0123) + r2 * q0123,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn consecutive_six_byte_products() {
+        let p = std::array::from_fn(|i| (i as u64 + 1) * 0x0123456789ab);
+        let packed = Part::pack(&p);
+        let bytes: Vec<_> = packed.0.into_iter().flat_map(u64::to_le_bytes).collect();
+        for (chunk, value) in bytes.as_chunks::<6>().0.iter().zip(p) {
+            assert_eq!(chunk, &value.to_le_bytes()[..6]);
+        }
     }
 }
