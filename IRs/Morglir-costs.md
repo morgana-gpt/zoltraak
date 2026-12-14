@@ -1,5 +1,7 @@
 # Morglir component costs by opcode
 
+See the [static component ID distribution](Morglir-distribution.md) for opcode variants and shared helper counts.
+
 **An ordinary ADD uses one component visit and four scalar RAM ticks. A successful SSTORE uses three visits and twenty ticks. Copying 1 KiB with MCOPY uses 98 visits.** These are counts for the supplied Morglir construction. The [three IRs](Core.md#deterministic-ir) permit different implementations.
 
 ## Counting convention
@@ -36,7 +38,7 @@ These are successful paths unless a different outcome is indicated. Each row inc
 | STOP, INVALID, undefined byte | 1 | 3 |
 | RETURN, REVERT before caller settlement | 1 | 5 |
 
-The 95 pure opcode bytes each have a single success visit. Their ticks are one decoded fetch plus stack reads and writes. POP only changes the stack pointer. For MSTORE, an aligned word needs one write, while an unaligned word needs two reads and two writes. Cold SLOAD adds a journal record for warmth. SSTORE always charges two record visits in this construction, even for a no-op value. A warm SLOAD followed by SSTORE therefore takes **4 visits and 25 ticks** before stack preparation or rollback.
+The 95 pure opcode bytes each have a single success visit. Their ticks are one decoded fetch plus stack reads and writes. POP only changes the stack pointer. For MSTORE, an aligned word needs one write, while an unaligned word needs two reads and two writes. Cold SLOAD adds a journal record for warmth. The native constructor selects the ordinary SSTORE body with two record visits even for a no-op value. The directory also registers a zero-refund-delta specialization. A warm SLOAD followed by SSTORE therefore takes **4 visits and 25 ticks** before stack preparation or rollback.
 
 Sources include NativeWorldDispatch 140–168, 210–220 and 243–253, NativeOpcodeDispatch 106–112, OpcodeTrace, MemoryOpcode, AccountReadKind, NativeLoadBorrowed, ExitTrace and Zoltraak.Stack 302–330.
 
