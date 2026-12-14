@@ -1,3 +1,4 @@
+import ZkEvm.EVM
 import ZkEvm.Lowering.Dispatch
 import Integration.Lowering
 import ZkEvm.Lowering.Manager
@@ -56,3 +57,7 @@ open ZkEvm.Lowering
 #print axioms Ownership.placed_rcs_iff
 #print axioms Dispatch.DispatchTable.connect
 #print axioms Dispatch.DispatchTable.dispatch_iff
+#print axioms ZkEvm.Lowering.Driver.table_iff
+#print axioms ZkEvm.Lowering.Driver.program_iff
+#print axioms ZkEvm.EVM.accepts_iff
+#print axioms ZkEvm.EVM.deterministic
