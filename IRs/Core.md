@@ -103,6 +103,8 @@ For a [protocol](#protocol) P supply a service network S and prove for **every**
 
 The [link theorem](../ZoltraakEVM/ZkEvm/Lowering/Network.lean#L187-L206) states that the linked network accepts (I, O) iff some M connects a client accepting (I, M) to a service accepting (M, O). Its proof partitions arbitrary visits by side and separates the three balances. In reverse it combines the two lists of visits. This is the separation rule used here. Ownership prevents interference. The [resource witness](#resource-witness) separately establishes what the service computes.
 
+For programs that rely on specific numerical component IDs, use the [explicit component ID contract](#explicit-component-ids). It covers computed calls and [two-byte dispatch](#two-byte-dispatch).
+
 ### Plain RCS
 
 [Installing the service](../ZoltraakEVM/ZkEvm/Lowering/Protocol.lean#L59-L65) leaves one external claim and no external outputs. The [adapter](../ZoltraakEVM/Integration/Lowering.lean#L12-L41) presents the linked network as an upstream typed AbstractPermCS program. Its local checks and a single permutation constraint now account for all messages. This target permits arbitrary Lean payloads and predicates. Encoding them as field elements and concrete RCS constraints remains separate work.
@@ -149,3 +151,29 @@ The root uses finish with the same rollback rule. Further requests fail. A top-l
 The [reference network](../ZoltraakEVM/ZkEvm/Lowering/Reference.lean#L11-L37) uses one tag. Each visit consumes one packet and one private pair (index, resource state). An operation checks the handler transition and sends the next index and updated resource state. The endpoint visit checks the final resource state and sends (0, initial resource state). Private balance forces these transitions to agree in order.
 
 For n requests the service [needs n + 1 visits](../ZoltraakEVM/ZkEvm/Lowering/Reference.lean#L124-L147), including the endpoint visit. Each private message carries the **entire resource state**, including maps. This proves the interface is implementable at the typed level. A compact implementation could use separate tagged balances for cells, stacklets and rollback journals. It would need the same [resource witness](#resource-witness). The [earlier slice hierarchy](README.md#earlier-slice-hierarchy) describes candidate constructions with [open proof obligations](Obligations.md).
+
+## Explicit component IDs
+
+### Channel
+
+A [channel](../ZoltraakEVM/ZkEvm/Lowering/Ownership.lean#L8-L16) is either a data flag or a call destination. A call destination is a component ID. Calls and data have separate namespaces. A [network](#component-and-visit) can use local component tags while its implementation refers to fixed component IDs.
+
+### Reservation
+
+A [layout](../ZoltraakEVM/ZkEvm/Lowering/Layout.lean#L9-L23) assigns a distinct component ID to each local tag. The program reserves a set of IDs containing every installed ID **and every destination its internal calls can name**. An unused reserved ID is a hole. [Merging layouts preserves holes](../ZoltraakEVM/ZkEvm/Lowering/Layout.lean#L49-L58).
+
+[Ownership](../ZoltraakEVM/ZkEvm/Lowering/Ownership.lean#L18-L25) also specifies a set of data flags. Each private message belongs to an owned channel. Only a component installed at ID d may consume a call to d. Coverage ranges over the entire declared private message type, so a prover's unsuccessful guesses count too.
+
+### Connection
+
+A [connection](../ZoltraakEVM/ZkEvm/Lowering/Ownership.lean#L31-L43) turns an explicit output of one network and input of another into a private channel of the combined program. It requires disjoint reserved IDs and disjoint private data flags. Data crossing the interface uses fresh flags. For calls across the interface, the callee reserves every destination expressible by the interface type. The caller gets permission to send through that interface. The callee checks the destination on receipt.
+
+The [combined program](../ZoltraakEVM/ZkEvm/Lowering/Ownership.lean#L46-L80) owns both sets of reservations and the fresh flags. Further links must respect this union. [Final placement](../ZoltraakEVM/ZkEvm/Lowering/Layout.lean#L65-L80) assigns the chosen IDs to visits. A hole has no visit. The [placed composition theorem](../ZoltraakEVM/Integration/Lowering.lean#L161-L169) says that the resulting typed RCS accepts (I, O) iff some message list M connects a client accepting (I, M) and a service accepting (M, O).
+
+### Two-byte dispatch
+
+The preceding component emits a [jump](../ZoltraakEVM/ZkEvm/Lowering/Dispatch.lean#L9-L37) carrying a payload and a guessed high byte. The payload determines the fetched opcode. The destination is opcode + 256 × guess. Each [target](../ZoltraakEVM/ZkEvm/Lowering/Dispatch.lean#L53-L86) consumes a jump at its own ID and checks its conformation. No separate dispatcher visit is required.
+
+For opcode 0x01 the [reservation](../ZoltraakEVM/ZkEvm/Lowering/Dispatch.lean#L39-L48) includes 0x0001, 0x0101, …, 0xff01, even if only two conformations exist. If every opcode can occur, all 65,536 two-byte IDs are reserved. The layout permits extra IDs above this range for unrelated components. A narrower payload type can restrict the possible opcodes.
+
+[Dispatch equivalence](../ZoltraakEVM/ZkEvm/Lowering/Dispatch.lean#L88-L100) assumes every enabled conformation belongs to the fetched opcode. Under that assumption, some guess succeeds exactly when the original family accepts the payload and outputs. The proof concerns one dispatch. The typed model retains tagged messages and abstracts over byte fetching, physical message encoding and gate costs.

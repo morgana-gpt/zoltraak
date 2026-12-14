@@ -1,6 +1,6 @@
 import Integration.Visits
+import ZkEvm.Lowering.Ownership
 import ZkEvm.Lowering.Helpers
-
 /-! Realize each open network as an upstream fixed-port component table.
 The public statement contains exactly the two external interfaces. -/
 set_option autoImplicit false
@@ -154,3 +154,18 @@ theorem compile_rcs_budget {claim : Judgment Input Result State}
   exact le_trans (le_of_eq (List.length_map (f := ((implementation.lower handler).link service).tag) (as := visits))) bound
 
 end ZkEvm.Lowering
+
+namespace ZkEvm.Lowering.Ownership
+open RCSModel.AbstractPermCS
+
+/-- Placement preserves relational composition for the upstream program. -/
+theorem placed_rcs_iff {Input Output Wire Left Right Flag : Type} {size : Nat}
+    {client : Network Input Wire Left} {service : Network Wire Output Right}
+    (front : Ownership client Flag size) (back : Ownership service Flag size)
+    (connection : front.Connection back) (inputs : List Input) (outputs : List Output) :
+    Accepts ((client.link service).place (front.link back connection).layout).program
+      (Network.statement inputs outputs) ↔
+      ∃ messages, client.accepts inputs messages ∧ service.accepts messages outputs :=
+  (Network.accepts_iff _ _ _).trans (front.link_iff back connection inputs outputs)
+
+end ZkEvm.Lowering.Ownership
