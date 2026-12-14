@@ -1,5 +1,7 @@
 # Morglir and the three IRs
 
+See the [component breakdown by opcode](Morglir-costs.md) for component visits, scalar RAM ticks and whole-frame costs.
+
 **Keep the [three IRs](Core.md#deterministic-ir).** Port the small arithmetic and gas lemmas first. Extract the authenticated trie proofs as a separate library. Use Morglir's frame and journal proofs as a specification for our resource implementations. Importing the complete VM would make each opcode depend on a particular physical memory layout again.
 
 ## Scope of the review
