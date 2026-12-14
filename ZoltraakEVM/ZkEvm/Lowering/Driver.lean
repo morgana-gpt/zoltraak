@@ -5,16 +5,16 @@ script and emits its ordered transcript as a single packet. Only the boundary re
 set_option autoImplicit false
 namespace ZkEvm.Lowering
 
-structure Driver (Hot Result Query Reply : Type) where
+structure Driver (Hot Result Query : Type) (Reply : Query → Type) where
   count : Nat
   tag : Hot → Fin count
-  body : Hot → Script.Code (fun _ : Query => Reply) (Hot ⊕ Result)
+  body : Hot → Script.Code Reply (Hot ⊕ Result)
 
 namespace Driver
-variable {Hot Result Query Reply Store : Type}
+variable {Hot Result Query Store : Type} {Reply : Query → Type}
   (driver : Driver Hot Result Query Reply)
 
-abbrev Batch (Query Reply : Type) := List (Sigma (fun _ : Query => Reply))
+abbrev Batch (Query : Type) (Reply : Query → Type) := List (Sigma Reply)
 abbrev Ticket (Hot Result : Type) := Nat × (Hot ⊕ Result)
 structure Row where
   index : Nat
@@ -108,7 +108,7 @@ private theorem build {start history result} (run : driver.Local start history r
       exact (balance.cons (index, .inl hot)).trans (.swap _ _ _)
     · exact congrArg (List.cons _) packets
 
-abbrev Message (Query Reply Store : Type) :=
+abbrev Message (Query : Type) (Reply : Query → Type) (Store : Type) :=
   Bus.Packet (Batch Query Reply) (Store × Store)
 
 abbrev table (Store : Type) : Network (Judgment Hot Result Store)
@@ -181,23 +181,23 @@ theorem table_iff (claim : Judgment Hot Result Store) (messages : List (Message 
     rw [order]
     exact (output.trans (trailer _ _)).symm
 
-def handler (ops : Query → Store → Reply × Store) :
-    Script.Handler (fun _ : Query => Reply) Store :=
+def handler (ops : (query : Query) → Store → Reply query × Store) :
+    Script.Handler Reply Store :=
   fun request store => some (ops request store)
 
-def protocol (ops : Query → Store → Reply × Store) : Protocol (Message Query Reply Store) where
+def protocol (ops : (query : Query) → Store → Reply query × Store) : Protocol (Message Query Reply Store) where
   domain messages := ∃ history endpoints, messages.Perm (Bus.canonical history endpoints)
   accepts messages := ∃ history endpoints, messages.Perm (Bus.canonical history endpoints) ∧
     Run (Run (Script.step (handler ops))) endpoints.1 history endpoints.2
 
-def program (ops : Query → Store → Reply × Store) :
+def program (ops : (query : Query) → Store → Reply query × Store) :
     IR4 (Judgment Hot Result Store) (protocol ops) (Ticket Hot Result) where
   table := driver.table Store
   shape claim messages accepts := by
     obtain ⟨history, _, order⟩ := (driver.table_iff claim messages).mp accepts
     exact ⟨history, _, order⟩
 
-variable (ops : Query → Store → Reply × Store)
+variable (ops : (query : Query) → Store → Reply query × Store)
 
 /-- Fuel counts visits. Exhaustion leaves the claim undecided. -/
 def execute : Nat → Hot ⊕ Result → Store → Option (Result × Store)

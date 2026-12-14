@@ -3,20 +3,24 @@ import ZkEvm.EVM.Resources
 set_option autoImplicit false
 namespace ZkEvm.EVM
 
-abbrev ScriptBody := Script.Code (fun _ : Command => Reply)
+abbrev ScriptBody := Script.Code Reply
 abbrev Body := StateT Registers (ExceptT Unit ScriptBody)
 
-def issue (command : Command) : Body Reply := do
-  let reply ← liftM (Script.request (Answer := fun _ : Command => Reply) command)
-  unless reply.valid do throw ()
-  return reply
+def issue (command : Command) : Body (Reply command) :=
+  liftM (Script.request (Answer := Reply) command)
 
-def perform (command : Command) : Body Unit := do
+def perform (command : Command) (_unit : Reply command = Unit := by rfl) : Body Unit := do
   discard <| issue command
 
-def pop : Body Word := do return (← issue .pop).value
-def push (value : Word) : Body Unit := perform (.push value)
-def context : Body Context := do return (← issue .context).context
+def pop : Body Word := do
+  let some value ← issue .pop | throw ()
+  return value
+
+def push (value : Word) : Body Unit := do
+  let ok : Bool ← issue (.push value)
+  unless ok do throw ()
+
+def context : Body Context := issue .context
 def writable : Body Unit := do if (← context).static then throw ()
 
 def charge (cost : Nat) : Body Unit := do
@@ -24,7 +28,6 @@ def charge (cost : Nat) : Body Unit := do
   if current.gas < cost then throw ()
   set {current with gas := current.gas - cost}
 
-def wordsFor (size : Nat) : Nat := (size + 31) / 32
 def memoryCost (words : Nat) : Nat := 3 * words + words * words / 512
 
 def expand (offset size : Nat) : Body Unit := do
@@ -35,12 +38,8 @@ def expand (offset size : Nat) : Body Unit := do
     charge (memoryCost words - memoryCost current.words)
     modify fun registers => {registers with words}
 
-def load (offset size : Nat) : Body Bytes := do
-  expand offset size
-  return (← issue (.read offset size)).bytes
-
-def touch (target : Address) : Body Reply := do
-  let account ← issue (.touch target)
+def touch (target : Address) : Body Metadata := do
+  let account : Metadata ← issue (.touch target)
   charge (if account.warm then 100 else 2600)
   return account
 
@@ -49,13 +48,13 @@ structure Call where
   target : Address
   gas : Nat
   amount : Word
-  input : Bytes
+  input : Range
   outputOffset : Nat
   outputSize : Nat
 
 structure Creation where
   amount : Word
-  initcode : Bytes
+  initcode : Range
   salt : Option Word
 
 inductive Dispatch where
@@ -67,7 +66,7 @@ abbrev Next := Dispatch ⊕ Result
 
 def fetch : Body Next := do
   let pc := (← get).pc
-  let opcode := (← issue (.fetch pc)).opcode
+  let opcode ← issue (.fetch pc)
   modify fun registers => {registers with pc := pc + 1}
   return .inl (.opcode opcode)
 
@@ -139,7 +138,7 @@ private def jumpTo (destination : Nat) (opcode : UInt8) : Body Next := do
   return .inl (.opcode 0x5b)
 
 def jump (destination : Nat) : Body Next := do
-  jumpTo destination (← issue (.fetch destination)).opcode
+  jumpTo destination (← issue (.fetch destination))
 
 def stackControl (opcode : Nat) : Body Next := do
   if opcode == 0x56 || opcode == 0x57 then
@@ -150,17 +149,22 @@ def stackControl (opcode : Nat) : Body Next := do
     return ← jump destination.toNat
   if opcode ≥ 0x80 then
     charge 3
-    perform (if opcode < 0x90 then .dup (opcode - 0x80) else .swap (opcode - 0x8f))
+    if opcode < 0x90 then
+      let ok : Bool ← issue (.dup (opcode - 0x80))
+      unless ok do throw ()
+    else
+      let ok : Bool ← issue (.swap (opcode - 0x8f))
+      unless ok do throw ()
   else if opcode ≥ 0x60 then
     charge 3
     let pc := (← get).pc
     let size := pushWidth opcode
-    push (decode (← issue (.codeSlice pc size)).bytes)
+    push (← issue (.immediate pc ⟨size, by unfold size pushWidth; split <;> omega⟩))
     modify fun registers => {registers with pc := pc + size}
   else
     charge (if opcode == 0x5b then 1 else 2)
     match opcode with
-    | 0x50 => perform .pop
+    | 0x50 => discard pop
     | 0x58 => push (word ((← get).pc - 1))
     | 0x59 => push (word ((← get).words * 32))
     | 0x5a => push (word (← get).gas)
@@ -169,18 +173,18 @@ def stackControl (opcode : Nat) : Body Next := do
   fetch
 
 /-- Destination validation makes exactly one request, including on failure. -/
-theorem jump_lookup (destination : Nat) (registers : Registers) (store : Store) :
-    Script.run (Lowering.Driver.handler handle) store ((jump destination).run registers).run =
-      some ((if store.frame.context.code.fetch destination == 0x5b then
+theorem jump_lookup (crypto : Primitives) (destination : Nat) (registers : Registers) (store : Store) :
+    Script.run (Lowering.Driver.handler (handle crypto)) store ((jump destination).run registers).run =
+      some ((if store.frame.image.fetch destination == 0x5b then
           .ok (.inl (.opcode 0x5b), {registers with pc := destination + 1})
-        else .error ()), store, [⟨.fetch destination, (handle (.fetch destination) store).1⟩]) := by
-  let response := (handle (.fetch destination) store).1
+        else .error ()), store, [⟨.fetch destination, (handle crypto (.fetch destination) store).1⟩]) := by
+  let response := (handle crypto (.fetch destination) store).1
   let runAfter := fun opcode => do
-    let (result, after, tail) ← Script.run (Lowering.Driver.handler handle) store
+    let (result, after, tail) ← Script.run (Lowering.Driver.handler (handle crypto)) store
       ((jumpTo destination opcode).run registers).run
-    return (result, after, (⟨Command.fetch destination, response⟩ : Sigma (fun _ : Command => Reply)) :: tail)
-  change runAfter (store.frame.context.code.fetch destination) = _
-  generalize store.frame.context.code.fetch destination = opcode
+    return (result, after, (⟨Command.fetch destination, response⟩ : Sigma Reply) :: tail)
+  change runAfter (store.frame.image.fetch destination) = _
+  generalize store.frame.image.fetch destination = opcode
   by_cases correct : opcode = 0x5b
   · subst opcode; rfl
   · have failed : jumpTo destination opcode = throw () := by

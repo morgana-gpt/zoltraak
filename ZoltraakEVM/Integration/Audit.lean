@@ -1,3 +1,4 @@
+import ZkEvm.EVM.Endpoints
 import ZkEvm.EVM
 import ZkEvm.Lowering.Dispatch
 import Integration.Lowering
@@ -68,3 +69,12 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.LoadedCode.slice_get
 #print axioms ZkEvm.EVM.fetch_jumpdest_iff
 #print axioms ZkEvm.EVM.jump_lookup
+#print axioms ZkEvm.EVM.View.frozen_window
+#print axioms ZkEvm.EVM.Store.enter_calldata
+#print axioms ZkEvm.EVM.Store.leave_output
+#print axioms ZkEvm.EVM.rewind_count
+#print axioms ZkEvm.EVM.rewind_push
+#print axioms ZkEvm.EVM.CodeBook.init_valid
+#print axioms ZkEvm.EVM.CodeBook.intern_valid
+#print axioms ZkEvm.EVM.Endpoints.accepts_iff
+#print axioms ZkEvm.EVM.Endpoints.collision_or_determinism
