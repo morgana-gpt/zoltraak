@@ -37,13 +37,13 @@ private theorem ask_congr {command : Command} {first second : Reply command → 
     (same : ∀ answer, first answer = second answer) :
     Script.Code.ask command first = .ask command second := congrArg _ (funext same)
 
-private def unwinding (registers : Registers) : ScriptBody Output := do
+def unwinding (registers : Registers) : ScriptBody Output := do
   match ← ((finish .fault).run registers).run with
   | .ok (.inl next, after) => return .inl ⟨next, after⟩
   | .ok (.inr result, _) => return .inr result
   | .error _ => .reject
 
-private theorem unwind_eq (registers : Registers) : unwinding registers = fault := by
+theorem unwind_eq (registers : Registers) : unwinding registers = fault := by
   apply ask_congr
   intro parent
   cases parent with
@@ -99,7 +99,7 @@ inductive Exit : Output → History → Prop where
       [⟨.parent, .suspended caller⟩, ⟨.leave false .empty, ()⟩,
        ⟨.push 0, true⟩, ⟨.fetch caller.registers.pc, byte⟩]
 
-private theorem exit_iff (result : Output) (history : History) :
+theorem exit_iff (result : Output) (history : History) :
     Script.Local fault result history ↔ Exit result history := by
   constructor
   · intro run

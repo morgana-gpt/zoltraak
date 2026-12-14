@@ -1,3 +1,4 @@
+import ZkEvm.EVM.Lowering.FaultDispatch
 import ZkEvm.EVM.Lowering.Packed
 import ZkEvm.EVM.Lowering.Add
 import ZkEvm.EVM.Endpoints
@@ -92,3 +93,14 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Ports.fits_byte
 #print axioms ZkEvm.EVM.Ports.unique_address
 #print axioms ZkEvm.EVM.Ports.packed_iff
+#print axioms ZkEvm.EVM.Fault.Plan.correct
+#print axioms ZkEvm.EVM.Fault.Plan.optimistic_slots
+#print axioms ZkEvm.EVM.Fault.absent
+#print axioms ZkEvm.EVM.Fault.invoke_iff
+#print axioms ZkEvm.EVM.Fault.accepts_iff
+#print axioms ZkEvm.EVM.Fault.has_target
+#print axioms ZkEvm.EVM.Fault.fits_byte
+#print axioms ZkEvm.EVM.Fault.unique_address
+#print axioms ZkEvm.EVM.Fault.disjoint
+#print axioms ZkEvm.EVM.Fault.packed_iff
+#print axioms ZkEvm.EVM.Fault.next_byte
