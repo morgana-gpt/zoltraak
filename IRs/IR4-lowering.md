@@ -1,5 +1,7 @@
 # IR4 → IR3. Immutable call slices
 
+> This page covers the earlier sequential slice model. See [the current IR4](Core.md#ir4) and [lowering witnesses](Core.md#first-lowering) for the prototype.
+
 [IR4 commands](IR4.md) · [IR3 target](IR3.md) · [Lowering](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L130-L172) · [Open statements](../ZoltraakEVM/ZkEvm/IR/Slices.lean#L174-L202)
 
 A child [frame](IR4.md#frame) may read its input [slice](IR4.md#slice) while its parent is suspended. The parent may read the return slice after the child returns. How can both frames read immutable slices without allocating another [RAMlet](IR1.md#ramlet)?

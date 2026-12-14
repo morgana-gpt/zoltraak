@@ -1,3 +1,5 @@
+import Integration.Lowering
+import ZkEvm.Lowering.Manager
 import ZkEvm.IR.Cost
 import Integration.Hierarchy
 import Integration.Application
@@ -29,3 +31,22 @@ import Integration.Evm
 #print axioms ZkEvm.IR.Stack.correct
 #print axioms ZkEvm.IR.Stack.cost
 #print axioms ZkEvm.IR.Log.cost
+
+open ZkEvm.Lowering
+#print axioms Network.link_iff
+#print axioms Network.link_budget
+#print axioms Reduction.install
+#print axioms IR4.link_iff
+#print axioms FunctionWitness.lower_iff
+#print axioms Choice.implement
+#print axioms pure_iff
+#print axioms PureChoice.implement
+#print axioms parallel
+#print axioms WithCalls.install
+#print axioms Reference.implementation
+#print axioms Manager.service
+#print axioms Network.bounded_iff
+#print axioms pure_rcs_iff
+#print axioms compile_rcs_iff
+#print axioms compile_rcs_deterministic
+#print axioms compile_rcs_budget

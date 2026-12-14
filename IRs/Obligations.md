@@ -1,5 +1,7 @@
 # Theorem statements for the extended hierarchy
 
+> This page covers the earlier sequential slice model. See [the current IR4](Core.md#ir4) and [lowering witnesses](Core.md#first-lowering) for the prototype.
+
 The new definitions below have type `Prop` once their parameters are supplied. Lean checks each statement for well-formedness. **All eight remain unproved.** They introduce no axioms. The compiler and verifier do not assume these statements.
 
 | Statement | Mathematical content |
