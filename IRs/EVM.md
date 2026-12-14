@@ -112,7 +112,7 @@ The boundary consumes the claim, sends the initial private ticket and receives t
 
 For each [dispatch](#dispatch), supply a [function witness](Core.md#function-witness) for the entire [deterministic unit](#deterministic-unit). Its network may check an invocation in one visit or split the work across multiple visits, including different conformations or loop iterations. The proof must account for every possible ordered interaction history. There is no obligation to supply witnesses for the internal helpers.
 
-A [split step](../ZoltraakEVM/ZkEvm/EVM.lean#L103-L129) invokes the selected witness with the incoming registers. The witness carries Unit in both state fields. The resource protocol checks its numbered command history against the private state. The output selects the next dispatch or ends execution. The [split theorem](../ZoltraakEVM/ZkEvm/EVM.lean#L170-L176) proves that the reference network accepts exactly when some finite sequence of these invocations reaches the same root result and final resource state. This theorem assumes a family of witnesses. Building optimized witnesses and laying out their networks in one physical table remain separate tasks.
+A [split step](../ZoltraakEVM/ZkEvm/EVM.lean#L103-L129) invokes the selected witness with the incoming registers. The witness carries Unit in both state fields. The resource protocol checks its numbered command history against the private state. The output selects the next dispatch or ends execution. The [split theorem](../ZoltraakEVM/ZkEvm/EVM.lean#L170-L176) proves that the reference network accepts exactly when some finite sequence of these invocations reaches the same root result and final resource state. The [width-based lowering](EVM-lowering.md) supplies this family for every dispatch. Linking the networks in one physical table remains a separate task.
 
 ## Acceptance
 
@@ -144,6 +144,8 @@ A concrete authenticated storage scheme must still implement the openings, prove
 These are logical access counts. Authentication, cryptographic backends, code indexing and actual copied bytes still require work. Physical RCS costs depend on the chosen witnesses, field widths and layout. Gas, lengths and identifiers use natural numbers in the semantic model. A concrete encoding must establish suitable bounds.
 
 ## ADD lowering
+
+This specialized witness separates successful ADD from every fault. The [width-based lowering](EVM-lowering.md#conformation) uses five tags for ADD by sharing the four-interaction tag.
 
 The [ADD witness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L221-L232) implements a complete [deterministic unit](#deterministic-unit) using the fixed-width [choice rule](../ZoltraakEVM/ZkEvm/Lowering/Choice.lean#L60-L88). Its six local tags are alternatives for one invocation. [Every accepted invocation uses exactly one client visit](../ZoltraakEVM/ZkEvm/EVM/Lowering/Add.lean#L234-L246). Each visit consumes one claim and produces the listed number of resource packets plus one trailer. The resource implementation and the field encoding of 256-bit addition have separate costs.
 

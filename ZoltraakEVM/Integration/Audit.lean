@@ -1,3 +1,4 @@
+import ZkEvm.EVM.Lowering.Packed
 import ZkEvm.EVM.Lowering.Add
 import ZkEvm.EVM.Endpoints
 import ZkEvm.EVM
@@ -83,3 +84,11 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Opcode.Add.valid
 #print axioms ZkEvm.EVM.Opcode.Add.witness
 #print axioms ZkEvm.EVM.Opcode.Add.one_visit
+#print axioms ZkEvm.EVM.Ports.dispatch_ports
+#print axioms ZkEvm.EVM.Ports.valid
+#print axioms ZkEvm.EVM.Ports.witness
+#print axioms ZkEvm.EVM.Ports.one_visit
+#print axioms ZkEvm.EVM.Ports.accepts_iff
+#print axioms ZkEvm.EVM.Ports.fits_byte
+#print axioms ZkEvm.EVM.Ports.unique_address
+#print axioms ZkEvm.EVM.Ports.packed_iff
