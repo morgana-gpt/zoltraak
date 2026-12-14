@@ -1,5 +1,7 @@
 # From logical steps to component visits
 
+> This page covers the earlier sequential slice model. See [the current IR4](Core.md#ir4) and [lowering witnesses](Core.md#first-lowering) for the prototype.
+
 A [program](IR4.md#program) specifies which [steps](IR4.md#step) are legal. Here we define how the verifier checks one such step.
 
 ## Component

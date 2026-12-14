@@ -14,3 +14,5 @@ import ZkEvm.IR.Program
 import ZkEvm.IR.Cost
 import ZkEvm.ReadAgreement
 import ZkEvm.IR.Conformations
+import ZkEvm.Lowering.Helpers
+import ZkEvm.Lowering.Manager

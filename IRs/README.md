@@ -1,10 +1,16 @@
 # IR command reference
 
+Start with [Three IRs and their lowering witnesses](Core.md). The prototype lowers deterministic functions to [IR4](Core.md#ir4) and links a [frame manager](Core.md#frame-manager) to obtain [plain RCS](Core.md#plain-rcs). See the [composition theorem](Core.md#composition-theorem) for the precise guarantee.
+
+## Earlier slice hierarchy
+
+The remaining pages describe the earlier sequential model. Its IR4 is a separate language.
+
 Start with the [application](IR4.md#application). A [step](IR4.md#step) describes one proposed transition of that application. An [execution](IR4.md#execution) connects legal steps, and a [trace](IR4.md#trace) records their ordered commands for resource checking.
 
 [Lean source directory](../ZoltraakEVM/ZkEvm/IR) · [Lowering proofs and costs](../ZoltraakEVM/LOWERINGS.md) · [Jaune alignment](Jaune.md)
 
-## Current compilation process
+## Slice compilation process
 
 1. [IR4](IR4.md) defines [claim acceptance](IR4.md#claim-acceptance). [Conformations](Conformations.md) assign each [step](IR4.md#step) a fixed-port implementation and bind its ordered commands to numbered packets.
 2. [Slice lowering](IR4-lowering.md) turns immutable [slices](IR4.md#slice) into reads through [descriptors](IR4-lowering.md#descriptor) and routes operations to IR3 histories.

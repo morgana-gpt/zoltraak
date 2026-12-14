@@ -1,5 +1,7 @@
 # IR4 — specifying an application
 
+> This page covers the earlier sequential slice model. See [the current IR4](Core.md#ir4) and [lowering witnesses](Core.md#first-lowering) for the prototype.
+
 IR4 describes how an [application](#application) computes a [result](#result). The application defines what it can do in one [step](#step). IR4 checks how those steps fit together and whether the application's reads agree with its writes.
 
 ## Application
