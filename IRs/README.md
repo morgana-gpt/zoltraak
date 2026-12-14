@@ -1,5 +1,7 @@
 # IR command reference
 
+See the [Morglir EVM review](Morglir.md) for reuse decisions and the proposed storage integration test.
+
 Start with [Three IRs and their lowering witnesses](Core.md). The prototype lowers deterministic functions to [IR4](Core.md#ir4) and links a [frame manager](Core.md#frame-manager) to obtain [plain RCS](Core.md#plain-rcs). See the [composition theorem](Core.md#composition-theorem) for the precise guarantee.
 
 ## Earlier slice hierarchy
