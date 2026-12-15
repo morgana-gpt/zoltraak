@@ -21,8 +21,8 @@ def keccakOpcodePrice (length : BVExpr 26) : BVExpr 64 :=
   zeroExtend (.bin sixfold .add (.const 30)) 39
 
 /-- Variables 0–7 are hot control, 8 the next code word, 9 the full
-offset, 10 the full length, 11–13 previous timestamps, 14 the guessed
-next label, 15 paid memory and 16–18 the memory helper's receipt.
+offset,10 the full length,11–13 previous timestamps,14 reserved
+(former next-dispatch guess),15 paid memory and 16–18 the memory helper's receipt.
 Physical input words are 0–27. -/
 def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   let empty := mode == .empty
@@ -78,9 +78,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     borrow (scalarInput 3) (scalarConstant 1),
     zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
   else
-    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
-      .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
-      .shiftRight (scalarInput 14) (.const (16 : BitVec 8))]
+    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63]
     if !empty then guards := guards ++ [zeroExtend (.un .not (anyBit length)) 63]
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 15)) 2) required) 63]
@@ -95,7 +93,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
       (List.range 4).toArray.map (fun limb => constantWord ((evmKeccakEmpty / 2^(64 * limb)) % 2^64))
     else if pessimistic then chooseWords 11 zeros lengthBefore else zeros
   let mut receives := #[
-    control (constantWord (0x20 + 256 * mode.variant))
+    control (constantWord 0x20)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
     memory 3 (inputWord 1) (outputWord 6) (inputWord 21) lengthBefore,
     memory 5 (inputWord 2) (outputWord 7) (inputWord 22) (laneInputs 8 4)]
@@ -110,7 +108,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
       (.select 10 (inputWord 3) (inputWord 20)) offsetBefore)
   let postGas := if pessimistic then constantWord 0 else if grow then inputWord 25 else outputWord 3
   if empty then
-    sends := sends.push (control (inputWord 23) (outputWord 0) (outputWord 1)
+    sends := sends.push (control (outputWord 8) (outputWord 0) (outputWord 1)
       postGas (outputWord 2) (outputWord 4))
   else
     sends := sends ++ #[
@@ -119,7 +117,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
       #[constantWord 35,inputWord 0,inputWord 3,inputWord 1,inputWord 2,
         (.select 11 (outputWord 1) (inputWord 4)),postGas,
         (.select 11 (outputWord 2) (inputWord 6)),inputWord 7,outputWord 4,
-        (if pessimistic then constantWord 65536 else inputWord 23),outputWord 11]]
+        (if pessimistic then constantWord 65536 else outputWord 8),outputWord 11]]
   let offsetArguments := if pessimistic then laneInputs 12 4 else canonicalOffset
   let lengthArguments := if pessimistic then laneInputs 16 4 else canonicalLength
   let calls : Array CircuitCall := if grow || pessimistic then #[{

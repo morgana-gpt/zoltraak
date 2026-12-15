@@ -10,14 +10,15 @@ open Std.Tactic.BVDecide
 /-- Inputs 0–7 are hot control; variables 8–24 contain code, offset,
 length, context, four topics, six prior metadata cells and three prior
 journal cells. Variables 25–44 are the timestamps, count, trail head,
-allocator, dispatch, paid memory and expected memory-helper result. -/
+allocator, a reserved former next-dispatch guess, paid memory and expected
+memory-helper result. Source byte is canonical 0xa0|topics; topics≤4 remains checked. -/
 def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   let empty := mode == .empty
   let grow := mode == .grow
   let pessimistic := mode == .pessimistic
   let allocates := !empty
-  let label := scalarInput 41
-  let topics : BVExpr 3 := .extract 0 3 label
+  let topics : BVExpr 3 := .extract 0 3 (scalarInput 41)
+  let sourceByte := BVExpr.bin (scalarConstant 0xa0) .or (zeroExtend topics 61)
   let topicNumber := zeroExtend topics 61
   let popped := add64 topicNumber (scalarConstant 2)
   let topicPrice : BVExpr 12 := .bin
@@ -77,9 +78,8 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     (List.range 6).map (fun index => zeroExtend (.bin sixCount .add (.const (.ofNat 35 index))) 29) ++ [
     gated launchActive (scalarInput 38),gated launchActive (zeroExtend length 38),topicNumber,
     gated launchActive (zeroExtend payloadWords 42),gated launchActive (zeroExtend offset 38),
-    gated launchActive (zeroExtend length 38),gated priceActive afterPrice] ++ wordLimbs undo
+    gated launchActive (zeroExtend length 38),gated priceActive afterPrice] ++ wordLimbs undo ++ [sourceByte]
   let mut guards := [carry (scalarInput 3),gated performed (carry (scalarInput 4)),
-    .bin label .xor (add64 (scalarConstant (0xa0 + 256 * mode.variant)) topicNumber),
     zeroExtend (unsignedLess (.const 4 : BVExpr 3) topics) 63,
     gated baseActive (timestampGuard (scalarInput 27) (scalarInput 3)),
     gated lengthActive (timestampGuard (scalarInput 26) (scalarInput 3)),
@@ -102,9 +102,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     gated (.bin performed .and nonempty) (zeroExtend (anyBit (.extract 26 230 offsetWord)) 63)]
   else
     guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
-      zeroExtend (.un .not writable) 63,
-      .bin fetched .xor (.bin (scalarInput 39) .and (scalarConstant 255)),
-      .shiftRight (scalarInput 39) (.const (16 : BitVec 8))]
+      zeroExtend (.un .not writable) 63]
     if !empty then guards := guards ++ [zeroExtend (.un .not (anyBit length)) 63]
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 40)) 2) required) 63]
@@ -119,7 +117,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   let countPort := fun time value => kvPort (constantWord 17)
     #[inputWord 0,constantWord 0,constantWord 0] (constantWord 0) zeros time value
   let mut receives := #[
-    control (inputWord 92) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 91),
+    control (outputWord 43) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 91),
     memory 3 (inputWord 1) (outputWord 6) (inputWord 77) lengthValue,
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 78) contextValue,
     memory 5 (inputWord 2) (outputWord 11) (inputWord 85) code,
@@ -160,14 +158,14 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
       #[constantWord 5,constantWord 0,inputWord 0,inputWord 89,outputWord 35,constantWord (2^64-1)]]
   let postGas := if pessimistic then constantWord 0 else if grow then inputWord 93 else outputWord 3
   if empty then
-    sends := sends.push (control (inputWord 90) (outputWord 0) (outputWord 1)
+    sends := sends.push (control (outputWord 12) (outputWord 0) (outputWord 1)
       postGas (outputWord 2) (outputWord 4))
   else
     sends := sends ++ #[
       #[constantWord 17,inputWord 0,inputWord 3,outputWord 0,constantWord 0,inputWord 1,outputWord 36,
         inputWord 89,constantWord 0,outputWord 37,outputWord 37,constantWord 0],
       #[constantWord 7,inputWord 0,inputWord 3,
-        (if pessimistic then constantWord 65536 else inputWord 90),inputWord 1,inputWord 2,
+        (if pessimistic then constantWord 65536 else outputWord 12),inputWord 1,inputWord 2,
         (choose 16 (outputWord 1) (inputWord 4)),postGas,
         (choose 16 (outputWord 2) (inputWord 6)),inputWord 7,outputWord 4]]
   let calls := if pessimistic || grow then #[{
