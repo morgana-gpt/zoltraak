@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 2 {
         return Err(
-            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json"
+            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json"
                 .into(),
         );
     }
@@ -77,6 +77,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "node-hash" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
             let execution = rcs::programs::evm::node_hash::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "node-hash-open" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution =
+                rcs::programs::evm::node_hash::execute_open_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "run" | "ports" if args.len() >= 3 => {

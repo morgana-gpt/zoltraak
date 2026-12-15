@@ -106,6 +106,12 @@ The [six pure codecs](Concrete-trie-codecs.md) supply compact-path and integer
 encoding/decoding. Node shape and extension/branch relations remain traversal
 obligations; the codecs alone do not certify a node.
 
+An extension's branch-child check needs an authenticated node-kind fact,
+even when that child lies outside the requested key paths. An equal digest
+or a witness-supplied kind bit alone does not certify this fact. Reuse an
+existing opening when available; otherwise a bounded lookahead opening is
+required. Its cost belongs in the traversal accounting.
+
 ## Definition 6. Child-reference outer decoder
 
 `trie_child_reference_decode` is an implemented pure component. Inputs are
@@ -188,7 +194,8 @@ will be fixed with their concrete workers and measured tuple bounds.
 
 ## Definition 9. Cost and refinement targets
 
-Let U be the opened part of the union of requested paths on the two sides.
+Let U be the nodes opened for the union of requested paths on the two sides,
+including any additional canonicality lookahead required above.
 The intended opening cost scales with U, with shared old/new openings counted
 once. It includes at most four Keccak-f visits per hashed 532-byte node,
 bounded parsing work per opened node and one secure-key hash per authenticated
