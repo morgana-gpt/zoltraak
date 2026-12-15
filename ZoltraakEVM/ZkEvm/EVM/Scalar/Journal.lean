@@ -12,14 +12,17 @@ def lookup (key : Location) : M Datum := do
   | .zero => return .empty
   | _ => reject
 
-/-- Each mutation has its own inverse, including mutations in the root frame. -/
+/-- Root failure selects the pre-transaction root. Only nested changes
+need individual inverse writes. -/
 def replace (key : Location) (old next : Datum) : M Unit := do
+  if (← get).depth == 0 then return ← write (.state key) (encodeDatum next)
   let index := (← get).trail
   write (.undo index) (.undo key old)
   write (.state key) (encodeDatum next)
   modify fun cursor => {cursor with trail := index + 1}
 
 def assign (key : Location) (next : Datum) : M Unit := do
+  if (← get).depth == 0 then return ← write (.state key) (encodeDatum next)
   replace key (← lookup key) next
 
 def rewindOne : M Unit := do
@@ -50,11 +53,14 @@ def mark (key : Location) : M Bool := do
   replace key old (.word 1)
   return false
 
+def isWarm (owner : Address) : M Bool := do
+  return amount (← lookup (.warm owner)) != 0
+
 def inspect (owner : Address) (touch : Bool) : M Metadata := do
   let account := header (← lookup (.account owner))
   let code ← info account.code
   let warm ← if touch then mark (.warm owner)
-    else pure (amount (← lookup (.warm owner)) != 0)
+    else isWarm owner
   let occupied := account.nonce != 0 || code.size != 0
   return {nonce := account.nonce, balance := account.balance, code := account.code,
           length := code.size, digest := code.digest, delegate := code.delegate,
@@ -67,6 +73,13 @@ def sload (key : Word) : M (Word × Bool) := do
   let data ← lookup (.slot owner account.generation key)
   return (amount data, ← mark (.warmSlot owner key))
 
+/-- Only a zero-nonce, code-free owner can expose slot cardinality via
+CREATE collision checks. A deployed contract is already occupied. -/
+def occupancy (owner : Address) (account : Header) : M Nat := do
+  if !account.sparse then return account.occupiedSlots
+  let .state (.count total) ← read (.cardinality owner) | reject
+  return total.toNat
+
 def save (key value : Word) (refund : Int) : M Unit := do
   let owner := (← current).owner
   let prior ← lookup (.account owner)
@@ -75,9 +88,10 @@ def save (key value : Word) (refund : Int) : M Unit := do
   let old ← lookup slot
   let absent := match old with | .empty => true | _ => false
   replace slot old (if value == 0 then .empty else .word value)
-  if absent != (value == 0) then
-    let occupiedSlots := if value == 0 then account.occupiedSlots - 1 else account.occupiedSlots + 1
-    replace (.account owner) prior (.header {account with occupiedSlots})
+  if account.nonce == 0 && account.code == 0 && absent != (value == 0) then
+    let total ← occupancy owner account
+    let occupiedSlots := if value == 0 then total - 1 else total + 1
+    replace (.account owner) prior (.header {account with occupiedSlots, sparse := false})
   if refund != 0 then
     let previous ← lookup .refund
     replace .refund previous (.count (count previous + refund))

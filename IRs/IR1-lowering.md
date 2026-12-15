@@ -12,6 +12,7 @@ For each key, imagine a chain of versions of its value. Each access takes the la
 |---|---|---|
 | Read key reply | reply | reply |
 | Write key value | Previous value supplied by the witness | value |
+| Exchange key expected replacement | expected | replacement |
 
 Each touched key starts at time zero. Its final token closes the chain.
 
@@ -19,7 +20,7 @@ Each touched key starts at time zero. Its final token closes the chain.
 
 A [RAMlet](IR1.md#ramlet) starts at a default value and hides its final contents. Ordinary KV binds both [stores](IR1.md#store), preserves untouched keys and requires no ordering on keys. For each touched key supply a unique initial and final token. In Lean the support is computed by equality and deduplication. A circuit still has to justify support uniqueness and boundary authentication.
 
-Each access consumes (namespace, key, previous time, old value) and produces (namespace, key, current time, new value). The previous time must be earlier. Reads require equal values. Each projected history fixes the access order. The namespace includes the resource kind and instance, with the frame ID for local resources. Read versus write is a local operation flag. Including that flag in token identity would prevent a read from consuming a write.
+Each access consumes (namespace, key, previous time, old value) and produces (namespace, key, current time, new value). The previous time must be earlier. Reads require equal values. Each projected history fixes the access order. The namespace includes the resource kind and instance, with the frame ID for local resources. The choice of read, write or exchange is a local operation flag. Including that flag in token identity would prevent a read from consuming a write.
 
 For each channel i let Sᵢ contain initial and issued tokens and Tᵢ contain consumed and final tokens. The central theorem is
 

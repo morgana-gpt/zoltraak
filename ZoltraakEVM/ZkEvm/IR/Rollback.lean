@@ -1,7 +1,7 @@
 import ZkEvm.IR.Cost
 
 /-! IR3 to IR2 with one inverse write per undo visit.
-The propositions at the end are open specifications, with no new axioms. -/
+The proofs of the three specifications are in Schedule. -/
 set_option autoImplicit false
 namespace ZkEvm.IR.Rollback
 open Log
@@ -11,6 +11,7 @@ variable {Key Value : Type}
 The ordinary cases have statically bounded ports. -/
 inductive Visit (Key Value : Type) where
   | read (key : Key) (value : Value)
+  | bareExchange (key : Key) (old value : Value)
   | bare (key : Key) (value : Value)
   | write (key : Key) (value old : Value) (outerDepth : Nat)
   | save (height : Nat)
@@ -22,9 +23,10 @@ inductive Visit (Key Value : Type) where
 
 def emit : Visit Key Value → Batch Key Value
   | .read key value => {map := [.read key value]}
+  | .bareExchange key old value => {map := [.exchange key old value], cuts := [.height 0]}
   | .bare key value => {map := [.write key value], cuts := [.height 0]}
   | .write key value old depth =>
-    ⟨[.read key old, .write key value], [.replace [] [(key, old)]], [.height (depth+1)]⟩
+    ⟨[.exchange key old value], [.replace [] [(key, old)]], [.height (depth+1)]⟩
   | .save height => ⟨[], [.height height], [.replace [] [height]]⟩
   | .releaseLast marker => ⟨[], [.reset], [.replace [marker] [], .height 0]⟩
   | .releaseNested marker remainingParents =>
@@ -42,6 +44,10 @@ inductive Schedule : Option Nat → List (Log.Cmd Key Value) → List (Visit Key
       Schedule none (.act (.write key value) :: commands) (.bare key value :: visits)
   | write {key value old depth commands visits} : Schedule none commands visits →
       Schedule none (.act (.write key value) :: commands) (.write key value old depth :: visits)
+  | bareExchange {key old value commands visits} : Schedule none commands visits →
+      Schedule none (.act (.exchange key old value) :: commands) (.bareExchange key old value :: visits)
+  | exchange {key old value depth commands visits} : Schedule none commands visits →
+      Schedule none (.act (.exchange key old value) :: commands) (.write key value old depth :: visits)
   | save {height commands visits} : Schedule none commands visits →
       Schedule none (.save :: commands) (.save height :: visits)
   | releaseLast {marker commands visits} : Schedule none commands visits →
@@ -86,7 +92,7 @@ def countRestore : Log.Cmd Key Value → Nat
   | .restore => 1
   | _ => 0
 
-/-- Open obligations. Replay authenticates heights, so a scheduled but invalid
+/-- Replay authenticates heights, so a scheduled but invalid
 sequence of guessed pops cannot be used in the accounting argument. -/
 def Accounting (Key Value : Type) : Prop :=
   ∀ (commands : List (Log.Cmd Key Value)) visits before after,
@@ -98,13 +104,13 @@ def Accounting (Key Value : Type) : Prop :=
     (batch visits).cost + 2 * after.undo.length ≤
       (commands.map price).sum + 2 * before.undo.length
 
-/-- One visit has at most four command ports, at most three data accesses,
+/-- One visit has at most three command ports, at most two data accesses,
 and no operation transports a variable-size stack prefix. -/
 def VisitBound (Key Value : Type) : Prop :=
   ∀ visit : Visit Key Value,
     let issued := emit visit
-    issued.map.length + issued.undo.length + issued.cuts.length ≤ 4 ∧
-    issued.cost ≤ 3 ∧
+    issued.map.length + issued.undo.length + issued.cuts.length ≤ 3 ∧
+    issued.cost ≤ 2 ∧
     (∀ operation ∈ issued.undo, Stack.price operation ≤ 1) ∧
     (∀ operation ∈ issued.cuts, Stack.price operation ≤ 1)
 

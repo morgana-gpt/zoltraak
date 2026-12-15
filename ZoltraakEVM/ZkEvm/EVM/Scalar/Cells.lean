@@ -49,6 +49,8 @@ structure Header where
   code : Nat := 0
   generation : Nat := 0
   occupiedSlots : Nat := 0
+  /-- Only nonemptiness is known until an exact count becomes observable. -/
+  sparse : Bool := false
   deriving Inhabited
 
 structure CodeInfo where
@@ -85,6 +87,7 @@ inductive Cell where
   | output (frame : Nat)
   | parent (depth : Nat)
   | state (key : Location)
+  | cardinality (owner : Address)
   | original (owner : Address) (slot : Word)
   | undo (index : Nat)
   | environment (opcode index : Nat)

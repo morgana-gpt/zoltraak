@@ -1,5 +1,7 @@
 # Zoltraak IR hierarchy
 
+The [authenticated transaction](../IRs/Roots.md) binds the [scalar program](../IRs/Scalar.md) to initial and final state roots. [Determinism or Keccak collision](Integration/Roots.lean#L34-L51) applies even when two witnesses declare different sets of cells.
+
 The [EVM implementation](../IRs/EVM.md) executes one initialized Osaka message on IR4. The optional `sh Reference/check.sh` also checks the Jaune-backed Keccak and precompile functions.
 
 See the [IR command reference](../IRs/README.md) and [optional Jaune comparison](../IRs/Jaune.md).

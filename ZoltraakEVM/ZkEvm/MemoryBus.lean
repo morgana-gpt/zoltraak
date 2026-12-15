@@ -9,15 +9,15 @@ open KV
 variable {K V : Type}
 
 def key : Op K V → K
-  | .read k _ | .write k _ => k
+  | .read k _ | .write k _ | .exchange k _ _ => k
 
 /-- The read reply or the newly written value. -/
 def value : Op K V → V
-  | .read _ v | .write _ v => v
+  | .read _ v | .write _ v | .exchange _ _ v => v
 
 def valid (op : Op K V) (old : V) : Prop :=
   match op with
-  | .read _ v => old = v
+  | .read _ v | .exchange _ v _ => old = v
   | .write .. => True
 
 abbrev Token (K V : Type) := K × Nat × V
@@ -100,7 +100,7 @@ private theorem replaceCell {keys : List K} {k : K} (uniq : keys.Nodup) (mem : k
   apply ((move clock m).append_right _).trans
   exact List.Perm.cons _ (List.perm_middle.trans (finish.symm.append_right tail))
 
-private theorem kvStep (m n : Map K V) (op : Op K V) :
+theorem kvStep (m n : Map K V) (op : Op K V) :
     KV.step m op n ↔ valid op (m (key op)) ∧ n = put m (key op) (value op) := by
   cases op with
   | read k v =>
@@ -109,7 +109,7 @@ private theorem kvStep (m n : Map K V) (op : Op K V) :
       by_cases eq : j = k <;> simp [put, eq]
     simp only [step, valid, key, value]
     exact and_congr_right (fun eq => by rw [← eq, id])
-  | write => simp [step, valid, key, value]
+  | write | exchange => simp [step, valid, key, value]
 
 /-- The timestamp map is a proof device during elimination. A row consumes the
     current cell at its key, then the induction hypothesis sees the updated cell. -/

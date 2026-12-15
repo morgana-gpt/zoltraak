@@ -22,7 +22,11 @@ inductive Issue : Cmd Key Value → Batch Key Value → Prop
   | read (key value) : Issue (.act (.read key value)) {map := [.read key value]}
   | bare (key value) : Issue (.act (.write key value)) {map := [.write key value], cuts := [.height 0]}
   | write (key value old outerDepth) : Issue (.act (.write key value))
-      ⟨[.read key old, .write key value],[.replace [] [(key, old)]],[.height (outerDepth+1)]⟩
+      ⟨[.exchange key old value],[.replace [] [(key, old)]],[.height (outerDepth+1)]⟩
+  | bareExchange (key old value) : Issue (.act (.exchange key old value))
+      {map := [.exchange key old value], cuts := [.height 0]}
+  | exchange (key old value outerDepth) : Issue (.act (.exchange key old value))
+      ⟨[.exchange key old value],[.replace [] [(key, old)]],[.height (outerDepth+1)]⟩
   | save (undoHeight) : Issue .save ⟨[],[.height undoHeight],[.replace [] [undoHeight]]⟩
   | release (mark outerDepth) : Issue .release
       ⟨[], if outerDepth = 0 then [.reset] else [],[.replace [mark] [], .height outerDepth]⟩
@@ -53,11 +57,11 @@ theorem decode {command : Cmd Key Value} {batch : Batch Key Value} {before after
     simp [Replay, empty] at replay
     obtain ⟨rfl, rfl⟩ := replay
     exact ⟨none, rfl⟩
-  | bare =>
+  | bare | bareExchange =>
     simp [Replay, head, empty, Stack.step] at replay
     obtain ⟨rfl, rfl, rfl⟩ := replay
     exact ⟨none, rfl⟩
-  | write key value old depth =>
+  | write key value old depth | exchange key old value depth =>
     simp [Replay, head, empty, Stack.step] at replay
     obtain ⟨rfl, len, rfl⟩ := replay
     cases finalMarkers with
@@ -88,6 +92,15 @@ theorem encode {command : Cmd Key Value} {mapOps before after} (expansion : Hist
     | read key value =>
       cases expansion
       exact ⟨_, .read key value, ⟨.nil _, .nil _⟩, rfl⟩
+    | exchange key old value =>
+      cases markers with
+      | nil =>
+        cases expansion
+        exact ⟨_, .bareExchange key old value, ⟨.nil _, .cons ⟨rfl, rfl⟩ (.nil _)⟩, rfl⟩
+      | cons marker remainingMarkers =>
+        cases expansion
+        exact ⟨_, .exchange key old value remainingMarkers.length,
+          ⟨.cons ⟨undoRecords, rfl, rfl⟩ (.nil _), .cons ⟨rfl, rfl⟩ (.nil _)⟩, rfl⟩
     | write key value =>
       cases markers with
       | nil =>

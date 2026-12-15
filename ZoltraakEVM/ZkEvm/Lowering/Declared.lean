@@ -62,7 +62,7 @@ inductive Command (Value : Type) where
 abbrev Trace (Value : Type) := List (List (Command Value))
 
 def keyOf {Key : Type} : KV.Op Key Value → Key
-  | .read key _ | .write key _ => key
+  | .read key _ | .write key _ | .exchange key _ _ => key
 
 def allowed (policy : Policy Boundary Value) (declarations : Declarations Value) :
     Command Value → Prop
@@ -71,7 +71,7 @@ def allowed (policy : Policy Boundary Value) (declarations : Declarations Value)
   | .kv access => (∃ entry ∈ declarations.keys, entry.key = keyOf access) ∧
       match access with
       | .read .. => True
-      | .write key _ => policy.kind key ≠ .immutable
+      | .write key _ | .exchange key _ _ => policy.kind key ≠ .immutable
   | _ => True
 
 def ramAccess : Command Value → Option (KV.Op Address Value)

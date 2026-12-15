@@ -11,6 +11,7 @@ variable {Key Value : Type}
 inductive Op (Key Value : Type) where
   | read (key : Key) (reply : Value)
   | write (key : Key) (value : Value)
+  | exchange (key : Key) (expected replacement : Value)
   deriving Repr, DecidableEq
 
 abbrev Map (Key Value : Type) := Key → Value
@@ -21,6 +22,8 @@ def put [DecidableEq Key] (store : Map Key Value) (key : Key) (value : Value) : 
 def step [DecidableEq Key] : Step (Map Key Value) (Op Key Value)
   | store, .read key value, updatedStore => store key = value ∧ updatedStore = store
   | store, .write key value, updatedStore => updatedStore = put store key value
+  | store, .exchange key expected replacement, updatedStore =>
+    store key = expected ∧ updatedStore = put store key replacement
 
 @[simp] theorem same [DecidableEq Key] (store : Map Key Value) (key : Key) (value : Value) :
     put store key value key = value := by simp [put]

@@ -10,14 +10,15 @@ A RAMlet is a [store](#store) where the keys are natural numbers and all cells i
 
 ## History
 
-A history is a finite ordered list of reads and writes. It takes an initial [store](#store) to a final store if there is a sequence of intermediate stores, one at each boundary between operations, satisfying the following rules. The empty history leaves the store unchanged. This is the meaning of `Run KV.step`.
+A history is a finite ordered list of reads, writes and exchanges. It takes an initial [store](#store) to a final store if there is a sequence of intermediate stores, one at each boundary between operations, satisfying the following rules. The empty history leaves the store unchanged. This is the meaning of `Run KV.step`.
 
-| [Operation](../ZoltraakEVM/ZkEvm/Store.lean#L10-L24) | Valid when | Next store |
+| [Operation](../ZoltraakEVM/ZkEvm/Store.lean#L11-L26) | Valid when | Next store |
 |---|---|---|
 | `read key reply` | The value at `key` equals `reply` | Unchanged |
 | `write key value` | Always | Set `key` to `value`, preserving all other keys |
+| `exchange key expected replacement` | The value at `key` equals `expected` | Set `key` to `replacement`, preserving all other keys |
 
-For a read following a write to the same key, the reply must equal the written value until another write changes it.
+A read returns the latest value installed by a write or exchange, or the initial value if there has been neither.
 
 ## Resource program
 

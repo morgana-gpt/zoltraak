@@ -22,7 +22,9 @@ def expand (b : Book K V) (cmd : Scope.Cmd (Op K V)) (hint : Option V) :
     if b.cuts.isEmpty then some ([.write k v], b)
     else do
       let old ← hint
-      return ([.read k old, .write k v], { b with undo := (k, old) :: b.undo })
+      return ([.exchange k old v], { b with undo := (k, old) :: b.undo })
+  | .act (.exchange k old v) =>
+    some ([.exchange k old v], if b.cuts.isEmpty then b else {b with undo := (k, old) :: b.undo})
   | .save => some ([], { b with cuts := b.undo.length :: b.cuts })
   | .release => do
     let _ :: rest := b.cuts | none
@@ -71,7 +73,7 @@ theorem liftBase {base : Step R (Op K V)} {rel : Map K V → R → Prop}
     obtain ⟨m, jumps, last⟩ := sim.encode h run
     exact ⟨(m, s'.2), ⟨hint, ops, same ▸ code, jumps⟩, last, rfl⟩
 
-/-- Honest expansion for tests and witness generation, with no oracle for old values. -/
+/-- Honest expansion for witness generation, with no oracle for old values. -/
 def honest [DecidableEq V] (s : Map K V × Book K V) (e : Scope.Cmd (Op K V)) :
     Option (Map K V × Book K V) := do
   let hint := match e with
@@ -80,6 +82,7 @@ def honest [DecidableEq V] (s : Map K V × Book K V) (e : Scope.Cmd (Op K V)) :
   let (ops, b) ← expand s.2 e hint
   let m ← ops.foldlM (fun m op => match op with
     | .write k v => some (put m k v)
+    | .exchange k old v => if m k = old then some (put m k v) else none
     | .read k v => if m k = v then some m else none) s.1
   return (m, b)
 end ZkEvm.Journal

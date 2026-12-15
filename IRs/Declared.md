@@ -27,12 +27,12 @@ Persistent and transient keys share the same execution and journal rules. Only p
 
 ## Command
 
-A [command](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L53-L75) is one operation at one position in the execution. A read includes its claimed reply. A write includes its new value.
+A [command](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L53-L75) is one operation at one position in the execution. A read includes its claimed reply. A write includes its new value. An [exchange](IR1.md#history) includes the expected old value and the replacement. It follows the same mutability policy as a write.
 
 | Command | Effect |
 |---|---|
-| RAM read or write | Access one cell of a declared RAMlet by ID and offset. The offset must be below capacity. |
-| KV read or write | Access one declared key. The [policy](#policy) selects ordinary or transactional KV. |
+| RAM read, write or exchange | Access one cell of a declared RAMlet by ID and offset. The offset must be below capacity. |
+| KV read, write or exchange | Access one declared key. The [policy](#policy) selects ordinary or transactional KV. |
 | Checkpoint | Save the current transactional KV. |
 | Commit | Remove the innermost checkpoint and retain the current values. An outer revert can still undo these changes. |
 | Revert | Restore the innermost checkpoint and remove it. RAMlets and ordinary KV are unchanged. |
@@ -47,9 +47,9 @@ A **trace** is a list of visits, each containing an ordered list of [commands](#
 
 ## Journal
 
-A [journal](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L106-L122) uses one private indexed memory for undo records and another for checkpoint heights. The [expansion](../ZoltraakEVM/ZkEvm/IR/Journal.lean#L19-L31) saves the current undo height at a checkpoint. A write under a checkpoint reads the old value, pushes the key and old value, then writes the new value. A revert pops records down to the saved height and writes back the old values directly. Only the outermost commit can discard the whole undo history.
+A [journal](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L106-L122) uses one private indexed memory for undo records and another for checkpoint heights. The [expansion](../ZoltraakEVM/ZkEvm/IR/Journal.lean#L19-L34) saves the current undo height at a checkpoint. A write under a checkpoint exchanges the old value for the new value in one access and pushes the key and old value. A revert pops records down to the saved height and writes back the old values directly. Only the outermost commit can discard the whole undo history.
 
-[Protocol equality](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L147-L148) proves that replacing snapshots by this journal preserves acceptance for every message list. The [amortized bound](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L150-L160) charges five data-cell accesses per transactional write and one per read, checkpoint, commit or revert. This counts a key and its old value as one undo record. It excludes encoding, height checks, declaration costs and cryptographic constraints.
+[Protocol equality](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L147-L148) proves that replacing snapshots by this journal preserves acceptance for every message list. The [amortized bound](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L150-L160) charges four data-cell accesses per transactional write and one per read, checkpoint, commit or revert. This counts a key and its old value as one undo record. It excludes encoding, height checks, declaration costs and cryptographic constraints.
 
 ## Scalar backend
 

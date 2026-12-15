@@ -101,10 +101,10 @@ theorem Context.cost {limit s t xs} {es : List (Context.Event C E)}
   cases e <;> simp only [History.calls,Context.lower] at h <;>
     split at h <;> cases h <;> rfl
 
-/-- A write can pay for the old-value read, the write and one future undo. -/
+/-- A write can pay for one exchange and one future undo. -/
 def Journal.price : Scope.Cmd (KV.Op K V) → Nat
   | .act (.read ..) => 1
-  | .act (.write ..) => 3
+  | .act (.write ..) | .act (.exchange ..) => 2
   | .save | .release | .restore => 0
 
 theorem Journal.cost {s t : Journal.Book K V} {es xs}
@@ -116,6 +116,9 @@ theorem Journal.cost {s t : Journal.Book K V} {es xs}
   | act op =>
     cases op with
     | read => cases h; simp [Journal.price]
+    | exchange =>
+      simp only [Journal.expand] at h
+      split at h <;> cases h <;> simp [Journal.price] <;> omega
     | write =>
       simp only [Journal.expand] at h
       split at h
