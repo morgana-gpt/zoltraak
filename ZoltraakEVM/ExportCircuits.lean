@@ -21,6 +21,8 @@ def main (args : List String) : IO Unit := do
     | [path,"creation-return"] => pure (path,creationReturnWorkers)
     | [path,"blake2"] => pure (path,blake2PrecompileWorkers)
     | [path,"hash-precompiles"] => pure (path,nativeHashPrecompileWorkers)
+    | [path,"root-hash"] => pure (path,rootHashPrecompileWorkers)
+    | [path,"root-native"] => pure (path,rootNativeWorkers)
     | [path,"creation-prepare"] => pure (path, do
         return #[← memoryGrow,← memoryQuote] ++ (← creationPrepareWorkers))
     | [path,"keccak"] => pure (path, do
@@ -32,7 +34,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2 or hash-precompiles")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash or root-native")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)

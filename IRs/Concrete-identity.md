@@ -8,7 +8,7 @@ The native-control packet is (30, run, child frame, clock, 4, 0, 0, gas, 0, 0, 0
 
 The source byte range and EVM word byte order are those of the [shared copy engine](Concrete-copy.md). Source values cannot change while the child runs. An empty input ignores its offset, even if the offset's 64-bit carrier is large. The copy case receives canonical 26-bit offset/length scalar fields in the descriptor record. The out-of-gas case authenticates the length while preserving the unused complete offset. Resource equality checks these fields against the actual descriptor; isolated kernel inputs alone are insufficient.
 
-The driver covers native children produced by CALL launch. A root identity invocation can have an immutable input larger than the EVM RAM domain and needs its own boundary adapter, potentially returning a view of that immutable input. This driver does not impose a 26-bit root-input restriction. Root native entry/output handling remains unfinished independently of this child-call implementation.
+The driver covers native children produced by CALL launch. The separate [root identity adapter](Concrete-root-native.md) returns an immutable namespace-2 view and handles the full gas-affordable root length domain, including lengths beyond the EVM RAM limit. This child driver retains its CALL input contract. Authenticated root admission and final output binding remain separate.
 
 ## Definition 2. Charge and result
 

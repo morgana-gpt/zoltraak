@@ -137,7 +137,9 @@ a block-load request, flag 68 its reply and flag 69 the saved compression
 continuation. These protocols authenticate suspended source words through
 normal memory ports and call the actual named pure compression kernels. The
 shared loader accepts namespaces 0, 2 and 5 with checked 64-bit ranges; its
-current native entry implements CALL's namespace-0 child boundary. A final
+child entry implements CALL's namespace-0 boundary, and separate
+[root wrappers](Concrete-root-hash-precompiles.md) admit full-length immutable
+input. A final
 single-word write retains the output in fresh child RAM and emits halt 16.
 
 The [BLAKE2F driver](Concrete-blake2f.md) consumes native flag 30 for address 9
@@ -146,6 +148,22 @@ or 2 input, loads its fixed 213 bytes and carries original h, message m and
 work vector v through its counted round loop. Its finalizer writes two child
 RAM words and emits halt 16. The native drivers use the existing frame owner;
 none adds an allocation service or a separate read/write component.
+
+## Root execution result
+
+The [root endpoint](Concrete-root-native.md) owns the once-only token
+(72, run, root frame) and emits result
+(71, run, frame, clock, status, gas, output namespace, output owner, output offset,
+output size). The zero-row halt adapter consumes that token and the same
+run/frame's ordinary halt, adding RAM namespace 0 to its output view. A child
+halt cannot substitute for the root without the corresponding root token.
+
+Root identity consumes its namespace-2 immutable descriptor and that root token
+directly, returning the same immutable input view after the exact gas charge.
+It neither copies the input into bounded child RAM nor emits a child halt.
+Root hash/BLAKE output uses the ordinary halt and zero-row adapter instead.
+These are execution endpoints; authenticated root admission, journal rollback,
+lifecycle cleanup and final state/output binding remain external obligations.
 
 ## Standalone Keccak block channels
 

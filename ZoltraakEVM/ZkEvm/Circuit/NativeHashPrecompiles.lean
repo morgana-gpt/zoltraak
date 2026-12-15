@@ -27,18 +27,19 @@ def nativeHashPrice (length : BVExpr 26) (ripemd : Bool) : BVExpr 64 :=
 /-- Entry scalars: run,child,clock,gas,source owner,source byte address,
 length,old descriptor timestamp. Only CALL-child admission uses26-bit ranges. -/
 def nativeHashBegin (ripemd fails : Bool) : Except String NamedCircuit := do
+  let gas := zeroExtend (.extract 0 32 (scalarInput 3)) 32
   let length : BVExpr 26 := .extract 0 26 (scalarInput 6)
   let nonempty := anyBit length
   let address := if fails then scalarInput 5 else
     scalarChoice nonempty (zeroExtend (.extract 0 26 (scalarInput 5)) 38) (scalarInput 5)
   let endpoint : BVExpr 27 := .bin (zeroExtend (.extract 0 26 address) 1) .add (zeroExtend length 1)
   let price := nativeHashPrice length ripemd
-  let ordinary := [add64 (scalarInput 2) (.const 1),scalarSubtract (scalarInput 3) price,
+  let ordinary := [add64 (scalarInput 2) (.const 1),scalarSubtract gas price,
     zeroExtend length 38,address,gated nonempty address,
-    .shiftLeft (zeroExtend length 38) (.const (3 : BitVec 8))]
+    .shiftLeft (zeroExtend length 38) (.const (3 : BitVec 8)),gas]
   let guards := [carry (scalarInput 2),timestampGuard (scalarInput 7) (scalarInput 2),
-    zeroExtend (if fails then .un .not (scalarLess (scalarInput 3) price)
-      else scalarLess (scalarInput 3) price) 63] ++
+    zeroExtend (if fails then .un .not (scalarLess gas price)
+      else scalarLess gas price) 63] ++
     (if fails then [] else [gated nonempty (zeroExtend (.extract 26 1 endpoint) 63),
       gated nonempty (zeroExtend (.un .not (anyBit (.bin (scalarInput 4) .xor (scalarInput 1)))) 63)])
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
@@ -47,7 +48,7 @@ def nativeHashBegin (ripemd fails : Bool) : Except String NamedCircuit := do
     name := s!"native_{if ripemd then "ripemd160" else "sha256"}_{if fails then "out_of_gas" else "begin"}"
     circuit := ← lower (Array.replicate 8 64) expression
     receives := #[#[constantWord 30,inputWord 0,inputWord 1,inputWord 2,
-      constantWord (if ripemd then 3 else 2),constantWord 0,constantWord 0,inputWord 3,
+      constantWord (if ripemd then 3 else 2),constantWord 0,constantWord 0,outputWord 6,
       constantWord 0,constantWord 0,constantWord 0],
       memory 4 (inputWord 1) (constantWord 0x100) (inputWord 7) descriptor]
     sends := #[memory 4 (inputWord 1) (constantWord 0x100) (inputWord 2) descriptor] ++
@@ -56,7 +57,6 @@ def nativeHashBegin (ripemd fails : Bool) : Except String NamedCircuit := do
       else #[#[constantWord 66,inputWord 0,inputWord 1,outputWord 0,
         constantWord (if ripemd then 3 else 2),outputWord 1,constantWord 0,inputWord 4,
         outputWord 4,outputWord 2,outputWord 5,constantWord 0] ++ nativeHashInitialState ripemd])
-    zeroInputs := copyScalarBounds 3 32
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length) }
 
 /-- Cursor/pending payload: run,child,clock-or-block-ticket,algorithm,

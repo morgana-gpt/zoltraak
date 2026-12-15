@@ -22,7 +22,7 @@ owner. Source namespace 2 denotes immutable root input. The same driver
 supports both namespaces and full 64-bit source offsets. A valid nonempty
 source range has offset + length < 2⁶⁴. The CALL producer additionally supplies
 its affordable RAM geometry; the driver imposes no 26-bit restriction on a
-root input. Root admission and authentication remain external obligations.
+root input. The [root-result adapter](Concrete-root-native.md) transports its output halt. Authenticated root admission remains an external obligation.
 
 Gas is strictly below 2³². The frame's output RAM is fresh and initially zero;
 its [declaration boundary](Concrete-resources.md#memory-history) supplies at
@@ -179,3 +179,8 @@ path. Incorrect decrement witnesses, a round at zero, invalid timestamps and
 insufficient clock capacity are rejected. The complete coordinator executions
 close their memory and control boundaries; these are implementation evidence,
 not the pending refinement proofs.
+
+The complete immutable-input BLAKE2F execution also joins the zero-row root
+adapter in the linked 542-component library. Its twelve actual round visits,
+entry, finalization and adapter close the native request, root token and
+initial/final resource histories against one namespace-0 root result.

@@ -14,7 +14,7 @@ charge that complete length and enter the existing
 [hash cursor/compression/output protocol](Concrete-hash-precompiles.md).
 They add no hash implementation, input-copy loop, resource namespace or flag.
 
-This wrapper covers the entire64-bit input-length/gas classification for
+This wrapper covers the entire 64-bit input-length/gas classification for
 root SHA/RIPEMD under gas<2³². It does not establish root-frame admission,
 transaction validity, input authentication, fresh-owner allocation or root
 state initialization. Those remain explicit
@@ -22,10 +22,10 @@ state initialization. Those remain explicit
 
 ## Definition 2. Canonical gas and affordable length
 
-The **admitted gas** is a canonical32-bit value bound in the incoming
-native-control port. The private gas carrier keeps its existing64-bit input
+The **admitted gas** is a canonical 32-bit value bound in the incoming
+native-control port. The private gas carrier keeps its existing 64-bit input
 arity, but discarded high private bits enter neither the control message nor
-arithmetic. No separate32 upper-gas pin rows are needed.
+arithmetic. No separate 32 upper-gas pin rows are needed.
 
 Let L=byteLength and w=ceil(L/32). The exact prices remain
 
@@ -43,43 +43,43 @@ The cold-descriptor receive port contains the canonical low length, with all
 higher bits zero. Matching it to the actual resource establishes the bound.
 A private input with extra high length bits cannot authenticate an actual
 longer descriptor through this port. The implementation does not use the
-child driver’s26-bit domain for root input.
+child driver’s 26-bit domain for root input.
 
-Rounded word counts use30 bits for SHA and27 for RIPEMD. The constant price
-products and base addition use34-bit arithmetic before comparison with gas.
-SHA uses8w+4w; RIPEMD uses128w−8w. Even RIPEMD's intermediate128w retains all
-its bits. The price's bit32 remains visible: a price slightly above2³² does
+Rounded word counts use 30 bits for SHA and 27 for RIPEMD. The constant price
+products and base addition use 34-bit arithmetic before comparison with gas.
+SHA uses 8w+4w; RIPEMD uses 128w−8w. Even RIPEMD's intermediate 128w retains all
+its bits. The price's bit 32 remains visible: a price slightly above 2³² does
 not wrap into an affordable quote.
 
-At gas2³²−1, the largest affordable lengths are11453245952 bytes for SHA and
-1145324448 bytes for RIPEMD. Their prices are4294967292 and4294967280.
-Adding one byte raises their prices to4294967304 and4294967400, respectively.
+At gas 2³²−1, the largest affordable lengths are 11,453,245,952 bytes for SHA and
+1,145,324,448 bytes for RIPEMD. Their prices are 4,294,967,292 and 4,294,967,280.
+Adding one byte raises their prices to 4,294,967,304 and 4,294,967,400, respectively.
 
 ## Definition 3. Complete out-of-gas classification
 
-An **out-of-gas admission** authenticates the full64-bit length in the cold
+An **out-of-gas admission** authenticates the full 64-bit length in the cold
 descriptor. Let H mean that any length bit above the algorithm's normal
-carrier is nonzero, and let L₀ be its low34/31 bits. It accepts exactly when
+carrier is nonzero, and let L₀ be its low 34/31 bits. It accepts exactly when
 
 `H ∨ gas<P(L₀)`.
 
 If H is false, P(L₀)=P(L), computed exactly. If H is true, the bounds in
 [Definition 2](#definition-2-canonical-gas-and-affordable-length) already imply
-P(L)>gas for every admitted32-bit gas. This is a bounded classification of
+P(L)>gas for every admitted 32-bit gas. This is a bounded classification of
 the full mathematical price, not a wrapped full-length quote.
 
 The failed path preserves the descriptor value and advances its timestamp,
 then emits `[16,run,rootFrame,clock+1,2,0,0,0,0]`. It reads no immutable input
 word, allocates nothing and writes no output RAM. Full lengths through
-2⁶⁴−1 therefore classify without iterating the input or narrowing it to26 bits.
+2⁶⁴−1 therefore classify without iterating the input or narrowing it to 26 bits.
 An affordable input cannot enter this failure path merely by choosing a bad
 private offset: offset geometry does not participate in its gas predicate.
 
 ## Definition 4. Full source address and original bit length
 
-The **source address** retains all64 bits in both the authenticated descriptor
+The **source address** retains all 64 bits in both the authenticated descriptor
 and normal hashing cursor. For nonempty input, normal admission checks
-byteOffset+L<2⁶⁴ using a65-bit sum. A malformed overflowing region is rejected,
+byteOffset+L<2⁶⁴ using a 65-bit sum. A malformed overflowing region is rejected,
 rather than reclassified as insufficient gas. Source validity and the
 descriptor's binding to the intended root input still belong to root admission.
 
@@ -132,17 +132,17 @@ The descriptor timestamp is strictly below clock. Entry advances the clock
 once. Success deducts the entire exact price immediately and initializes the
 correct fixed chaining state. Normal and OOG both bind canonical gas32 in the
 native packet; only OOG binds all64 length bits in its descriptor. Their
-largest tuple is the existing16-word cursor. The four local matrices total
-1660 rows and use no compression calls themselves; actual loader/compression,
+largest tuple is the existing 16-word cursor. The four local matrices total
+1,660 rows and use no compression calls themselves; actual loader/compression,
 output and declaration costs are the shared implementation's separate costs.
 
 ## Definition 7. Ownership and refinement boundaries
 
 Root and child entry cannot exchange descriptors: the fourth descriptor limb
-is literal2 here and literal0 in child admission. Every request, continuation
+is literal 2 here and literal 0 in child admission. Every request, continuation
 and pure compression call uses the existing owned hash protocol. No new
 permission primitive or private endpoint channel is introduced. The root
-endpoint owns its matching72/71 boundary; it cannot be replaced by an
+endpoint owns its matching 72/71 boundary; it cannot be replaced by an
 unrelated CALL-return token or private halt witness.
 
 The root producer must bind native address, initial gas, actual immutable
