@@ -59,7 +59,7 @@ fn from_record(tuple: &[u64]) -> MemoryWord {
     }
 }
 
-fn one(mut messages: Vec<Vec<u64>>) -> Result<Vec<u64>> {
+fn single_hash_continuation(mut messages: Vec<Vec<u64>>) -> Result<Vec<u64>> {
     if messages.len() != 1 {
         return Err(invalid("hash worker must emit one continuation"));
     }
@@ -150,59 +150,65 @@ impl Coordinator<'_> {
         for (saved, produced) in self.frames.iter_mut().zip(execution.frames) {
             saved.extend(produced);
         }
-        one(messages
-            .sends
-            .into_iter()
-            .filter(|tuple| {
-                (tuple.len() == 33 && tuple[0] == 33) || (tuple.len() == 8 && tuple[0] == 34)
-            })
-            .collect())
+        single_hash_continuation(
+            messages
+                .sends
+                .into_iter()
+                .filter(|tuple| {
+                    (tuple.len() == 33 && tuple[0] == 33) || (tuple.len() == 8 && tuple[0] == 34)
+                })
+                .collect(),
+        )
     }
 
     fn block(&mut self, cursor: &[u64]) -> Result<Vec<u64>> {
         let remaining = cursor[7];
         let full = remaining >= 136;
-        let taken = remaining.min(136);
+        let block_bytes = remaining.min(136);
         let offset = cursor[6] % 32;
-        let count = if taken == 0 {
+        let source_word_count = if block_bytes == 0 {
             0
         } else {
-            (offset + taken).div_ceil(32)
+            (offset + block_bytes).div_ceil(32)
         };
-        let base = cursor[6] / 32;
-        let mut source = Vec::new();
-        for index in 0..count {
-            source.push(self.word(cursor[4], cursor[5], base + index)?);
+        let source_base_index = cursor[6] / 32;
+        let mut source_words = Vec::new();
+        for index in 0..source_word_count {
+            source_words.push(self.word(cursor[4], cursor[5], source_base_index + index)?);
         }
         // Advice computes the actual native permutation on the selected bytes.
         // The worker's independent receipt fixes those bytes from memory ports.
-        let mut state: [u64; 25] = cursor[8..33].try_into().unwrap();
-        for byte in 0..taken {
-            let position = offset + byte;
-            let value = source[(position / 32) as usize].value;
-            let within = position % 32;
-            let octet = (value[(3 - within / 8) as usize] >> (8 * (7 - within % 8))) & 255;
-            state[(byte / 8) as usize] ^= octet << (8 * (byte % 8));
+        let mut sponge_lanes: [u64; 25] = cursor[8..33].try_into().unwrap();
+        for byte in 0..block_bytes {
+            let source_byte_position = offset + byte;
+            let source_limbs = source_words[(source_byte_position / 32) as usize].value;
+            let word_byte_offset = source_byte_position % 32;
+            let source_byte = (source_limbs[(3 - word_byte_offset / 8) as usize]
+                >> (8 * (7 - word_byte_offset % 8)))
+                & 255;
+            sponge_lanes[(byte / 8) as usize] ^= source_byte << (8 * (byte % 8));
         }
         if !full {
-            state[(taken / 8) as usize] ^= 1 << (8 * (taken % 8));
-            state[16] ^= 1 << 63;
+            sponge_lanes[(block_bytes / 8) as usize] ^= 1 << (8 * (block_bytes % 8));
+            sponge_lanes[16] ^= 1 << 63;
         }
-        let native = zoltraak_witness_runtime::keccak_f_frame(state);
+        let permutation_frame = zoltraak_witness_runtime::keccak_f_frame(sponge_lanes);
         let mut inputs = cursor[1..].to_vec();
         for index in 0..6 {
-            inputs.extend(source.get(index).map_or([0; 4], |word| word.value));
+            inputs.extend(source_words.get(index).map_or([0; 4], |word| word.value));
         }
         for index in 0..6 {
-            inputs.push(source.get(index).map_or(0, |word| word.timestamp));
+            inputs.push(source_words.get(index).map_or(0, |word| word.timestamp));
         }
-        inputs.extend_from_slice(&native[..if full { 25 } else { 4 }]);
+        inputs.extend_from_slice(&permutation_frame[..if full { 25 } else { 4 }]);
         let name = if full {
             format!("keccak_slice_full_{offset}")
         } else if remaining == 0 {
             "keccak_slice_final_empty".to_owned()
         } else if offset == 0 {
             "keccak_slice_final_aligned".to_owned()
+        } else if offset % 8 == 0 {
+            format!("keccak_slice_final_aligned_{offset}")
         } else {
             "keccak_slice_final_unaligned".to_owned()
         };

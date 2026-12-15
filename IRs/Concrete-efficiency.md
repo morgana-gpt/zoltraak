@@ -104,3 +104,11 @@ Empty-code CALL completion already avoids the allocation, initialization and
 these declaration visits entirely.
 
 No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, frame initialization and global permutation-linking obligations remain explicit.
+
+## Byte-slice Keccak boundaries
+
+The [slice service](Concrete-keccak-slices.md) uses fixed byte wiring in its thirty-two full-block workers. A 136-byte block costs 745 Boolean rows at offsets 0–24 and 868 at offsets 25–31, plus its distinguished Keccak-f visit. The last seven offsets read six source words; the others read five. Keccak-f has no Boolean permutation circuit in this catalogue.
+
+The final wrapper costs 189 rows for zero remaining bytes, 1,089 at byte offset 0, 1,098 at 8, 1,097 at 16, 1,099 at 24, and 7,522 at other nonzero offsets. Each of these additionally calls the 1,666-row final-padding helper and one distinguished permutation. Three extra fixed-lane IDs eliminate the generic shifter on the common 8/16/24 boundaries: a code hash starting at byte zero reaches only offsets 0, 8, 16 and 24 after full blocks.
+
+The generic final's variable EVM-word alignment remains **probably needs improvement**. It is paid once per hash, and no full block pays this shifter. The [opcode layer](Concrete-keccak-opcode.md#definition-5-physical-components-and-cost) separately reports entry, gas-helper and resumption rows. Empty opcode input uses its known digest and incurs no hash-service visit.

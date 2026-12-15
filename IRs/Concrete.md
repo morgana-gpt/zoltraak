@@ -49,18 +49,20 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 * [SELFDESTRUCT](Concrete-selfdestruct.md) coalesces self-beneficiary visits, transfers balances with modulo-256 arithmetic, and records created-account destruction. Separate rare touch cases handle zero-value and positive-wrap empty recipients. Nonce/code remain until transaction finalization; ordinary and sticky deletion markers retain their distinct rollback behavior.
 * RLP header parsing has seven finite prefix classes, with byte bounds, canonical length checks and a 532-byte node bound. Trie walking and writeback remain to be connected.
 * The [node hash service](Concrete-resources.md#node-buffer) allocates an immutable buffer, streams full blocks and validates its final digest through actual calls to Keccak. Node declarations handle up to eight keys per visit with five-bit indices. No worker carries a trie catalogue or a DFS stack.
+* [KECCAK256](Concrete-keccak-opcode.md) authenticates its stack range, charges gas and immediate memory expansion, and resumes after a shared [byte-slice hash job](Concrete-keccak-slices.md). Forty service components provide fixed-byte full-block wiring and specialized final boundaries for RAM, calldata and raw code. The executable hash coordinator validates actual worker/native frames and closes their complete memory/permutation boundary. Keccak-f remains distinguished.
+* [Code loading](Concrete-code-loading.md) allocates fresh immutable code handles, constructs the jump-destination bitmap with a PUSH countdown carried across words, and derives delegation properties. Existing code preimages are declared directly; initcode snapshots use the shared RAM copy engine. The service returns a real hash digest; its client must still bind that digest to authenticated account state or the creation request.
 * Keccak has one full 136-byte rate-block component, one final component for all 136 tail lengths and the existing native Keccak-f component. Finalization returns only the four digest lanes. The full-block wrapper uses separate request and reply tuples. Its ordinary call ABI would unnecessarily double the rounded global bus width. Inputs use little-endian Keccak lanes. The memory loader must convert EVM byte order by static wiring.
 * SHA-256 compression includes the 64-round schedule and feed-forward in one bounded circuit. Its additions materialize 32-bit results and use sparse carry equations. It takes twelve packed scalar words and returns four. Padding, gas, resource ports and the precompile driver remain to be supplied.
 
 The [measured cost table](Concrete-costs.csv) reports witness words, Boolean rows, Boolean matrix terms including constants, native rows, port counts and the longest tuple for each component. Matrix terms matter as well as row count. Inlining affine addition results throughout SHA-256 made those forms dense. Materializing the results retains sparse equations. A native Keccak row count of zero means its separate native relation performs the permutation. It does not mean the permutation is free. The eight-key scratch declaration component still spends constraints on key order, limits and closing timestamps. The specialized node declaration uses the fixed node bound and the maximal closing timestamp to avoid that general bookkeeping.
 
-The current catalogue has 356 component IDs and concrete bodies for 139 of the profile's 149 opcode bytes. CALL uses the shared preparation, resolution and launch stages listed below. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
+The current catalogue has 412 component IDs and concrete bodies for 140 of the profile's 149 opcode bytes. CALL uses the shared preparation, resolution and launch stages listed below. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
 | Component class | IDs | Current coverage |
 |---|---:|---|
 | Standalone word and copy helpers | 53 | Arithmetic, comparisons, shifts, word windows and byte tail |
-| Successful opcode workers | 96 | Arithmetic, memory/copy, storage/account, logs, terminal and destruction bodies |
-| Pessimistic opcode workers | 49 | One worker per opcode or checked opcode family |
+| Successful opcode workers | 99 | Arithmetic, memory/copy/hash, storage/account, logs, terminal and destruction bodies |
+| Pessimistic opcode workers | 50 | One worker per opcode or checked opcode family |
 | Shared fault worker | 1 | Empty return data and zero remaining gas |
 | Copy workers | 47 | Thirty-two full-word alignments, fragment/zero-fill workers, planning and completion |
 | Scratch declarations | 27 | RAM, stack and cold-frame anchors and batches |
@@ -68,6 +70,9 @@ The current catalogue has 356 component IDs and concrete bodies for 139 of the p
 | CALL preparation | 6 | Two argument-count families, within/grow/pessimistic |
 | CALL account/code resolution | 2 | Original account and one delegated lookup |
 | CALL launch/completion | 10 | Abort, soft failure, entered/empty plain/transfer and rare deletion-touch cases |
+| KECCAK256 resumption | 1 | Digest replaces its reserved zero stack word |
+| Byte-slice hash workers | 40 | Two begin cases, thirty-two full alignments, six final cases |
+| Code loading and declarations | 11 | Fresh handles, direct/snapshot scanners, empty anchor and copy/hash joins |
 | Log metadata declarations | 9 | Six coupled staging cells per event; sorted declaration batches |
 | Journal declarations | 9 | Coupled three-cell anchors and batches |
 | Storage pricing | 1 | Exact original/current/new gas and signed refund delta |
@@ -94,7 +99,7 @@ Further proof integration, including baseline Boolean circuit proofs, is deferre
 
 Heavy ordinary integer operations, including unsigned DIV/MOD, remain in scope but are deferred pending backend/cost review. Copy, storage and frame/resource implementation continues first.
 
-1. Complete successful and pessimistic conformations for the [remaining 10 opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
+1. Complete successful and pessimistic conformations for the [remaining nine opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
 2. Supply the remaining opcode and frame components, including numeric operations with appropriate word implementations. Inline journal operations and accesses in these workers.
 3. Reuse the connected copy engine in further byte-range services. Copy opcode entries and CALL-return consumers authenticate their arguments and bind the saved execution continuation. Source padding and memory-backed tails use the shared engine.
 4. Add the trie cursor and path-update components around the implemented node allocation, declarations, RLP headers and hash streaming. Path checkpoints belong in memory. No component should carry hundreds of node preimages or an entire DFS stack.

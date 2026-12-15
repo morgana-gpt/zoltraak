@@ -107,7 +107,15 @@ The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved 
 
 ## Inline fresh-owner allocation
 
-Flag 27 is the global token (27, next owner). Frame launch and nonempty log snapshots consume it and increment it inline; there is no allocation service visit. Owner zero is reserved for empty views. One allocator must cover every frame/RAM snapshot in the linked execution, including all runs sharing the memory bus. Entry/finalization must establish and close this allocator. A per-run counter without disjoint owner ranges would not provide global uniqueness because memory-history tuples do not contain run.
+Flag 27 is the global token (27, next owner). Frame launch, nonempty log snapshots and nonempty code loading consume it and increment it inline; there is no allocation service visit. Owner zero is reserved for empty views. One allocator must cover every frame, RAM snapshot and code handle in the linked execution, including all runs sharing the memory bus. Entry/finalization must establish and close this allocator. A per-run counter without disjoint owner ranges would not provide global uniqueness because memory-history tuples do not contain run.
+
+## Byte-slice hash and code loading
+
+The [byte-slice Keccak service](Concrete-keccak-slices.md) owns request flag 32, cursor flag 33 and completion flag 34. It reads suspended RAM, immutable calldata or immutable raw code through ordinary memory histories. Request and completion tickets must be unique among a run's outstanding hash jobs. The current execution domain is serial and carries a global advancing clock through its clients. The [KECCAK256 opcode client](Concrete-keccak-opcode.md) saves its execution control under private flag 35 and resumes only after the matching digest.
+
+The [code loader](Concrete-code-loading.md) uses flags 36–40 for its request, scanner, hash continuation, copy continuation and ready record. It consumes the same global fresh-owner token for every nonempty code handle. Raw code in namespace 5, bitmap words in namespace 1 and properties in namespace 7 have the same immutable owner. Initcode snapshots additionally use RAM namespace 0 with that fresh handle. These lifetimes cover the complete execution; no handle is deallocated or reused.
+
+The loader's ready digest must be matched by a state-authentication or creation client. It does not itself establish an account trie proof. The scanner constructs bitmaps before execution; jumps perform one bitmap lookup and never scan code.
 
 ## Reversible namespace selection
 
