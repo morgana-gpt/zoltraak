@@ -31,7 +31,7 @@ def revertWord : Except String NamedCircuit := do
   let guards := [
     carry (scalarInput 1), borrow (scalarInput 1) (scalarConstant 1),
     borrow (scalarInput 2) (scalarConstant 1), borrow index (scalarInput 3),
-    borrow kind (scalarConstant 11), borrow (scalarConstant 13) kind] ++
+    borrow kind (scalarConstant 11), borrow (scalarConstant 14) kind] ++
     (List.range 4).map (fun i => timestampGuard (scalarInput (9 + i)) (scalarInput 1))
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,256,256,256,256,64,64,64,64] expr

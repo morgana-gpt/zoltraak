@@ -42,7 +42,7 @@ These rows compare the previous catalogue with this pass. They are per physical 
 | MSTORE8, within paid memory | 3,894 | 2,231 |
 | General memory growth helper | 8,198 | 3,121 |
 
-Resource workers also shrink: a full node-hash visit uses 941 rows plus native Keccak, its final visit uses 1,822 plus its callee, and an aligned full-word copy visit now uses 1,595 after eliminating whole-tuple inactive masks. The [copy review](Concrete-copy.md#full-word-command) reports the additional fragment and planning costs.
+Resource workers also shrink: a full node-hash visit uses 941 rows plus native Keccak, its final visit uses 1,822 plus its callee, and an aligned full-word copy visit now uses 984 after eliminating whole-tuple inactive masks and narrowing the loop indices/count. The [copy review](Concrete-copy.md#full-word-command) reports the additional fragment and planning costs.
 
 ## JUMP attribution
 

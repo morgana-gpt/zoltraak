@@ -56,7 +56,7 @@ The journal head is the token (21, run, top). Its owned channel includes every 6
 
 The undo header is the existing [rollback-worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean) encoding: owner160, namespace32, generation64. TSTORE records namespace 12 and the prior transient value. A cold SLOAD/SSTORE records namespace 13 and prior value zero. A changed SSTORE records namespace 11 and its prior persistent value. The existing rollback visit restores these namespaces while preserving monotone resource timestamps.
 
-The frame manager initializes the head, saves its mark on child entry and preserves the shared head on successful return. To roll back a child, it consumes the current head into the existing flag-9 rollback cursor. After flag 8 reports the saved mark, it restores flag 21 at that mark before resuming the caller. These frame-entry/return workers remain an integration obligation.
+The frame manager initializes the head, saves its mark on child entry and preserves the shared head on successful return. To roll back a child, it consumes the current head into the existing flag-9 rollback cursor. After flag 8 reports the saved mark, it restores flag 21 at that mark before resuming the caller. The [CALL-return workers](Concrete-frames.md#definition-7-parent-resumption) now implement this head/rollback bridge. Frame entry must still establish the saved mark and suspended-child token.
 
 ### Coupled journal declarations
 
@@ -70,7 +70,7 @@ There is one pessimistic worker for each opcode byte. It accepts a checked sourc
 
 A basic stack/gas failure permits inactive data reads. TSTORE with otherwise sufficient gas authenticates its context before claiming a static failure, while its operands, transient KV and undo cells remain inactive. For a dynamic SLOAD price failure, the worker first authenticates context, stack key and warmth. Otherwise a witness could invent a cold slot to manufacture an exception. It reads current persistent storage only if the price is affordable. A cold warmth read made solely to justify failure preserves the value; no undo entry is appended. Inactive records cancel as identical send/receive pairs.
 
-Source-failure workers preserve stack height and PC. A completed prefix before an undefined next byte keeps the operation's effects and enters the shared fault path, whose frame unwinding restores its journaled values. The final frame-unwind consumer remains open.
+Source-failure workers preserve stack height and PC. A completed prefix before an undefined next byte keeps the operation's effects and enters the shared fault path, whose frame unwinding restores its journaled values. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) implements that unwind; CALL/CREATE entry and root finalization remain open.
 
 ## Measured components
 
