@@ -7,6 +7,12 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/-- Convert one little-endian Keccak lane to its big-endian digest limb.
+The four digest limbs are also reversed below to obtain EVM low-limb-first. -/
+def nodeHashByteSwap (value : BVExpr 64) : BVExpr 64 :=
+  (List.range 8).foldl (fun result byte => .bin result .xor
+    (.un (.rotateLeft (8 * byte)) (zeroExtend (.extract (8 * (7-byte)) 8 value) 56))) (.const 0)
+
 def nodeHashControl (offset clock : PortWord) (lanes : Array PortWord) : Array PortWord :=
   #[constantWord 10,inputWord 0,inputWord 1,inputWord 2,offset,clock,inputWord 5] ++
     #[inputWord 6,inputWord 7,inputWord 8,inputWord 9] ++ lanes
@@ -73,7 +79,8 @@ def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
     ((List.range 5).map fun i => BVExpr.bin
       (timestampGuard (scalarInput (55 + i)) (scalarInput 4))
       .and (bitMask (.extract 0 1 (active.getD i (.const 0))))) ++
-    (List.range 4).map (fun i => .bin (scalarInput (6 + i)) .xor (scalarInput (60 + i)))
+    (List.range 4).map (fun i => .bin (scalarInput (6 + i)) .xor
+      (nodeHashByteSwap (scalarInput (63 - i))))
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 64 64) expr
   let oldLanes := laneInputs 10 25
@@ -97,13 +104,14 @@ def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
     receives
     calls := #[⟨"keccak_final", oldLanes ++ laneInputs (35 + alignment.val) 17 ++ #[outputWord 0], newLanes⟩] }
 
-/-- One allocation counter is shared by the node service. Each request
-gets a fresh node buffer and an immutable declaration demand. -/
+/-- Scalars are run, global next owner, caller ticket, byte size and four
+expected EVM low-limb-first digest limbs. Global27 allocates a nonzero owner;
+the fresh buffer has its own clock starting at1, independent of caller clocks. -/
 def nodeHashStart : Except String NamedCircuit := do
   let limit := BVExpr.shiftRight
     (add64 (scalarInput 3) (scalarConstant 31)) (.const (5 : BitVec 8))
   let ordinary := [add64 (scalarInput 1) (scalarConstant 1), limit]
-  let guards := [carry (scalarInput 1),
+  let guards := [carry (scalarInput 1), borrow (scalarInput 1) (scalarConstant 1),
     borrow (scalarInput 3) (scalarConstant 1),
     borrow (scalarConstant 532) (scalarInput 3)]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
@@ -117,22 +125,12 @@ def nodeHashStart : Except String NamedCircuit := do
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 128)
     receives := #[
       #[constantWord 12,inputWord 0,inputWord 2] ++ laneInputs 4 4,
-      #[constantWord 13,inputWord 0,inputWord 1]]
+      #[constantWord 27,inputWord 1]]
     sends := #[
-      #[constantWord 13,inputWord 0,outputWord 0],
+      #[constantWord 27,outputWord 0],
       initial,
       #[constantWord 5,constantWord 20,inputWord 0,inputWord 1,outputWord 1,
         constantWord (2^64-1)]] }
-
-def nodeAllocatorAnchor : Except String NamedCircuit := do
-  let circuit ← lower #[64,64] (scalarInput 1)
-  return {
-    name := "node_allocator_anchor"
-    circuit
-    receives := #[
-      #[constantWord 15,inputWord 0],
-      #[constantWord 13,inputWord 0,inputWord 1]]
-    sends := #[#[constantWord 13,inputWord 0,constantWord 0]] }
 
 /-- Node buffers contain at most seventeen words. Five-bit indices
 suffice. Their closing timestamp is the largest scalar timestamp, so
@@ -177,7 +175,6 @@ def declareNodeWords (count : Fin 9) : Except String NamedCircuit := do
 def nodeHashComponents : Except String (Array NamedCircuit) := do
   let mut result ← trieComponents
   result := result.push (← nodeHashStart)
-  result := result.push (← nodeAllocatorAnchor)
   result := result.push (← declareAnchor 20)
   for count in List.finRange 9 do
     if count.val > 0 then result := result.push (← declareNodeWords count)
