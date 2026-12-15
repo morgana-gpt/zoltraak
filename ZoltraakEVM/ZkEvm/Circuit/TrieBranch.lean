@@ -60,7 +60,6 @@ def trieBranchField (buffer : Bool) (alignment : Fin 32 := 0) : Except String Na
   let liveCount : BVExpr 5 := .extract 0 5 (scalarInput 7)
   let consumed : BVExpr 6 := .extract 0 6 (scalarInput hints)
   let referenceKind : BVExpr 2 := .extract 0 2 (scalarInput (hints+1))
-  let inlineSize : BVExpr 5 := .extract 0 5 (scalarInput (hints+2))
   let nextPosition : BVExpr 10 := .bin position .add (zeroExtend consumed 4)
   let nextIndex : BVExpr 5 := .bin fieldIndex .add (.const 1)
   let nextLive : BVExpr 5 := .bin liveCount .add (zeroExtend (anyBit referenceKind) 4)
@@ -79,12 +78,11 @@ def trieBranchField (buffer : Bool) (alignment : Fin 32 := 0) : Except String Na
       if position < 33 then BVExpr.bin result .xor
         (.un (.rotateLeft (8*byte)) (zeroExtend (byteAt position) 56))
       else result) (.const (0 : BitVec 64))
-  let metadata : BVExpr 7 := .append inlineSize referenceKind rfl
   let ordinary := [add64 (scalarInput 4) (.const 1),zeroExtend nextPosition 54,
     zeroExtend nextIndex 59,zeroExtend nextLive 59,zeroExtend available 54,
     zeroExtend wordIndex 59,zeroExtend nextWordIndex 59,zeroExtend secondActive 63,
     zeroExtend size 54,zeroExtend position 54,zeroExtend fieldIndex 59,zeroExtend liveCount 59] ++
-    carriers ++ [zeroExtend metadata 57]
+    carriers
   let guards := [
     zeroExtend (unsignedLess (.const (if buffer then 532 else 31)) size) 63,
     zeroExtend (.un .not (unsignedLess position size)) 63,
@@ -108,12 +106,10 @@ def trieBranchField (buffer : Bool) (alignment : Fin 32 := 0) : Except String Na
       receives := receives.push (record (inputWord (21+word)))
       sends := sends.push (record (if word = 0 then inputWord 4
         else .select 7 (inputWord 4) (inputWord 22)))
-  let payload := laneInputs (hints+3) 4
-  let metadataWords := #[outputWord 17,constantWord 0,constantWord 0,constantWord 0]
-  for (space,value) in [(23,payload),(24,metadataWords)] do
-    let record := fun stamp => memory space (inputWord 2) (outputWord 10) stamp value
-    sends := sends.push (record (constantWord 0))
-    receives := receives.push (record (inputWord closingStamp))
+  let cacheRecord := fun stamp => #[constantWord 78,inputWord 2,outputWord 10,stamp,
+    inputWord (hints+1),inputWord (hints+2)] ++ laneInputs (hints+3) 4
+  sends := sends.push (cacheRecord (constantWord 0))
+  receives := receives.push (cacheRecord (inputWord closingStamp))
   return {
     name := if buffer then s!"trie_branch_field_buffer_{alignment.val}" else "trie_branch_field_literal"
     circuit := ← lower (Array.replicate (closingStamp+1) 64) expression
