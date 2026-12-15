@@ -97,6 +97,10 @@ A [caller using resources](../ZoltraakEVM/ZkEvm/Lowering/Helpers.lean#L90-L111) 
 
 For a [protocol](#protocol) P supply a service network S and prove for **every** M in the domain of P that S accepts (M, []) ⇔ P accepts M. This includes false claims. A [reduction](../ZoltraakEVM/ZkEvm/Lowering/Protocol.lean#L21-L44) to a lower protocol Q can instead emit a list N. It must preserve the domain for every possible emission and prove P accepts M iff some such N is accepted by Q. Installing a witness for Q then gives a witness for P.
 
+### Inline resource witness
+
+The [inline lowering](Inline.md) replaces logical outputs with checks and permutation ports inside each client visit. Its [scalar memory rule](Inline.md#scalar-memory) preserves the visit budget and uses no separate read or write components. The proof allows shared auxiliary components for other resources.
+
 ### Channel ownership
 
 [Linking](../ZoltraakEVM/ZkEvm/Lowering/Network.lean#L54-L77) uses three disjoint tags for client private messages, shared messages and service private messages. Only the client can produce shared messages and only the service can consume them. These types enforce ownership even when both private payloads have the same type.

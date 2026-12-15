@@ -1,8 +1,8 @@
+import ZkEvm.Lowering.InlineMemory
 import Integration.Visits
 import ZkEvm.Lowering.Ownership
 import ZkEvm.Lowering.Helpers
-/-! Realize each open network as an upstream fixed-port component table.
-The public statement contains exactly the two external interfaces. -/
+/-! Present each open network as an upstream fixed-port component table. -/
 set_option autoImplicit false
 namespace ZkEvm.Lowering.Network
 open RCSModel.AbstractPermCS ZkEvm.Integration
@@ -169,3 +169,29 @@ theorem placed_rcs_iff {Input Output Wire Left Right Flag : Type} {size : Nat}
   (Network.accepts_iff _ _ _).trans (front.link_iff back connection inputs outputs)
 
 end ZkEvm.Lowering.Ownership
+
+namespace ZkEvm.Lowering
+open RCSModel.AbstractPermCS
+
+/-- The compiled private alphabet has no intermediate resource messages. -/
+theorem Inline.rcs_iff {Input Message Token Private : Type} {protocol : Protocol Message}
+    (rule : Inline Message Token) (correct : rule.Correct protocol)
+    (client : IR4 Input protocol Private) (widths : rule.Layout client.table) (claim : Input) :
+    Accepts (rule.compile client.table widths).program (Network.statement [claim] []) ↔
+      client.accepts claim :=
+  (Network.accepts_iff _ _ _).trans (rule.compile_iff correct client widths claim)
+
+/-- The memory layout only needs the number of accesses/declarations per
+tag. Each one adds one receive port and replaces its original send port. -/
+theorem InlineMemory.rcs_iff {Input Key Value Private : Type} [DecidableEq Key]
+    (boundary : InlineMemory.Boundary Key Value)
+    (client : IR4 Input (InlineMemory.protocol boundary) Private)
+    (arity : Fin client.table.count → Nat)
+    (fixed : ∀ visit, client.table.valid visit →
+      (client.table.ports visit).produce.length = arity (client.table.tag visit)) (claim : Input) :
+    Accepts ((InlineMemory.rule boundary).compile client.table
+      (InlineMemory.layout boundary client.table arity fixed)).program
+      (Network.statement [claim] []) ↔ client.accepts claim :=
+  (InlineMemory.rule boundary).rcs_iff (InlineMemory.correct boundary) client _ claim
+
+end ZkEvm.Lowering
