@@ -10,9 +10,9 @@ open Std.Tactic.BVDecide
 def declareControl (space : Nat) (cursor : PortWord) : Array PortWord :=
   #[constantWord 4, constantWord space, inputWord 0, inputWord 1, cursor, inputWord 3, inputWord 4]
 
-/-- Variables 0–4 are execution ID, frame ID, preceding key add64 one,
+/-- Variables 0–4 are execution ID, frame ID, preceding key plus one,
 word limit and final clock. Each row has key, last timestamp and value. -/
-def declareScratch (space : Nat) (count : Fin 9) : Except String NamedCircuit := do
+def declareWords (space : Nat) (count : Fin 9) (immutable : Bool := false) : Except String NamedCircuit := do
   let mut widths := #[64,64,64,64,64]
   for _ in [:count.val] do
     widths := widths ++ #[64,64,256]
@@ -34,15 +34,18 @@ def declareScratch (space : Nat) (count : Fin 9) : Except String NamedCircuit :=
   let mut receives := #[declareControl space (inputWord 2)]
   for i in [:count.val] do
     let word := 5 + 6 * i
-    sends := sends.push (copyMemory (constantWord space) (inputWord 1) (inputWord word) (constantWord 0) #[constantWord 0,constantWord 0,constantWord 0,constantWord 0])
-    receives := receives.push (copyMemory (constantWord space) (inputWord 1) (inputWord word) (inputWord (word + 1))
-      #[inputWord (word + 2),inputWord (word + 3),inputWord (word + 4),inputWord (word + 5)])
+    let value := #[inputWord (word + 2),inputWord (word + 3),inputWord (word + 4),inputWord (word + 5)]
+    let initial := if immutable then value else #[constantWord 0,constantWord 0,constantWord 0,constantWord 0]
+    sends := sends.push (copyMemory (constantWord space) (inputWord 1) (inputWord word) (constantWord 0) initial)
+    receives := receives.push (copyMemory (constantWord space) (inputWord 1) (inputWord word) (inputWord (word + 1)) value)
   return {
-    name := s!"declare_scratch_{space}_{count.val}"
+    name := s!"declare_{if immutable then "immutable" else "scratch"}_{space}_{count.val}"
     circuit
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64)
     sends
     receives }
+
+abbrev declareScratch (space : Nat) (count : Fin 9) := declareWords space count false
 
 def declareAnchor (space : Nat) : Except String NamedCircuit := do
   let circuit ← lower #[64,64,64,64,64] (scalarInput 2)

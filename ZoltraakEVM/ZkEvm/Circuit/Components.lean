@@ -42,7 +42,8 @@ are instruction, top and lower words. Variables 11–14 are timestamps
 and the guessed packed destination ID. All inequalities are checked
 by fixed 65-bit arithmetic and explicit zero constraints. -/
 def binaryStep (opcode : Nat) (operation : BVExpr 256)
-    (variant : Nat := 1) (checks : List (BVExpr 64) := []) : Except String NamedCircuit := do
+    (variant : Nat := 1) (checks : List (BVExpr 64) := [])
+    (cost : Nat := 3) : Except String NamedCircuit := do
   let instruction : BVExpr 256 := .var 8
   let byteShift := BVExpr.shiftLeft (sub (scalarConstant 31) (.bin (scalarInput 4) .and (scalarConstant 31))) (.const (3 : BitVec 8))
   let fetched : BVExpr 64 := zeroExtend
@@ -50,11 +51,11 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
   let sum := operation
   let ordinary := wordLimbs sum ++ [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant 3), sub (scalarInput 6) (scalarConstant 1),
+    sub (scalarInput 5) (scalarConstant cost), sub (scalarInput 6) (scalarConstant 1),
     sub (scalarInput 6) (scalarConstant 1), sub (scalarInput 6) (scalarConstant 2),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched]
   let guards := checks ++ [
-    borrow (scalarInput 5) (scalarConstant 3), borrow (scalarInput 6) (scalarConstant 2),
+    borrow (scalarInput 5) (scalarConstant cost), borrow (scalarInput 6) (scalarConstant 2),
     borrow (scalarConstant 1024) (scalarInput 6), borrow (sub (scalarInput 7) (scalarConstant 1)) (scalarInput 4),
     borrow (scalarInput 7) (scalarConstant 1),
     carry (scalarInput 3), carry (scalarInput 4),

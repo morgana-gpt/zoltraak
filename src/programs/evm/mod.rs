@@ -2,4 +2,5 @@
 //! Only explicit circuit netlists are accepted by this module.
 pub mod circuit;
 pub mod hash;
+pub mod hash_words;
 pub mod validate;

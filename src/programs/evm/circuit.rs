@@ -17,9 +17,26 @@ pub struct NamedCircuit {
     pub sends: Vec<Vec<PortWord>>,
     #[serde(default)]
     pub receives: Vec<Vec<PortWord>>,
+    #[serde(default)]
+    pub calls: Vec<HashCall>,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HashCallKind {
+    Permutation,
+    FinalBlock,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HashCall {
+    pub kind: HashCallKind,
+    pub arguments: Vec<PortWord>,
+    pub results: Vec<PortWord>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PortWord {
     Input {
@@ -59,7 +76,7 @@ fn invalid(reason: &str) -> Error {
 }
 
 impl NamedCircuit {
-    pub fn compile(&self) -> Result<Definition> {
+    pub fn compile(&self, keccak_id: u32, final_id: u32) -> Result<Definition> {
         let net = &self.circuit;
         if net.input_bits == 0 || net.input_bits % 64 != 0 || net.outputs.len() % 64 != 0 {
             return Err(invalid("ports must contain a whole number of 64-bit words"));
@@ -109,11 +126,7 @@ impl NamedCircuit {
             };
             let result = match *gate {
                 Gate::Constant { value } => Word::constant(u64::from(value)).bit(0),
-                Gate::Xor { left, right } => {
-                    let a = builder.pack_bits(&[read(left)?]);
-                    let b = builder.pack_bits(&[read(right)?]);
-                    builder.xor(a, b).bit(0)
-                }
+                Gate::Xor { left, right } => builder.xor_bits(read(left)?, read(right)?),
                 Gate::And { left, right } => builder.and_bits(read(left)?, read(right)?),
             };
             wires.push(result);
@@ -147,8 +160,12 @@ impl NamedCircuit {
             word: &PortWord,
             input_words: usize,
             outputs: &[Word],
+            cache: &mut std::collections::HashMap<PortWord, Word>,
         ) -> Result<Word> {
-            Ok(match word {
+            if let Some(&result) = cache.get(word) {
+                return Ok(result);
+            }
+            let result = match word {
                 PortWord::Input { word } => {
                     if *word >= input_words {
                         return Err(invalid("port input"));
@@ -164,21 +181,32 @@ impl NamedCircuit {
                         .get(*selector)
                         .ok_or_else(|| invalid("port selector"))?;
                     builder.assert_unsigned(selector, 1);
-                    let yes = port_word(builder, yes, input_words, outputs)?;
-                    let no = port_word(builder, no, input_words, outputs)?;
+                    let yes = port_word(builder, yes, input_words, outputs, cache)?;
+                    let no = port_word(builder, no, input_words, outputs, cache)?;
                     let difference = builder.xor(yes, no);
                     let selected = builder.mask(selector.bit(0), difference);
                     builder.xor(no, selected)
                 }
-            })
+            };
+            cache.insert(word.clone(), result);
+            Ok(result)
         }
+        let mut port_cache = std::collections::HashMap::new();
         let sends: Result<Vec<Vec<Word>>> = self
             .sends
             .iter()
             .map(|tuple| {
                 tuple
                     .iter()
-                    .map(|word| port_word(&mut builder, word, net.input_bits / 64, &outputs))
+                    .map(|word| {
+                        port_word(
+                            &mut builder,
+                            word,
+                            net.input_bits / 64,
+                            &outputs,
+                            &mut port_cache,
+                        )
+                    })
                     .collect()
             })
             .collect();
@@ -188,10 +216,54 @@ impl NamedCircuit {
             .map(|tuple| {
                 tuple
                     .iter()
-                    .map(|word| port_word(&mut builder, word, net.input_bits / 64, &outputs))
+                    .map(|word| {
+                        port_word(
+                            &mut builder,
+                            word,
+                            net.input_bits / 64,
+                            &outputs,
+                            &mut port_cache,
+                        )
+                    })
                     .collect()
             })
             .collect();
+        for call in &self.calls {
+            let (target, arity, returns) = match call.kind {
+                HashCallKind::Permutation => (keccak_id, 25, 25),
+                HashCallKind::FinalBlock => (final_id, 43, 4),
+            };
+            if call.arguments.len() != arity || call.results.len() != returns {
+                return Err(invalid("hash call arity"));
+            }
+            let arguments: Result<Vec<_>> = call
+                .arguments
+                .iter()
+                .map(|word| {
+                    port_word(
+                        &mut builder,
+                        word,
+                        net.input_bits / 64,
+                        &outputs,
+                        &mut port_cache,
+                    )
+                })
+                .collect();
+            let results: Result<Vec<_>> = call
+                .results
+                .iter()
+                .map(|word| {
+                    port_word(
+                        &mut builder,
+                        word,
+                        net.input_bits / 64,
+                        &outputs,
+                        &mut port_cache,
+                    )
+                })
+                .collect();
+            builder.assert_call(Word::constant(u64::from(target)), &arguments?, &results?);
+        }
         if self.sends.is_empty() && self.receives.is_empty() {
             Ok(builder.finish(&outputs))
         } else {
@@ -208,21 +280,43 @@ impl NamedCircuit {
 
 pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     let circuits: Vec<NamedCircuit> = serde_json::from_str(json)?;
-    let mut names = std::collections::BTreeSet::new();
+    let mut names = std::collections::BTreeSet::<&str>::new();
     for circuit in &circuits {
-        if circuit.name.is_empty() || !names.insert(&circuit.name) {
+        if circuit.name.is_empty() || !names.insert(circuit.name.as_str()) {
             return Err(invalid("empty or duplicate component name"));
         }
     }
-    let definitions: Result<Vec<_>> = circuits.iter().map(|c| c.compile()).collect();
+    let builtins = super::hash_words::definitions();
+    for name in builtins.iter().map(|(name, _)| *name).chain([
+        "keccak_absorb136",
+        "keccak_final",
+        "keccak_f",
+    ]) {
+        if !names.insert(name) {
+            return Err(invalid("reserved component name"));
+        }
+    }
+    let keccak_id = u32::try_from(circuits.len() + builtins.len() + 2)
+        .map_err(|_| invalid("component count"))?;
+    let final_id = keccak_id - 1;
+    let definitions: Result<Vec<_>> = circuits
+        .iter()
+        .map(|c| c.compile(keccak_id, final_id))
+        .collect();
     let entry = u32::try_from(entry).map_err(|_| invalid("entry index"))?;
     let mut definitions = definitions?;
+    let mut builtin_names = Vec::new();
+    for (name, definition) in builtins {
+        builtin_names.push(name.to_owned());
+        definitions.push(definition);
+    }
     let target = u32::try_from(definitions.len() + 2).map_err(|_| invalid("component count"))?;
     definitions.push(super::hash::full_block(target));
     definitions.push(super::hash::final_block(target));
     let program =
         Program::compile_with_natives(entry, definitions, vec![super::hash::permutation()])?;
     let mut names: Vec<_> = circuits.into_iter().map(|c| c.name).collect();
+    names.extend(builtin_names);
     names.extend(["keccak_absorb136", "keccak_final", "keccak_f"].map(str::to_owned));
     Ok((program, names))
 }

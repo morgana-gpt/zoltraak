@@ -14,19 +14,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (program, names) = rcs::programs::evm::circuit::compile(&json, 0)?;
     match args[1].as_str() {
         "describe" if args.len() == 2 => {
-            println!("id,name,witness_words,boolean_rows,native_rows,sends,receives");
+            println!(
+                "id,name,witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words"
+            );
             for (id, (name, component)) in names.iter().zip(&program.source.components).enumerate()
             {
-                let (boolean, native) = match &component.relation {
-                    Relation::R1cs { constraints } => (constraints.left.len(), 0),
+                let (constraints, native) = match &component.relation {
+                    Relation::R1cs { constraints } => (Some(constraints), 0),
                     Relation::MixedR1cs {
                         constraints, rows, ..
-                    } => (constraints.left.len(), rows.len()),
-                    Relation::FieldR1cs { rows } => (0, rows.len()),
-                    Relation::Keccak => (0, 0),
+                    } => (Some(constraints), rows.len()),
+                    Relation::FieldR1cs { rows } => (None, rows.len()),
+                    Relation::Keccak => (None, 0),
                 };
+                let boolean = constraints.map_or(0, |rows| rows.left.len());
+                let boolean_terms: usize = constraints.map_or(0, |rows| {
+                    rows.left
+                        .iter()
+                        .chain(&rows.right)
+                        .chain(&rows.add)
+                        .map(|form| form.terms.len() + usize::from(form.constant))
+                        .sum()
+                });
+                let tuple_words = component
+                    .left
+                    .iter()
+                    .chain(&component.right)
+                    .map(Vec::len)
+                    .max()
+                    .unwrap_or(0);
                 println!(
-                    "{id},{name},{},{boolean},{native},{},{}",
+                    "{id},{name},{},{boolean},{boolean_terms},{native},{},{},{tuple_words}",
                     component.witness_words,
                     component.left.len(),
                     component.right.len()

@@ -15,13 +15,19 @@ pub fn permutation() -> NativeDefinition {
 }
 
 pub fn full_block(target: u32) -> Definition {
-    let mut b = Builder::new(42);
-    let mut state: Vec<_> = (0..25).map(|i| b.input(i)).collect();
+    let mut b = Builder::new(43);
+    let token = b.input(0);
+    let mut state: Vec<_> = (0..25).map(|i| b.input(1 + i)).collect();
+    let request: Vec<_> = (0..43).map(|i| b.input(i)).collect();
+    b.receive(30, &request);
     for (i, lane) in state.iter_mut().take(17).enumerate() {
-        *lane = b.xor(*lane, b.input(25 + i));
+        *lane = b.xor(*lane, b.input(26 + i));
     }
     let outputs = b.call(Word::constant(u64::from(target)), &state, 25);
-    b.finish(&outputs)
+    let mut reply = vec![token];
+    reply.extend_from_slice(&outputs);
+    b.send(31, &reply);
+    b.finish_permutation(&outputs)
 }
 
 fn parity(b: &mut Builder, bits: impl Iterator<Item = Bit>) -> Bit {
@@ -72,5 +78,5 @@ pub fn final_block(target: u32) -> Definition {
         state[usize::from(word)] = b.xor(state[usize::from(word)], packed);
     }
     let outputs = b.call(Word::constant(u64::from(target)), &state, 25);
-    b.finish(&outputs)
+    b.finish(&outputs[..4])
 }

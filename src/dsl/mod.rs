@@ -285,6 +285,27 @@ impl Builder {
         binding.bind_bits = false;
         out
     }
+    /// Affine XOR of two individual bits. Keep a one-bit view instead
+    /// of constructing 64 affine lanes for a temporary Boolean value.
+    pub fn xor_bits(&mut self, a: Bit, b: Bit) -> Bit {
+        if a == b {
+            return Word::constant(0).bit(0);
+        }
+        for (x, y) in [(a, b), (b, a)] {
+            if let Source::Constant(c) = x.word.0 {
+                if c >> x.index & 1 == 0 {
+                    return y;
+                }
+            }
+        }
+        let a = self.pack_bits(&[a]);
+        let b = self.pack_bits(&[b]);
+        let out = self.word_op(WordOp::Xor(a, b));
+        let bit = self.checks.linear_bit(a.bit(0))
+            .xor(self.checks.linear_bit(b.bit(0)));
+        self.bit_view(out, vec![bit]);
+        out.bit(0)
+    }
     pub fn rotate_left(&mut self, a: Word, amount: u32) -> Word {
         let n = amount % 64;
         if n == 0 {
@@ -555,6 +576,29 @@ impl Builder {
     pub fn add32(&mut self, a: Word, b: Word) -> Word {
         let out = self.word_op(WordOp::Add32(a, b));
         self.assert_add32(a, b, out);
+        out
+    }
+    /// Addition modulo 2^32. Materialize the low result bits so repeated
+    /// additions retain sparse equations. The unused high bits never enter
+    /// a port or a constraint, and the final carry is discarded.
+    pub fn wrapping_add32(&mut self, a: Word, b: Word) -> Word {
+        let out = self.word_op(WordOp::Add32(a, b));
+        self.bit_view(out, (0..32).map(|i| out.raw().bit(i)).collect());
+        let carry = |checks: &Checks, i| {
+            checks.linear_bit(a.bit(i))
+                .xor(checks.linear_bit(b.bit(i)))
+                .xor(checks.linear_bit(out.bit(i)))
+        };
+        self.checks.zero_bit(carry(&self.checks, 0));
+        for i in 0..31 {
+            let previous = carry(&self.checks, i);
+            let next = carry(&self.checks, i + 1);
+            self.checks.bit_row(
+                self.checks.linear_bit(a.bit(i)).xor(previous.clone()),
+                self.checks.linear_bit(b.bit(i)).xor(previous.clone()),
+                next.xor(previous),
+            );
+        }
         out
     }
     pub fn mul64(&mut self, a: Word, b: Word) -> Word {
