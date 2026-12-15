@@ -104,12 +104,12 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
       (inputWord 5) (inputWord 6) (inputWord 34),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 28) (laneInputs 12 4),
     memory 0 (inputWord 1) (outputWord 6) (inputWord 30) (laneInputs 20 4),
-    memory 1 (inputWord 2) (outputWord 8) (inputWord 32) (laneInputs 8 4)]
+    memory 5 (inputWord 2) (outputWord 8) (inputWord 32) (laneInputs 8 4)]
   let mut sends := #[
     control (inputWord 33) (outputWord 0) (outputWord 1) gas (outputWord 2) (outputWord 5),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 3) (laneOutputs 19 4),
     memory 0 (inputWord 1) (outputWord 6) (inputWord 3) (laneOutputs 11 4),
-    memory 1 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 32)) (laneInputs 8 4)]
+    memory 5 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 32)) (laneInputs 8 4)]
   if !isLoad then
     receives := receives.push (memory 3 (inputWord 1) (outputWord 23) (inputWord 29) (laneInputs 16 4))
     sends := sends.push (memory 3 (inputWord 1) (outputWord 23) (inputWord 3) (laneInputs 16 4))
