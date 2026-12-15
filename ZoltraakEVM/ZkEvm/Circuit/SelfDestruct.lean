@@ -7,7 +7,7 @@ namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 inductive SelfDestructKind where
-  | selfBeneficiary | separateBeneficiary | zeroEmptyTouch | pessimistic
+  | selfBeneficiary | separateBeneficiary | zeroEmptyTouch | wrapEmptyTouch | pessimistic
   deriving DecidableEq
 
 /-- Variables 8–12 are beneficiary, context, sender balance, recipient
@@ -17,7 +17,9 @@ lifecycle bits, five journal timestamps, trail head, paid memory and
 the rare beneficiary's touched and sticky timestamps and bits. -/
 def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit := do
   let self := kind == .selfBeneficiary
-  let rareTouch := kind == .zeroEmptyTouch
+  let zeroTouch := kind == .zeroEmptyTouch
+  let wrapTouch := kind == .wrapEmptyTouch
+  let rareTouch := zeroTouch || wrapTouch
   let pessimistic := kind == .pessimistic
   let beneficiary : BVExpr 160 := .extract 0 160 (.var 8 : BVExpr 256)
   let context : BVExpr 256 := .var 9
@@ -29,7 +31,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let senderBalance : BVExpr 256 := .var 10
   let recipientBalance : BVExpr 256 := .var 11
   let metadata : BVExpr 256 := .var 12
-  let funded := anyBit senderBalance
+  let senderHasBalance := anyBit senderBalance
   let dead := BVExpr.un .not (.bin (anyBit recipientBalance) .or
     (.bin (anyBit (.extract 0 64 metadata)) .or (anyBit (.extract 128 64 metadata))))
   let warm : BVExpr 1 := .extract 0 1 (scalarInput 34)
@@ -37,10 +39,15 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let destroyed : BVExpr 1 := if pessimistic then .const 0 else .extract 0 1 (scalarInput 38)
   let existed : BVExpr 1 := .extract 192 1 metadata
   let touched : BVExpr 1 := if rareTouch then .extract 0 1 (scalarInput 47) else .const 0
-  let stickyActive : BVExpr 1 := if rareTouch then .un .not
+  let stickyActive : BVExpr 1 := if zeroTouch then .un .not
     (anyBit (.bin beneficiary .xor (.const 3))) else .const 0
-  let touchCandidate := BVExpr.bin (.bin separate .and (.un .not funded)) .and (.bin dead .and existed)
-  let newAccount := BVExpr.bin (.bin separate .and funded) .and dead
+  let touchCandidate := BVExpr.bin (.bin separate .and (.un .not senderHasBalance)) .and (.bin dead .and existed)
+  let recipientSum : BVExpr 256 := .bin recipientBalance .add senderBalance
+  let recipientWithoutNonceOrCode := BVExpr.un .not
+    (.bin (anyBit (.extract 0 64 metadata)) .or (anyBit (.extract 128 64 metadata)))
+  let wrapCandidate := BVExpr.bin (.bin separate .and senderHasBalance) .and
+    (.bin existed .and (.bin recipientWithoutNonceOrCode .and (.un .not (anyBit recipientSum))))
+  let newAccount := BVExpr.bin (.bin separate .and senderHasBalance) .and dead
   let price := add64 (scalarConstant 5000) (add64
     (scalarChoice warm (scalarConstant 0) (scalarConstant 2600))
     (scalarChoice newAccount (scalarConstant 25000) (scalarConstant 0)))
@@ -49,13 +56,13 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let contextActive : BVExpr 1 := if pessimistic then .un .not baseFailed else .const 1
   let readActive : BVExpr 1 := if pessimistic then .bin contextActive .and (.un .not static) else .const 1
   let recipientRead := BVExpr.bin (.bin readActive .and separate) .and
-    (if pessimistic then funded else .const 1)
+    (if pessimistic then senderHasBalance else .const 1)
   let priceFailed := scalarLess remainingGas price
   let performed := BVExpr.bin readActive .and (.un .not priceFailed)
   let coldActive : BVExpr 1 := if pessimistic then .const 0 else .un .not warm
-  let senderChange : BVExpr 1 := if pessimistic || rareTouch then .const 0 else
-    .bin funded .and (.bin separate .or created)
-  let recipientChange : BVExpr 1 := if pessimistic || rareTouch then .const 0 else .bin separate .and funded
+  let senderChange : BVExpr 1 := if pessimistic || zeroTouch then .const 0 else
+    .bin senderHasBalance .and (.bin separate .or created)
+  let recipientChange : BVExpr 1 := if pessimistic || zeroTouch then .const 0 else .bin separate .and senderHasBalance
   let metadataChange := BVExpr.bin recipientChange .and (.un .not existed)
   let destroyedChange := BVExpr.bin created .and (.un .not destroyed)
   let active := [coldActive,senderChange,recipientChange,
@@ -66,12 +73,11 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
     indices := indices ++ [if pessimistic then .const 0 else index]
     index := add64 index (zeroExtend changed 63)
   let entries := if pessimistic then [] else if self then [0,1,4]
-    else if rareTouch then [0,3,4] else [0,1,2,3,4]
+    else if zeroTouch then [0,3,4] else [0,1,2,3,4]
   let headers := entries.flatMap fun entry => wordLimbs (undoHeader
     (if entry == 0 || entry == 2 || entry == 3 then beneficiary else sender)
     generation (if entry == 0 then 14 else if entry == 4 || (rareTouch && entry == 3) then 22 else 16))
-  let recipientAfter : BVExpr 256 := if pessimistic || self || rareTouch then .const 0 else
-    .bin recipientBalance .add senderBalance
+  let recipientAfter : BVExpr 256 := if pessimistic || self || zeroTouch then .const 0 else recipientSum
   let ordinary := [add64 (scalarInput 3) (scalarConstant 1),
     scalarSubtract stackHeight (scalarConstant 1),scalarSubtract remainingGas price,
     zeroExtend contextActive 63,zeroExtend readActive 63,zeroExtend recipientRead 63,
@@ -94,7 +100,10 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
       zeroExtend (if self then different else .un .not different) 63,
       timestampGuard (scalarInput 35) (scalarInput 3),
       gated created (timestampGuard (scalarInput 37) (scalarInput 3))]
-    if !self then guards := guards ++ [zeroExtend (if rareTouch then .un .not touchCandidate else touchCandidate) 63]
+    if !self && !wrapTouch then
+      guards := guards ++ [zeroExtend (if zeroTouch then .un .not touchCandidate else touchCandidate) 63]
+    if !self && !zeroTouch then
+      guards := guards ++ [zeroExtend (if wrapTouch then .un .not wrapCandidate else wrapCandidate) 63]
     if rareTouch then guards := guards ++ [timestampGuard (scalarInput 46) (scalarInput 3),
       gated stickyActive (timestampGuard (scalarInput 48) (scalarInput 3))]
     for entry in entries do
@@ -115,7 +124,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let warmth := fun time value => kvPort (constantWord 14) beneficiaryOwner (outputWord 8) zeros time value
   let warmBefore := #[inputWord 94,constantWord 0,constantWord 0,constantWord 0]
   let mut receives := #[
-    control (constantWord (0xff + if pessimistic then 0 else if self then 256 else if rareTouch then 768 else 512))
+    control (constantWord (0xff + if pessimistic then 0 else if self then 256 else if zeroTouch then 768 else if wrapTouch then 1024 else 512))
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 105),
     memory 3 (inputWord 1) (outputWord 1) (inputWord 88) (laneInputs 8 4),
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 89) (laneInputs 12 4),
@@ -152,6 +161,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
         #[constantWord 2,constantWord 0,constantWord 0,constantWord 0] time value
       receives := receives.push (touchPort (inputWord 106) #[inputWord 107,constantWord 0,constantWord 0,constantWord 0])
       sends := sends.push (touchPort (inputWord 3) #[constantWord 1,constantWord 0,constantWord 0,constantWord 0])
+    if zeroTouch then
       let stickyPort := fun time value => kvPort (constantWord 22) beneficiaryOwner (outputWord 8)
         #[constantWord 3,constantWord 0,constantWord 0,constantWord 0] time value
       receives := receives.push (stickyPort (inputWord 108) #[inputWord 109,constantWord 0,constantWord 0,constantWord 0])
@@ -174,9 +184,10 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
     ((Array.range 31).map (· + 12 * 64 + 225))
   if !self then bounds := bounds ++ copyScalarBounds 27 1
   if !pessimistic then bounds := bounds ++ copyScalarBounds 96 1 ++ copyScalarBounds 98 1
-  if rareTouch then bounds := bounds ++ copyScalarBounds 107 1 ++ copyScalarBounds 109 1
+  if rareTouch then bounds := bounds ++ copyScalarBounds 107 1
+  if zeroTouch then bounds := bounds ++ copyScalarBounds 109 1
   return {
-    name := s!"opcode_255_{if pessimistic then "pessimistic" else s!"variant_{if self then 1 else if rareTouch then 3 else 2}"}"
+    name := s!"opcode_255_{if pessimistic then "pessimistic" else s!"variant_{if self then 1 else if zeroTouch then 3 else if wrapTouch then 4 else 2}"}"
     circuit
     zeroInputs := bounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
@@ -185,6 +196,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
 
 def selfDestructWorkers : Except String (Array NamedCircuit) := do
   return #[← selfDestructOpcode .selfBeneficiary,← selfDestructOpcode .separateBeneficiary,
-    ← selfDestructOpcode .zeroEmptyTouch,← selfDestructOpcode .pessimistic]
+    ← selfDestructOpcode .zeroEmptyTouch,← selfDestructOpcode .wrapEmptyTouch,
+    ← selfDestructOpcode .pessimistic]
 
 end ZkEvm.Circuit
