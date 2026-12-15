@@ -121,15 +121,8 @@ private theorem fits_expand (crypto : Primitives) (command : Command) : Fits (ex
     | dsimp only
     | (split)
 
-set_option maxHeartbeats 4000000 in
-private theorem byteWidths : ∀ byte : Fin 256,
-    ((opcodeProfile byte.val).widths.all (· ≤ 19)) = true := by decide +kernel
-
-theorem width (dispatch : Dispatch) : ((profile dispatch).widths.all (· ≤ 19)) = true := by
-  cases dispatch with
-  | entry => rfl
-  | native target => rfl
-  | opcode byte => exact byteWidths ⟨byte.toNat, byte.toNat_lt⟩
+theorem width (dispatch : Dispatch) : ((profile dispatch).widths.all (· ≤ 19)) = true :=
+  profile_limit dispatch
 
 private theorem limit {A : Type} {action : Action A} {answer ops count}
     (emitted : Emits action answer ops) (budget : Fits action count) : ops.length ≤ count := by

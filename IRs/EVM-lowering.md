@@ -1,6 +1,6 @@
 # Lowering EVM deterministic units to IR4
 
-The [typed backend](Backend.md) uses the unit proofs here and groups visits by bank access count. The packed opcode layout below remains separate.
+The [scalar lowering](Scalar.md) implements these opcode bodies using per-cell resource accesses. The packed opcode layout below remains separate.
 
 A [deterministic unit](EVM.md#deterministic-unit) executes one opcode through the next dispatch or the end of the message. Entry and native execution are also deterministic units. Each defined opcode has a client that uses one [IR4 visit](Core.md#component-and-visit). All clients use the same [recovery component](#shared-recovery) on faults. The client checks the commands issued by the unit and how it uses their replies. The [resource protocol](Core.md#protocol) checks whether those replies were correct.
 

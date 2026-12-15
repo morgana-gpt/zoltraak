@@ -1,3 +1,5 @@
+import ZkEvm.EVM.Scalar.Loops
+import Integration.Scalar
 import Integration.Backend
 import ZkEvm.EVM.Lowering.Resources
 import ZkEvm.EVM.Lowering.FaultDispatch
@@ -125,3 +127,12 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Backend.rcs_iff
 #print axioms ZkEvm.EVM.Backend.authenticated_rcs_iff
 #print axioms ZkEvm.EVM.Backend.collision_or_determinism
+#print axioms ZkEvm.Lowering.PublicMemory.canonical_iff
+#print axioms ZkEvm.Lowering.OpenClient.compile_iff
+#print axioms ZkEvm.EVM.Scalar.transition_bound
+#print axioms ZkEvm.EVM.Scalar.fixed_boundary_iff
+#print axioms ZkEvm.EVM.Scalar.rcs_iff
+#print axioms ZkEvm.EVM.Scalar.unique
+#print axioms ZkEvm.EVM.Scalar.conforms
+#print axioms ZkEvm.EVM.Scalar.opcode_rcs_iff
+#print axioms ZkEvm.EVM.Scalar.decreases
