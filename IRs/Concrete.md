@@ -73,7 +73,7 @@ The current catalogue has 311 component IDs. This includes standalone helpers as
 | SHA-256 compression | 1 | Compression kernel |
 | Keccak wrappers and permutation | 3 | Full block, final block and native permutation |
 
-The longest tuple is 52 words, so the rounded word axis is 64. Eight node declarations use 923 Boolean rows. A full node hash visit uses 941 rows plus its Keccak call, and a final visit uses 1,822 rows plus its final-block callee. SHA-256 compression uses 26,880 rows and 279,191 Boolean terms. One-word memory growth uses 476 Boolean rows, compared with 3,121 for the general growth helper. Aligned MLOAD within existing memory uses 1,360 rows. STOP and the shared fault emitter have no Boolean rows. These are compiled circuit costs, without workload frequency estimates; frame unwinding is still separate work.
+The longest tuple is 52 words, so the rounded word axis is 64. Eight node declarations use 923 Boolean rows. A full node hash visit uses 941 rows plus its Keccak call, and a final visit uses 1,822 rows plus its final-block callee. SHA-256 compression uses 26,880 rows and 279,191 Boolean terms. One-word memory growth uses 476 Boolean rows, compared with 3,121 for the general growth helper. Aligned MLOAD within existing memory uses 1,360 rows. STOP and the shared fault emitter have no Boolean rows. These are compiled circuit costs, without workload frequency estimates. Frame-return caller rows, per-entry rollback visits and per-word output-copy visits are separate costs.
 
 ## Proof boundary
 
