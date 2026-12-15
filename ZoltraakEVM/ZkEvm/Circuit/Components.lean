@@ -62,8 +62,8 @@ def gated (condition : BVExpr 1) (value : BVExpr 64) : BVExpr 64 :=
   .bin value .and (.replicate 64 condition rfl)
 
 /-- Successful binary operation. Inputs 0–7 are scalar control fields. Variables 8–10
-are instruction, top and lower words. Variables 11–14 are timestamps
-and the guessed packed destination ID. Variable 15 carries the current
+are instruction, top and lower words. Variables 11–13 are timestamps;
+14 is the unused former dispatch-guess slot. Variable 15 carries the current
 memory word count. All inequalities are checked
 by fixed 65-bit arithmetic and explicit zero constraints. -/
 def binaryStep (opcode : Nat) (operation : BVExpr 256)
@@ -86,9 +86,7 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
     timestampGuard (scalarInput 11) (scalarInput 3),
     timestampGuard (scalarInput 12) (scalarInput 3),
     gated active (timestampGuard (scalarInput 13) (scalarInput 3)),
-    borrow (scalarInput 3) (scalarConstant 1),
-    .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
-    .shiftRight (scalarInput 14) (.const (16 : BitVec 8))]
+    borrow (scalarInput 3) (scalarConstant 1)]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (#[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64,64] ++ additionalWidths) expr
   let topWords := #[inputWord 12,inputWord 13,inputWord 14,inputWord 15]
@@ -101,12 +99,12 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord (256 * variant + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
+      control (constantWord opcode) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 20) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 21) lowWords,
       memory 5 (inputWord 2) (outputWord 10) (inputWord 22) codeWords]
     sends := #[
-      control (inputWord 23) (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7) (inputWord 24),
+      control (outputWord 11) (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 3) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 3) #[outputWord 0,outputWord 1,outputWord 2,outputWord 3],
       memory 5 (inputWord 2) (outputWord 10) (.select 12 (inputWord 3) (inputWord 22)) codeWords] }

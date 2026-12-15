@@ -21,7 +21,7 @@ inductive MemoryGrowth where
 
 /-- Variables 0–7 are control. Variables 8–12 are the instruction,
 stack offset, stack value and two RAM words. Variables 13–18 are five
-old timestamps and next dispatch. Variable 19 is the hot memory word
+old timestamps and an unused former dispatch slot. Variable 19 is the hot memory word
 count, and variable 20 is the expected post-growth gas. -/
 def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrowth) :
     Except String NamedCircuit := do
@@ -78,9 +78,7 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
     carry (scalarInput 3), carry (scalarInput 4), borrow (scalarInput 3) (scalarConstant 1),
     timestampGuard (scalarInput 13) (scalarInput 3),
     timestampGuard (scalarInput 15) (scalarInput 3),
-    gated active (timestampGuard (scalarInput 17) (scalarInput 3)),
-    .bin fetched .xor (.bin (scalarInput 18) .and (scalarConstant 255)),
-    .shiftRight (scalarInput 18) (.const (16 : BitVec 8))]
+    gated active (timestampGuard (scalarInput 17) (scalarInput 3))]
   if !isLoad then guards := guards ++ [timestampGuard (scalarInput 14) (scalarInput 3)]
   if splitWords then
     let nonzero : BVExpr 1 := anyBit low
@@ -100,13 +98,13 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
   if !isByte && !unaligned then zeroInputs := zeroInputs ++ (Array.range 5).map (· + 12 * 64)
   let gas := if grows then inputWord 35 else outputWord 4
   let mut receives := #[
-    control (constantWord (256 * variant + opcode.byte)) (inputWord 3) (inputWord 4)
+    control (constantWord opcode.byte) (inputWord 3) (inputWord 4)
       (inputWord 5) (inputWord 6) (inputWord 34),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 28) (laneInputs 12 4),
     memory 0 (inputWord 1) (outputWord 6) (inputWord 30) (laneInputs 20 4),
     memory 5 (inputWord 2) (outputWord 8) (inputWord 32) (laneInputs 8 4)]
   let mut sends := #[
-    control (inputWord 33) (outputWord 0) (outputWord 1) gas (outputWord 2) (outputWord 5),
+    control (outputWord 9) (outputWord 0) (outputWord 1) gas (outputWord 2) (outputWord 5),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 3) (laneOutputs 19 4),
     memory 0 (inputWord 1) (outputWord 6) (inputWord 3) (laneOutputs 11 4),
     memory 5 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 32)) (laneInputs 8 4)]

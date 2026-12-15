@@ -28,7 +28,7 @@ def indexedByte (opcode : Nat) (index value : BVExpr 256) : BVExpr 256 :=
   else .arithShiftRight (.shiftLeft value shift) shift
 
 /-- Variables 0–7 are control, 8 the instruction word, 9 the stack
-word, 10–11 their old timestamps, 12 the guessed destination and 13
+word, 10–11 their old timestamps, 12 an unused former dispatch slot and 13
 the current memory word count. -/
 def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     Except String NamedCircuit := do
@@ -44,9 +44,7 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     borrow stackHeight (scalarConstant 1), borrow (scalarConstant 1024) stackHeight,
     carry (scalarInput 3), carry (scalarInput 4), borrow (scalarInput 3) (scalarConstant 1),
     timestampGuard (scalarInput 10) (scalarInput 3),
-    gated active (timestampGuard (scalarInput 11) (scalarInput 3)),
-    .bin fetched .xor (.bin (scalarInput 12) .and (scalarConstant 255)),
-    .shiftRight (scalarInput 12) (.const (16 : BitVec 8))]
+    gated active (timestampGuard (scalarInput 11) (scalarInput 3))]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,64,64,64,64] expr
   let stackWord := laneInputs 12 4
@@ -57,11 +55,11 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord (256 + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 19),
+      control (constantWord opcode) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 16) stackWord,
       memory 5 (inputWord 2) (outputWord 8) (inputWord 17) codeWord]
     sends := #[
-      control (inputWord 18) (outputWord 4) (outputWord 5) (outputWord 6) (inputWord 6) (inputWord 19),
+      control (outputWord 9) (outputWord 4) (outputWord 5) (outputWord 6) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 3) (laneOutputs 0 4),
       memory 5 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 17)) codeWord] }
 

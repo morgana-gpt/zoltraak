@@ -213,7 +213,7 @@ def haltWorker (fault : Bool) : Except String NamedCircuit := do
   return {
     name := if fault then "shared_fault" else "opcode_0_variant_1"
     circuit := ← lower (Array.replicate 9 64) (scalarInput 3)
-    receives := #[control (constantWord (if fault then 65536 else 256))
+    receives := #[control (constantWord (if fault then 65536 else 0))
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 8)]
     sends := #[frameHalt (inputWord 3) (constantWord (if fault then 2 else 0))
       (if fault then constantWord 0 else inputWord 5)] }

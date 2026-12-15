@@ -124,7 +124,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let warmth := fun time value => kvPort (constantWord 14) beneficiaryOwner (outputWord 8) zeros time value
   let warmBefore := #[inputWord 94,constantWord 0,constantWord 0,constantWord 0]
   let mut receives := #[
-    control (constantWord (0xff + if pessimistic then 0 else if self then 256 else if zeroTouch then 768 else if wrapTouch then 1024 else 512))
+    control (constantWord 0xff)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 105),
     memory 3 (inputWord 1) (outputWord 1) (inputWord 88) (laneInputs 8 4),
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 89) (laneInputs 12 4),

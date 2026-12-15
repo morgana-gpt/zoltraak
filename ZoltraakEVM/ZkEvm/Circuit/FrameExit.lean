@@ -67,7 +67,7 @@ def frameExitOpcode (revert : Bool) (range : FrameExitRange) :
   let choose := fun selector yes no => PortWord.select selector yes no
   let lengthBefore := if empty then Array.replicate 4 (constantWord 0) else laneInputs 12 4
   let receives := #[
-    control (constantWord (opcode + if exceptional then 0 else 256 * variant))
+    control (constantWord opcode)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 18),
     memory 3 (inputWord 1) (outputWord 2) (inputWord 17) lengthBefore]
   let sends := #[
