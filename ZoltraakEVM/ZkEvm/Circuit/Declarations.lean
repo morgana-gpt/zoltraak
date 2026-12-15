@@ -1,4 +1,4 @@
-import ZkEvm.Circuit.Copy
+import ZkEvm.Circuit.CopySlices
 
 /-! Scratch memory declarations are batched. Each component handles a
 static number of sorted keys in one frame and one namespace. The owner
@@ -58,7 +58,7 @@ def declareAnchor (space : Nat) : Except String NamedCircuit := do
       declareControl space (inputWord 2)] }
 
 def concreteComponents : Except String (Array NamedCircuit) := do
-  let mut result ← copyComponents
+  let mut result ← copySliceComponents
   for space in [0,3] do
     result := result.push (← declareAnchor space)
     for count in List.finRange 9 do
