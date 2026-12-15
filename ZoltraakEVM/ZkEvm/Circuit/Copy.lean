@@ -21,9 +21,6 @@ def copyMemory (space owner index time : PortWord) (value : Array PortWord) : Ar
 def chooseWords (selector : Nat) (yes no : Array PortWord) : Array PortWord :=
   (yes.zip no).map fun (a,b) => .select selector a b
 
-def activePort (selector : Nat) (messageWords : Array PortWord) : Array PortWord :=
-  messageWords.map fun word => .select selector word (constantWord 0)
-
 def copyFull (offset : Fin 32) : Except String NamedCircuit := do
   let first : BVExpr 256 := .var 9
   let second : BVExpr 256 := .var 10
@@ -76,12 +73,14 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
     receives := #[
       copyControl offset (inputWord 1) (inputWord 4) (inputWord 6) (inputWord 7),
       copyMemory (inputWord 2) (inputWord 3) (inputWord 4) (inputWord 21) firstWords,
-      activePort 11 (copyMemory (constantWord 0) (inputWord 5) (inputWord 6) (inputWord 23) previousWords)] ++ extraReceive
+      copyMemory (constantWord 0) (inputWord 5) (inputWord 6) (inputWord 23) previousWords] ++ extraReceive
     sends := #[
       copyControl offset (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7),
       copyMemory (inputWord 2) (inputWord 3) (inputWord 4) (inputWord 1)
         (chooseWords 9 #[outputWord 0,outputWord 1,outputWord 2,outputWord 3] firstWords),
-      activePort 11 (copyMemory (constantWord 0) (inputWord 5) (inputWord 6) (inputWord 1) #[outputWord 0,outputWord 1,outputWord 2,outputWord 3])] ++ extraSend }
+      copyMemory (constantWord 0) (inputWord 5) (inputWord 6)
+        (.select 11 (inputWord 1) (inputWord 23))
+        (chooseWords 11 #[outputWord 0,outputWord 1,outputWord 2,outputWord 3] previousWords)] ++ extraSend }
 
 /-- One final handler is shared by all alignments and directions. -/
 def copyDone : Except String NamedCircuit := do
@@ -93,42 +92,62 @@ def copyDone : Except String NamedCircuit := do
     receives := #[#[constantWord 3,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,inputWord 10,inputWord 5,inputWord 6,inputWord 7,inputWord 8,inputWord 9]]
     sends := #[#[constantWord 6,inputWord 0,inputWord 9,inputWord 1]] }
 
-/-- The byte tail is shared by MCOPY and immutable-source copies. Its
-caller authenticates the source words and supplies zero for missing
-bytes. Range checks are included in the circuit. -/
+/-- A big-endian window beginning at one of the first word's 32 bytes.
+One funnel shift shares the word-boundary selection. -/
+def copyWordWindow (first second : BVExpr 256) (offset : BVExpr 5) : BVExpr 256 :=
+  let shift : BVExpr 8 := .append offset (.const (0 : BitVec 3)) rfl
+  .extract 256 256 (.shiftLeft (.append first second rfl : BVExpr 512) shift)
+
+/-- The first `count` bytes are one and the remaining bytes are zero.
+The checked domain is 0 <= count <= 32. -/
+def copyByteMask (count : BVExpr 6) : BVExpr 256 :=
+  let shift : BVExpr 9 := .append count (.const (0 : BitVec 3)) rfl
+  .un .not (.shiftRight (.const (~~~(0 : BitVec 256))) shift)
+
+/-- Replace `count` bytes of one target word. Only `valid` source bytes
+are copied; the rest of that target interval is filled with zero.
+The caller checks valid <= count and targetOffset + count <= 32. -/
+def copyFragmentValue (old first second : BVExpr 256)
+    (sourceOffset targetOffset : BVExpr 5) (count valid : BVExpr 6) : BVExpr 256 :=
+  let window := copyWordWindow first second sourceOffset
+  let data := BVExpr.bin window .and (copyByteMask valid)
+  let shift : BVExpr 8 := .append targetOffset (.const (0 : BitVec 3)) rfl
+  let positioned := BVExpr.shiftRight data shift
+  let mask := BVExpr.shiftRight (copyByteMask count) shift
+  .bin old .xor (.bin (.bin old .xor positioned) .and mask)
+
+/-- Pure one-word fragment. The resource worker also supports a shorter
+valid source prefix; this helper copies exactly `count` source bytes. -/
 def copyTail : Except String NamedCircuit := do
   let old : BVExpr 256 := .var 0
   let first : BVExpr 256 := .var 1
   let second : BVExpr 256 := .var 2
-  let sourceOffset := scalarInput 3
-  let targetOffset := scalarInput 4
-  let count := scalarInput 5
-  let times8 := fun x : BVExpr 64 => BVExpr.shiftLeft x (.const (3 : BitVec 8))
-  let leftShift : BVExpr 8 := .extract 0 8 (times8 sourceOffset)
-  let rightShift : BVExpr 9 := .extract 0 9 (scalarSubtract (scalarConstant 256) (times8 sourceOffset))
-  let data := BVExpr.bin (.shiftLeft first leftShift) .or (.shiftRight second rightShift)
-  let destinationShift : BVExpr 8 := .extract 0 8 (times8 targetOffset)
-  let prefixShift : BVExpr 9 := .extract 0 9 (times8 (scalarSubtract (scalarConstant 32) count))
-  let leadingMask : BVExpr 256 := .shiftLeft (.const (~~~(0 : BitVec 256))) prefixShift
-  let mask := BVExpr.shiftRight leadingMask destinationShift
-  let positioned := BVExpr.shiftRight data destinationShift
-  let updated := BVExpr.bin old .xor (.bin (.bin old .xor positioned) .and mask)
-  let guards := [
-    borrow (scalarConstant 31) sourceOffset, borrow (scalarConstant 31) targetOffset,
-    borrow (scalarSubtract (scalarConstant 32) targetOffset) count]
+  let sourceOffset : BVExpr 5 := .extract 0 5 (scalarInput 3)
+  let targetOffset : BVExpr 5 := .extract 0 5 (scalarInput 4)
+  let count : BVExpr 6 := .extract 0 6 (scalarInput 5)
+  let endOffset : BVExpr 7 := .bin (zeroExtend targetOffset 2) .add (zeroExtend count 1)
+  let updated := copyFragmentValue old first second sourceOffset targetOffset count count
+  let guards := [zeroExtend (unsignedLess (.const 32) endOffset) 63]
   let ⟨_, expr⟩ := packWords (wordLimbs updated ++ guards)
   let circuit ← lower #[256,256,256,64,64,64] expr
   return {
     name := "copy_tail"
     circuit
+    returns := some 4
+    zeroInputs := (Array.range 59).map (· + 12 * 64 + 5) ++
+      (Array.range 59).map (· + 13 * 64 + 5) ++
+      (Array.range 58).map (· + 14 * 64 + 6)
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 256) }
 
-def copyComponents : Except String (Array NamedCircuit) := do
-  let mut result ← components
+def copyResourceComponents : Except String (Array NamedCircuit) := do
+  let mut result := #[]
   result := result.push (← copyTail)
   result := result.push (← copyDone)
   for offset in List.finRange 32 do
     result := result.push (← copyFull offset)
   return result
+
+def copyComponents : Except String (Array NamedCircuit) := do
+  return (← components) ++ (← copyResourceComponents)
 
 end ZkEvm.Circuit

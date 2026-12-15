@@ -34,7 +34,7 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 * Successful ADD, SUB, AND, OR and XOR have explicit control and stack/code ports. They check stack bounds, subtract gas immediately, check timestamps and bind the fetched byte to the low byte of the guessed next dispatch label.
 * SHL, SHR and SAR have separate components for amounts below 256 and amounts at least 256. The low case checks the upper input bits and uses an eight-stage shifter. There is no 256-stage shifter.
 * LT, GT, SLT, SGT, EQ, ISZERO, NOT and CLZ have successful opcode workers. BYTE and SIGNEXTEND split at index 32. Their low components use five index bits, and their high components return zero or the unchanged value. Unary workers use one stack interaction and one instruction interaction.
-* Copy has 32 alignment components for full destination words, a shared pure byte-tail circuit and a shared completion component. The full-word components handle aliasing between source and target through checked selectors. Inactive send and receive tuples match exactly. Source domains cover RAM, calldata and raw code.
+* [Copy](Concrete-copy.md) has 32 full-word alignment components, four fragment cases, maximal-batch planning, a zero-fill loop and explicit completion/resumption. It supports backward overlapping RAM and a copied source prefix followed by zero padding. Alias cases coalesce source and target visits at one timestamp. An executable coordinator collects actual witness frames and closes their permutation messages against memory/cursor boundaries. Opcode entry must still authenticate and charge those requests.
 * Scratch RAM and stack declarations batch one through eight sorted keys per visit. An allocation anchor closes each declaration chain. Frame allocation and finalization must supply its demand token.
 * A word-valued KV rollback visit reads the undo header, key and previous value and restores one entry. Completion checks that the trail reached the saved mark. Journal writes belong inside opcode workers. No KV read or KV write component is registered.
 * MLOAD, MSTORE and MSTORE8 have successful workers with inline stack, RAM and instruction ports. Aligned word operations use one RAM interaction and unaligned word operations use two. MSTORE8 uses one RAM interaction. Growth calls an exact charge helper and binds its result to outgoing remaining gas. Growth by one word has a small dedicated helper. Arbitrary growth retains the general helper. The current memory word count is carried in hot execution control.
@@ -49,7 +49,7 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 
 The [measured cost table](Concrete-costs.csv) reports witness words, Boolean rows, Boolean matrix terms including constants, native rows, port counts and the longest tuple for each component. Matrix terms matter as well as row count. Inlining affine addition results throughout SHA-256 made those forms dense. Materializing the results retains sparse equations. A native Keccak row count of zero means its separate native relation performs the permutation. It does not mean the permutation is free. The eight-key scratch declaration component still spends constraints on key order, limits and closing timestamps. The specialized node declaration uses the fixed node bound and the maximal closing timestamp to avoid that general bookkeeping.
 
-The current catalogue has 236 component IDs. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
+The current catalogue has 250 component IDs. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
 | Component class | IDs | Current coverage |
 |---|---:|---|
@@ -57,7 +57,7 @@ The current catalogue has 236 component IDs. This includes standalone helpers as
 | Successful opcode workers | 54 | 114 opcode bytes, including checked parameter families |
 | Pessimistic opcode workers | 34 | One worker per opcode or checked opcode family |
 | Shared fault worker | 1 | Empty return data and zero remaining gas |
-| Copy workers | 33 | Thirty-two alignments and one completion |
+| Copy workers | 47 | Thirty-two full-word alignments, fragment/zero-fill workers, planning and completion |
 | Scratch declarations | 18 | RAM and stack anchors and batches |
 | Rollback workers | 2 | Word restoration and completion |
 | RLP headers | 7 | Canonical prefix classes |
@@ -84,7 +84,7 @@ Heavy ordinary integer operations, including unsigned DIV/MOD, remain in scope b
 
 1. Complete successful and pessimistic conformations for the [remaining 35 opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
 2. Supply the remaining opcode and frame components, including numeric operations with appropriate word implementations. Inline journal operations and accesses in these workers.
-3. Connect the tail circuit to the memory bus, including source padding, and supply copy initialization from each EVM command.
+3. Connect the implemented copy engine to each EVM command: authenticate stack/slice inputs, charge exact gas/memory expansion and bind the saved execution continuation. Source padding and memory-backed tails are implemented in the shared engine.
 4. Add the trie cursor and path-update components around the implemented node allocation, declarations, RLP headers and hash streaming. Path checkpoints belong in memory. No component should carry hundreds of node preimages or an entire DFS stack.
 5. Complete SHA-256, RIPEMD-160, BLAKE2F and identity precompile drivers and their remaining kernels. Only precompiles involving bigint multiplication are excluded from the component-library goal.
 6. Link admission-boundary inputs, code authentication, resource demands, execution endpoints and output claims to the concrete table. After efficiency review, supply the refinement witness from the semantic model and prove the resulting acceptance statement.
