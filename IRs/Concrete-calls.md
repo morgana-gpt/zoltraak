@@ -298,7 +298,8 @@ packet and allocator/resource invariants stated above. General correctness,
 resource bounds and root initialization/finalization are not proved here.
 CREATE entry and the identity child driver are supplied by separate modules;
 the SHA-256/RIPEMD-160 and BLAKE2F drivers are likewise supplied separately.
-Native root adapters remain open.
+Native root wrappers and the root-result endpoint are implemented;
+authenticated root admission/finalization remain separate.
 
 ## Measured concrete costs and checks
 

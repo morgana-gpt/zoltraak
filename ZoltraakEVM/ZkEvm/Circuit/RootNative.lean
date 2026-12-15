@@ -14,7 +14,7 @@ def rootExecutionResult (run frame clock status gas space owner offset size : Po
   #[constantWord 71,run,frame,clock,status,gas,space,owner,offset,size]
 
 /-- Local inputs are the eight halt fields without flag16. Exact run/frame
-matching binds the halt to its once-only root authorization. -/
+matching binds the halt to its once-only root-frame token. -/
 def rootHaltAdapter : Except String NamedCircuit := do
   return {
     name := "root_halt_adapter"

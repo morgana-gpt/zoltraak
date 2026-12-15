@@ -178,8 +178,8 @@ The factory `nativeHashPrecompileWorkers` exports 46 new IDs:
 
 | Class | IDs | Boolean rows per visit |
 | --- | ---: | ---: |
-| SHA begin / out of gas | 2 | 611 / 341. |
-| RIPEMD begin / out of gas | 2 | 573 / 303. |
+| SHA begin / out of gas | 2 | 547 / 277. |
+| RIPEMD begin / out of gas | 2 | 509 / 239. |
 | Full / tail / second-padding request | 3 | 116 / 118 / 0. |
 | Shared full-block alignments | 32 | 507 aligned; 572 unaligned. |
 | First final tail | 1 | 4984. |
@@ -188,7 +188,7 @@ The factory `nativeHashPrecompileWorkers` exports 46 new IDs:
 | SHA / RIPEMD compression join | 2 | 65 each, plus the actual pure callee. |
 | SHA / RIPEMD output | 2 | 128 each. |
 
-The 46 finite driver matrices sum to 25,863 Boolean rows, excluding compression,
+The 46 finite driver matrices sum to 25,607 Boolean rows, excluding compression,
 existing declarations and other Rust builtins. SHA compression is 26,880 rows
 and 279,191 terms; RIPEMD compression is 23,904 rows and 226,282 terms. The largest
 new tuple is the 18-word SHA pure receipt, below the existing 52-word library
@@ -218,20 +218,20 @@ the raw Keccak64/65 or BLAKE2F flag-70 channel and adds no runtime permission
 primitive. Resource histories and fresh-child ownership must be closed by
 the surrounding program.
 
-Root SHA/RIPEMD invocation remains open: a root adapter must admit immutable
-namespace2 input, bind its authenticated length/source/output and compute
-its full-length price before comparing gas. It cannot truncate a root length
-to26 bits or reuse the child-only29-bit price on an unrestricted domain.
-The64-bit shared loader and the compression/output protocols can be reused;
-the child entry itself is not that adapter. Root account/input authentication,
-EVM root admission, resource initialization and finalization remain separate.
+[Root SHA/RIPEMD admission](Concrete-root-hash-precompiles.md) now supplies four
+separate immutable-input entry matrices, with exact full-length gas
+classification and no child-only 26-bit restriction. The same 64-bit shared
+loader and compression/output protocols implement both domains. The
+[root-result adapter](Concrete-root-native.md) carries the final RAM view to
+root finalization. Root account/input authentication, EVM root admission,
+resource initialization and finalization remain separate.
 
 The refinement statement to prove is: under the native-child producer
 contract, owned channels, valid compression implementations and closed input
 and output histories, accepted complete traces emit exactly the correct
 SHA-256/left-padded RIPEMD-160 result and gas, or the prescribed out-of-gas
 halt, preserving input bytes and all unrelated resources. Both directions,
-composition into CALL and root adaptation remain unproved Lean obligations.
+composition into CALL and root execution remain unproved Lean obligations.
 No baseline Boolean-circuit refinement theorem is claimed here.
 
 Actual generated kernels, compression receipts and declarations closed for
@@ -250,3 +250,29 @@ Four additional complete SHA/RIPEMD jobs, each algorithm with empty input and
 actual compression/declaration boundaries. The64-byte cases used an unaligned
 source and retained bitLength512 in the padding block. The original45
 definitions are retained; the new conformation is appended to the factory.
+
+## Executable witness coordinator
+
+The [native hash coordinator](../src/programs/evm/hash_precompiles.rs) drives
+both child and root SHA/RIPEMD jobs through these actual matrices. It follows
+the emitted block requests, chooses the matching alignment/padding loader and
+runs the named pure compression kernel once per block. When the wrapper calls
+that exact target with the same arguments, the coordinator reuses those real
+witness frames and their call receipt. Target, arguments and return arity are
+checked before reuse. No compression result is supplied by a trusted oracle.
+
+The coordinator validates all local frames, matches source reads to the current
+history, preserves source values and closes the complete permutation equation
+against the native request/halt and touched initial/final memory records.
+The tool exposes `hash-precompile JOB.json`. Its job fields match the BLAKE2F
+job and add `address`, which is 2 or 3. Namespace 0 selects child admission;
+namespace 2 selects root admission. The report returns the 32-byte output,
+halt, visit counts and initial/final touched memory; the Rust API also returns
+the full witness frames. Root-result transport is a subsequent owned join.
+
+Actual coordinator executions cover 104 complete child/root jobs across both
+algorithms, thirteen input lengths and aligned/unaligned source addresses.
+They match independent digests, the exact gas/clock/visit bounds, and the
+empty-padding conformation. Full 64-bit out-of-gas lengths require no source
+reads. The canonical gas port also removes 64 rows from each child entry:
+discarded private high bits cannot change the gas bound to native control.

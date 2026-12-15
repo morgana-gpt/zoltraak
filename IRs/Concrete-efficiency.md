@@ -165,3 +165,15 @@ loader costs 1,075 rows at offsets 0–11 or 1,198 at offsets 12–31; finalizat
 costs 194. A twelve-round aligned call therefore costs 39,309 Boolean rows
 across fourteen visits, before resource declarations and caller entry/return.
 The full implementation uses no unbounded local compression predicate.
+
+Root native identity returns a stable immutable view without a RAM snapshot.
+Its successful body costs 556 rows and supports the complete gas-affordable
+length domain, through 45,812,984,320 bytes. Its quote retains 33 bits before
+comparison with 32-bit gas. Root hash prices similarly retain all their high
+bits before affordability, with 34-bit SHA lengths and 31-bit RIPEMD lengths;
+full-length out-of-gas paths authenticate every descriptor length bit.
+
+SHA/RIPEMD child entries now use computed canonical 32-bit gas fields in their
+native receive ports and compute with that value throughout. Removing the
+former full-carrier comparisons and upper-gas pins saves 64 rows in each of
+those four bodies. The same method is used by the new root wrappers.
