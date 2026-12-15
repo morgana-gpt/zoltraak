@@ -1,6 +1,6 @@
 # Concrete storage workers
 
-The [concrete catalogue](Concrete.md) now has bounded workers for TLOAD, TSTORE and SLOAD. A worker consumes one execution-control tuple, authenticates its operands and context through explicit history records, charges gas immediately and emits the next execution-control tuple. Storage access and undo append happen inside that worker. There is no separate KV read or KV write component.
+The [concrete catalogue](Concrete.md) now has bounded workers for TLOAD, TSTORE, SLOAD and SSTORE. A worker consumes one execution-control tuple, authenticates its operands and context through explicit history records, charges gas immediately and emits the next execution-control tuple. Storage access and undo append happen inside that worker. There is no separate KV read or KV write component.
 
 ## Storage context
 
@@ -13,7 +13,7 @@ A KV history record is the existing tuple (1, namespace, owner₀, owner₁, own
 | 11 | Current persistent storage word | Bind to the admitted persistent-state value |
 | 12 | Transient storage word | Zero for every declared key in a fresh generation |
 | 13 | Storage-slot warmth, encoded as the word 0 or 1 | Bind to the admitted transaction access list |
-| 15 | Original persistent storage word, reserved for SSTORE | Bind immutably to the transaction-start value |
+| 15 | Immutable original persistent storage word used by SSTORE | Bind immutably to the transaction-start value |
 
 Namespace 14 remains available for account warmth. An account-warm sentinel cannot share namespace 13 with arbitrary 256-bit storage-slot keys. Transaction generations must be fresh and shared by the transaction's frames. Final transient and warmth values are discarded when that generation ends. Persistent-state authentication and updated-root production remain separate boundary obligations.
 
@@ -29,11 +29,32 @@ SLOAD has two successful conformations. The warm conformation authenticates warm
 
 The warm conformation uses five history interactions: stack, context, current storage, warmth and code. The cold conformation adds three journal-cell interactions and the journal-head token. The current storage value is preserved; the popped stack key is replaced by that value. Both conformations are valid in a static context.
 
+## Persistent store and refund delta
+
+SSTORE authenticates the original word o from namespace 15, current word c from namespace 11, new stack word n and slot warmth. The finite pricing circuit implements the project's [storagePrice schedule](../ZoltraakEVM/ZkEvm/EVM/Data.lean), with the cold surcharge from [EIP-2929](https://eips.ethereum.org/EIPS/eip-2929) and the clear refund from [EIP-3529](https://eips.ethereum.org/EIPS/eip-3529). The warm charge and signed refund change are:
+
+| Condition | Warm charge | Refund change |
+|---|---:|---|
+| c = n | 100 | 0 |
+| c ≠ n, o = c = 0 | 20,000 | 0 |
+| c ≠ n, o = c ≠ 0 | 2,900 | 4,800 if n = 0, otherwise 0 |
+| c ≠ n, o ≠ c | 100 | Remove 4,800 if o ≠ 0 and c = 0; add 4,800 if o ≠ 0 and n = 0; if n = o, also add 19,900 for o = 0 or 2,800 otherwise |
+
+A cold slot adds 2,100 to the charge. SSTORE rejects a static context and gas ≤ 2,300 before permitting a write. The latter stipulation and signed per-frame refund behavior follow [EIP-2200](https://eips.ethereum.org/EIPS/eip-2200). Refunds do not increase the current remaining gas. Transaction-end refund caps and fee settlement remain outside these message workers.
+
+The pricing circuit uses full-width equality/zero predicates, a 15-bit unsigned charge and a signed 16-bit refund delta, sign extended into a 64-bit carrier. The charge is at most 22,100 and the refund delta lies in [−4,800,19,900]. It uses no integer multiplication.
+
+SSTORE has warm and cold successful conformations and one shared pessimistic conformation. A successful changed value replaces namespace 11 and appends its prior value with undo kind 11. A cold slot also appends a kind-13 warmth undo entry before the persistent-value entry. An unchanged current value needs no persistent-value undo entry. Thus the head advances by cold + changed, between zero and two, with overflow checks on active appends. The warm conformation omits the unused cold-entry memory ports entirely. A rollback restores the persistent word before the warmth bit when both were appended.
+
+A frame refund delta is the signed 64-bit integer encoded in the low limb of cold-frame key 0x103. Its other three value limbs are bound to zero directly in the history tuple. SSTORE reads that counter, adds the pricing delta and rejects signed overflow. It initializes to zero on frame entry. Successful return adds the child's delta to the parent's counter; revert discards the child delta. This represents the transaction-wide refund without journaling a separate refund entry. The signed-range preservation proof, counter initialization and successful-return merge remain frame-integration obligations.
+
+SSTORE's pessimistic worker authenticates context before claiming a static failure, and authenticates key, new value, current/original values and warmth before claiming a dynamic price failure. Failed reads preserve their KV values while advancing authenticated read timestamps. A source failure never changes storage, warmth, refund or the trail head. A successful prefix before an undefined following byte performs the updates and enters shared fault; frame unwinding then rolls back the journal and discards the frame refund delta.
+
 ## Undo trail
 
 The journal head is the token (21, run, top). Its owned channel includes every 64-bit top value a worker can emit. An append at top j consumes the actual prior records for journal namespaces 8, 9 and 10, all owned by run at key j. It replaces them with the undo header, slot key and prior value, advances their timestamp to the opcode clock and emits head j + 1. An active append checks counter overflow. A rolled-back index may be reused, but its old records and timestamps are read rather than assumed zero.
 
-The undo header is the existing [rollback-worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean) encoding: owner160, namespace32, generation64. TSTORE records namespace 12 and the prior transient value. A cold SLOAD records namespace 13 and prior value zero. The existing rollback visit restores these namespaces while preserving monotone resource timestamps.
+The undo header is the existing [rollback-worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean) encoding: owner160, namespace32, generation64. TSTORE records namespace 12 and the prior transient value. A cold SLOAD/SSTORE records namespace 13 and prior value zero. A changed SSTORE records namespace 11 and its prior persistent value. The existing rollback visit restores these namespaces while preserving monotone resource timestamps.
 
 The frame manager initializes the head, saves its mark on child entry and preserves the shared head on successful return. To roll back a child, it consumes the current head into the existing flag-9 rollback cursor. After flag 8 reports the saved mark, it restores flag 21 at that mark before resuming the caller. These frame-entry/return workers remain an integration obligation.
 
@@ -41,7 +62,7 @@ The frame manager initializes the head, saves its mark on child entry and preser
 
 An undo entry's three cells use one common timestamp. They begin at timestamp zero. Every append visits all three at one clock; every existing rollback visit also advances all three at one clock. Under those owned writers, equality of their timestamps is an inductive invariant. No other worker may access namespaces 8–10 outside that coupled protocol. The existing generic rollback signature has three timestamp fields; on a compatible journal history their values coincide.
 
-The declaration cursor is (23, run, preceding key plus one, limit, final clock). Its demand is (24, run, limit, final clock). A declaration batch handles one through eight strictly increasing keys below limit. For each key it sends three zero-valued initial records and receives three independently supplied final values at one common timestamp bounded by final clock. One anchor closes the cursor chain. These nine components replace twenty-seven namespace-by-namespace declaration variants and check key order only once per journal index. They permit sparse unused keys; every actual journal visit must still close against a declaration.
+The declaration cursor is (23, run, preceding key plus one, limit, final clock). Its demand is (24, run, limit, final clock). A declaration batch handles one through eight strictly increasing keys below limit. For each key it sends three zero-valued initial records and receives three independently supplied final values at one common timestamp bounded by final clock. One anchor closes the cursor chain. These nine components avoid twenty-seven namespace-by-namespace declaration variants and check key order only once per journal index. They permit sparse unused keys; every actual journal visit must still close against a declaration.
 
 ## Exceptional transitions
 
@@ -53,7 +74,7 @@ Source-failure workers preserve stack height and PC. A completed prefix before a
 
 ## Measured components
 
-All counts below are actual matrix rows from the workers-only export. There are seven opcode components for three opcode bytes and nine declaration components, for sixteen added physical IDs. The longest tuple is 15 words; the existing catalogue's larger crypto tuple still determines its global width.
+All counts below are actual matrix rows from the workers-only export. There are ten opcode components for four opcode bytes, nine declaration components and one pure pricing helper, for twenty added physical IDs. Resource tuples use at most 15 words; the pure pricing receipt uses 17 words; the existing catalogue's larger crypto tuple still determines its global width.
 
 | Component | Boolean rows | Witness words |
 |---|---:|---:|
@@ -64,6 +85,10 @@ All counts below are actual matrix rows from the workers-only export. There are 
 | SLOAD warm | 1,063 | 45 |
 | SLOAD cold | 1,220 | 62 |
 | SLOAD pessimistic | 2,874 | 87 |
+| SSTORE warm | 4,226 | 121 |
+| SSTORE cold | 4,419 | 137 |
+| SSTORE pessimistic | 6,018 | 161 |
+| Pure storage pricing | 1,649 | 38 |
 | Journal declaration anchor | 0 | 4 |
 | Journal declaration, one key | 257 | 22 |
 | Journal declaration, eight keys | 2,056 | 148 |
@@ -72,6 +97,6 @@ The pessimistic workers share their rare paths and pay for conditional resource 
 
 ## Refinement and remaining work
 
-The intended storage theorem states that a linked valid execution from a declared KV map implements the specified key lookup/update, immediate gas change and undo entry, and that rolling back to a saved journal mark restores every affected namespace-11/12/13 value. The coupled-timestamp theorem states that all three journal-cell timestamps remain equal under the owned writers. These statements are requirements for later refinement; no new proof or example/test theorem is claimed here.
+The intended storage theorem states that a linked valid execution from a declared KV map implements the specified key lookup/update, immediate gas change and undo entry, and that rolling back to a saved journal mark restores every affected namespace-11/12/13 value. The pricing theorem states that the finite charge/refund pair equals EVM.storagePrice plus the cold surcharge, and that checked signed-counter addition implements integer addition on reachable counters. The coupled-timestamp theorem states that all three journal-cell timestamps remain equal under the owned writers. These statements are requirements for later refinement; no new proof or example/test theorem is claimed here.
 
-Frame context initialization, unique transaction generations, head and declaration demands, persistent-state authentication/writeback, access-list initialization and frame rollback/return composition must be linked. The current implementations are resource kernels rather than a complete EVM entry point. SSTORE's original/current/new pricing and signed refund accumulation remain to be connected next. Proof integration stays deferred until efficiency review.
+Frame context initialization, unique transaction generations, head and declaration demands, persistent-state authentication/writeback, access-list initialization and frame rollback/return composition must be linked. The current implementations are resource kernels rather than a complete EVM entry point. SSTORE now computes original/current/new pricing and its signed frame-refund change. The frame manager must initialize, merge and discard those deltas correctly, and bind original/current persistent values to the authenticated transaction boundary. Proof integration stays deferred until efficiency review.

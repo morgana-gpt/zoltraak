@@ -1,4 +1,4 @@
-import ZkEvm.Circuit.StorageJournal
+import ZkEvm.Circuit.PersistentStore
 
 /-! Transient storage and warm/cold persistent loads. Every access is
 an inline memory or KV history pair. A cold persistent load appends an
@@ -10,12 +10,6 @@ open Std.Tactic.BVDecide
 inductive StorageReadKind where
   | transientLoad | transientStore | persistentWarm | persistentCold | persistentPessimistic
   deriving DecidableEq
-
-/-- Variable 11 is the authenticated cold-frame field at key 0x102:
-owner[0..159], transaction generation[160..223], static bit[224]. -/
-def storageContextOwner : BVExpr 160 := .extract 0 160 (.var 11 : BVExpr 256)
-def storageContextGeneration : BVExpr 64 := .extract 160 64 (.var 11 : BVExpr 256)
-def storageContextStatic : BVExpr 1 := .extract 224 1 (.var 11 : BVExpr 256)
 
 /-- Inputs 0–7 are execution control. Variables 8–15 are code, key,
 new value, storage context, previous KV value, and the three prior undo
@@ -145,6 +139,6 @@ def storageOpcodeWorkers : Except String (Array NamedCircuit) := do
     for pessimistic in [false,true] do result := result.push (← storageReadOpcode kind pessimistic)
   for kind in [StorageReadKind.persistentWarm, .persistentCold, .persistentPessimistic] do
     result := result.push (← storageReadOpcode kind)
-  return result
+  return result ++ (← persistentStoreWorkers)
 
 end ZkEvm.Circuit
