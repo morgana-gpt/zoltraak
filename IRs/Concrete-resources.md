@@ -58,17 +58,17 @@ The [memory helpers](../ZoltraakEVM/ZkEvm/Circuit/Memory.lean) take gas g, old w
 
 `memory_grow` requires nonzero byte count and n > o. Define C(w) = 3w + floor(w² / 512). The helper computes g′ = g − (C(n) − C(o)), rejects a borrow and returns n. There is no memory potential added to g and no later allowance settlement.
 
-Word counts use 37 bits. With initially empty memory and at most 2^64 − 1 gas, a successful execution cannot reach 2^37 words because C(2^37) exceeds that entire gas budget. Nonempty affordable ranges therefore also fit the checked 42-bit byte operands. The empty-range case retains unrestricted 256-bit offsets.
+The agreed message profile admits initial frame gas < 2³². Word counts use 21 bits: with initially empty memory, C(2²¹) = 3·2²¹ + 2³³ exceeds that entire gas budget. The maintained inequality C(old) + remaining gas ≤ initial frame gas implies that affordable nonempty ranges fit the checked 26-bit byte operands. The empty-range case retains unrestricted 256-bit offsets.
 
-For growth put d = n − o and r = o² mod 512. The circuit uses C(n) − C(o) = 3d + floor((d(n + o) + r) / 512). It computes one 75-bit product and a nine-bit remainder product. A 68-bit gas subtraction rejects a cost above the 64-bit remaining gas before its result is narrowed. The 44-bit range sum includes room for rounding and does not wrap.
+For growth put d = n − o and r = o² mod 512. The circuit uses C(n) − C(o) = 3d + floor((d(n + o) + r) / 512). It computes one 21×22-bit product with a 43-bit result and a nine-bit remainder product. The complete 35-bit cost is compared with the 32-bit remaining gas before the difference is returned. The 28-bit range sum includes room for rounding and does not wrap.
 
 ### Growth by one word
 
-`memory_grow_one` takes remaining gas, old word count o and new word count n. It checks n = o + 1. With r = o² mod 512, its exact charge is 3 + floor((2o + 1 + r) / 512). Only the remainder uses a product, on nine-bit operands. The helper checks the 37-bit word bounds and rejects a gas borrow. Its caller authenticates the byte offset and checks the required range against n.
+`memory_grow_one` takes remaining gas, old word count o and new word count n. It checks n = o + 1. With r = o² mod 512, its exact charge is 3 + floor((2o + 1 + r) / 512). Only the remainder uses a product, on nine-bit operands. The helper checks the 21-bit word bounds and rejects a gas borrow. Its caller authenticates the byte offset and checks the required range against n.
 
 ### Exceptional charge computation
 
-`memory_quote` has the same four inputs as `memory_grow` and returns remaining gas, resulting word count and a Boolean failure flag. It handles existing ranges, growth, empty ranges and failure. A failure means insufficient gas or a nonempty range outside the checked word bound. For a reachable frame, the invariant C(o) + g ≤ the initial 64-bit frame gas budget ensures that such an oversized range cannot be affordable. Empty ranges retain unrestricted offsets. A failure returns zero remaining gas. The returned word count is used only when the failure flag is zero; the exceptional worker preserves the old count on failure.
+`memory_quote` has the same four inputs as `memory_grow` and returns remaining gas, resulting word count and a Boolean failure flag. It handles existing ranges, growth, empty ranges and failure. A failure means insufficient gas or a nonempty range outside the checked word bound. For a reachable frame, the invariant C(o) + g ≤ the initial frame gas budget < 2³² ensures that such an oversized range cannot be affordable. Empty ranges retain unrestricted offsets. A failure returns zero remaining gas. The returned word count is used only when the failure flag is zero; the exceptional worker preserves the old count on failure.
 
 The exceptional opcode worker must authenticate the stack offset before treating this flag as an exception. Otherwise a witness could choose an arbitrary offset to manufacture a failure. A pure call receipt binds all four quote inputs and all three results.
 
@@ -78,7 +78,7 @@ The [memory opcode workers](../ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean) con
 
 MLOAD replaces its stack offset with the loaded word. MSTORE and MSTORE8 pop the offset and value and update RAM. Aligned MLOAD/MSTORE workers access one RAM word. Their unaligned workers combine or update two neighboring RAM words. MSTORE8 updates one byte of one RAM word.
 
-For each alignment case, a successful worker either proves that the range lies within the current memory word count, calls `memory_grow_one`, or calls `memory_grow` after subtracting the base opcode charge. The growth call binds the exact remaining gas and the new word count into outgoing execution control. No read/write service component or deferred gas settlement is used. Alignment and growth choose six successful conformations each for MLOAD and MSTORE, and three for MSTORE8. The aligned case has direct word wiring. The unaligned case uses a bounded barrel shifter, keeping its component count independent of the thirty-one nonzero offsets.
+For each alignment case, a successful worker either proves that the range lies within the current memory word count, calls `memory_grow_one`, or calls `memory_grow` after subtracting the base opcode charge. The growth call binds the exact remaining gas and the new word count into outgoing execution control. No read/write service component or deferred gas settlement is used. Alignment and growth choose six successful conformations each for MLOAD and MSTORE, and three for MSTORE8. The general-growth helper checks 21-bit memory extents and 26-bit byte operands. Its quadratic term uses a 21×22-bit product; the full 35-bit cost is retained until affordability is checked. The aligned case has direct word wiring. The unaligned case uses a bounded barrel shifter, keeping its component count independent of the thirty-one nonzero offsets.
 
 The growth result is supplied as a witness field and checked against the callee through its ordinary call receipt. Evaluating only the caller's local equations does not establish call consistency. A valid RCS execution also balances every call receipt against the actual callee visit.
 
@@ -95,3 +95,7 @@ Both cases send execution control to the shared fault label 65536 with zero rema
 A frame-halt tuple is (16, run, frame, clock, status, remaining gas, return-data owner, return-data offset, return-data size). Status 0 means success, 1 is reserved for REVERT and 2 means exceptional failure. STOP emits success and preserves remaining gas. Shared fault emits failure with zero remaining gas. Both emit an empty return-data slice. Neither accesses resources, so neither advances the clock or adds Boolean equations.
 
 The frame-unwind consumer must turn this tuple into commit or rollback, discard the private stack/RAM context and resume the parent or close the entry frame. This consumer is not yet implemented. The current halt workers establish the halt interface, rather than a complete message exit.
+
+The [efficiency review](Concrete-efficiency.md#memory-charge-width) states the gas and memory bounds and explains why remaining gas alone cannot justify them.
+
+The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame constructor must bind that value, initialize paid memory to zero and maintain the paid-memory inequality. That constructor and its invariant proof remain open; the opcode and charge kernels already check their scalar carrier bounds.

@@ -21,19 +21,19 @@ def stackRearrange (swap pessimistic : Bool) : Except String NamedCircuit := do
   let minimum := if swap then add64 depth (scalarConstant 1) else depth
   let maximum := if swap then 1024 else 1023
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant 3)) .or
-      (.bin (borrow (scalarInput 6) minimum) .or (borrow (scalarConstant maximum) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant 3)) .or
+      (.bin (borrow stackHeight minimum) .or (borrow (scalarConstant maximum) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
-  let firstIndex := if swap then sub (scalarInput 6) (scalarConstant 1) else sub (scalarInput 6) depth
-  let secondIndex := if swap then sub firstIndex depth else scalarInput 6
-  let nextHeight := if swap then scalarInput 6 else add64 (scalarInput 6) (scalarConstant 1)
+  let firstIndex := if swap then scalarSubtract stackHeight (scalarConstant 1) else scalarSubtract stackHeight depth
+  let secondIndex := if swap then scalarSubtract firstIndex depth else stackHeight
+  let nextHeight := if swap then stackHeight else add64 stackHeight (scalarConstant 1)
   let first : BVExpr 256 := .var 9
   let second : BVExpr 256 := .var 10
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant 3), nextHeight, firstIndex, secondIndex,
+    scalarSubtract remainingGas (scalarConstant 3), nextHeight, firstIndex, secondIndex,
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched,
     zeroExtend performed 63, zeroExtend active 63] ++
     wordLimbs (if swap then second else first) ++ wordLimbs first
@@ -42,9 +42,9 @@ def stackRearrange (swap pessimistic : Bool) : Except String NamedCircuit := do
     .bin label .xor (.bin (scalarConstant base) .or (zeroExtend index 60)),
     carry (scalarInput 3), borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13))] ++
+    gated performed (timestampGuard (scalarInput 11) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 12) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 13) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,
         .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
@@ -59,6 +59,7 @@ def stackRearrange (swap pessimistic : Bool) : Except String NamedCircuit := do
   return {
     name := s!"opcode_family_{if swap then "swap" else "dup"}_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       control (inputWord 25) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
@@ -91,33 +92,33 @@ def localStack (kind : LocalStackOpcode) (pessimistic : Bool) : Except String Na
   let allowed := BVExpr.bin (.bin (isOpcode 0x38) .or (isOpcode 0x58)) .or
     (.bin (.bin (isOpcode 0x59) .or (isOpcode 0x5a)) .or (isOpcode 0x5f))
   let codeSize := gated (isOpcode 0x38) (scalarInput 7)
-  let pc := gated (isOpcode 0x58) (sub (scalarInput 4) (scalarConstant 1))
+  let pc := gated (isOpcode 0x58) (scalarSubtract (scalarInput 4) (scalarConstant 1))
   let memorySize := gated (isOpcode 0x59) (.shiftLeft (scalarInput 13) (.const (5 : BitVec 8)))
-  let gas := gated (isOpcode 0x5a) (sub (scalarInput 5) (scalarConstant cost))
+  let gas := gated (isOpcode 0x5a) (scalarSubtract remainingGas (scalarConstant cost))
   let pushed := BVExpr.bin (.bin codeSize .xor pc) .xor (.bin memorySize .xor gas)
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant cost)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant (if pop then 1 else 0))) .or
-        (borrow (scalarConstant (if getter then 1023 else 1024)) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant cost)) .or
+      (.bin (borrow stackHeight (scalarConstant (if pop then 1 else 0))) .or
+        (borrow (scalarConstant (if getter then 1023 else 1024)) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
-  let nextHeight := if getter then add64 (scalarInput 6) (scalarConstant 1)
-    else if pop then sub (scalarInput 6) (scalarConstant 1) else scalarInput 6
+  let nextHeight := if getter then add64 stackHeight (scalarConstant 1)
+    else if pop then scalarSubtract stackHeight (scalarConstant 1) else stackHeight
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant cost), nextHeight, scalarInput 6,
+    scalarSubtract remainingGas (scalarConstant cost), nextHeight, stackHeight,
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched,
     zeroExtend active 63,pushed,scalarConstant 0,scalarConstant 0,scalarConstant 0,
     zeroExtend performed 63]
   let guards := [
     carry (scalarInput 3), borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11))] ++
+    gated active (timestampGuard (scalarInput 11) (scalarInput 3))] ++
     (if getter then [
       .bin (scalarInput 14) .xor (add64 (zeroExtend sourceByte 56) (scalarConstant (if pessimistic then 0 else 256))),
       zeroExtend (.un .not allowed) 63,
-      gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 10)),
+      gated performed (timestampGuard (scalarInput 10) (scalarInput 3)),
       gated (isOpcode 0x58) (borrow (scalarInput 4) (scalarConstant 1))] else []) ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,
@@ -147,6 +148,7 @@ def localStack (kind : LocalStackOpcode) (pessimistic : Bool) : Except String Na
   return {
     name := s!"opcode_{name}_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives
     sends }

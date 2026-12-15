@@ -19,15 +19,15 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
   let valid := BVExpr.bin (.un .not (nonzeroBits (.extract 64 192 index))) .and
     (.extract 0 1 (borrow low size))
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant 3)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant 1)) .or
-        (borrow (scalarConstant 1024) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant 3)) .or
+      (.bin (borrow stackHeight (scalarConstant 1)) .or
+        (borrow (scalarConstant 1024) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let sourceActive := BVExpr.bin performed .and valid
   let address := add64 base low
   let wordIndex := BVExpr.shiftRight address (.const (5 : BitVec 8))
   let offset : BVExpr 5 := .extract 0 5 address
-  let remaining := sub size low
+  let remaining := scalarSubtract size low
   let short : BVExpr 1 := .extract 0 1 (borrow remaining (scalarConstant 32))
   let take : BVExpr 6 := .extract 0 6 <| scalarChoice sourceActive
     (scalarChoice short remaining (scalarConstant 32)) (scalarConstant 0)
@@ -45,7 +45,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant 3),sub (scalarInput 6) (scalarConstant 1),
+    scalarSubtract remainingGas (scalarConstant 3),scalarSubtract stackHeight (scalarConstant 1),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)),wordIndex,
     add64 wordIndex (scalarConstant 1),fetched,zeroExtend performed 63,
     zeroExtend sourceActive 63,zeroExtend secondActive 63,zeroExtend active 63,owner,space] ++
@@ -58,11 +58,11 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
     gated performed (carry (scalarInput 4)),
     gated performed (zeroExtend (.un .not allowedSpace) 63),
     gated performed (zeroExtend (.extract 64 1 endAddress) 63),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 14)),
-    gated sourceActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 15)),
-    gated secondActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 16)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 17))] ++
+    gated performed (timestampGuard (scalarInput 13) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 14) (scalarInput 3)),
+    gated sourceActive (timestampGuard (scalarInput 15) (scalarInput 3)),
+    gated secondActive (timestampGuard (scalarInput 16) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 17) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,
         .bin fetched .xor (.bin (scalarInput 18) .and (scalarConstant 255)),
@@ -80,6 +80,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
   return {
     name := s!"opcode_53_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       control (constantWord (if pessimistic then 0x35 else 0x135))

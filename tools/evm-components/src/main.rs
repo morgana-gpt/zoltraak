@@ -58,12 +58,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .position(|name| name == &args[2])
                 .ok_or("unknown component")?;
             let input: Result<Vec<u64>, _> = args[3..].iter().map(|word| word.parse()).collect();
-            let run = program.run(entry as u32, &input?, |_, _, _, _| {
-                Err(rcs::Error::new(
-                    rcs::ErrorPath::Witness,
-                    rcs::ErrorType::MustNotHappen,
-                    "unexpected witness advice",
-                ))
+            let run = program.run(entry as u32, &input?, |_, site, context, count| {
+                rcs::programs::evm::integers::witness_advice(site, context, count)
             })?;
             rcs::programs::evm::validate::local_frames(&program.source, &run.frames)?;
             for word in run.outputs {

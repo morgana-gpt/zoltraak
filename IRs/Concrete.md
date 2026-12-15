@@ -2,6 +2,8 @@
 
 The replacement accepts finite gate lists and explicit port tuples. Its local operations are Boolean AND, XOR, constants and selection. Keccak uses the backend's native permutation relation and compiled witness. SHA-256 compression has an explicit Rust DSL circuit. The Rust DSL compiles these operations to Boolean matrices and fixed permutation tuples. There is no universal opcode interpreter or whole-trie verification predicate in the component table.
 
+The admitted message profile has initial frame gas < 2³². Gas arithmetic uses 32 bits and paid-memory extents use 21 bits, with checked carrier bounds and the frame-entry invariant described in the [efficiency review](Concrete-efficiency.md).
+
 This is a partial implementation. The [former fixed-port model](Fixed.md) remains useful as a specification. Its earlier completion claim did not establish a runnable EVM.
 
 ## Construction and execution
@@ -27,6 +29,8 @@ Replace `describe` with `export /tmp/evm-program.json` to obtain the actual back
 
 A successful opcode worker handles a case with enough remaining gas for its complete charge and with the other success conditions satisfied. A pessimistic worker handles a checked exceptional case. A pessimistic worker also handles the case where the current operation completes but its next byte is undefined. Successful workers use the ordinary next-dispatch range. These terms describe conformations, rather than separate EVM instructions.
 
+* [The scalar efficiency pass](Concrete-efficiency.md) replaces oversized stack arithmetic, repeated timestamp subtraction, widened comparisons and subtraction-based nonzero checks. Stack-height computations use eleven bits and gas uses thirty-two, with explicit bounds on their carriers. The admitted initial frame budget is strictly below 2³²; paid memory extents use twenty-one bits. ADD/SUB bodies use direct ripple circuits.
+* [Integer kernels](Concrete-integers.md) supply shared 32-bit products, wider product coordinators and checked quotient/remainder witnesses. MUL has general and 64-bit-operand conformations and one pessimistic worker. The full-width multiplication call tree remains expensive and requires efficiency review; DIV/MOD opcode workers are not yet connected.
 * Successful ADD, SUB, AND, OR and XOR have explicit control and stack/code ports. They check stack bounds, subtract gas immediately, check timestamps and bind the fetched byte to the low byte of the guessed next dispatch label.
 * SHL, SHR and SAR have separate components for amounts below 256 and amounts at least 256. The low case checks the upper input bits and uses an eight-stage shifter. There is no 256-stage shifter.
 * LT, GT, SLT, SGT, EQ, ISZERO, NOT and CLZ have successful opcode workers. BYTE and SIGNEXTEND split at index 32. Their low components use five index bits, and their high components return zero or the unchanged value. Unary workers use one stack interaction and one instruction interaction.
@@ -34,8 +38,8 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 * Scratch RAM and stack declarations batch one through eight sorted keys per visit. An allocation anchor closes each declaration chain. Frame allocation and finalization must supply its demand token.
 * A word-valued KV rollback visit reads the undo header, key and previous value and restores one entry. Completion checks that the trail reached the saved mark. Journal writes belong inside opcode workers. No KV read or KV write component is registered.
 * MLOAD, MSTORE and MSTORE8 have successful workers with inline stack, RAM and instruction ports. Aligned word operations use one RAM interaction and unaligned word operations use two. MSTORE8 uses one RAM interaction. Growth calls an exact charge helper and binds its result to outgoing remaining gas. Growth by one word has a small dedicated helper. Arbitrary growth retains the general helper. The current memory word count is carried in hot execution control.
-* Memory expansion has pure helpers for an empty range, an existing range, one-word growth, general growth and an exceptional-path charge computation. Growth computes the exact expansion cost and immediately subtracts it from remaining gas. The [resource description](Concrete-resources.md#memory-expansion) specifies the widths and arithmetic. There is no deferred allowance or gas settlement step.
-* Each of the eighteen implemented arithmetic opcode bytes and each of the three memory opcode bytes has one pessimistic worker. It checks an actual failure or performs the operation and checks that the next byte is undefined. Memory workers authenticate the stack offset before using it to justify a dynamic expansion failure. All enter one shared fault worker at label 65536. Undefined bytes have no separate components. A STOP worker emits a successful frame-halt tuple. End-of-code fetches produce STOP and cancel their unused memory record pair. The frame-unwind driver remains open.
+* Memory expansion has pure helpers for an empty range, an existing range, one-word growth, general growth and an exceptional-path charge computation. Growth computes the exact expansion cost and immediately subtracts it from remaining gas. The [resource description](Concrete-resources.md#memory-expansion) specifies the widths and arithmetic. There is no deferred allowance or gas settlement step. The general-growth multiplier is marked **probably needs improvement** in the [measured review](Concrete-efficiency.md#general-growth-row-attribution); implementation of the remaining library continues.
+* Each of the nineteen implemented arithmetic opcode bytes and each of the three memory opcode bytes has one pessimistic worker. It checks an actual failure or performs the operation and checks that the next byte is undefined. Memory workers authenticate the stack offset before using it to justify a dynamic expansion failure. All enter one shared fault worker at label 65536. Undefined bytes have no separate components. A STOP worker emits a successful frame-halt tuple. End-of-code fetches produce STOP and cancel their unused memory record pair. The frame-unwind driver remains open.
 * [Stack and control workers](Concrete-control.md#opcode-family) share physical components across checked PUSH, DUP, SWAP and getter parameters. POP only updates height and fetches the next opcode. PUSH reads the immediate and next opcode from the same raw-code words, masks truncated input and emits STOP at EOF. Taken JUMP/JUMPI use one packed-bitmap lookup. A zero JUMPI condition does not validate the unused destination.
 * [Environment workers](Concrete-control.md#environment-field) read explicit cold-frame or global fields. BLOCKHASH checks its 256-block window with a full-width difference. BLOBHASH checks its index against the blob count. Invalid indices return zero. CALLDATALOAD reads a slice descriptor and one or two source words, with explicit zero padding. It can borrow suspended-parent RAM without duplicating the calldata.
 * RLP header parsing has seven finite prefix classes, with byte bounds, canonical length checks and a 532-byte node bound. Trie walking and writeback remain to be connected.
@@ -45,13 +49,13 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 
 The [measured cost table](Concrete-costs.csv) reports witness words, Boolean rows, Boolean matrix terms including constants, native rows, port counts and the longest tuple for each component. Matrix terms matter as well as row count. Inlining affine addition results throughout SHA-256 made those forms dense. Materializing the results retains sparse equations. A native Keccak row count of zero means its separate native relation performs the permutation. It does not mean the permutation is free. The eight-key scratch declaration component still spends constraints on key order, limits and closing timestamps. The specialized node declaration uses the fixed node bound and the maximal closing timestamp to avoid that general bookkeeping.
 
-The current catalogue has 226 component IDs. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
+The current catalogue has 236 component IDs. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
 | Component class | IDs | Current coverage |
 |---|---:|---|
 | Standalone word and copy helpers | 53 | Arithmetic, comparisons, shifts, word windows and byte tail |
-| Successful opcode workers | 52 | 113 opcode bytes, including checked parameter families |
-| Pessimistic opcode workers | 33 | One worker per opcode or checked opcode family |
+| Successful opcode workers | 54 | 114 opcode bytes, including checked parameter families |
+| Pessimistic opcode workers | 34 | One worker per opcode or checked opcode family |
 | Shared fault worker | 1 | Empty return data and zero remaining gas |
 | Copy workers | 33 | Thirty-two alignments and one completion |
 | Scratch declarations | 18 | RAM and stack anchors and batches |
@@ -59,14 +63,16 @@ The current catalogue has 226 component IDs. This includes standalone helpers as
 | RLP headers | 7 | Canonical prefix classes |
 | Node allocation, declaration and hashing | 18 | Two allocation workers, nine declaration workers, seven hash workers |
 | Immediate memory charge helpers | 5 | Empty, existing range, one-word/general growth and exceptional quote |
+| Frame gas admission | 1 | Initial frame gas strictly below 2³² |
+| Integer kernels | 6 | Shared products and checked quotient/remainder; complete call-tree costs are reported separately |
 | SHA-256 compression | 1 | Compression kernel |
 | Keccak wrappers and permutation | 3 | Full block, final block and native permutation |
 
-The longest tuple is 52 words, so the rounded word axis is 64. Eight node declarations use 923 Boolean rows. A full node hash visit uses 2,325 rows plus its Keccak call, and a final visit uses 4,032 rows plus its final-block callee. SHA-256 compression uses 26,880 rows and 279,191 Boolean terms. One-word memory growth uses 632 Boolean rows, compared with 8,198 for the general growth helper. Aligned MLOAD within existing memory uses 2,649 rows. STOP and the shared fault emitter have no Boolean rows. These are compiled circuit costs, without workload frequency estimates; frame unwinding is still separate work.
+The longest tuple is 52 words, so the rounded word axis is 64. Eight node declarations use 923 Boolean rows. A full node hash visit uses 941 rows plus its Keccak call, and a final visit uses 1,822 rows plus its final-block callee. SHA-256 compression uses 26,880 rows and 279,191 Boolean terms. One-word memory growth uses 476 Boolean rows, compared with 3,121 for the general growth helper. Aligned MLOAD within existing memory uses 1,360 rows. STOP and the shared fault emitter have no Boolean rows. These are compiled circuit costs, without workload frequency estimates; frame unwinding is still separate work.
 
 ## Proof boundary
 
-[The local gate relation](../ZoltraakEVM/ZkEvm/Circuit/Relation.lean) has one witness bit per AIG node and one Boolean equation per node. Lean proves that this relation accepts exactly the result of the bitvector expression. [Primitive proofs](../ZoltraakEVM/ZkEvm/Circuit/Primitives.lean) identify arithmetic with the corresponding opcode function, source windows with shifted words, masked writes with their word formula and immediate funded gas subtraction with natural subtraction and a zero borrow bit.
+[The local gate relation](../ZoltraakEVM/ZkEvm/Circuit/Relation.lean) has one witness bit per AIG node and one Boolean equation per node. Lean proves that this relation accepts exactly the result of the bitvector expression. [Primitive proofs](../ZoltraakEVM/ZkEvm/Circuit/Primitives.lean) identify arithmetic with the corresponding opcode function, source windows with shifted words, masked writes with their word formula and immediate affordable gas subtraction with natural subtraction and a zero borrow bit.
 
 The full export and import pipeline is executable. A kernel proof connecting the serialized optimized netlist and Rust matrix compiler to this local relation remains open. The XOR and multiplexer identities are proved locally. The exporter, optimizer and port encoder still need their combined refinement theorem.
 
@@ -74,7 +80,7 @@ Further proof integration, including baseline Boolean circuit proofs, is deferre
 
 ## Remaining implementation
 
-1. Complete successful and pessimistic conformations for the [remaining 36 opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
+1. Complete successful and pessimistic conformations for the [remaining 35 opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
 2. Supply the remaining opcode and frame components, including numeric operations with appropriate word implementations. Inline journal operations and accesses in these workers.
 3. Connect the tail circuit to the memory bus, including source padding, and supply copy initialization from each EVM command.
 4. Add the trie cursor and path-update components around the implemented node allocation, declarations, RLP headers and hash streaming. Path checkpoints belong in memory. No component should carry hundreds of node preimages or an entire DFS stack.

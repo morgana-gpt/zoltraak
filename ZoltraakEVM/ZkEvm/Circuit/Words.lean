@@ -8,10 +8,10 @@ namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 def wordNonzero (value : BVExpr 256) : BVExpr 1 :=
-  .extract 255 1 (.bin value .or (sub (.const 0) value))
+  anyBit value
 
 def wordLess (left right : BVExpr 256) : BVExpr 256 :=
-  zeroExtend (.extract 256 1 (sub (zeroExtend left 1) (zeroExtend right 1))) 255
+  zeroExtend (unsignedLess left right) 255
 
 def comparison (opcode : Nat) (left right : BVExpr 256) : BVExpr 256 :=
   match opcode with
@@ -23,7 +23,7 @@ def comparison (opcode : Nat) (left right : BVExpr 256) : BVExpr 256 :=
 
 def indexedByte (opcode : Nat) (index value : BVExpr 256) : BVExpr 256 :=
   let low : BVExpr 5 := .extract 0 5 index
-  let shift : BVExpr 8 := .append (sub (.const 31) low) (.const (0 : BitVec 3)) rfl
+  let shift : BVExpr 8 := .append (.un .not low) (.const (0 : BitVec 3)) rfl
   if opcode = 0x1a then zeroExtend (.extract 0 8 (.shiftRight value shift)) 248
   else .arithShiftRight (.shiftLeft value shift) shift
 
@@ -37,14 +37,14 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
   let fetched := gated active (instructionByte instruction (scalarInput 4))
   let ordinary := wordLimbs operation ++ [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant cost), sub (scalarInput 6) (scalarConstant 1),
+    scalarSubtract remainingGas (scalarConstant cost), scalarSubtract stackHeight (scalarConstant 1),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched, zeroExtend active 63]
   let guards := [
-    borrow (scalarInput 5) (scalarConstant cost),
-    borrow (scalarInput 6) (scalarConstant 1), borrow (scalarConstant 1024) (scalarInput 6),
+    borrow remainingGas (scalarConstant cost),
+    borrow stackHeight (scalarConstant 1), borrow (scalarConstant 1024) stackHeight,
     carry (scalarInput 3), carry (scalarInput 4), borrow (scalarInput 3) (scalarConstant 1),
-    borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 10),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
+    timestampGuard (scalarInput 10) (scalarInput 3),
+    gated active (timestampGuard (scalarInput 11) (scalarInput 3)),
     .bin fetched .xor (.bin (scalarInput 12) .and (scalarConstant 255)),
     .shiftRight (scalarInput 12) (.const (16 : BitVec 8))]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
@@ -54,6 +54,7 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
   return {
     name := s!"opcode_{opcode}_variant_1"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       control (constantWord (256 + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 19),
@@ -76,10 +77,10 @@ def wordComponents : Except String (Array NamedCircuit) := do
     result := result.push { low with zeroInputs := (Array.range 251).map (· + 5) }
     let worker ← binaryStep opcode (indexedByte opcode (.var 9) (.var 10))
       (cost := if opcode = 0x0b then 5 else 3)
-    result := result.push { worker with zeroInputs := (Array.range 251).map (· + 768 + 5) }
+    result := result.push { worker with zeroInputs := worker.zeroInputs ++ (Array.range 251).map (· + 768 + 5) }
     let index : BVExpr 256 := .var 9
     let upper : BVExpr 251 := .extract 5 251 index
-    let nonzero : BVExpr 1 := .extract 250 1 (.bin upper .or (sub (.const 0) upper))
+    let nonzero : BVExpr 1 := anyBit upper
     let high : BVExpr 256 := if opcode = 0x0b then .var 10 else .const 0
     result := result.push (← binaryStep opcode high 2 [zeroExtend (.un .not nonzero) 63]
       (if opcode = 0x0b then 5 else 3))

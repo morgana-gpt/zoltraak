@@ -22,8 +22,8 @@ def wordChoice (condition : BVExpr 1) (yes no : BVExpr 256) : BVExpr 256 :=
 def arithmeticValue (opcode : Nat) : BVExpr 256 :=
   let top : BVExpr 256 := .var 9
   let lower : BVExpr 256 := .var 10
-  if opcode = 0x01 then .bin top .add lower
-  else if opcode = 0x03 then sub top lower
+  if opcode = 0x01 then (rippleAdd top lower).1
+  else if opcode = 0x03 then rippleSubtract top lower
   else if opcode = 0x16 then .bin top .and lower
   else if opcode = 0x17 then .bin top .or lower
   else if opcode = 0x18 then .bin top .xor lower
@@ -42,36 +42,39 @@ def arithmeticValue (opcode : Nat) : BVExpr 256 :=
     let large : BVExpr 256 := if opcode = 0x1d then .replicate 256 (.extract 255 1 lower) rfl else .const 0
     wordChoice high large shifted
 
-def arithmeticPessimistic (opcode : Nat) : Except String NamedCircuit := do
+def arithmeticPessimistic (opcode : Nat)
+    (operationOverride : Option (BVExpr 256) := none)
+    (chargeOverride : Option Nat := none) (additionalWidths : Array Nat := #[])
+    (calls : Array CircuitCall := #[]) : Except String NamedCircuit := do
   let unary := opcode = 0x15 || opcode = 0x19 || opcode = 0x1e
-  let cost := if opcode = 0x0b || opcode = 0x1e then 5 else 3
+  let cost := chargeOverride.getD (if opcode = 0x0b || opcode = 0x1e then 5 else 3)
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant cost)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant (if unary then 1 else 2))) .or
-        (borrow (scalarConstant 1024) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant cost)) .or
+      (.bin (borrow stackHeight (scalarConstant (if unary then 1 else 2))) .or
+        (borrow (scalarConstant 1024) stackHeight))
   let performed := BVExpr.un .not failed
   let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let top : BVExpr 256 := .var 9
   let lower : BVExpr 256 := .var 10
-  let result := arithmeticValue opcode
+  let result := operationOverride.getD (arithmeticValue opcode)
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    (if unary then scalarInput 6 else sub (scalarInput 6) (scalarConstant 1)),
-    sub (scalarInput 6) (scalarConstant 1), sub (scalarInput 6) (scalarConstant 2),
+    (if unary then stackHeight else scalarSubtract stackHeight (scalarConstant 1)),
+    scalarSubtract stackHeight (scalarConstant 1), scalarSubtract stackHeight (scalarConstant 2),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8))] ++
     wordLimbs (if unary then result else top) ++ wordLimbs (if unary then lower else result) ++
     [zeroExtend performed 63, zeroExtend active 63, fetched]
   let guards := [
     carry (scalarInput 3), borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13)),
+    gated performed (timestampGuard (scalarInput 11) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 13) (scalarInput 3)),
     zeroExtend (.bin performed .and (opcodeDefined fetched)) 63] ++
     (if unary then [] else [gated performed
-      (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12))])
+      (timestampGuard (scalarInput 12) (scalarInput 3))])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
-  let circuit ← Circuit.lower #[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64] expr
+  let circuit ← Circuit.lower (#[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64] ++ additionalWidths) expr
   let choose := fun yes no => PortWord.select 14 yes no
   let topBefore := laneInputs 12 4
   let topAfter := if unary then chooseWords 14 (laneOutputs 6 4) topBefore else topBefore
@@ -93,6 +96,8 @@ def arithmeticPessimistic (opcode : Nat) : Except String NamedCircuit := do
   return {
     name := s!"opcode_{opcode}_pessimistic"
     circuit
+    calls
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     sends
     receives }
@@ -111,9 +116,9 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   let shift : BVExpr 8 := .append low (.const (0 : BitVec 3)) rfl
   let opposite : BVExpr 9 := sub (.const 256) (zeroExtend shift 1)
   let baseFailed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant 3)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant (if isLoad then 1 else 2))) .or
-        (borrow (scalarConstant 1024) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant 3)) .or
+      (.bin (borrow stackHeight (scalarConstant (if isLoad then 1 else 2))) .or
+        (borrow (scalarConstant 1024) stackHeight))
   let stackActive := BVExpr.un .not baseFailed
   let performed := BVExpr.bin stackActive .and (.un .not (.extract 0 1 (scalarInput 22)))
   let secondActive : BVExpr 1 := if isByte then .const 0 else
@@ -122,7 +127,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let loaded := BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
   let firstAfter := if isLoad then first else if isByte then
-      let byteShift : BVExpr 8 := .append (sub (.const 31) low) (.const (0 : BitVec 3)) rfl
+      let byteShift : BVExpr 8 := .append (.un .not low) (.const (0 : BitVec 3)) rfl
       let positioned := BVExpr.shiftLeft (zeroExtend (.extract 0 8 value) 248) byteShift
       let mask := BVExpr.shiftLeft (.const 255) byteShift
       .bin first .xor (.bin (.bin first .xor positioned) .and mask)
@@ -132,27 +137,27 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   let secondAfter := if isLoad || isByte then second else
     let mask := BVExpr.shiftLeft (.const (~~~(0 : BitVec 256))) opposite
     .bin second .xor (.bin (.bin second .xor (.shiftLeft value opposite)) .and mask)
-  let index : BVExpr 64 := zeroExtend (.extract 5 37 offset) 27
+  let index : BVExpr 64 := zeroExtend (.extract 5 21 offset) 43
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    (if isLoad then scalarInput 6 else sub (scalarInput 6) (scalarConstant 2)),
-    sub (scalarInput 6) (scalarConstant 1), sub (scalarInput 6) (scalarConstant 2),
+    (if isLoad then stackHeight else scalarSubtract stackHeight (scalarConstant 2)),
+    scalarSubtract stackHeight (scalarConstant 1), scalarSubtract stackHeight (scalarConstant 2),
     index, add64 index (scalarConstant 1),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)),
-    sub (scalarInput 5) (scalarConstant 3), zeroExtend stackActive 63,
+    gated stackActive (scalarSubtract remainingGas (scalarConstant 3)), zeroExtend stackActive 63,
     zeroExtend performed 63, zeroExtend secondActive 63, zeroExtend active 63, fetched] ++
     wordLimbs firstAfter ++ wordLimbs secondAfter ++ wordLimbs (if isLoad then loaded else offset)
   let guards := [
     carry (scalarInput 3), borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated stackActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 15)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 17)),
+    gated stackActive (timestampGuard (scalarInput 13) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 15) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 17) (scalarInput 3)),
     zeroExtend (.bin performed .and (opcodeDefined fetched)) 63] ++
     (if isLoad then [] else [gated performed
-      (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 14))]) ++
+      (timestampGuard (scalarInput 14) (scalarInput 3))]) ++
     (if isByte then [] else [gated secondActive
-      (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 16))])
+      (timestampGuard (scalarInput 16) (scalarInput 3))])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,256,256,
     64,64,64,64,64,64,64,64,64,64] expr
@@ -187,6 +192,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   return {
     name := s!"opcode_{opcode.byte}_pessimistic"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives
     sends

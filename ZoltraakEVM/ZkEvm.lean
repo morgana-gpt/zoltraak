@@ -45,3 +45,4 @@ import ZkEvm.Circuit.Push
 import ZkEvm.Circuit.Jump
 import ZkEvm.Circuit.Environment
 import ZkEvm.Circuit.Calldata
+import ZkEvm.Circuit.Integers

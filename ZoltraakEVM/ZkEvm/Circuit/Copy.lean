@@ -8,7 +8,7 @@ namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 def nonzero64 (value : BVExpr 64) : BVExpr 1 :=
-  .extract 63 1 (.bin value .or (sub (.const 0) value))
+  anyBit value
 
 def bitMask (bit : BVExpr 1) : BVExpr 64 := .replicate 64 bit rfl
 
@@ -30,10 +30,10 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
   let copied : BVExpr 256 := if offset.val = 0 then first else
     .extract (256 - 8 * offset.val) 256 (.append first second rfl)
   let direction : BVExpr 1 := .extract 0 1 (scalarInput 8)
-  let delta := sub (scalarConstant 1) (.shiftLeft (scalarInput 8) (.const (1 : BitVec 8)))
+  let delta := scalarSubtract (scalarConstant 1) (.shiftLeft (scalarInput 8) (.const (1 : BitVec 8)))
   let sourceNext := add64 (scalarInput 4) delta
   let targetNext := add64 (scalarInput 6) delta
-  let remaining := sub (scalarInput 7) (scalarConstant 1)
+  let remaining := scalarSubtract (scalarInput 7) (scalarConstant 1)
   let same := fun index : BVExpr 64 => BVExpr.un .not (nonzero64
     (.bin (scalarInput 2) .or (.bin (.bin (scalarInput 3) .xor (scalarInput 5)) .or (.bin index .xor (scalarInput 6)))))
   let aliasFirst := same (scalarInput 4)
@@ -54,10 +54,10 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
         (.un .not (nonzero64 (.bin (scalarInput 2) .xor (scalarConstant 2)))))
       .or (.un .not (nonzero64 (.bin (scalarInput 2) .xor (scalarConstant 5)))))) 63,
     guardIndex (scalarInput 4), guardIndex (scalarInput 6),
-    borrow (sub (scalarInput 1) (scalarConstant 1)) (scalarInput 12),
-    .bin (borrow (sub (scalarInput 1) (scalarConstant 1)) (scalarInput 14)) .and (bitMask targetActive)] ++
+    timestampGuard (scalarInput 12) (scalarInput 1),
+    .bin (timestampGuard (scalarInput 14) (scalarInput 1)) .and (bitMask targetActive)] ++
       if offset.val = 0 then [] else [
-        carry (scalarInput 4), borrow (sub (scalarInput 1) (scalarConstant 1)) (scalarInput 13)]
+        carry (scalarInput 4), timestampGuard (scalarInput 13) (scalarInput 1)]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,64,256,256,256,64,64,64,64] expr
   let firstWords := #[inputWord 9,inputWord 10,inputWord 11,inputWord 12]
@@ -105,17 +105,17 @@ def copyTail : Except String NamedCircuit := do
   let count := scalarInput 5
   let times8 := fun x : BVExpr 64 => BVExpr.shiftLeft x (.const (3 : BitVec 8))
   let leftShift : BVExpr 8 := .extract 0 8 (times8 sourceOffset)
-  let rightShift : BVExpr 9 := .extract 0 9 (sub (scalarConstant 256) (times8 sourceOffset))
+  let rightShift : BVExpr 9 := .extract 0 9 (scalarSubtract (scalarConstant 256) (times8 sourceOffset))
   let data := BVExpr.bin (.shiftLeft first leftShift) .or (.shiftRight second rightShift)
   let destinationShift : BVExpr 8 := .extract 0 8 (times8 targetOffset)
-  let prefixShift : BVExpr 9 := .extract 0 9 (times8 (sub (scalarConstant 32) count))
+  let prefixShift : BVExpr 9 := .extract 0 9 (times8 (scalarSubtract (scalarConstant 32) count))
   let leadingMask : BVExpr 256 := .shiftLeft (.const (~~~(0 : BitVec 256))) prefixShift
   let mask := BVExpr.shiftRight leadingMask destinationShift
   let positioned := BVExpr.shiftRight data destinationShift
   let updated := BVExpr.bin old .xor (.bin (.bin old .xor positioned) .and mask)
   let guards := [
     borrow (scalarConstant 31) sourceOffset, borrow (scalarConstant 31) targetOffset,
-    borrow (sub (scalarConstant 32) targetOffset) count]
+    borrow (scalarSubtract (scalarConstant 32) targetOffset) count]
   let ⟨_, expr⟩ := packWords (wordLimbs updated ++ guards)
   let circuit ← lower #[256,256,256,64,64,64] expr
   return {
