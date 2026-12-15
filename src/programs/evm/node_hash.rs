@@ -28,6 +28,60 @@ pub struct NodeHashReport {
     pub final_memory: Vec<MemoryWord>,
 }
 
+/// Hash-only boundary; declarations are intentionally left to the owner
+/// after all readonly consumers have extended the immutable histories.
+#[derive(Serialize)]
+pub struct NodeHashOpenReport {
+    pub request: Vec<u64>,
+    pub completion: Vec<u64>,
+    pub allocator_before: Vec<u64>,
+    pub allocator_after: Vec<u64>,
+    pub declaration_demand: Vec<u64>,
+    pub component_visits: BTreeMap<String, usize>,
+    pub initial_memory: Vec<MemoryWord>,
+    pub final_memory: Vec<MemoryWord>,
+}
+
+pub struct NodeHashOpenExecution {
+    pub frames: Vec<Vec<Vec<u64>>>,
+    pub report: NodeHashOpenReport,
+}
+
+impl NodeHashOpenReport {
+    pub fn initial_boundary(&self) -> Vec<Vec<u64>> {
+        let mut boundary = vec![self.request.clone(), self.allocator_before.clone()];
+        boundary.extend(self.initial_memory.iter().map(record));
+        boundary
+    }
+
+    pub fn final_boundary(&self) -> Vec<Vec<u64>> {
+        let mut boundary = vec![
+            self.completion.clone(),
+            self.allocator_after.clone(),
+            self.declaration_demand.clone(),
+        ];
+        boundary.extend(self.final_memory.iter().map(record));
+        boundary
+    }
+}
+
+impl NodeHashOpenExecution {
+    /// Check the explicit endpoints against the actual frames. Mutated or
+    /// stale memory/demand/control endpoints cannot silently pass composition.
+    pub fn validate(&self, program: &Program) -> Result<()> {
+        check_boundary(
+            program,
+            &self.frames,
+            self.report.initial_boundary(),
+            self.report.final_boundary(),
+        )
+    }
+
+    pub fn report_json(&self) -> Result<String> {
+        Ok(serde_json::to_string_pretty(&self.report)?)
+    }
+}
+
 pub struct NodeHashExecution {
     pub frames: Vec<Vec<Vec<u64>>>,
     pub report: NodeHashReport,
@@ -234,12 +288,15 @@ fn one_control(messages: Vec<Vec<u64>>) -> Result<Vec<u64>> {
     Ok(control)
 }
 
-pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<NodeHashExecution> {
+pub fn execute_open(
+    program: &Program,
+    names: &[String],
+    job: NodeHashJob,
+) -> Result<NodeHashOpenExecution> {
     if job.next_owner == 0 || job.next_owner == u64::MAX || !(1..=532).contains(&job.bytes.len()) {
         return Err(invalid("invalid node owner or byte size"));
     }
     let size = job.bytes.len() as u64;
-    let limit = size.div_ceil(32);
     let mut driver = Coordinator {
         program,
         ids: names
@@ -268,14 +325,20 @@ pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<
             },
         );
     }
-    let declared_memory: Vec<_> = driver.memory.values().cloned().collect();
+    let initial_memory: Vec<_> = driver.memory.values().cloned().collect();
     let mut request = vec![12, job.run, job.ticket];
     request.extend(job.expected_digest);
     let allocator_before = vec![27, job.next_owner];
     let allocator_after = vec![27, job.next_owner + 1];
     let mut start = vec![job.run, job.next_owner, job.ticket, size];
     start.extend(job.expected_digest);
-    let mut cursor = one_control(driver.invoke("node_hash_start", &start, true)?)?;
+    let start_messages = driver.invoke("node_hash_start", &start, true)?;
+    let declaration_demand = start_messages
+        .iter()
+        .find(|tuple| tuple.len() == 6 && tuple[0..2] == [5, 20])
+        .ok_or_else(|| invalid("missing node declaration demand"))?
+        .clone();
+    let mut cursor = one_control(start_messages)?;
     while cursor[0] == 10 {
         cursor = driver.block(&cursor)?;
     }
@@ -283,24 +346,41 @@ pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<
         return Err(invalid("node completion identity or width"));
     }
     let final_memory: Vec<_> = driver.memory.values().cloned().collect();
-    // Real declaration matrices create exactly the source words read by the
-    // hash. They close their final immutable histories and the start's demand.
-    let mut declared_cursor = 0;
-    for chunk in final_memory.chunks(8) {
-        let mut inputs = vec![job.run, job.next_owner, declared_cursor, limit, u64::MAX];
-        for word in chunk {
-            inputs.extend([word.index, word.timestamp]);
-            inputs.extend(word.value);
-        }
-        driver.invoke(&format!("declare_node_{}", chunk.len()), &inputs, false)?;
-        declared_cursor = chunk.last().unwrap().index + 1;
-    }
-    driver.invoke(
-        "declare_anchor_20",
-        &[job.run, job.next_owner, declared_cursor, limit, u64::MAX],
-        false,
-    )?;
-    let messages = super::validate::word_messages(&program.source, &driver.frames)?;
+    let component_visits = visits(names, &driver.frames);
+    let execution = NodeHashOpenExecution {
+        frames: driver.frames,
+        report: NodeHashOpenReport {
+            request,
+            completion: cursor,
+            allocator_before,
+            allocator_after,
+            declaration_demand,
+            component_visits,
+            initial_memory,
+            final_memory,
+        },
+    };
+    execution.validate(program)?;
+    Ok(execution)
+}
+
+fn visits(names: &[String], frames: &[Vec<Vec<u64>>]) -> BTreeMap<String, usize> {
+    names
+        .iter()
+        .zip(frames)
+        .filter(|(_, frames)| !frames.is_empty())
+        .map(|(name, frames)| (name.clone(), frames.len()))
+        .collect()
+}
+
+fn check_boundary(
+    program: &Program,
+    frames: &[Vec<Vec<u64>>],
+    initial: Vec<Vec<u64>>,
+    final_boundary: Vec<Vec<u64>>,
+) -> Result<()> {
+    super::validate::local_frames(&program.source, frames)?;
+    let messages = super::validate::word_messages(&program.source, frames)?;
     let width = program
         .source
         .components
@@ -313,10 +393,13 @@ pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<
     for (tuples, sign) in [
         (messages.sends, 1),
         (messages.receives, -1),
-        (vec![request.clone(), allocator_before.clone()], 1),
-        (vec![cursor.clone(), allocator_after.clone()], -1),
+        (initial, 1),
+        (final_boundary, -1),
     ] {
         for mut tuple in tuples {
+            if tuple.len() > width {
+                return Err(invalid("node boundary tuple exceeds program message width"));
+            }
             tuple.resize(width, 0);
             *balance.entry(tuple).or_default() += sign;
         }
@@ -326,24 +409,74 @@ pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<
             "node request/native/memory/allocator boundary does not close",
         ));
     }
-    let component_visits = names
-        .iter()
-        .zip(&driver.frames)
-        .filter(|(_, frames)| !frames.is_empty())
-        .map(|(name, frames)| (name.clone(), frames.len()))
-        .collect();
+    Ok(())
+}
+
+/// Self-contained compatibility wrapper. Only this path closes declarations
+/// immediately at hash completion; composable users retain execute_open.
+pub fn execute(program: &Program, names: &[String], job: NodeHashJob) -> Result<NodeHashExecution> {
+    let open = execute_open(program, names, job)?;
+    let report = open.report;
+    let run = report.completion[1];
+    let owner = report.completion[3];
+    let limit = report.completion[4].div_ceil(32);
+    let final_memory = report.final_memory;
+    let mut driver = Coordinator {
+        program,
+        ids: names
+            .iter()
+            .enumerate()
+            .map(|(id, name)| (name.as_str(), id as u32))
+            .collect(),
+        owner,
+        memory: BTreeMap::new(),
+        frames: open.frames,
+        cached: None,
+    };
+    // Real declaration matrices create exactly the source words read by the
+    // hash. They close their final immutable histories and the start's demand.
+    let mut declared_cursor = 0;
+    for chunk in final_memory.chunks(8) {
+        let mut inputs = vec![run, owner, declared_cursor, limit, u64::MAX];
+        for word in chunk {
+            inputs.extend([word.index, word.timestamp]);
+            inputs.extend(word.value);
+        }
+        driver.invoke(&format!("declare_node_{}", chunk.len()), &inputs, false)?;
+        declared_cursor = chunk.last().unwrap().index + 1;
+    }
+    driver.invoke(
+        "declare_anchor_20",
+        &[run, owner, declared_cursor, limit, u64::MAX],
+        false,
+    )?;
+    check_boundary(
+        program,
+        &driver.frames,
+        vec![report.request.clone(), report.allocator_before.clone()],
+        vec![report.completion.clone(), report.allocator_after.clone()],
+    )?;
+    let component_visits = visits(names, &driver.frames);
     Ok(NodeHashExecution {
         frames: driver.frames,
         report: NodeHashReport {
-            request,
-            completion: cursor,
-            allocator_before,
-            allocator_after,
+            request: report.request,
+            completion: report.completion,
+            allocator_before: report.allocator_before,
+            allocator_after: report.allocator_after,
             component_visits,
-            declared_memory,
+            declared_memory: report.initial_memory,
             final_memory,
         },
     })
+}
+
+pub fn execute_open_json(
+    program: &Program,
+    names: &[String],
+    json: &str,
+) -> Result<NodeHashOpenExecution> {
+    execute_open(program, names, serde_json::from_str(json)?)
 }
 
 pub fn execute_json(program: &Program, names: &[String], json: &str) -> Result<NodeHashExecution> {
