@@ -26,17 +26,17 @@ An inactive read can send and receive exactly the same record. Its two contribut
 
 A node buffer is an immutable sequence of at most 532 bytes identified by a freshly allocated scalar buffer ID. It occupies at most seventeen 256-bit words in namespace 20 of the [memory history](#memory-history). Within a node-buffer word, byte order is little-endian so that groups of eight bytes directly form Keccak lanes. Conversion from EVM word byte order belongs to the calling worker.
 
-The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following control tuples. Here `run` identifies the surrounding execution, `token` identifies the request, `buffer` identifies the node buffer and `digest` has four scalar limbs.
+The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following control tuples. Here `run` identifies the surrounding execution, `ticket` identifies the request, `buffer` identifies the node buffer and `digest` has four scalar limbs. The [request contract](Concrete-node-hash.md#definition-2-request-allocation-and-response) requires unique outstanding `(run,ticket)` pairs.
 
 | Flag | Tuple after the flag | Meaning |
 |---|---|---|
 | 4 | namespace, run, buffer, cursor, limit, final timestamp | Declaration cursor |
 | 5 | namespace, run, buffer, limit, final timestamp | Declaration demand |
-| 10 | run, buffer, byte size, byte offset, clock, token, digest, 25 sponge lanes | Hash cursor |
-| 11 | run, token, buffer, byte size, clock | Digest validation completed |
-| 12 | run, token, digest | Node request |
+| 10 | run, buffer, byte size, byte offset, clock, ticket, digest, 25 sponge lanes | Hash cursor |
+| 11 | run, ticket, buffer, byte size, clock | Digest validation completed |
+| 12 | run, ticket, digest | Node request |
 | 27 | next owner | Shared global allocation counter; also used by frames, code and log buffers |
-| 73 | run, token, buffer, base offset, byte size, next clock, payload offset, payload size, is-list | Authenticated outer-header result |
+| 73 | run, ticket, buffer, base offset, byte size, next clock, payload offset, payload size, is-list | Authenticated outer-header result |
 
 ### Node allocation
 

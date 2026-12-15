@@ -174,6 +174,13 @@ Any same-depth normalization stage needs its own fixed decreasing stage rank.
 A bounded local parser loop must also have explicit progress. These conditions
 are required in addition to the permutation equation.
 
+Node opening must also establish the hash service's
+[unique outstanding request tickets](Concrete-node-hash.md#definition-2-request-allocation-and-response).
+Fresh buffer owners alone do not establish ticket uniqueness: the request
+and completion pair identifies its expected digest through `(run,ticket)`.
+The concrete traversal must supply a checked ticket allocation or include
+the full digest claim in its request/result linkage.
+
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
 including witness-selected handlers. Particular call flags and field layouts
