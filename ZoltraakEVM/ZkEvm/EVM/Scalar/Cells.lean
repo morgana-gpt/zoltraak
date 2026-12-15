@@ -1,4 +1,5 @@
 import ZkEvm.EVM
+import ZkEvm.EVM.Fixed.Keccak
 
 /-! A cell contains one scalar or a fixed record of scalars. A handle into a
 cryptographic accelerator is opaque. No command can inspect the handle. -/
@@ -9,7 +10,6 @@ structure Devices where
   crypto : Primitives
   start : Nat → Nat
   absorb : Nat → Word → Nat
-  digest : Nat → Word
   native : Nat → Address → Nat → Option (Nat × Nat × Nat)
   output : Nat → Nat → Word
 

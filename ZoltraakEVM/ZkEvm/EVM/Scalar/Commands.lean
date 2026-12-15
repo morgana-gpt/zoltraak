@@ -40,7 +40,7 @@ def answer : (command : Command) → Atom → Option (Reply command)
   | _, _ => none
 
 inductive Job where
-  | copy (plan : Copy)
+  | copy (plan : Copy) (result : Atom)
   | rewind (mark : Nat)
   | index (id skip : Nat) (state : Stream) (result : Atom)
   | hash (state : Stream)
@@ -50,8 +50,8 @@ inductive Progress where
   | done (value : Atom)
   | more (job : Job)
 
-def nextCopy (plan : Copy) : Progress :=
-  if plan.remaining == 0 then .done .unit else .more (.copy plan)
+def nextCopy (plan : Copy) (result : Atom := .unit) : Progress :=
+  if plan.remaining == 0 then .done result else .more (.copy plan result)
 
 def nextRewind (mark : Nat) : M Progress := do
   if (← get).trail < mark then reject
@@ -59,32 +59,32 @@ def nextRewind (mark : Nat) : M Progress := do
   return .more (.rewind mark)
 
 def tick (devices : Devices) : Job → M Progress
-  | .copy plan => do
+  | .copy plan result => do
     copyOne devices plan
-    return nextCopy {plan with remaining := plan.remaining - 1}
+    return nextCopy {plan with remaining := plan.remaining - 1} result
   | .rewind mark => do
     rewindOne
     nextRewind mark
   | .index id skip state result => do
     let (remaining, next) ← scanOne devices id skip state
     if next.offset < next.source.size then return .more (.index id remaining next result)
-    finishImage devices id next
+    finishImage id next
     return .done result
   | .hash state => do
-    if state.offset ≥ state.source.size then return .done (.word (devices.digest state.handle))
-    let next := absorb devices state (← window devices state.source state.offset)
+    if state.offset ≥ state.source.size then return .done (.word (Keccak.finish state.sponge))
+    let next := absorb state (← window devices state.source state.offset)
     if next.offset < next.source.size then return .more (.hash next)
-    return .done (.word (devices.digest next.handle))
+    return .done (.word (Keccak.finish next.sponge))
   | .native target gas state => do
     if state.offset < state.source.size then
       let value ← window devices state.source state.offset
-      return .more (.native target gas (absorb devices state value))
+      return .more (.native target gas (nativeAbsorb devices state value))
     let some (cost, id, size) := devices.native state.handle target gas
       | return .done (.native none)
     write (.output (← get).active.id) (.slice ⟨.native id, 0, size⟩)
     return .done (.native (some (cost, size)))
 
-def enter (devices : Devices) (context : Context) (input : Range)
+def enter (_devices : Devices) (context : Context) (input : Range)
     (registers : Registers) (resume : Resume) : M Progress := do
   let caller ← get
   let data ← view (.memory input)
@@ -102,7 +102,7 @@ def enter (devices : Devices) (context : Context) (input : Range)
     let image : Image := ⟨id, data.size⟩
     modify fun cursor => {cursor with depth, active := {id, image}}
     if data.size == 0 then return .done .unit
-    return .more (.index id 0 (stream devices data) .unit)
+    return .more (.index id 0 (stream data) .unit)
 
 def leave (commit : Bool) (output : Source) : M Progress := do
   let data ← view output
@@ -161,8 +161,18 @@ def start (devices : Devices) : Command → M Progress
     assign (.transient (← current).owner key) (.word value)
     return .done .unit
   | .log topics range => do return nextCopy (← log topics range)
-  | .hash range => do return .more (.hash (stream devices (← view (.memory range))))
-  | .native target gas => do return .more (.native target gas (stream devices (← view .calldata)))
+  | .hash range => do return .more (.hash (stream (← view (.memory range))))
+  | .native target gas => do
+    let input ← view .calldata
+    if target == 4 then
+      let cost := 15 + 3 * wordsFor input.size
+      if gas < cost then return .done (.native none)
+      -- Materialize identity output before the caller can overwrite the input.
+      let id := (← get).active.id
+      write (.output id) (.slice ⟨.ram id, 0, input.size⟩)
+      return nextCopy (copyPlan input 0 (.ram id) 0 input.size) (.native (some (cost, input.size)))
+    if !nativeAddress target then return .done (.native none)
+    return .more (.native target gas {stream input with handle := devices.start input.size})
   | .increment => do
     change (← current).owner fun account => {account with nonce := account.nonce + 1}
     return .done .unit
@@ -173,7 +183,7 @@ def start (devices : Devices) : Command → M Progress
     let data ← view source
     if data.size == 0 then return .done (.number 0)
     let id ← fresh
-    return .more (.index id 0 (stream devices data) (.number id))
+    return .more (.index id 0 (stream data) (.number id))
   | .deploy id => do
     change (← current).owner fun account => {account with code := id}
     return .done .unit

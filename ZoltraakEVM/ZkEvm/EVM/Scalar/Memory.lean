@@ -94,12 +94,16 @@ def scan (value : Word) (skip : Nat) : Word × Nat := Id.run do
 structure Stream where
   source : Slice
   offset : Nat
-  handle : Nat
+  sponge : Keccak.State := {}
+  handle : Nat := 0
 
-def stream (devices : Devices) (source : Slice) : Stream :=
-  ⟨source, 0, devices.start source.size⟩
+def stream (source : Slice) : Stream := {source, offset := 0}
 
-def absorb (devices : Devices) (state : Stream) (value : Word) : Stream :=
+def absorb (state : Stream) (value : Word) : Stream :=
+  {state with offset := state.offset + 32
+              sponge := Keccak.absorb state.sponge value (state.source.size - state.offset)}
+
+def nativeAbsorb (devices : Devices) (state : Stream) (value : Word) : Stream :=
   {state with offset := state.offset + 32, handle := devices.absorb state.handle value}
 
 def scanOne (devices : Devices) (id skip : Nat) (state : Stream) : M (Nat × Stream) := do
@@ -107,13 +111,13 @@ def scanOne (devices : Devices) (id skip : Nat) (state : Stream) : M (Nat × Str
   let (indexed, remaining) := scan value skip
   write (.block (.code id) (state.offset / 32)) (.word value)
   write (.starts id (state.offset / 32)) (.word indexed)
-  return (remaining, absorb devices state value)
+  return (remaining, absorb state value)
 
-def finishImage (devices : Devices) (id : Nat) (state : Stream) : M Unit := do
+def finishImage (id : Nat) (state : Stream) : M Unit := do
   let mut delegate := none
   if state.source.size == 23 then
     let first ← readWord (.block (.code id) 0)
     if first >>> 232 == 0xef0100 then delegate := some (address (first >>> 72))
-  write (.metadata id) (.code ⟨state.source.size, devices.digest state.handle, delegate⟩)
+  write (.metadata id) (.code ⟨state.source.size, Keccak.finish state.sponge, delegate⟩)
 
 end ZkEvm.EVM.Scalar

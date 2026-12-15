@@ -6,7 +6,7 @@ The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) proves that
 
 ## Scalar command
 
-A [scalar command](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L121-L191) implements one request from an opcode body. A command can read or write [cells](#cell), update the [cursor](#cursor) and return a reply. It can also start a [job](#job). The opcode receives its reply after the job finishes.
+A [scalar command](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L121-L201) implements one request from an opcode body. A command can read or write [cells](#cell), update the [cursor](#cursor) and return a reply. It can also start a [job](#job). The opcode receives its reply after the job finishes.
 
 The [opcode semantics](../ZoltraakEVM/ZkEvm/EVM/Scalar/Semantics.lean#L14-L56) follows the opcode body from request to request. The [interpreter](../ZoltraakEVM/ZkEvm/EVM/Scalar/Run.lean#L9-L19) can suspend and resume. [Correspondence](../ZoltraakEVM/ZkEvm/EVM/Scalar/Opcode.lean#L120-L142) goes in both directions. The [executable theorem](../ZoltraakEVM/Integration/Scalar.lean#L23-L33) quantifies over interpreter fuel. Fuel counts transitions independently of gas and visit grouping.
 
@@ -47,8 +47,8 @@ A [job](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L41-L85) is the remaining 
 |---|---|
 | [Copy](../ZoltraakEVM/ZkEvm/EVM/Scalar/Memory.lean#L57-L73) | Read at most two aligned source words and update one destination word. Mask partial endpoints. Traverse backwards for an overlapping move to a higher address |
 | [Revert](#journal) | Read one undo record and restore its key |
-| [Code indexing](../ZoltraakEVM/ZkEvm/EVM/Scalar/Memory.lean#L82-L117) | Process 32 bytes, carry the PUSH countdown, store the raw word and a word with immediate bytes masked to STOP |
-| [Hash or native call](#accelerator) | Stream a zero-padded word. Native calls have a finalization transition |
+| [Code indexing](../ZoltraakEVM/ZkEvm/EVM/Scalar/Memory.lean#L82-L121) | Process 32 bytes, carry the PUSH countdown, store the raw word and a word with immediate bytes masked to STOP |
+| [Hash or cryptographic precompile](#accelerator) | Stream a zero-padded word. Native calls have a finalization transition |
 
 ## Visit
 
@@ -74,7 +74,9 @@ The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) allows any 
 
 ## Accelerator
 
-The [accelerator contract](../ZoltraakEVM/ZkEvm/EVM/Scalar/Accelerators.lean#L7-L25) specifies digest, native cost, output size and output word agreement with the chosen primitives. Opaque handles refer to streaming state or native output. The scalar lowering holds for fixed device functions. The [root authenticator](Roots.md#acceptance) checks the declarations. Establishing the contract for concrete extensions and encoding records over a field remain open.
+[Keccak-256](../ZoltraakEVM/ZkEvm/EVM/Fixed/Keccak.lean#L27-L65) has 25 lanes of 64 bits and a byte offset below 136. A [word step](../ZoltraakEVM/ZkEvm/EVM/Scalar/Memory.lean#L94-L121) absorbs up to 32 bytes. Finalization applies Ethereum padding and one permutation. [Streaming agreement](../ZoltraakEVM/ZkEvm/EVM/Fixed/Keccak.lean#L70-L81) relates the word fold to the byte view, including the partial last word.
+
+[Identity](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L165-L175) charges 15 + 3 ⌈size / 32⌉ and copies the input to the child RAMlet before returning. This keeps the result stable if the caller overwrites the input. The [precompile interface](../ZoltraakEVM/ZkEvm/EVM/Scalar/Accelerators.lean#L32-L56) reserves opaque handles for the cryptographic precompiles. Their cost, result length and output words remain obligations of the chosen accelerator. The fixed device configuration uses the same Keccak implementation for CREATE, code and trie hashing.
 
 ## Scope of equivalence
 
