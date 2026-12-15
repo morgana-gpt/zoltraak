@@ -85,7 +85,8 @@ def callEntrySoftFailure : Except String NamedCircuit := do
 115 existing empty-deletion marker,116 its timestamp;117 sticky RIPEMD
 marker,118 its timestamp. Touched variants reuse
 the first prior undo triple for their one possible append. -/
-def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : Bool := false) : Except String NamedCircuit := do
+def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : Bool := false)
+    (wrapTouch : Bool := false) : Except String NamedCircuit := do
   let opcode : BVExpr 8 := .extract 0 8 (scalarInput 3)
   let isOpcode := fun byte => BVExpr.un .not (anyBit (.bin opcode .xor (.const (.ofNat 8 byte))))
   let delegate := isOpcode 0xf4
@@ -95,8 +96,11 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
   let amountNonzero := anyBit callEntryAmount
   let actualTransfer := BVExpr.bin (.bin (isOpcode 0xf1) .and amountNonzero) .and (.un .not sameTarget)
   let ripemdTouch := if touched then BVExpr.un .not (anyBit (.bin target .xor (.const 3))) else .const 0
-  let metadataActive : BVExpr 1 := if transfers then .un .not (.extract 0 1 (scalarInput 41)) else .const 0
-  let touchActive : BVExpr 1 := if touched then .un .not (.extract 0 1 (scalarInput 115)) else .const 0
+  let metadataActive : BVExpr 1 := if transfers && !wrapTouch then
+    .un .not (.extract 0 1 (scalarInput 41)) else .const 0
+  let touchActive : BVExpr 1 := if touched || wrapTouch then
+    .un .not (.extract 0 1 (scalarInput 115)) else .const 0
+  let thirdActive := if wrapTouch then touchActive else metadataActive
   let depth : BVExpr 11 := .extract 0 11 (scalarInput 42)
   let stipend : BVExpr 32 := storageSelect amountNonzero (.const 2300) (.const 0)
   let available : BVExpr 32 := .extract 0 32 (scalarInput 7)
@@ -126,10 +130,12 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
   let top := scalarInput 69
   let indexSecond := add64 top (.const 1)
   let indexThird := add64 indexSecond (.const 1)
-  let headAfter := if transfers then add64 indexThird (zeroExtend metadataActive 63)
+  let headAfter := if transfers then add64 indexThird (zeroExtend thirdActive 63)
     else if touched then add64 top (zeroExtend touchActive 63) else top
   let senderAfter := if transfers then rippleSubtract (callInputWord 44) callEntryAmount else .const 0
   let recipientAfter := if transfers then (rippleAdd (callInputWord 70) callEntryAmount).1 else .const 0
+  let wrapEmpty := BVExpr.un .not (.bin (anyBit recipientAfter) .or
+    (.bin (anyBit (scalarInput 38)) .or (anyBit (scalarInput 40))))
   let senderHeader := if transfers then undoHeader callEntryOwner callEntryGeneration 16 else .const 0
   let targetHeader := if transfers then undoHeader target callEntryGeneration 16
     else if touched then undoHeader target callEntryGeneration 22 else .const 0
@@ -146,7 +152,7 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
       (zeroExtend returnedGas.1 32) else gated defined (zeroExtend childGas.1 32)),
     (if emptyCode then .const 0 else add64 (scalarInput 59) (.const 1)),
     (if emptyCode then .const 0 else zeroExtend (rippleAdd depth (.const 1)).1 53),
-    scalarConstant (if transfers then 1 else 0),zeroExtend (if touched then touchActive else metadataActive) 63,
+    scalarConstant (if transfers then 1 else 0),zeroExtend (if touched || wrapTouch then touchActive else metadataActive) 63,
     (if emptyCode && !transfers && !touched then .const 0 else headAfter),
     (if emptyCode then .const 0 else fetched),zeroExtend (.extract 128 32 callEntryOwner) 32] ++
     (if emptyCode then List.replicate 16 (.const 0) else
@@ -174,17 +180,22 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
     gated checkChildDispatch (.bin fetched .xor (.bin (scalarInput 68) .and (.const 255))),
     gated checkChildDispatch (.shiftRight (scalarInput 68) (.const (16 : BitVec 8)))]
   if transfers then guards := guards ++ [carry top,carry indexSecond,
-    gated metadataActive (carry indexThird),
+    zeroExtend (if wrapTouch then .un .not wrapEmpty else wrapEmpty) 63,
+    gated thirdActive (carry indexThird),
     timestampGuard (scalarInput 74) (scalarInput 2),
     gated metadataActive (timestampGuard (scalarInput 75) (scalarInput 2))] ++
-    (List.range 3).map (fun entry => gated (if entry = 2 then metadataActive else .const 1)
+    (List.range 3).map (fun entry => gated (if entry = 2 then thirdActive else .const 1)
       (timestampGuard (scalarInput (112 + entry)) (scalarInput 2)))
+  if wrapTouch then guards := guards ++ [
+    .bin (scalarInput 41) .xor (.const 1),
+    timestampGuard (scalarInput 116) (scalarInput 2)]
   guards := guards ++ (if touched then [
     timestampGuard (scalarInput 116) (scalarInput 2),
     gated touchActive (carry top),
     gated touchActive (timestampGuard (scalarInput 112) (scalarInput 2)),
     gated ripemdTouch (timestampGuard (scalarInput 118) (scalarInput 2))] else [])
-  let ordinary := ordinary ++ [zeroExtend ripemdTouch 63]
+  let ordinary := ordinary ++ [zeroExtend ripemdTouch 63] ++
+    (if wrapTouch then wordLimbs (undoHeader target callEntryGeneration 22) else [])
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 119 64) expression
   let sender := #[inputWord 12,inputWord 13,outputWord 17]
@@ -243,17 +254,26 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
       receives := receives.push (memory 4 (inputWord 59) (constantWord key) (constantWord 0) zero)
       sends := sends.push (memory 4 (inputWord 59) (constantWord key) (inputWord 2) value)
   if transfers then
-    receives := receives ++ #[targetBalance (inputWord 74) (laneInputs 70 4),
-      targetMetadata (inputWord 75) (laneInputs 38 4)]
-    sends := sends ++ #[targetBalance (inputWord 2) (laneOutputs 38 4),
-      targetMetadata (.select 14 (inputWord 2) (inputWord 75))
-        #[inputWord 38,inputWord 39,inputWord 40,.select 14 (constantWord 1) (inputWord 41)]]
+    receives := receives.push (targetBalance (inputWord 74) (laneInputs 70 4))
+    sends := sends.push (targetBalance (inputWord 2) (laneOutputs 38 4))
+    if wrapTouch then
+      let marker := fun time value => kvPort (constantWord 22) recipient (outputWord 4)
+        #[constantWord 2,constantWord 0,constantWord 0,constantWord 0] time
+        #[value,constantWord 0,constantWord 0,constantWord 0]
+      receives := receives.push (marker (inputWord 116) (inputWord 115))
+      sends := sends.push (marker (inputWord 2) (constantWord 1))
+    else
+      receives := receives.push (targetMetadata (inputWord 75) (laneInputs 38 4))
+      sends := sends.push (targetMetadata (.select 14 (inputWord 2) (inputWord 75))
+        #[inputWord 38,inputWord 39,inputWord 40,.select 14 (constantWord 1) (inputWord 41)])
     for entry in [:3] do
       let active := if entry = 2 then 14 else 13
       let index := if entry = 0 then inputWord 69 else outputWord (49 + entry)
-      let after := #[if entry = 0 then laneOutputs 42 4 else laneOutputs 46 4,
+      let after := #[if entry = 0 then laneOutputs 42 4
+          else if entry = 2 && wrapTouch then laneOutputs 54 4 else laneOutputs 46 4,
         #[constantWord (if entry = 2 then 2 else 0),constantWord 0,constantWord 0,constantWord 0],
-        if entry = 0 then laneInputs 44 4 else if entry = 1 then laneInputs 70 4 else laneInputs 38 4]
+        if entry = 0 then laneInputs 44 4 else if entry = 1 then laneInputs 70 4
+          else if wrapTouch then zero else laneInputs 38 4]
       for cell in [:3] do
         let before := laneInputs (76 + 12 * entry + 4 * cell) 4
         receives := receives.push (memory (8 + cell) (inputWord 0) index (inputWord (112 + entry)) before)
@@ -279,19 +299,21 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 69)
         (.select 14 (inputWord 2) (inputWord 112)) (chooseWords 14 after[cell]! before))
   return {
-    name := s!"call_entry_{if emptyCode then "empty_" else ""}{if transfers then "transfer" else "plain"}{if touched then "_touched" else ""}"
+    name := s!"call_entry_{if emptyCode then "empty_" else ""}{if transfers then "transfer" else "plain"}{if wrapTouch then "_wrap_touch" else if touched then "_touched" else ""}"
     circuit
     receives
     sends
     zeroInputs := copyScalarBounds 42 11 ++
       (if emptyCode then #[] else copyScalarBounds 60 21 ++ copyScalarBounds 61 11) ++
-      (if touched then copyScalarBounds 115 1 ++ copyScalarBounds 117 1 else #[])
+      (if touched then copyScalarBounds 115 1 ++ copyScalarBounds 117 1
+       else if wrapTouch then copyScalarBounds 115 1 else #[])
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length) }
 
 def callEntryWorkers : Except String (Array NamedCircuit) := do
   return #[← callEntryAbort,← callEntrySoftFailure,← callEntryEntered false,← callEntryEntered true,
     ← callEntryEntered false true,← callEntryEntered true true,
-    ← callEntryEntered false false true,← callEntryEntered false true true]
+    ← callEntryEntered false false true,← callEntryEntered false true true,
+    ← callEntryEntered true false false true,← callEntryEntered true true false true]
 
 def callColdDeclarationWorkers : Except String (Array NamedCircuit) := do
   let mut workers := #[← declareAnchor 4]
