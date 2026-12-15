@@ -52,7 +52,7 @@ def nodeHashFull (alignment : Fin 4) : Except String NamedCircuit := do
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     sends
     receives
-    calls := #[⟨.permutation, laneOutputs 0 25, newLanes⟩] }
+    calls := #[⟨"keccak_f", laneOutputs 0 25, newLanes⟩] }
 
 def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
   let remaining := sub (scalarInput 2) (scalarInput 3)
@@ -95,7 +95,7 @@ def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     sends
     receives
-    calls := #[⟨.finalBlock, oldLanes ++ laneInputs (35 + alignment.val) 17 ++ #[outputWord 0], newLanes⟩] }
+    calls := #[⟨"keccak_final", oldLanes ++ laneInputs (35 + alignment.val) 17 ++ #[outputWord 0], newLanes⟩] }
 
 /-- One allocation counter is shared by the node service. Each request
 gets a fresh node buffer and an immutable declaration demand. -/
