@@ -35,3 +35,6 @@ import ZkEvm.Circuit.Relation
 import ZkEvm.Circuit.Declarations
 import ZkEvm.Circuit.Journal
 import ZkEvm.Circuit.Rlp
+import ZkEvm.Circuit.NodeHash
+import ZkEvm.Circuit.Memory
+import ZkEvm.Circuit.Words

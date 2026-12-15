@@ -131,6 +131,17 @@ inductive PortWord where
   | select (selector : Nat) (yes no : PortWord)
   deriving ToJson, FromJson
 
+inductive HashCallKind where
+  | permutation
+  | finalBlock
+  deriving ToJson, FromJson
+
+structure HashCall where
+  kind : HashCallKind
+  arguments : Array PortWord
+  results : Array PortWord
+  deriving ToJson, FromJson
+
 structure NamedCircuit where
   name : String
   circuit : Netlist
@@ -138,6 +149,7 @@ structure NamedCircuit where
   zeroOutputs : Array Nat := #[]
   sends : Array (Array PortWord) := #[]
   receives : Array (Array PortWord) := #[]
+  calls : Array HashCall := #[]
   deriving ToJson, FromJson
 
 end ZkEvm.Circuit
