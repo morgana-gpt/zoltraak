@@ -40,3 +40,8 @@ import ZkEvm.Circuit.Memory
 import ZkEvm.Circuit.Words
 import ZkEvm.Circuit.MemoryOpcodes
 import ZkEvm.Circuit.Fault
+import ZkEvm.Circuit.Stack
+import ZkEvm.Circuit.Push
+import ZkEvm.Circuit.Jump
+import ZkEvm.Circuit.Environment
+import ZkEvm.Circuit.Calldata

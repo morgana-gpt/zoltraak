@@ -89,12 +89,12 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
       control (constantWord (256 * variant + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 20) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 21) lowWords,
-      memory 1 (inputWord 2) (outputWord 10) (inputWord 22) codeWords]
+      memory 5 (inputWord 2) (outputWord 10) (inputWord 22) codeWords]
     sends := #[
       control (inputWord 23) (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 3) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 3) #[outputWord 0,outputWord 1,outputWord 2,outputWord 3],
-      memory 1 (inputWord 2) (outputWord 10) (.select 12 (inputWord 3) (inputWord 22)) codeWords] }
+      memory 5 (inputWord 2) (outputWord 10) (.select 12 (inputWord 3) (inputWord 22)) codeWords] }
 
 /-- The old universal worker is deliberately absent from this table. -/
 def components : Except String (Array NamedCircuit) := do

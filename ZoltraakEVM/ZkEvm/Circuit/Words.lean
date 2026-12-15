@@ -58,11 +58,11 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     receives := #[
       control (constantWord (256 + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 16) stackWord,
-      memory 1 (inputWord 2) (outputWord 8) (inputWord 17) codeWord]
+      memory 5 (inputWord 2) (outputWord 8) (inputWord 17) codeWord]
     sends := #[
       control (inputWord 18) (outputWord 4) (outputWord 5) (outputWord 6) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 3) (laneOutputs 0 4),
-      memory 1 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 17)) codeWord] }
+      memory 5 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 17)) codeWord] }
 
 def wordComponents : Except String (Array NamedCircuit) := do
   let mut result ← memoryComponents

@@ -79,12 +79,12 @@ def arithmeticPessimistic (opcode : Nat) : Except String NamedCircuit := do
   let mut receives := #[
     control (constantWord opcode) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 23),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 20) topBefore,
-    memory 1 (inputWord 2) (outputWord 5) (inputWord 22) code]
+    memory 5 (inputWord 2) (outputWord 5) (inputWord 22) code]
   let mut sends := #[
     control (constantWord 65536) (outputWord 0) (choose (outputWord 1) (inputWord 4))
       (constantWord 0) (choose (outputWord 2) (inputWord 6)) (inputWord 23),
     memory 3 (inputWord 1) (outputWord 3) (choose (inputWord 3) (inputWord 20)) topAfter,
-    memory 1 (inputWord 2) (outputWord 5) (.select 15 (inputWord 3) (inputWord 22)) code]
+    memory 5 (inputWord 2) (outputWord 5) (.select 15 (inputWord 3) (inputWord 22)) code]
   if !unary then
     let previous := laneInputs 16 4
     receives := receives.push (memory 3 (inputWord 1) (outputWord 4) (inputWord 21) previous)
@@ -164,7 +164,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
     control (constantWord opcode.byte) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 34),
     memory 3 (inputWord 1) (outputWord 3) (inputWord 28) offsetWords,
     memory 0 (inputWord 1) (outputWord 5) (inputWord 30) firstWords,
-    memory 1 (inputWord 2) (outputWord 7) (inputWord 32) codeWords]
+    memory 5 (inputWord 2) (outputWord 7) (inputWord 32) codeWords]
   let mut sends := #[
     control (constantWord 65536) (outputWord 0) (choose 10 (outputWord 1) (inputWord 4))
       (constantWord 0) (choose 10 (outputWord 2) (inputWord 6))
@@ -173,7 +173,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
       (chooseWords 10 (laneOutputs 22 4) offsetWords),
     memory 0 (inputWord 1) (outputWord 5) (choose 10 (inputWord 3) (inputWord 30))
       (chooseWords 10 (laneOutputs 14 4) firstWords),
-    memory 1 (inputWord 2) (outputWord 7) (choose 12 (inputWord 3) (inputWord 32)) codeWords]
+    memory 5 (inputWord 2) (outputWord 7) (choose 12 (inputWord 3) (inputWord 32)) codeWords]
   if !isLoad then
     let previous := laneInputs 16 4
     receives := receives.push (memory 3 (inputWord 1) (outputWord 4) (inputWord 29) previous)
