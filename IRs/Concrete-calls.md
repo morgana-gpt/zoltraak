@@ -190,7 +190,11 @@ modulo256, matching the project's Word arithmetic. No extra recipient-overflow
 precondition is imposed. Two namespace16/key0 undo entries record the previous
 balances. If the original recipient exists bit is zero, one further
 namespace16/key2 undo entry records its metadata, then exists becomes one.
-Nonce, raw code handle and raw size are preserved. The absent account's raw
+Nonce, raw code handle and raw size are preserved. A positive addition can
+wrap modulo256 to zero. If nonce and raw code size are also zero, two separate
+wrap-touch variants record the resulting empty-account deletion mark; the
+ordinary transfer variants reject that case. This imposes no total-supply or
+recipient-overflow admission restriction. The absent account's raw
 empty-code hash must already be bound by account declaration/loading; entry
 does not fabricate or change a hash.
 
@@ -251,12 +255,19 @@ Finalization deletes an existing account when destroyed-key1 is set, or when
 (key2 OR key3) is set and the final account is empty. It must inspect sticky
 key3 even after root failure. Root rollback reconstructs initial account
 values while retaining this marker; final deletion/root authentication remains
-separate work. The candidate optimization also relies on reachable account
-balances not wrapping to empty after positive-value transfer. The local Word
-transfer deliberately permits modulo wrap; finalization must either establish
-that no-wrap supply invariant or cover such wrap-created empty accounts.
-This module proves neither. No generic permission or lifecycle service
-component is added.
+separate work. Positive transfers which wrap an existing recipient to zero are handled
+explicitly by the wrap-touch variants. They authenticate the computed zero
+balance and original zero nonce/code size, require the existing account bit,
+and set key2 with its ordinary undo22 entry. Its prior one value needs no
+new append. The third transfer triple is reused for this marker because
+that existing recipient needs no E0-to-E1 metadata write.
+
+These positive-value cases never write sticky key3, even at address3. A
+positive AddBalance uses an ordinary balance change, unlike a zero-value
+empty-account touch; see the pinned [balance update](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f1d16b3713b59b6b324eb2e728/core/state/state_object.go#L485-L502).
+Child rollback therefore restores both balances and key2 without inventing
+a sticky deletion effect on an initially-empty ancestor state.
+No generic permission or lifecycle service component is added.
 
 ## Definition 11. Witness layout
 
@@ -277,7 +288,9 @@ All entered variants use119 physical64-bit input words:
 | 112–114 | common timestamps of those triples |
 | 115–118 | current key2 bit/timestamp, key3 bit/timestamp |
 
-Touched variants reuse the first prior triple for their one possible append.
+Zero-value touched variants reuse the first prior triple for their one
+possible append. Positive-wrap variants reuse the third triple; they retain
+the first two account-balance undo entries and have no key3 resource ports.
 Unused ports cancel or are omitted, and unused witness inputs impose no domain
 assumption. Abort has42 inputs; soft failure adds depth/balance through word48.
 The local correctness statement is conditional on the owned well-formed
@@ -311,23 +324,25 @@ No proof integration or test theorem/file was added. General frame/opcode
 correctness, entry/root linking and resource bounds remain open.
 
 
-`callEntryWorkers` returns eight shared service IDs:
+`callEntryWorkers` returns ten shared service IDs:
 
 | Worker | Boolean rows | Witness words | Sends / receives |
 | --- | ---: | ---: | ---: |
 | Abort | 0 | 41 | 1 / 1 |
 | Soft failure | 901 | 62 | 3 / 3 |
 | Entered plain | 3654 | 122 | 25 / 21 |
-| Entered transfer | 5452 | 195 | 36 / 32 |
+| Entered transfer | 5836 | 201 | 36 / 32 |
 | Empty plain | 1197 | 65 | 4 / 4 |
-| Empty transfer | 2995 | 139 | 16 / 16 |
+| Empty transfer | 3379 | 145 | 16 / 16 |
 | Entered plain touched | 5224 | 162 | 30 / 26 |
 | Empty plain touched | 2767 | 106 | 10 / 10 |
+| Entered transfer wrap touch | 5834 | 200 | 36 / 32 |
+| Empty transfer wrap touch | 3377 | 144 | 16 / 16 |
 
 Maximum tuple size stays43. The separate `callColdDeclarationWorkers` factory
 returns nine IDs: anchor0 rows; batches1–8 cost507,767,1027,1287,1547,1807,
 2067,2327 rows. These are concrete matrices with executable witness recipes.
-They are not duplicated in the eight-worker service factory.
+They are not duplicated in the ten-worker service factory.
 
 Actual kernel runs cover resolver/entry handoffs, native/delegated routes,
 depth and balance soft failure, DELEGATE caller/value inheritance, STATIC,
@@ -342,3 +357,19 @@ as an explicit accelerator boundary; it closes the actual surrounding entry,
 child/ancestor rollback and cold declarations. Its ordinary key2 returns to
 zero while sticky key3 remains one. The native body itself is not implemented
 or certified by this check. No proof integration or test theorem/file is added.
+
+
+Positive-wrap executions additionally cover marker zero/one, address3/42,
+native entry and empty-code completion. The ordinary transfer bodies reject
+wrap-created empty recipients, while nonzero nonce/code cases remain ordinary
+modular transfers. New wrap bodies contain no key3 read or write. A linked
+execution funds initially-empty E1 address3 through an actual SELFDESTRUCT,
+performs two positive-wrap native CALLs, and rolls back both children before
+an ancestor rollback undoes the funding. The native failures have an explicit
+RIPEMD gas boundary: input500 costs2520, exceeding the forwarded2301/2300.
+All actual surrounding kernel/control/resource joins close. Nine actual
+nonzero journal cells are reused between calls; all fifteen journal cells
+and twenty-six child cold fields close through declaration kernels. The
+final ordinary/sticky markers are both zero and the original empty E1
+account is retained. This verifies the staged implementation, not the absent
+RIPEMD driver itself, and requires no global balance-supply assumption.
