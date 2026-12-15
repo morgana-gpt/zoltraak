@@ -8,7 +8,7 @@ namespace ZkEvm.EVM.Scalar
 def remainingWords (state : Stream) : Nat := wordsFor (state.source.size - state.offset)
 
 def rank (cursor : Cursor) : Job → Nat
-  | .copy plan => plan.remaining
+  | .copy plan _ => plan.remaining
   | .rewind mark => cursor.trail - mark
   | .index _ _ state _ | .hash state => remainingWords state
   | .native _ _ state => remainingWords state + 1
@@ -84,7 +84,7 @@ theorem decreases {d : Devices} {job next : Job} {before after : Resource}
   have ran : Possible (tick d job) before.1 (.more next) after.1 :=
     ⟨events, ((Script.coupled ..).mp execution).1⟩
   cases job with
-  | copy plan =>
+  | copy plan result =>
     simp only [tick] at ran
     obtain ⟨_, _, _, ran⟩ := sequence ran
     have eq := (returned ran).1
@@ -123,7 +123,7 @@ theorem decreases {d : Devices} {job next : Job} {before after : Resource}
     split at ran
     · obtain ⟨_, _, _, last⟩ := sequence ran
       cases (returned last).1
-      simp only [rank, remainingWords, wordsFor, absorb]; omega
+      simp only [rank, remainingWords, wordsFor, nativeAbsorb]; omega
     · split at ran
       · obtain ⟨_, _, _, last⟩ := sequence ran
         obtain ⟨_, _, _, done⟩ := sequence last

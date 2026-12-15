@@ -122,8 +122,8 @@ theorem copyOneCost (d : Devices) (plan : Copy) : Cost (copyOne d plan) 4 := by
 theorem fetchCost (index : Nat) : Cost (fetch index) 1 := by unfold fetch; simple_cost
 theorem scanOneCost (d : Devices) (id skip : Nat) (state : Stream) :
     Cost (scanOne d id skip state) 4 := by unfold scanOne; simple_cost
-theorem finishImageCost (d : Devices) (id : Nat) (state : Stream) :
-    Cost (finishImage d id state) 2 := by unfold finishImage; simple_cost
+theorem finishImageCost (id : Nat) (state : Stream) :
+    Cost (finishImage id state) 2 := by unfold finishImage; simple_cost
 
 theorem assignCost (key : Location) (data : Datum) : Cost (assign key data) 3 := by
   unfold assign; simple_cost

@@ -1,3 +1,5 @@
+import ZkEvm.EVM.Fixed.Chain
+import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.IR.Schedule
 import Integration.Roots
 import ZkEvm.EVM.Scalar.Loops
@@ -138,6 +140,8 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Scalar.conforms
 #print axioms ZkEvm.EVM.Scalar.opcode_rcs_iff
 #print axioms ZkEvm.EVM.Scalar.decreases
+#print axioms ZkEvm.EVM.Keccak.stream
+#print axioms ZkEvm.EVM.Scalar.Precompiles.faithful
 #print axioms ZkEvm.IR.Rollback.bounded
 #print axioms ZkEvm.IR.Rollback.accounting
 #print axioms ZkEvm.IR.Rollback.correct
@@ -154,3 +158,4 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Roots.Links.rollback
 #print axioms ZkEvm.EVM.Roots.accepts_iff
 #print axioms ZkEvm.EVM.Roots.determinism_or_keccak_collision
+#print axioms ZkEvm.Lowering.Chain.correct
