@@ -122,8 +122,9 @@ standalone boundary used below.
 
 ## Definition 6. Executable witness coordinator
 
-`src/programs/evm/node_hash.rs` exports `NodeHashJob`, `execute`,
-`execute_json` and `NodeHashExecution::report_json`. A JSON job has fields:
+`src/programs/evm/node_hash.rs` exports `NodeHashJob`, the composable
+`execute_open`/`execute_open_json`, and the standalone `execute`/`execute_json`.
+Both execution types provide `report_json`. A JSON job has fields:
 
 `{run,ticket,next_owner,bytes:[...],expected_digest:[limb0,limb1,limb2,limb3]}`.
 
@@ -139,15 +140,42 @@ pure call. It neither generates duplicate compression witnesses nor trusts
 a separate hash implementation for that receipt. Every produced local
 matrix and native frame is validated.
 
-The standalone coordinator then executes the actual declaration batches
-and anchor. Its complete permutation check leaves only the incoming
-[request and global allocator](#definition-2-request-allocation-and-response)
-and the outgoing response and advanced allocator. Hash continuations,
-all native receipts, memory histories and declaration demand close inside
-that boundary. The report exposes initial/final words, response, allocator
-chain and physical component visits. Those bytes and declarations are not
-a separate authenticated root input: their binding is exactly the expected
-hash comparison, subject to the surrounding cryptographic assumption.
+### Definition 6a. Open hash boundary
+
+`execute_open` returns `NodeHashOpenExecution`: actual hash/native frames and
+`NodeHashOpenReport`. This path executes no declaration matrix. Its explicit
+incoming boundary is the [request and allocator](#definition-2-request-allocation-and-response)
+plus the initial namespace20 word records. Its explicit outgoing boundary
+is the hash response, advanced allocator, outstanding namespace20
+[declaration demand](#definition-5-immutable-declarations), and final touched
+word records. `initial_boundary()` and `final_boundary()` materialize those
+tuples; `validate(program)` checks all local/native frames and their complete
+padded permutation balance against those endpoints. Changed memory values,
+stale timestamps and mismatched demand fields therefore reject.
+
+The initial and final word records are resource endpoints. They do not
+assert that a declaration already exists. A readonly parser can consume the
+hash response and current word record, advance the word timestamp, and pass
+its updated resource endpoint to the next client. The node owner closes the
+single declaration demand only after the last client, using the latest
+word timestamps in the real declaration matrices. The hash does not fix
+those final declaration timestamps. No client may also declare the same
+node keys independently.
+
+### Definition 6b. Standalone closure
+
+`execute` calls [the open API](#definition-6a-open-hash-boundary), then adds
+actual declaration batches and anchor at the hash's current word timestamps.
+Its complete permutation check leaves only incoming request/allocator and
+outgoing response/advanced allocator. All hash continuations, native
+receipts, memory histories and the declaration demand close inside that
+boundary. The existing standalone report and JSON shape are preserved;
+`declared_memory` still contains the initial source records. Open reports
+call this field `initial_memory` to make their pending ownership explicit.
+
+Neither boundary authenticates an independent root input: the selected
+preimage's binding is exactly the expected hash comparison, subject to the
+surrounding cryptographic assumption.
 
 ## Definition 7. Costs and executed boundaries
 
@@ -180,6 +208,17 @@ matrix. Two runs reused the same ticket while receiving distinct global
 owners; the combined allocator chain and complete permutation boundary
 were checked together:78 actual component visits,19 native permutations,
 and zero permutation residual. No proof or source-test suite is added.
+
+Two additional actual compositions hash bytes80 and c22001, consume the
+hash response in the production `trie_node_header_empty` or
+`trie_node_header_short_list` matrix, then close the real declarations.
+Word0 advances from the hash timestamp1 to the parser timestamp2; declaration
+closure uses2. The final boundary contains the real flag73 header result and
+advanced global allocator, with no memory or demand residual. Closing the
+declarations at the stale hash timestamp1 rejects, as do changed open word
+and demand endpoints. These compositions add no hash matrices or component
+IDs; the outer-header costs belong to the separate parser. No trie shape
+or traversal correctness follows from checking only an outer RLP header.
 
 The refinement still to prove states: under an owned globally fresh
 allocator and unique caller ticket boundary, every accepted response
