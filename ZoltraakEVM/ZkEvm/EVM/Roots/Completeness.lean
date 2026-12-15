@@ -8,7 +8,7 @@ open Scalar
 
 variable {hash : Hash} {evidence : List Bytes} {A B : Type} {tx : Transaction}
 
-private theorem Checked.split {first : Proof A} {next : A → Proof B} {result}
+theorem Checked.split {first : Proof A} {next : A → Proof B} {result}
     (checked : Checked hash evidence (first >>= next) result) :
     ∃ value, Checked hash evidence first value ∧ Checked hash evidence (next value) result := by
   obtain ⟨events, ran, valid⟩ := checked

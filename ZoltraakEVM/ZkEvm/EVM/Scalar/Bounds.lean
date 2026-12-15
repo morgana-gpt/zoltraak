@@ -163,17 +163,32 @@ theorem startCost (d : Devices) (command : Command) : Cost (start d command) 15 
 
 theorem performCost (d : Devices) (work : Work) : Cost (perform d work) 15 := by
   unfold perform; simple_cost
+theorem bootImageCost (msg : Message) (id : Nat) : Cost (bootImage msg id) 3 := by
+  unfold bootImage; simple_cost
+
+theorem payCost (msg : Message) (account : Header) : Cost (pay msg account) 2 := by
+  unfold pay; simple_cost
+
+theorem creditCost (msg : Message) (account : Header) : Cost (credit msg account) 2 := by
+  unfold credit; simple_cost
+
+theorem prepareCost (msg : Message) : Cost (prepare msg) 10 := by
+  unfold prepare; simple_cost
+
+theorem bootCost (msg : Message) : Cost (boot msg) 10 := by
+  unfold boot; simple_cost
 end Cost
 
 theorem transition_bound {d : Devices} {before after ops}
     (checked : localStep d before ops after) : List.length ops ≤ 15 := by
   obtain ⟨events, accepted, rfl⟩ := checked
   rw [List.length_map]
-  rcases before with ⟨work | result, cursor⟩
+  rcases before with ⟨work | result | msg, cursor⟩
   · simp only [script] at accepted
     split at accepted
     · exact (Cost.performCost d work).bound accepted
     · cases accepted
   · cases accepted
+  · exact Nat.le_trans ((Cost.bootCost msg).bound accepted) (by decide)
 
 end ZkEvm.EVM.Scalar

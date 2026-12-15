@@ -30,4 +30,4 @@ import ZkEvm.EVM.Scalar.Opcode
 import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.EVM.Scalar.Loops
 import ZkEvm.EVM.Roots.Completeness
-import ZkEvm.EVM.Fixed.Chain
+import ZkEvm.EVM.Fixed.Message

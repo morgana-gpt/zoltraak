@@ -1,6 +1,6 @@
 # Zoltraak IR hierarchy
 
-The [authenticated transaction](../IRs/Roots.md) binds the [scalar program](../IRs/Scalar.md) to initial and final state roots. [Determinism or Keccak collision](Integration/Roots.lean#L34-L51) applies even when two witnesses declare different sets of cells.
+The [fixed-width program](../IRs/Fixed.md) binds a single admitted EVM message to initial and final state roots in AbstractPermCS. Its [acceptance theorem](Integration/Fixed.lean#L10-L20), [rollback and determinism or Keccak collision](Integration/Fixed.lean#L22-L40) and [opcode soundness](Integration/Fixed.lean#L42-L53) cover the linked controller and scalar table.
 
 The [EVM implementation](../IRs/EVM.md) executes one initialized Osaka message on IR4. The optional `sh Reference/check.sh` also checks the Jaune-backed Keccak and precompile functions.
 
