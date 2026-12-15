@@ -85,7 +85,9 @@ def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
   let circuit ← lower (Array.replicate 64 64) expr
   let oldLanes := laneInputs 10 25
   let newLanes := laneInputs 60 4
-  let mut sends := #[#[constantWord 11,inputWord 0,inputWord 5,inputWord 1,inputWord 2,outputWord 1]]
+  -- Carry the complete authenticated hash claim; tickets need not be unique.
+  let mut sends := #[#[constantWord 11,inputWord 0,inputWord 5,inputWord 1,inputWord 2,outputWord 1] ++
+    laneInputs 6 4]
   let mut receives := #[nodeHashControl (inputWord 3) (inputWord 4) oldLanes]
   for i in [:5] do
     let value := laneInputs (35 + 4 * i) 4
