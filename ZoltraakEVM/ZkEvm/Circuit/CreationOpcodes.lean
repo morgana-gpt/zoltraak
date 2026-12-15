@@ -19,8 +19,9 @@ def creationOpcodePrice (length : BVExpr 16) (create2 : BVExpr 1) : BVExpr 64 :=
 
 /-- Variables0–7 are hot control;8 code;9 value;10 offset;11 length;
 12 salt;13 context102;14–19 value/offset/length/salt/context/code timestamps;
-20 next dispatch;21 paid words;22 source label;23–25 memory-helper result.
-Physical input words are0–43. The source label pools CREATE and CREATE2. -/
+20 reserved legacy next dispatch;21 paid words;22 source opcode selector;
+23–25 memory-helper result. Physical words0–43 retain their positions.
+The selector's canonical byte binds CREATE/CREATE2 at the control port. -/
 def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   let empty := mode == .empty
   let grow := mode == .grow
@@ -82,7 +83,6 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
     gated stackActive (timestampGuard (scalarInput 14) (scalarInput 3)),
     gated stackActive (timestampGuard (scalarInput 16) (scalarInput 3)),
     gated saltActive (timestampGuard (scalarInput 17) (scalarInput 3)),
-    .bin label .xor (add64 (zeroExtend opcode 56) (scalarConstant (256 * mode.variant))),
     zeroExtend (.un .not (byteMember opcode [0xf0,0xf5])) 63]
   if !empty then guards := guards ++ [gated offsetActive
     (timestampGuard (scalarInput 15) (scalarInput 3))]
@@ -90,9 +90,7 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
   else
     guards := guards ++ [zeroExtend baseFailure 63,zeroExtend staticFailure 63,
       zeroExtend lengthFailure 63,zeroExtend priceFailure 63,
-      zeroExtend (.un .not (opcodeDefined fetched)) 63,
-      .bin fetched .xor (.bin (scalarInput 20) .and (scalarConstant 255)),
-      .shiftRight (scalarInput 20) (.const (16 : BitVec 8))]
+      zeroExtend (.un .not (opcodeDefined fetched)) 63]
     if !empty then guards := guards ++ [zeroExtend (.un .not (anyBit length)) 63]
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 21)) 2) required) 63]
@@ -107,7 +105,7 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
     #[outputWord 21,constantWord 0,constantWord 0,constantWord 0]
   let saltBefore := laneInputs 24 4
   let mut receives := #[
-    control (inputWord 40) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 39),
+    control (outputWord 16) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 39),
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 36) contextValue,
     memory 5 (inputWord 2) (outputWord 5) (inputWord 37) (laneInputs 8 4),
     memory 3 (inputWord 1) (outputWord 22) (inputWord 32) value,
@@ -116,7 +114,7 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
   let mut sends := #[
     #[constantWord 43,inputWord 0,inputWord 3,outputWord 0,outputWord 16,
       inputWord 1,inputWord 2,outputWord 1,outputWord 3,outputWord 2,inputWord 7,
-      outputWord 4,(if pessimistic then constantWord 65536 else inputWord 38)] ++
+      outputWord 4,(if pessimistic then constantWord 65536 else outputWord 6)] ++
       contextValue ++ value ++ chooseWords 12 saltBefore zeros ++
       #[outputWord 17,outputWord 18,outputWord 15],
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 3) contextValue,

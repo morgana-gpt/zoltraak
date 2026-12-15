@@ -18,7 +18,7 @@ undo triples;117–122 coupled timestamps;123 created bit;124 its timestamp;
 125–128 creator balance;129 its timestamp;130–133 target balance;134 its
 timestamp;135–138 parent return descriptor;139 its timestamp;140–143 prior
 return size;144 its timestamp;145 fresh child;146–148 RAM/stack/final bounds;
-149–152 first initcode word;153 its timestamp;154 child dispatch guess. -/
+149–152 first initcode word;153 its timestamp;154 reserved legacy child dispatch. -/
 def creationTargetEntry (collision transfer emptyInit : Bool) : Except String NamedCircuit := do
   let entered := !collision && !emptyInit
   let stageClock := scalarInput 2
@@ -60,7 +60,7 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
     hashIndex,createdIndex,senderIndex,recipientIndex,zeroExtend retained 32,
     zeroExtend forwarded 32,gated (.un .not faultParent) (if collision then zeroExtend retained 32 else scalarInput 7),
     firstByte,scalarConstant (if entered then 1 else 0),zeroExtend firstDefined 63,
-    scalarChoice firstDefined (scalarInput 154) (.const 65536),gated firstDefined (zeroExtend forwarded 32),
+    scalarChoice firstDefined firstByte (.const 65536),gated firstDefined (zeroExtend forwarded 32),
     add64 (scalarInput 145) (.const 1),add64 (scalarInput 27) (.const 1),
     scalarSubtract (scalarInput 8) (.const 1)] ++
     wordLimbs (undoHeader target generation 14) ++
@@ -100,9 +100,7 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
       zeroExtend (.un .not (anyBit (.bin (scalarInput 145) .xor (scalarInput 28)))) 63,
       zeroExtend (.un .not (anyBit (scalarInput 28))) 63,
       borrow (scalarInput 148) stageClock,borrow (.const 1024) (scalarInput 147),
-      timestampGuard (scalarInput 153) stageClock,
-      gated firstDefined (.bin firstByte .xor (.bin (scalarInput 154) .and (.const 255))),
-      gated firstDefined (.shiftRight (scalarInput 154) (.const (16 : BitVec 8)))]
+      timestampGuard (scalarInput 153) stageClock]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let zeros := Array.replicate 4 (constantWord 0)
   let emptyHash := (List.range 4).toArray.map

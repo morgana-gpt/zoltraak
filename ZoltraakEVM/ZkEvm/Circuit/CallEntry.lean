@@ -79,7 +79,7 @@ def callEntrySoftFailure : Except String NamedCircuit := do
 
 /-- Extra physical words49–58 inherit caller/value and timestamps;
 59 fresh owner;60 RAM limit;61 stack limit;62 final clock;
-63–66 first raw code word;67 code timestamp;68 child dispatch;
+63–66 first raw code word;67 code timestamp;68 reserved legacy child dispatch;
 69 journal top;70–73 recipient balance;74 balance timestamp;75 metadata
  timestamp;76–111 nine prior undo words;112–114 their coupled timestamps;
 115 existing empty-deletion marker,116 its timestamp;117 sticky RIPEMD
@@ -125,8 +125,6 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
   let codeIsActive := BVExpr.bin (.un .not native) .and (anyBit (scalarInput 33))
   let fetched := gated codeIsActive (instructionByte (callInputWord 63) (.const 0))
   let defined := opcodeDefined fetched
-  let ordinaryChild := BVExpr.un .not native
-  let checkChildDispatch := BVExpr.bin ordinaryChild .and defined
   let top := scalarInput 69
   let indexSecond := add64 top (.const 1)
   let indexThird := add64 indexSecond (.const 1)
@@ -147,7 +145,7 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
     (if emptyCode then .const 0 else zeroExtend delegate 63),
     (if emptyCode then .const 0 else zeroExtend codeIsActive 63),
     (if emptyCode then .const 0 else zeroExtend native 63),
-    (if emptyCode then .const 0 else scalarChoice defined (scalarInput 68) (.const 65536)),
+    (if emptyCode then .const 0 else scalarChoice defined fetched (.const 65536)),
     (if emptyCode then gated (.un .not (.extract 16 1 (scalarInput 11)))
       (zeroExtend returnedGas.1 32) else gated defined (zeroExtend childGas.1 32)),
     (if emptyCode then .const 0 else add64 (scalarInput 59) (.const 1)),
@@ -176,9 +174,7 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
     gated delegate (timestampGuard (scalarInput 53) (scalarInput 2)),
     gated delegate (timestampGuard (scalarInput 58) (scalarInput 2)),
     gated delegate (zeroExtend (anyBit (.extract 160 96 (callInputWord 49))) 63),
-    gated codeIsActive (timestampGuard (scalarInput 67) (scalarInput 2)),
-    gated checkChildDispatch (.bin fetched .xor (.bin (scalarInput 68) .and (.const 255))),
-    gated checkChildDispatch (.shiftRight (scalarInput 68) (.const (16 : BitVec 8)))]
+    gated codeIsActive (timestampGuard (scalarInput 67) (scalarInput 2))]
   if transfers then guards := guards ++ [carry top,carry indexSecond,
     zeroExtend (if wrapTouch then .un .not wrapEmpty else wrapEmpty) 63,
     gated thirdActive (carry indexThird),

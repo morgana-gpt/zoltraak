@@ -14,7 +14,8 @@ inductive StorageReadKind where
 /-- Inputs 0–7 are execution control. Variables 8–15 are code, key,
 new value, storage context, previous KV value, and the three prior undo
 cells. Variables 16–21 are key/value/context/KV/journal/code timestamps;
-22 next dispatch, 23 paid memory, 24 trail top, 25 warm timestamp, 26 warm bit.
+22 reserved legacy next-dispatch input, 23 paid memory, 24 trail top,
+25 warm timestamp, 26 warm bit.
 The journal timestamp is common to all three cells at one trail index. -/
 def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
     Except String NamedCircuit := do
@@ -71,9 +72,7 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
     gated journalActive (timestampGuard (scalarInput 20) (scalarInput 3))]
   if exceptional then guards := guards ++ [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
   else guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
-    zeroExtend (.un .not allowed) 63,
-    .bin fetched .xor (.bin (scalarInput 22) .and (scalarConstant 255)),
-    .shiftRight (scalarInput 22) (.const (16 : BitVec 8))]
+    zeroExtend (.un .not allowed) 63]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 8 256 ++ Array.replicate 11 64) expr
   let key := laneInputs 12 4
@@ -86,14 +85,14 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
     owner (outputWord 14) key time value
   let choose := fun selector yes no => PortWord.select selector yes no
   let mut receives := #[
-    control (constantWord ((if exceptional then 0 else 256 * variant) + opcode))
+    control (constantWord opcode)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 47),
     memory 3 (inputWord 1) (outputWord 4) (inputWord 40) key,
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 42) context,
     record (inputWord 43) oldValue,
     memory 5 (inputWord 2) (outputWord 6) (inputWord 45) code]
   let mut sends := #[
-    control (if exceptional then constantWord 65536 else inputWord 46)
+    control (if exceptional then constantWord 65536 else outputWord 7)
       (outputWord 0) (choose 10 (outputWord 1) (inputWord 4))
       (if exceptional then constantWord 0 else outputWord 2)
       (choose 10 (outputWord 3) (inputWord 6)) (inputWord 47),
