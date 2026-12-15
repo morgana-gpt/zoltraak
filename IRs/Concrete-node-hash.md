@@ -27,7 +27,7 @@ The external request is:
 
 The successful response is:
 
-`[11,run,ticket,bufferOwner,byteSize,endClock]`.
+`[11,run,ticket,bufferOwner,byteSize,endClock,digest0,digest1,digest2,digest3]`.
 
 The service also consumes `[27,nextOwner]` and emits `[27,nextOwner+1]`.
 This is the same global allocator used for EVM frames and code handles,
@@ -39,8 +39,12 @@ conflicting histories under the same buffer owner. There is no per-run
 node allocator or `node_allocator_anchor` anymore. The environment supplies
 one globally owned allocator chain; independent runs may not initialize it
 separately. This shared chain, rather than the run label, guarantees fresh
-node identities. The caller supplies unique (run,ticket) requests while they
-can be outstanding. The same ticket in distinct runs is permitted.
+node identities. The response carries the complete expected digest claim,
+not just (run,ticket). Requests may reuse the same (run,ticket), including
+simultaneous requests for different hashes: the full digest remains bound to
+the opened owner and is passed to later consumers. Ticket uniqueness is not
+a hash-claim binding assumption. Identical full request tuples may be matched
+in any order, which introduces no distinction between their hash claims.
 
 The physical `node_hash_start` input layout remains eight scalars:
 
@@ -182,6 +186,26 @@ Neither boundary authenticates an independent root input: the selected
 preimage's binding is exactly the expected hash comparison, subject to the
 surrounding cryptographic assumption.
 
+### Definition 6c. Hashed header and full claim
+
+The four production `trie_node_header_*` matrices consume all ten words of
+the [hash completion](#definition-2-request-allocation-and-response), read
+word0 of that same owner and bind the RLP-computed encoded extent directly
+to the completion size. Their physical inputs are the previous ten fields
+plus four expected EVM digest limbs at positions10–13. The resulting node
+view is:
+
+`[73,run,ticket,viewId,0,size,nextClock,headerSize,payloadSize,isList,sourceKind,claim0,claim1,claim2,claim3]`.
+
+For a hashed view, viewId is the buffer owner, sourceKind is literal0 and
+claim4 is the unchanged expected EVM digest. Readonly parsing advances the
+same namespace20 history. Carrying the full claim in both completion11 and
+header result73 prevents reused request tickets from severing hash linkage.
+The production header validates only outer RLP syntax and exact extent;
+field count, compact paths and canonical node shape remain separate checks.
+The [inline opener](Concrete-inline-nodes.md#definition-3-shared-node-view-result)
+emits the same result shape with sourceKind1 and a literal-byte claim.
+
 ## Definition 7. Costs and executed boundaries
 
 The focused factory comprises17 matrices: start, one declaration anchor,
@@ -225,10 +249,18 @@ and demand endpoints. These compositions add no hash matrices or component
 IDs; the outer-header costs belong to the separate parser. No trie shape
 or traversal correctness follows from checking only an outer RLP header.
 
+After adding full-claim linkage, the two compositions use the same run800
+and ticket123 simultaneously with different expected digests and distinct
+owners. Their correct combined boundary closes. Reexecuting the actual
+headers with exchanged digest claims keeps every local matrix valid but
+leaves unmatched completion11 tuples, even when the claimed final73 values
+use those exchanged digests. This demonstrates that request-ticket reuse
+cannot replace one owner's expected hash with another's.
+
 The refinement still to prove states: under an owned globally fresh
-allocator and unique caller ticket boundary, every accepted response
+allocator and full hash-claim boundary, every accepted response
 identifies immutable bytes B of the reported size with Keccak256(B)=H;
-the response preserves the requested (run,ticket), allocates exactly one
+the response preserves the requested (run,ticket,H), allocates exactly one
 owner and closes its declared resource protocol. RLP canonicality, trie
 traversal, root authentication and sparse-subtree composition are separate
 work and are not implied by this standalone hash service.
