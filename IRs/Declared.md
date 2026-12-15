@@ -51,6 +51,10 @@ A [journal](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L106-L122) uses one priv
 
 [Protocol equality](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L147-L148) proves that replacing snapshots by this journal preserves acceptance for every message list. The [amortized bound](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L150-L160) charges five data-cell accesses per transactional write and one per read, checkpoint, commit or revert. This counts a key and its old value as one undo record. It excludes encoding, height checks, declaration costs and cryptographic constraints.
 
+## Scalar backend
+
+The [inline scalar memory rule](Inline.md#scalar-memory) compiles reads, writes and declarations inside the visits issuing them. The [remaining translation](Inline.md#scope) must establish scalar ordering and coverage for the expanded trace.
+
 ## EVM resource translator
 
 The [translation witness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Resources.lean#L13-L20) must supply a network and prove the [reduction contract](../ZoltraakEVM/ZkEvm/Lowering/Protocol.lean#L26-L44). Every accepted expansion of a well-formed input must be well formed. An EVM history is valid exactly when some accepted expansion passes the snapshot protocol.

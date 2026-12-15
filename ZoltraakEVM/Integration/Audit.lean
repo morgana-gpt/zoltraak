@@ -109,3 +109,9 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.Lowering.Declared.protocol_eq
 #print axioms ZkEvm.Lowering.Declared.journal_cost
 #print axioms ZkEvm.EVM.Resources.link_iff
+#print axioms ZkEvm.Lowering.Inline.realizes_iff
+#print axioms ZkEvm.Lowering.Inline.compile_iff
+#print axioms ZkEvm.Lowering.InlineMemory.correct
+#print axioms ZkEvm.Lowering.Inline.rcs_iff
+#print axioms ZkEvm.Lowering.InlineMemory.rcs_iff
+#print axioms ZkEvm.Lowering.InlineMemory.fits
