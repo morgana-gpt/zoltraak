@@ -1,0 +1,241 @@
+# SHA-256 and RIPEMD-160 child drivers
+
+## Definition 1. Native child invocation
+
+A **native child invocation** is the native-control packet produced by
+[CALL launch](Concrete-calls.md):
+
+`[30,run,child,clock,address,0,0,gas,0,0,0]`.
+
+This module handles address2 (SHA-256) and address3 (RIPEMD-160). The
+[concrete workers](../ZoltraakEVM/ZkEvm/Circuit/NativeHashPrecompiles.lean)
+authenticate the child's input descriptor, charge gas, stream actual input
+bytes through pure compression components, write a stable32-byte result to
+child RAM and emit the ordinary frame-halt protocol. They contain finite
+Boolean matrices and inline history ports, not a whole-input hash predicate.
+
+The authenticated cold field `0x100` is
+`[sourceOwner,sourceByteAddress,byteLength,0]`: a view of suspended-parent RAM
+in namespace0. CALL launch binds this descriptor to the input slice and
+CALLDATASIZE, creates a fresh child distinct from its source owner and keeps
+the parent suspended until return. The driver rechecks the affordable26-bit
+nonempty geometry at admission. Empty input ignores the address and starts
+its cursor at address0. The descriptor's previous timestamp is below clock;
+the driver preserves its value and advances its timestamp to clock.
+
+This is a child-call entry contract. It is not a root-native adapter. The
+[root-adapter gap](#definition-9-root-adapter-and-proof-boundaries) is explicit.
+
+## Definition 2. Price and out-of-gas result
+
+For byte length L let w=ceil(L/32). The **precompile price** is
+
+* SHA-256: 60+12w.
+* RIPEMD-160: 600+120w.
+
+The child gas has32 bits and L has26 bits. The complete word count and price
+are kept before subtraction: count22 and price29 bits suffice for this
+admitted domain. Constant shifts/addition/subtraction implement the price;
+there is no bigint multiplication or deferred memory allowance.
+
+A successful entry requires gas≥price and retains gas−price throughout
+compression. An **out-of-gas result** requires the opposite inequality and
+emits `[16,run,child,clock+1,2,0,0,0,0]`. Its actual descriptor read binds the
+length used for that decision. It reads no source RAM, writes no output RAM
+and emits no hashing cursor. Gas failure cannot be manufactured with an
+unread private input length.
+
+Hashing itself does not update accounts, lifecycle flags or a journal. In
+particular, address3's sticky-touch behavior belongs to the existing CALL
+account/entry protocol and is not duplicated by this driver.
+
+## Definition 3. Hash cursor and phases
+
+A **hash cursor** is the sixteen-word flag-66 record
+
+`[66,run,child,clock,kind,gasAfter,space,sourceOwner,address,remaining,bitLength,phase,state0,state1,state2,state3]`.
+
+Kind2 selects SHA-256 and kind3 RIPEMD-160. Child entry supplies space0 and
+bitLength=8L. The source metadata, bit length and remaining gas are carried
+exactly. Phase0 requests full blocks or the first final tail, phase1 requests
+a second padding block, and phase2 permits output retirement.
+
+The entry initializes the standard chaining state. SHA packs h₀ through h₇
+into four carriers h₂ᵢ+2³²h₂ᵢ₊₁. RIPEMD packs h₀ through h₄ into three
+carriers, with h₄ in the low half of the third and its upper half zero; its
+fourth cursor carrier is literal zero. Neither algorithm uses a private
+starting digest in place of its initialization vector.
+
+In phase0, remaining≥64 requests a full block, advances the address by64 and
+decreases remaining by64. A shorter remaining prefix requests its padded
+tail and records phase2 when remaining<56, otherwise phase1. Phase1 requests
+the second padding block and records phase2. An exact multiple of64 therefore
+still gets a distinct padding block after its full input blocks.
+
+## Definition 4. Shared block request and reply
+
+A **block request** is
+
+`[67,run,child,ticket,clock,space,sourceOwner,address,count,firstPad,includeLength,littleLength,bitLength]`.
+
+A **block reply** is
+
+`[68,run,child,ticket,endClock,block0,block1,block2,block3,block4,block5,block6,block7]`.
+
+The eight block carriers hold consecutive groups of eight bytes in
+little-endian byte order. This transport format is shared by both algorithms.
+The loader reads ordinary EVM big-endian RAM/immutable words and converts the
+byte order by fixed wiring. SHA's compression wrapper subsequently reads
+each four-byte numeric word big-endian; RIPEMD reads it little-endian.
+
+The reusable loader admits namespaces0,2 and5 and retains a full64-bit byte
+address. It checks nonempty endpoints below2⁶⁴. It has no26-bit source bound.
+Thirty-two fixed full-block conformations provide one alignment per address
+modulo32, shared by both algorithms. Alignment0 reads two words; the other
+alignments read three. These are actual memory-history pairs with unchanged
+values and advancing timestamps, not per-byte service calls or copied
+temporary input buffers.
+
+The ticket is the hash cursor's starting block clock. The matching saved
+compression continuation uses that same ticket; the reply must have
+endClock>ticket. Every loader advances the clock once. A child has one owned
+outstanding block request, and successive block clocks strictly increase.
+The complete (run,child,ticket) identifies the request, including when several
+independent child jobs are batched in one PermCS witness.
+
+## Definition 5. Padding and bit length
+
+The **first final tail** has count<64, contains exactly count source bytes,
+then byte0x80 and zeros. If count<56, its last eight bytes encode the original
+bitLength. If count≥56, those length bytes occupy a separate zero-source
+padding block. The second block adds no second0x80 byte.
+
+SHA encodes bitLength big-endian; RIPEMD encodes it little-endian. The bit
+length belongs to the entire input, not to the remaining tail. Both empty
+input and a full-block input receive real padding and an actual compression
+call, rather than a claimed final digest.
+
+The first-tail matrix has a bounded variable-alignment window over three
+source words. Only words intersecting the live input prefix advance their
+timestamps; inactive pairs cancel exactly. Bytes after count are masked even
+when their supplied source words contain nonzero padding garbage. Source
+words beyond the live prefix are not required. The second-padding matrix
+has no source-resource ports.
+
+## Definition 6. Compression continuation
+
+A **compression continuation** uses flag69 with the same fifteen payload
+fields as the hash cursor. Its clock field is the block ticket; its address,
+remaining and phase fields already describe what follows that block. It
+retains the preceding chaining state until the matching reply arrives.
+
+Separate SHA and RIPEMD wrappers join flags69/68 and issue ordinary pure calls
+with fixed callee IDs and arities:
+
+| Callee | Arguments | Results |
+| --- | --- | --- |
+| `sha256_compress` | Four paired chaining words, eight paired numeric message words. | Four paired chaining words. |
+| `ripemd160_compress` | Three chaining carriers, eight paired numeric message words. | Three chaining carriers. |
+
+The [RIPEMD compression contract](https://github.com/morgana-gpt/zoltraak/blob/eb1c89f7e15a6255458d4ad41a8d5095e3eed5c0/IRs/Concrete-ripemd160-compression.md#L9-L41)
+checks its fifth state word's unused high half. The driver also keeps the
+fourth RIPEMD cursor carrier canonical zero. Actual callee receipts bind all
+message words, prior state and next state. Correctness is not established by
+checking a wrapper's local equations while omitting its compression visit.
+
+Each wrapper emits the next flag66 cursor at endClock, with the actual
+compression result. Pure calls perform no resource access and no additional
+resource-clock increment. This is the narrow pure-call interface inside the
+larger concrete PermCS resource protocol.
+
+## Definition 7. Stable output and frame halt
+
+A **successful output** serializes the final SHA words in big-endian order,
+or the five RIPEMD words in little-endian order with twelve zero prefix bytes.
+Both outputs are exactly32 bytes.
+
+The finish worker consumes phase2, the exact initially-zero child-RAM word0
+at timestamp0, and writes the serialized output at the cursor clock. It then
+emits `[16,run,child,clock+1,0,gasAfter,child,0,32]`. This RAM belongs to the
+fresh native child. CALL launch and its existing scratch declaration promise
+must supply and close that word; the successful child's final RAM bound must
+include at least one word. Failure needs no output word and may close a zero
+extent instead. No additional fresh-owner token or declaration service is
+allocated by the hash driver.
+
+The result is stable after the parent resumes: returning the borrowed parent
+input as a digest view would not have that property. The shared CALL-return
+consumer can now copy min(32,requestedOutputSize) bytes and resume its parent
+through the ordinary halt interface. CALL's frame suspension and source-value
+preservation remain the input-lifetime obligation.
+
+## Definition 8. Components, cost and execution size
+
+The factory `nativeHashPrecompileWorkers` exports45 new IDs:
+
+| Class | IDs | Boolean rows per visit |
+| --- | ---: | ---: |
+| SHA begin / out of gas | 2 | 611 / 341. |
+| RIPEMD begin / out of gas | 2 | 573 / 303. |
+| Full / tail / second-padding request | 3 | 116 / 118 / 0. |
+| Shared full-block alignments | 32 | 507 aligned;572 unaligned. |
+| First final tail | 1 | 4984. |
+| Zero-source second padding | 1 | 96. |
+| SHA / RIPEMD compression join | 2 | 65 each, plus the actual pure callee. |
+| SHA / RIPEMD output | 2 | 128 each. |
+
+The45 finite driver matrices sum to25767 Boolean rows, excluding compression,
+existing declarations and other Rust builtins. SHA compression is26880 rows
+and279191 terms; RIPEMD compression is23904 rows and226282 terms. The largest
+new tuple is the18-word SHA pure receipt, below the existing52-word library
+bound. The changing global builtin count does not change these driver totals.
+
+The variable-alignment first-tail matrix is an explicit efficiency-review
+item. Its4984 rows include the bounded funnel window, live-byte mask and
+padding. It is paid once per input, rather than for each full block. Aligned
+and zero-count final-tail specializations may reduce this boundary cost;
+the current implementation is complete without assuming them.
+
+For B=floor(L/64)+1+[L mod64≥56], successful hashing performs B actual
+compressions. Including dispatch, loading, compression wrapper and pure
+callee, it needs4B+2 visits before external RAM declarations. Starting at
+clock c, output is written at c+B+1 and halt uses c+B+2. An out-of-gas child
+uses one driver visit and halts at c+1. These bounds exclude CALL launch,
+parent return/copy and declaration closure.
+
+## Definition 9. Root-adapter and proof boundaries
+
+Flags66–69 reserve the complete cursor/request/reply/continuation alphabets,
+including all payloads a conformation can emit. Compression call ownership
+covers the complete actual call argument/result alphabet. Distinct tuple
+lengths do not separate channels after zero padding. The driver uses none of
+the raw Keccak64/65 or BLAKE2F70–72 channels and adds no runtime permission
+primitive. Resource histories and fresh-child ownership must be closed by
+the surrounding program.
+
+Root SHA/RIPEMD invocation remains open: a root adapter must admit immutable
+namespace2 input, bind its authenticated length/source/output and compute
+its full-length price before comparing gas. It cannot truncate a root length
+to26 bits or reuse the child-only29-bit price on an unrestricted domain.
+The64-bit shared loader and the compression/output protocols can be reused;
+the child entry itself is not that adapter. Root account/input authentication,
+EVM root admission, resource initialization and finalization remain separate.
+
+The refinement statement to prove is: under the native-child producer
+contract, owned channels, valid compression implementations and closed input
+and output histories, accepted complete traces emit exactly the correct
+SHA-256/left-padded RIPEMD-160 result and gas, or the prescribed out-of-gas
+halt, preserving input bytes and all unrelated resources. Both directions,
+composition into CALL and root adaptation remain unproved Lean obligations.
+No baseline Boolean-circuit refinement theorem is claimed here.
+
+Actual generated kernels, compression receipts and declarations closed for
+both algorithms at lengths55/56/63/64 and offsets0/31 (sixteen complete jobs).
+Separate complete jobs covered empty input with a huge ignored offset,
+`abc` spending exactly its available gas,129-byte input at offset7, and
+insufficient gas with no input RAM access. Padding bytes, original bit length,
+final digests, timestamps and remaining gas matched independent hashes.
+A standalone full-block loader trace also closed at immutable namespace2,
+address2⁴⁰+31; this demonstrates the reusable loader's address width, not a
+completed root-native adapter. These are concrete witness/matrix executions,
+not authentication or refinement proofs.
