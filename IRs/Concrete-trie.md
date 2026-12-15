@@ -106,6 +106,11 @@ The [six pure codecs](Concrete-trie-codecs.md) supply compact-path and integer
 encoding/decoding. Node shape and extension/branch relations remain traversal
 obligations; the codecs alone do not certify a node.
 
+The [account-value codecs](Concrete-trie-account.md) encode and decode the
+canonical RLP list of nonce, balance, storage root and code hash. They operate
+on the account value's bytes, before the leaf's enclosing RLP string is
+checked. They do not authenticate resource rows, code bytes or storage roots.
+
 An extension's branch-child check needs an authenticated node-kind fact,
 even when that child lies outside the requested key paths. An equal digest
 or a witness-supplied kind bit alone does not certify this fact. Reuse an

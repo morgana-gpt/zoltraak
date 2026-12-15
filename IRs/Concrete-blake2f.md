@@ -181,6 +181,6 @@ close their memory and control boundaries; these are implementation evidence,
 not the pending refinement proofs.
 
 The complete immutable-input BLAKE2F execution also joins the zero-row root
-adapter in the linked 542-component library. Its twelve actual round visits,
+adapter in the then-linked 542-component library. Its twelve actual round visits,
 entry, finalization and adapter close the native request, root token and
 initial/final resource histories against one namespace-0 root result.
