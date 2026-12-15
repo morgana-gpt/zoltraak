@@ -194,6 +194,15 @@ of 573. Child-reference outer decoding costs 737 rows. The four authenticated
 outer-header readers cost 137–203 rows and do not parse complete nodes.
 These local costs exclude the unfinished paired subtree traversal.
 
+The [account-value codecs](Concrete-trie-account.md) cost 6,795 encode rows
+and 6,386 decode rows. Narrow balance-header reads, end-aligned payload
+selection and trimmed byte windows reduced the first decoder's 7,975 rows
+and 150,396 terms to 6,386 rows and 61,187 terms. Fusing balance alignment
+reduced encoding from 7,264 to 6,795 rows, while terms increased from 84,600
+to 89,230. Root-suffix alignment remains **probably needs improvement**;
+its standalone encoder/decoder windows use 3,907/3,624 rows. Those standalone
+figures are not additive decompositions of the complete shared netlists.
+
 Node allocation now uses the global fresh-owner channel and checks that its
 owner is nonzero. This adds 64 rows to the start matrix, removes the obsolete
 per-run allocator anchor and prevents cross-run memory aliasing. Final digest

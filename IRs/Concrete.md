@@ -66,7 +66,9 @@ A successful opcode worker handles a case with enough remaining gas for its comp
 
 The [measured cost table](Concrete-costs.csv) reports witness words, Boolean rows, Boolean matrix terms including constants, native rows, port counts and the longest tuple for each component. Matrix terms matter as well as row count. Inlining affine addition results throughout SHA-256 made those forms dense. Materializing the results retains sparse equations. A native Keccak row count of zero means its separate native relation performs the permutation. It does not mean the permutation is free. The eight-key scratch declaration component still spends constraints on key order, limits and closing timestamps. The specialized node declaration uses the fixed node bound and the maximal closing timestamp to avoid that general bookkeeping.
 
-The current catalogue has 554 component IDs: 531 exported Lean workers and 23 Rust DSL/backend components. It has concrete bodies for 142 of the profile's 149 opcode bytes. CALL and CREATE use the connected stages listed below. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
+The current catalogue has 556 component IDs: 533 exported Lean workers and 23 Rust DSL/backend components. Summing each physical definition once gives 860,847 Boolean rows and 5,526,561 matrix terms, including constants. Keccak-f uses its separate native relation. These are catalogue totals; an execution instead costs the sum of each component's row count multiplied by its visit count.
+
+The catalogue has concrete bodies for 142 of the profile's 149 opcode bytes. CALL and CREATE use the connected stages listed below. This includes standalone helpers as well as workers that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
 | Component class | IDs | Current coverage |
 |---|---:|---|
@@ -101,6 +103,7 @@ The current catalogue has 554 component IDs: 531 exported Lean workers and 23 Ru
 | RLP headers | 7 | Canonical prefix classes |
 | Node allocation, declaration and hashing | 17 | One allocation worker using the shared fresh-owner channel, nine declaration workers, seven hash workers |
 | Trie compact-path and integer codecs | 6 | Canonical bounded encoders and decoders |
+| Trie account-value codecs | 2 | Canonical nonce/balance/storage-root/code-hash payloads |
 | Trie secure-key hashes | 2 | Fixed 20-byte address and 32-byte slot preimages; one native permutation each |
 | Trie child-reference decoder | 1 | Empty/hash/inline outer forms; recursive node validity remains separate |
 | Authenticated node outer headers | 4 | Empty trie, short list and two bounded long-list forms |
