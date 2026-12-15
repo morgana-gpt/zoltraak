@@ -3,6 +3,7 @@
 pub mod circuit;
 pub mod copy;
 pub mod hash;
+pub mod hash_slices;
 pub mod hash_words;
 pub mod integers;
 pub mod validate;
