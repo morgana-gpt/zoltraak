@@ -106,3 +106,5 @@ The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow c
 | CREATE/CREATE2 | 0xf0, 0xf5 |
 
 These are nine opcode bytes. CALL preparation, account/code resolution and launch are linked; native precompile drivers and root finalization remain separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, field/history initialization, frame management, trie updates and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
+
+The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md) and [source-bound code/address resolution](Concrete-creation-code.md). Target-account transitions, child launch and deployment are still required before either opcode is added to the coverage count. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; root native adapters remain open.

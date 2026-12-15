@@ -13,6 +13,12 @@ def main (args : List String) : IO Unit := do
     | [path,"call-resolution"] => pure (path,callResolutionWorkers)
     | [path,"keccak-slices"] => pure (path,keccakSliceWorkers)
     | [path,"code-loading"] => pure (path,codeLoadingWorkers)
+    | [path,"identity"] => pure (path,identityPrecompileWorkers)
+    | [path,"creation-address"] => pure (path,creationAddressWorkers)
+    | [path,"creation-code"] => pure (path,creationCodeWorkers)
+    | [path,"creation-precheck"] => pure (path,creationPrecheckWorkers)
+    | [path,"creation-prepare"] => pure (path, do
+        return #[← memoryGrow,← memoryQuote] ++ (← creationPrepareWorkers))
     | [path,"keccak"] => pure (path, do
         return #[← memoryGrow,← memoryQuote] ++ (← keccakOpcodeWorkers) ++ (← keccakSliceWorkers))
     | [path,"frame-return"] => pure (path,frameReturnWorkers)
@@ -22,7 +28,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices or code-loading")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck or creation-code")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)
