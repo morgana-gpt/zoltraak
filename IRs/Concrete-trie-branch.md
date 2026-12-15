@@ -101,27 +101,30 @@ pure decoder checks short inline and empty references.
 ## Definition 5. Inline reference-cache endpoints
 
 Each [field transition](#definition-3-parser-cursor-and-transition) owns one
-cache key (viewId, fieldIndex). It declares these immutable four-carrier cells:
+readonly cache history keyed by (viewId, fieldIndex). Its ten-word record is
+(78, viewId, fieldIndex, timestamp, referenceKind, inlineSize,
+payload₀, payload₁, payload₂, payload₃).
 
-| Namespace | Cell value |
-|---|---|
-| 23 | The decoder's payload₀,…,payload₃ |
-| 24 | (kind+(inlineSize≪2), 0, 0, 0) |
+The kind, inline size and payload are the complete six decoder result
+words after consumed; the actual pure receipt enforces their canonical
+values. The tuple carries those full words directly, without metadata packing
+or a generic four-carrier memory wrapper.
 
-These are ordinary word histories with owner viewId and index fieldIndex.
-The field body sends both initial records at timestamp zero and receives
-both final records at one private closing timestamp, preserving identical
-values. A closing timestamp of zero closes unused cells directly. Later
-traversal clients must read both cells together at a shared timestamp,
-preserve their values, require strict timestamp progress and close the actual
-histories at the promised endpoint. A nonzero endpoint cannot close without
-those visits.
+The field body sends the initial record at timestamp zero and receives the
+final record at one private closing timestamp, with identical kind, inline
+size and payload. A closing timestamp of zero closes an unused history
+directly. Later traversal clients read this one typed record, preserve its
+values, require strict timestamp progress and close the actual history at
+the promised endpoint. A nonzero endpoint cannot close without those visits.
+There is one timestamp for all reference data by construction. A complete
+branch declares sixteen histories using sixteen cache sends and sixteen
+cache receives; future traversal needs one cache access per child reference.
 
 No standalone cache-declaration worker or per-field marker channel is added.
 Fresh view IDs and the cursor's strict field counter give one declaration per
-namespace/key. This lifetime argument requires the caller's globally fresh
-view-ID allocation and once-only ready message, plus ownership of all possible
-namespace-23/24 records for that view. The seventeenth field has no cache cell.
+key. This lifetime argument requires the caller's globally fresh view-ID
+allocation and once-only ready message, plus ownership of every possible
+flag-78 record for that view. The seventeenth field has no cache record.
 
 ## Definition 6. Finish and typed summary
 
@@ -189,7 +192,7 @@ invariant throughout.
 The finite matrices, actual call receipts and resource ports are implemented;
 these mathematical refinement proofs remain deferred. Complete soundness
 also needs the authenticated ready/source boundary, source-history closure,
-fresh view allocation, namespace ownership and pure component-ID ownership.
+fresh view allocation, flag-78 history ownership and pure component-ID ownership.
 Old/new trie correspondence and recursive child validation are separate work.
 
 ## Measured cost and focused execution evidence
@@ -210,7 +213,8 @@ compiler allocation.
 
 The buffer fields use static byte wiring. Literal selection retains one
 256-bit variable window in its single physical body; that cost is explicit
-and remains an efficiency-review item. Finish selects only eight bits using
+and remains an efficiency-review item. Each field uses one cache send and
+one cache receive. Finish selects only eight bits using
 trimmed high-to-low windows. No nonce/child-kind/alignment Cartesian family or
 separate cache read/write component is assumed.
 
@@ -222,7 +226,7 @@ alignment, one literal fixture exercises raw LE claim bytes with unrelated
 padding, and the 532-byte fixture exercises all sixteen hash children and a
 three-byte outer header. All 34 complete branches pass actual matrices and
 matched decoder receipts: 1,156 visits, zero residuals. Their inline cache
-endpoints close with timestamp zero, with no cache readers.
+histories close with timestamp zero, with no cache readers.
 
 Eighteen rejection cases cover malformed arity, nonempty terminal field,
 one live child, invalid/oversized references, insufficient extent, bad source
