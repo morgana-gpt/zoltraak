@@ -240,10 +240,11 @@ Separate complete jobs covered empty input with a huge ignored offset,
 `abc` spending exactly its available gas,129-byte input at offset7, and
 insufficient gas with no input RAM access. Padding bytes, original bit length,
 final digests, timestamps and remaining gas matched independent hashes.
-A standalone full-block loader trace also closed at immutable namespace2,
-address2⁴⁰+31; this demonstrates the reusable loader's address width, not a
-completed root-native adapter. These are concrete witness/matrix executions,
-not authentication or refinement proofs.
+A standalone full-block loader trace also closed at immutable namespace 2,
+address 2⁴⁰+31. It checks the reusable loader's address width; complete root
+invocations are covered by [root admission](Concrete-root-hash-precompiles.md).
+These are concrete witness/matrix executions, not authentication or refinement
+proofs.
 
 Four additional complete SHA/RIPEMD jobs, each algorithm with empty input and
 64-byte input, used the dedicated first-empty-padding matrix and closed their
