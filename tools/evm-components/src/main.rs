@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 2 {
         return Err(
-            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD..."
+            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json"
                 .into(),
         );
     }
@@ -52,7 +52,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         "export" if args.len() == 3 => fs::write(&args[2], program.source.to_json()?)?,
-        "run" if args.len() >= 3 => {
+        "copy" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution = rcs::programs::evm::copy::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "run" | "ports" if args.len() >= 3 => {
             let entry = names
                 .iter()
                 .position(|name| name == &args[2])
@@ -62,8 +67,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 rcs::programs::evm::integers::witness_advice(site, context, count)
             })?;
             rcs::programs::evm::validate::local_frames(&program.source, &run.frames)?;
-            for word in run.outputs {
-                println!("{word}");
+            if args[1] == "ports" {
+                let messages =
+                    rcs::programs::evm::validate::word_messages(&program.source, &run.frames)?;
+                for tuple in messages.sends {
+                    println!("send {tuple:?}");
+                }
+                for tuple in messages.receives {
+                    println!("receive {tuple:?}");
+                }
+            } else {
+                for word in run.outputs {
+                    println!("{word}");
+                }
             }
         }
         _ => return Err("invalid command or argument count".into()),
