@@ -80,6 +80,8 @@ Further proof integration, including baseline Boolean circuit proofs, is deferre
 
 ## Remaining implementation
 
+Heavy ordinary integer operations, including unsigned DIV/MOD, remain in scope but are deferred pending backend/cost review. Copy, storage and frame/resource implementation continues first.
+
 1. Complete successful and pessimistic conformations for the [remaining 35 opcode bytes](Concrete-control.md#remaining-opcode-bodies). Retain the shared fault worker and the preceding-opcode check for an undefined next byte. Undefined bytes get no individual component bodies.
 2. Supply the remaining opcode and frame components, including numeric operations with appropriate word implementations. Inline journal operations and accesses in these workers.
 3. Connect the tail circuit to the memory bus, including source padding, and supply copy initialization from each EVM command.

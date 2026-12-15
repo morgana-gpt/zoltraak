@@ -86,7 +86,7 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 | Area | Opcode bytes |
 |---|---|
-| Division, modular arithmetic and exponentiation | 0x04–0x0a |
+| Heavy integer work, deferred pending backend review | 0x04–0x0a |
 | Keccak of a memory range | 0x20 |
 | Account reads | 0x31, 0x3b, 0x3f, 0x47 |
 | Copy initialization and source padding | 0x37, 0x39, 0x3c, 0x3e, 0x5e |
