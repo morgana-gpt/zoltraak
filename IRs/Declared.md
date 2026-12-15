@@ -53,10 +53,10 @@ A [journal](../ZoltraakEVM/ZkEvm/Lowering/Declared.lean#L106-L122) uses one priv
 
 ## Scalar backend
 
-The [inline scalar memory rule](Inline.md#scalar-memory) compiles reads, writes and declarations inside the visits issuing them. The [remaining translation](Inline.md#scope) must establish scalar ordering and coverage for the expanded trace.
+The [inline scalar memory rule](Inline.md#scalar-memory) compiles reads, writes and declarations inside the visits issuing them. The [scalar equality](../ZoltraakEVM/ZkEvm/Lowering/DeclaredMemory.lean#L43-L67) replaces replay with finite memory certificates for RAMlets, ordinary KV, transactional KV, undo records and checkpoint heights. Each projection numbers its accesses by their rank in that projection. The proof preserves the declaration policy and coverage checks.
 
 ## EVM resource translator
 
 The [translation witness](../ZoltraakEVM/ZkEvm/EVM/Lowering/Resources.lean#L13-L20) must supply a network and prove the [reduction contract](../ZoltraakEVM/ZkEvm/Lowering/Protocol.lean#L26-L44). Every accepted expansion of a well-formed input must be well formed. An EVM history is valid exactly when some accepted expansion passes the snapshot protocol.
 
-The [link theorem](../ZoltraakEVM/ZkEvm/EVM/Lowering/Resources.lean#L22-L31) proves equivalence to EVM execution given that translation witness and a network implementing the journal protocol. Both networks remain to be built. Physical flag sharing, declaration chunk sizes, storage authentication and the encoding of timestamps in the permutation argument remain implementation choices.
+The [link theorem](../ZoltraakEVM/ZkEvm/EVM/Lowering/Resources.lean#L22-L31) proves equivalence to EVM execution given that translation witness and a network implementing the journal protocol. The [typed EVM backend](Backend.md) bypasses this optional translation. Connecting word-addressed EVM resources to the declared protocol remains open. Physical flag sharing, declaration chunk sizes, storage authentication and the encoding of timestamps in the permutation argument remain implementation choices.

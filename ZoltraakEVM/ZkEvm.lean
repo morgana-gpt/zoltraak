@@ -24,3 +24,4 @@ import ZkEvm.EVM.Lowering.Packed
 import ZkEvm.EVM.Lowering.FaultDispatch
 import ZkEvm.EVM.Lowering.Resources
 import ZkEvm.Lowering.InlineMemory
+import ZkEvm.EVM.Backend.Uniform
