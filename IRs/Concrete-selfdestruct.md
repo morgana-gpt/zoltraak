@@ -46,7 +46,7 @@ The ordinary distinct-beneficiary body rejects this predicate, including when ke
 ### Positive modular-wrap touch
 
 A positive transfer can wrap an arbitrary admitted 256-bit balance to zero.
-The fifth conformation checks b ≠ a, Bₐ ≠ 0, Bᵦ′ = (Bᵦ + Bₐ) mod 2²⁵⁶ = 0,
+The positive-wrap conformation checks b ≠ a, Bₐ ≠ 0, Bᵦ′ = (Bᵦ + Bₐ) mod 2²⁵⁶ = 0,
 Nᵦ = Sᵦ = 0 and Eᵦ = 1. It performs both balance writes and marks key 2,
 appending undo22/key2 only when the old bit was zero. No bound on total supply
 or recipient addition is added to the local contract. Since Bₐ ≠ 0 and the
@@ -70,7 +70,7 @@ The self-beneficiary body relies on the admitted running-account invariant: the 
 
 ### Address 3 consensus exception
 
-For the rare touch above with b = 3, key 3 is also set to one. This sticky bit is not appended to the journal. Other addresses have inactive, cancelling key-3 port pairs. The exception matches the historical RIPEMD160 touch retained by [Geth's touchChange/ripemdMagic](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f1d16b3713b59b6b324eb2e728/core/state/journal.go#L380-L397).
+For the [zero-value touch](#zero-value-empty-account-touch) with b = 3, key 3 is also set to one. This sticky bit is not appended to the journal. Other addresses have inactive, cancelling key-3 port pairs. The exception matches the historical RIPEMD160 touch retained by [Geth's touchChange/ripemdMagic](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f1d16b3713b59b6b324eb2e728/core/state/journal.go#L380-L397).
 
 Ancestor rollback restores ordinary key 2 but retains key 3. Root failure must also retain key 3. Every owned lifecycle journal producer is restricted to keys 0, 1 and 2; none may produce an undo22 entry for key 3. This is an invariant of the owned append protocol, not a new runtime permissions mechanism. A generic namespace-22 undo reader is safe only together with that invariant. After this transaction's deletion decision, the next transaction uses a fresh generation with flags initialized to zero.
 
