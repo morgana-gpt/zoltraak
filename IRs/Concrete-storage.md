@@ -70,7 +70,7 @@ There is one pessimistic worker for each opcode byte. It accepts a checked sourc
 
 A basic stack/gas failure permits inactive data reads. TSTORE with otherwise sufficient gas authenticates its context before claiming a static failure, while its operands, transient KV and undo cells remain inactive. For a dynamic SLOAD price failure, the worker first authenticates context, stack key and warmth. Otherwise a witness could invent a cold slot to manufacture an exception. It reads current persistent storage only if the price is affordable. A cold warmth read made solely to justify failure preserves the value; no undo entry is appended. Inactive records cancel as identical send/receive pairs.
 
-Source-failure workers preserve stack height and PC. A completed prefix before an undefined next byte keeps the operation's effects and enters the shared fault path, whose frame unwinding restores its journaled values. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) implements that unwind; CALL/CREATE entry and root finalization remain open.
+Source-failure workers preserve stack height and PC. A completed prefix before an undefined next byte keeps the operation's effects and enters the shared fault path, whose frame unwinding restores its journaled values. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) implements that unwind; CALL/CREATE entry and return are implemented; root initialization and finalization remain open.
 
 ## Measured components
 

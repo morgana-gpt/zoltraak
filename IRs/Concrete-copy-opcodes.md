@@ -34,11 +34,11 @@ For an affordable nonempty copy, l fits 26 bits. The strict check rejects nonzer
 
 ## Conformation
 
-Each opcode has an existing-memory conformation, a general-growth conformation and one pessimistic worker. Existing-memory workers check n ≤ w directly. Growth workers call `memory_grow` after subtracting p, binding both the resulting gas and the resulting extent through the ordinary pure-function call receipt. The internal expected gas field alone is not an acceptance condition: the surrounding RCS must balance the receipt with the actual callee visit.
+Each opcode has an existing-memory conformation, a general-growth conformation and one pessimistic worker. Existing-memory workers check n ≤ w directly. Growth workers call `memory_grow` after subtracting p, binding both the resulting gas and the resulting extent through the ordinary pure-function call receipt. The internal expected gas field alone is not an acceptance condition: the surrounding PermCS must balance the receipt with the actual callee visit.
 
-The zero-length MCOPY, CODECOPY and CALLDATACOPY transitions share one physical worker. It checks that its input dispatch is opcode + 3·256 for one of those three opcodes. It authenticates a zero length through the stack record and performs the common three-gas, three-pop transition. RETURNDATACOPY has a separate zero-length worker because its source bound remains observable.
+The zero-length MCOPY, CODECOPY and CALLDATACOPY transitions share one physical worker. Its canonical computed input dispatch is the actual opcode byte, checked to belong to that three-opcode family. It authenticates a zero length through the stack record and performs the common three-gas, three-pop transition. RETURNDATACOPY has a separate zero-length worker because its source bound remains observable.
 
-| Dispatch conformation | Meaning |
+| Physical conformation | Meaning |
 |---:|---|
 | 0 | Pessimistic worker for that opcode |
 | 1 | Nonempty range already inside paid memory |
@@ -53,10 +53,10 @@ These are actual compiled Boolean rows for the entry worker alone. The growth pa
 
 | Opcode | Existing paid memory | General growth | Pessimistic |
 |---|---:|---:|---:|
-| MCOPY | 2,205 | 2,181 | 2,688 |
-| CODECOPY | 2,292 | 2,268 | 2,608 |
-| CALLDATACOPY | 2,931 | 2,907 | 3,379 |
-| RETURNDATACOPY | 2,933 | 2,909 | 3,355 |
+| MCOPY | 2,149 | 2,125 | 2,688 |
+| CODECOPY | 2,236 | 2,212 | 2,608 |
+| CALLDATACOPY | 2,875 | 2,851 | 3,379 |
+| RETURNDATACOPY | 2,877 | 2,853 | 3,355 |
 
 The shared empty-family worker has 953 rows. Strict empty RETURNDATACOPY has 1,726 rows. The longest tuple is fifteen words, so these workers do not increase the current library's 52-word maximum tuple. The entry workers use three operand interactions and one instruction interaction; descriptor-based commands also use one cold-frame interaction. Empty-family entries only authenticate the zero length and next instruction. Empty RETURNDATACOPY also authenticates its source offset and return descriptor.
 
@@ -91,7 +91,7 @@ All workers use the following carrier layout; fields unused by a particular conf
 | 20–23 | Length EVM word |
 | 24–27 | Immutable slice descriptor |
 | 28–32 | Previous timestamps of destination, source, length, descriptor and instruction records |
-| 33–34 | Guessed next dispatch and current paid memory extent |
+| 33–34 | Unused former next-dispatch slot and current paid memory extent |
 | 35–37 | Expected gas, paid extent and failure bit returned by the charge helper |
 | 38 | Source dispatch label for the shared empty family |
 

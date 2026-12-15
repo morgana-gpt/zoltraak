@@ -62,14 +62,14 @@ To retain one fixed port shape, the pessimistic body always reserves one fresh p
 
 ## Physical components and measured costs
 
-The low opcode byte 0xa0 + k supplies k. Each body checks k ≤ 4 and the complete incoming dispatch label, so unrelated opcodes or nonmatching conformation bytes cannot enter the pooled body.
+The opcode byte 0xa0 + k supplies k. Each body derives its canonical receive byte from k and checks k ≤ 4. Permutation matching binds that choice to the actual LOG byte. All four physical conformations consume the same LOG0–LOG4 byte family; no conformation byte is carried.
 
 | Conformation | Shared body | Boolean rows |
 |---:|---|---:|
-| 1 | Nonempty, already within paid memory | 4,154 |
-| 2 | Nonempty, general memory growth | 4,130 |
-| 3 | Empty, no allocation or copy | 3,171 |
-| 0 | Pessimistic family | 7,464 |
+| 1 | Nonempty, already within paid memory | 4,037 |
+| 2 | Nonempty, general memory growth | 4,013 |
+| 3 | Empty, no allocation or copy | 3,054 |
+| 0 | Pessimistic family | 7,403 |
 
 The general-growth body additionally visits `memory_grow` with 3,121 rows. The pessimistic body additionally visits `memory_quote` with 3,487 rows. The general-growth helper remains marked **probably needs improvement** in the [efficiency review](Concrete-efficiency.md#general-growth-row-attribution). Copy-engine and declaration visits are additional and depend on payload length and alignment. The longest added tuple is fifteen words, below the current 52-word maximum.
 
@@ -91,7 +91,7 @@ All physical input carriers are 64-bit words; unused fields are pruned during co
 | 76–78 | Previous offset, length and context timestamps |
 | 79–82 | Previous topic timestamps |
 | 83–86 | Previous common metadata, common journal, instruction and count timestamps |
-| 87–92 | Committed count, journal head, allocator next owner, next dispatch, paid memory, source family dispatch |
+| 87–92 | Committed count, journal head, allocator next owner, unused former next-dispatch slot, paid memory, source family byte |
 | 93–95 | Expected helper gas, paid extent and failure bit |
 
 ## Refinement statement and remaining work

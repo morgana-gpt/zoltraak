@@ -162,7 +162,7 @@ freshness applies across all runs and resource allocations.
 Gas splits as childGas=g−floor(g/64), retainedGas=floor(g/64). There is no
 stipend or deferred memory allowance. The first raw initcode word is read
 inline from namespace 5, word index0. Its first byte is fixed-position wiring.
-A defined byte binds the guessed 16-bit dispatch; an undefined byte selects
+A defined byte is emitted directly as dispatch; an undefined byte selects
 65536 and zero child gas without another conformation ID.
 
 The emitted child execution control has PC1, height0, paid extent0,
@@ -215,7 +215,7 @@ plain/transfer bodies for empty/entered constructors. All use 155 physical
 | 145 | Fresh child owner. |
 | 146–148 | Child RAM word bound, stack bound and final declaration clock. |
 | 149–153 | First initcode word and timestamp. |
-| 154 | Guessed first child dispatch. |
+| 154 | Unused former first-child-dispatch slot; pruned from the component witness. |
 
 The target's top address limb has32 bits; existence/warmth/created values are
 Boolean. Child RAM bounds have21 bits, stack bounds11 bits and are at most1024.
@@ -227,9 +227,10 @@ The root/client must authenticate the account records and absent-state
 contract, bind the target and initcode image, initialize the allocator and
 journal, supply the once-only empty code/property anchor and close every
 resource history. Controls include every possible emitted payload and kind,
-not merely installed component IDs. Constructor execution, runtime-code
-validation/deposit, code authentication and parent return remain separate
-stages. The refinement statement to prove equates owned complete traces with
+not merely installed component IDs. Constructor execution uses the ordinary
+opcode bodies, and [constructor return](Concrete-creation-return.md) implements
+runtime validation, deposit and parent resumption. Root code authentication
+remains a separate boundary. The refinement statement to prove equates owned complete traces with
 the collision, initialization, transfer and constructor transitions defined
 above, including the two checkpoint regions. No Lean refinement or ownership
 proof is claimed by this concrete implementation.
@@ -239,8 +240,8 @@ proof is claimed by this concrete implementation.
 | `creation_target_collision` | 2170 | 10 / 10 |
 | `creation_target_empty_plain` | 5510 | 21 / 21 |
 | `creation_target_empty_transfer` | 6410 | 29 / 29 |
-| `creation_target_entered_plain` | 6090 | 37 / 33 |
-| `creation_target_entered_transfer` | 6990 | 45 / 41 |
+| `creation_target_entered_plain` | 5969 | 37 / 33 |
+| `creation_target_entered_transfer` | 6869 | 45 / 41 |
 
 Focused actual matrix executions cover absent initialization, prefunded
 existing targets, preservation of an existing code handle777/size99/rawhash0,

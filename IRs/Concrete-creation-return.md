@@ -277,3 +277,14 @@ EF byte is rejected when linked against a different actual RAM byte. The affecte
 nonempty path is rerun with minimal prefix-read/copy clock ordering. These
 executions provide implementation evidence, not the pending refinement proofs.
 No source tests or proof connections are added.
+
+A complete CREATE2 execution also runs a six-opcode constructor
+(PUSH0, PUSH0, MSTORE8, PUSH1, PUSH0, RETURN) through the exported kernels.
+It deploys one zero byte with the actual runtime digest, advances the creator
+nonce from 7 to 8, and resumes the parent at STOP. From 1,000,000 gas it charges
+32,008 for CREATE2, 15 for constructor execution and 200 for deposit, returning
+967,777 gas. All 58 component visits, including three native Keccak-f visits,
+close against code, RAM, stack, cold-frame, account, allocator and journal
+boundaries. A complete empty-CREATE execution likewise closes its boundaries
+without allocating a constructor frame or hashing initcode. These executions
+assume authenticated starting account records; root authentication remains open.

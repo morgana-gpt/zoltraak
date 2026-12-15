@@ -71,8 +71,9 @@ actual full-width stack word against such a canonical record.
 ## Definition 4. Conformation and cached successor
 
 A **creation conformation** pools CREATE and CREATE2 into one component ID.
-The source execution label is opcode+256·variant. Its low byte selects CREATE
-or CREATE2; its remaining bits must exactly match the chosen variant.
+All four physical conformations consume source byte 0xf0 or 0xf5. A canonical
+computed receive field binds the CREATE/CREATE2 selector to that actual byte;
+no conformation bits are carried on execution control.
 
 | Variant | Component | Accepted preparation |
 | --- | --- | --- |
@@ -83,8 +84,8 @@ or CREATE2; its remaining bits must exactly match the chosen variant.
 
 A **cached successor** is the byte at the incoming execution-control PC,
 using zero STOP beyond the parent code size. A successful normal conformation
-binds a guessed 16-bit dispatch to this byte and requires the byte to be
-defined. The resulting resumePC is the incoming PC plus one. Thus the
+stores this byte directly and requires it to be defined. The resulting
+resumePC is the incoming PC plus one. Thus the
 incoming execution-control PC already points to the next byte; this stage
 does not refetch the CREATE/CREATE2 opcode itself.
 
@@ -152,7 +153,7 @@ The physical witness inputs to each component have the same 44-word layout:
 | 24–27 | CREATE2 salt; an inactive input for CREATE. |
 | 28–31 | Context field `0x102`. |
 | 32–37 | Previous timestamps for value, offset, length, salt, context and code. |
-| 38 | Guessed normal successor dispatch. |
+| 38 | Unused former normal-successor guess slot; pruned from the witness. |
 | 39 | Old paid memory words. |
 | 40 | Source execution label. |
 | 41–43 | Memory helper's gas, extent and failure receipt; unused fields are ignored by conformations without that result. |
@@ -163,16 +164,18 @@ uses a literal zero length record and does not authenticate its ignored
 private offset input. The prepared creation is the sole creation continuation;
 preparation emits neither parent execution control nor child execution control.
 
-## Definition 7. Remaining creation protocol
+## Definition 7. Creation continuation protocol
 
-The **remaining creation protocol** must bind the prepared creation to the
-authenticated account and transaction state. Its implementation is separate
-from this preparation module. It must handle parent depth and balance checks,
-creator nonce admission/increment, CREATE/CREATE2 address derivation, address
-collision rules, destination initialization, value transfer and their exact
-journaling/rollback behavior. It must enter initcode, execute it, process the
-returned runtime code, enforce deployment restrictions and code-deposit gas,
-install authenticated code and resume or abort the parent appropriately.
+The **creation continuation protocol** consumes the prepared creation through
+[creator admission](Concrete-creation-entry.md),
+[code/address resolution](Concrete-creation-code.md),
+[target initialization and constructor launch](Concrete-creation-launch.md),
+and [constructor return and deployment](Concrete-creation-return.md). These
+stages implement depth/balance/nonce checks, creator nonce increment, address
+derivation and collision checks, destination initialization, value transfer,
+constructor execution, runtime restrictions, immediate code-deposit gas and
+journaled code installation. Their account and code authentication remains
+conditional on the root boundary.
 
 The root must supply valid frame/context, stack and parent-code histories,
 the initial gas bound, and ownership of the applicable execution labels and
@@ -184,9 +187,10 @@ case before using ignored operand fields.
 Preparation does not request an initcode hash. In particular, ordinary CREATE
 must not hash initcode merely to execute it: its address derivation uses the
 creator and nonce. CREATE2 needs an initcode digest for address derivation.
-A later loader interface will support execution without pretending that an
-uncomputed digest has been authenticated. This module does not modify the
-current code loader or invoke the separately reserved address-hash protocol.
+The connected [scan-only loader](Concrete-code-loading.md) executes ordinary
+CREATE initcode without computing or claiming a digest. CREATE2 uses the hashed
+loader and binds that digest into its address request. The preparation module
+itself invokes neither loader nor address hashing.
 
 ## Components, cost and refinement statement
 
@@ -195,10 +199,10 @@ the two opcode bytes. Their measured costs are:
 
 | Component | Boolean rows | Helper cost |
 | --- | ---: | --- |
-| Within, variant 1 | 2458 | None. |
-| Grow, variant 2 | 2498 | One shared `memory_grow`, currently3121 rows. |
-| Empty, variant 3 | 1827 | None. |
-| Pessimistic, variant 0 | 3668 | One shared `memory_quote`, currently3487 rows. |
+| Within, variant 1 | 2346 | None. |
+| Grow, variant 2 | 2386 | One shared `memory_grow`, currently3121 rows. |
+| Empty, variant 3 | 1715 | None. |
+| Pessimistic, variant 0 | 3612 | One shared `memory_quote`, currently3487 rows. |
 
 The largest tuple has 28 words. A normal nonempty CREATE uses five active
 resource visits: value, offset, length/result, context and successor code.
