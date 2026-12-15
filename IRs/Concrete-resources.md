@@ -14,7 +14,7 @@ When PC is at or beyond code size, a worker fetches STOP. Its code-memory send a
 
 A memory history belongs to one namespace, one owner and one word index. Its value is a 256-bit word. A history record is the tuple (1, namespace, owner, index, timestamp, value₀, value₁, value₂, value₃), where each value limb is a 64-bit scalar. A declaration sends the initial record. A worker receives the previous record and sends the next record. A declaration receives the final record. The global permutation equation connects these visits.
 
-Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10 and node buffer 20. Word-valued KV namespaces 11–13 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
+Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10 and node buffer 20. Word-valued KV namespaces 11–14, current account fields in namespace 16, immutable original-storage namespace 15 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
 
 An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The node finalization worker therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
 
@@ -82,7 +82,7 @@ For each alignment case, a successful worker either proves that the range lies w
 
 The growth result is supplied as a witness field and checked against the callee through its ordinary call receipt. Evaluating only the caller's local equations does not establish call consistency. A valid RCS execution also balances every call receipt against the actual callee visit.
 
-Each memory opcode also has one pessimistic worker, described below. The frame-unwind consumer remains open. No refinement proof for these new workers is claimed before efficiency review.
+Each memory opcode also has one pessimistic worker, described below. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) is implemented; CALL/CREATE entry and root finalization remain open. No refinement proof for these new workers is claimed before efficiency review.
 
 ## Exceptional opcodes and halt
 
@@ -92,9 +92,9 @@ A memory pessimistic worker additionally calls `memory_quote`. When the base gas
 
 Both cases send execution control to the shared fault label 65536 with zero remaining gas. The shared fault worker emits a frame-halt tuple. No worker is registered for each undefined byte.
 
-A frame-halt tuple is (16, run, frame, clock, status, remaining gas, return-data owner, return-data offset, return-data size). Status 0 means success, 1 is reserved for REVERT and 2 means exceptional failure. STOP emits success and preserves remaining gas. Shared fault emits failure with zero remaining gas. Both emit an empty return-data slice. Neither accesses resources, so neither advances the clock or adds Boolean equations.
+A frame-halt tuple is (16, run, frame, clock, status, remaining gas, return-data owner, return-data offset, return-data size). Status 0 means success, 1 means REVERT and 2 means exceptional failure. STOP emits success and preserves remaining gas. Shared fault emits failure with zero remaining gas. Both emit an empty return-data slice. Neither accesses resources, so neither advances the clock or adds Boolean equations. [RETURN and REVERT](Concrete-frames.md) authenticate their stack slice, pay immediate expansion when necessary and emit a frozen view of their retired RAM. Their empty conformation does not read the unused offset.
 
-The frame-unwind consumer must turn this tuple into commit or rollback, discard the private stack/RAM context and resume the parent or close the entry frame. This consumer is not yet implemented. The current halt workers establish the halt interface, rather than a complete message exit.
+The [shared CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) authenticates saved parent metadata, updates its result/returndata fields and merges the child refund on success. On failure it restores the journal to the entry mark. Both paths copy min(returned size, requested output limit) bytes through the shared engine before exposing parent execution control. Three workers implement success, failure start and rollback completion; flag 26 suspends the continuation during rollback. CALL entry must establish the saved metadata and suspended-child token, as specified in that description. CREATE exit and root finalization remain open.
 
 The [efficiency review](Concrete-efficiency.md#memory-charge-width) states the gas and memory bounds and explains why remaining gas alone cannot justify them.
 
@@ -102,4 +102,4 @@ The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame
 
 ## Byte-range copies
 
-The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; opcode entry and authenticated input/output bindings remain separate integration obligations.
+The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; the [copy opcode entries](Concrete-copy-opcodes.md) authenticate and charge four opcode families, with [EXTCODECOPY](Concrete-account-opcodes.md) supplying the fifth. Authenticated input/output boundaries and full frame entry/exit remain integration obligations.

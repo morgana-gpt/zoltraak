@@ -25,7 +25,7 @@ The private execution-control channel reserves every 16-bit dispatch guess and t
 
 The measured normal rows are 1,031 for DUP, 1,108 for SWAP, 2,838 for the one-word PUSH path, 6,643 for generic PUSH, 739 for JUMP, 1,528 for JUMPI and 1,102 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the earlier arithmetic, memory and STOP bodies, the catalogue has bodies for 114 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory, copy, storage, account, STOP, RETURN and REVERT bodies, the catalogue has bodies for 129 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
@@ -82,18 +82,29 @@ A calldata slice descriptor is the cold frame value at key 0x100. Its four scala
 
 No calldata buffer is copied solely to give the child a distinct name. The entry/frame producer and its lifetime invariant remain required parts of the complete implementation.
 
+## Opcode coverage
+
+Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 129.
+
+| Byte range or operation | Implemented / declared | Included operations |
+|---|---:|---|
+| Arithmetic, 0x01–0x0b and 0x10–0x1e | 19 / 26 | MUL, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
+| Environment/account/copies, 0x30–0x4a | 27 / 27 | Frame/global getters, history, calldata and external code |
+| Stack/memory/control, 0x50–0x9f | 80 / 80 | PUSH/DUP/SWAP, memory, jumps, storage and MCOPY |
+| STOP, RETURN, REVERT | 3 / 3 | Terminal workers |
+| Other operations | 0 / 13 | Memory Keccak, LOG0–4, CALL family, CREATE family, SELFDESTRUCT |
+
+The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow conformations are described in their respective [account](Concrete-account-opcodes.md), [storage](Concrete-storage.md), [copy](Concrete-copy-opcodes.md) and [frame-exit](Concrete-frames.md) descriptions.
+
 ## Remaining opcode bodies
 
 | Area | Opcode bytes |
 |---|---|
 | Heavy integer work, deferred pending backend review | 0x04–0x0a |
 | Keccak of a memory range | 0x20 |
-| Account reads | 0x31, 0x3b, 0x3f, 0x47 |
-| Copy initialization and source padding | 0x37, 0x39, 0x3c, 0x3e, 0x5e |
-| Persistent/transient storage | 0x54, 0x55, 0x5c, 0x5d |
 | Logs | 0xa0–0xa4 |
 | CREATE/CREATE2 | 0xf0, 0xf5 |
 | CALL family | 0xf1, 0xf2, 0xf4, 0xfa |
-| Return, revert and destruction | 0xf3, 0xfd, 0xff |
+| SELFDESTRUCT | 0xff |
 
-These are 35 opcode bytes. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Code authentication, field/history initialization, frame management, trie updates, copy-tail integration and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
+These are 20 opcode bytes. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Code authentication, field/history initialization, frame management, trie updates and the remaining precompile drivers/kernels also remain open independently of opcode coverage.

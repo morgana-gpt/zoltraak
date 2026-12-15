@@ -21,40 +21,59 @@ def copyMemory (space owner index time : PortWord) (value : Array PortWord) : Ar
 def chooseWords (selector : Nat) (yes no : Array PortWord) : Array PortWord :=
   (yes.zip no).map fun (a,b) => .select selector a b
 
+/-- Add one or subtract one, with the wrap bit. A prefix of equal
+bits determines the flipped suffix; each new prefix uses one product. -/
+def copyIndexStep {width : Nat} (index : BVExpr width) (backward : BVExpr 1) :
+    BVExpr width × BVExpr 1 := Id.run do
+  let mut result : BVExpr width := .const 0
+  let mut flip : BVExpr 1 := .const 1
+  for position in List.range width do
+    let value : BVExpr 1 := .extract position 1 index
+    let bit := BVExpr.bin value .xor flip
+    result := .bin result .xor (.un (.rotateLeft position) (.extract 0 width bit))
+    flip := .bin flip .and (.bin value .xor backward)
+  return (result,flip)
+
 def copyFull (offset : Fin 32) : Except String NamedCircuit := do
   let first : BVExpr 256 := .var 9
   let second : BVExpr 256 := .var 10
   let copied : BVExpr 256 := if offset.val = 0 then first else
     .extract (256 - 8 * offset.val) 256 (.append first second rfl)
   let direction : BVExpr 1 := .extract 0 1 (scalarInput 8)
-  let delta := scalarSubtract (scalarConstant 1) (.shiftLeft (scalarInput 8) (.const (1 : BitVec 8)))
-  let sourceNext := add64 (scalarInput 4) delta
-  let targetNext := add64 (scalarInput 6) delta
-  let remaining := scalarSubtract (scalarInput 7) (scalarConstant 1)
-  let same := fun index : BVExpr 64 => BVExpr.un .not (nonzero64
-    (.bin (scalarInput 2) .or (.bin (.bin (scalarInput 3) .xor (scalarInput 5)) .or (.bin index .xor (scalarInput 6)))))
-  let aliasFirst := same (scalarInput 4)
-  let aliasSecond : BVExpr 1 := if offset.val = 0 then .const 0 else same (add64 (scalarInput 4) (scalarConstant 1))
+  let space : BVExpr 3 := .extract 0 3 (scalarInput 2)
+  let source : BVExpr 59 := .extract 0 59 (scalarInput 4)
+  let target : BVExpr 21 := .extract 0 21 (scalarInput 6)
+  let count : BVExpr 21 := .extract 0 21 (scalarInput 7)
+  let sourceStep := copyIndexStep source direction
+  let targetStep := copyIndexStep target direction
+  let countStep := copyIndexStep count (.const 1)
+  let sourceNext := zeroExtend sourceStep.1 5
+  let targetNext := zeroExtend targetStep.1 43
+  let remaining := zeroExtend countStep.1 43
+  let secondIndex := add64 (zeroExtend source 5) (scalarConstant 1)
+  let sameOwner := BVExpr.bin (.un .not (anyBit space)) .and
+    (.un .not (anyBit (.bin (scalarInput 3) .xor (scalarInput 5))))
+  let same := fun index : BVExpr 64 => BVExpr.bin sameOwner .and
+    (.un .not (anyBit (.bin index .xor (zeroExtend target 43))))
+  let aliasFirst := same (zeroExtend source 5)
+  let aliasSecond : BVExpr 1 := if offset.val = 0 then .const 0 else same secondIndex
   let targetActive := BVExpr.un .not (.bin aliasFirst .or aliasSecond)
   let ordinary := wordLimbs copied ++ [
-    add64 (scalarInput 1) (scalarConstant 1), sourceNext, targetNext, remaining, add64 (scalarInput 4) (scalarConstant 1), zeroExtend aliasFirst 63, zeroExtend aliasSecond 63, zeroExtend targetActive 63]
-  let more := bitMask (nonzero64 remaining)
-  let backward := bitMask direction
-  let forward : BVExpr 64 := .un .not backward
-  let guardIndex := fun index : BVExpr 64 =>
-    BVExpr.bin (.bin (.bin (carry index) .and forward) .or
-      (.bin (borrow index (scalarConstant 1)) .and backward)) .and more
+    add64 (scalarInput 1) (scalarConstant 1), sourceNext, targetNext, remaining,
+    secondIndex,zeroExtend aliasFirst 63,zeroExtend aliasSecond 63,zeroExtend targetActive 63]
+  let more := anyBit (.extract 1 20 count)
   let guards := [
-    carry (scalarInput 1), borrow (scalarInput 1) (scalarConstant 1), borrow (scalarInput 7) (scalarConstant 1),
+    carry (scalarInput 1),zeroExtend countStep.2 63,
     zeroExtend (.un .not (.bin
-      (.bin (.un .not (nonzero64 (scalarInput 2))) .or
-        (.un .not (nonzero64 (.bin (scalarInput 2) .xor (scalarConstant 2)))))
-      .or (.un .not (nonzero64 (.bin (scalarInput 2) .xor (scalarConstant 5)))))) 63,
-    guardIndex (scalarInput 4), guardIndex (scalarInput 6),
+      (.bin (.un .not (anyBit space)) .or (.un .not (anyBit (.bin space .xor (.const 2)))))
+      .or (.un .not (anyBit (.bin space .xor (.const 5)))))) 63,
+    zeroExtend (.bin more .and sourceStep.2) 63,
+    zeroExtend (.bin more .and targetStep.2) 63,
     timestampGuard (scalarInput 12) (scalarInput 1),
     .bin (timestampGuard (scalarInput 14) (scalarInput 1)) .and (bitMask targetActive)] ++
       if offset.val = 0 then [] else [
-        carry (scalarInput 4), timestampGuard (scalarInput 13) (scalarInput 1)]
+        zeroExtend (.extract 59 1 secondIndex) 63,
+        timestampGuard (scalarInput 13) (scalarInput 1)]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,64,256,256,256,64,64,64,64] expr
   let firstWords := #[inputWord 9,inputWord 10,inputWord 11,inputWord 12]
@@ -68,7 +87,11 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
   return {
     name := s!"copy_full_{offset.val}"
     circuit
-    zeroInputs := (Array.range 63).map (· + 8 * 64 + 1)
+    zeroInputs := (Array.range 63).map (· + 8 * 64 + 1) ++
+      (Array.range 61).map (· + 2 * 64 + 3) ++
+      (Array.range 5).map (· + 4 * 64 + 59) ++
+      (Array.range 43).map (· + 6 * 64 + 21) ++
+      (Array.range 43).map (· + 7 * 64 + 21)
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       copyControl offset (inputWord 1) (inputWord 4) (inputWord 6) (inputWord 7),

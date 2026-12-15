@@ -1,6 +1,6 @@
 # Shared byte-range copy implementation
 
-This is a resource-level copy engine in the [concrete catalogue](Concrete.md). Its workers are finite Boolean circuits with memory-history ports. They copy bytes and advance resource timestamps. EVM opcode entry workers separately authenticate stack arguments and slice descriptors, charge gas and memory expansion, choose a safe direction and bind the engine's result to execution control. Those entry workers are a separate integration layer.
+This is a resource-level copy engine in the [concrete catalogue](Concrete.md). Its workers are finite Boolean circuits with memory-history ports. They copy bytes and advance resource timestamps. EVM opcode entry workers separately authenticate stack arguments and slice descriptors, charge gas and memory expansion, choose a safe direction and bind the engine's result to execution control. The [copy opcode workers](Concrete-copy-opcodes.md) provide that entry layer for MCOPY, CODECOPY, CALLDATACOPY and RETURNDATACOPY.
 
 ## Memory byte and valid source prefix
 
@@ -8,7 +8,7 @@ A [memory-history value](Concrete-resources.md#memory-history) contains 32 bytes
 
 A copy request specifies a source namespace/owner/address, a target RAM owner/address, a byte count L and a valid source-prefix length V, with 0 ≤ V ≤ L. For 0 ≤ i < V, target byte D+i receives the source byte S+i. For V ≤ i < L, it receives zero. Other target bytes keep their previous values. Source namespaces are RAM 0, immutable input 2 and raw code 5. The target namespace is RAM 0.
 
-The target address, L and V use checked 26-bit carriers. A nonempty target range satisfies D+L < 2²⁶. A valid source prefix satisfies S+V < 2⁶⁴. Source addresses can therefore cover long immutable buffers. Target word indices use 21 bits. Byte offsets use five bits; one-word fragment counts use six bits and are checked at most 32. Owners, tickets, clocks and source word indices retain scalar carriers.
+The target address, L and V use checked 26-bit carriers. A nonempty target range satisfies D+L < 2²⁶. A valid source prefix satisfies S+V < 2⁶⁴. Source addresses can therefore cover long immutable buffers. Target word indices use 21 bits. Byte offsets use five bits; one-word fragment counts use six bits and are checked at most 32. Owners, tickets and clocks retain 64-bit carriers. Full-word source indices use 59 checked bits, as source addresses are 64-bit byte addresses.
 
 Snapshot-copy semantics also require a safe direction. If the source and target are the same RAM owner and S < D < S+V, a backward copy is required. The backward engine requires V=L. Padded immutable slices belong to separate resources; a padded overlapping live source requires a separate immutable buffer. Forward copies are safe in the remaining cases. MCOPY entry must derive this direction from its authenticated arguments. Calldata/code/returndata entry must bind V and the physical source address to the authenticated slice.
 
@@ -40,7 +40,7 @@ Flag 3 carries (run, clock, source namespace, source owner, source word index, s
 
 The [word loop](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean) detects whether either source read is the target RAM word. That source record then carries the write, avoiding a second active visit to the same key at the same timestamp. An inactive separate-target record cancels an identical pair. Only its outgoing timestamp and value are selected; the entire tuple is not masked. `copy_done` consumes a zero-word cursor and completes the subjob.
 
-The aligned visit uses 1,595 Boolean rows, down from 2,043. An unaligned visit uses 2,365, down from 2,813. Fixed alignment is wiring rather than a variable source shifter.
+The aligned visit uses 984 Boolean rows, down from 2,043. An unaligned visit uses 1,681, down from 2,813. Fixed alignment is wiring rather than a variable source shifter. Source indices use 59 checked bits; target indices and word counts use 21. A shared prefix circuit increments or decrements each index without constructing a full-width signed delta. Index wrap is rejected whenever another word remains; unused indices after the final word need not fit the following request.
 
 ## Fragment command
 
