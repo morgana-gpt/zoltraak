@@ -14,7 +14,7 @@ When PC is at or beyond code size, a worker fetches STOP. Its code-memory send a
 
 A memory history belongs to one namespace, one owner and one word index. Its value is a 256-bit word. A history record is the tuple (1, namespace, owner, index, timestamp, value₀, value₁, value₂, value₃), where each value limb is a 64-bit scalar. A declaration sends the initial record. A worker receives the previous record and sends the next record. A declaration receives the final record. The global permutation equation connects these visits.
 
-Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10 and node buffer 20. Word-valued KV namespaces 11–14, current account fields in namespace 16, immutable original-storage namespace 15 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
+Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10, node buffer 20 and log metadata 21. Code properties use immutable namespace 7. Word-valued KV namespaces 11–14, current account fields in namespace 16, reversible log count in namespace 17, lifecycle flags in namespace 22, immutable original-storage namespace 15 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback worker](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
 
 An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The node finalization worker therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
 
@@ -82,7 +82,7 @@ For each alignment case, a successful worker either proves that the range lies w
 
 The growth result is supplied as a witness field and checked against the callee through its ordinary call receipt. Evaluating only the caller's local equations does not establish call consistency. A valid RCS execution also balances every call receipt against the actual callee visit.
 
-Each memory opcode also has one pessimistic worker, described below. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) is implemented; CALL/CREATE entry and root finalization remain open. No refinement proof for these new workers is claimed before efficiency review.
+Each memory opcode also has one pessimistic worker, described below. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) is implemented; CALL launch is implemented; CREATE entry and root finalization remain open. No refinement proof for these new workers is claimed before efficiency review.
 
 ## Exceptional opcodes and halt
 
@@ -103,3 +103,40 @@ The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame
 ## Byte-range copies
 
 The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; the [copy opcode entries](Concrete-copy-opcodes.md) authenticate and charge four opcode families, with [EXTCODECOPY](Concrete-account-opcodes.md) supplying the fifth. Authenticated input/output boundaries and full frame entry/exit remain integration obligations.
+
+
+## Inline fresh-owner allocation
+
+Flag 27 is the global token (27, next owner). Frame launch and nonempty log snapshots consume it and increment it inline; there is no allocation service visit. Owner zero is reserved for empty views. One allocator must cover every frame/RAM snapshot in the linked execution, including all runs sharing the memory bus. Entry/finalization must establish and close this allocator. A per-run counter without disjoint owner ranges would not provide global uniqueness because memory-history tuples do not contain run.
+
+## Reversible namespace selection
+
+The rollback worker admits exactly namespaces 11–14, 16, 17 and 22. Namespace 16 is for current account-field changes, 17 for the committed log count and 22 for transaction lifecycle bits. Immutable original storage 15 and read-only history 18/19 are excluded. Headers and previous values must come from the owned journal append protocols; a caller cannot supply a private header as an authenticated undo entry. [Log workers](Concrete-log-opcodes.md) implement the namespace-17 append. CALL account writes and lifecycle producers are connected by their respective implementations.
+
+
+## Account lifecycle and transaction-end clearing
+
+KV namespace 22 has account-address owners and the context transaction
+generation. Key 0 is created-this-transaction, key 1 destroyed, key 2 touched
+for empty-account deletion, and key 3 the sticky RIPEMD160 touch. Each is the
+word zero or one and starts at zero. Owned lifecycle append protocols journal
+only keys 0, 1 and 2. Key 3 is never an undo target.
+
+Finalization deletes a destroyed account, and also deletes a final empty
+account when key 2 or key 3 is one. Empty means zero balance, nonce and raw
+code size. CALL/STATICCALL launch and zero-value SELFDESTRUCT beneficiary
+handling record the existing-empty touch cases. Positive transfers that wrap
+a Word balance to zero also record a reversible empty-deletion marker, so no
+global supply bound is assumed. Other message writers preserve nonzero nonce
+and code until created-account destruction at finalization. Ordinary touches
+roll back with their frame.
+
+Address 3 has a historical consensus exception: its sticky touch is set
+without an undo entry. It remains observable to finalization after child or
+root failure. Consequently root failure cannot always select an unchanged
+initial root: sticky empty-account cleanup must still be applied. The pinned
+[Geth touch implementation](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f1d16b3713b59b6b324eb2e728/core/state/journal.go#L380-L398)
+and [sticky marker](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f1d16b3713b59b6b324eb2e728/core/state/journal.go#L271-L286)
+identify this exception. Transaction initialization, final deletion and its
+authenticated-root update remain implementation work; the lifecycle writers
+must preserve this boundary instead of assuming uniform snapshot rollback.

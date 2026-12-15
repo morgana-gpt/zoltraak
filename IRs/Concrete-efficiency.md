@@ -95,4 +95,12 @@ The current pass addresses scalar arithmetic and reductions across the existing 
 
 Constant scalar increments retain the standard bitblaster construction: measurement found that the generic explicit ripple expression produced larger constant-increment circuits. Variable additions use the smaller measured construction.
 
+The generic cold-frame declarations remain a review item: the thirteen fixed
+initialization keys currently close through an eight-key batch, a five-key
+batch and an anchor, adding 3,874 rows and three visits beyond launch itself.
+Fusing those declarations with launch and its promised final field records
+could avoid sorting known keys; that optimization is not implemented yet.
+Empty-code CALL completion already avoids the allocation, initialization and
+these declaration visits entirely.
+
 No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, frame initialization and global permutation-linking obligations remain explicit.
