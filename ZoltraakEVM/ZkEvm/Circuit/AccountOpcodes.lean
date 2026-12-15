@@ -20,7 +20,8 @@ def AccountReadKind.byte : AccountReadKind → Nat
 /-- Variables 0–7 are hot control. Variables 8–17 contain code,
 address operand, context, balance, metadata, raw hash, three prior
 journal cells, and the prior destination stack word. Scalars 18–31
-contain timestamps, warmth, journal head, dispatch and paid memory.
+contain timestamps, warmth, journal head, a reserved legacy next-dispatch
+input and paid memory. The pooled source selector contributes only its byte.
 The address operand is truncated to 160 bits, rather than range checked. -/
 def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
     (selfPessimistic : Bool := false) : Except String NamedCircuit := do
@@ -74,7 +75,7 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
     zeroExtend journalActive 63,add64 (scalarInput 27) (scalarConstant 1),
     scalarChoice performed (scalarConstant 1) (zeroExtend warm 63),
     zeroExtend balanceActive 63,zeroExtend metadataActive 63,zeroExtend hashActive 63] ++
-      wordLimbs result ++ wordLimbs undo
+      wordLimbs result ++ wordLimbs undo ++ [zeroExtend familyByte 56]
   let mut guards := [carry (scalarInput 3),
     (if exceptional then borrow (scalarInput 3) (scalarConstant 1) else .const 0),
     gated performed (carry (scalarInput 4)),
@@ -89,11 +90,8 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
   if journals then guards := guards ++ [gated journalActive (carry (scalarInput 27)),
     gated journalActive (timestampGuard (scalarInput 23) (scalarInput 3))]
   if exceptional then guards := guards ++ [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-  else guards := guards ++ [zeroExtend baseFailed 63,zeroExtend (scalarLess remainingGas price) 63,
-    .bin fetched .xor (.bin (scalarInput 28) .and (scalarConstant 255)),
-    .shiftRight (scalarInput 28) (.const (16 : BitVec 8))]
+  else guards := guards ++ [zeroExtend baseFailed 63,zeroExtend (scalarLess remainingGas price) 63]
   if dynamic then guards := guards ++ [
-    .shiftRight (scalarInput 30) (.const (8 : BitVec 8)),
     zeroExtend (.un .not (byteMember familyByte [0x31,0x3b,0x3f])) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 10 256 ++ Array.replicate 14 64) expression
@@ -103,15 +101,14 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
   let contextWords := laneInputs 16 4
   let oldStack := if self then laneInputs 44 4 else laneInputs 12 4
   let code := laneInputs 8 4
-  let label := if dynamic then inputWord 60 else constantWord
-    (kind.byte + (if exceptional then 0 else if cold then 512 else 256))
+  let label := if dynamic then outputWord 26 else constantWord kind.byte
   let mut receives := #[
     control label (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 59),
     memory 3 (inputWord 1) (outputWord 4) (inputWord (if self then 61 else 48)) oldStack,
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 49) contextWords,
     memory 5 (inputWord 2) (outputWord 5) (inputWord 54) code]
   let mut sends := #[
-    control (if exceptional then constantWord 65536 else inputWord 58)
+    control (if exceptional then constantWord 65536 else outputWord 6)
       (outputWord 0) (choose 8 (outputWord 1) (inputWord 4))
       (if exceptional then constantWord 0 else outputWord 2)
       (choose 8 (outputWord 3) (inputWord 6)) (inputWord 59),
@@ -173,7 +170,7 @@ def externalCopyWordPrice (length : BVExpr 26) : BVExpr 64 :=
 
 /-- Variables 8–17 are code, account operand, destination, source,
 length, context, account metadata and the three prior journal cells.
-Scalars 18–33 are their timestamps, warmth, journal head, next dispatch,
+Scalars 18–33 are their timestamps, warmth, journal head, reserved legacy next dispatch,
 paid memory and the expected pure memory-quote result. -/
 def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     Except String NamedCircuit := do
@@ -263,9 +260,7 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     gated performed (zeroExtend (anyBit (.extract 26 230 lengthWord)) 63),
     gated (.bin performed .and nonempty) (zeroExtend (anyBit (.extract 26 230 destinationWord)) 63)]
   else
-    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
-      .bin fetched .xor (.bin (scalarInput 29) .and (scalarConstant 255)),
-      .shiftRight (scalarInput 29) (.const (16 : BitVec 8))]
+    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63]
     if !empty then guards := guards ++ [zeroExtend (.un .not (anyBit length)) 63]
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 30)) 2) required) 63]
@@ -282,7 +277,7 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
   let warmth := fun time value => kvPort (constantWord 14) owner (outputWord 19)
     (Array.replicate 4 (constantWord 0)) time value
   let mut receives := #[
-    control (constantWord (0x3c + (if pessimistic then 0 else 256 * variant)))
+    control (constantWord 0x3c)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 60),
     memory 3 (inputWord 1) (outputWord 5) (inputWord 48) account,
     memory 3 (inputWord 1) (outputWord 8) (inputWord 51) lengthValue,
@@ -315,14 +310,14 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
         (choose 20 (inputWord 3) (inputWord 54)) (chooseWords 20 after before))
   let postGas := if pessimistic then constantWord 0 else if grow then inputWord 61 else outputWord 3
   if empty then
-    sends := sends.push (control (inputWord 59) (outputWord 0) (outputWord 1)
+    sends := sends.push (control (outputWord 10) (outputWord 0) (outputWord 1)
       postGas (outputWord 2) (outputWord 4))
   else
     sends := sends ++ #[
       #[constantWord 17,inputWord 0,inputWord 3,outputWord 0,constantWord 5,outputWord 23,outputWord 24,
         inputWord 1,outputWord 25,outputWord 26,outputWord 27,constantWord 0],
       #[constantWord 7,inputWord 0,inputWord 3,
-        (if pessimistic then constantWord 65536 else inputWord 59),inputWord 1,inputWord 2,
+        (if pessimistic then constantWord 65536 else outputWord 10),inputWord 1,inputWord 2,
         (choose 16 (outputWord 1) (inputWord 4)),postGas,
         (choose 16 (outputWord 2) (inputWord 6)),inputWord 7,outputWord 4]]
   let calls := if pessimistic || grow then #[{
