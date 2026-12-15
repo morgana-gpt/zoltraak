@@ -12,7 +12,8 @@ inductive TrieNodeHeaderKind where
   deriving DecidableEq
 
 /-- Inputs: run,ticket,node owner,unused former size slot,completion clock,
-four little-endian source limbs and previous timestamp of source word0.
+four little-endian source limbs, previous timestamp of source word0, and
+four EVM low-first digest limbs. The complete digest claim stays in result73.
 The computed RLP size is bound directly to the hash-completion receive. -/
 def trieNodeHeader (kind : TrieNodeHeaderKind) : Except String NamedCircuit := do
   let rlpPrefix : BVExpr 10 := zeroExtend (.extract 0 8 (scalarInput 5)) 2
@@ -36,13 +37,15 @@ def trieNodeHeader (kind : TrieNodeHeaderKind) : Except String NamedCircuit := d
   let record := fun clock => memory 20 (inputWord 2) (constantWord 0) clock (laneInputs 5 4)
   return {
     name := s!"trie_node_header_{name}"
-    circuit := ← lower (Array.replicate 10 64) expression
+    circuit := ← lower (Array.replicate 14 64) expression
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
-    receives := #[#[constantWord 11,inputWord 0,inputWord 1,inputWord 2,outputWord 2,inputWord 4],
+    receives := #[#[constantWord 11,inputWord 0,inputWord 1,inputWord 2,outputWord 2,inputWord 4] ++
+      laneInputs 10 4,
       record (inputWord 9)]
     sends := #[#[constantWord 73,inputWord 0,inputWord 1,inputWord 2,constantWord 0,
       outputWord 2,outputWord 0,constantWord headerBytes,outputWord 1,
-      constantWord (if kind == .empty then 0 else 1)],record (inputWord 4)] }
+      constantWord (if kind == .empty then 0 else 1),constantWord 0] ++ laneInputs 10 4,
+      record (inputWord 4)] }
 
 def trieNodeHeaderWorkers : Except String (Array NamedCircuit) := do
   return #[← trieNodeHeader .empty,← trieNodeHeader .shortList,

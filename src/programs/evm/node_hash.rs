@@ -342,7 +342,10 @@ pub fn execute_open(
     while cursor[0] == 10 {
         cursor = driver.block(&cursor)?;
     }
-    if cursor.len() != 6 || cursor[0..5] != [11, job.run, job.ticket, job.next_owner, size] {
+    if cursor.len() != 10
+        || cursor[0..5] != [11, job.run, job.ticket, job.next_owner, size]
+        || cursor[6..10] != job.expected_digest
+    {
         return Err(invalid("node completion identity or width"));
     }
     let final_memory: Vec<_> = driver.memory.values().cloned().collect();
