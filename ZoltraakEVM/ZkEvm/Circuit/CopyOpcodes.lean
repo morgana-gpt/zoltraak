@@ -35,11 +35,13 @@ def copyOpcodePrice (length : BVExpr 26) : BVExpr 64 :=
 
 /-- Variables 0–7 are hot execution control. Variables 8–12 are next
 code word, destination, source, length and slice descriptor. Variables
-13–17 are their old timestamps; 18 is next dispatch, 19 paid memory,
-20–22 the expected quote result and 23 the shared empty-family label.
+13–17 are their old timestamps;18 is reserved (former next-dispatch guess),
+19 paid memory,20–22 the expected quote result and23 the shared empty-family
+source byte. Reserved inputs have no RCS port cost.
 In physical 64-bit words these are 0–7, 8–27 and 28–38 respectively. -/
 def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
     (sharedEmpty : Bool := false) : Except String NamedCircuit := do
+  let sourceByte : BVExpr 8 := .extract 0 8 (scalarInput 23)
   let memoryCopy := kind == .memory
   let strict := kind == .returndata
   let empty := mode == .empty
@@ -123,7 +125,8 @@ def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
     zeroExtend performed 63,gated launchActive sourceOwner,gated launchActive sourceSpace,
     gated launchActive sourceAddress,gated launchActive (zeroExtend destination 38),
     gated launchActive (zeroExtend length 38),gated launchActive (zeroExtend validSource 38),
-    zeroExtend (.bin launchActive .and backward) 63,quoteGas] ++ wordLimbs maximumWord
+    zeroExtend (.bin launchActive .and backward) 63,quoteGas] ++ wordLimbs maximumWord ++
+    [zeroExtend sourceByte 56]
   let mut guards := [carry (scalarInput 3),
     gated performed (carry (scalarInput 4)),
     gated baseActive (timestampGuard (scalarInput 15) (scalarInput 3)),
@@ -143,26 +146,20 @@ def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
   if pessimistic then guards := guards ++ [borrow (scalarInput 3) (scalarConstant 1),
     zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
   else
-    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
-      .bin fetched .xor (.bin (scalarInput 18) .and (scalarConstant 255)),
-      .shiftRight (scalarInput 18) (.const (16 : BitVec 8))]
+    guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63]
     if strict then guards := guards ++ [zeroExtend strictFailed 63]
     if !empty then guards := guards ++ [zeroExtend (.un .not (anyBit length)) 63]
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 19)) 2) required) 63]
   if sharedEmpty then
-    let label := scalarInput 23
-    let opcode : BVExpr 8 := .extract 0 8 label
-    guards := guards ++ [
-      .bin label .xor (.bin (scalarConstant (3 * 256)) .or (zeroExtend opcode 56)),
-      zeroExtend (.un .not (byteMember opcode [0x37,0x39,0x5e])) 63]
+    guards := guards ++ [zeroExtend (.un .not (byteMember sourceByte [0x37,0x39,0x5e])) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (#[64,64,64,64,64,64,64,64,256,256,256,256,256] ++ Array.replicate 11 64) expression
   let lengthValue := if empty then #[constantWord 0,constantWord 0,constantWord 0,constantWord 0]
     else laneInputs 20 4
   let codeValue := laneInputs 8 4
   let mut receives := #[
-    control (if sharedEmpty then inputWord 38 else constantWord (kind.byte + 256 * mode.variant))
+    control (if sharedEmpty then outputWord 28 else constantWord kind.byte)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 34),
     memory 3 (inputWord 1) (outputWord 7) (inputWord 30) lengthValue,
     memory 5 (inputWord 2) (outputWord 8) (inputWord 32) codeValue]
@@ -184,14 +181,14 @@ def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
       (.select 14 (inputWord 3) (inputWord 31)) (laneInputs 24 4))
   let postGas := if pessimistic then constantWord 0 else if grow then inputWord 35 else outputWord 3
   if empty then
-    sends := sends.push (control (inputWord 33) (outputWord 0) (outputWord 1) postGas
+    sends := sends.push (control (outputWord 9) (outputWord 0) (outputWord 1) postGas
       (outputWord 2) (outputWord 4))
   else
     sends := sends ++ #[
       #[constantWord 17,inputWord 0,inputWord 3,outputWord 0,outputWord 17,outputWord 16,outputWord 18,
         inputWord 1,outputWord 19,outputWord 20,outputWord 21,outputWord 22],
       #[constantWord 7,inputWord 0,inputWord 3,
-        (if pessimistic then constantWord 65536 else inputWord 33),inputWord 1,inputWord 2,
+        (if pessimistic then constantWord 65536 else outputWord 9),inputWord 1,inputWord 2,
         (.select 15 (outputWord 1) (inputWord 4)),postGas,
         (.select 15 (outputWord 2) (inputWord 6)),inputWord 7,outputWord 4]]
   let calls := if pessimistic || grow then #[{

@@ -3,7 +3,8 @@ import ZkEvm.Circuit.Environment
 /-! CALLDATALOAD reads an immutable logical slice without copying it.
 The frame's cold field 0x100 packs owner, byte base, length and source
 namespace. Entry calldata uses namespace 2. A child can use the suspended
-parent's RAM in namespace 0. Missing bytes are explicitly zero-padded. -/
+parent's RAM in namespace 0. Missing bytes are explicitly zero-padded. The
+former next-dispatch slot is reserved; dispatch emits the actual fetched byte. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -64,9 +65,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
     gated secondActive (timestampGuard (scalarInput 16) (scalarInput 3)),
     gated active (timestampGuard (scalarInput 17) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-      else [zeroExtend failed 63,
-        .bin fetched .xor (.bin (scalarInput 18) .and (scalarConstant 255)),
-        .shiftRight (scalarInput 18) (.const (16 : BitVec 8))])
+      else [zeroExtend failed 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,256,256,
     64,64,64,64,64,64,64] expr
@@ -83,7 +82,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord (if pessimistic then 0x35 else 0x135))
+      control (constantWord 0x35)
         (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 34),
       memory 3 (inputWord 1) (outputWord 3) (inputWord 28) old,
       memory 4 (inputWord 1) (constantWord 0x100) (inputWord 29) metadata,
@@ -91,7 +90,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
       record (outputWord 6) (inputWord 31) second,
       memory 5 (inputWord 2) (outputWord 4) (inputWord 32) code]
     sends := #[
-      control (if pessimistic then constantWord 65536 else inputWord 33)
+      control (if pessimistic then constantWord 65536 else outputWord 7)
         (outputWord 0) (choose 8 (outputWord 1) (inputWord 4))
         (if pessimistic then constantWord 0 else outputWord 2) (inputWord 6) (inputWord 34),
       memory 3 (inputWord 1) (outputWord 3) (choose 8 (inputWord 3) (inputWord 28))

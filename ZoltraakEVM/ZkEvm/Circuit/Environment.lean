@@ -13,10 +13,10 @@ def byteMember (byte : BVExpr 8) (allowed : List Nat) : BVExpr 1 :=
 
 /-- A fixed set of fifteen two-gas getters shares this worker. Inputs
 match stackRearrange, replacing its two stack words with the old stack
-destination and the authenticated field value. -/
+destination and the authenticated field value. Former next-dispatch slots
+are reserved; the source and outgoing controls use canonical opcode bytes. -/
 def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
-  let label := scalarInput 16
-  let opcode : BVExpr 8 := .extract 0 8 label
+  let opcode : BVExpr 8 := .extract 0 8 (scalarInput 16)
   let allowed := byteMember opcode [0x30,0x32,0x33,0x34,0x36,0x3a,0x3d,
     0x41,0x42,0x43,0x44,0x45,0x46,0x48,0x4a]
   let frameField := byteMember opcode [0x30,0x33,0x34,0x36,0x3d]
@@ -34,7 +34,6 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
     stackHeight,.shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,
     zeroExtend performed 63,zeroExtend active 63,space,owner,zeroExtend opcode 56]
   let guards := [
-    .bin label .xor (add64 (zeroExtend opcode 56) (scalarConstant (if pessimistic then 0 else 256))),
     zeroExtend (.un .not allowed) 63,
     carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
@@ -42,9 +41,7 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
     gated performed (timestampGuard (scalarInput 12) (scalarInput 3)),
     gated active (timestampGuard (scalarInput 13) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-      else [zeroExtend failed 63,
-        .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
-        .shiftRight (scalarInput 14) (.const (16 : BitVec 8))])
+      else [zeroExtend failed 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64,64,64] expr
   let old := laneInputs 12 4
@@ -57,12 +54,12 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (inputWord 25) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
+      control (outputWord 11) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 4) (inputWord 20) old,
       copyMemory (outputWord 9) (outputWord 10) (outputWord 11) (inputWord 21) field,
       memory 5 (inputWord 2) (outputWord 5) (inputWord 22) code]
     sends := #[
-      control (if pessimistic then constantWord 65536 else inputWord 23)
+      control (if pessimistic then constantWord 65536 else outputWord 6)
         (outputWord 0) (choose (outputWord 1) (inputWord 4))
         (if pessimistic then constantWord 0 else outputWord 2)
         (choose (outputWord 3) (inputWord 6)) (inputWord 24),
@@ -109,9 +106,7 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
     gated historyActive (timestampGuard (scalarInput 14) (scalarInput 3)),
     gated active (timestampGuard (scalarInput 15) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-      else [zeroExtend failed 63,
-        .bin fetched .xor (.bin (scalarInput 16) .and (scalarConstant 255)),
-        .shiftRight (scalarInput 16) (.const (16 : BitVec 8))])
+      else [zeroExtend failed 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,256,64,64,64,64,64,64] expr
   let old := laneInputs 12 4
@@ -128,14 +123,14 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord ((if pessimistic then 0 else 256) + opcode))
+      control (constantWord opcode)
         (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 29),
       memory 3 (inputWord 1) (outputWord 3) (inputWord 24) old,
       memory 6 (inputWord 0) field (inputWord 25) current,
       record (inputWord 26),
       memory 5 (inputWord 2) (outputWord 4) (inputWord 27) code]
     sends := #[
-      control (if pessimistic then constantWord 65536 else inputWord 28)
+      control (if pessimistic then constantWord 65536 else outputWord 5)
         (outputWord 0) (choose 6 (outputWord 1) (inputWord 4))
         (if pessimistic then constantWord 0 else outputWord 2) (inputWord 6) (inputWord 29),
       memory 3 (inputWord 1) (outputWord 3) (choose 6 (inputWord 3) (inputWord 24))
