@@ -1,0 +1,98 @@
+# Concrete circuit efficiency review
+
+The [catalogue](Concrete.md) counts physical component IDs. The [cost table](Concrete-costs.csv) reports the actual compiled Boolean rows, Boolean matrix terms, witness words and permutation ports. A Boolean row can be a product equation or a linear zero constraint. Row counts include checked input bounds and dispatch guards. Counts for a coordinator exclude visits to its callees; those visits must be included in execution costs.
+
+## Scalar carrier and arithmetic width
+
+A scalar carrier is one 64-bit word in a permutation tuple. Its arithmetic width is the number of bits used by the circuit that computes with it. These need not coincide. Reducing the arithmetic width requires either explicit constraints on the other carrier bits or an invariant supplied by a linked producer.
+
+| Value | Current arithmetic width | Reason or remaining work |
+|---|---:|---|
+| EVM stack value, jump destination, calldata index | 256 | The opcode receives an arbitrary EVM word. Reject or handle its high bits before using a smaller address. |
+| Stack height | 11 | Heights 0–1024 fit. Workers check the other 53 carrier bits and retain their operation-specific bounds. |
+| Jump bitmap word | 32 | One flag for each of 32 code bytes. The authenticated declaration fixes the other value bits to zero. |
+| Gas | 32 | The agreed message profile admits initial frame gas < 2³². Workers check the other 32 carrier bits. |
+| Clock and resource timestamp | 64 | Narrowing requires a bound on the complete resource trace. |
+| PC and code size | 64 | Narrowing requires an explicit code bound. The PC bound must also cover truncated PUSH and its outgoing cursor. |
+| Paid memory extent | 21 | C(2²¹) exceeds the entire admitted initial gas budget. |
+| Nonempty affordable byte operands | 26 | Larger ranges cannot be paid for under the initial budget and paid-memory invariant. Empty ranges retain unrestricted offsets. |
+
+The [scalar circuits](../ZoltraakEVM/ZkEvm/Circuit/Scalar.lean) use affine sum bits and one Boolean product per carry. Unsigned comparison computes the final borrow directly. Nonzero checks use OR reduction. An active read requires previous timestamp < current clock, avoiding construction of current clock − 1. These constructions are applied to arithmetic, memory, stack, PUSH, environment and calldata workers, and to copy, journal and node-hash bookkeeping. ADD/SUB opcode bodies also use the explicit ripple construction. The older standalone arithmetic helpers retained for comparison still have their original expression-based circuits.
+
+## Measured opcode changes
+
+These rows compare the previous catalogue with this pass. They are per physical component, without workload frequency weighting. Memory operations in the table stay within paid memory and have no charge-helper call.
+
+| Component | Previous Boolean rows | Current Boolean rows |
+|---|---:|---:|
+| ADD | 3,156 | 1,231 |
+| SUB | 3,410 | 1,231 |
+| LT | 3,414 | 1,232 |
+| ISZERO | 2,209 | 1,157 |
+| DUP family | 2,359 | 1,031 |
+| SWAP family | 2,658 | 1,108 |
+| PUSH, one word | 3,862 | 2,838 |
+| PUSH, general | 8,353 | 6,643 |
+| JUMP | 1,917 | 739 |
+| JUMPI | 3,202 | 1,528 |
+| Environment getter family | 2,251 | 1,102 |
+| CALLDATALOAD | 7,767 | 5,519 |
+| MLOAD, aligned within paid memory | 2,649 | 1,360 |
+| MSTORE, aligned within paid memory | 3,088 | 1,434 |
+| MSTORE8, within paid memory | 3,894 | 2,231 |
+| General memory growth helper | 8,198 | 3,121 |
+
+Resource workers also shrink: a full node-hash visit uses 941 rows plus native Keccak, its final visit uses 1,822 plus its callee, and an aligned full-word copy visit uses 2,043.
+
+## JUMP attribution
+
+The previous successful JUMP used 1,917 Boolean rows. The following attribution counts a shared gate once, in output dependency order, and includes the final guard constraints and port selectors.
+
+| Work | Previous rows | Revised rows |
+|---|---:|---:|
+| Gas subtraction, stack update and gas/stack bounds | 493 | 50 |
+| Stack and bitmap timestamp ordering | 507 | 128 |
+| Clock increment, nonzero and overflow checks | 250 | 63 |
+| Destination bounds, bitmap selection and PC increment | 540 | 351 |
+| Guard and dispatch assertions | 63 | 62 |
+| Outgoing bitmap timestamp selector | 64 | 0 |
+| Explicit high-bit bounds on stack-height and gas carriers | 0 | 85 |
+| Total | 1,917 | 739 |
+
+Bitmap selection itself uses 31 binary selectors and one conjunction with the destination bounds. It accounts for 32 rows in both versions. The previous subtraction expression used two additions. Several comparisons also constructed a widened difference. This generated much of the bookkeeping cost.
+
+A successful JUMP requires a valid destination, so its bitmap read is always active. Its outgoing timestamp is therefore the current clock directly. Pessimistic JUMP still handles inactive reads. JUMPI retains its conditional raw-code fetch and bitmap access. No range or timestamp requirement is removed: timestamp < clock also excludes a zero clock on a successful read, and the pessimistic source-failure path retains an explicit nonzero-clock check.
+
+## Memory charge width
+
+For a paid extent w, define C(w) = 3w + floor(w²/512). If old = o, new = n ≥ o, d = n − o and r = o² mod 512, the exact expansion charge is 3d + floor((d(n + o) + r)/512). The small remainder product uses only nine-bit operands.
+
+The former 64-bit-gas profile used a 37-bit difference and a 38-bit sum. The agreed profile now admits initial frame gas < 2³². Its general growth helper uses a 21-bit difference and a 22-bit sum, with a 43-bit product result and a 35-bit cost. The cost keeps its high bits until affordability is checked against 32-bit remaining gas. Explicit bounds check the old and new extents and the 26-bit byte operands. One-word growth retains its separate nine-bit-square helper. There are six successful conformations each for MLOAD and MSTORE and three for MSTORE8; exceptional handling remains shared.
+
+A low remaining-gas value alone does not justify narrowing the old extent. The required invariant is C(old) + remaining gas ≤ initial frame gas < 2³². Frame entry must bind its gas through the concrete `frame_gas_admit` kernel, initialize paid memory to zero and preserve this invariant. The complete frame-entry driver and its preservation proof remain open. Opcode workers and the memory charge helpers already check the high gas-carrier bits explicitly. Source-failure memory workers pass zero chargeable gas to the exceptional quote, avoiding an underflowed base charge in that call.
+
+### General-growth row attribution
+
+Status: **probably needs improvement**. This marker concerns the general-growth multiplier and its small remainder square; it does not block the remaining component-library implementation.
+
+The general-growth helper has 3,121 Boolean rows. A staged compilation of the shared expression gives the following attribution. It excludes any opcode worker that calls the helper.
+
+| Work | Rows |
+|---|---:|
+| Main 21×22-bit product | 1,969 |
+| Gas, old-extent and byte-operand carrier bounds | 535 |
+| Nine-bit square modulo 512 | 149 |
+| Extent/rounding arithmetic, difference, sum, growth and nonempty checks | 233 |
+| Remainder correction, linear/total charge and gas subtraction | 230 |
+| Final guard equations | 5 |
+| Total | 3,121 |
+
+The main product still uses the standard bitblaster's integer multiplier. Its partial-product additions dominate this helper. A bespoke carry-save product and a square specialized modulo 512 are explicit next targets. The subtraction and its final gas-borrow check share their carry chain, so the final borrow adds no separate product rows in this attribution.
+
+## Remaining review
+
+The current pass addresses scalar arithmetic and reductions across the existing workers. Larger costs remain in variable-width PUSH packing, unaligned word selection, conditional JUMPI and the generic quadratic charge. A possible further JUMPI split would give zero-condition fallthrough its own small worker; this is not implemented in the current table. Pure integer multiplication also needs a backend-cost decision: its [complete call-tree costs](Concrete-integers.md#execution-cost) are substantially larger than its coordinator rows.
+
+Constant scalar increments retain the standard bitblaster construction: measurement found that the generic explicit ripple expression produced larger constant-increment circuits. Variable additions use the smaller measured construction.
+
+No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, frame initialization and global permutation-linking obligations remain explicit.

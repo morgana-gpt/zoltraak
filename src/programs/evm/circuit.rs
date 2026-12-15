@@ -325,7 +325,9 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
             return Err(invalid("empty or duplicate component name"));
         }
     }
-    let builtins = super::hash_words::definitions();
+    let integer_id = u32::try_from(circuits.len()).map_err(|_| invalid("component count"))?;
+    let mut builtins = super::integers::definitions(integer_id);
+    builtins.extend(super::hash_words::definitions());
     for name in builtins.iter().map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",

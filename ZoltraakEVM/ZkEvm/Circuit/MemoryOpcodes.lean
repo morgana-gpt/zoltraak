@@ -43,7 +43,7 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
   let loaded := if splitWords then BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
     else first
   let firstAfter := if isLoad then first else if isByte then
-      let byteShift : BVExpr 8 := .append (sub (.const 31) low) (.const (0 : BitVec 3)) rfl
+      let byteShift : BVExpr 8 := .append (.un .not low) (.const (0 : BitVec 3)) rfl
       let positioned := BVExpr.shiftLeft (zeroExtend (.extract 0 8 value) 248) byteShift
       let mask := BVExpr.shiftLeft (.const 255) byteShift
       .bin first .xor (.bin (.bin first .xor positioned) .and mask)
@@ -55,48 +55,48 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
     let mask := BVExpr.shiftLeft (.const (~~~(0 : BitVec 256))) opposite
     .bin second .xor (.bin (.bin second .xor (.shiftLeft value opposite)) .and mask)
   let stackAfter := if isLoad then loaded else offset
-  let rangeEnd : BVExpr 44 := .bin (zeroExtend (.extract 0 42 offset) 2)
-    .add (.const (.ofNat 44 (size + 31)))
-  let required : BVExpr 39 := .extract 5 39 rangeEnd
-  let words := if grows then zeroExtend required 25 else scalarInput 19
-  let baseGas := sub (scalarInput 5) (scalarConstant 3)
+  let rangeEnd : BVExpr 28 := .bin (zeroExtend (.extract 0 26 offset) 2)
+    .add (.const (.ofNat 28 (size + 31)))
+  let required : BVExpr 23 := .extract 5 23 rangeEnd
+  let words := if grows then zeroExtend required 41 else scalarInput 19
+  let baseGas := scalarSubtract remainingGas (scalarConstant 3)
   let active := codeActive (scalarInput 4) (scalarInput 7)
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
-  let index : BVExpr 64 := zeroExtend (.extract 5 37 offset) 27
+  let index : BVExpr 64 := zeroExtend (.extract 5 21 offset) 43
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
-    (if isLoad then scalarInput 6 else sub (scalarInput 6) (scalarConstant 2)),
-    sub (scalarInput 6) (scalarConstant 1), baseGas, words,
+    (if isLoad then stackHeight else scalarSubtract stackHeight (scalarConstant 2)),
+    scalarSubtract stackHeight (scalarConstant 1), baseGas, words,
     index, add64 index (scalarConstant 1),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched, zeroExtend active 63] ++
     wordLimbs firstAfter ++ wordLimbs secondAfter ++ wordLimbs stackAfter ++
-    [sub (scalarInput 6) (scalarConstant 2)]
+    [scalarSubtract stackHeight (scalarConstant 2)]
   let mut guards := [
-    borrow (scalarInput 5) (scalarConstant 3),
-    borrow (scalarInput 6) (scalarConstant (if isLoad then 1 else 2)),
-    borrow (scalarConstant 1024) (scalarInput 6),
+    borrow remainingGas (scalarConstant 3),
+    borrow stackHeight (scalarConstant (if isLoad then 1 else 2)),
+    borrow (scalarConstant 1024) stackHeight,
     carry (scalarInput 3), carry (scalarInput 4), borrow (scalarInput 3) (scalarConstant 1),
-    borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13),
-    borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 15),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 17)),
+    timestampGuard (scalarInput 13) (scalarInput 3),
+    timestampGuard (scalarInput 15) (scalarInput 3),
+    gated active (timestampGuard (scalarInput 17) (scalarInput 3)),
     .bin fetched .xor (.bin (scalarInput 18) .and (scalarConstant 255)),
     .shiftRight (scalarInput 18) (.const (16 : BitVec 8))]
-  if !isLoad then guards := guards ++ [borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 14)]
+  if !isLoad then guards := guards ++ [timestampGuard (scalarInput 14) (scalarInput 3)]
   if splitWords then
-    let nonzero : BVExpr 1 := .extract 4 1 (.bin low .or (sub (.const 0) low))
+    let nonzero : BVExpr 1 := anyBit low
     guards := guards ++ [zeroExtend (.un .not nonzero) 63,
-      borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 16)]
+      timestampGuard (scalarInput 16) (scalarInput 3)]
   if !grows then
-    let old : BVExpr 39 := zeroExtend (.extract 0 37 (scalarInput 19)) 2
+    let old : BVExpr 23 := zeroExtend (.extract 0 21 (scalarInput 19)) 2
     guards := guards ++ [zeroExtend
-      (.extract 39 1 (sub (zeroExtend old 1) (zeroExtend required 1))) 63]
+      (.extract 23 1 (sub (zeroExtend old 1) (zeroExtend required 1))) 63]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let widths := #[64,64,64,64,64,64,64,64,256,256,256,256,256,
     64,64,64,64,64,64,64,64]
   let circuit ← lower widths expr
   let mut zeroInputs := if growth == .general then #[] else
-    (Array.range 214).map (· + 12 * 64 + 42)
-  if !grows then zeroInputs := zeroInputs ++ (Array.range 27).map (· + 34 * 64 + 37)
+    (Array.range 230).map (· + 12 * 64 + 26)
+  if !grows then zeroInputs := zeroInputs ++ (Array.range 43).map (· + 34 * 64 + 21)
   if !isByte && !unaligned then zeroInputs := zeroInputs ++ (Array.range 5).map (· + 12 * 64)
   let gas := if grows then inputWord 35 else outputWord 4
   let mut receives := #[
@@ -117,7 +117,8 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
     receives := receives.push (memory 0 (inputWord 1) (outputWord 7) (inputWord 31) (laneInputs 24 4))
     sends := sends.push (memory 0 (inputWord 1) (outputWord 7) (inputWord 3) (laneOutputs 15 4))
   let calls := if grows then #[{
-    callee := if growth == .one then "memory_grow_one" else "memory_grow"
+    callee := if growth == .one then "memory_grow_one"
+      else "memory_grow"
     arguments := if growth == .one then #[outputWord 4,inputWord 34,outputWord 5]
       else #[outputWord 4,inputWord 34] ++ laneInputs 12 4 ++
         #[constantWord size,constantWord 0,constantWord 0,constantWord 0]
@@ -125,7 +126,7 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
   return {
     name := s!"opcode_{opcode.byte}_variant_{variant}"
     circuit
-    zeroInputs
+    zeroInputs := zeroInputs ++ opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     sends
     receives

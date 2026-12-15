@@ -3,4 +3,5 @@
 pub mod circuit;
 pub mod hash;
 pub mod hash_words;
+pub mod integers;
 pub mod validate;

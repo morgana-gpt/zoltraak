@@ -33,7 +33,7 @@ def nodeHashFull (alignment : Fin 4) : Except String NamedCircuit := do
     borrow (scalarInput 2) nextOffset,
     .bin (.bin (scalarInput 3) .and (scalarConstant 31)) .xor (scalarConstant (8 * alignment.val)),
     borrow (scalarInput 4) (scalarConstant 1), carry (scalarInput 4)] ++
-    (List.range 5).map (fun i => borrow (sub (scalarInput 4) (scalarConstant 1)) (scalarInput (55 + i)))
+    (List.range 5).map (fun i => timestampGuard (scalarInput (55 + i)) (scalarInput 4))
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 85 64) expr
   let oldLanes := laneInputs 10 25
@@ -55,7 +55,7 @@ def nodeHashFull (alignment : Fin 4) : Except String NamedCircuit := do
     calls := #[⟨"keccak_f", laneOutputs 0 25, newLanes⟩] }
 
 def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
-  let remaining := sub (scalarInput 2) (scalarInput 3)
+  let remaining := scalarSubtract (scalarInput 2) (scalarInput 3)
   let base := BVExpr.shiftRight (scalarInput 3) (.const (5 : BitVec 8))
   let active := (List.range 5).map fun i =>
     let starts := BVExpr.shiftLeft (add64 base (scalarConstant i)) (.const (5 : BitVec 8))
@@ -71,7 +71,7 @@ def nodeHashFinal (alignment : Fin 4) : Except String NamedCircuit := do
     .bin (.bin (scalarInput 3) .and (scalarConstant 31)) .xor (scalarConstant (8 * alignment.val)),
     carry (scalarInput 4), borrow (scalarInput 4) (scalarConstant 1)] ++
     ((List.range 5).map fun i => BVExpr.bin
-      (borrow (sub (scalarInput 4) (scalarConstant 1)) (scalarInput (55 + i)))
+      (timestampGuard (scalarInput (55 + i)) (scalarInput 4))
       .and (bitMask (.extract 0 1 (active.getD i (.const 0))))) ++
     (List.range 4).map (fun i => .bin (scalarInput (6 + i)) .xor (scalarInput (60 + i)))
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)

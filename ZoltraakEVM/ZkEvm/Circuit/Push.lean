@@ -23,8 +23,8 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
   let first : BVExpr 256 := .var 8
   let second : BVExpr 256 := .var 9
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant 3)) .or
-      (borrow (scalarConstant 1023) (scalarInput 6))
+    .bin (borrow remainingGas (scalarConstant 3)) .or
+      (borrow (scalarConstant 1023) stackHeight)
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let next := add64 (scalarInput 4) (zeroExtend width 58)
   let after := add64 next (scalarConstant 1)
@@ -38,7 +38,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
   let fetchActive := BVExpr.bin performed .and (codeActive next (scalarInput 7))
   let instruction := if direct then first else wordChoice crosses second first
   let fetched := gated fetchActive (instructionByte instruction next)
-  let right : BVExpr 8 := .append (sub (.const 31) ordinal) (.const (0 : BitVec 3)) rfl
+  let right : BVExpr 8 := .append (.un .not ordinal) (.const (0 : BitVec 3)) rfl
   let pushed := if direct then
       let shift : BVExpr 8 := .append (sub (.const 0) (.extract 0 5 endOffset)) (.const (0 : BitVec 3)) rfl
       .bin (.shiftRight first shift) .and (.shiftRight (.const (~~~(0 : BitVec 256))) right)
@@ -47,7 +47,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
       let opposite : BVExpr 9 := sub (.const 256) (zeroExtend shift 1)
       let window := BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
       let available := scalarChoice (codeActive (scalarInput 4) (scalarInput 7))
-        (sub (scalarInput 7) (scalarInput 4)) (scalarConstant 0)
+        (scalarSubtract (scalarInput 7) (scalarInput 4)) (scalarConstant 0)
       let short : BVExpr 1 := .extract 0 1 (borrow available (zeroExtend width 58))
       let take : BVExpr 6 := .extract 0 6 (scalarChoice short available (zeroExtend width 58))
       let takeBits : BVExpr 9 := .append take (.const (0 : BitVec 3)) rfl
@@ -55,19 +55,19 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
       .shiftRight (.bin window .and mask) right
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), after,
-    sub (scalarInput 5) (scalarConstant 3), add64 (scalarInput 6) (scalarConstant 1),
-    scalarInput 6,index,nextIndex,fetched,zeroExtend performed 63,
+    scalarSubtract remainingGas (scalarConstant 3), add64 stackHeight (scalarConstant 1),
+    stackHeight,index,nextIndex,fetched,zeroExtend performed 63,
     zeroExtend firstActive 63,zeroExtend secondActive 63] ++ wordLimbs pushed
   let guards := [
     .bin label .xor (.bin (scalarConstant (0x60 + 256 * mode.val)) .or (zeroExtend ordinal 59)),
     carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
     gated performed (zeroExtend (.extract 64 1 wide) 63),
-    gated firstActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13))] ++
+    gated firstActive (timestampGuard (scalarInput 11) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 13) (scalarInput 3))] ++
     (if direct then [
       zeroExtend (.extract 6 1 (sub (.const (31 : BitVec 7)) (zeroExtend endOffset 1))) 63,
       zeroExtend (.un .not fetchActive) 63]
-     else [gated secondActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12))]) ++
+     else [gated secondActive (timestampGuard (scalarInput 12) (scalarInput 3))]) ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
      else [zeroExtend failed 63,
        .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
@@ -96,6 +96,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
   return {
     name := s!"opcode_family_push_{if pessimistic then "pessimistic" else s!"variant_{mode.val}"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives
     sends }

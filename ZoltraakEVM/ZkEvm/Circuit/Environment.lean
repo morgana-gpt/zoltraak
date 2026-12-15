@@ -23,24 +23,24 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
   let space := scalarChoice frameField (scalarConstant 4) (scalarConstant 6)
   let owner := scalarChoice frameField (scalarInput 1) (scalarInput 0)
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant 2)) .or
-      (borrow (scalarConstant 1023) (scalarInput 6))
+    .bin (borrow remainingGas (scalarConstant 2)) .or
+      (borrow (scalarConstant 1023) stackHeight)
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant 2),add64 (scalarInput 6) (scalarConstant 1),
-    scalarInput 6,.shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,
+    scalarSubtract remainingGas (scalarConstant 2),add64 stackHeight (scalarConstant 1),
+    stackHeight,.shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,
     zeroExtend performed 63,zeroExtend active 63,space,owner,zeroExtend opcode 56]
   let guards := [
     .bin label .xor (add64 (zeroExtend opcode 56) (scalarConstant (if pessimistic then 0 else 256))),
     zeroExtend (.un .not allowed) 63,
     carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13))] ++
+    gated performed (timestampGuard (scalarInput 11) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 12) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 13) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,
         .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
@@ -54,6 +54,7 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
   return {
     name := s!"opcode_family_environment_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       control (inputWord 25) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
@@ -87,9 +88,9 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
         .and (.un .not tooLarge)
     else .extract 0 1 (wordLess index limit)
   let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant cost)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant 1)) .or
-        (borrow (scalarConstant 1024) (scalarInput 6)))
+    .bin (borrow remainingGas (scalarConstant cost)) .or
+      (.bin (borrow stackHeight (scalarConstant 1)) .or
+        (borrow (scalarConstant 1024) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let historyActive := BVExpr.bin performed .and valid
   let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
@@ -97,16 +98,16 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
   let result := wordChoice valid (.var 11) (.const 0)
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant cost),sub (scalarInput 6) (scalarConstant 1),
+    scalarSubtract remainingGas (scalarConstant cost),scalarSubtract stackHeight (scalarConstant 1),
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,
     zeroExtend performed 63,zeroExtend historyActive 63,zeroExtend active 63] ++ wordLimbs result
   let guards := [
     carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
     gated performed (carry (scalarInput 4)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12)),
-    gated performed (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13)),
-    gated historyActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 14)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 15))] ++
+    gated performed (timestampGuard (scalarInput 12) (scalarInput 3)),
+    gated performed (timestampGuard (scalarInput 13) (scalarInput 3)),
+    gated historyActive (timestampGuard (scalarInput 14) (scalarInput 3)),
+    gated active (timestampGuard (scalarInput 15) (scalarInput 3))] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,
         .bin fetched .xor (.bin (scalarInput 16) .and (scalarConstant 255)),
@@ -124,6 +125,7 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
   return {
     name := s!"opcode_{opcode}_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
       control (constantWord ((if pessimistic then 0 else 256) + opcode))

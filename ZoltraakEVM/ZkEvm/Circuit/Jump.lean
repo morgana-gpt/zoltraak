@@ -1,4 +1,5 @@
 import ZkEvm.Circuit.Push
+import ZkEvm.Circuit.Scalar
 
 /-! JUMP and JUMPI validate a taken destination by one indexed read
 of the precomputed jump-destination table. There is no bytecode scan.
@@ -12,19 +13,19 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
   let cost := if conditional then 10 else 8
   let consumed := if conditional then 2 else 1
   let destination : BVExpr 256 := .var 9
-  let taken : BVExpr 1 := if conditional then wordNonzero (.var 10) else .const 1
+  let taken : BVExpr 1 := if conditional then anyBit (.var 10 : BVExpr 256) else .const 1
   let low : BVExpr 64 := .extract 0 64 destination
-  let bounds := BVExpr.bin (.un .not (nonzeroBits (.extract 64 192 destination))) .and
-    (.extract 0 1 (borrow low (scalarInput 7)))
-  let failed : BVExpr 1 := .extract 0 1 <|
-    .bin (borrow (scalarInput 5) (scalarConstant cost)) .or
-      (.bin (borrow (scalarInput 6) (scalarConstant consumed)) .or
-        (borrow (scalarConstant 1024) (scalarInput 6)))
+  let bounds := BVExpr.bin (.un .not (anyBit (.extract 64 192 destination))) .and
+    (scalarLess low (scalarInput 7))
+  let charged := subtractLowBits 64 remainingGas (scalarConstant cost)
+  let heightAfter := subtractLowBits 11 stackHeight (scalarConstant consumed)
+  let heightExceeded := (subtractLowBits 11 (scalarConstant 1024) stackHeight).2
+  let failed : BVExpr 1 := .bin charged.2 .or (.bin heightAfter.2 .or heightExceeded)
   let baseActive : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let queryPC := scalarChoice taken low (scalarInput 4)
-  let active := BVExpr.bin baseActive .and
-    (.bin (.bin taken .and bounds) .or
-      (.bin (.un .not taken) .and (codeActive (scalarInput 4) (scalarInput 7))))
+  let active : BVExpr 1 := if !conditional && !pessimistic then .const 1 else
+    .bin baseActive .and (.bin (.bin taken .and bounds) .or
+      (.bin (.un .not taken) .and (scalarLess (scalarInput 4) (scalarInput 7))))
   let jumpdest : BVExpr 1 := .extract 0 1 (.shiftRight
     (.extract 0 32 (.var 8 : BVExpr 256)) (.extract 0 5 queryPC))
   let targetValid := BVExpr.bin bounds .and jumpdest
@@ -35,17 +36,19 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
   let space := scalarChoice taken (scalarConstant 1) (scalarConstant 5)
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 queryPC (scalarConstant 1),
-    sub (scalarInput 5) (scalarConstant cost),sub (scalarInput 6) (scalarConstant consumed),
-    sub (scalarInput 6) (scalarConstant 1),sub (scalarInput 6) (scalarConstant 2),
+    charged.1,heightAfter.1,
+    (subtractLowBits 11 stackHeight (scalarConstant 1)).1,
+    (subtractLowBits 11 stackHeight (scalarConstant 2)).1,
     .shiftRight queryPC (.const (5 : BitVec 8)),fetched,zeroExtend baseActive 63,
     zeroExtend active 63,zeroExtend performed 63,space,zeroExtend taken 63]
   let guards := [
-    carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
+    carry (scalarInput 3),
+    (if pessimistic then zeroExtend (.un .not (anyBit (scalarInput 3))) 63 else .const 0),
     gated performed (carry queryPC),
-    gated baseActive (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
-    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13))] ++
-    (if conditional then [gated baseActive
-      (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12))] else []) ++
+    zeroExtend (.bin baseActive .and (.un .not (scalarLess (scalarInput 11) (scalarInput 3)))) 63,
+    zeroExtend (.bin active .and (.un .not (scalarLess (scalarInput 13) (scalarInput 3)))) 63] ++
+    (if conditional then [zeroExtend (.bin baseActive .and
+      (.un .not (scalarLess (scalarInput 12) (scalarInput 3)))) 63] else []) ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend failed 63,zeroExtend (.bin taken .and (.un .not targetValid)) 63,
         .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
@@ -80,6 +83,7 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
   return {
     name := s!"opcode_{opcode}_{if pessimistic then "pessimistic" else "variant_1"}"
     circuit
+    zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives
     sends }

@@ -23,9 +23,9 @@ The private execution-control channel reserves every 16-bit dispatch guess and t
 | BLOBHASH | 0x49 | 1 | 1 | Full-width blob index |
 | CALLDATALOAD | 0x35 | 1 | 1 | Full-width byte index |
 
-The measured normal rows are 2,359 for DUP, 2,658 for SWAP, 3,862 for the one-word PUSH path, 8,353 for generic PUSH, 1,917 for JUMP, 3,202 for JUMPI and 2,251 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
+The measured normal rows are 1,031 for DUP, 1,108 for SWAP, 2,838 for the one-word PUSH path, 6,643 for generic PUSH, 739 for JUMP, 1,528 for JUMPI and 1,102 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the earlier arithmetic, memory and STOP bodies, the catalogue has bodies for 113 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+These additions use 25 physical components for 91 opcode bytes. Together with the earlier arithmetic, memory and STOP bodies, the catalogue has bodies for 114 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
@@ -49,7 +49,7 @@ The generic PUSH worker reads at most two neighboring code words. It masks the i
 
 A jump-destination bitmap word stores 32 flags in its low 32 bits. Flag j says that code byte 32i + j is an instruction-start JUMPDEST. The remaining value bits are zero. Namespace 1 stores these words, owned by the same code identifier as the [sequential code words](#sequential-code-word).
 
-The authenticated code loader must construct this bitmap once, maintaining a PUSH-immediate countdown across code words. A [taken jump](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean) checks that its full 256-bit destination fits the code bounds, reads bitmap word floor(destination / 32), and extracts flag destination mod 32. There is no scan at a jump.
+The authenticated code loader must construct this bitmap once, maintaining a PUSH-immediate countdown across code words. A [taken jump](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean) checks that its full 256-bit destination fits the code bounds, reads bitmap word floor(destination / 32), and extracts flag destination mod 32. There is no scan at a jump. The [efficiency review](Concrete-efficiency.md#jump-attribution) gives the full row attribution and explains the scalar-width changes.
 
 A successful taken jump dispatches JUMPDEST and sets PC to destination + 1. The next conformation remains a checked guess, so JUMPDEST can still report its own gas shortage or an undefined following byte. JUMPI with a zero condition performs a sequential raw-code fetch and does not validate the unused destination. The pessimistic workers authenticate the destination and condition before reporting a target failure.
 
@@ -86,7 +86,7 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 | Area | Opcode bytes |
 |---|---|
-| Integer multiplication, division and modular arithmetic | 0x02, 0x04–0x0a |
+| Division, modular arithmetic and exponentiation | 0x04–0x0a |
 | Keccak of a memory range | 0x20 |
 | Account reads | 0x31, 0x3b, 0x3f, 0x47 |
 | Copy initialization and source padding | 0x37, 0x39, 0x3c, 0x3e, 0x5e |
@@ -96,4 +96,4 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 | CALL family | 0xf1, 0xf2, 0xf4, 0xfa |
 | Return, revert and destruction | 0xf3, 0xfd, 0xff |
 
-These are 36 opcode bytes. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Code authentication, field/history initialization, frame management, trie updates, copy-tail integration and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
+These are 35 opcode bytes. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Code authentication, field/history initialization, frame management, trie updates, copy-tail integration and the remaining precompile drivers/kernels also remain open independently of opcode coverage.

@@ -26,13 +26,13 @@ def revertWord : Except String NamedCircuit := do
   let kind : BVExpr 64 := zeroExtend (.extract 160 32 header) 32
   let ownerTop : BVExpr 64 := zeroExtend (.extract 128 32 header) 32
   let generation : BVExpr 64 := .extract 192 64 header
-  let index := sub (scalarInput 2) (scalarConstant 1)
+  let index := scalarSubtract (scalarInput 2) (scalarConstant 1)
   let ordinary := [add64 (scalarInput 1) (scalarConstant 1), index, kind, ownerTop, generation]
   let guards := [
     carry (scalarInput 1), borrow (scalarInput 1) (scalarConstant 1),
     borrow (scalarInput 2) (scalarConstant 1), borrow index (scalarInput 3),
     borrow kind (scalarConstant 11), borrow (scalarConstant 13) kind] ++
-    (List.range 4).map (fun i => borrow (sub (scalarInput 1) (scalarConstant 1)) (scalarInput (9 + i)))
+    (List.range 4).map (fun i => timestampGuard (scalarInput (9 + i)) (scalarInput 1))
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,256,256,256,256,64,64,64,64] expr
   let owner := #[inputWord 5,inputWord 6,outputWord 3]
