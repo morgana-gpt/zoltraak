@@ -1,6 +1,14 @@
 # Concrete resource workers
 
-These workers are finite circuits in the [concrete component library](Concrete.md). Each visit constrains scalar inputs, scalar outputs and a fixed number of permutation tuples. A worker may call an explicitly named hash circuit. A visit does not evaluate an arbitrary Lean predicate.
+These workers are finite circuits in the [concrete component library](Concrete.md). Each visit constrains scalar inputs, scalar outputs and a fixed number of permutation tuples. A worker may call an explicitly named pure circuit. Callee names resolve to unique component IDs and exact argument/result arities when the catalogue is linked. Resource workers cannot be called through this pure-function ABI. A visit does not evaluate an arbitrary Lean predicate.
+
+## Execution control
+
+Execution control is the tuple (2, dispatch, run, clock, frame, code, PC, remaining gas, stack height, code size, memory word count). The PC points to the next instruction byte to fetch after the current opcode. The current opcode and conformation are fixed by the dispatch label consumed by a worker. Every successful opcode worker forwards or updates the memory word count in this tuple. This is the extent already paid for by memory-expansion charges. The declaration bound for the entire frame may be larger, since RAM lifetime covers the whole execution.
+
+The dispatch label is a private field on the execution-control channel. It is distinct from the physical component ID in a pure-function call receipt. Ordinary labels use opcode + 256·conformation, with conformation between 0 and 255. The predecessor authenticates the next opcode byte and guesses the conformation. Label 65536 lies outside that entire guess range and is reserved for shared fault handling.
+
+When PC is at or beyond code size, a worker fetches STOP. Its code-memory send and receive records are identical, so no out-of-range code access is required. Active instruction reads check the old timestamp and advance it normally. Code loading must establish that the masked instruction words correspond to authenticated raw code.
 
 ## Memory history
 
@@ -44,14 +52,46 @@ A completed-validation tuple authenticates one buffer preimage against one reque
 
 ## Memory expansion
 
-The [memory helpers](../ZoltraakEVM/ZkEvm/Circuit/Memory.lean) take gas g, old word count o, 256-bit byte offset and 256-bit byte count. Their first two outputs are remaining gas and the resulting word count. Remaining output words are constrained zero guards. The opcode worker separately charges its base price and copy price where applicable.
+The [memory helpers](../ZoltraakEVM/ZkEvm/Circuit/Memory.lean) take gas g, old word count o, 256-bit byte offset and 256-bit byte count. Their two returned words are remaining gas and the resulting word count. Additional circuit outputs are internal zero guards and are omitted from the call receipt. The opcode worker separately charges its base price and copy price where applicable.
 
 `memory_empty` requires byte count zero. It preserves gas and word count and does not constrain the offset. `memory_within` requires nonzero byte count and n = ceil((offset + byte count) / 32) ≤ o. It also preserves gas and word count.
 
 `memory_grow` requires nonzero byte count and n > o. Define C(w) = 3w + floor(w² / 512). The helper computes g′ = g − (C(n) − C(o)), rejects a borrow and returns n. There is no memory potential added to g and no later allowance settlement.
 
-Word counts use 37 bits. With initially empty memory and at most 2^64 − 1 gas, a funded execution cannot reach 2^37 words because C(2^37) exceeds that entire gas budget. Nonempty funded ranges therefore also fit the checked 42-bit byte operands. The empty-range case retains unrestricted 256-bit offsets.
+Word counts use 37 bits. With initially empty memory and at most 2^64 − 1 gas, a successful execution cannot reach 2^37 words because C(2^37) exceeds that entire gas budget. Nonempty affordable ranges therefore also fit the checked 42-bit byte operands. The empty-range case retains unrestricted 256-bit offsets.
 
 For growth put d = n − o and r = o² mod 512. The circuit uses C(n) − C(o) = 3d + floor((d(n + o) + r) / 512). It computes one 75-bit product and a nine-bit remainder product. A 68-bit gas subtraction rejects a cost above the 64-bit remaining gas before its result is narrowed. The 44-bit range sum includes room for rounding and does not wrap.
 
-The concrete memory opcode workers still need to bind these helper outputs to their outgoing execution control and to their exceptional paths. No refinement proof for these new workers is claimed before efficiency review.
+### Growth by one word
+
+`memory_grow_one` takes remaining gas, old word count o and new word count n. It checks n = o + 1. With r = o² mod 512, its exact charge is 3 + floor((2o + 1 + r) / 512). Only the remainder uses a product, on nine-bit operands. The helper checks the 37-bit word bounds and rejects a gas borrow. Its caller authenticates the byte offset and checks the required range against n.
+
+### Exceptional charge computation
+
+`memory_quote` has the same four inputs as `memory_grow` and returns remaining gas, resulting word count and a Boolean failure flag. It handles existing ranges, growth, empty ranges and failure. A failure means insufficient gas or a nonempty range outside the checked word bound. For a reachable frame, the invariant C(o) + g ≤ the initial 64-bit frame gas budget ensures that such an oversized range cannot be affordable. Empty ranges retain unrestricted offsets. A failure returns zero remaining gas. The returned word count is used only when the failure flag is zero; the exceptional worker preserves the old count on failure.
+
+The exceptional opcode worker must authenticate the stack offset before treating this flag as an exception. Otherwise a witness could choose an arbitrary offset to manufacture a failure. A pure call receipt binds all four quote inputs and all three results.
+
+### Memory opcode worker
+
+The [memory opcode workers](../ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean) consume [execution control](#execution-control), the stack offset, a stack value for stores, the required RAM words and the next instruction word. Every resource interaction is an inline pair of [memory history](#memory-history) records.
+
+MLOAD replaces its stack offset with the loaded word. MSTORE and MSTORE8 pop the offset and value and update RAM. Aligned MLOAD/MSTORE workers access one RAM word. Their unaligned workers combine or update two neighboring RAM words. MSTORE8 updates one byte of one RAM word.
+
+For each alignment case, a successful worker either proves that the range lies within the current memory word count, calls `memory_grow_one`, or calls `memory_grow` after subtracting the base opcode charge. The growth call binds the exact remaining gas and the new word count into outgoing execution control. No read/write service component or deferred gas settlement is used. Alignment and growth choose six successful conformations each for MLOAD and MSTORE, and three for MSTORE8. The aligned case has direct word wiring. The unaligned case uses a bounded barrel shifter, keeping its component count independent of the thirty-one nonzero offsets.
+
+The growth result is supplied as a witness field and checked against the callee through its ordinary call receipt. Evaluating only the caller's local equations does not establish call consistency. A valid RCS execution also balances every call receipt against the actual callee visit.
+
+Each memory opcode also has one pessimistic worker, described below. The frame-unwind consumer remains open. No refinement proof for these new workers is claimed before efficiency review.
+
+## Exceptional opcodes and halt
+
+Each implemented arithmetic opcode and each memory opcode has one [pessimistic worker](../ZoltraakEVM/ZkEvm/Circuit/Fault.lean). It computes whether the source lacks gas or has an invalid stack height. On that exceptional branch, unused private stack and instruction interactions cancel identical record pairs. Otherwise it performs the ordinary arithmetic/stack transition, authenticates the next instruction and checks that this byte is undefined. Large shifts and large BYTE/SIGNEXTEND indices use bounded shifts and checked selection inside the same pessimistic worker.
+
+A memory pessimistic worker additionally calls `memory_quote`. When the base gas and stack checks succeed, its offset-stack read remains active even if the quote reports failure. RAM accesses and writes occur only if the quote succeeds. A second RAM word is active only for an unaligned word operation. These checked selectors handle every alignment within one pessimistic component per memory opcode.
+
+Both cases send execution control to the shared fault label 65536 with zero remaining gas. The shared fault worker emits a frame-halt tuple. No worker is registered for each undefined byte.
+
+A frame-halt tuple is (16, run, frame, clock, status, remaining gas, return-data owner, return-data offset, return-data size). Status 0 means success, 1 is reserved for REVERT and 2 means exceptional failure. STOP emits success and preserves remaining gas. Shared fault emits failure with zero remaining gas. Both emit an empty return-data slice. Neither accesses resources, so neither advances the clock or adds Boolean equations.
+
+The frame-unwind consumer must turn this tuple into commit or rollback, discard the private stack/RAM context and resume the parent or close the entry frame. This consumer is not yet implemented. The current halt workers establish the halt interface, rather than a complete message exit.

@@ -28,30 +28,27 @@ def indexedByte (opcode : Nat) (index value : BVExpr 256) : BVExpr 256 :=
   else .arithShiftRight (.shiftLeft value shift) shift
 
 /-- Variables 0–7 are control, 8 the instruction word, 9 the stack
-word, 10–11 their old timestamps and 12 the guessed destination. -/
+word, 10–11 their old timestamps, 12 the guessed destination and 13
+the current memory word count. -/
 def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     Except String NamedCircuit := do
   let instruction : BVExpr 256 := .var 8
-  let shift := BVExpr.shiftLeft
-    (sub (scalarConstant 31) (.bin (scalarInput 4) .and (scalarConstant 31))) (.const (3 : BitVec 8))
-  let fetched : BVExpr 64 := zeroExtend
-    (.extract 0 8 (.shiftRight instruction (.extract 0 8 shift))) 56
+  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let fetched := gated active (instructionByte instruction (scalarInput 4))
   let ordinary := wordLimbs operation ++ [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
     sub (scalarInput 5) (scalarConstant cost), sub (scalarInput 6) (scalarConstant 1),
-    .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched]
+    .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched, zeroExtend active 63]
   let guards := [
     borrow (scalarInput 5) (scalarConstant cost),
     borrow (scalarInput 6) (scalarConstant 1), borrow (scalarConstant 1024) (scalarInput 6),
-    borrow (scalarInput 7) (scalarConstant 1),
-    borrow (sub (scalarInput 7) (scalarConstant 1)) (scalarInput 4),
     carry (scalarInput 3), carry (scalarInput 4), borrow (scalarInput 3) (scalarConstant 1),
     borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 10),
-    borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11),
+    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11)),
     .bin fetched .xor (.bin (scalarInput 12) .and (scalarConstant 255)),
     .shiftRight (scalarInput 12) (.const (16 : BitVec 8))]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,64,64,64] expr
+  let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,64,64,64,64] expr
   let stackWord := laneInputs 12 4
   let codeWord := laneInputs 8 4
   return {
@@ -59,13 +56,13 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     circuit
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord (256 + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6),
+      control (constantWord (256 + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 16) stackWord,
       memory 1 (inputWord 2) (outputWord 8) (inputWord 17) codeWord]
     sends := #[
-      control (inputWord 18) (outputWord 4) (outputWord 5) (outputWord 6) (inputWord 6),
+      control (inputWord 18) (outputWord 4) (outputWord 5) (outputWord 6) (inputWord 6) (inputWord 19),
       memory 3 (inputWord 1) (outputWord 7) (inputWord 3) (laneOutputs 0 4),
-      memory 1 (inputWord 2) (outputWord 8) (inputWord 3) codeWord] }
+      memory 1 (inputWord 2) (outputWord 8) (.select 10 (inputWord 3) (inputWord 17)) codeWord] }
 
 def wordComponents : Except String (Array NamedCircuit) := do
   let mut result ← memoryComponents

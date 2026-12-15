@@ -34,39 +34,50 @@ def memory (space : Nat) (owner index time : PortWord)
     (value : Array PortWord) : Array PortWord :=
   #[constantWord 1, constantWord space, owner, index, time] ++ value
 
-def control (dispatch time pc gas height : PortWord) : Array PortWord :=
-  #[constantWord 2, dispatch, inputWord 0, time, inputWord 1, inputWord 2, pc, gas, height, inputWord 7]
+def control (dispatch time pc gas height memoryWords : PortWord) : Array PortWord :=
+  #[constantWord 2, dispatch, inputWord 0, time, inputWord 1, inputWord 2,
+    pc, gas, height, inputWord 7, memoryWords]
 
-/-- Funded ADD. Inputs 0–7 are scalar control fields. Variables 8–10
+def instructionByte (instruction : BVExpr 256) (pc : BVExpr 64) : BVExpr 64 :=
+  let shift := BVExpr.shiftLeft
+    (sub (scalarConstant 31) (.bin pc .and (scalarConstant 31))) (.const (3 : BitVec 8))
+  zeroExtend (.extract 0 8 (.shiftRight instruction (.extract 0 8 shift))) 56
+
+def codeActive (pc size : BVExpr 64) : BVExpr 1 :=
+  .extract 0 1 (borrow pc size)
+
+def gated (condition : BVExpr 1) (value : BVExpr 64) : BVExpr 64 :=
+  .bin value .and (.replicate 64 condition rfl)
+
+/-- Successful binary operation. Inputs 0–7 are scalar control fields. Variables 8–10
 are instruction, top and lower words. Variables 11–14 are timestamps
-and the guessed packed destination ID. All inequalities are checked
+and the guessed packed destination ID. Variable 15 carries the current
+memory word count. All inequalities are checked
 by fixed 65-bit arithmetic and explicit zero constraints. -/
 def binaryStep (opcode : Nat) (operation : BVExpr 256)
     (variant : Nat := 1) (checks : List (BVExpr 64) := [])
     (cost : Nat := 3) : Except String NamedCircuit := do
   let instruction : BVExpr 256 := .var 8
-  let byteShift := BVExpr.shiftLeft (sub (scalarConstant 31) (.bin (scalarInput 4) .and (scalarConstant 31))) (.const (3 : BitVec 8))
-  let fetched : BVExpr 64 := zeroExtend
-    (.extract 0 8 (.shiftRight instruction (.extract 0 8 byteShift))) 56
+  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let fetched := gated active (instructionByte instruction (scalarInput 4))
   let sum := operation
   let ordinary := wordLimbs sum ++ [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
     sub (scalarInput 5) (scalarConstant cost), sub (scalarInput 6) (scalarConstant 1),
     sub (scalarInput 6) (scalarConstant 1), sub (scalarInput 6) (scalarConstant 2),
-    .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched]
+    .shiftRight (scalarInput 4) (.const (5 : BitVec 8)), fetched, zeroExtend active 63]
   let guards := checks ++ [
     borrow (scalarInput 5) (scalarConstant cost), borrow (scalarInput 6) (scalarConstant 2),
-    borrow (scalarConstant 1024) (scalarInput 6), borrow (sub (scalarInput 7) (scalarConstant 1)) (scalarInput 4),
-    borrow (scalarInput 7) (scalarConstant 1),
+    borrow (scalarConstant 1024) (scalarInput 6),
     carry (scalarInput 3), carry (scalarInput 4),
     borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 11),
     borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 12),
-    borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13),
+    gated active (borrow (sub (scalarInput 3) (scalarConstant 1)) (scalarInput 13)),
     borrow (scalarInput 3) (scalarConstant 1),
     .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
     .shiftRight (scalarInput 14) (.const (16 : BitVec 8))]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (#[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64]) expr
+  let circuit ← lower (#[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64,64]) expr
   let topWords := #[inputWord 12,inputWord 13,inputWord 14,inputWord 15]
   let lowWords := #[inputWord 16,inputWord 17,inputWord 18,inputWord 19]
   let codeWords := #[inputWord 8,inputWord 9,inputWord 10,inputWord 11]
@@ -75,15 +86,15 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
     circuit
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      control (constantWord (256 * variant + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6),
+      control (constantWord (256 * variant + opcode)) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 20) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 21) lowWords,
       memory 1 (inputWord 2) (outputWord 10) (inputWord 22) codeWords]
     sends := #[
-      control (inputWord 23) (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7),
+      control (inputWord 23) (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7) (inputWord 24),
       memory 3 (inputWord 1) (outputWord 8) (inputWord 3) topWords,
       memory 3 (inputWord 1) (outputWord 9) (inputWord 3) #[outputWord 0,outputWord 1,outputWord 2,outputWord 3],
-      memory 1 (inputWord 2) (outputWord 10) (inputWord 3) codeWords] }
+      memory 1 (inputWord 2) (outputWord 10) (.select 12 (inputWord 3) (inputWord 22)) codeWords] }
 
 /-- The old universal worker is deliberately absent from this table. -/
 def components : Except String (Array NamedCircuit) := do

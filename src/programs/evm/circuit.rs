@@ -18,20 +18,15 @@ pub struct NamedCircuit {
     #[serde(default)]
     pub receives: Vec<Vec<PortWord>>,
     #[serde(default)]
-    pub calls: Vec<HashCall>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum HashCallKind {
-    Permutation,
-    FinalBlock,
+    pub calls: Vec<CircuitCall>,
+    #[serde(default)]
+    pub returns: Option<usize>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct HashCall {
-    pub kind: HashCallKind,
+pub struct CircuitCall {
+    pub callee: String,
     pub arguments: Vec<PortWord>,
     pub results: Vec<PortWord>,
 }
@@ -76,16 +71,61 @@ fn invalid(reason: &str) -> Error {
 }
 
 impl NamedCircuit {
-    pub fn compile(&self, keccak_id: u32, final_id: u32) -> Result<Definition> {
+    pub fn compile(
+        &self,
+        callees: &std::collections::BTreeMap<&str, (u32, usize, usize)>,
+    ) -> Result<Definition> {
         let net = &self.circuit;
         if net.input_bits == 0 || net.input_bits % 64 != 0 || net.outputs.len() % 64 != 0 {
             return Err(invalid("ports must contain a whole number of 64-bit words"));
         }
+        let pure = self.sends.is_empty() && self.receives.is_empty();
+        let returns = self
+            .returns
+            .unwrap_or(if pure { net.outputs.len() / 64 } else { 0 });
+        if returns > net.outputs.len() / 64 {
+            return Err(invalid("returned word count"));
+        }
+        let mut live_outputs = vec![false; net.outputs.len()];
+        live_outputs[..64 * returns].fill(true);
+        for &bit in &self.zero_outputs {
+            *live_outputs
+                .get_mut(bit)
+                .ok_or_else(|| invalid("output constraint"))? = true;
+        }
+        fn mark_port(word: &PortWord, live: &mut [bool]) -> Result<()> {
+            fn mark_word(word: usize, live: &mut [bool]) -> Result<()> {
+                let first = word.checked_mul(64).ok_or_else(|| invalid("port output"))?;
+                let last = first
+                    .checked_add(64)
+                    .ok_or_else(|| invalid("port output"))?;
+                live.get_mut(first..last)
+                    .ok_or_else(|| invalid("port output"))?
+                    .fill(true);
+                Ok(())
+            }
+            match word {
+                PortWord::Output { word } => mark_word(*word, live),
+                PortWord::Select { selector, yes, no } => {
+                    mark_word(*selector, live)?;
+                    mark_port(yes, live)?;
+                    mark_port(no, live)
+                }
+                _ => Ok(()),
+            }
+        }
+        for word in self.sends.iter().chain(&self.receives).flatten().chain(
+            self.calls
+                .iter()
+                .flat_map(|call| call.arguments.iter().chain(&call.results)),
+        ) {
+            mark_port(word, &mut live_outputs)?;
+        }
         let mut used = vec![false; net.input_bits + net.gates.len()];
-        for &output in &net.outputs {
+        for (index, &output) in net.outputs.iter().enumerate() {
             *used
                 .get_mut(output)
-                .ok_or_else(|| invalid("output reference"))? = true;
+                .ok_or_else(|| invalid("output reference"))? |= live_outputs[index];
         }
         for (i, gate) in net.gates.iter().enumerate().rev() {
             let operands = match *gate {
@@ -229,12 +269,11 @@ impl NamedCircuit {
             })
             .collect();
         for call in &self.calls {
-            let (target, arity, returns) = match call.kind {
-                HashCallKind::Permutation => (keccak_id, 25, 25),
-                HashCallKind::FinalBlock => (final_id, 43, 4),
-            };
+            let &(target, arity, returns) = callees
+                .get(call.callee.as_str())
+                .ok_or_else(|| invalid("unknown or non-callable component"))?;
             if call.arguments.len() != arity || call.results.len() != returns {
-                return Err(invalid("hash call arity"));
+                return Err(invalid("component call arity"));
             }
             let arguments: Result<Vec<_>> = call
                 .arguments
@@ -265,7 +304,7 @@ impl NamedCircuit {
             builder.assert_call(Word::constant(u64::from(target)), &arguments?, &results?);
         }
         if self.sends.is_empty() && self.receives.is_empty() {
-            Ok(builder.finish(&outputs))
+            Ok(builder.finish(&outputs[..returns]))
         } else {
             for tuple in sends? {
                 builder.left_mat(&tuple);
@@ -273,7 +312,7 @@ impl NamedCircuit {
             for tuple in receives? {
                 builder.right_mat(&tuple);
             }
-            Ok(builder.finish_permutation(&outputs))
+            Ok(builder.finish_permutation(&outputs[..returns]))
         }
     }
 }
@@ -299,10 +338,29 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     let keccak_id = u32::try_from(circuits.len() + builtins.len() + 2)
         .map_err(|_| invalid("component count"))?;
     let final_id = keccak_id - 1;
-    let definitions: Result<Vec<_>> = circuits
-        .iter()
-        .map(|c| c.compile(keccak_id, final_id))
-        .collect();
+    let mut callees = std::collections::BTreeMap::new();
+    for (id, circuit) in circuits.iter().enumerate() {
+        if circuit.sends.is_empty() && circuit.receives.is_empty() {
+            callees.insert(
+                circuit.name.as_str(),
+                (
+                    id as u32,
+                    circuit.circuit.input_bits / 64,
+                    circuit
+                        .returns
+                        .unwrap_or(circuit.circuit.outputs.len() / 64),
+                ),
+            );
+        }
+    }
+    for (index, (name, definition)) in builtins.iter().enumerate() {
+        if let Some((arguments, returns)) = definition.call_signature() {
+            callees.insert(*name, ((circuits.len() + index) as u32, arguments, returns));
+        }
+    }
+    callees.insert("keccak_f", (keccak_id, 25, 25));
+    callees.insert("keccak_final", (final_id, 43, 4));
+    let definitions: Result<Vec<_>> = circuits.iter().map(|c| c.compile(&callees)).collect();
     let entry = u32::try_from(entry).map_err(|_| invalid("entry index"))?;
     let mut definitions = definitions?;
     let mut builtin_names = Vec::new();

@@ -131,13 +131,8 @@ inductive PortWord where
   | select (selector : Nat) (yes no : PortWord)
   deriving ToJson, FromJson
 
-inductive HashCallKind where
-  | permutation
-  | finalBlock
-  deriving ToJson, FromJson
-
-structure HashCall where
-  kind : HashCallKind
+structure CircuitCall where
+  callee : String
   arguments : Array PortWord
   results : Array PortWord
   deriving ToJson, FromJson
@@ -149,7 +144,11 @@ structure NamedCircuit where
   zeroOutputs : Array Nat := #[]
   sends : Array (Array PortWord) := #[]
   receives : Array (Array PortWord) := #[]
-  calls : Array HashCall := #[]
+  calls : Array CircuitCall := #[]
+  /-- An explicit return prefix omits internal guard outputs from call
+  receipts. The default returns every output for a pure circuit and no
+  ordinary results for a worker with resource ports. -/
+  returns : Option Nat := none
   deriving ToJson, FromJson
 
 end ZkEvm.Circuit

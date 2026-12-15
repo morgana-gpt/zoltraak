@@ -176,6 +176,10 @@ pub struct Definition {
 }
 
 impl Definition {
+    /// Ordinary calls bind every input and returned word in one receipt.
+    pub fn call_signature(&self) -> Option<(usize, usize)> {
+        self.callable.then_some((self.body.inputs, self.outputs.len()))
+    }
     /// Keep a word-addressed frame for a component that only forwards field
     /// words through its ports. The native R1CS format includes a zero row.
     pub fn word_frame(mut self) -> Self {
