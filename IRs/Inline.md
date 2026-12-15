@@ -33,6 +33,7 @@ A token (k, t, v) records key k, timestamp t and value v. For an access at time 
 | Declare k | (k, f, final[k]) | (k, 0, initial[k]) | Endpoint values come from the boundary |
 | Read k with reply v | (k, p, x) | (k, t, v) | p < t and x = v |
 | Write v to k | (k, p, x) | (k, t, v) | p < t |
+| [Exchange](IR1.md#history) u for v at k | (k, p, x) | (k, t, v) | p < t and x = u |
 
 [Scalar correctness](../ZoltraakEVM/ZkEvm/Lowering/InlineMemory.lean#L133-L170) follows from the timestamped cell permutation theorem. [The layout](../ZoltraakEVM/ZkEvm/Lowering/InlineMemory.lean#L174-L196) requires a fixed number of logical outputs per client tag. Each output replaces one send and adds one receive. There are zero auxiliary component IDs in this rule. [The visit budget is preserved](../ZoltraakEVM/ZkEvm/Lowering/InlineMemory.lean#L198-L219), including when a visit issues many accesses.
 
@@ -40,4 +41,4 @@ A token (k, t, v) records key k, timestamp t and value v. For an access at time 
 
 [InlineMemory.rcs_iff](../ZoltraakEVM/Integration/Lowering.lean#L184-L195) applies to clients that establish the scalar protocol domain. The client supplies the declarations and numbered accesses. A declaration loop, if needed, is part of that client and has its own cost.
 
-The [scalar EVM lowering](Scalar.md) uses public per-cell declarations and the [uniform client](Scalar.md#visit). The [declared resource protocol](Declared.md#scalar-backend) separately admits scalar certificates.
+The [scalar EVM lowering](Scalar.md) uses public per-cell declarations and the [uniform client](Scalar.md#visit). The [authenticated transaction](Roots.md#acceptance) keeps those declarations private and binds them to state roots. The [declared resource protocol](Declared.md#scalar-backend) separately admits scalar certificates.

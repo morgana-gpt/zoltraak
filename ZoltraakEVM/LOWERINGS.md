@@ -55,13 +55,13 @@ A retired ID is never reused. Its private cells can remain in the witness. The p
 
 Use a current map, an undo stack of (key, old value) and a checkpoint stack of undo heights. For several stores sharing one transaction domain, use (store ID, key) as the map key and one log for the domain. Independent domains need independent markers.
 
-A scoped write reads the old value, pushes it, then writes the new value. A checkpoint pushes the undo height. Release pops a marker and retains the log while a parent is open. The last release can reset the log height. Restore pops a marker and replays inverse writes newest first down to that height, without logging them. Internal writes must be bound to the popped records.
+A scoped write exchanges the old value for the new value in one map access and pushes the key and old value. A checkpoint pushes the undo height. Release pops a marker and retains the log while a parent is open. The last release can reset the log height. Restore pops a marker and replays inverse writes newest first down to that height, without logging them. Internal writes must be bound to the popped records.
 
-The invariant recovers **every** saved map by undoing the suffix above its marker. For R reads, W scoped writes and U undone entries from an empty log, map traffic is R + 2W + U, at most R + 3W. Count W log pushes, U log pops and the markers separately. A long restore needs helper visits or a separate expansion argument.
+The invariant recovers **every** saved map by undoing the suffix above its marker. For R reads, W scoped writes and U undone entries from an empty log, map traffic is R + W + U, at most R + 2W. Count W log pushes, U log pops and the markers separately. The [scheduled proof](ZkEvm/IR/Schedule.lean#L164-L184) allows one helper visit per inverse write.
 
 [Log.correct](ZkEvm/IR/Journal.lean) compiles the snapshot semantics into three synchronized streams, the current map, private undo Stacklet and marker Stacklet. Ending with a nonempty marker stack fails the final height check. The IR4 boundary opens one root scope and closes it on exit. A failed child restores the scoped map while writes to ordinary KV persist.
 
-[Log.cost](ZkEvm/IR/Cost.lean) bounds data-cell accesses **including both Stacklets** by R + 5W + M, where M counts saves, releases and restores including the root pair. Each write can pay for three immediate accesses and two future accesses. A restore consumes one undo cell and writes one old value per record. A release can discard remaining credit. This bound excludes metadata, boundary tokens and encoding costs.
+[Log.cost](ZkEvm/IR/Cost.lean) bounds data-cell accesses **including both Stacklets** by R + 4W + M, where M counts saves, releases and restores including the root pair. Each write can pay for two immediate accesses and two future accesses. A restore consumes one undo cell and writes one old value per record. A release can discard remaining credit. This bound excludes metadata, boundary tokens and encoding costs.
 
 ## IR2 → IR1. Lower Stacklets
 
@@ -73,7 +73,7 @@ Each Stacklet starts empty. Maintain height h and the live prefix of a bottom-in
 
 A RAMlet starts at a default value and hides its final contents. Ordinary KV binds both maps, preserves untouched keys and requires no ordering on keys. For each touched key supply a unique initial and final token. In Lean the support is computed by equality and deduplication. A circuit still has to justify support uniqueness and boundary authentication.
 
-Each access consumes (namespace, key, previous time, old value) and produces (namespace, key, current time, new value). The previous time must be earlier. Reads require equal values. Each projected history fixes the access order. The namespace includes the resource kind and instance, with the frame ID for local resources. Read versus write is a local operation flag. Including that flag in token identity would prevent a read from consuming a write.
+Each access consumes (namespace, key, previous time, old value) and produces (namespace, key, current time, new value). The previous time must be earlier. Reads require equal values. Each projected history fixes the access order. The namespace includes the resource kind and instance, with the frame ID for local resources. The choice of read, write or exchange is a local operation flag. Including that flag in token identity would prevent a read from consuming a write.
 
 For each channel i let Sᵢ contain initial and issued tokens and Tᵢ contain consumed and final tokens. The central theorem is
 

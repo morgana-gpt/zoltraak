@@ -60,6 +60,8 @@ The [manager](../ZoltraakEVM/ZkEvm/Lowering/Manager.lean#L105-L123) already supp
 
 ## Storage proof boundary
 
+The [authenticated transaction](Roots.md) implements the first three steps below for the [scalar program](Scalar.md). Step 4 is a separate reference comparison.
+
 1. **Bind immutable reads.** Adapt StateTree.Spec.Collision 177–194. Two inconsistent lookups at the same root and path yield a collision on the two actual opening traces. Extend to raw account and slot keys, code bytes, absence and nested storage roots. Check key hashes as well as node hashes. This should discharge [Binding](../ZoltraakEVM/ZkEvm/ReadAgreement.lean#L31-L43) with evidence derived from the supplied openings.
 2. **Replay deterministically.** Treat mutable reads as consequences of immutable replies, writes and checkpoints. Apply [agreement on common queries](../ZoltraakEVM/ZkEvm/ReadAgreement.lean#L15-L29) to the immutable queries only. Derive the same observable result and committed write set. Two private maps can still differ at unqueried keys.
 3. **Bind the final root.** Adapt StateTree.Spec.FinitePatch 62–74. Under hash functionality on the used evidence, require equal final values on shared paths and unchanged values on paths claimed by just one side. Prove these conditions from the committed writes and reset history. Do storage tries before account tries. On root revert or fault select the initial root.

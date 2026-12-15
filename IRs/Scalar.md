@@ -1,5 +1,7 @@
 # Scalar EVM lowering to AbstractPermCS
 
+The [authenticated transaction](Roots.md) binds the scalar declaration endpoints to initial and final state roots.
+
 The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) proves that the compiled program accepts a declared execution exactly when the existing [deterministic units](EVM.md#deterministic-unit) execute with the [scalar command semantics](#scalar-command). This includes child calls, failure recovery and helper loops. The program is fixed for a choice of [accelerators](#accelerator). Each [declaration](#declaration) covers one cell.
 
 ## Scalar command
@@ -10,7 +12,7 @@ The [opcode semantics](../ZoltraakEVM/ZkEvm/EVM/Scalar/Semantics.lean#L14-L56) f
 
 ## Cell
 
-A [cell](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L78-L109) is a key and its value. A key selects one word or one fixed record. The memory permutation carries a key, a timestamp and a value. No memory token contains an array, tree, log list or suspended stack.
+A [cell](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L80-L109) is a key and its value. A key selects one word or one fixed record. The memory permutation carries a key, a timestamp and a value. No memory token contains an array, tree, log list or suspended stack.
 
 | Resource | Key and value |
 |---|---|
@@ -19,7 +21,7 @@ A [cell](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L78-L109) is a key and its v
 | Immutable bytes | Region ID and aligned word index select one word |
 | Code | Code ID and word index select raw bytes or instruction bytes |
 | Cold frame data | Frame ID selects context, calldata or return descriptor. Depth selects one saved continuation |
-| Account | Address selects nonce, balance, code ID, storage generation and occupied slot count |
+| Account | Address selects nonce, balance, code ID, storage generation and [storage occupancy](Roots.md#witness) |
 | Persistent storage | Address, generation and slot select one word. Original storage uses address and slot |
 | Transaction state | Separate keys select transient slots, warm flags, lifecycle flags, log count or refund |
 | Undo | Trail index selects one transaction key and its previous value |
@@ -27,15 +29,15 @@ A [cell](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L78-L109) is a key and its v
 
 ## Cursor
 
-The [cursor](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L111-L117) carries the active frame ID, stack height, code descriptor, depth, undo height, next fresh ID and root creation mode. A [pop](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L166-L178) reads one word and decreases height. A push writes one word and increases height. Popped cells can remain allocated.
+The [cursor](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L114-L119) carries the active frame ID, stack height, code descriptor, depth, undo height, next fresh ID and root creation mode. A [pop](../ZoltraakEVM/ZkEvm/EVM/Scalar/Cells.lean#L169-L180) reads one word and decreases height. A push writes one word and increases height. Popped cells can remain allocated.
 
 [Entering a child](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L87-L119) saves the parent cursor fields, continuation and undo mark. The child gets a fresh ID. Calldata can reference the suspended parent's RAM. Return data can reference the completed child's RAM. Neither frame writes to the referenced region while it serves as that immutable input. Frame IDs are never reused.
 
 ## Journal
 
-Each [transactional mutation](../ZoltraakEVM/ZkEvm/EVM/Scalar/Journal.lean#L16-L30) appends one undo record and writes one key. Revert pops records down to the frame mark. Child success keeps the records available to an enclosing revert. Ordinary RAM and stack writes bypass the journal. [Account initialization](../ZoltraakEVM/ZkEvm/EVM/Scalar/Journal.lean#L69-L89) switches to a fresh storage generation, so reverting it can restore a header without copying storage.
+Each [nested mutation](../ZoltraakEVM/ZkEvm/EVM/Scalar/Journal.lean#L15-L32) appends one undo record and writes one key. A child revert pops records down to its frame mark. On [success](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L107-L119) an inner child retains records for a possible enclosing revert. Returning to the root discards the trail. Root writes bypass the undo log because a root revert selects the initial [state root](Roots.md#commit). Ordinary RAM and stack writes bypass the journal. [Account initialization](../ZoltraakEVM/ZkEvm/EVM/Scalar/Journal.lean#L99-L103) switches to a fresh storage generation, so reverting it can restore a header without copying storage.
 
-The [initial state](../ZoltraakEVM/ZkEvm/EVM/Scalar/Input.lean#L40-L69) opens the live journal. On root failure the observable journal selects the caller's pre-transfer checkpoint. The physical final map also includes scratch space and unreachable cells. It is a different object from the observable journal.
+The [initial state](../ZoltraakEVM/ZkEvm/EVM/Scalar/Input.lean#L41-L70) opens the live journal. On root failure the observable journal selects the caller's pre-transfer checkpoint. The physical final map also includes scratch space and unreachable cells. It is a different object from the observable journal.
 
 ## Job
 
@@ -50,7 +52,9 @@ A [job](../ZoltraakEVM/ZkEvm/EVM/Scalar/Commands.lean#L41-L85) is the remaining 
 
 ## Visit
 
-A [visit](../ZoltraakEVM/ZkEvm/EVM/Scalar/Fusion.lean#L10-L19) combines 1 to 20 adjacent transitions with at most 15 scalar accesses in total. Each individual transition [fits in 15 accesses](../ZoltraakEVM/ZkEvm/EVM/Scalar/Bounds.lean#L145-L174), so a singleton visit always suffices. Intermediate control values stay inside the visit. A [suspension](../ZoltraakEVM/ZkEvm/EVM/Scalar/Engine.lean#L20-L50) retains the opcode entry, a bounded reply prefix and an optional job. Replaying the prefix reconstructs the continuation without repeating resource effects. A completed opcode uses at most 19 replies.
+A [visit](../ZoltraakEVM/ZkEvm/EVM/Scalar/Fusion.lean#L11-L21) combines 1 to 20 adjacent transitions touching at most 15 distinct cells in total. Each individual transition [fits in 15 accesses](../ZoltraakEVM/ZkEvm/EVM/Scalar/Bounds.lean#L150-L177), so a singleton visit always suffices. Intermediate control values stay inside the visit. A [suspension](../ZoltraakEVM/ZkEvm/EVM/Scalar/Engine.lean#L20-L50) retains the opcode entry, a bounded reply prefix and an optional job. Replaying the prefix reconstructs the continuation without repeating resource effects. A completed opcode uses at most 19 replies.
+
+A visit emits one [exchange](IR1.md#history) per distinct cell. It consumes the first value and emits the last value. All intervening reads and writes must follow the local execution. The [exact width](../ZoltraakEVM/ZkEvm/Lowering/Exchange.lean#L74-L96) is the number of distinct keys, including read-only keys. The [two directions](../ZoltraakEVM/ZkEvm/Lowering/Exchange.lean#L98-L114) preserve both endpoints. [Packing and unpacking](../ZoltraakEVM/ZkEvm/EVM/Scalar/Fusion.lean#L51-L107) preserve declaration coverage and execution across visits.
 
 The [component table](../ZoltraakEVM/ZkEvm/Lowering/OpenClient.lean#L102-L123) has 18 IDs. Each control ticket contains the visit number, next scalar timestamp and control value.
 
@@ -58,18 +62,19 @@ The [component table](../ZoltraakEVM/ZkEvm/Lowering/OpenClient.lean#L102-L123) h
 |---|---:|---:|---:|
 | Control endpoints | 1 | 1 | 2 |
 | [Declaration](#declaration) | 1 | 1 | 2 |
-| Worker with w accesses | 16 for 0 ≤ w ≤ 15 | 1 + w | 1 + w |
+| Worker touching w distinct cells | 16 for 0 ≤ w ≤ 15 | 1 + w | 1 + w |
 | Separate read or write | 0 | 0 | 0 |
 
 These IDs group transitions by width. This layout gives a correctness proof and port bounds. It leaves [packed opcode dispatch](EVM-lowering.md#packed-dispatch), specialized alignment conformations and field constraint costs open.
 
 ## Declaration
 
-A [declaration](../ZoltraakEVM/ZkEvm/Lowering/PublicMemory.lean#L11-L33) supplies a key and its initial and final values in one public packet. The visit sends the initial token at time zero and receives the final token. A valid boundary requires unique keys and unchanged values outside the declarations. [Coverage](../ZoltraakEVM/ZkEvm/Lowering/PublicMemory.lean#L126-L148) follows from balance because each access consumes a strictly earlier token for its key. The [fixed-boundary theorem](../ZoltraakEVM/Integration/Scalar.lean#L9-L21) checks precisely this public statement. The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) allows any valid finite cover tied to the supplied initial and final maps.
+A [declaration](../ZoltraakEVM/ZkEvm/Lowering/PublicMemory.lean#L11-L33) supplies a key and its initial and final values in one public packet. The visit sends the initial token at time zero and receives the final token. A valid boundary requires unique keys and unchanged values outside the declarations. [Coverage](../ZoltraakEVM/ZkEvm/Lowering/PublicMemory.lean#L126-L148) follows from balance because each access consumes a strictly earlier token for its key. The [fixed-boundary theorem](../ZoltraakEVM/Integration/Scalar.lean#L9-L21) checks precisely this public statement.
+The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) allows any valid finite cover tied to the supplied initial and final maps.
 
 ## Accelerator
 
-The [accelerator contract](../ZoltraakEVM/ZkEvm/EVM/Scalar/Accelerators.lean#L7-L25) specifies digest, native cost, output size and output word agreement with the chosen primitives. Opaque handles refer to streaming state or native output. The scalar lowering holds for fixed device functions. Establishing the contract for concrete extensions, authenticating public declarations against roots and encoding records over a field remain open.
+The [accelerator contract](../ZoltraakEVM/ZkEvm/EVM/Scalar/Accelerators.lean#L7-L25) specifies digest, native cost, output size and output word agreement with the chosen primitives. Opaque handles refer to streaming state or native output. The scalar lowering holds for fixed device functions. The [root authenticator](Roots.md#acceptance) checks the declarations. Establishing the contract for concrete extensions and encoding records over a field remain open.
 
 ## Scope of equivalence
 

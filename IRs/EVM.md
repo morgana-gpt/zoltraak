@@ -126,7 +126,7 @@ A [public claim](../ZoltraakEVM/ZkEvm/EVM/Endpoints.lean#L88-L115) consists of t
 
 An endpoint scheme supplies an opening relation for the initialized message and an output commitment function. An opening must establish [valid code references](../ZoltraakEVM/ZkEvm/EVM/Endpoints.lean#L80-L94). Two openings of the same input root must determine the same input or exhibit a Keccak collision among their evidence. The output function should bind the observable journal effects and returned bytes. The [acceptance theorem](../ZoltraakEVM/ZkEvm/EVM/Endpoints.lean#L117-L138) relates these compact claims to private execution. [Collision or determinism](../ZoltraakEVM/ZkEvm/EVM/Endpoints.lean#L140-L156) proves agreement on result and output root under that input binding hypothesis.
 
-A concrete authenticated storage scheme must still implement the openings, prove binding and define the output encoding. The theorem does not assume global hash injectivity or prove that an arbitrary output function is binding.
+The [authenticated scalar lowering](Roots.md) implements openings and computes the final state root from the changed declarations. Its [agreement theorem](Roots.md#proof-of-determinism) allows different private catalogues. The older endpoint scheme here still expects a binding for the entire initialized message.
 
 ## Cost model
 

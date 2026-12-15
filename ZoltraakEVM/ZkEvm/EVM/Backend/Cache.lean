@@ -9,13 +9,13 @@ abbrev Cells := KV.Map Bank Payload
 
 def needs (bank : Bank) : List Access → Bool
   | [] => false
-  | .read key _ :: rest => if bank = key then true else needs bank rest
+  | .read key _ :: rest | .exchange key _ _ :: rest => if bank = key then true else needs bank rest
   | .write key _ :: rest => if bank = key then false else needs bank rest
 
 def dirty (bank : Bank) : List Access → Bool
   | [] => false
   | .read _ _ :: rest => dirty bank rest
-  | .write key _ :: rest => if bank = key then true else dirty bank rest
+  | .write key _ :: rest | .exchange key _ _ :: rest => if bank = key then true else dirty bank rest
 
 def overlay (base updated : Cells) (changed : Bank → Bool) : Cells :=
   fun bank => if changed bank then updated bank else base bank
@@ -28,9 +28,9 @@ theorem unchanged (key : Bank) {initial finalMap : Cells} {ops : List Access} :
   | @cons initial op middle rest finalMap head _ ih =>
     cases op with
     | read => obtain ⟨_, rfl⟩ := head; exact ih
-    | write target data =>
-      change middle = KV.put initial target data at head
-      subst middle
+    | write target data | exchange target _ data =>
+      rw [KV.step] at head
+      first | obtain ⟨_, rfl⟩ := head | subst middle
       by_cases equal : key = target
       · simp [dirty, equal]
       · simp only [dirty, ite_eq_right equal]
@@ -50,20 +50,22 @@ theorem replay {before after : Cells} {ops : List Access} (localRun : Run KV.ste
       refine .cons ⟨(agree key (by simp [needs])).trans reply, rfl⟩ (smaller actual ?_)
       intro bank used
       exact agree bank (by simp [needs, used])
-    | write key value =>
-      change middle = KV.put before key value at first
-      subst middle
-      have same : overlay actual after (fun bank => dirty bank (.write key value :: rest)) =
+    | write key value | exchange key _ value =>
+      rw [KV.step] at first
+      first | obtain ⟨reply, rfl⟩ := first | subst middle
+      have same : overlay actual after (fun bank => if bank = key then true else dirty bank rest) =
           overlay (KV.put actual key value) after (fun bank => dirty bank rest) := by
         funext bank
         by_cases eq : bank = key
         · subst bank
           by_cases written : dirty key rest = true
-          · simp [overlay, dirty, written]
-          · simp [overlay, dirty, written, unchanged key tail written]
-        · simp [overlay, dirty, eq, KV.other _ _ _ _ eq]
+          · simp [overlay, written]
+          · simp [overlay, written, unchanged key tail written]
+        · simp [overlay, eq, KV.other _ _ _ _ eq]
+      simp only [dirty]
       rw [same]
-      refine .cons (t := KV.put actual key value) rfl (smaller _ ?_)
+      refine .cons (t := KV.put actual key value) ?_ (smaller _ ?_)
+      · first | rfl | exact ⟨(agree key (by simp [needs])).trans reply, rfl⟩
       intro bank used
       by_cases eq : bank = key
       · simp [eq]

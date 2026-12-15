@@ -130,10 +130,13 @@ theorem assignCost (key : Location) (data : Datum) : Cost (assign key data) 3 :=
 theorem changeCost (target : Address) (update : Header → Header) :
     Cost (change target update) 3 := by unfold change; simple_cost
 theorem markCost (key : Location) : Cost (mark key) 3 := by unfold mark; simple_cost
-theorem inspectCost (owner : Address) (touch : Bool) : Cost (inspect owner touch) 6 := by
+theorem isWarmCost (owner : Address) : Cost (isWarm owner) 1 := by unfold isWarm; simple_cost
+theorem inspectCost (owner : Address) (touch : Bool) : Cost (inspect owner touch) 5 := by
   unfold inspect; simple_cost
 theorem sloadCost (key : Word) : Cost (sload key) 6 := by unfold sload; simple_cost
-theorem saveCost (key value : Word) (refund : Int) : Cost (save key value refund) 10 := by
+theorem occupancyCost (owner : Address) (account : Header) : Cost (occupancy owner account) 1 := by
+  unfold occupancy; simple_cost
+theorem saveCost (key value : Word) (refund : Int) : Cost (save key value refund) 11 := by
   unfold save; simple_cost
 theorem initAccountCost (target : Address) : Cost (initAccount target) 6 := by
   unfold initAccount; simple_cost

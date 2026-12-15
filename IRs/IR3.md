@@ -18,10 +18,11 @@ A scoped history is a finite list of commands on a [transactional store](#transa
 
 IR3 adds [txn start ops stop](../ZoltraakEVM/ZkEvm/IR/Levels.lean#L14-L38) to [IR2](IR2.md). Each occurrence checks a separate scoped history.
 
-| [Command](../ZoltraakEVM/ZkEvm/Store.lean#L42-L67) | Effect |
+| [Command](../ZoltraakEVM/ZkEvm/Store.lean#L43-L64) | Effect |
 |---|---|
 | `act (read key reply)` | Require the visible value at `key` to equal `reply`. |
 | `act (write key value)` | Set `key` to `value` in the visible store. Snapshots stay unchanged. |
+| `act (exchange key expected replacement)` | Check the visible value against `expected` and update it to `replacement`. Snapshots stay unchanged. |
 | `save` | Push the visible store as a snapshot. |
 | `release` | Remove the top snapshot, keeping the visible store. |
 | `restore` | Replace the visible store with the top snapshot and remove that snapshot. |

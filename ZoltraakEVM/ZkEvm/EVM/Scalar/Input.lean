@@ -17,7 +17,7 @@ def marker (present : Bool) : Datum := if present then .word 1 else .empty
 def journalCell (journal : Journal) : Location → Datum
   | .account owner =>
     match journal.world.get? owner with
-    | some account => .header ⟨account.nonce, account.balance, account.code, 0, account.storage.size⟩
+    | some account => .header ⟨account.nonce, account.balance, account.code, 0, account.storage.size, false⟩
     | none => .empty
   | .slot owner 0 key =>
     match (journal.world.getD owner default).storage.get? key with
@@ -39,6 +39,7 @@ def logCell (journal : Journal) (id : Nat) (project : Log → Value) : Value :=
 
 def initialCells (input : Input) : Store
   | .environment opcode index => .word (environmentWord input.environment opcode (word index))
+  | .cardinality owner => .state (.count (input.live.world.getD owner default).storage.size)
   | .original owner key => .word (originalSlot input.original owner key)
   | .context 0 => .context input.context
   | .calldata 0 => .slice ⟨.input 0, 0, input.calldata.size⟩

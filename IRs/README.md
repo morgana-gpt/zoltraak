@@ -1,12 +1,14 @@
 # IR command reference
 
+Start with [From one state root to the next](Roots.md) for the current public transaction, the private witness and the determinism-or-Keccak-collision theorem.
+
 See [Scalar EVM lowering to AbstractPermCS](Scalar.md) for the current resource implementation, proof and component layout.
 
 See [EVM message execution on IR4](EVM.md) for the executable Osaka implementation and its acceptance theorem.
 
 See [Declared RAMlets and KV](Declared.md) for the current scalar resource protocol, checkpoint semantics and journal lowering.
 
-See the [Morglir EVM review](Morglir.md) for reuse decisions and the proposed storage integration test.
+See the [Morglir EVM review](Morglir.md) for reuse decisions and the original storage plan.
 
 Start with [Three IRs and their lowering witnesses](Core.md). The prototype lowers deterministic functions to [IR4](Core.md#ir4) and links a [frame manager](Core.md#frame-manager) to obtain [plain RCS](Core.md#plain-rcs). See the [composition theorem](Core.md#composition-theorem) for the precise guarantee.
 

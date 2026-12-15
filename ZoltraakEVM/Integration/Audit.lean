@@ -1,3 +1,5 @@
+import ZkEvm.IR.Schedule
+import Integration.Roots
 import ZkEvm.EVM.Scalar.Loops
 import Integration.Scalar
 import Integration.Backend
@@ -136,3 +138,19 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Scalar.conforms
 #print axioms ZkEvm.EVM.Scalar.opcode_rcs_iff
 #print axioms ZkEvm.EVM.Scalar.decreases
+#print axioms ZkEvm.IR.Rollback.bounded
+#print axioms ZkEvm.IR.Rollback.accounting
+#print axioms ZkEvm.IR.Rollback.correct
+#print axioms ZkEvm.MemoryBus.Pack.exact_width
+#print axioms ZkEvm.MemoryBus.Pack.sound
+#print axioms ZkEvm.MemoryBus.Pack.complete
+#print axioms ZkEvm.EVM.Roots.authenticate
+#print axioms ZkEvm.EVM.Roots.authenticate_complete
+#print axioms ZkEvm.EVM.Roots.readOnly
+#print axioms ZkEvm.EVM.Roots.conflict
+#print axioms ZkEvm.EVM.Roots.Authenticated.proves
+#print axioms ZkEvm.EVM.Roots.verify_sound
+#print axioms ZkEvm.EVM.Roots.agreement
+#print axioms ZkEvm.EVM.Roots.Links.rollback
+#print axioms ZkEvm.EVM.Roots.accepts_iff
+#print axioms ZkEvm.EVM.Roots.determinism_or_keccak_collision

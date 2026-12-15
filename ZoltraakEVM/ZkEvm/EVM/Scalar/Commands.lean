@@ -115,7 +115,7 @@ def leave (commit : Bool) (output : Source) : M Progress := do
   write (.output (← get).active.id) (.slice data)
   if !commit then nextRewind mark
   else
-    if depth == 0 then modify fun cursor => {cursor with trail := 0}
+    if depth ≤ 1 then modify fun cursor => {cursor with trail := 0}
     return .done .unit
 
 def start (devices : Devices) : Command → M Progress

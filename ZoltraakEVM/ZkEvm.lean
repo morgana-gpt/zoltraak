@@ -14,6 +14,7 @@ import ZkEvm.IR.Program
 import ZkEvm.IR.Cost
 import ZkEvm.ReadAgreement
 import ZkEvm.IR.Conformations
+import ZkEvm.IR.Schedule
 import ZkEvm.Lowering.Helpers
 import ZkEvm.Lowering.Manager
 import ZkEvm.Lowering.Dispatch
@@ -28,3 +29,4 @@ import ZkEvm.EVM.Backend.Uniform
 import ZkEvm.EVM.Scalar.Opcode
 import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.EVM.Scalar.Loops
+import ZkEvm.EVM.Roots.Completeness

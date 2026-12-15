@@ -40,7 +40,7 @@ def Batch.cost (batch : Batch Key Value) :=
 
 def price : Cmd Key Value → Nat
   | .act (.read ..) => 1
-  | .act (.write ..) => 5
+  | .act (.write ..) | .act (.exchange ..) => 4
   | .save | .release | .restore => 1
 
 private theorem pays {command : Cmd Key Value} {batch before after}
@@ -63,7 +63,7 @@ private theorem pays {command : Cmd Key Value} {batch before after}
       try simp only [List.length_cons]
       omega
 
-/-- Each logged write pays for two map accesses and one private push,
+/-- Each logged write pays for one map exchange and one private push,
 and reserves two more accesses for a possible inverse write and pop. -/
 theorem cost {commands : List (Cmd Key Value)} {batch before after}
     (low : Lower commands batch) (replay : Replay before batch after) :

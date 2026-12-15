@@ -34,6 +34,17 @@ private theorem write {m t : Map K V} {k v ops} :
       rwa [first] at tail
   · exact fun tail => Run.cons rfl tail
 
+private theorem exchange {m t : Map K V} {k old v ops} :
+    Run KV.step m (.exchange k old v :: ops) t ↔ m k = old ∧ Run KV.step (put m k v) ops t := by
+  constructor
+  · intro h
+    cases h with
+    | cons first tail =>
+      obtain ⟨valid, rfl⟩ := first
+      exact ⟨valid, tail⟩
+  · rintro ⟨eq, tail⟩
+    exact Run.cons ⟨eq, rfl⟩ tail
+
 private theorem replay {m t : Map K V} {log : List (K × V)} :
     Run KV.step m (log.map fun (k, old) => Op.write k old) t ↔ t = rewind m log := by
   induction log generalizing m with
@@ -138,12 +149,37 @@ private theorem writeStep {s : High K V} {t : Low K V} (h : rep s t) (k : K) (v 
         exact (keepAfterWrite m k v log cut ((List.pairwise_cons.mp sorted).1 cut hc)).symm
     · rintro ⟨_, _⟩; simp [Scope.step, KV.step]
     · rintro ⟨_, _⟩
-      simp [step, expand, Option.exists, read, write, empty, and_assoc]
+      simp [step, expand, Option.exists, exchange, empty, and_assoc]
       constructor
       · rintro ⟨old, rfl, rfl, rfl⟩
         exact ⟨rfl, rfl⟩
       · rintro ⟨rfl, rfl⟩
         exact ⟨m k, rfl, rfl, rfl⟩
+
+private theorem exchangeStep {s : High K V} {t : Low K V} (h : rep s t) (k : K) (old v : V) :
+    agree s t (.act (.exchange k old v)) := by
+  have low (u : Low K V) : step KV.step t (.act (.exchange k old v)) u ↔
+      t.1 k = old ∧ step KV.step t (.act (.write k v)) u := by
+    by_cases cut : t.2.cuts.isEmpty
+    · simp [step, expand, cut, write, exchange, empty, and_assoc, and_left_comm, and_comm]
+    · simp [step, expand, cut, Option.exists, exchange, empty, and_assoc, and_comm]
+      constructor
+      · rintro ⟨book, rfl, updated⟩
+        exact ⟨rfl, _, book, rfl, updated⟩
+      · rintro ⟨rfl, _, book, rfl, updated⟩
+        exact ⟨book, rfl, updated⟩
+  have high (u : High K V) : Scope.step KV.step s (.act (.exchange k old v)) u ↔
+      t.1 k = old ∧ Scope.step KV.step s (.act (.write k v)) u := by
+    simp [Scope.step, KV.step, h.1, and_assoc]
+  constructor
+  · intro next valid
+    obtain ⟨equal, written⟩ := (low _).mp valid
+    obtain ⟨after, ok, same⟩ := (writeStep h k v).1 next written
+    exact ⟨after, (high _).mpr ⟨equal, ok⟩, same⟩
+  · intro next valid
+    obtain ⟨equal, written⟩ := (high _).mp valid
+    obtain ⟨after, ok, same⟩ := (writeStep h k v).2 next written
+    exact ⟨after, (low _).mpr ⟨equal, ok⟩, same⟩
 
 private theorem releaseStep {s : High K V} {t : Low K V} (h : rep s t) :
     agree s t .release := by
@@ -209,6 +245,7 @@ private theorem agreeStep {s : High K V} {t : Low K V} (h : rep s t) :
     ∀ cmd, agree s t cmd
   | .act (.read k v) => readStep h k v
   | .act (.write k v) => writeStep h k v
+  | .act (.exchange k old v) => exchangeStep h k old v
   | .save => saveStep h
   | .release => releaseStep h
   | .restore => restoreStep h
@@ -224,6 +261,7 @@ variable [DecidableEq V]
 private def perform (m : Map K V) (op : Op K V) : Option (Map K V) :=
   match op with
   | .write k v => some (put m k v)
+  | .exchange k old v => if m k = old then some (put m k v) else none
   | .read k v => if m k = v then some m else none
 
 private theorem execute (m t : Map K V) (ops : List (Op K V)) :
@@ -234,6 +272,8 @@ private theorem execute (m t : Map K V) (ops : List (Op K V)) :
     cases a with
     | read k v =>
       by_cases valid : m k = v <;> simp [List.foldlM_cons, perform, read, valid, ih]
+    | exchange k old v =>
+      by_cases valid : m k = old <;> simp [List.foldlM_cons, perform, exchange, valid, ih]
     | write k v => simp [List.foldlM_cons, perform, write, ih]
 
 private def oldValue (m : Map K V) (e : Scope.Cmd (Op K V)) : Option V :=
@@ -242,7 +282,7 @@ private def oldValue (m : Map K V) (e : Scope.Cmd (Op K V)) : Option V :=
   | _ => none
 
 omit [DecidableEq V] in
-/-- The only expansion that consults advice emits a corresponding checked read. -/
+/-- The only expansion that consults advice emits an exchange checking the old value. -/
 private theorem hintEq {m t : Map K V} {b b' : Book K V} {cmd hint ops}
     (code : expand b cmd hint = some (ops, b')) (run : Run KV.step m ops t) :
     expand b cmd (oldValue m cmd) = some (ops, b') := by
@@ -250,7 +290,7 @@ private theorem hintEq {m t : Map K V} {b b' : Book K V} {cmd hint ops}
   | save | release | restore => exact code
   | act op =>
     cases op with
-    | read => exact code
+    | read | exchange => exact code
     | write k v =>
       by_cases noCut : b.cuts.isEmpty
       · simpa [expand, noCut] using code
@@ -260,7 +300,7 @@ private theorem hintEq {m t : Map K V} {b b' : Book K V} {cmd hint ops}
         have h := code
         simp [expand, noCut] at h
         rw [← h.1] at run
-        rw [show oldValue m (.act (.write k v)) = some old from congrArg some (read.mp run).1]
+        rw [show oldValue m (.act (.write k v)) = some old from congrArg some (exchange.mp run).1]
         exact code
 
 /-- The executable procedure admits exactly the transitions of the relational journal. -/
