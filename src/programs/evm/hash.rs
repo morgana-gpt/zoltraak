@@ -19,14 +19,16 @@ pub fn full_block(target: u32) -> Definition {
     let token = b.input(0);
     let mut state: Vec<_> = (0..25).map(|i| b.input(1 + i)).collect();
     let request: Vec<_> = (0..43).map(|i| b.input(i)).collect();
-    b.receive(30, &request);
+    // CALL control owns tags 30/31. Tuple arity does not separate channels:
+    // the permutation bus pads short messages with zeros.
+    b.receive(64, &request);
     for (i, lane) in state.iter_mut().take(17).enumerate() {
         *lane = b.xor(*lane, b.input(26 + i));
     }
     let outputs = b.call(Word::constant(u64::from(target)), &state, 25);
     let mut reply = vec![token];
     reply.extend_from_slice(&outputs);
-    b.send(31, &reply);
+    b.send(65, &reply);
     b.finish_permutation(&outputs)
 }
 
