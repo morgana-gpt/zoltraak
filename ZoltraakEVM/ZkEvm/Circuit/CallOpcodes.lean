@@ -22,7 +22,8 @@ def callRangeWords (offset size : BVExpr 256) : BVExpr 23 :=
 
 /-- Variables0–7 hot control;8 code;9–15 seven argument words;
 16 context102;17–23 argument timestamps;24 context timestamp;
-25 code timestamp;26 successor dispatch;27 paid words;28 source label;
+25 code timestamp;26 reserved legacy successor dispatch;27 paid words;
+28 source opcode selector, whose canonical byte is bound at the control port;
 29 expected growth gas;30–35 output/input quote gas,extent,failure. -/
 def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
     Except String NamedCircuit := do
@@ -56,7 +57,7 @@ def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
   let codeIsActive := BVExpr.bin admitted .and (codeActive (scalarInput 4) (scalarInput 7))
   let fetched := gated codeIsActive (instructionByte (.var 8) (scalarInput 4))
   let defined := opcodeDefined fetched
-  let cachedDispatch := if pessimistic then scalarConstant 65536 else scalarInput 26
+  let cachedDispatch := if pessimistic then scalarConstant 65536 else fetched
   let gas := if pessimistic then gated admitted (scalarInput 33)
     else if grows then scalarInput 29 else remainingGas
   let paid := if pessimistic then scalarChoice admitted (scalarInput 34) (scalarInput 27)
@@ -78,11 +79,8 @@ def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
   let mut guards := [carry (scalarInput 3),gated admitted (carry (scalarInput 4)),
     timestampGuard (scalarInput 24) (scalarInput 3),
     gated codeIsActive (timestampGuard (scalarInput 25) (scalarInput 3)),
-    .bin label .xor (add64 (zeroExtend opcode 56) (scalarConstant (256 * variant))),
     zeroExtend (.un .not (byteMember opcode
-      (if valueArguments then [0xf1,0xf2] else [0xf4,0xfa]))) 63,
-    (if pessimistic then .const 0 else .bin fetched .xor (.bin (scalarInput 26) .and (scalarConstant 255))),
-    (if pessimistic then .const 0 else .shiftRight (scalarInput 26) (.const (16 : BitVec 8)))]
+      (if valueArguments then [0xf1,0xf2] else [0xf4,0xfa]))) 63]
   for argument in [:argumentCount] do
     guards := guards ++ [gated stackActive
       (timestampGuard (scalarInput (17 + argument)) (scalarInput 3))]
@@ -97,7 +95,7 @@ def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
   let arguments := if valueArguments then [9,10,11,12,13,14,15] else [9,10,12,13,14,15]
   let contextWords := laneInputs 40 4
   let mut receives := #[
-    control (inputWord 55) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 54),
+    control (outputWord 11) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 54),
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 51) contextWords,
     memory 5 (inputWord 2) (outputWord 22) (inputWord 52) (laneInputs 8 4)]
   let mut sends := #[

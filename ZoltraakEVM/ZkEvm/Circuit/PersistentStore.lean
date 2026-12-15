@@ -11,7 +11,7 @@ open Std.Tactic.BVDecide
 Variables0–7 are control;8–13 code/key/new/context/current/original;
 14–19 the two triples of previous undo cells;20–27 key/new/context/
 current/original/warm/undo-warm/undo-store timestamps;28 refund64;
-29 refund timestamp;30 code timestamp;31 next dispatch;32 paid memory;
+29 refund timestamp;30 code timestamp;31 reserved legacy next dispatch;32 paid memory;
 33 trail top;34 the pessimistic warmth bit. -/
 def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
   let pessimistic := mode.val == 0
@@ -70,9 +70,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     gated coldActive (carry (scalarInput 33)),gated storeActive (carry storeIndex),
     zeroExtend (.bin performed .and refundOverflow) 63] ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-      else [zeroExtend baseFailed 63,zeroExtend priceFailed 63,zeroExtend storageContextStatic 63,
-        .bin fetched .xor (.bin (scalarInput 31) .and (scalarConstant 255)),
-        .shiftRight (scalarInput 31) (.const (16 : BitVec 8))])
+      else [zeroExtend baseFailed 63,zeroExtend priceFailed 63,zeroExtend storageContextStatic 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 12 256 ++ Array.replicate 15 64) expr
   let key := laneInputs 12 4
@@ -87,7 +85,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
   let warmBefore := #[if pessimistic then inputWord 70 else constantWord (if mode.val = 1 then 1 else 0),
     constantWord 0,constantWord 0,constantWord 0]
   let mut receives := #[
-    control (constantWord (0x55 + 256 * mode.val)) (inputWord 3) (inputWord 4)
+    control (constantWord 0x55) (inputWord 3) (inputWord 4)
       (inputWord 5) (inputWord 6) (inputWord 68),
     memory 3 (inputWord 1) (outputWord 4) (inputWord 56) key,
     memory 3 (inputWord 1) (outputWord 5) (inputWord 57) newValue,
@@ -99,7 +97,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     memory 5 (inputWord 2) (outputWord 6) (inputWord 66) code,
     storageJournalHead (inputWord 69)]
   let mut sends := #[
-    control (if pessimistic then constantWord 65536 else inputWord 67)
+    control (if pessimistic then constantWord 65536 else outputWord 7)
       (outputWord 0) (choose 10 (outputWord 1) (inputWord 4))
       (if pessimistic then constantWord 0 else outputWord 2)
       (choose 10 (outputWord 3) (inputWord 6)) (inputWord 68),
