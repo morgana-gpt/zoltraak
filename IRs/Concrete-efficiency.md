@@ -177,3 +177,26 @@ SHA/RIPEMD child entries now use computed canonical 32-bit gas fields in their
 native receive ports and compute with that value throughout. Removing the
 former full-carrier comparisons and upper-gas pins saves 64 rows in each of
 those four bodies. The same method is used by the new root wrappers.
+
+## Trie primitives
+
+[Secure-key hashing](Concrete-trie.md#definition-1-secure-path-and-prefix)
+uses fixed 20/32-byte preimages. Their padding and conversion between EVM
+limbs and Keccak lanes are static wiring. Address hashing adds 32 Boolean
+rows for the 160-bit input bound; slot hashing adds none. Each still costs
+one distinguished Keccak-f visit. Neither pays the generic variable-tail
+padding helper.
+
+The [six codecs](Concrete-trie-codecs.md#implementation-cost-and-focused-execution-evidence) reuse per-byte
+nonzero flags and bounded shifts. The wide integer encoder costs 1,802 rows
+instead of its first 3,489-row version; the nonce encoder costs 314 instead
+of 573. Child-reference outer decoding costs 737 rows. The four authenticated
+outer-header readers cost 137–203 rows and do not parse complete nodes.
+These local costs exclude the unfinished paired subtree traversal.
+
+Node allocation now uses the global fresh-owner channel and checks that its
+owner is nonzero. This adds 64 rows to the start matrix, removes the obsolete
+per-run allocator anchor and prevents cross-run memory aliasing. Final digest
+conversion to EVM byte/limb order is wiring and adds no rows. A composable
+hash opening must leave its memory endpoints available to later parser reads;
+closing declarations immediately after hashing is only a standalone boundary.
