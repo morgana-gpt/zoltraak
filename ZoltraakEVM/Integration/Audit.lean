@@ -1,3 +1,4 @@
+import ZkEvm.EVM.Lowering.Resources
 import ZkEvm.EVM.Lowering.FaultDispatch
 import ZkEvm.EVM.Lowering.Packed
 import ZkEvm.EVM.Lowering.Add
@@ -104,3 +105,7 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Fault.disjoint
 #print axioms ZkEvm.EVM.Fault.packed_iff
 #print axioms ZkEvm.EVM.Fault.next_byte
+#print axioms ZkEvm.Lowering.Declared.journal_eq
+#print axioms ZkEvm.Lowering.Declared.protocol_eq
+#print axioms ZkEvm.Lowering.Declared.journal_cost
+#print axioms ZkEvm.EVM.Resources.link_iff

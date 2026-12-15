@@ -2,6 +2,8 @@
 
 A [deterministic unit](EVM.md#deterministic-unit) executes one opcode through the next dispatch or the end of the message. Entry and native execution are also deterministic units. Each defined opcode has a client that uses one [IR4 visit](Core.md#component-and-visit). All clients use the same [recovery component](#shared-recovery) on faults. The client checks the commands issued by the unit and how it uses their replies. The [resource protocol](Core.md#protocol) checks whether those replies were correct.
 
+The next resource layer is [declared RAMlets and KV](Declared.md). Its [link theorem](Declared.md#evm-resource-translator) states the contract for the EVM resource translator.
+
 ## Width
 
 The width of a completed invocation is the number of command and reply pairs in its ordered history. Each pair occupies one [packet](Core.md#packet). A visit consumes one claim. Its active packets consist of the command and reply pairs plus a final trailer.
