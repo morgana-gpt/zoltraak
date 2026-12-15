@@ -31,3 +31,7 @@ import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.EVM.Scalar.Loops
 import ZkEvm.EVM.Roots.Completeness
 import ZkEvm.EVM.Fixed.Message
+import ZkEvm.Circuit.Relation
+import ZkEvm.Circuit.Declarations
+import ZkEvm.Circuit.Journal
+import ZkEvm.Circuit.Rlp

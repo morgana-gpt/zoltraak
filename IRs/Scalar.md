@@ -1,5 +1,7 @@
 # Scalar EVM lowering to AbstractPermCS
 
+This page describes the semantic resource implementation. The [concrete circuit implementation](Concrete.md) supplies the replacement path to executable components.
+
 The [fixed-width program](Fixed.md) connects the scalar declarations to initial and final state roots. This page describes its 18 scalar component IDs. The [full table](Fixed.md#component-ids-and-widths) adds seven controller IDs.
 
 The [opcode theorem](../ZoltraakEVM/Integration/Scalar.lean#L35-L43) proves that the compiled program accepts a declared execution exactly when the existing [deterministic units](EVM.md#deterministic-unit) execute with the [scalar command semantics](#scalar-command). This includes child calls, failure recovery and helper loops. The program is fixed for a choice of [accelerators](#accelerator). Each [declaration](#declaration) covers one cell.

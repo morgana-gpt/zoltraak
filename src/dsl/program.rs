@@ -48,6 +48,17 @@ impl Program {
         )
     }
 
+    /// Link explicit circuit definitions with native relations and their compiled witnesses.
+    /// Native IDs immediately follow the DSL definitions.
+    pub fn compile_with_natives(
+        entry: u32,
+        definitions: Vec<Definition>,
+        natives: Vec<NativeDefinition>,
+    ) -> Result<Self> {
+        Self::link(entry, definitions.into_iter().map(LinkComponent::Dsl)
+            .chain(natives.into_iter().map(LinkComponent::Native)).collect())
+    }
+
     pub(super) fn link(entry: u32, entries: Vec<LinkComponent>) -> Result<Self> {
         if !matches!(entries.get(entry as usize), Some(LinkComponent::Dsl(_) | LinkComponent::Native(_))) {
             return Err(Error::description_must_not_happen("unknown DSL entry component".into()));
