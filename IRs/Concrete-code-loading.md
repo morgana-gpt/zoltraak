@@ -31,18 +31,23 @@ A **code-loading request** is the eight-word control record
 
 `[36,run,clientTicket,clock,N,sourceKind,sourceRAMOwner,sourceByteAddress]`.
 
-For N>0 there are two source kinds:
+For N>0 there are three source kinds:
 
 * Kind 0 supplies raw word preimages as private inputs to the scanner. Both
   source fields in the request are literal zero. The computed digest must be
   compared against the authenticated account code hash by the caller.
 * Kind 1 snapshots N bytes of RAM namespace 0, starting at sourceByteAddress,
-  before scanning. The caller must bind this request to the intended CREATE
-  or CREATE2 input slice. This path checks N≤49152, checks the source address
+  before scanning and hashing. CREATE2 uses this path to obtain its initcode
+  digest. This path checks N≤49152, checks the source address
   and its nonempty endpoint strictly below 2²⁶, and rejects source/target
   owner aliasing.
+* Kind 3 copies and scans the same RAM slice under the same bounds as kind 1,
+  then returns the catalogue without computing or claiming a digest. CREATE
+  uses this path because its address depends on the creator and nonce,
+  rather than the initcode hash. The caller must bind either snapshot kind
+  to the intended initcode slice.
 
-Both nonempty paths consume the global allocator `[27,nextOwner]` inline,
+All nonempty paths consume the global allocator `[27,nextOwner]` inline,
 use nextOwner as the code handle, and emit `[27,nextOwner+1]`. Zero and allocator
 overflow are rejected. The global allocator invariant supplies freshness
 across runs and across every other resource allocation. A memory-history key
@@ -51,6 +56,9 @@ does not include run, so restarting the allocator per run would be incorrect.
 For N=0, source kind 0 or 1 instead emits handle zero, length zero and the
 known Keccak-256 digest of the empty sequence. The source fields are ignored.
 This path allocates nothing and performs no copy, scan or hash request.
+For N=0, kind 3 emits the separate six-word scan-ready record with handle
+zero and length zero. It also preserves clock, allocates nothing and performs
+no copy, scan or hash request. It contains no digest field.
 
 There is one additional kind-2 root authorization:
 
@@ -66,13 +74,15 @@ final records directly.
 
 A **scanner cursor** is the ten-word control record
 
-`[37,run,clientTicket,clock,handle,N,index,remaining,pushSkip,snapshot]`.
+`[37,run,clientTicket,clock,handle,N,index,remaining,pushSkip,mode]`.
 
 It denotes the next aligned 32-byte code word. The owned cursor starts with
 index=0, remaining=N and pushSkip=0. Each word visit consumes
 count=min(remaining,32) live bytes, increments index and clock once, and
-subtracts count from remaining. The snapshot field is a fixed Boolean selecting
-whether this visit must also read the aligned snapshot RAM word.
+subtracts count from remaining. Mode 0 is direct input, mode 1 a hashed RAM
+snapshot and mode 3 a scan-only RAM snapshot. Mode 2 has no scanner transition.
+Modes 1 and 3 both read the aligned snapshot RAM word. Their first/rest
+scanner IDs are shared; mode remains unchanged in each successor cursor.
 
 The **PUSH countdown** pushSkip is the number of following bytes still belonging
 to the immediate data of an earlier PUSH1 through PUSH32 instruction. It is
@@ -89,8 +99,9 @@ PUSH0 has no immediate bytes. A truncated PUSH may finish the complete scan
 with a positive countdown. A 0x5b byte inside PUSH data or beyond N never
 becomes a jump destination. Invalid opcode bytes do not stop this construction.
 
-There are first-word and subsequent-word conformations for each source kind,
-not 32 scanner alignment conformations. The first-word conformation binds
+There are first-word and subsequent-word conformations for direct input and
+RAM snapshots, not separate scanner IDs for the two snapshot modes or 32
+scanner alignment conformations. The first-word conformation binds
 index=pushSkip=0 and remaining=N. Subsequent visits require a nonzero 59-bit
 word index and a checked six-bit countdown at most 32. The initialized cursor
 and its exact successor establish remaining=N−min(32·index,N); no independent
@@ -128,7 +139,7 @@ length and prefix, and the hash consumes exactly N bytes. No 256-bit padding
 mask is constructed for each word. The snapshot path obtains its final padding
 from the fresh, initially-zero target RAM.
 
-## Definition 6. RAM snapshot and hash continuation
+## Definition 6. RAM snapshot and completion
 
 A **RAM snapshot** uses the [shared copy engine](Concrete-copy.md), targeting
 RAM namespace 0 at address zero under the fresh code handle. The loader emits
@@ -140,15 +151,17 @@ the forward-copy cursor
 
 `[17,run,copyTicket,clock+1,0,sourceRAMOwner,sourceByteAddress,handle,0,N,N,0]`,
 
-and a private saved continuation `[39,run,clientTicket,handle,N,copyTicket]`,
+and a private saved continuation `[39,run,clientTicket,handle,N,copyTicket,mode]`,
 where copyTicket is the incoming clock. The join consumes the matching copy
 completion `[6,run,copyTicket,endClock]`, requires endClock>copyTicket, and starts
-the scanner at endClock. It does not allocate another handle. Each scanner
-visit then reads the aligned target RAM word inline, checks its previous
+the scanner at endClock, preserving mode 1 or 3. It does not allocate another
+handle. Each scanner visit then reads the aligned target RAM word inline, checks its previous
 timestamp is below the scanner clock, and preserves its value at that clock.
 Source alignment is handled once by the existing copy engine.
 
-A **hash continuation** starts only after remaining becomes zero. It saves
+A **hash continuation** starts only after remaining becomes zero in mode 0
+or 1. `code_scan_done` receives only those canonical modes; mode 2 and mode 3
+cannot match its cursor port. It saves
 
 `[38,run,clientTicket,handle,N,hashTicket]`
 
@@ -166,6 +179,14 @@ generic service reads the declared raw-code history and uses distinguished
 native Keccak permutation/finalization components. The loader contains no
 Boolean Keccak permutation or abstract whole-code authentication predicate.
 
+For mode 3, `code_scan_only_done` consumes the exhausted scanner cursor and
+emits the [scan-ready record](#definition-7-code-ready-record) directly at the
+scanner clock. This path emits no hash request 32, hash completion 34 or
+continuation 38, and invokes neither the finalizer nor Keccak-f. Its copied
+raw code, bitmap and property have the same declarations and semantics as
+the hashed snapshot. A nonempty scan-only catalogue has no claimed digest,
+including no placeholder zero or empty-sequence digest.
+
 The current execution domain is serial: the global clock advances between
 jobs and other hash clients, so no two outstanding hash requests share the
 same (run,hashTicket). The driver must preserve this invariant; fresh code
@@ -173,7 +194,7 @@ handles alone do not establish ticket uniqueness. A future parallel caller
 can allocate unique tickets separately without changing the hash-service ABI.
 
 The loader owns its private cursor and continuation families 37–39 and its
-declared catalogue keys. Requests 36 and ready records 40 are its client
+declared catalogue keys. Requests 36 and ready records 40/44 are its client
 interface; requests 32 and completions 34 are the shared hash-service interface.
 Composition must reserve all payloads these families can emit, including
 guessed output tickets, rather than reserving only installed component IDs.
@@ -183,7 +204,7 @@ catalogue declaration under the same handle.
 
 ## Definition 7. Code-ready record
 
-A **code-ready record** is
+A **hashed code-ready record** is
 
 `[40,run,clientTicket,endClock,handle,N,digest0,digest1,digest2,digest3]`.
 
@@ -191,28 +212,78 @@ It binds the completed catalogue construction to the original request and to
 the generic hash result. It does not by itself authenticate that byte sequence
 as an existing account's code. Existing-account entry must compare the digest
 against the authenticated account code hash before installing the handle.
-Creation must bind the snapshot request to the intended initcode slice and
-separately apply its CREATE/CREATE2 address and deployment rules. These caller
-obligations also determine when code loading occurs and how it is charged.
+CREATE2 consumes this hashed record and binds its digest into address
+derivation. Existing-account code loading also consumes this hashed record.
+
+A **scan-ready record** is the separate six-word tuple
+
+`[44,run,clientTicket,endClock,handle,N]`.
+
+It certifies the completed catalogue construction for kind 3, with no digest
+claim. CREATE consumes this record to execute its initcode, using creator
+and nonce for its address derivation. Both creation clients must bind the
+snapshot request to the intended initcode slice and separately apply their
+address and deployment rules. These caller obligations also determine when
+code loading occurs and how it is charged. Flag 44 cannot substitute for
+flag 40 at a client that requires an authenticated hash.
+
+## Definition 8. Private input layouts
+
+The [scanner cursor](#definition-3-scanner-cursor-and-push-countdown) remains
+ten words: its former Boolean snapshot field becomes mode 0, 1 or 3.
+The [copy continuation](#definition-6-ram-snapshot-and-completion) grows from
+six to seven words by appending mode.
+
+`code_load_after_copy` takes seven scalar inputs:
+(run, clientTicket, handle, N, copyTicket, endClock, mode).
+The first six positions retain their earlier meaning. Both snapshot scanners
+retain physical scalar positions 0–15:
+
+| Positions | Meaning |
+| --- | --- |
+| 0–7 | Run, clientTicket, clock, handle, N, index, remaining, pushSkip. |
+| 8–11 | Raw code word, low limb first. |
+| 12–14 | Promised final timestamps of raw code, bitmap and property. |
+| 15 | Previous snapshot-RAM timestamp. |
+| 16, newly appended | Mode 1 or 3. |
+
+Because the raw word is one 256-bit expression variable, physical scalar 16
+is expression variable 13. The shared scanners send and receive the same
+canonical mode, formed by a literal low bit 1, bit 1 of the private mode
+carrier, and zeros above bit 1. Exact cursor equality therefore accepts only
+mode 1 or 3; unused local carrier bits are ignored. This is wiring, without
+an extra Boolean check per word. Direct scanners keep their sixteen-input
+layout and literal mode 0. Their rows and terms do not change.
+
+`code_scan_done` retains nine scalar inputs, the cursor payload without its
+flag. It normalizes its received mode to the low bit, so only cursors with
+mode 0 or 1 match. `code_scan_only_done` takes eight scalar inputs, the cursor
+payload without flag or mode, and receives literal mode 3 and remaining 0.
+The three start workers retain the eight-input request/allocator layout.
+Both empty workers retain the seven-input request payload layout.
 
 ## Components and measured cost
 
-There are eleven component IDs. Measurements use the generated Boolean
-matrices; source words are four 64-bit witness limbs. The largest loader tuple
+There are fourteen component IDs, three added for scan-only loading.
+Measurements use the generated Boolean matrices; source words are four
+64-bit witness limbs. The largest loader tuple
 has twelve words, below the catalogue-wide 52-word bound.
 
 | Component | Boolean rows | Purpose |
 | --- | ---: | --- |
 | `code_empty_anchor` | 0 | Once-only empty property declaration. |
 | `code_load_empty` | 63 | Zero-length completion. |
+| `code_load_scan_only_empty` | 0 | Zero-length scan-ready, without a digest. |
 | `code_load_direct` | 192 | Fresh handle and direct scan start. |
 | `code_load_snapshot` | 593 | Fresh handle, checked copy range, RAM declaration and copy start. |
+| `code_load_scan_only_snapshot` | 593 | Same checked copy start, preserving scan-only mode. |
 | `code_load_after_copy` | 65 | Join copy completion. |
 | `code_scan_direct_first` | 1721 | First word, bitmap and delegation property. |
 | `code_scan_direct_rest` | 1681 | Subsequent word and bitmap. |
 | `code_scan_snapshot_first` | 1786 | First word plus snapshot RAM read. |
 | `code_scan_snapshot_rest` | 1746 | Subsequent word plus snapshot RAM read. |
 | `code_scan_done` | 0 | Start generic hash. |
+| `code_scan_only_done` | 0 | Emit scan-ready directly. |
 | `code_load_hash_complete` | 65 | Join hash completion and emit ready. |
 
 For N>0 put W=ceil(N/32). Exactly W scanner visits construct the catalogue.
@@ -222,16 +293,33 @@ components are separate shared costs. There is no per-byte service dispatch,
 no runtime JUMPDEST validation loop, and no duplicated alignment family for
 the scanner. Enough 64-bit clock space must remain for the complete job.
 
+The shared after-copy join remains 65 rows/449 terms and grows from seven to
+eight witness words. Shared snapshot first/rest scanners remain respectively
+1,786/1,746 rows and 34,726/36,302 terms; their witness widths grow by one to
+42/43. The new empty/start/done workers use 5/15/7 witness words respectively;
+their row counts are 0/593/0 and term counts 0/2,118/0. All other loader costs
+remain unchanged. Mode is carried by existing control records; no additional
+per-word token or channel is introduced.
+
+For N>0 the scan-only loader uses W+3 loader visits (start, after-copy, W
+scans and done), plus shared copy/declaration visits. Its Keccak visit count
+is exactly zero. Compared with hashed snapshots it omits the hash-completion
+join and the entire hash-service execution. Empty scan-only requests use
+one visit with no allocation or accelerator.
+
 ## Refinement statement and current validation
 
 The refinement statement to prove is: under fresh allocation, exclusive
 declaration/control ownership, serial unique tickets and closed memory-history
 boundaries, every complete accepted loading trace produces exactly the source
 byte sequence, its PUSH-aware JUMPDEST bitmap, the property in
-[Definition 4](#definition-4-delegation-property), and its Keccak-256 digest.
+[Definition 4](#definition-4-delegation-property), and the matching ready record.
+For modes 0/1 the ready record also contains its Keccak-256 digest; mode 3
+contains no digest and uses no hash implementation.
 Conversely, every admitted source sequence with sufficient clock space has
-such a trace. This statement is conditional on the native cryptographic
-component contract; binding the digest to authenticated state is the caller's
+such a trace. In hashed modes this statement is conditional on the native
+cryptographic component contract; mode 3 is independent of that contract.
+Binding a digest to authenticated state is the caller's
 separate obligation. Lean refinement and ownership proofs remain deferred.
 
 Actual exported matrices were executed for empty jobs, PUSH data, cross-word
@@ -244,3 +332,12 @@ Keccak implementation. The two 273-byte paths were also rerun against the
 40-component hash service and used its fixed aligned-16 final conformation.
 These executions validate the concrete kernels and handshakes; they are not
 claimed as refinement proofs.
+
+Focused executions after the mode-layout change cover an empty kind-3
+request, a nonempty unaligned RAM snapshot with PUSH32 data crossing a code
+word, and that same snapshot through kind 1. Actual copy, scanner and RAM
+declaration boundaries close in each nonempty case. The scan-only path has
+no hash request/continuation or Keccak visits; the hashed path still closes
+its actual native receipts and returns the independently computed digest.
+Cursor-port checks also distinguish modes 0/1 from 3 and exclude mode 2.
+No source test files or new proof connections accompany this change.
