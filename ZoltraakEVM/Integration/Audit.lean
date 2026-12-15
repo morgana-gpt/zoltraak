@@ -1,3 +1,4 @@
+import Integration.Backend
 import ZkEvm.EVM.Lowering.Resources
 import ZkEvm.EVM.Lowering.FaultDispatch
 import ZkEvm.EVM.Lowering.Packed
@@ -115,3 +116,12 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.Lowering.Inline.rcs_iff
 #print axioms ZkEvm.Lowering.InlineMemory.rcs_iff
 #print axioms ZkEvm.Lowering.InlineMemory.fits
+#print axioms ZkEvm.Lowering.Declared.scalar_eq
+#print axioms ZkEvm.Lowering.ScalarClient.compile_iff
+#print axioms ZkEvm.EVM.Backend.expand_eq
+#print axioms ZkEvm.EVM.Backend.block_length
+#print axioms ZkEvm.EVM.Backend.Cache.sound
+#print axioms ZkEvm.EVM.Backend.Cache.complete
+#print axioms ZkEvm.EVM.Backend.rcs_iff
+#print axioms ZkEvm.EVM.Backend.authenticated_rcs_iff
+#print axioms ZkEvm.EVM.Backend.collision_or_determinism

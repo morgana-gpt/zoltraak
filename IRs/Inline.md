@@ -40,4 +40,4 @@ A token (k, t, v) records key k, timestamp t and value v. For an access at time 
 
 [InlineMemory.rcs_iff](../ZoltraakEVM/Integration/Lowering.lean#L184-L195) applies to clients that establish the scalar protocol domain. The client supplies the declarations and numbered accesses. A declaration loop, if needed, is part of that client and has its own cost.
 
-The [declared resource protocol](Declared.md) still needs a translator that binds authenticated declarations, expands journal operations, and assigns scalar timestamps in logical order. The scalar theorem assumes consecutive access numbers. Mapping the shared visit and port order to those numbers is a separate obligation. Field encodings and cryptographic checks also remain open.
+The [scalar client](Backend.md#control-ticket) proves consecutive numbering for variable-width visits. The [declared resource protocol](Declared.md#scalar-backend) separately admits scalar certificates. The [typed EVM backend](Backend.md) uses the scalar client with fourteen banks. Field encodings and cryptographic checks remain open.

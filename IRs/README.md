@@ -1,5 +1,7 @@
 # IR command reference
 
+See [EVM execution in AbstractPermCS](Backend.md) for the end-to-end theorem, component layout and implementation limits.
+
 See [EVM message execution on IR4](EVM.md) for the executable Osaka implementation and its acceptance theorem.
 
 See [Declared RAMlets and KV](Declared.md) for the current scalar resource protocol, checkpoint semantics and journal lowering.
