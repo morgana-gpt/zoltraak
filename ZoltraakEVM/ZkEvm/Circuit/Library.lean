@@ -8,6 +8,9 @@ import ZkEvm.Circuit.SelfDestruct
 import ZkEvm.Circuit.CallOpcodes
 import ZkEvm.Circuit.CallResolution
 import ZkEvm.Circuit.CallEntry
+import ZkEvm.Circuit.KeccakOpcode
+import ZkEvm.Circuit.KeccakSlices
+import ZkEvm.Circuit.CodeLoading
 
 /-! Link the concrete finite worker libraries without duplicating their
 shared definitions. Named pure calls are resolved by the Rust compiler. -/
@@ -18,6 +21,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
   return (← integerComponents) ++ (← copyOpcodeWorkers) ++ (← storageOpcodeWorkers) ++
     (← frameExitWorkers) ++ (← accountOpcodeWorkers) ++ (← frameReturnWorkers) ++
     (← logOpcodeWorkers) ++ (← selfDestructWorkers) ++ (← callPrepareWorkers) ++ (← callResolutionWorkers) ++
-    (← callEntryWorkers) ++ (← callColdDeclarationWorkers)
+    (← callEntryWorkers) ++ (← callColdDeclarationWorkers) ++
+    (← keccakOpcodeWorkers) ++ (← keccakSliceWorkers) ++ (← codeLoadingWorkers)
 
 end ZkEvm.Circuit
