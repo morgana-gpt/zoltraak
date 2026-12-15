@@ -1,3 +1,5 @@
+import ZkEvm.Circuit.Relation
+import ZkEvm.Circuit.Journal
 import Integration.Fixed
 import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.IR.Schedule
@@ -168,3 +170,11 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Fixed.determinism_or_keccak_collision
 #print axioms ZkEvm.EVM.Fixed.message_iff
 #print axioms ZkEvm.EVM.Fixed.Proves.sound
+#print axioms ZkEvm.Circuit.build_correct
+#print axioms ZkEvm.Circuit.implements_iff
+#print axioms ZkEvm.Circuit.binary_value
+#print axioms ZkEvm.Circuit.window_value
+#print axioms ZkEvm.Circuit.maskedWrite_value
+#print axioms ZkEvm.Circuit.charge_funded
+#print axioms ZkEvm.Circuit.xor_rule
+#print axioms ZkEvm.Circuit.mux_rule

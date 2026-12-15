@@ -3,3 +3,7 @@ defaultTargets = ["ZkEvm"]
 
 [[lean_lib]]
 name = "ZkEvm"
+
+[[lean_exe]]
+name = "export-evm-circuits"
+root = "ExportCircuits"

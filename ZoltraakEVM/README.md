@@ -1,5 +1,9 @@
 # Zoltraak IR hierarchy
 
+The [concrete circuit implementation](../IRs/Concrete.md) compiles explicit Boolean gates and port tuples into the Rust RCS backend. It currently covers a subset of the EVM and resource operations. The full executable EVM and its end-to-end refinement proof remain unfinished.
+
+The earlier 25-ID program below is a semantic AbstractPermCS model. Fixed port counts alone do not establish efficient circuits.
+
 The [fixed-width program](../IRs/Fixed.md) binds a single admitted EVM message to initial and final state roots in AbstractPermCS. Its [acceptance theorem](Integration/Fixed.lean#L10-L20), [rollback and determinism or Keccak collision](Integration/Fixed.lean#L22-L40) and [opcode soundness](Integration/Fixed.lean#L42-L53) cover the linked controller and scalar table.
 
 The [EVM implementation](../IRs/EVM.md) executes one initialized Osaka message on IR4. The optional `sh Reference/check.sh` also checks the Jaune-backed Keccak and precompile functions.

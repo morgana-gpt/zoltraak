@@ -1,4 +1,6 @@
-# One fixed-width program for an EVM message
+# Semantic model with fixed port counts
+
+**Status correction.** This is an AbstractPermCS specification. Its local predicates include arbitrary Lean computation, a universal worker and large trie segments. The port theorem does not establish an efficient executable circuit. The earlier claim that the runnable lowering was complete was incorrect. See the [concrete circuit implementation](Concrete.md) for the replacement and its remaining work.
 
 The [program](../ZoltraakEVM/Integration/Fixed.lean#L10-L14) proves a claim about one EVM message after transaction admission. It takes an initial Ethereum state root and proves the result and final state root. It uses the [AbstractPermCS](../ZoltraakEVM/Integration/Lowering.lean#L11-L30) level of RCS. At this level a component ID fixes the number of messages sent and received. A predicate on these messages defines a legal component visit. The verifier checks one multiset balance for all visits and the [public input](#public-input).
 
