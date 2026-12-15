@@ -172,9 +172,8 @@ def declareNodeWords (count : Fin 9) : Except String NamedCircuit := do
     sends
     receives }
 
-def nodeHashComponents : Except String (Array NamedCircuit) := do
-  let mut result ← trieComponents
-  result := result.push (← nodeHashStart)
+def nodeHashWorkers : Except String (Array NamedCircuit) := do
+  let mut result := #[← nodeHashStart]
   result := result.push (← declareAnchor 20)
   for count in List.finRange 9 do
     if count.val > 0 then result := result.push (← declareNodeWords count)
@@ -182,5 +181,8 @@ def nodeHashComponents : Except String (Array NamedCircuit) := do
     if alignment.val < 3 then result := result.push (← nodeHashFull alignment)
     result := result.push (← nodeHashFinal alignment)
   return result
+
+def nodeHashComponents : Except String (Array NamedCircuit) := do
+  return (← trieComponents) ++ (← nodeHashWorkers)
 
 end ZkEvm.Circuit

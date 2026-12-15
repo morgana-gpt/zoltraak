@@ -330,6 +330,10 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     builtins.extend(super::hash_words::definitions());
     builtins.extend(super::ripemd::definitions());
     builtins.extend(super::blake2::definitions());
+    let permutation_id =
+        u32::try_from(circuits.len() + builtins.len() + super::trie_keys::NAMES.len() + 2)
+            .map_err(|_| invalid("component count"))?;
+    builtins.extend(super::trie_keys::definitions(permutation_id));
     for name in builtins.iter().map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",
@@ -341,6 +345,9 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     }
     let keccak_id = u32::try_from(circuits.len() + builtins.len() + 2)
         .map_err(|_| invalid("component count"))?;
+    if keccak_id != permutation_id {
+        return Err(invalid("secure-key permutation index"));
+    }
     let final_id = keccak_id - 1;
     let mut callees = std::collections::BTreeMap::new();
     for (id, circuit) in circuits.iter().enumerate() {

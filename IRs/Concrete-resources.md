@@ -35,12 +35,12 @@ The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following
 | 10 | run, buffer, byte size, byte offset, clock, token, digest, 25 sponge lanes | Hash cursor |
 | 11 | run, token, buffer, byte size, clock | Digest validation completed |
 | 12 | run, token, digest | Node request |
-| 13 | run, next buffer ID | Shared allocation counter |
-| 15 | run | Authorization to close the allocation counter |
+| 27 | next owner | Shared global allocation counter; also used by frames, code and log buffers |
+| 73 | run, token, buffer, base offset, byte size, next clock, payload offset, payload size, is-list | Authenticated outer-header result |
 
 ### Node allocation
 
-`node_hash_start` receives a [node request](#node-buffer) and the shared allocation counter. It checks byte size between 1 and 532, advances the counter without overflow, starts the hash cursor at offset zero with zero sponge lanes and emits a declaration demand for ceil(byte size / 32) words. The allocation anchor initializes the counter at zero and consumes its final value. The entry component must supply its authorization token. That entry connection remains open.
+`node_hash_start` receives a [node request](#node-buffer) and the shared global allocation counter `(27, next owner)`. It checks a nonzero fresh owner and byte size between 1 and 532, advances the counter without overflow, starts the hash cursor at offset zero with zero sponge lanes and emits a declaration demand for ceil(byte size / 32) words. Owner zero is reserved for empty views. Memory records omit `run`, so per-run allocation would permit cross-run aliasing; every allocator shares this global channel. The surrounding program supplies and closes its initial/final counter. There is no separate node allocator anchor.
 
 ### Node declaration
 
@@ -50,9 +50,11 @@ The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following
 
 `node_hash_full_a` reads five buffer words, absorbs seventeen lanes, calls the actual Keccak-f component, advances the offset by 136 and advances the clock by one. Alignment a is fixed per component. A 532-byte buffer permits full-block starts at alignments 0, 8 and 16 modulo 32. It requires at most three full visits.
 
-`node_hash_final_a` handles fewer than 136 remaining bytes, including zero. Its four possible alignments are 0, 8, 16 and 24. Only buffer words containing remaining bytes advance their [memory history](#memory-history). The final-block callee masks unused bytes, inserts Ethereum Keccak padding, calls Keccak-f and returns four digest lanes. The final worker compares those lanes with the requested digest and emits the completed-validation tuple. The clock and old-timestamp checks exclude timestamp cycles in active reads.
+`node_hash_final_a` handles fewer than 136 remaining bytes, including zero. Its four possible alignments are 0, 8, 16 and 24. Only buffer words containing remaining bytes advance their [memory history](#memory-history). The final-block callee masks unused bytes, inserts Ethereum Keccak padding, calls Keccak-f and returns four native digest lanes. Static byte/limb reversal converts them to the requested low-first EVM digest before comparison. The final worker emits the completed-validation tuple. Each fresh buffer starts its private clock at one; active reads check old timestamps and advance the history. This excludes timestamp cycles without sharing an EVM opcode clock.
 
 A completed-validation tuple authenticates one buffer preimage against one requested digest. It does not yet parse a trie path, authenticate an entire account, establish a storage write or compute the updated trie root. The trie cursor and update workers must consume these validated buffers and bind every selected child or value to its parsed RLP position.
+
+The four [authenticated outer-header workers](Concrete-trie.md#definition-7-authenticated-outer-header) consume this completion, read the same buffer's first word and bind its exact encoded size to the RLP header. They preserve bytes and extend the memory history. Declaration closing timestamps must include all later parser reads, rather than closing the buffer immediately after hashing.
 
 ## Memory expansion
 
@@ -111,7 +113,7 @@ The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved 
 
 ## Inline fresh-owner allocation
 
-Flag 27 is the global token (27, next owner). Frame launch, nonempty log snapshots and nonempty code loading consume it and increment it inline; there is no allocation service visit. Owner zero is reserved for empty views. One allocator must cover every frame, RAM snapshot and code handle in the linked execution, including all runs sharing the memory bus. Entry/finalization must establish and close this allocator. A per-run counter without disjoint owner ranges would not provide global uniqueness because memory-history tuples do not contain run.
+Flag 27 is the global token (27, next owner). Frame launch, nonempty log snapshots, nonempty code loading and node-hash start consume it and increment it inline; there is no allocation service visit. Owner zero is reserved for empty views. One allocator must cover every frame, RAM snapshot, code handle and node buffer in the linked execution, including all runs sharing the memory bus. Entry/finalization must establish and close this allocator. A per-run counter without disjoint owner ranges would not provide global uniqueness because memory-history tuples do not contain run.
 
 ## Byte-slice hash and code loading
 

@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 2 {
         return Err(
-            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json"
+            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json"
                 .into(),
         );
     }
@@ -64,12 +64,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         "blake2" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let execution = rcs::programs::evm::blake2_driver::execute_json(&program, &names, &job)?;
+            let execution =
+                rcs::programs::evm::blake2_driver::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "hash-precompile" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let execution = rcs::programs::evm::hash_precompiles::execute_json(&program, &names, &job)?;
+            let execution =
+                rcs::programs::evm::hash_precompiles::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "node-hash" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution = rcs::programs::evm::node_hash::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "run" | "ports" if args.len() >= 3 => {
