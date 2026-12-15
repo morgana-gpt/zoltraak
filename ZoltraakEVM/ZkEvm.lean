@@ -25,3 +25,6 @@ import ZkEvm.EVM.Lowering.FaultDispatch
 import ZkEvm.EVM.Lowering.Resources
 import ZkEvm.Lowering.InlineMemory
 import ZkEvm.EVM.Backend.Uniform
+import ZkEvm.EVM.Scalar.Opcode
+import ZkEvm.EVM.Scalar.Accelerators
+import ZkEvm.EVM.Scalar.Loops

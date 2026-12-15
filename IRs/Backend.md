@@ -1,4 +1,6 @@
-# EVM execution in AbstractPermCS
+# Earlier bank prototype for AbstractPermCS
+
+The [scalar lowering](Scalar.md) supersedes this prototype for resource implementation. The bank theorem below uses collection-valued cells.
 
 One program accepts a [full claim](#full-claim) exactly when the [EVM interpreter](EVM.md) terminates with the claimed result and final store. The [proof](../ZoltraakEVM/Integration/Backend.lean#L10-L13) works for every fixed choice of Keccak and precompile functions. It requires no resource implementation witness from the caller.
 
@@ -31,7 +33,7 @@ A [command expansion](../ZoltraakEVM/ZkEvm/EVM/Backend/Expand.lean#L97-L132) is 
 
 ## Dispatch visit
 
-A [dispatch visit](../ZoltraakEVM/ZkEvm/EVM/Backend/Compile.lean#L14-L24) checks one [deterministic unit](EVM.md#deterministic-unit), its command history and its [command expansions](#command-expansion). The [internal bound](../ZoltraakEVM/ZkEvm/EVM/Backend/Bounds.lean#L145-L164) is 19 commands times 22 bank accesses. This counts local accesses before forwarding.
+A [dispatch visit](../ZoltraakEVM/ZkEvm/EVM/Backend/Compile.lean#L14-L24) checks one [deterministic unit](EVM.md#deterministic-unit), its command history and its [command expansions](#command-expansion). The [internal bound](../ZoltraakEVM/ZkEvm/EVM/Backend/Bounds.lean#L138-L157) is 19 commands times 22 bank accesses. This counts local accesses before forwarding.
 
 The [cache](../ZoltraakEVM/ZkEvm/EVM/Backend/Cache.lean#L122-L159) emits a read for a bank exactly when the first access to it is a read. It emits a write exactly when the visit writes that bank, using the last value written. Local replay checks intermediate values. For example, two pops followed by a push use one stack read and one stack write. A guessed local initial value cannot influence a read before the first write without a matching external read.
 

@@ -104,4 +104,14 @@ theorem accepts_iff (crypto : Primitives) (input : Input) (result : Result) (fin
         (.inl input.entry, input.store) units (.inr result, finalState) :=
   split_iff (Private := fun _ => Empty) (witness crypto) input result finalState
 
+set_option maxHeartbeats 4000000 in
+private theorem byteWidths : ∀ byte : Fin 256,
+    ((opcodeProfile byte.val).widths.all (· ≤ 19)) = true := by decide +kernel
+
+theorem profile_limit (dispatch : Dispatch) : ((profile dispatch).widths.all (· ≤ 19)) = true := by
+  cases dispatch with
+  | entry => rfl
+  | native target => rfl
+  | opcode byte => exact byteWidths ⟨byte.toNat, byte.toNat_lt⟩
+
 end ZkEvm.EVM.Ports

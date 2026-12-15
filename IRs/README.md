@@ -1,6 +1,6 @@
 # IR command reference
 
-See [EVM execution in AbstractPermCS](Backend.md) for the end-to-end theorem, component layout and implementation limits.
+See [Scalar EVM lowering to AbstractPermCS](Scalar.md) for the current resource implementation, proof and component layout.
 
 See [EVM message execution on IR4](EVM.md) for the executable Osaka implementation and its acceptance theorem.
 
