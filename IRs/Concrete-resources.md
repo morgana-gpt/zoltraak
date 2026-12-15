@@ -129,6 +129,24 @@ The [creation address workers](Concrete-creation-address.md) own request flag 41
 
 The [identity precompile driver](Concrete-identity.md) consumes native-control flag 30 for address 4 and saves its copy continuation under flag 48. Its completion emits the existing frame-halt tuple. It consumes no additional fresh-owner token: the child RAM was allocated by CALL launch.
 
+## Native compression protocols
+
+The [SHA-256/RIPEMD-160 drivers](Concrete-hash-precompiles.md) consume native
+flag 30 for addresses 2 and 3. Flag 66 carries their hash cursor; flag 67 is
+a block-load request, flag 68 its reply and flag 69 the saved compression
+continuation. These protocols authenticate suspended source words through
+normal memory ports and call the actual named pure compression kernels. The
+shared loader accepts namespaces 0, 2 and 5 with checked 64-bit ranges; its
+current native entry implements CALL's namespace-0 child boundary. A final
+single-word write retains the output in fresh child RAM and emits halt 16.
+
+The [BLAKE2F driver](Concrete-blake2f.md) consumes native flag 30 for address 9
+and owns every possible flag-70 compression cursor. It accepts namespace 0
+or 2 input, loads its fixed 213 bytes and carries original h, message m and
+work vector v through its counted round loop. Its finalizer writes two child
+RAM words and emits halt 16. The native drivers use the existing frame owner;
+none adds an allocation service or a separate read/write component.
+
 ## Standalone Keccak block channels
 
 The [raw full-block wrapper](../src/programs/evm/hash.rs) receives (64, ticket, 25 old sponge lanes, 17 rate lanes) and sends (65, ticket, 25 new sponge lanes). It owns all possible payloads under these two flags. They are separate from native CALL control 30 and delegated account resolution 31. A shorter tuple can equal a longer tuple after zero padding, so different message lengths cannot establish channel ownership. The byte-slice and node workers call the distinguished permutation directly and do not use these raw-block flags.

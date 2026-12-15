@@ -106,6 +106,11 @@ The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow c
 |---|---|
 | Heavy integer work, deferred pending backend review | 0x04–0x0a |
 
-These are seven opcode bytes. CALL and CREATE stages are linked; the remaining native precompile drivers and root finalization are separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, root field/history initialization, root frame admission, trie updates and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
+These are seven opcode bytes. CALL and CREATE stages are linked; native root adapters and root finalization are separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, root field/history initialization, root frame admission, trie updates and native root admission/output adapters also remain open independently of opcode coverage.
 
 The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; root native adapters remain open.
+
+The [SHA-256/RIPEMD-160 child drivers](Concrete-hash-precompiles.md) and
+[BLAKE2F driver](Concrete-blake2f.md) complete the allowed child precompile
+bodies alongside identity. Their native-control address and frame-halt
+interfaces are shared with CALL; they add no ordinary EVM opcode bytes.

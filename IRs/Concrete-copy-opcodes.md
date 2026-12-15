@@ -58,7 +58,7 @@ These are actual compiled Boolean rows for the entry worker alone. The growth pa
 | CALLDATACOPY | 2,875 | 2,851 | 3,379 |
 | RETURNDATACOPY | 2,877 | 2,853 | 3,355 |
 
-The shared empty-family worker has 953 rows. Strict empty RETURNDATACOPY has 1,726 rows. The longest tuple is fifteen words, so these workers do not increase the current library's 52-word maximum tuple. The entry workers use three operand interactions and one instruction interaction; descriptor-based commands also use one cold-frame interaction. Empty-family entries only authenticate the zero length and next instruction. Empty RETURNDATACOPY also authenticates its source offset and return descriptor.
+The shared empty-family worker has 841 rows. Strict empty RETURNDATACOPY has 1,670 rows. The longest tuple is fifteen words, so these workers do not increase the current library's 52-word maximum tuple. The entry workers use three operand interactions and one instruction interaction; descriptor-based commands also use one cold-frame interaction. Empty-family entries only authenticate the zero length and next instruction. Empty RETURNDATACOPY also authenticates its source offset and return descriptor.
 
 ## Copy handoff and completion
 
