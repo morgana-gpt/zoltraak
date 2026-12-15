@@ -3,7 +3,8 @@ import ZkEvm.Circuit.Scalar
 
 /-! JUMP and JUMPI validate a taken destination by one indexed read
 of the precomputed jump-destination table. There is no bytecode scan.
-A zero JUMPI condition uses an ordinary sequential raw-code fetch. -/
+A zero JUMPI condition uses an ordinary sequential raw-code fetch. The old
+next-dispatch input is reserved; taken jumps emit byte0x5b from the bitmap. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -50,9 +51,7 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
     (if conditional then [zeroExtend (.bin baseActive .and
       (.un .not (scalarLess (scalarInput 12) (scalarInput 3)))) 63] else []) ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-      else [zeroExtend failed 63,zeroExtend (.bin taken .and (.un .not targetValid)) 63,
-        .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
-        .shiftRight (scalarInput 14) (.const (16 : BitVec 8))])
+      else [zeroExtend failed 63,zeroExtend (.bin taken .and (.un .not targetValid)) 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64,64] expr
   let choose := fun selector yes no => PortWord.select selector yes no
@@ -63,12 +62,12 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
     #[inputWord 8,constantWord 0,constantWord 0,constantWord 0]
   let top := laneInputs 12 4
   let mut receives := #[
-    control (constantWord ((if pessimistic then 0 else 256) + opcode))
+    control (constantWord opcode)
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
     memory 3 (inputWord 1) (outputWord 4) (inputWord 20) top,
     copyMemory (outputWord 11) (inputWord 2) (outputWord 6) (inputWord 22) code]
   let mut sends := #[
-    control (if pessimistic then constantWord 65536 else inputWord 23)
+    control (if pessimistic then constantWord 65536 else outputWord 7)
       (outputWord 0) (choose 10 (outputWord 1) (inputWord 4))
       (if pessimistic then constantWord 0 else outputWord 2)
       (choose 10 (outputWord 3) (inputWord 6)) (inputWord 24),

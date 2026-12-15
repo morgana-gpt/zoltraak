@@ -10,12 +10,13 @@ open Std.Tactic.BVDecide
 /-- Mode 1 keeps the immediate and next opcode in one existing code
 word. Mode 2 handles every alignment and truncation. Mode 0 handles
 stack/gas failure or an undefined next byte. The input layout matches
-stackRearrange, with two raw-code words and an old destination word. -/
+stackRearrange, with two raw-code words and an old destination word. The
+former next-dispatch input is reserved; outgoing dispatch is the fetched byte. -/
 def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
   let pessimistic := mode.val == 0
   let direct := mode.val == 1
-  let label := scalarInput 16
-  let ordinal : BVExpr 5 := .extract 0 5 label
+  let ordinal : BVExpr 5 := .extract 0 5 (scalarInput 16)
+  let sourceByte := BVExpr.bin (scalarConstant 0x60) .or (zeroExtend ordinal 59)
   let width : BVExpr 6 := .bin (zeroExtend ordinal 1) .add (.const 1)
   let offset : BVExpr 5 := .extract 0 5 (scalarInput 4)
   let endOffset : BVExpr 6 := .bin (zeroExtend offset 1) .add width
@@ -57,9 +58,8 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
     add64 (scalarInput 3) (scalarConstant 1), after,
     scalarSubtract remainingGas (scalarConstant 3), add64 stackHeight (scalarConstant 1),
     stackHeight,index,nextIndex,fetched,zeroExtend performed 63,
-    zeroExtend firstActive 63,zeroExtend secondActive 63] ++ wordLimbs pushed
+    zeroExtend firstActive 63,zeroExtend secondActive 63] ++ wordLimbs pushed ++ [sourceByte]
   let guards := [
-    .bin label .xor (.bin (scalarConstant (0x60 + 256 * mode.val)) .or (zeroExtend ordinal 59)),
     carry (scalarInput 3),borrow (scalarInput 3) (scalarConstant 1),
     gated performed (zeroExtend (.extract 64 1 wide) 63),
     gated firstActive (timestampGuard (scalarInput 11) (scalarInput 3)),
@@ -69,9 +69,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
       zeroExtend (.un .not fetchActive) 63]
      else [gated secondActive (timestampGuard (scalarInput 12) (scalarInput 3))]) ++
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
-     else [zeroExtend failed 63,
-       .bin fetched .xor (.bin (scalarInput 14) .and (scalarConstant 255)),
-       .shiftRight (scalarInput 14) (.const (16 : BitVec 8))])
+     else [zeroExtend failed 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
   let circuit ← lower #[64,64,64,64,64,64,64,64,256,256,256,64,64,64,64,64,64] expr
   let codeFirst := laneInputs 8 4
@@ -79,11 +77,11 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
   let oldStack := laneInputs 16 4
   let choose := fun yes no => PortWord.select 8 yes no
   let mut receives := #[
-    control (inputWord 25) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
+    control (outputWord 15) (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 24),
     memory 5 (inputWord 2) (outputWord 5) (inputWord 20) codeFirst,
     memory 3 (inputWord 1) (outputWord 4) (inputWord 22) oldStack]
   let mut sends := #[
-    control (if pessimistic then constantWord 65536 else inputWord 23)
+    control (if pessimistic then constantWord 65536 else outputWord 7)
       (outputWord 0) (choose (outputWord 1) (inputWord 4))
       (if pessimistic then constantWord 0 else outputWord 2)
       (choose (outputWord 3) (inputWord 6)) (inputWord 24),
