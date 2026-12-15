@@ -11,6 +11,7 @@ A scalar carrier is one 64-bit word in a permutation tuple. Its arithmetic width
 | EVM stack value, jump destination, calldata index | 256 | The opcode receives an arbitrary EVM word. Reject or handle its high bits before using a smaller address. |
 | Stack height | 11 | Heights 0–1024 fit. Workers check the other 53 carrier bits and retain their operation-specific bounds. |
 | Jump bitmap word | 32 | One flag for each of 32 code bytes. The authenticated declaration fixes the other value bits to zero. |
+| Ordinary opcode dispatch | 8 | Literal fetched byte; the separate fault sentinel is 65536. |
 | Gas | 32 | The agreed message profile admits initial frame gas < 2³². Workers check the other 32 carrier bits. |
 | Clock and resource timestamp | 64 | Narrowing requires a bound on the complete resource trace. |
 | PC and code size | 64 | Narrowing requires an explicit code bound. The PC bound must also cover truncated PUSH and its outgoing cursor. |
@@ -21,9 +22,9 @@ The [scalar circuits](../ZoltraakEVM/ZkEvm/Circuit/Scalar.lean) use affine sum b
 
 ## Measured opcode changes
 
-These rows compare the previous catalogue with this pass. They are per physical component, without workload frequency weighting. Memory operations in the table stay within paid memory and have no charge-helper call.
+These rows record the earlier scalar-width pass, before the byte-only dispatch change below. They are per physical component, without workload frequency weighting. Memory operations in the table stay within paid memory and have no charge-helper call.
 
-| Component | Previous Boolean rows | Current Boolean rows |
+| Component | Before scalar pass | After scalar pass |
 |---|---:|---:|
 | ADD | 3,156 | 1,231 |
 | SUB | 3,410 | 1,231 |
@@ -46,7 +47,7 @@ Resource workers also shrink: a full node-hash visit uses 941 rows plus native K
 
 ## JUMP attribution
 
-The previous successful JUMP used 1,917 Boolean rows. The following attribution counts a shared gate once, in output dependency order, and includes the final guard constraints and port selectors.
+Before the scalar pass, successful JUMP used 1,917 Boolean rows. The following attribution ends at the scalar pass's 739 rows, before byte-only dispatch reduces it to 683. It counts a shared gate once, in output dependency order, and includes the final guard constraints and port selectors.
 
 | Work | Previous rows | Revised rows |
 |---|---:|---:|
@@ -63,13 +64,46 @@ Bitmap selection itself uses 31 binary selectors and one conjunction with the de
 
 A successful JUMP requires a valid destination, so its bitmap read is always active. Its outgoing timestamp is therefore the current clock directly. Pessimistic JUMP still handles inactive reads. JUMPI retains its conditional raw-code fetch and bitmap access. No range or timestamp requirement is removed: timestamp < clock also excludes a zero clock on a successful read, and the pessimistic source-failure path retains an explicit nonzero-clock check.
 
+## Byte-only opcode dispatch
+
+Ordinary execution-control messages now carry exactly the fetched opcode byte.
+All conformations of an opcode consume that same byte. Dedicated bodies use a
+constant incoming byte; shared bodies use a canonical computed byte and check
+family membership. The choice of physical matrix is implicit in the accepted
+PermCS execution. Cached CALL/CREATE continuations and initial child dispatch
+use this same convention. The shared fault label remains 65536.
+
+Compared on the same 443 physical component names, this removes 7,795 Boolean
+rows, 11,491 Boolean matrix terms and 111 witness words. It removes next-label
+byte equality and upper-bit bounds, family-label high-bit pins and the former
+child conformation checks. Retained private argument slots are ignored and
+pruned; they cannot alter the emitted dispatch. No physical component is added
+or removed by this change.
+
+| Component | Before byte dispatch | After byte dispatch |
+| --- | ---: | ---: |
+| ADD | 1,231 | 1,175 |
+| JUMP | 739 | 683 |
+| JUMPI | 1,528 | 1,472 |
+| DUP family | 1,031 | 915 |
+| SWAP family | 1,108 | 992 |
+| PUSH, one word | 2,838 | 2,723 |
+| Environment getter family | 1,102 | 990 |
+| MLOAD, aligned within paid memory | 1,360 | 1,304 |
+| CALL/CALLCODE preparation within paid memory | 3,107 | 2,995 |
+| CREATE/CREATE2 preparation within paid memory | 2,458 | 2,346 |
+
+This is the [PermCS control interface](Concrete.md#constraint-system-level),
+with witness-dependent matched message labels. It is not claimed to be the
+image of an RCS interface requiring witness-independent call sets.
+
 ## Memory charge width
 
 For a paid extent w, define C(w) = 3w + floor(w²/512). If old = o, new = n ≥ o, d = n − o and r = o² mod 512, the exact expansion charge is 3d + floor((d(n + o) + r)/512). The small remainder product uses only nine-bit operands.
 
 The former 64-bit-gas profile used a 37-bit difference and a 38-bit sum. The agreed profile now admits initial frame gas < 2³². Its general growth helper uses a 21-bit difference and a 22-bit sum, with a 43-bit product result and a 35-bit cost. The cost keeps its high bits until affordability is checked against 32-bit remaining gas. Explicit bounds check the old and new extents and the 26-bit byte operands. One-word growth retains its separate nine-bit-square helper. There are six successful conformations each for MLOAD and MSTORE and three for MSTORE8; exceptional handling remains shared.
 
-A low remaining-gas value alone does not justify narrowing the old extent. The required invariant is C(old) + remaining gas ≤ initial frame gas < 2³². Frame entry must bind its gas through the concrete `frame_gas_admit` kernel, initialize paid memory to zero and preserve this invariant. The complete frame-entry driver and its preservation proof remain open. Opcode workers and the memory charge helpers already check the high gas-carrier bits explicitly. Source-failure memory workers pass zero chargeable gas to the exceptional quote, avoiding an underflowed base charge in that call.
+A low remaining-gas value alone does not justify narrowing the old extent. The required invariant is C(old) + remaining gas ≤ initial frame gas < 2³². Frame entry must bind its gas through the concrete `frame_gas_admit` kernel, initialize paid memory to zero and preserve this invariant. CALL and constructor entry bind their gas and initialize paid memory to zero. Root frame entry and the preservation proof remain open. Opcode workers and the memory charge helpers already check the high gas-carrier bits explicitly. Source-failure memory workers pass zero chargeable gas to the exceptional quote, avoiding an underflowed base charge in that call.
 
 ### General-growth row attribution
 
@@ -103,7 +137,7 @@ could avoid sorting known keys; that optimization is not implemented yet.
 Empty-code CALL completion already avoids the allocation, initialization and
 these declaration visits entirely.
 
-No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, frame initialization and global permutation-linking obligations remain explicit.
+No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, root frame initialization and global permutation-linking obligations remain explicit.
 
 ## Byte-slice Keccak boundaries
 

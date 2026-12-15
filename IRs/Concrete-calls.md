@@ -66,8 +66,8 @@ extent.
 ## Definition 4. Cached successor
 
 A **cached successor** is the authenticated code byte at the incoming PC,
-with zero STOP beyond code size. The prefix binds a guessed ordinary 16-bit
-dispatch to that byte and records the following byte's PC. Undefined successors
+with zero STOP beyond code size. The prefix caches that byte directly as
+dispatch and records the following byte's PC. Undefined successors
 use the pessimistic conformation and record shared fault dispatch 65536.
 A valid call with that successor still resolves and executes the child; only
 its later parent resumption enters the fault worker with gas zero. There are
@@ -172,8 +172,8 @@ are authenticated separately. The three saved return cells are initialized
 and subsequently read together, establishing their common timestamp invariant.
 Input bytes borrow the suspended parent's RAM without a copy. Child paid
 memory and stack start at zero. Code loading supplies immutable raw code and
-properties; non-native entry authenticates its first byte, selects a checked
-conformation and starts at PC1. An undefined first byte selects shared fault
+properties; non-native entry authenticates and emits its first byte directly
+and starts at PC1. The corresponding valid body consumes that byte. An undefined first byte selects shared fault
 with gas zero. No component is registered for each undefined byte.
 
 Native entry emits `[30,run,childFrame,clock,target0,target1,targetTop32,gas]`
@@ -281,7 +281,7 @@ All entered variants use119 physical64-bit input words:
 | 49–53 | inherited caller256 and timestamp |
 | 54–58 | inherited value256 and timestamp |
 | 59–62 | fresh owner, RAM limit, stack limit, final declaration clock |
-| 63–68 | first raw code word256, timestamp, chosen child dispatch |
+| 63–68 | first raw code word256, timestamp, unused former child-dispatch slot |
 | 69 | current shared journal head |
 | 70–75 | recipient balance256, balance timestamp, metadata timestamp |
 | 76–111 | three prior triples of undo words |
@@ -295,8 +295,9 @@ Unused ports cancel or are omitted, and unused witness inputs impose no domain
 assumption. Abort has42 inputs; soft failure adds depth/balance through word48.
 The local correctness statement is conditional on the owned well-formed
 packet and allocator/resource invariants stated above. General correctness,
-resource bounds, root initialization/finalization, CREATE entry and native
-body drivers are not proved or supplied by this module.
+resource bounds and root initialization/finalization are not proved here.
+CREATE entry and the identity child driver are supplied by separate modules;
+the other native drivers remain open.
 
 ## Measured concrete costs and checks
 
@@ -304,8 +305,8 @@ body drivers are not proved or supplied by this module.
 
 | Family | Within rows / witness words | Grow rows / witness words | Pessimistic rows / witness words |
 | --- | ---: | ---: | ---: |
-| CALL/CALLCODE | 3107 / 93 | 3083 / 94 | 4451 / 127 |
-| DELEGATECALL/STATICCALL | 2771 / 83 | 2747 / 84 | 4050 / 116 |
+| CALL/CALLCODE | 2995 / 92 | 2971 / 93 | 4395 / 127 |
+| DELEGATECALL/STATICCALL | 2659 / 82 | 2635 / 83 | 3994 / 116 |
 
 The value family has10 inline resource/control slots per side; grow adds one
 send and pessimistic adds two sends for helper receipts. The plain family has
@@ -330,13 +331,13 @@ correctness, entry/root linking and resource bounds remain open.
 | --- | ---: | ---: | ---: |
 | Abort | 0 | 41 | 1 / 1 |
 | Soft failure | 901 | 62 | 3 / 3 |
-| Entered plain | 3654 | 122 | 25 / 21 |
-| Entered transfer | 5836 | 201 | 36 / 32 |
+| Entered plain | 3485 | 119 | 25 / 21 |
+| Entered transfer | 5667 | 198 | 36 / 32 |
 | Empty plain | 1197 | 65 | 4 / 4 |
 | Empty transfer | 3379 | 145 | 16 / 16 |
-| Entered plain touched | 5224 | 162 | 30 / 26 |
+| Entered plain touched | 5055 | 159 | 30 / 26 |
 | Empty plain touched | 2767 | 106 | 10 / 10 |
-| Entered transfer wrap touch | 5834 | 200 | 36 / 32 |
+| Entered transfer wrap touch | 5665 | 197 | 36 / 32 |
 | Empty transfer wrap touch | 3377 | 144 | 16 / 16 |
 
 Maximum tuple size stays43. The separate `callColdDeclarationWorkers` factory

@@ -17,6 +17,8 @@ def main (args : List String) : IO Unit := do
     | [path,"creation-address"] => pure (path,creationAddressWorkers)
     | [path,"creation-code"] => pure (path,creationCodeWorkers)
     | [path,"creation-precheck"] => pure (path,creationPrecheckWorkers)
+    | [path,"creation-entry"] => pure (path,creationEntryWorkers)
+    | [path,"creation-return"] => pure (path,creationReturnWorkers)
     | [path,"creation-prepare"] => pure (path, do
         return #[← memoryGrow,← memoryQuote] ++ (← creationPrepareWorkers))
     | [path,"keccak"] => pure (path, do
@@ -28,7 +30,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck or creation-code")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry or creation-return")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)

@@ -4,9 +4,9 @@ This part of the [component catalogue](Concrete.md) consists of fixed Boolean ci
 
 ## Opcode family
 
-An opcode family is one parameterized operation implemented by a physical backend component. Its input dispatch label still contains the literal opcode byte and a conformation byte. The component constrains both the family membership and its parameter. A physical component can therefore consume several logical dispatch labels without interpreting arbitrary EVM instructions.
+An opcode family is one parameterized operation implemented by a physical backend component. Its input dispatch label is the literal opcode byte. The component constrains its family membership and derives its parameter from that byte. A physical component can therefore consume several logical dispatch bytes without interpreting arbitrary EVM instructions. Every valid conformation for a given opcode consumes the same byte; the witness chooses which physical matrix handles the message.
 
-The private execution-control channel reserves every 16-bit dispatch guess and the separate shared-fault label 65536. A physical component ID is the index of its actual matrix in the catalogue. These IDs are distinct from the dispatch labels carried in execution control.
+The private execution-control channel reserves ordinary bytes 0–255 and the separate shared-fault label 65536. A physical component ID is the index of its actual matrix in the catalogue. These IDs are distinct from the dispatch labels carried in execution control. The predecessor emits its actual fetched byte directly, with no guessed conformation field or next-label equality/range guards.
 
 The label is witness-dependent data in a PermCS control message. A shared handler checks its allowed label family; keeping its matrix ID fixed does not remove that dependence. Thus this sharing uses PermCS expressiveness beyond an RCS interface with witness-independent call sets. It is not presented as coming directly from that restricted RCS → PermCS lowering. [Pure-helper calls](Concrete.md#constraint-system-level) instead use fixed physical callee IDs. This is a distinction between interfaces, with no proposed restriction or removal of opcode sharing.
 
@@ -25,9 +25,9 @@ The label is witness-dependent data in a PermCS control message. A shared handle
 | BLOBHASH | 0x49 | 1 | 1 | Full-width blob index |
 | CALLDATALOAD | 0x35 | 1 | 1 | Full-width byte index |
 
-The measured normal rows are 1,031 for DUP, 1,108 for SWAP, 2,838 for the one-word PUSH path, 6,643 for generic PUSH, 739 for JUMP, 1,528 for JUMPI and 1,102 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
+The measured normal rows are 915 for DUP, 992 for SWAP, 2,723 for the one-word PUSH path, 6,528 for generic PUSH, 683 for JUMP, 1,472 for JUMPI and 990 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, STOP, RETURN and REVERT bodies, the catalogue has bodies for 140 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for 142 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
@@ -53,7 +53,7 @@ A jump-destination bitmap word stores 32 flags in its low 32 bits. Flag j says t
 
 The authenticated code loader must construct this bitmap once, maintaining a PUSH-immediate countdown across code words. A [taken jump](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean) checks that its full 256-bit destination fits the code bounds, reads bitmap word floor(destination / 32), and extracts flag destination mod 32. There is no scan at a jump. The [efficiency review](Concrete-efficiency.md#jump-attribution) gives the full row attribution and explains the scalar-width changes.
 
-A successful taken jump dispatches JUMPDEST and sets PC to destination + 1. The next conformation remains a checked guess, so JUMPDEST can still report its own gas shortage or an undefined following byte. JUMPI with a zero condition performs a sequential raw-code fetch and does not validate the unused destination. The pessimistic workers authenticate the destination and condition before reporting a target failure.
+A successful taken jump dispatches byte 0x5b, JUMPDEST, and sets PC to destination + 1. JUMPDEST's normal or pessimistic body then consumes that same byte and checks its own gas/following-byte conditions. JUMPI with a zero condition emits its actual sequentially fetched byte and does not validate the unused destination. The pessimistic workers authenticate the destination and condition before reporting a target failure.
 
 ## Environment field
 
@@ -68,7 +68,7 @@ An environment field is a 256-bit value stored under its opcode-number key. Cold
 | Execution | 0x48, 0x4a | BASEFEE, BLOBBASEFEE |
 | Execution | 0x49 | Blob count used by indexed BLOBHASH |
 
-The entry must bind global fields to the admitted environment. Frame creation must bind frame fields to the selected call context. Frame resumption updates return-data fields. This initialization and frame-management connection is still open; an unconstrained field declaration would not implement these opcodes.
+The entry must bind global fields to the admitted environment. Frame creation must bind frame fields to the selected call context. Frame resumption updates return-data fields. CALL and constructor frame producers bind their child fields, and the return consumers update the parent fields. Root environment/history initialization remains open; an unconstrained field declaration would not implement these opcodes.
 
 ### Indexed history
 
@@ -86,7 +86,7 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 ## Opcode coverage
 
-Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 140.
+Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 142.
 
 | Byte range or operation | Implemented / declared | Included operations |
 |---|---:|---|
@@ -96,7 +96,7 @@ Coverage counts distinct opcode bytes with concrete workers, including checked f
 | STOP, RETURN, REVERT | 3 / 3 | Terminal workers |
 | LOG0–4 | 5 / 5 | Pooled topic-count family and shared snapshot engine |
 | CALL family and SELFDESTRUCT | 5 / 5 | Shared CALL stages and inline destruction/lifecycle workers |
-| Other operations | 1 / 3 | [Memory Keccak](Concrete-keccak-opcode.md); CREATE family remains open |
+| Other operations | 3 / 3 | [Memory Keccak](Concrete-keccak-opcode.md), [CREATE and CREATE2](Concrete-creation.md) |
 
 The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow conformations are described in their respective [account](Concrete-account-opcodes.md), [storage](Concrete-storage.md), [copy](Concrete-copy-opcodes.md) and [frame-exit](Concrete-frames.md) descriptions.
 
@@ -105,8 +105,7 @@ The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow c
 | Area | Opcode bytes |
 |---|---|
 | Heavy integer work, deferred pending backend review | 0x04–0x0a |
-| CREATE/CREATE2 | 0xf0, 0xf5 |
 
-These are nine opcode bytes. CALL preparation, account/code resolution and launch are linked; native precompile drivers and root finalization remain separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, field/history initialization, frame management, trie updates and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
+These are seven opcode bytes. CALL and CREATE stages are linked; the remaining native precompile drivers and root finalization are separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, root field/history initialization, root frame admission, trie updates and the remaining precompile drivers/kernels also remain open independently of opcode coverage.
 
-The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md) and [source-bound code/address resolution](Concrete-creation-code.md). Target-account transitions, child launch and deployment are still required before either opcode is added to the coverage count. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; root native adapters remain open.
+The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; root native adapters remain open.

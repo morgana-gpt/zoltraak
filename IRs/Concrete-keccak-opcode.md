@@ -42,9 +42,9 @@ The opcode layer adds five physical component IDs. The shared slice service and 
 
 | Component | Boolean rows | Witness words | Extra callee visits |
 |---|---:|---:|---|
-| Within-memory entry, variant 1 | 1,258 | 36 | None |
-| Growth entry, variant 2 | 1,234 | 37 | One `memory_grow` |
-| Empty entry, variant 3 | 890 | 27 | None |
+| Within-memory entry, variant 1 | 1,202 | 35 | None |
+| Growth entry, variant 2 | 1,178 | 36 | One `memory_grow` |
+| Empty entry, variant 3 | 834 | 26 | None |
 | Pessimistic entry | 2,071 | 58 | One `memory_quote` |
 | Shared opcode resumption | 511 | 24 | None |
 

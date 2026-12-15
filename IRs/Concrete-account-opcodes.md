@@ -34,7 +34,7 @@ Account warmth is a separate rollbackable KV entry in namespace 14, owner a, gen
 
 A completed cold access changes zero to one and appends an undo entry of kind 14. Its owner is a, generation is g, key is zero, and previous value is zero. The undo header packs a in bits 0–159, kind 14 in bits 160–191, and g in bits 192–255. Three journal cells in namespaces 8, 9 and 10 store the header, key and previous value at the same trail index. Their prior contents are authenticated and replaced at the opcode clock. Flag 21 carries the trail head, which advances by one. This uses the same journal protocol as storage writes, without introducing another journal or service component.
 
-Namespace 13 remains storage-slot warmth, with arbitrary 256-bit slot keys. Namespace 15 remains immutable original-storage values. Rollback must admit undo kind 14 explicitly, without admitting namespace 15. Namespace 16 is read-only in this slice; later account balance/nonce/code writers require their own explicit journal and authentication protocol. It is not admitted for undo merely by widening a contiguous kind range.
+Namespace 13 remains storage-slot warmth, with arbitrary 256-bit slot keys. Namespace 15 remains immutable original-storage values. Rollback must admit undo kind 14 explicitly, without admitting namespace 15. These account readers do not write namespace 16. The [CALL](Concrete-calls.md), [creation](Concrete-creation-launch.md) and [deployment](Concrete-creation-return.md) writers append explicit kind-16 undo records. Undo admits that kind explicitly, rather than widening a contiguous kind range. Root account/code authentication remains required.
 
 ## Account read command
 
@@ -86,13 +86,13 @@ These are actual compiled Boolean rows for the worker, before any child helper o
 
 | Command | Warm | Cold | Pessimistic |
 |---|---:|---:|---:|
-| BALANCE | 1,765 | 1,922 | Shared 4,438 |
-| EXTCODESIZE | 1,573 | 1,730 | Shared 4,438 |
-| EXTCODEHASH | 1,960 | 2,117 | Shared 4,438 |
-| SELFBALANCE | 1,691 | — | 2,318 |
-| EXTCODECOPY within paid extent | 2,767 | 2,895 | Shared 4,959 |
-| EXTCODECOPY general growth | 2,743 | 2,871 | Shared 4,959 |
-| EXTCODECOPY empty | 1,177 | 1,334 | Shared 4,959 |
+| BALANCE | 1,709 | 1,866 | Shared 4,382 |
+| EXTCODESIZE | 1,517 | 1,674 | Shared 4,382 |
+| EXTCODEHASH | 1,904 | 2,061 | Shared 4,382 |
+| SELFBALANCE | 1,635 | — | 2,318 |
+| EXTCODECOPY within paid extent | 2,711 | 2,839 | Shared 4,959 |
+| EXTCODECOPY general growth | 2,687 | 2,815 | Shared 4,959 |
+| EXTCODECOPY empty | 1,121 | 1,278 | Shared 4,959 |
 
 Each shared pessimistic cost denotes one physical body, rather than a copy per table row. The longest tuple is fifteen words. Cold bodies add three journal-cell interactions and a journal-head transition to their warm body's resource shape; they do not add a data-structure service invocation.
 
@@ -110,7 +110,7 @@ The read-worker physical input words are listed below. Fields unused by a body a
 | 32–43 | Prior header, key and value journal cells |
 | 44–47 | Prior destination stack word for SELFBALANCE |
 | 48–55 | Previous address, context, balance, metadata, hash, journal, instruction and warmth timestamps |
-| 56–61 | Warm bit, journal head, next dispatch, paid memory, shared pessimistic source dispatch, SELFBALANCE destination timestamp |
+| 56–61 | Warm bit, journal head, unused former next-dispatch slot, paid memory, shared pessimistic source byte, SELFBALANCE destination timestamp |
 
 EXTCODECOPY uses this carrier layout instead.
 
@@ -121,10 +121,10 @@ EXTCODECOPY uses this carrier layout instead.
 | 28–31, 32–35 | Context and account metadata |
 | 36–47 | Prior header, key and value journal cells |
 | 48–56 | Previous address, destination, source, length, context, metadata, journal, instruction and warmth timestamps |
-| 57–63 | Warm bit, journal head, next dispatch, paid memory, expected helper gas, expected helper extent, expected helper failure |
+| 57–63 | Warm bit, journal head, unused former next-dispatch slot, paid memory, expected helper gas, expected helper extent, expected helper failure |
 
 ## Refinement statement and remaining work
 
 The intended local statement is: given valid incoming execution control, authenticated account and resource declarations, correctly initialized warmth and journal boundaries, and a valid shared copy-engine implementation, these workers implement exactly the account-read or external-code-copy command above, with the specified gas, stack, memory, warmth, journal and fault effects. Active resource records advance their timestamp strictly; inactive pairs cancel unchanged.
 
-The proof, transaction/frame admission, authenticated account declarations, code-hash/ROM binding, account-update operations, whole-program dispatch/witness-driver integration and boundary composition remain separate integration obligations. The workers contain executable finite matrices and witness kernels, without new test/example theorems, baseline Boolean proofs or opaque semantic predicates.
+The proof, transaction/frame admission, authenticated account declarations, code-hash/ROM binding, complete account-update authentication, whole-program dispatch/witness-driver integration and boundary composition remain separate integration obligations. The workers contain executable finite matrices and witness kernels, without new test/example theorems, baseline Boolean proofs or opaque semantic predicates.

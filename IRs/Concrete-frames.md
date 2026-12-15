@@ -103,9 +103,9 @@ and initializes three immutable namespace-4 cells owned by `childFrame`:
 | `0x112` | caller output byte offset, caller output byte limit, saved journal mark, reserved zero |
 
 Gas is 32 bits, height 11, paid words 21 and output geometry 26. The dispatch
-is at most 65536: an ordinary dispatch uses 16 bits, and 65536 selects shared
-exceptional handling. Entry authenticates the cached successor byte, checks
-its chosen conformation/dispatch, and binds the saved resume PC to the byte
+is at most 65536: an ordinary dispatch is one byte, and 65536 selects shared
+exceptional handling. Entry authenticates and stores the cached successor byte
+directly, and binds the saved resume PC to the byte
 following that successor. If it saves dispatch 65536, resumption supplies gas
 zero regardless of the otherwise returned gas.
 
