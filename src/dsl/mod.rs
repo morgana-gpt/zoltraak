@@ -605,6 +605,27 @@ impl Builder {
         }
         out
     }
+    /// Addition modulo 2^64, with a materialized result and sparse carry
+    /// equations. The carry out of the most significant bit is discarded.
+    pub fn wrapping_add64(&mut self, a: Word, b: Word) -> Word {
+        let out = self.word_op(WordOp::Add(a, b));
+        let carry = |checks: &Checks, i| {
+            checks.linear_bit(a.bit(i))
+                .xor(checks.linear_bit(b.bit(i)))
+                .xor(checks.linear_bit(out.bit(i)))
+        };
+        self.checks.zero_bit(carry(&self.checks, 0));
+        for i in 0..63 {
+            let previous = carry(&self.checks, i);
+            let next = carry(&self.checks, i + 1);
+            self.checks.bit_row(
+                self.checks.linear_bit(a.bit(i)).xor(previous.clone()),
+                self.checks.linear_bit(b.bit(i)).xor(previous.clone()),
+                next.xor(previous),
+            );
+        }
+        out
+    }
     pub fn mul64(&mut self, a: Word, b: Word) -> Word {
         match (a.0, b.0) {
             (Source::Constant(0), _) | (_, Source::Constant(0)) => return Word::constant(0),

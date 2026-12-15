@@ -297,7 +297,8 @@ The local correctness statement is conditional on the owned well-formed
 packet and allocator/resource invariants stated above. General correctness,
 resource bounds and root initialization/finalization are not proved here.
 CREATE entry and the identity child driver are supplied by separate modules;
-the other native drivers remain open.
+the SHA-256/RIPEMD-160 and BLAKE2F drivers are likewise supplied separately.
+Native root adapters remain open.
 
 ## Measured concrete costs and checks
 
@@ -356,8 +357,9 @@ and recipient E0-to-E1 metadata through shared frame return to its ancestor.
 The native RIPEMD marker run treats the native request/exceptional completion
 as an explicit accelerator boundary; it closes the actual surrounding entry,
 child/ancestor rollback and cold declarations. Its ordinary key2 returns to
-zero while sticky key3 remains one. The native body itself is not implemented
-or certified by this check. No proof integration or test theorem/file is added.
+zero while sticky key3 remains one. The [native driver](Concrete-hash-precompiles.md) is now implemented and has
+separate complete compression/declaration executions; this earlier lifecycle
+execution does not certify that driver. No proof integration or test theorem/file is added.
 
 
 Positive-wrap executions additionally cover marker zero/one, address3/42,
@@ -372,5 +374,5 @@ All actual surrounding kernel/control/resource joins close. Nine actual
 nonzero journal cells are reused between calls; all fifteen journal cells
 and twenty-six child cold fields close through declaration kernels. The
 final ordinary/sticky markers are both zero and the original empty E1
-account is retained. This verifies the staged implementation, not the absent
-RIPEMD driver itself, and requires no global balance-supply assumption.
+account is retained. This verifies the staged implementation, not the separate
+RIPEMD driver refinement, and requires no global balance-supply assumption.

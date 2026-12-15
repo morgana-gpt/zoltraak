@@ -69,7 +69,7 @@ starting digest in place of its initialization vector.
 In phase0, remaining≥64 requests a full block, advances the address by64 and
 decreases remaining by64. A shorter remaining prefix requests its padded
 tail and records phase2 when remaining<56, otherwise phase1. Phase1 requests
-the second padding block and records phase2. An exact multiple of64 therefore
+the second padding block and records phase2. An exact multiple of 64 therefore
 still gets a distinct padding block after its full input blocks.
 
 ## Definition 4. Shared block request and reply
@@ -121,7 +121,7 @@ timestamps; inactive pairs cancel exactly. Bytes after count are masked even
 when their supplied source words contain nonzero padding garbage. Source
 words beyond the live prefix are not required. The second-padding matrix
 has no source-resource ports. A separate first-empty-padding conformation
-handles count0, including every exact multiple of64, without that window or
+handles count0, including every exact multiple of 64, without that window or
 any source ports. It emits byte0x80 at position0 plus the original encoded
 length, using the same request/reply protocol.
 
@@ -174,31 +174,31 @@ preservation remain the input-lifetime obligation.
 
 ## Definition 8. Components, cost and execution size
 
-The factory `nativeHashPrecompileWorkers` exports46 new IDs:
+The factory `nativeHashPrecompileWorkers` exports 46 new IDs:
 
 | Class | IDs | Boolean rows per visit |
 | --- | ---: | ---: |
 | SHA begin / out of gas | 2 | 611 / 341. |
 | RIPEMD begin / out of gas | 2 | 573 / 303. |
 | Full / tail / second-padding request | 3 | 116 / 118 / 0. |
-| Shared full-block alignments | 32 | 507 aligned;572 unaligned. |
+| Shared full-block alignments | 32 | 507 aligned; 572 unaligned. |
 | First final tail | 1 | 4984. |
 | Zero-source first empty padding | 1 | 96. |
 | Zero-source second padding | 1 | 96. |
 | SHA / RIPEMD compression join | 2 | 65 each, plus the actual pure callee. |
 | SHA / RIPEMD output | 2 | 128 each. |
 
-The46 finite driver matrices sum to25863 Boolean rows, excluding compression,
-existing declarations and other Rust builtins. SHA compression is26880 rows
-and279191 terms; RIPEMD compression is23904 rows and226282 terms. The largest
-new tuple is the18-word SHA pure receipt, below the existing52-word library
+The 46 finite driver matrices sum to 25,863 Boolean rows, excluding compression,
+existing declarations and other Rust builtins. SHA compression is 26,880 rows
+and 279,191 terms; RIPEMD compression is 23,904 rows and 226,282 terms. The largest
+new tuple is the 18-word SHA pure receipt, below the existing 52-word library
 bound. The changing global builtin count does not change these driver totals.
 
 The variable-alignment first-tail matrix is an explicit efficiency-review
-item. Its4984 rows include the bounded funnel window, live-byte mask and
+item. Its 4,984 rows include the bounded funnel window, live-byte mask and
 padding. It is paid once for an input whose final tail is nonempty, rather
-than for each full block. The dedicated empty-padding conformation saves4888
-rows for empty input and every exact multiple of64. Aligned nonempty tails
+than for each full block. The dedicated empty-padding conformation saves 4,888
+rows for empty input and every exact multiple of 64. Aligned nonempty tails
 remain a possible later specialization.
 
 For B=floor(L/64)+1+[L mod64≥56], successful hashing performs B actual
@@ -214,7 +214,7 @@ Flags66–69 reserve the complete cursor/request/reply/continuation alphabets,
 including all payloads a conformation can emit. Compression call ownership
 covers the complete actual call argument/result alphabet. Distinct tuple
 lengths do not separate channels after zero padding. The driver uses none of
-the raw Keccak64/65 or BLAKE2F70–72 channels and adds no runtime permission
+the raw Keccak64/65 or BLAKE2F flag-70 channel and adds no runtime permission
 primitive. Resource histories and fresh-child ownership must be closed by
 the surrounding program.
 

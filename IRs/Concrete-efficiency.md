@@ -73,7 +73,8 @@ family membership. The choice of physical matrix is implicit in the accepted
 PermCS execution. Cached CALL/CREATE continuations and initial child dispatch
 use this same convention. The shared fault label remains 65536.
 
-Compared on the same 443 physical component names, this removes 7,795 Boolean
+This comparison precedes the later native-precompile additions. Compared on
+the same 443 physical component names, this removes 7,795 Boolean
 rows, 11,491 Boolean matrix terms and 111 witness words. It removes next-label
 byte equality and upper-bit bounds, family-label high-bit pins and the former
 child conformation checks. Retained private argument slots are ignored and
@@ -146,3 +147,21 @@ The [slice service](Concrete-keccak-slices.md) uses fixed byte wiring in its thi
 The final wrapper costs 189 rows for zero remaining bytes, 1,089 at byte offset 0, 1,098 at 8, 1,097 at 16, 1,099 at 24, and 7,522 at other nonzero offsets. Each of these additionally calls the 1,666-row final-padding helper and one distinguished permutation. Three extra fixed-lane IDs eliminate the generic shifter on the common 8/16/24 boundaries: a code hash starting at byte zero reaches only offsets 0, 8, 16 and 24 after full blocks.
 
 The generic final's variable EVM-word alignment remains **probably needs improvement**. It is paid once per hash, and no full block pays this shifter. The [opcode layer](Concrete-keccak-opcode.md#definition-5-physical-components-and-cost) separately reports entry, gas-helper and resumption rows. Empty opcode input uses its known digest and incurs no hash-service visit.
+
+## Native hash/precompile costs
+
+[SHA-256 and RIPEMD-160](Concrete-hash-precompiles.md) share their 64-byte input
+loaders and padding service. Full blocks cost 507 rows when aligned and 572
+when unaligned, plus the 65-row compression join and the actual pure kernel:
+26,880 rows for SHA-256 or 23,904 for RIPEMD-160. The generic final tail costs
+4,984 rows once per job and is marked **probably needs improvement**. Empty
+first padding and second padding use separate fixed loaders without source
+access; exact multiples of 64 avoid the generic alignment shifter.
+
+[BLAKE2F](Concrete-blake2f.md) uses ten fixed schedule-phase components, each
+with 3,170 rows: 3,072 for 48 sparse modulo-64 additions, 65 for the advancing
+clock and 33 for the checked 32-bit remaining-round decrement. The input
+loader costs 1,075 rows at offsets 0–11 or 1,198 at offsets 12–31; finalization
+costs 194. A twelve-round aligned call therefore costs 39,309 Boolean rows
+across fourteen visits, before resource declarations and caller entry/return.
+The full implementation uses no unbounded local compression predicate.

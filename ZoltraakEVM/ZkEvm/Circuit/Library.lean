@@ -18,6 +18,8 @@ import ZkEvm.Circuit.CreationPrecheck
 import ZkEvm.Circuit.CreationCode
 import ZkEvm.Circuit.CreationEntry
 import ZkEvm.Circuit.CreationReturn
+import ZkEvm.Circuit.Blake2Precompile
+import ZkEvm.Circuit.NativeHashPrecompiles
 
 /-! Link the concrete finite worker libraries without duplicating their
 shared definitions. Named pure calls are resolved by the Rust compiler. -/
@@ -32,6 +34,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← keccakOpcodeWorkers) ++ (← keccakSliceWorkers) ++ (← codeLoadingWorkers) ++
     (← creationAddressWorkers) ++ (← creationPrepareWorkers) ++ (← identityPrecompileWorkers) ++
     (← creationPrecheckWorkers) ++ (← creationCodeWorkers) ++
-    (← creationEntryWorkers) ++ (← creationReturnWorkers)
+    (← creationEntryWorkers) ++ (← creationReturnWorkers) ++ (← blake2PrecompileWorkers) ++
+    (← nativeHashPrecompileWorkers)
 
 end ZkEvm.Circuit

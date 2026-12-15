@@ -328,6 +328,8 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     let integer_id = u32::try_from(circuits.len()).map_err(|_| invalid("component count"))?;
     let mut builtins = super::integers::definitions(integer_id);
     builtins.extend(super::hash_words::definitions());
+    builtins.extend(super::ripemd::definitions());
+    builtins.extend(super::blake2::definitions());
     for name in builtins.iter().map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",
