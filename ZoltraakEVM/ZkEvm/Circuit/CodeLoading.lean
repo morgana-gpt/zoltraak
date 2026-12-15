@@ -1,8 +1,8 @@
 import ZkEvm.Circuit.CallEntry
 
 /-! Immutable code loading. One word scanner constructs the JUMPDEST bitmap
-and first-word delegation properties. A generic Keccak job hashes the declared
-bytes; the client must bind its digest to the authenticated expectation. -/
+and first-word delegation properties. Hashed paths invoke generic Keccak;
+scan-only snapshots return the catalogue without claiming any digest. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -12,13 +12,21 @@ def codeEmptyDigest : Array PortWord :=
     constantWord 0x927e7db2dcc703c0,constantWord 0xc5d2460186f7233c]
 
 /-- Job fields: run, client ticket, clock, byte size, source kind,
-source RAM owner and byte address. Kinds0/1 are direct/snapshot;2 is the
-once-only root authorization for the canonical empty property record. -/
+source RAM owner and byte address. Kinds0/1 are direct/hashed snapshot;2 is
+the once-only empty property authorization;3 is a scan-only snapshot. -/
 def codeLoadRequest (kind : PortWord) (size : PortWord) : Array PortWord :=
   #[constantWord 36,inputWord 0,inputWord 1,inputWord 2,size,kind,inputWord 5,inputWord 6]
 
 def codeReady (run ticket clock handle size : PortWord) (digest : Array PortWord) : Array PortWord :=
   #[constantWord 40,run,ticket,clock,handle,size] ++ digest
+
+def codeScanReady (run ticket clock handle size : PortWord) : Array PortWord :=
+  #[constantWord 44,run,ticket,clock,handle,size]
+
+/-- Canonical snapshot mode1 or3, selected by one private input bit. Exact
+cursor matching enforces this domain without extra checks per scanned word. -/
+def codeSnapshotMode (inputIndex : Nat) : BVExpr 64 :=
+  zeroExtend (.append (.extract 1 1 (scalarInput inputIndex)) (.const (1 : BitVec 1)) rfl) 62
 
 /-- A single root authorization declares only empty-handle property7/0.
 Empty raw code and bitmap have no words. Jobs never repeat this declaration. -/
@@ -32,22 +40,25 @@ def codeEmptyAnchor : Except String NamedCircuit := do
       memory 7 (constantWord 0) (constantWord 0) (inputWord 0) zero]
     sends := #[memory 7 (constantWord 0) (constantWord 0) (constantWord 0) zero] }
 
-def codeLoadEmpty : Except String NamedCircuit := do
+def codeLoadEmpty (scanOnly : Bool := false) : Except String NamedCircuit := do
   return {
-    name := "code_load_empty"
+    name := if scanOnly then "code_load_scan_only_empty" else "code_load_empty"
     circuit := ← lower (Array.replicate 7 64) (scalarInput 0)
-    zeroInputs := copyScalarBounds 4 1
-    receives := #[codeLoadRequest (inputWord 4) (constantWord 0)]
-    sends := #[codeReady (inputWord 0) (inputWord 1) (inputWord 2)
-      (constantWord 0) (constantWord 0) codeEmptyDigest] }
+    zeroInputs := if scanOnly then #[] else copyScalarBounds 4 1
+    receives := #[codeLoadRequest (if scanOnly then constantWord 3 else inputWord 4) (constantWord 0)]
+    sends := #[if scanOnly then codeScanReady (inputWord 0) (inputWord 1) (inputWord 2)
+      (constantWord 0) (constantWord 0) else
+      codeReady (inputWord 0) (inputWord 1) (inputWord 2)
+        (constantWord 0) (constantWord 0) codeEmptyDigest] }
 
-def codeScanCursor (snapshot : Bool) (clock handle size index remaining skip : PortWord) : Array PortWord :=
+def codeScanCursor (mode clock handle size index remaining skip : PortWord) : Array PortWord :=
   #[constantWord 37,inputWord 0,inputWord 1,clock,handle,size,index,remaining,skip,
-    constantWord (if snapshot then 1 else 0)]
+    mode]
 
 /-- Nonempty jobs allocate one globally fresh handle. Direct jobs declare
 private byte preimages; snapshots first copy into fresh RAM with that handle. -/
-def codeLoadStart (snapshot : Bool) : Except String NamedCircuit := do
+def codeLoadStart (snapshot : Bool) (scanOnly : Bool := false) : Except String NamedCircuit := do
+  let mode := if snapshot then if scanOnly then 3 else 1 else 0
   let size := scalarInput 3
   let words := add64 (.shiftRight size (.const (5 : BitVec 8)))
     (zeroExtend (anyBit (.extract 0 5 size)) 63)
@@ -60,33 +71,34 @@ def codeLoadStart (snapshot : Bool) : Except String NamedCircuit := do
     borrow (.const 49152) size,zeroExtend (.extract 26 1 sourceEnd) 63,
     zeroExtend (.un .not (anyBit (.bin (scalarInput 7) .xor (scalarInput 5)))) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let request := if snapshot then codeLoadRequest (constantWord 1) (inputWord 3) else
+  let request := if snapshot then codeLoadRequest (constantWord mode) (inputWord 3) else
     #[constantWord 36,inputWord 0,inputWord 1,inputWord 2,inputWord 3,
       constantWord 0,constantWord 0,constantWord 0]
   return {
-    name := if snapshot then "code_load_snapshot" else "code_load_direct"
+    name := if snapshot then if scanOnly then "code_load_scan_only_snapshot" else "code_load_snapshot"
+      else "code_load_direct"
     circuit := ← lower (Array.replicate 8 64) expression
     zeroInputs := if snapshot then copyScalarBounds 3 16 ++ copyScalarBounds 6 26 else #[]
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[request,#[constantWord 27,inputWord 7]]
     sends := #[#[constantWord 27,outputWord 0]] ++
       (if snapshot then #[
-        #[constantWord 39,inputWord 0,inputWord 1,inputWord 7,inputWord 3,inputWord 2],
+        #[constantWord 39,inputWord 0,inputWord 1,inputWord 7,inputWord 3,inputWord 2,constantWord mode],
         #[constantWord 17,inputWord 0,inputWord 2,outputWord 1,constantWord 0,inputWord 5,
           inputWord 6,inputWord 7,constantWord 0,inputWord 3,inputWord 3,constantWord 0],
         #[constantWord 5,constantWord 0,inputWord 0,inputWord 7,outputWord 2,constantWord (2^64-1)]]
-      else #[codeScanCursor false (inputWord 2) (inputWord 7) (inputWord 3)
+      else #[codeScanCursor (constantWord 0) (inputWord 2) (inputWord 7) (inputWord 3)
         (constantWord 0) (inputWord 3) (constantWord 0)]) }
 
 def codeLoadAfterCopy : Except String NamedCircuit := do
   return {
     name := "code_load_after_copy"
-    circuit := ← lower (Array.replicate 6 64)
-      (timestampGuard (scalarInput 4) (scalarInput 5))
+    circuit := ← lower (Array.replicate 7 64)
+      (.append (codeSnapshotMode 6) (timestampGuard (scalarInput 4) (scalarInput 5)) rfl)
     zeroOutputs := Array.range 64
-    receives := #[#[constantWord 39] ++ laneInputs 0 5,
+    receives := #[#[constantWord 39] ++ laneInputs 0 5 ++ #[outputWord 1],
       #[constantWord 6,inputWord 0,inputWord 4,inputWord 5]]
-    sends := #[codeScanCursor true (inputWord 5) (inputWord 2) (inputWord 3)
+    sends := #[codeScanCursor (outputWord 1) (inputWord 5) (inputWord 2) (inputWord 3)
       (constantWord 0) (inputWord 3) (constantWord 0)] }
 
 /-- Compute one bitmap word and carried PUSH countdown. Padding bytes
@@ -117,7 +129,8 @@ def codeDelegationProperty (word : BVExpr 256) (size : BVExpr 64) : BVExpr 256 :
 
 /-- Inputs0–7 cursor fields; variable8 is the raw EVM word. Scalars9–12
 are future raw/bitmap/property final timestamps and the current snapshot
-timestamp. First-word variants consume literal index/skip0 and remaining=size. -/
+timestamp. Snapshot variants append mode as variable13 (physical scalar16).
+First-word variants consume literal index/skip0 and remaining=size. -/
 def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
   let size := scalarInput 4
   let index := if first then scalarConstant 0 else scalarInput 5
@@ -130,7 +143,8 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
   let property := if first then codeDelegationProperty word size else .const 0
   let ordinary := [add64 (scalarInput 2) (.const 1),add64 index (.const 1),
     scalarSubtract remaining (zeroExtend count 58),zeroExtend nextSkip 58,
-    zeroExtend bitmap 32] ++ wordLimbs property
+    zeroExtend bitmap 32] ++ wordLimbs property ++ (if snapshot then [codeSnapshotMode 13] else [])
+  let mode := if snapshot then outputWord 9 else constantWord 0
   let mut guards := [carry (scalarInput 2),zeroExtend (.un .not (anyBit remaining)) 63]
   if !first then guards := guards ++ [zeroExtend (.un .not (anyBit index)) 63,
     zeroExtend (unsignedLess (.const 32) skip) 63]
@@ -139,12 +153,12 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
   let raw := laneInputs 8 4
   let bitmapValue := #[outputWord 4,constantWord 0,constantWord 0,constantWord 0]
   let currentIndex := if first then constantWord 0 else inputWord 5
-  let mut receives := #[codeScanCursor snapshot (inputWord 2) (inputWord 3) (inputWord 4)
+  let mut receives := #[codeScanCursor mode (inputWord 2) (inputWord 3) (inputWord 4)
       currentIndex (if first then inputWord 4 else inputWord 6)
       (if first then constantWord 0 else inputWord 7),
     memory 5 (inputWord 3) currentIndex (inputWord 12) raw,
     memory 1 (inputWord 3) currentIndex (inputWord 13) bitmapValue]
-  let mut sends := #[codeScanCursor snapshot (outputWord 0) (inputWord 3) (inputWord 4)
+  let mut sends := #[codeScanCursor mode (outputWord 0) (inputWord 3) (inputWord 4)
       (outputWord 1) (outputWord 2) (outputWord 3),
     memory 5 (inputWord 3) currentIndex (constantWord 0) raw,
     memory 1 (inputWord 3) currentIndex (constantWord 0) bitmapValue]
@@ -156,7 +170,8 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
     sends := sends.push (memory 0 (inputWord 3) currentIndex (inputWord 2) raw)
   return {
     name := s!"code_scan_{if snapshot then "snapshot" else "direct"}_{if first then "first" else "rest"}"
-    circuit := ← lower (Array.replicate 8 64 ++ #[256,64,64,64,64]) expression
+    circuit := ← lower (Array.replicate 8 64 ++ #[256,64,64,64,64] ++
+      (if snapshot then #[64] else #[])) expression
     receives
     sends
     zeroInputs := if first then #[] else copyScalarBounds 5 59 ++ copyScalarBounds 7 6
@@ -165,12 +180,20 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
 def codeScanDone : Except String NamedCircuit := do
   return {
     name := "code_scan_done"
-    circuit := ← lower (Array.replicate 9 64) (scalarInput 2)
+    circuit := ← lower (Array.replicate 9 64) (zeroExtend (.extract 0 1 (scalarInput 8)) 63)
     receives := #[#[constantWord 37,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,
-      inputWord 5,constantWord 0,inputWord 7,inputWord 8]]
+      inputWord 5,constantWord 0,inputWord 7,outputWord 0]]
     sends := #[#[constantWord 38,inputWord 0,inputWord 1,inputWord 3,inputWord 4,inputWord 2],
       #[constantWord 32,inputWord 0,inputWord 2,inputWord 2,constantWord 5,inputWord 3,
         constantWord 0,inputWord 4]] }
+
+def codeScanOnlyDone : Except String NamedCircuit := do
+  return {
+    name := "code_scan_only_done"
+    circuit := ← lower (Array.replicate 8 64) (scalarInput 2)
+    receives := #[#[constantWord 37,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,
+      inputWord 5,constantWord 0,inputWord 7,constantWord 3]]
+    sends := #[codeScanReady (inputWord 0) (inputWord 1) (inputWord 2) (inputWord 3) (inputWord 4)] }
 
 def codeLoadHashComplete : Except String NamedCircuit := do
   return {
@@ -188,6 +211,7 @@ def codeLoadingWorkers : Except String (Array NamedCircuit) := do
     ← codeLoadStart true,← codeLoadAfterCopy]
   for snapshot in [false,true] do
     for first in [true,false] do workers := workers.push (← codeScanWord snapshot first)
-  return workers ++ #[← codeScanDone,← codeLoadHashComplete]
+  return workers ++ #[← codeScanDone,← codeLoadHashComplete,← codeLoadEmpty true,
+    ← codeLoadStart true true,← codeScanOnlyDone]
 
 end ZkEvm.Circuit
