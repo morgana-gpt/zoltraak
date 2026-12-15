@@ -152,10 +152,11 @@ def nativeHashLoadFull (alignment : Fin 32) : Except String NamedCircuit := do
 
 /-- A first tail has count<64 and adds0x80. It includes the length exactly
 when count<56. A second padding block is zero except for its final64 bits. -/
-def nativeHashLoadTail (second : Bool) : Except String NamedCircuit := do
-  let count : BVExpr 6 := if second then .const 0 else .extract 0 6 (scalarInput 7)
+def nativeHashLoadTail (second : Bool) (emptyTail : Bool := false) : Except String NamedCircuit := do
+  let noSource := second || emptyTail
+  let count : BVExpr 6 := if noSource then .const 0 else .extract 0 6 (scalarInput 7)
   let first : BVExpr 1 := if second then .const 0 else .const 1
-  let includes : BVExpr 1 := if second then .const 1 else unsignedLess count (.const 56)
+  let includes : BVExpr 1 := if noSource then .const 1 else unsignedLess count (.const 56)
   let little : BVExpr 1 := .extract 0 1 (scalarInput 10)
   let offset : BVExpr 5 := .extract 0 5 (scalarInput 6)
   let base := BVExpr.shiftRight (scalarInput 6) (.const (5 : BitVec 8))
@@ -165,7 +166,7 @@ def nativeHashLoadTail (second : Bool) : Except String NamedCircuit := do
     (unsignedLess (.const (.ofNat 8 (32*word))) span))
   let triple : BVExpr 768 := .append (keccakSliceInputWord 12)
     (.append (keccakSliceInputWord 16) (keccakSliceInputWord 20) rfl) rfl
-  let aligned : BVExpr 512 := if second then .const 0 else
+  let aligned : BVExpr 512 := if noSource then .const 0 else
     .extract 256 512 (.shiftLeft triple (.append offset (.const (0 : BitVec 3)) rfl : BVExpr 8))
   let byteAt : Nat → BVExpr 8 := fun position =>
     let live := unsignedLess (.const (.ofNat 6 position)) count
@@ -184,20 +185,21 @@ def nativeHashLoadTail (second : Bool) : Except String NamedCircuit := do
     active.map (fun enabled => zeroExtend enabled 63) ++
     [zeroExtend count 58,zeroExtend first 63,zeroExtend includes 63,zeroExtend little 63]
   let endpoint : BVExpr 65 := .bin (zeroExtend (scalarInput 6) 1) .add (zeroExtend count 59)
-  let guards := [carry (scalarInput 3)] ++ (if second then [] else [
+  let guards := [carry (scalarInput 3)] ++ (if noSource then [] else [
     gated nonempty (zeroExtend (.extract 64 1 endpoint) 63),zeroExtend (.un .not nativeHashSourceSpace) 63] ++
     (List.range 3).map (fun word => gated (active.getD word (.const 0))
       (timestampGuard (scalarInput (24+word)) (scalarInput 3))))
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   let mut receives := #[nativeHashLoaderRequest (outputWord 15) (outputWord 16) (outputWord 17) (outputWord 18)]
   let mut sends := #[nativeHashBlockReply]
-  if !second then
+  if !noSource then
     for word in [:3] do
       let record := fun time => copyMemory (inputWord 4) (inputWord 5) (outputWord (9+word)) time (laneInputs (12+4*word) 4)
       receives := receives.push (record (inputWord (24+word)))
       sends := sends.push (record (.select (12+word) (inputWord 3) (inputWord (24+word))))
   return {
-    name := if second then "native_hash_load_second_padding" else "native_hash_load_tail"
+    name := if second then "native_hash_load_second_padding" else
+      if emptyTail then "native_hash_load_empty_padding" else "native_hash_load_tail"
     circuit := ← lower (Array.replicate 27 64) expression
     receives
     sends
@@ -263,6 +265,7 @@ def nativeHashPrecompileWorkers : Except String (Array NamedCircuit) := do
   workers := workers ++ #[← nativeHashLoadTail false,← nativeHashLoadTail true]
   for ripemd in [false,true] do
     workers := workers ++ #[← nativeHashCompress ripemd,← nativeHashFinish ripemd]
+  workers := workers.push (← nativeHashLoadTail false true)
   return workers
 
 end ZkEvm.Circuit

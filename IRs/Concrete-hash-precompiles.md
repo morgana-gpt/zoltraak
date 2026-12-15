@@ -115,12 +115,15 @@ length belongs to the entire input, not to the remaining tail. Both empty
 input and a full-block input receive real padding and an actual compression
 call, rather than a claimed final digest.
 
-The first-tail matrix has a bounded variable-alignment window over three
+The general first-tail matrix has a bounded variable-alignment window over three
 source words. Only words intersecting the live input prefix advance their
 timestamps; inactive pairs cancel exactly. Bytes after count are masked even
 when their supplied source words contain nonzero padding garbage. Source
 words beyond the live prefix are not required. The second-padding matrix
-has no source-resource ports.
+has no source-resource ports. A separate first-empty-padding conformation
+handles count0, including every exact multiple of64, without that window or
+any source ports. It emits byte0x80 at position0 plus the original encoded
+length, using the same request/reply protocol.
 
 ## Definition 6. Compression continuation
 
@@ -171,7 +174,7 @@ preservation remain the input-lifetime obligation.
 
 ## Definition 8. Components, cost and execution size
 
-The factory `nativeHashPrecompileWorkers` exports45 new IDs:
+The factory `nativeHashPrecompileWorkers` exports46 new IDs:
 
 | Class | IDs | Boolean rows per visit |
 | --- | ---: | ---: |
@@ -180,11 +183,12 @@ The factory `nativeHashPrecompileWorkers` exports45 new IDs:
 | Full / tail / second-padding request | 3 | 116 / 118 / 0. |
 | Shared full-block alignments | 32 | 507 aligned;572 unaligned. |
 | First final tail | 1 | 4984. |
+| Zero-source first empty padding | 1 | 96. |
 | Zero-source second padding | 1 | 96. |
 | SHA / RIPEMD compression join | 2 | 65 each, plus the actual pure callee. |
 | SHA / RIPEMD output | 2 | 128 each. |
 
-The45 finite driver matrices sum to25767 Boolean rows, excluding compression,
+The46 finite driver matrices sum to25863 Boolean rows, excluding compression,
 existing declarations and other Rust builtins. SHA compression is26880 rows
 and279191 terms; RIPEMD compression is23904 rows and226282 terms. The largest
 new tuple is the18-word SHA pure receipt, below the existing52-word library
@@ -192,9 +196,10 @@ bound. The changing global builtin count does not change these driver totals.
 
 The variable-alignment first-tail matrix is an explicit efficiency-review
 item. Its4984 rows include the bounded funnel window, live-byte mask and
-padding. It is paid once per input, rather than for each full block. Aligned
-and zero-count final-tail specializations may reduce this boundary cost;
-the current implementation is complete without assuming them.
+padding. It is paid once for an input whose final tail is nonempty, rather
+than for each full block. The dedicated empty-padding conformation saves4888
+rows for empty input and every exact multiple of64. Aligned nonempty tails
+remain a possible later specialization.
 
 For B=floor(L/64)+1+[L mod64≥56], successful hashing performs B actual
 compressions. Including dispatch, loading, compression wrapper and pure
@@ -239,3 +244,9 @@ A standalone full-block loader trace also closed at immutable namespace2,
 address2⁴⁰+31; this demonstrates the reusable loader's address width, not a
 completed root-native adapter. These are concrete witness/matrix executions,
 not authentication or refinement proofs.
+
+Four additional complete SHA/RIPEMD jobs, each algorithm with empty input and
+64-byte input, used the dedicated first-empty-padding matrix and closed their
+actual compression/declaration boundaries. The64-byte cases used an unaligned
+source and retained bitLength512 in the padding block. The original45
+definitions are retained; the new conformation is appended to the factory.
