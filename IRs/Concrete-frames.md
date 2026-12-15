@@ -89,13 +89,12 @@ words 12–15 are unused witness inputs. Unused offset inputs are unconstrained.
 Stack operand records retain their values and advance their timestamps only
 when active.
 
-## Definition 6. Saved CALL continuation (proposed interface)
+## Definition 6. Saved CALL continuation
 
 A **saved CALL continuation** describes the suspended parent of a CALL-family
-child. This interface is a coordination proposal, not an implemented entry or
-return consumer. CREATE and the root boundary remain separate cases.
-Frame entry would emit `[25,run,childFrame]` and initialize three immutable
-namespace-4 cells owned by `childFrame`:
+child. The shared return consumer is implemented; CALL entry, CREATE and the
+root boundary remain separate obligations. Entry emits `[25,run,childFrame]`
+and initializes three immutable namespace-4 cells owned by `childFrame`:
 
 | Key | Four scalar limbs |
 | --- | --- |
@@ -103,43 +102,123 @@ namespace-4 cells owned by `childFrame`:
 | `0x111` | parent gas after forwarding, parent height including result slot, parent paid words, parent resume dispatch |
 | `0x112` | caller output byte offset, caller output byte limit, saved journal mark, reserved zero |
 
-Gas is 32 bits, height 11, paid words 21, dispatch 16 and output geometry 26.
+Gas is 32 bits, height 11, paid words 21 and output geometry 26. The dispatch
+is at most 65536: an ordinary dispatch uses 16 bits, and 65536 selects shared
+exceptional handling. Entry authenticates the cached successor byte, checks
+its chosen conformation/dispatch, and binds the saved resume PC to the byte
+following that successor. If it saves dispatch 65536, resumption supplies gas
+zero regardless of the otherwise returned gas.
+
 A zero output limit ignores the original full-width output offset, so entry
-stores canonical zero there. Entry must already pay for the output range,
-reserve the stack result slot, bind the permitted resume dispatch, and save the
-journal mark before child effects. Success writes the result bit one; either
-failure writes zero. The parent gas is the checked 32-bit sum of the saved gas
-and the returned child gas.
+stores canonical zero there. Entry already pays for the complete output
+range, reserves the parent result slot, and snapshots the journal mark before
+child effects. Parent height includes the result slot, whose key is height−1.
+Parent and child frame identifiers differ. All three saved cells are written
+at one timestamp by entry and accessed together only by the return consumer.
+Their coupled-access invariant permits one common timestamp input/check.
 
-Success preserves the shared journal head, adds the signed 64-bit child refund
-field `0x103` to the parent's field with signed-overflow exclusion, and consumes
-the child refund. REVERT and exception discard that child refund and run the
-existing flag-9 rollback cursor from flag-21 head to the saved mark. Only the
-flag-8 completion restores the head and supplies the post-rollback clock.
-REVERT retains its output and unused gas; exception has empty output and gas 0.
+## Definition 7. Parent resumption
 
-Both paths update the parent's return descriptor `0x101` to
-`[returnOwner,returnOffset,returnSize,0]` and its RETURNDATASIZE field `0x3d` to
-the complete return size. They copy `min(returnSize,callerOutputLimit)` bytes to
-the already-paid parent range using the shared copy engine. The descriptor
-retains the complete size, even when the copied prefix is smaller. Pending
-flags 26 and 27 can suspend resumption during rollback and the whole copy.
-Only completion of both operations emits parent hot control, with the actual
-completion clock. The globally fresh child frame identifies these tickets.
+A **parent resumption** is the continuation constructed by one of the two
+shared return-start workers. It authenticates [the halt record](#definition-2-halt-record),
+[saved parent cells](#definition-6-saved-call-continuation), and current parent
+result/return-descriptor/RETURNDATASIZE records. It updates those records at the
+halt clock, but emits no parent hot-control token yet. Both start workers check
+that parent height is between 1 and 1024 and bind the parent's gas to the exact
+32-bit sum of saved parent gas and returned child gas, excluding carry. A
+shared-fault continuation instead receives gas zero as specified above.
+
+`frame_call_return_success` consumes status 0. It writes result bit one,
+preserves the shared journal head, and adds child refund field `0x103` to the
+parent's field with signed-64 overflow exclusion. Refund high limbs are
+literal zero resource fields. The child refund value remains in its retired
+frame history, but the consumed flag-25 token prevents a second merge.
+
+`frame_call_return_failure` consumes status 1 or 2 and writes result bit zero.
+It does not access either refund field. Thus REVERT and exception discard the
+child refund without altering the parent's accumulated refund. Status 1
+retains the complete output and unused gas. Status 2 is explicitly constrained
+to gas zero and canonical empty output. The worker consumes flag-21 journal
+head `top`, checks `mark ≤ top`, and starts existing rollback with
+`[9,run,haltClock+1,top,mark,childFrame]`.
+
+Both start workers replace the parent's return descriptor `0x101` by
+`[returnOwner,returnOffset,returnSize,0]` and RETURNDATASIZE field `0x3d` by
+`[returnSize,0,0,0]`. They copy exactly `min(returnSize,callerOutputLimit)` bytes
+to the already-paid parent RAM range. The descriptor retains the complete
+size when the copied prefix is smaller. A nonempty view has owner equal to
+child frame; an empty view has canonical owner/offset zero. The two frame
+identifiers differ, so this prefix copy proceeds forward without aliasing.
+
+## Definition 8. Rollback and copy continuations
+
+A **rollback continuation** retains [parent resumption](#definition-7-parent-resumption)
+while failure is undone. Its flag-26 tuple is
+
+`[26,run,childFrame,copyTicket,dispatch,parentFrame,codeOwner,PC,gas,height,codeSize,paidWords,returnOwner,returnOffset,copySize,outputOffset,mark]`.
+
+The existing rollback workers return `[8,run,childFrame,clock,mark]` only at the
+saved mark. `frame_call_return_after_rollback` consumes both exact tuples,
+restores `[21,run,mark]`, and starts copying with this returned clock. This is
+the third and last new shared consumer ID.
+
+A **copy continuation** uses the existing flag-7 protocol:
+
+`[7,run,copyTicket,dispatch,parentFrame,codeOwner,PC,gas,height,codeSize,paidWords]`.
+
+The whole-copy ticket is the return-start halt clock. On success the copy
+cursor starts at halt clock plus one; after failure it starts at rollback's
+completion clock, explicitly checked strictly greater than that ticket. Every
+internal copy batch uses its later starting clock as a different ticket. A
+fresh frame identifier alone would not guarantee this clock inequality.
+The existing shared `copy_resume` consumes only the whole-ticket completion
+`[6,run,copyTicket,clock]` and emits parent hot control with that exact final
+clock. Empty copies also pass through shared `copy_slice_done`; no extra
+frame-specific empty-copy or copy-completion ID is introduced. Flag 27 is unused.
+
+## Definition 9. Shared return witness inputs
+
+Both start workers use 40 physical 64-bit input words:
+
+| Words | Meaning |
+| --- | --- |
+| 0–7 | run, child frame, halt clock, status, child gas, return owner, return offset, full return size |
+| 8–11 | saved parent frame, code owner, code size, resume PC |
+| 12–15 | saved parent gas, height, paid words, dispatch |
+| 16–18 | saved output offset, output limit, journal mark |
+| 19–22 | prior result, descriptor, RETURNDATASIZE and common saved-cell timestamps |
+| 23–26 | child refund, parent refund, child refund timestamp, parent refund timestamp |
+| 27 | current journal top, failure only |
+| 28–31 | current parent result-slot value |
+| 32–35 | current parent descriptor value |
+| 36–39 | current parent RETURNDATASIZE value |
+
+Unused refund inputs on failure are neither read nor constrained. Their
+records remain unchanged. Success has no journal-head port. The rollback
+completion worker takes the sixteen scalar flag-26 fields followed by the
+completion clock; its flag-8 receipt binds the same run, child frame and mark.
 
 ## Boundary obligations
 
-The terminal batch does not claim a full frame-lowering theorem. Frame entry,
-root acceptance, CALL continuation consumption, refund merge/discard, journal
-rollback, parent descriptor updates and parent resumption remain unimplemented
-here. The proposed continuation above must be agreed before that second batch.
+These workers are concrete resource kernels, not a proved complete frame
+lowering. Entry and root acceptance are absent. Entry must authenticate the
+saved successor/PC, snapshot the mark, initialize signed refund zero for the
+child, pay the caller output range, reserve the result slot, and establish the
+coupled timestamp invariant. Correct gas forwarding, CALL-family argument
+counts and call-depth/balance/static failure dispatch remain entry obligations.
+CREATE has different result/code-deposit behavior and must use a separate
+entry/exit case. Resource bound and equivalence statements remain unproved.
 
-Resource declarations must cover every RAM word that can back the final return
-view and every later read, initially zeroing undeclared-at-entry bytes through
-the existing RAM declaration protocol. Frame identifiers and continuation
-channels must be owned by their linked implementations. No worker may mutate
-retired return-data RAM. The existing generic halt producers and these terminal
-workers must be linked to exactly the intended root or child consumer.
+Resource declarations cover every RAM word backing a return view, every later
+read, saved context fields and final retired-frame records. Initial RAM bytes
+are zero through the existing declaration protocol. **Frame/resource owners
+must be globally unique throughout the linked execution**, including across
+runs: the memory-history tuple has no run field. Retired RAM identifiers are
+never recycled or mutated. Flags 25/26 are owned over every tuple their
+implementations can emit, and the child is resumed or accepted only once.
+Rollback and copy families retain their existing channel-ownership contracts.
+The generic halt producers and terminal workers must be linked to exactly the
+intended root or child consumer.
 
 ## Measured concrete costs
 
@@ -165,3 +244,34 @@ actual finite matrices, and its executable witness kernels and local matrix
 validation accepted empty views with maximum 256-bit offsets, within/growth
 views, stack failure, oversized offsets and unaffordable growth. No proof
 integration, Boolean proof expansion, or test theorem/file was added.
+
+
+The factory `frameReturnWorkers` adds three shared protocol workers:
+
+| Worker | Boolean rows | Witness words | Sends / receives | Largest tuple |
+| --- | ---: | ---: | ---: | ---: |
+| CALL success | 1443 | 53 | 10 / 10 | 12 |
+| CALL failure | 1696 | 53 | 8 / 9 | 17 |
+| After rollback | 65 | 18 | 3 / 2 | 17 |
+
+Success has eight inline resource interactions: three saved context cells,
+parent result, descriptor, size and two refund fields. Failure has the first
+six plus the journal-head/rollback protocol. The three ID costs exclude the
+shared per-entry rollback visits and per-word copy visits; they do not hide
+read/write service components or duplicate copy implementations.
+
+
+`lake build ZkEvm.Circuit.FrameReturn` passes. Executable RETURN/REVERT/fault
+kernels were linked through these consumers to the existing rollback and copy
+kernels. Actual matrices accepted success, explicit REVERT through two undo
+entries, exceptional failure, shared-fault successor dispatch, and positive
+and negative merged refunds. Exact terminal/rollback/copy continuation tuples
+matched, and the outer permutation boundary closed against declared initial
+and final resource records. In the nonempty cases a full return size of 44
+was preserved while 43 bytes were copied; final parent clocks came from copy
+completion after any rollback. Failure retained the parent's original refund.
+Signed overflow, gas overflow, an invalid dispatch/status, parent-child
+aliasing, an absent parent result slot and a nonadvancing rollback clock were
+rejected by matrix validation. No proof integration or test theorem/file was
+added. These witness checks establish concrete kernel execution and boundary
+linkage for the stated cases, not a general EVM/frame correctness theorem.
