@@ -4,9 +4,11 @@ This part of the [component catalogue](Concrete.md) consists of fixed Boolean ci
 
 ## Opcode family
 
-An opcode family is one parameterized operation implemented by a physical RCS component. Its input dispatch label still contains the literal opcode byte and a conformation byte. The component constrains both the family membership and its parameter. A physical component can therefore consume several logical dispatch labels without interpreting arbitrary EVM instructions.
+An opcode family is one parameterized operation implemented by a physical backend component. Its input dispatch label still contains the literal opcode byte and a conformation byte. The component constrains both the family membership and its parameter. A physical component can therefore consume several logical dispatch labels without interpreting arbitrary EVM instructions.
 
-The private execution-control channel reserves every 16-bit dispatch guess and the separate shared-fault label 65536. A physical RCS component ID is the index of its actual matrix in the catalogue. These IDs are distinct from the dispatch labels carried in execution control.
+The private execution-control channel reserves every 16-bit dispatch guess and the separate shared-fault label 65536. A physical component ID is the index of its actual matrix in the catalogue. These IDs are distinct from the dispatch labels carried in execution control.
+
+The label is witness-dependent data in a PermCS control message. A shared handler checks its allowed label family; keeping its matrix ID fixed does not remove that dependence. Thus this sharing uses PermCS expressiveness beyond an RCS interface with witness-independent call sets. It is not presented as coming directly from that restricted RCS → PermCS lowering. [Pure-helper calls](Concrete.md#constraint-system-level) instead use fixed physical callee IDs. This is a distinction between interfaces, with no proposed restriction or removal of opcode sharing.
 
 | Operation | Opcode bytes | Normal physical components | Pessimistic physical components | Parameter |
 |---|---|---:|---:|---|

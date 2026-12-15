@@ -8,6 +8,8 @@ Execution control is the tuple (2, dispatch, run, clock, frame, code, PC, remain
 
 The dispatch label is a private field on the execution-control channel. It is distinct from the physical component ID in a pure-function call receipt. Ordinary labels use opcode + 256·conformation, with conformation between 0 and 255. The predecessor authenticates the next opcode byte and guesses the conformation. Label 65536 lies outside that entire guess range and is reserved for shared fault handling.
 
+Shared opcode handlers accept several checked logical labels through these PermCS ports. The matched label may depend on the witness even though the handler's matrix ID is fixed. The complete resource library uses this PermCS interface; it is not claimed to arise from the RCS lowering that requires witness-independent call sets. Actual named pure-helper calls have constant linked callee IDs, as described by the [constraint-system level](Concrete.md#constraint-system-level).
+
 When PC is at or beyond code size, a worker fetches STOP. Its code-memory send and receive records are identical, so no out-of-range code access is required. Active instruction reads check the old timestamp and advance it normally. Sequential fetches read raw code in namespace 5. Entry dispatch, sequential PC updates, PUSH widths and checked jumps must establish that every dispatched byte is an instruction start. Code loading must bind raw code to its authenticated bytes and build the jump-destination bitmap once.
 
 ## Memory history
@@ -122,6 +124,10 @@ The [creation address workers](Concrete-creation-address.md) own request flag 41
 [Creator admission](Concrete-creation-entry.md) consumes flag 43, journals one creator-nonce increment and emits flag 45. That increment is before the eventual child checkpoint: child failure preserves it and ancestor failure can restore it. The [creation code clients](Concrete-creation-code.md) save loader and address continuations under flags 46 and 47, then emit flag 49 with the source-bound initcode handle and computed target. These metadata stages make no account changes or extra EVM gas charge.
 
 The [identity precompile driver](Concrete-identity.md) consumes native-control flag 30 for address 4 and saves its copy continuation under flag 48. Its completion emits the existing frame-halt tuple. It consumes no additional fresh-owner token: the child RAM was allocated by CALL launch.
+
+## Standalone Keccak block channels
+
+The [raw full-block wrapper](../src/programs/evm/hash.rs) receives (64, ticket, 25 old sponge lanes, 17 rate lanes) and sends (65, ticket, 25 new sponge lanes). It owns all possible payloads under these two flags. They are separate from native CALL control 30 and delegated account resolution 31. A shorter tuple can equal a longer tuple after zero padding, so different message lengths cannot establish channel ownership. The byte-slice and node workers call the distinguished permutation directly and do not use these raw-block flags.
 
 ## Reversible namespace selection
 
