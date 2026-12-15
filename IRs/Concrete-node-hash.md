@@ -128,6 +128,11 @@ Both execution types provide `report_json`. A JSON job has fields:
 
 `{run,ticket,next_owner,bytes:[...],expected_digest:[limb0,limb1,limb2,limb3]}`.
 
+The component tool accepts `CIRCUITS.json node-hash JOB.json` for a standalone
+closure, or `CIRCUITS.json node-hash-open JOB.json` for hash frames with
+explicit open memory and declaration endpoints. Both validate their stated
+boundary before reporting it.
+
 The bytes are a private preimage witness. The expected digest is a caller
 claim; the coordinator does not derive or silently replace it. It packs
 source words in the [node representation](#definition-1-node-bytes-and-expected-digest),
