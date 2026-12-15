@@ -51,6 +51,8 @@ structure Header where
   occupiedSlots : Nat := 0
   /-- Only nonemptiness is known until an exact count becomes observable. -/
   sparse : Bool := false
+  /-- Computed when deploying fresh code. Old IDs already determine their digest. -/
+  deployedHash : Word := 0
   deriving Inhabited
 
 structure CodeInfo where

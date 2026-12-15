@@ -1,4 +1,4 @@
-import ZkEvm.EVM.Fixed.Chain
+import Integration.Fixed
 import ZkEvm.EVM.Scalar.Accelerators
 import ZkEvm.IR.Schedule
 import Integration.Roots
@@ -159,3 +159,12 @@ open ZkEvm.Lowering
 #print axioms ZkEvm.EVM.Roots.accepts_iff
 #print axioms ZkEvm.EVM.Roots.determinism_or_keccak_collision
 #print axioms ZkEvm.Lowering.Chain.correct
+#print axioms ZkEvm.EVM.Fixed.client_iff
+#print axioms ZkEvm.EVM.Fixed.ports
+#print axioms ZkEvm.EVM.Fixed.linked_iff
+#print axioms ZkEvm.EVM.Fixed.agreement
+#print axioms ZkEvm.EVM.Fixed.accepts_iff
+#print axioms ZkEvm.EVM.Fixed.Proves.rollback
+#print axioms ZkEvm.EVM.Fixed.determinism_or_keccak_collision
+#print axioms ZkEvm.EVM.Fixed.message_iff
+#print axioms ZkEvm.EVM.Fixed.Proves.sound

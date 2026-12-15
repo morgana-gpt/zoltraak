@@ -1,6 +1,6 @@
 # IR command reference
 
-Start with [From one state root to the next](Roots.md) for the current public transaction, the private witness and the determinism-or-Keccak-collision theorem.
+Start with [One fixed-width program for an EVM message](Fixed.md) for the public input, the component IDs and the determinism-or-Keccak-collision theorem. The [earlier batch authenticator](Roots.md) explains the trie encoding.
 
 See [Scalar EVM lowering to AbstractPermCS](Scalar.md) for the current resource implementation, proof and component layout.
 

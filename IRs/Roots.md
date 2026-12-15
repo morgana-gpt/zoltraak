@@ -1,4 +1,6 @@
-# From one state root to the next
+# Earlier batch authentication of an EVM message
+
+See [One fixed-width program for an EVM message](Fixed.md) for the current lowering. This page describes the original batch algorithm and the shared trie encoding.
 
 One admitted transaction executes a root message, possibly with nested calls. Its [transaction input](#transaction-input) contains a single initial state root. Its [claim](#claim) contains a single final state root. A prover chooses which accounts, storage slots and code images to open. Two provers can make different choices.
 
@@ -58,6 +60,6 @@ A [batch update](../ZoltraakEVM/ZkEvm/EVM/Roots/Trie.lean#L93-L137) partitions e
 
 ## Scope
 
-The authenticated relation wraps the [scalar program](Scalar.md). Its private declarations are public packets of that inner program. The trie authenticator runs alongside it. Lowering trie verification into fixed-width RCS visits remains separate work. The theorem concerns the defined message execution with fixed accelerator functions. It leaves transaction admission, fee and refund settlement, equivalence to Jaune, and validation of the trie algorithm against an independent Ethereum specification open.
+The authenticated relation wraps the [scalar program](Scalar.md). Its private declarations are public packets of that inner program. The trie authenticator runs alongside it. The [current lowering](Fixed.md#ledger) brings trie verification into the program using rolling single-key updates. The theorem concerns the defined message execution with fixed accelerator functions. It leaves transaction admission, fee and refund settlement, equivalence to Jaune, and validation of the trie algorithm against an independent Ethereum specification open.
 
 [IR reference](README.md) · [Scalar lowering](Scalar.md)

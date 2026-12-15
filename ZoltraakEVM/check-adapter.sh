@@ -19,7 +19,7 @@ lake build
 out="$root/.lake/adapter"
 mkdir -p "$out/Integration"
 export LEAN_PATH="$out:$root/.lake/build/lib/lean:$deps"
-for module in PermCS Visits Projection Application Evm Hierarchy Lowering Backend Scalar Roots; do
+for module in PermCS Visits Projection Application Evm Hierarchy Lowering Backend Scalar Roots Fixed; do
   echo "Checking Integration.$module"
   lean -o "$out/Integration/$module.olean" "Integration/$module.lean"
 done

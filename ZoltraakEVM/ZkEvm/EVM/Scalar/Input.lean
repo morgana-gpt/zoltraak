@@ -17,7 +17,7 @@ def marker (present : Bool) : Datum := if present then .word 1 else .empty
 def journalCell (journal : Journal) : Location → Datum
   | .account owner =>
     match journal.world.get? owner with
-    | some account => .header ⟨account.nonce, account.balance, account.code, 0, account.storage.size, false⟩
+    | some account => .header ⟨account.nonce, account.balance, account.code, 0, account.storage.size, false, 0⟩
     | none => .empty
   | .slot owner 0 key =>
     match (journal.world.getD owner default).storage.get? key with

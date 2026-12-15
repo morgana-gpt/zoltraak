@@ -9,9 +9,9 @@ variable (devices : Devices)
 /-- Fuel counts deterministic transitions, independently of visit fusion. -/
 def run : Nat → Control → Store → Option (Result × Cursor × Store)
   | _, (.halted result, cursor), store => some (result, cursor, store)
-  | 0, (.busy _, _), _ => none
-  | fuel + 1, (.busy work, cursor), store => do
-    let (next, updated, _) ← execute devices (.busy work, cursor) store
+  | 0, _, _ => none
+  | fuel + 1, control, store => do
+    let (next, updated, _) ← execute devices control store
     run fuel next updated
 
 theorem run_iff (fuel : Nat) (before : Control) (store : Store) (result : Result)
@@ -21,38 +21,27 @@ theorem run_iff (fuel : Nat) (before : Control) (store : Store) (result : Result
       Run (transition devices) (before, store) pieces (terminal result cursor, last) := by
   induction fuel generalizing before store with
   | zero =>
-    rcases before with ⟨work | answer, state⟩
-    · constructor
-      · simp [run]
-      · rintro ⟨_ | _, short, chain⟩
-        · cases chain
-        · simp at short
-    · constructor
+    rcases before with ⟨phase, state⟩
+    cases phase with
+    | halted answer =>
+      constructor
       · simp [run]
         rintro rfl rfl rfl
         exact .nil _
       · rintro ⟨_ | _, short, chain⟩
         · cases chain; rfl
         · simp at short
+    | busy _ | boot _ =>
+      constructor
+      · simp [run]
+      · rintro ⟨_ | _, short, chain⟩
+        · cases chain
+        · simp at short
   | succ fuel smaller =>
-    rcases before with ⟨work | answer, state⟩
-    · constructor
-      · simp only [run]
-        cases actual : execute devices (.busy work, state) store with
-        | none => simp
-        | some triple =>
-          obtain ⟨next, updated, ops⟩ := triple
-          intro success
-          obtain ⟨pieces, bound, tail⟩ := (smaller next updated).mp success
-          exact ⟨ops :: pieces, Nat.succ_le_succ bound, .cons (t := (next, updated)) actual tail⟩
-      · rintro ⟨_, short, chain⟩
-        cases chain with
-        | cons first tail =>
-          unfold transition at first
-          dsimp at first
-          rw [run, first]
-          exact (smaller ..).mpr ⟨_, Nat.le_of_succ_le_succ short, tail⟩
-    · constructor
+    rcases before with ⟨phase, state⟩
+    cases phase with
+    | halted answer =>
+      constructor
       · simp [run]
         rintro rfl rfl rfl
         exact ⟨[], by simp, .nil _⟩
@@ -60,6 +49,21 @@ theorem run_iff (fuel : Nat) (before : Control) (store : Store) (result : Result
         cases chain with
         | nil => rfl
         | cons first _ => simp [transition, execute, script, Script.run] at first
+    | busy _ | boot _ =>
+      constructor
+      · simp only [run]
+        intro success
+        obtain ⟨⟨next, updated, ops⟩, actual, tailRun⟩ := Option.bind_eq_some_iff.mp success
+        obtain ⟨pieces, bound, tail⟩ := (smaller next updated).mp tailRun
+        exact ⟨ops :: pieces, Nat.succ_le_succ bound, .cons (t := (next, updated)) actual tail⟩
+      · rintro ⟨_, short, chain⟩
+        cases chain with
+        | cons first tail =>
+          unfold transition at first
+          dsimp at first
+          rw [run, first]
+          · exact (smaller ..).mpr ⟨_, Nat.le_of_succ_le_succ short, tail⟩
+          · simp
 
 theorem allFit {start finish pieces} (chain : Run (transition devices) start pieces finish) :
     ∀ ops ∈ pieces, List.length ops ≤ 15 := by

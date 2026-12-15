@@ -185,7 +185,8 @@ def start (devices : Devices) : Command → M Progress
     let id ← fresh
     return .more (.index id 0 (stream data) (.number id))
   | .deploy id => do
-    change (← current).owner fun account => {account with code := id}
+    let digest := (← info id).digest
+    change (← current).owner fun account => {account with code := id, deployedHash := digest}
     return .done .unit
   | .transfer target value => do
     let sender ← if (← get).depth == 0 then current else do contextOf (← parent).active.id
