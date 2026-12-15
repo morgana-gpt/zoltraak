@@ -99,3 +99,7 @@ The frame-unwind consumer must turn this tuple into commit or rollback, discard 
 The [efficiency review](Concrete-efficiency.md#memory-charge-width) states the gas and memory bounds and explains why remaining gas alone cannot justify them.
 
 The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame constructor must bind that value, initialize paid memory to zero and maintain the paid-memory inequality. That constructor and its invariant proof remain open; the opcode and charge kernels already check their scalar carrier bounds.
+
+## Byte-range copies
+
+The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; opcode entry and authenticated input/output bindings remain separate integration obligations.

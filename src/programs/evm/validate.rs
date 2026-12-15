@@ -32,6 +32,40 @@ fn field(form: &FieldAffine, frame: &[u64], prefix: usize) -> E {
     )
 }
 
+/// Materialized permutation tuples from an executed EVM witness. Evaluate
+/// local equations first with local_frames. These tuples can then be used
+/// by a resource coordinator or an external boundary-balancing check.
+pub struct WordMessages {
+    pub sends: Vec<Vec<u64>>,
+    pub receives: Vec<Vec<u64>>,
+}
+
+pub fn word_messages(source: &crate::Program, frames: &[Vec<Vec<u64>>]) -> Result<WordMessages> {
+    if source.components.len() != frames.len() {
+        return Err(rejected("component frame count"));
+    }
+    let mut messages = WordMessages {
+        sends: vec![],
+        receives: vec![],
+    };
+    for (component, frames) in source.components.iter().zip(frames) {
+        for frame in frames {
+            if frame.len() != component.witness_words as usize {
+                return Err(rejected("witness frame width"));
+            }
+            for (tuples, destination) in [
+                (&component.left, &mut messages.sends),
+                (&component.right, &mut messages.receives),
+            ] {
+                for tuple in tuples {
+                    destination.push(tuple.iter().map(|word| word.evaluate(frame)).collect());
+                }
+            }
+        }
+    }
+    Ok(messages)
+}
+
 pub fn local_frames(source: &crate::Program, frames: &[Vec<Vec<u64>>]) -> Result<()> {
     if source.components.len() != frames.len() {
         return Err(rejected("component frame count"));
