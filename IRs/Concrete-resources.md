@@ -72,6 +72,18 @@ Ordinary reads preserve the value and advance the timestamp. Ordinary writes rep
 
 An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The [worked EOF-fetch example](Concrete-inactive-interactions.md) shows why no declaration is needed for that dummy record and why its value cannot become an authenticated opcode. The node finalization component therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
 
+## Scratch declarations
+
+RAM (namespace 0), stack (3), cold frame fields (4) and log metadata (21)
+share one namespace-parameterized anchor and declaration batches of sixteen
+and one keys. Their [declaration protocol](Concrete-declarations.md) uses a
+cursor on channel flag 107 and the existing demand on channel flag 5.
+Namespace membership is checked once at the anchor. Every balanced stream
+closes its zero-initial/final memory histories and preserves sorted sparse
+keys, limits and final-clock bounds. Immutable nodes retain their separate
+channel flag 4 cursor, so they cannot bypass their initialization protocol
+through a zero-initialized scratch body.
+
 ## Node buffer
 
 A node buffer is an immutable sequence of at most 532 bytes identified by a freshly allocated scalar buffer ID. It occupies at most seventeen 256-bit words in namespace 20 of the [memory history](#memory-history). Within a node-buffer word, byte order is little-endian so that groups of eight bytes directly form Keccak lanes. Conversion from EVM word byte order belongs to the calling component.

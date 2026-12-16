@@ -155,9 +155,9 @@ field, so frame owners cannot be reused across runs.
 Entry requests scratch declarations through existing channel flag 5 for child RAM (namespace 0),
 stack (namespace 3) and cold frame fields (namespace 4). RAM's final size witness has 21 bits; the stack's maximum
 height witness is at most 1024. Cold 4's exclusive key limit is `0x113`.
-The supplied final clock bounds declaration endpoints. Nine concrete cold frame fields (namespace 4)
-declaration IDs (anchor and batches 1–8) implement the same sorted-key protocol
-already used for RAM/stack. Actual keys and final values, not an opaque whole
+The supplied final clock bounds declaration endpoints. The
+[shared scratch declaration family](Concrete-declarations.md) handles namespace 4
+with the same namespace-parameterized anchor and 16/1 bodies used for RAM/stack. Actual keys and final values, not an opaque whole
 frame predicate, close each resource's history.
 
 Cold frame fields are call bookkeeping records, independently of EVM gas
@@ -349,10 +349,11 @@ replicated IDs for each opcode.
 | Entered transfer wrap touch | 5665 | 197 | 36 / 32 |
 | Empty transfer wrap touch | 3377 | 144 | 16 / 16 |
 
-Maximum tuple size stays 43. The separate `callColdDeclarationWorkers` factory
-returns nine IDs: anchor 0 rows; batches 1–8 cost 507,767,1027,1287,1547,1807,
-2067,2327 rows. These are concrete matrices with executable witness recipes.
-They are not duplicated in the ten-component service factory.
+Maximum tuple size stays 43. Cold-frame declarations use the
+[shared scratch declaration family](Concrete-declarations.md): an anchor plus
+namespace-parameterized batches of sixteen and one keys, registered once with
+the common resource components. The ten-component CALL service factory does
+not duplicate those declarations.
 
 The complete [nested CALL assembly](Concrete-nested-call-assembly.md) links
 these stages to actual child execution, successful parent resumption and

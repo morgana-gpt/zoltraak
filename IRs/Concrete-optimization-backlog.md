@@ -152,8 +152,9 @@ physical component IDs. Record measured outcomes here when implemented.
 
 ## OPT-003. Shared scratch declarations and fewer batch sizes
 
-**Status:** Deferred to the next optimization pass. Record the design now;
-implementation remains unchanged during this review.
+**Status:** Implemented in the first optimization/finalization pass. The
+[shared declaration protocol](Concrete-declarations.md) documents the current
+constructors and executable witness interface.
 
 **Decision:** Share the namespace as a checked input instead of registering
 separate scratch declaration components for RAM (0), stack (3), cold frame
@@ -196,3 +197,30 @@ costs for representative small and large resources, rather than only full
 batches. Update all factories, name-based callers, witness producers, catalogue
 views and affected descriptions together. Record the measured outcome here
 when implemented.
+
+### Implemented outcome
+
+The four scratch namespace families now share one anchor and batch sizes 16
+and 1: 3 IDs instead of 36. Channel 107 carries the scratch cursor; immutable
+node declarations retain channel 4. The anchor checks namespace membership
+once, while strict cursor progress excludes disconnected cycles.
+
+Direct strict comparisons replace limit-minus-one and repeated key-plus-one
+arithmetic. The shared family measures 3,517 Boolean rows and 23,420 matrix
+terms in total, versus 45,344 rows and 321,648 terms previously. Its anchor
+costs 78 rows, a singleton 257, and a sixteen-key batch 3,182. The sixteen-key
+body uses 151 witness words and seventeen sends/receives; tuple width remains
+nine words.
+
+For fifteen keys, the selected 16/1 policy costs 3,933 rows including the
+anchor, versus 4,394 for the old 8+7 split. It transfers 500 unpadded tuple
+words versus 318 because of its extra cursor visits. For sixteen keys, both
+measures improve: 3,260 rows and 322 tuple words versus 4,654 and 336. These
+are declaration-only costs, excluding the ordinary accesses and demand producer.
+The power-of-two alternative remains available if workload measurements justify
+the additional matrices.
+
+The maintained Rust witness coordinator generates actual declaration frames,
+checks their local equations and closes their exact demand/history boundary.
+It supports all four namespaces and preserves full 64-bit keys, limits and
+timestamps; no gas-based timestamp or owner-width assumption was introduced.

@@ -186,14 +186,11 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     sends
     calls }
 
-/-- Four LOG family bodies and nine metadata declaration bodies. -/
+/-- Four LOG family bodies. Metadata declarations use the shared scratch family. -/
 def logOpcodeWorkers : Except String (Array NamedCircuit) := do
   let mut result := #[]
   for mode in [CopyOpcodeMode.within,.grow,.empty,.pessimistic] do
     result := result.push (← logOpcode mode)
-  result := result.push (← declareAnchor 21)
-  for count in List.finRange 9 do
-    if count.val > 0 then result := result.push (← declareScratch 21 count)
   return result
 
 end ZkEvm.Circuit
