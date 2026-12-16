@@ -9,7 +9,10 @@ The goal is an executable component library for admitted EVM **message
 execution**, including nested calls and state authentication, with initial
 frame gas below 2³². Bigint-multiplication precompiles are outside the current
 implementation goal. Ordinary integer opcodes remain in scope. Full Ethereum
-transaction admission and fee settlement are separate work.
+transaction admission and fee settlement are separate work. The admitted
+message state follows that transaction prelude; sender nonce/authorization
+and initial access-list effects precede its journal checkpoint. Message
+value/creation/touch effects are inside checkpoint0.
 
 [Architecture](#definition-2-specification-and-concrete-implementation) ·
 [Opcode sharing/fusion](#definition-3-sharing-inlining-and-opcode-fusion) ·
@@ -24,6 +27,10 @@ incoming and outgoing permutation messages. A **visit** supplies its witness
 and actual messages once. Different visits of the same component use the
 same matrix. The whole proof matches messages with multiplicity; the order
 in which the witness lists visits is immaterial.
+
+Older pages and identifiers also use **worker** for a component; it has no
+separate technical meaning. A **component family** is a set of related
+component definitions, rather than a single visit.
 
 An **EVM frame** is one bytecode or precompile invocation, with a fresh
 frame ID, RAM, stack and less frequently accessed frame fields. Its
@@ -109,7 +116,7 @@ components implement it. The completion resumes that same opcode or caller.
 | Persistent/transient state and warmth | Separate typed KV namespaces. Actual writes inline undo entries; rollback restores them back to a saved journal mark. | [Storage](Concrete-storage.md), [account accesses](Concrete-account-opcodes.md), [rollback](Concrete-frames.md#definition-8-rollback-and-copy-continuations) |
 | Byte copying | One reusable engine for MCOPY, calldata/code copies, return copies, snapshots and identity. Fixed 32 alignment conformations, masked tail/zero-fill and backward overlap handling. | [Copy engine](Concrete-copy.md), [opcode clients](Concrete-copy-opcodes.md) |
 | Byte hashing and code loading | Shared block/tail jobs call Keccak-f. Code loading also constructs the JUMPDEST bitmap once; jumps perform a bitmap lookup. | [Keccak jobs](Concrete-keccak-slices.md), [code loading](Concrete-code-loading.md), [immutable code manifests](Concrete-code-manifest.md), [jumps](Concrete-control.md#jump-destination-bitmap) |
-| Trie authentication | Shared/individual node openings, cached references, shared/distinct/mixed branches, maximal path jumps and unchanged frontiers. Account/storage terminals bind actual initial/final KV histories and code manifests; complete root binding remains open. | [Traversal map](Concrete-trie-work.md), [storage witness coordinator](Concrete-trie-storage-traversal.md), [node parsing](Concrete-trie-nodes.md), [leaf decoding](Concrete-trie-leaves.md) |
+| Trie authentication | Shared/individual node openings, cached references, shared/distinct/mixed branches, maximal path jumps and unchanged frontiers. Executable account/storage coordinators close recursive traces and bind actual initial/final KV histories and code manifests; public root binding remains open. | [Traversal map](Concrete-trie-work.md), [account coordinator](Concrete-trie-account-traversal.md), [storage coordinator](Concrete-trie-storage-traversal.md), [node parsing](Concrete-trie-nodes.md), [leaf decoding](Concrete-trie-leaves.md) |
 
 Resource names in this table describe protocols, not independent components
 for every read/write. Ownership covers all possible channel messages,
@@ -180,7 +187,7 @@ Root calls have no parent continuation. Their
 input and produce root results. They reuse the same computation where
 possible. Root identity can return its immutable input view directly;
 child identity takes a snapshot before the mutable parent resumes.
-[Root settlement](Concrete-root-settlement.md) handles success/refunds or failure rollback before account cleanup. Authenticated root admission and public output/state binding remain open.
+[Root constructor completion](Concrete-root-creation-return.md) checks deposit/runtime installation before emitting its result directly. [Root settlement](Concrete-root-settlement.md) handles success/refunds or failure rollback before account cleanup. [Root setup](Concrete-root-admission.md) consumes owned message/environment authorizations, allocates resources and serializes initial code loading before entry resolution. Root target effects/frame launch and complete public input/output/state binding remain open.
 
 ## Definition 6. Component-family map
 
@@ -188,17 +195,17 @@ child identity takes a snapshot before the mutable parent resumes.
 |---|---|---|
 | Ordinary opcodes | [Arithmetic/integers](Concrete-integers.md), [stack/control/environment](Concrete-control.md), [memory](Concrete-resources.md#memory-opcode-worker) | Seven heavy integer bytes 0x04…0x0a; full-width product efficiency review. |
 | Byte operations | [Copy clients](Concrete-copy-opcodes.md), [Keccak opcode](Concrete-keccak-opcode.md), [copy](Concrete-copy.md), [hash](Concrete-keccak-slices.md) | Remaining use sites/boundary linkage and marked cost improvements. |
-| CALL and return | [Preparation/entry](Concrete-calls.md), [resolution](Concrete-call-resolution.md), [return/rollback](Concrete-frames.md) | Authenticated root admission and final resource closure. |
-| CREATE and lifecycle | [Preparation](Concrete-creation.md), [address](Concrete-creation-address.md), [code](Concrete-creation-code.md), [launch](Concrete-creation-launch.md), [deployment/return](Concrete-creation-return.md), [SELFDESTRUCT](Concrete-selfdestruct.md), [logs](Concrete-log-opcodes.md) | Account traversal and transaction-end lifecycle/output binding. |
-| State accesses | [Storage](Concrete-storage.md), [accounts](Concrete-account-opcodes.md), [resource namespaces](Concrete-resources.md#reversible-namespace-selection) | Account traversal closure and warm/transient/history admission. |
+| CALL and return | [Preparation/entry](Concrete-calls.md), [resolution](Concrete-call-resolution.md), [return/rollback](Concrete-frames.md), [root setup](Concrete-root-admission.md) | Root target effects/frame launch and final resource closure. |
+| CREATE and lifecycle | [Preparation](Concrete-creation.md), [address](Concrete-creation-address.md), [code](Concrete-creation-code.md), [launch](Concrete-creation-launch.md), [deployment/return](Concrete-creation-return.md), [root deployment](Concrete-root-creation-return.md), [SELFDESTRUCT](Concrete-selfdestruct.md), [logs](Concrete-log-opcodes.md) | Root entry and complete lifecycle/output boundary. |
+| State accesses | [Storage](Concrete-storage.md), [accounts](Concrete-account-opcodes.md), [resource namespaces](Concrete-resources.md#reversible-namespace-selection), [account traversal](Concrete-trie-account-traversal.md) | Public state-root binding and warm/transient/history admission. |
 | Precompiles | [Identity](Concrete-identity.md), [SHA/RIPEMD](Concrete-hash-precompiles.md), [BLAKE2F](Concrete-blake2f.md), [root adapters](Concrete-root-native.md) | Root input/output/state authentication; excluded bigint backends later. |
-| State roots | [Parser](Concrete-trie-nodes.md), [openings](Concrete-trie-side-open.md), [paired branches](Concrete-trie-branch-pair.md), [mixed branches/paths](Concrete-trie-mixed-branch.md), [jumps](Concrete-trie-jump.md), [frontiers](Concrete-trie-frontier.md), [leaf decoders](Concrete-trie-leaves.md), [storage terminals](Concrete-trie-storage-value.md), [conditional discard](Concrete-trie-storage-discard.md), [account terminals](Concrete-trie-account-value.md) | Account traversal witness routing/closure and paired-root admission/finalization. |
+| State roots | [Parser](Concrete-trie-nodes.md), [openings](Concrete-trie-side-open.md), [paired branches](Concrete-trie-branch-pair.md), [mixed branches/paths](Concrete-trie-mixed-branch.md), [jumps](Concrete-trie-jump.md), [frontiers](Concrete-trie-frontier.md), [leaf decoders](Concrete-trie-leaves.md), [storage terminals](Concrete-trie-storage-value.md), [conditional discard](Concrete-trie-storage-discard.md), [account terminals](Concrete-trie-account-value.md), [account/storage routing](Concrete-trie-account-traversal.md) | Public paired-root admission/finalization and enclosing resource closure. |
 | Compiler/proofs | [Finite component catalogue](Concrete.md), [efficiency review](Concrete-efficiency.md), [abstract witnesses](Core.md) | Combined compiler/port refinement and concrete message-execution equivalence, after implementation review. |
 
 The actual Lean registry is
 [`concreteComponentLibrary`](../ZoltraakEVM/ZkEvm/Circuit/Library.lean).
 The [cost table](Concrete-costs.csv) is generated from the compiled matrices.
-Current counts are 822 physical IDs and 997,409 Boolean rows, each body
+Current counts are 832 physical IDs and 1,000,277 Boolean rows, each body
 counted once. Actual execution costs depend on visit counts, native Keccak
 work and permutation transport; the catalogue sum is not a transaction cost.
 
@@ -208,8 +215,8 @@ work and permutation transport; the catalogue sum is not a transaction cost.
 |---|---|---|
 | Finite component/witness substrate | Implemented; overall proof connection open | Retain executable matrices and witnesses; avoid semantic interpreter predicates in the concrete table. |
 | Ordinary opcode, frame, byte and allowed precompile bodies | Mostly implemented | Complete heavy ordinary integer bodies with an acceptable backend/cost design. The current catalogue covers 142/149 opcode bytes. |
-| Paired trie traversal and resource binding | Current implementation work | The local branch/path/frontier cases and account/storage KV terminals are implemented. The storage coordinator closes recursive commit/discard traces; complete account routing and its enclosing root boundary. |
-| Complete message boundary | Pending | Initialize authenticated root frame, input, environment and resource demands; link authenticated account fields to the implemented code manifests; connect the implemented root settlement to lifecycle/state roots, logs and output slices. Root entry and the complete public boundary remain open. |
+| Paired trie traversal and resource binding | Recursive account/storage routing implemented; public boundary open | Account traversal delegates exact role-2 work to the shared storage engine; code manifests follow actual before/after histories. Bind the root work to public root claims and complete enclosing resource closure. |
+| Complete message boundary | Current implementation work | Setup consumes owned message/environment authorizations and completes the initial code catalogue. Root constructor completion and settlement are implemented. Complete root entry, public input/environment/history authentication and state/output/log closure. |
 | Efficiency closure | Ongoing, before deep proof integration | Review full call-tree costs, large multipliers/general memory growth and hash tails; measure tuple traffic, witness size, component IDs and vector occupancy. |
 | Refinement and resource theorems | Later proof phase | Connect approved implementations to the deterministic/resource specifications and prove the complete accepted-message statement and execution bounds. |
 
