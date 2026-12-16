@@ -40,6 +40,8 @@ The live frame is identified by its
 [execution-control record](Concrete-resources.md#execution-control). That record
 carries the opcode dispatch byte, run and frame identifiers, code handle,
 clock, PC, remaining gas, stack height, code size and paid memory word count.
+The [hot-context field table](Concrete-resources.md#hot-context-fields-and-widths)
+explains each field and distinguishes its value width from its 64-bit carrier.
 Here **PC points immediately after the current opcode byte**. A sequential
 component fetches the next opcode there; PUSH first skips its immediate bytes.
 

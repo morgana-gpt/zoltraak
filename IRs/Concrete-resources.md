@@ -6,6 +6,48 @@ These components are finite circuits in the [concrete component library](Concret
 
 Execution control is the tuple (2, dispatch, run, clock, frame, code, PC, remaining gas, stack height, code size, memory word count). The PC points to the byte immediately after the current opcode byte. For PUSH this is the first immediate byte. Other sequential components fetch their next opcode at this PC. Ordinary dispatch is exactly the opcode byte; the selected physical component supplies the conformation and checks its validity. Every successful opcode component forwards or updates the memory word count in this tuple. This is the extent already paid for by memory-expansion charges. The declaration bound for the entire frame may be larger, since RAM lifetime covers the whole execution.
 
+### Hot-context fields and widths
+
+The **hot context** is the execution-control record above. It has ten payload
+fields plus the constant channel flag 2. Each field occupies one 64-bit scalar
+carrier; fields are not packed together. The value-width column below describes
+the constrained value or current representation, not a smaller wire slot.
+
+| Payload field | Value width in bits | Meaning |
+|---|---:|---|
+| dispatch | 8 for an opcode; 17 to include shared fault 65536 | The opcode byte to execute, or the shared-fault label. It does not encode a physical component ID or conformation. |
+| run | 64 | Identifies the surrounding admitted message execution. Nested frames share it; global environment, journal/log ownership and private protocol joins use it. It is separate from the storage transaction generation. |
+| clock | 64 | Current resource-history time. Active accesses use this timestamp; resource protocols such as copy/hash can advance it before the frame resumes. It is not simply an opcode count. Incrementing components check overflow. |
+| frame | 64 | Identifies the current invocation. The same ID owns its RAM in namespace 0, stack in namespace 3 and cold fields in namespace 4. It is not an Ethereum account address. |
+| code | 64 | Handle of the selected immutable code catalogue: raw bytes, JUMPDEST bitmap and code properties. Code can be shared across frame invocations and need not belong to the storage-context address. |
+| PC | 64 | Byte position immediately after the dispatched opcode. It is the first immediate byte for PUSH and the successor-fetch position for ordinary sequential opcodes. The EVM PC opcode returns this value minus one. |
+| remaining gas | 32 | Spendable frame gas, with admitted initial frame gas < 2³². Charges reduce it immediately. The signed refund counter is a separate cold field. |
+| stack height | 11 | Logical stack length h, with reachable values 0 through 1024. The top backing slot is h − 1 when nonempty. |
+| code size | 64 | Original code byte length N. Used for current fetch bounds, PUSH truncation, CODESIZE and code-copy bounds. It is not a word count or the proposed padded execution extent. |
+| memory word count | 21 | Paid RAM extent w in 32-byte words. MSIZE returns 32w; expansion charges compare against w. This is not the frame's final declaration capacity. |
+
+The leading channel flag 2 also occupies a 64-bit slot, but it is a constant
+with no variable information. The logical tuple therefore has 11 × 64 = 704
+carrier bits before backend tuple padding: 640 payload bits plus the tag.
+This does not mean every operation performs 64-bit arithmetic on every field.
+Identifiers are generally forwarded; gas/height arithmetic uses 32/11 bits,
+and memory-changing components and their producers maintain the 21-bit extent.
+
+The [current tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
+fixes the field order. The
+[gas and height definitions](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L27-L37)
+and [memory helper bounds](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L10-L23)
+give the narrower widths.
+
+The hot record contains no stack values, account/storage address, static flag,
+transaction generation, calldata/returndata descriptors, call depth or refund
+counter. Stack values use resource ports. The other listed context fields live
+in the frame's cold store; for example, key 0x102 packs the storage owner,
+generation and static bit. The journal head and global fresh-owner allocator
+have separate protocol tokens; they are not fields in this hot record.
+
+### Dispatch and code-fetch behavior
+
 The dispatch label is a private field on the execution-control channel. It is distinct from the physical component ID in a pure-function call receipt. Ordinary labels are bytes 0–255. The predecessor authenticates the next opcode byte and emits that value directly. Every alternative body for that opcode consumes the same byte. A dedicated body uses a constant receive field; a pooled body derives a canonical byte from a private selector and checks its supported family. Permutation equality binds that derived byte to the actual predecessor message. Label 65536 lies outside the byte range and is reserved for shared fault handling; auxiliary protocols retain their separate tags.
 
 Shared opcode handlers accept several checked logical labels through these PermCS ports. The matched label may depend on the witness even though the handler's matrix ID is fixed. The complete resource library uses this PermCS interface; it is not claimed to arise from the RCS lowering that requires witness-independent call sets. Actual named pure-helper calls have constant linked callee IDs, as described by the [constraint-system level](Concrete.md#constraint-system-level).
