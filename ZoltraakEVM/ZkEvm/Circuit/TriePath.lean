@@ -174,8 +174,13 @@ def triePathLeaf (literal : Bool) (valueKind : TrieLeafValueKind) : Except Strin
   if !literal then guards := guards ++ [timestampGuard (scalarInput 23) (scalarInput 4),
     triePathGated secondActive (timestampGuard (scalarInput 24) (scalarInput 4))]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
-  let mut receives := #[triePathReceive literal true]
-  let mut sends := #[triePathSummary literal 3 (outputWord 0) (outputWord 5) (outputWord 4)]
+  let viewRecord := fun stamp => #[constantWord 85,inputWord 2,stamp,inputWord 0,
+    inputWord 1,inputWord 3,outputWord 0,constantWord (if literal then 1 else 0),
+    inputWord 10] ++ laneInputs 6 4 ++ #[outputWord 5,outputWord 4] ++ laneInputs 11 4
+  let mut receives := #[triePathReceive literal true,
+    viewRecord (inputWord (if literal then 15 else 25))]
+  let mut sends := #[triePathSummary literal 3 (outputWord 0) (outputWord 5) (outputWord 4),
+    viewRecord (constantWord 0)]
   if !literal then
     receives := receives ++ #[memory 20 (inputWord 2) (outputWord 1) (inputWord 23) (laneInputs 15 4),
       memory 20 (inputWord 2) (outputWord 2) (inputWord 24) (laneInputs 19 4)]
@@ -184,7 +189,7 @@ def triePathLeaf (literal : Bool) (valueKind : TrieLeafValueKind) : Except Strin
         (.select 3 (inputWord 4) (inputWord 24)) (laneInputs 19 4)]
   return {
     name := s!"trie_leaf_value_{if literal then "inline" else "buffer"}_{valueKind.name}"
-    circuit := ← lower (Array.replicate (if literal then 15 else 25) 64) expression
+    circuit := ← lower (Array.replicate (if literal then 16 else 26) 64) expression
     zeroOutputs := triePathZeroGuards ordinary.length guards.length
     receives
     sends }

@@ -105,8 +105,9 @@ the first word boundary.
 The three `trie_leaf_value_buffer_single/short/long` bodies check the outer
 value prefix, minimal encoding and exact node end. A second word is needed
 only when a multi-byte header starts at byte 31. They append two LE words
-and two timestamps, for 25 inputs. The two literal value bodies have only
-the fifteen common inputs. Their summary records the actual payload offset
+and two timestamps, then a leaf-view closing stamp, for 26 inputs. The two
+literal value bodies add only that closing stamp, for sixteen inputs.
+Their summary records the actual payload offset
 and length; the bytes stay in the source view.
 
 `trie_node_empty` consumes an empty-trie header and emits an empty summary.
@@ -138,6 +139,18 @@ obligation for later traversal clients. Every cache fact used by traversal
 must be connected to its initial/final records; an unconstrained kind bit or
 self-cancelling claim is insufficient.
 
+Leaf-value stages also declare one immutable metadata history:
+
+`[85,viewId,timestamp,run,ticket,size,clock,sourceKind,pathLength,path4,valueOffset,valueLength,claim4]`.
+
+Its clock is the produced parsed-summary clock. This retains the genuine
+parser metadata while traversal follows a leaf path. A later value decoder
+can read that metadata without forcing absent-key proofs to decode the value.
+The parser sends timestamp0 and receives the promised final record with the
+same metadata. Original summary76 remains a distinct fact; cached decoding
+must use a separate request tag so cached facts cannot manufacture parser
+facts. Stamp0 closes unused metadata; a later reader supplies its final stamp.
+
 ## Definition 6. Executable coordinator
 
 `src/programs/evm/trie_nodes.rs` provides `NodeParseJob`, `execute_open`,
@@ -145,7 +158,8 @@ self-cancelling claim is insufficient.
 `trie-node` followed by a job file. Source is either
 `{kind:"hash",bytes:[...],expected_digest:[four EVM limbs]}` or
 `{kind:"inline",bytes:[...]}`. Other job fields are run, ticket, next_owner
-and optional cache_final_timestamp (default 0).
+and optional cache_final_timestamp (default 0), cache_final_timestamps
+(per-field overrides), and leaf_view_final_timestamp (default 0).
 
 Host byte inspection chooses a witness route. Actual header, HP, reference
 and value matrices check that route. Pure advice is obtained by executing the
@@ -160,9 +174,9 @@ records; the outgoing boundary contains current raw words, declaration demand
 and initial cache records. A cache client composes in the opposite direction:
 it consumes initial records and supplies the promised final records.
 
-The coordinator currently chooses one supplied closing timestamp for all
-entries in this node. The matrices allow each field's promised stamp to be
-chosen independently. Standalone execution requires stamp 0 and closes raw
+Per-field overrides let shared-subtree traversal read selected references
+while closing unobserved fields at zero. The separate leaf-view promise
+controls metadata use. Standalone execution requires all closing stamps zero and closes raw
 words with the actual declaration workers after parsing. Further readers use
 the open API so declarations can close at their later final timestamps.
 

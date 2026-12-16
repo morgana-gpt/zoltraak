@@ -31,6 +31,50 @@ pub struct NodeParseJob {
     /// later timestamp, which actual traversal clients must then supply.
     #[serde(default)]
     pub cache_final_timestamp: u64,
+    /// Per-field overrides; unlisted indices use cache_final_timestamp.
+    #[serde(default)]
+    pub cache_final_timestamps: Vec<u64>,
+    /// Closing timestamp of the immutable metadata used for lazy leaf decoding.
+    #[serde(default)]
+    pub leaf_view_final_timestamp: u64,
+}
+
+/// Original parser metadata. Only the parser declares this record; lazy
+/// materialization returns a distinct replay tag rather than another76.
+#[derive(Clone, Serialize)]
+pub struct LeafViewRecord {
+    pub view_id: u64,
+    pub timestamp: u64,
+    pub run: u64,
+    pub ticket: u64,
+    pub encoded_size: u64,
+    pub source_clock: u64,
+    pub source_kind: u64,
+    pub path_length: u64,
+    pub path: [u64; 4],
+    pub value_offset: u64,
+    pub value_length: u64,
+    pub claim: [u64; 4],
+}
+
+impl LeafViewRecord {
+    pub fn to_tuple(&self) -> Vec<u64> {
+        let mut tuple = vec![
+            85,
+            self.view_id,
+            self.timestamp,
+            self.run,
+            self.ticket,
+            self.encoded_size,
+            self.source_clock,
+            self.source_kind,
+            self.path_length,
+        ];
+        tuple.extend(self.path);
+        tuple.extend([self.value_offset, self.value_length]);
+        tuple.extend(self.claim);
+        tuple
+    }
 }
 
 /// A whole decoded child reference, kept in one readonly history on flag78.
@@ -71,6 +115,8 @@ pub struct NodeParseReport {
     pub final_memory: Vec<MemoryWord>,
     pub cache_initial: Vec<ReferenceHistoryRecord>,
     pub cache_final: Vec<ReferenceHistoryRecord>,
+    pub leaf_view_initial: Option<LeafViewRecord>,
+    pub leaf_view_final: Option<LeafViewRecord>,
     pub declarations_closed: bool,
     pub component_visits: BTreeMap<String, usize>,
 }
@@ -117,6 +163,26 @@ fn reference_history(tuple: &[u64]) -> Result<ReferenceHistoryRecord> {
     })
 }
 
+fn leaf_view(tuple: &[u64]) -> Result<LeafViewRecord> {
+    if tuple.len() != 19 || tuple[0] != 85 {
+        return Err(invalid("leaf-view history tuple width"));
+    }
+    Ok(LeafViewRecord {
+        view_id: tuple[1],
+        timestamp: tuple[2],
+        run: tuple[3],
+        ticket: tuple[4],
+        encoded_size: tuple[5],
+        source_clock: tuple[6],
+        source_kind: tuple[7],
+        path_length: tuple[8],
+        path: tuple[9..13].try_into().unwrap(),
+        value_offset: tuple[13],
+        value_length: tuple[14],
+        claim: tuple[15..19].try_into().unwrap(),
+    })
+}
+
 impl NodeParseReport {
     pub fn initial_boundary(&self) -> Vec<Vec<u64>> {
         let mut boundary = vec![self.request.clone(), self.allocator_before.clone()];
@@ -129,6 +195,7 @@ impl NodeParseReport {
                 .iter()
                 .map(ReferenceHistoryRecord::to_tuple),
         );
+        boundary.extend(self.leaf_view_final.iter().map(LeafViewRecord::to_tuple));
         boundary
     }
 
@@ -145,6 +212,7 @@ impl NodeParseReport {
                 .iter()
                 .map(ReferenceHistoryRecord::to_tuple),
         );
+        boundary.extend(self.leaf_view_initial.iter().map(LeafViewRecord::to_tuple));
         boundary
     }
 }
@@ -203,10 +271,20 @@ struct Coordinator<'a> {
     cache_initial: BTreeMap<u64, ReferenceHistoryRecord>,
     cache_final: BTreeMap<u64, ReferenceHistoryRecord>,
     cache_stamp: u64,
+    cache_stamps: Vec<u64>,
+    leaf_view_stamp: u64,
+    leaf_view_initial: Option<LeafViewRecord>,
+    leaf_view_final: Option<LeafViewRecord>,
     frames: Vec<Vec<Vec<u64>>>,
 }
 
 impl Coordinator<'_> {
+    fn cache_closing_stamp(&self, field_index: u64) -> u64 {
+        self.cache_stamps
+            .get(field_index as usize)
+            .copied()
+            .unwrap_or(self.cache_stamp)
+    }
     fn id(&self, name: &str) -> Result<u32> {
         self.ids
             .get(name)
@@ -277,11 +355,33 @@ impl Coordinator<'_> {
             if initial.view_id != self.owner
                 || initial.timestamp != 0
                 || final_tuple[4..10] != sent[4..10]
-                || final_word.timestamp != self.cache_stamp
+                || final_word.timestamp != self.cache_closing_stamp(key)
                 || self.cache_initial.insert(key, initial).is_some()
                 || self.cache_final.insert(key, final_word).is_some()
             {
                 return Err(invalid("repeated or changed parsed reference cache"));
+            }
+        }
+        for sent in messages
+            .sends
+            .iter()
+            .filter(|tuple| tuple.len() == 19 && tuple[0] == 85)
+        {
+            let initial = leaf_view(sent)?;
+            let closing = messages
+                .receives
+                .iter()
+                .find(|tuple| tuple.len() == 19 && tuple[0..2] == sent[0..2])
+                .ok_or_else(|| invalid("unpaired leaf-view declaration"))?;
+            let final_view = leaf_view(closing)?;
+            if initial.view_id != self.owner
+                || initial.timestamp != 0
+                || final_view.timestamp != self.leaf_view_stamp
+                || sent[3..19] != closing[3..19]
+                || self.leaf_view_initial.replace(initial).is_some()
+                || self.leaf_view_final.replace(final_view).is_some()
+            {
+                return Err(invalid("repeated or changed leaf-view declaration"));
             }
         }
         for (saved, produced) in self.frames.iter_mut().zip(execution.frames) {
@@ -384,7 +484,7 @@ impl Coordinator<'_> {
                     append_words(&mut inputs, &words);
                 }
                 inputs.extend_from_slice(&call.execution.outputs);
-                inputs.push(self.cache_stamp);
+                inputs.push(self.cache_closing_stamp(cursor[7]));
                 let name = if literal {
                     "trie_branch_field_literal".to_owned()
                 } else {
@@ -466,7 +566,7 @@ impl Coordinator<'_> {
             arguments.extend(carriers(&bytes[offset..offset + 33], 5));
             let call = self.call("trie_child_reference_decode", arguments)?;
             inputs.extend_from_slice(&call.execution.outputs);
-            inputs.push(self.cache_stamp);
+            inputs.push(self.cache_closing_stamp(0));
             let name = if literal {
                 "trie_extension_inline".to_owned()
             } else {
@@ -486,6 +586,7 @@ impl Coordinator<'_> {
             } else {
                 "long"
             };
+            inputs.push(self.leaf_view_stamp);
             control(
                 self.invoke(
                     &format!(
@@ -576,6 +677,9 @@ pub fn execute_open(
     names: &[String],
     job: NodeParseJob,
 ) -> Result<NodeParseExecution> {
+    if job.cache_final_timestamps.len() > 16 {
+        return Err(invalid("too many reference-cache closing stamps"));
+    }
     if job.next_owner == 0 || job.next_owner == u64::MAX {
         return Err(invalid("invalid parsed node ID"));
     }
@@ -594,6 +698,10 @@ pub fn execute_open(
         cache_initial: BTreeMap::new(),
         cache_final: BTreeMap::new(),
         cache_stamp: job.cache_final_timestamp,
+        cache_stamps: job.cache_final_timestamps.clone(),
+        leaf_view_stamp: job.leaf_view_final_timestamp,
+        leaf_view_initial: None,
+        leaf_view_final: None,
         frames: vec![vec![]; names.len()],
     };
     let allocator_before = vec![27, job.next_owner];
@@ -706,6 +814,8 @@ pub fn execute_open(
             final_memory: driver.memory.into_values().collect(),
             cache_initial: driver.cache_initial.into_values().collect(),
             cache_final: driver.cache_final.into_values().collect(),
+            leaf_view_initial: driver.leaf_view_initial,
+            leaf_view_final: driver.leaf_view_final,
             declarations_closed: false,
             component_visits,
         },
@@ -719,7 +829,10 @@ pub fn execute(
     names: &[String],
     job: NodeParseJob,
 ) -> Result<NodeParseExecution> {
-    if job.cache_final_timestamp != 0 {
+    if job.cache_final_timestamp != 0
+        || job.leaf_view_final_timestamp != 0
+        || job.cache_final_timestamps.iter().any(|&stamp| stamp != 0)
+    {
         return Err(invalid(
             "standalone node parser cannot supply future cache readers",
         ));
