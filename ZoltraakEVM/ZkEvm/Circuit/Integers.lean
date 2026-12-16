@@ -15,16 +15,24 @@ def integerComponents : Except String (Array NamedCircuit) := do
       callee := "integer_mul256_low"
       arguments := laneInputs 12 8
       results := laneInputs 25 4 }]))
-  let small ← binaryStep 0x02 (.var 16) (variant := 2) (cost := 5)
+  let small ← binaryStep 0x02 (zeroExtend (.extract 0 128 (.var 16 : BVExpr 256)) 128)
+    (variant := 2) (cost := 5)
     (additionalWidths := #[256])
     (calls := #[{
       callee := "integer_mul64_wide"
       arguments := #[inputWord 12, inputWord 16]
       results := laneInputs 25 2 }])
+  -- Canonical resource words enforce the64-bit operand domain. The fixed
+  --2→2 helper receipt binds the complete128-bit result; higher private limbs
+  --are unused rather than constrained by512 redundant pin rows.
+  let top := #[inputWord 12,constantWord 0,constantWord 0,constantWord 0]
+  let lower := #[inputWord 16,constantWord 0,constantWord 0,constantWord 0]
   result := result.push { small with
-    zeroInputs := small.zeroInputs ++ (Array.range 192).map (· + 64 * 13) ++
-      (Array.range 192).map (· + 64 * 17) ++
-      (Array.range 128).map (· + 64 * 27) }
+    receives := (small.receives.set! 1
+      (memory 3 (inputWord 1) (outputWord 8) (inputWord 20) top)).set! 2
+      (memory 3 (inputWord 1) (outputWord 9) (inputWord 21) lower)
+    sends := small.sends.set! 1
+      (memory 3 (inputWord 1) (outputWord 8) (inputWord 3) top) }
   result := result.push (← arithmeticPessimistic 0x02 (some (.var 15)) (some 5) #[256]
     #[{
       callee := "integer_mul256_low"
