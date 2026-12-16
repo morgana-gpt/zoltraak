@@ -30,8 +30,9 @@ Every carrier is 64-bit; multiword values are low-limb-first. Quotients are
 internal advice, never returned. The four advice sites are respectively
 `evm_addmod64`, `evm_addmod256`, `evm_mulmod64`, `evm_mulmod256`.
 
-The existing six integer helpers retain their order, signatures and relative
-IDs. `circuit::compile` appends these four helpers next and passes the actual
+The original six integer helpers retain their order, signatures and relative
+IDs. Four internal product helpers follow them. `circuit::compile` appends
+these four modular helpers next and passes the actual
 IDs of `integer_mul64_wide`/`integer_mul256_wide`. Existing named call linking
 resolves opcode calls; no fixed absolute component IDs are guessed.
 
@@ -146,26 +147,27 @@ gas or unimplemented arithmetic predicates. Cryptographic/native rows are not us
 
 | Opcode component | Witness words | Boolean rows | Boolean terms |
 | --- | ---: | ---: | ---: |
-| `opcode_8_variant_1` | 52 | 1200 | 6704 |
-| `opcode_8_variant_2` | 37 | 1008 | 5936 |
-| `opcode_9_variant_1` | 52 | 1200 | 6704 |
-| `opcode_9_variant_2` | 37 | 1008 | 5936 |
-| `opcode_family_modular_small_modulus` | 31 | 901 | 5531 |
+| `opcode_8_variant_1` | 52 | 1198 | 6692 |
+| `opcode_8_variant_2` | 37 | 1006 | 5924 |
+| `opcode_9_variant_1` | 52 | 1198 | 6692 |
+| `opcode_9_variant_2` | 37 | 1006 | 5924 |
+| `opcode_family_modular_small_modulus` | 31 | 899 | 5515 |
 | `opcode_family_modular_source_abort` | 13 | 179 | 846 |
-| `opcode_8_next_fault` | 52 | 1200 | 6705 |
-| `opcode_9_next_fault` | 52 | 1200 | 6705 |
+| `opcode_8_next_fault` | 52 | 1198 | 6693 |
+| `opcode_9_next_fault` | 52 | 1198 | 6693 |
 
 | Pure helper | Local rows/terms | Transitive rows/terms | Pure visits |
 | --- | ---: | ---: | ---: |
-| `integer_addmod64` | 639/3253 | 8,862/241,115 | 6 |
-| `integer_addmod256` | 2367/12277 | 135,198/3,928,141 | 66 |
-| `integer_mulmod64` | 703/3383 | 25,372/716,969 | 16 |
-| `integer_mulmod256` | 2815/13559 | 401,308/11,761,151 | 196 |
+| `integer_addmod64` | 639/3253 | 7,105/185,244 | 5 |
+| `integer_addmod256` | 2367/12277 | 64,729/1,694,592 | 41 |
+| `integer_mulmod64` | 703/3383 | 20,101/549,356 | 13 |
+| `integer_mulmod256` | 2815/13559 | 189,901/5,060,504 | 121 |
 
-The new twelve physical components contribute 14,420 local rows/77,539
+The new twelve physical components contribute 14,406 local rows/77,451
 terms. Runtime arithmetic cost must additionally count transitive callees:
-ADDMOD calls one wide product; MULMOD calls three. Each 64-bit wide product
-calls four `integer_mul32` visits; 256-bit calls 64. Existing 32-bit products
+ADDMOD calls one wide product; MULMOD calls three. The [recursive full product](Concrete-integers.md#integer-product) uses three
+`integer_mul32` leaves for64 bits and27 leaves for256 bits, plus its
+coordinators. Existing 32-bit products
 dominate the totals. A normal opcode adds its own row/term cost and one
 visit to the pure-helper total; fast/abort have no heavy callees.
 
@@ -196,8 +198,8 @@ Discarded private narrow upper hints preserve identical canonical ports;
 this is distinct from rejecting malformed PUBLIC stack data.
 
 Twelve genuine code-driven PUSH→operation→STOP/shared-fault executions close
-through actual stack declarations, 630 total visits. They include both
-widths, m∈{0,1} with large unused a/b, actual low-gas source aborts and real
+through actual stack declarations, 426 total visits with the recursive
+product backend. They include both widths, m∈{0,1} with large unused a/b, actual low-gas source aborts and real
 completed-next-undefined faults. Remainders are written before completed
 fault, while source abort preserves operands. These start at a valid
 code/control/resource boundary; they do not claim another full transaction
@@ -205,10 +207,10 @@ or state-root acceptance theorem. Formal refinements and EXP remain outside
 this chunk.
 
 Focused source exporter `ExportModularOpcodes.lean` emits the eight opcode
-matrices. The Rust compiler appends the four helpers automatically after
-the original six. Review artifacts are `/tmp/evm-self-modular-opcode-workers.json`,
-`evm-self-modular-new-costs.csv`, `evm-self-modular-helper-report.json`,
-`evm-self-modular-opcode-report.json`, `evm-self-modular-opcode-frames.json`,
-`evm-self-modular-pipeline-report.json` and
-`evm-self-modular-pipeline-frames.json`. Runtime checks are temporary; no
+matrices. The Rust compiler appends the four modular helpers automatically after
+the ten product/division definitions. Current integrated review artifacts are `/tmp/evm-parent-modular-opcode-workers.json`,
+`evm-integrated-arithmetic-costs.csv`, `evm-parent-modular-helper-report.json`,
+`evm-parent-modular-opcode-report.json`, `evm-parent-modular-opcode-frames.json`,
+`evm-parent-modular-pipeline-report.json` and
+`evm-parent-modular-pipeline-frames.json`. Runtime checks are temporary; no
 source tests, example theorems or baseline Boolean proofs are added.

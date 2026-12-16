@@ -39,7 +39,7 @@ Replace `describe` with `export /tmp/evm-program.json` to obtain the actual back
 A successful opcode component handles a case with enough remaining gas for its complete charge and with the other success conditions satisfied. A pessimistic component handles a checked exceptional case. A pessimistic component also handles the case where the current operation completes but its next byte is undefined. Successful components use the ordinary next-dispatch range. These terms describe conformations, rather than separate EVM instructions.
 
 * [The scalar efficiency pass](Concrete-efficiency.md) replaces oversized stack arithmetic, repeated timestamp subtraction, widened comparisons and subtraction-based nonzero checks. Stack-height computations use eleven bits and gas uses thirty-two, with explicit bounds on their carriers. The admitted initial frame budget is strictly below 2³²; paid memory extents use twenty-one bits. ADD/SUB bodies use direct ripple circuits.
-* [Integer kernels](Concrete-integers.md) supply shared 32-bit products, wider product coordinators and checked quotient/remainder witnesses. MUL has general and 64-bit-operand conformations and one pessimistic component. [DIV/MOD/SDIV/SMOD](Concrete-division-opcodes.md) now have pooled width/sign conformations, a helper-free zero-divisor path and shared source/next-fault bodies. Full-width product/division call trees remain expensive and require efficiency review.
+* [Integer kernels](Concrete-integers.md) supply shared 32-bit products, wider product coordinators and checked quotient/remainder witnesses. MUL has general and 64-bit-operand conformations and one pessimistic component. [DIV/MOD/SDIV/SMOD](Concrete-division-opcodes.md) now have pooled width/sign conformations, a helper-free zero-divisor path and shared source/next-fault bodies. [ADDMOD/MULMOD](Concrete-modular-opcodes.md) add exact unwrapped modular arithmetic with small-modulus bypasses. Recursive full/low product trees reduce their costs; full-width arithmetic still requires efficiency review.
 * Successful ADD, SUB, AND, OR and XOR have explicit control and stack/code ports. They check stack bounds, subtract gas immediately, check timestamps and emit the fetched byte directly as the next dispatch. Alternative conformations consume the same opcode byte; the predecessor makes no conformation guess.
 * SHL, SHR and SAR have separate components for amounts below 256 and amounts at least 256. The low case checks the upper input bits and uses an eight-stage shifter. There is no 256-stage shifter.
 * LT, GT, SLT, SGT, EQ, ISZERO, NOT and CLZ have successful opcode components. BYTE and SIGNEXTEND split at index 32. Their low components use five index bits, and their high components return zero or the unchanged value. Unary components use one stack interaction and one instruction interaction.
@@ -69,15 +69,15 @@ A successful opcode component handles a case with enough remaining gas for its c
 
 The [measured cost table](Concrete-costs.csv) reports witness words, Boolean rows, Boolean matrix terms including constants, native rows, port counts and the longest tuple for each component. Matrix terms matter as well as row count. Inlining affine addition results throughout SHA-256 made those forms dense. Materializing the results retains sparse equations. A native Keccak row count of zero means its separate native relation performs the permutation. It does not mean the permutation is free. The eight-key scratch declaration component still spends constraints on key order, limits and closing timestamps. The specialized node declaration uses the fixed node bound and the maximal closing timestamp to avoid that general bookkeeping.
 
-The current catalogue has 880 component IDs: 857 exported Lean components and 23 Rust DSL/backend components. Summing each physical definition once gives 1,023,506 Boolean rows and 6,258,620 matrix terms, including constants. Keccak-f uses its separate native relation. These are catalogue totals; an execution instead costs the sum of each component's row count multiplied by its visit count.
+The current catalogue has 906 component IDs: 871 exported Lean components and 35 Rust DSL/backend components. Summing each physical definition once gives 1,056,394 Boolean rows and 6,480,628 matrix terms, including constants. Keccak-f uses its separate native relation. These are catalogue totals; an execution instead costs the sum of each component's row count multiplied by its visit count.
 
-The catalogue has concrete bodies for 146 of the profile's 149 opcode bytes. CALL and CREATE use the connected stages listed below. This includes standalone helpers as well as components that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
+The catalogue has concrete bodies for 148 of the profile's 149 opcode bytes. CALL and CREATE use the connected stages listed below. This includes standalone helpers as well as components that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
 | Component class | IDs | Current coverage |
 |---|---:|---|
 | Standalone word and copy helpers | 53 | Arithmetic, comparisons, shifts, word windows and byte tail |
-| Successful opcode components | 104 | Arithmetic, memory/copy/hash, storage/account, logs, terminal and destruction bodies |
-| Pessimistic opcode components | 52 | One component per opcode or checked opcode family |
+| Successful opcode components | 115 | Arithmetic, memory/copy/hash, storage/account, logs, terminal and destruction bodies |
+| Pessimistic opcode components | 55 | One component per opcode or checked opcode family |
 | Shared fault component | 1 | Empty return data and zero remaining gas |
 | Copy components | 47 | Thirty-two full-word alignments, fragment/zero-fill components, planning and completion |
 | Scratch declarations | 27 | RAM, stack and cold-frame anchors and batches |
@@ -136,7 +136,7 @@ The catalogue has concrete bodies for 146 of the profile's 149 opcode bytes. CAL
 | Extension frontier comparison | 4 | Shared/distinct parent references and actual branch-child lookahead |
 | Immediate memory charge helpers | 5 | Empty, existing range, one-word/general growth and exceptional quote |
 | Frame gas admission | 1 | Initial frame gas strictly below 2³² |
-| Integer kernels | 6 | Shared products and checked quotient/remainder; complete call-tree costs are reported separately |
+| Integer kernels | 18 | Recursive full/low products, quotient/remainder, divisor buckets and modular arithmetic; complete call-tree costs are reported separately |
 | SHA-256 compression | 1 | Compression kernel |
 | RIPEMD-160 compression | 1 | Two fixed 80-step lines and feed-forward |
 | Keccak wrappers and permutation | 3 | Full block, final block and native permutation |

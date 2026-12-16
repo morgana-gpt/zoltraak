@@ -66,41 +66,6 @@ pub fn multiply32() -> Definition {
     builder.finish(&output)
 }
 
-/// Compose 32-bit products. `result_bits` can truncate the high product, so
-/// the low-product worker makes no calls for terms that cannot affect it.
-fn multiply_limbs(factor_bits: usize, result_bits: usize, multiply32_id: u32) -> Definition {
-    let mut builder = Builder::new(factor_bits / 32);
-    let digit_count = factor_bits / 32;
-    let factors: [Vec<_>; 2] = std::array::from_fn(|factor| {
-        (0..digit_count)
-            .map(|digit| {
-                builder.slice(
-                    builder.input(factor * factor_bits / 64 + digit / 2),
-                    (32 * (digit % 2)) as u8,
-                    32,
-                )
-            })
-            .collect()
-    });
-    let mut columns = vec![Vec::new(); result_bits];
-    for first in 0..digit_count {
-        for second in 0..digit_count {
-            let offset = 32 * (first + second);
-            if offset >= result_bits {
-                continue;
-            }
-            let high = builder.rotate_left(factors[1][second], 32);
-            let packed = builder.xor(factors[0][first], high);
-            let product = builder.call(Word::constant(u64::from(multiply32_id)), &[packed], 1)[0];
-            for bit in 0..64.min(result_bits - offset) {
-                columns[offset + bit].push(product.bit(bit as u8));
-            }
-        }
-    }
-    let output = sum_columns(&mut builder, columns);
-    builder.finish(&output)
-}
-
 /// Quotient and remainder are advice, but the relation enforces their unique
 /// Euclidean values. A zero divisor is replaced by one and its numerator by
 /// zero, giving the EVM's zero quotient and zero remainder without a loophole.
@@ -230,11 +195,20 @@ pub fn witness_advice(site: &str, context: &[u64], count: usize) -> Result<Vec<u
 }
 
 pub fn definitions(first_id: u32) -> Vec<(&'static str, Definition)> {
-    vec![
+    let mut definitions = vec![
         ("integer_mul32", multiply32()),
-        ("integer_mul64_wide", multiply_limbs(64, 128, first_id)),
-        ("integer_mul256_low", multiply_limbs(256, 256, first_id)),
-        ("integer_mul256_wide", multiply_limbs(256, 512, first_id)),
+        (
+            "integer_mul64_wide",
+            super::integer_products::wide_product(64, first_id),
+        ),
+        (
+            "integer_mul256_low",
+            super::integer_products::low_product(256, first_id + 6, first_id + 9),
+        ),
+        (
+            "integer_mul256_wide",
+            super::integer_products::wide_product(256, first_id + 6),
+        ),
         (
             "integer_divrem64",
             divide_limbs(64, first_id + 1, "evm_divrem64"),
@@ -243,5 +217,7 @@ pub fn definitions(first_id: u32) -> Vec<(&'static str, Definition)> {
             "integer_divrem256",
             divide_limbs(256, first_id + 3, "evm_divrem256"),
         ),
-    ]
+    ];
+    definitions.extend(super::integer_products::extra_definitions(first_id));
+    definitions
 }

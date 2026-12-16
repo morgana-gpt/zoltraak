@@ -193,7 +193,7 @@ child identity takes a snapshot before the mutable parent resumes.
 
 | System area | Current concrete families | Integration still required |
 |---|---|---|
-| Ordinary opcodes | [Arithmetic/integers](Concrete-integers.md), [stack/control/environment](Concrete-control.md), [memory](Concrete-resources.md#memory-opcode-worker) | ADDMOD/MULMOD/EXP bytes0x08…0x0a; full-width product/division efficiency review. |
+| Ordinary opcodes | [Arithmetic/integers](Concrete-integers.md), [stack/control/environment](Concrete-control.md), [memory](Concrete-resources.md#memory-opcode-worker) | EXP byte0x0a; [ADDMOD/MULMOD](Concrete-modular-opcodes.md) and [recursive products](Concrete-integers.md#integer-product) implemented, with full call-tree efficiency review continuing. |
 | Byte operations | [Copy clients](Concrete-copy-opcodes.md), [Keccak opcode](Concrete-keccak-opcode.md), [copy](Concrete-copy.md), [hash](Concrete-keccak-slices.md) | Remaining use sites/boundary linkage and marked cost improvements. |
 | CALL and return | [Preparation/entry](Concrete-calls.md), [resolution](Concrete-call-resolution.md), [return/rollback](Concrete-frames.md), [root setup](Concrete-root-admission.md), [root CALL](Concrete-root-call-entry.md) | Final resource closure and public input binding. |
 | CREATE and lifecycle | [Preparation](Concrete-creation.md), [address](Concrete-creation-address.md), [code](Concrete-creation-code.md), [launch](Concrete-creation-launch.md), [deployment/return](Concrete-creation-return.md), [root deployment](Concrete-root-creation-return.md), [root CREATE](Concrete-root-creation-entry.md), [SELFDESTRUCT](Concrete-selfdestruct.md), [logs](Concrete-log-opcodes.md) | Complete execution/declaration composition around public output and account cleanup. |
@@ -207,7 +207,7 @@ child identity takes a snapshot before the mutable parent resumes.
 The actual Lean registry is
 [`concreteComponentLibrary`](../ZoltraakEVM/ZkEvm/Circuit/Library.lean).
 The [cost table](Concrete-costs.csv) is generated from the compiled matrices.
-Current counts are 880 physical IDs and 1,023,506 Boolean rows, each body
+Current counts are 906 physical IDs and 1,056,394 Boolean rows, each body
 counted once. Actual execution costs depend on visit counts, native Keccak
 work and permutation transport; the catalogue sum is not a transaction cost.
 
@@ -216,7 +216,7 @@ work and permutation transport; the catalogue sum is not a transaction cost.
 | Stage | Status | Concrete next deliverable |
 |---|---|---|
 | Finite component/witness substrate | Implemented; overall proof connection open | Retain executable matrices and witnesses; avoid semantic interpreter predicates in the concrete table. |
-| Ordinary opcode, frame, byte and allowed precompile bodies | Mostly implemented | Complete heavy ordinary integer bodies with an acceptable backend/cost design. The current catalogue covers 146/149 opcode bytes. |
+| Ordinary opcode, frame, byte and allowed precompile bodies | Mostly implemented | Complete heavy ordinary integer bodies with an acceptable backend/cost design. The current catalogue covers 148/149 opcode bytes. |
 | Paired trie traversal and resource binding | Recursive routing and public root gate implemented | Account traversal delegates exact role-2 work to the shared storage engine; code manifests follow actual before/after histories. The public root gate supplies exact root work; complete enclosing execution/resource closure. |
 | Complete message boundary | Current implementation work | Setup consumes owned message/environment authorizations and completes the initial code catalogue. Root CALL/CREATE entry, constructor completion and settlement are implemented. Public paired-root and output/log gates are implemented. Literal public context and auxiliary histories close in complete identity and ordinary bytecode/storage executions. Finish remaining opcode coverage and general assembly/cost review, plus compressed-context commitment clients when required. |
 | Efficiency closure | Ongoing, before deep proof integration | Review full call-tree costs, large multipliers/general memory growth and hash tails; measure tuple traffic, witness size, component IDs and vector occupancy. |
