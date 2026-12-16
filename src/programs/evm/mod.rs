@@ -1,5 +1,6 @@
 //! Concrete EVM circuits. The former AbstractPermCS predicates are specifications.
 //! Only explicit circuit netlists are accepted by this module.
+pub mod admitted_message;
 pub mod blake2;
 pub mod blake2_driver;
 pub mod circuit;
@@ -11,6 +12,7 @@ pub mod hash_words;
 pub mod integers;
 pub mod node_hash;
 pub mod ripemd;
+pub mod root_auxiliary;
 pub mod root_public;
 pub mod trie_branch_pair;
 pub mod trie_accounts;
