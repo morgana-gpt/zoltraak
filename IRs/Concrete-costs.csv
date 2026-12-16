@@ -609,11 +609,11 @@ id,name,witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_
 607,trie_extension_buffer_30,39,354,1872,0,5,4,19
 608,trie_extension_buffer_31,39,356,1884,0,5,4,19
 609,trie_extension_inline,45,1411,9214,0,3,2,19
-610,trie_leaf_value_buffer_single,32,422,2326,0,3,3,19
-611,trie_leaf_value_buffer_short,39,877,5203,0,3,3,19
-612,trie_leaf_value_buffer_long,38,852,4916,0,3,3,19
-613,trie_leaf_value_inline_single,21,353,1865,0,1,1,19
-614,trie_leaf_value_inline_short,26,678,4026,0,1,1,19
+610,trie_leaf_value_buffer_single,33,422,2326,0,4,4,19
+611,trie_leaf_value_buffer_short,40,877,5203,0,4,4,19
+612,trie_leaf_value_buffer_long,39,852,4916,0,4,4,19
+613,trie_leaf_value_inline_single,22,353,1865,0,2,2,19
+614,trie_leaf_value_inline_short,27,678,4026,0,2,2,19
 615,integer_mul32,33,2016,59188,0,0,1,4
 616,integer_mul64_wide,9,159,1110,0,4,1,6
 617,integer_mul256_low,72,1785,57464,0,36,1,14
