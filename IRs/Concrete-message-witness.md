@@ -101,16 +101,21 @@ One local full native export took 618.85 seconds and 4,337,016 KiB peak memory.
 These are one-run construction measurements, not per-message execution costs.
 The generated source and backend compilation are reused across executions.
 
-The maintained boundary API accepts nine actual complete witnesses:
+The maintained boundary API accepts sixteen actual complete witnesses:
 
 - One [identity message](Concrete-root-auxiliary.md#definition-6-complete-literal-context-composition);
 - One [ordinary bytecode/storage message](Concrete-root-auxiliary.md#definition-7-complete-bytecode-and-storage-composition);
 - The seven [SHA/RIPEMD/BLAKE root messages](Concrete-root-native-assembly.md),
-  including actual value-transfer rollback on native failure.
+  including actual value-transfer rollback on native failure;
+- Five [root CREATE messages](Concrete-root-create-assembly.md), covering
+  deployment, REVERT, fault, deposit failure and forbidden runtime prefix;
+- Two [nested CALL messages](Concrete-nested-call-assembly.md), covering
+  storage/log commit and actual child rollback.
 
-Together these have 1678 visits, 1,098,986 Boolean rows, 7,568,879 terms and 69
-Keccak permutations. The CLI accepts the 238-visit SHA message using the same
-fresh native export. Sixteen malformed whole-message jobs reject: changed
+Together these have 3066 visits, 1,987,895 Boolean rows, 13,184,560 terms and 124
+Keccak permutations. The five CREATE cases also reject 35 typed public
+mutations; the two nested CALL cases reject 38 public/private frame mutations.
+The CLI accepts the 238-visit SHA message using the same fresh native export. Sixteen malformed whole-message jobs reject: changed
 roots, literal input, caller/generation, gas/digest or allocator endpoints;
 a private-boundary injection; missing state/summary/compression components;
 duplicated message entry; wrong component count or frame width. Missing pure
