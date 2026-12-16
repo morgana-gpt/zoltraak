@@ -29,9 +29,12 @@ def divisionConditionalNegate {width : Nat} (value : BVExpr width)
 Bit1 selects remainder. Signedness is static except in nextFault, where
 bit0 chooses signed/unsigned. Narrow26/27 are magnitudeq/r; general26…29
 and30…33 are magnitudeq4/r4. The source opcode is canonical at its port. -/
-def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false) :
+def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false)
+    (divisorBucket : Option (Fin 4) := none) :
     Except String NamedCircuit := do
   if nextFault && narrow then throw "completed-next-fault requires general256 operands"
+  if divisorBucket.isSome && (narrow || nextFault) then throw "divisor buckets require a normal wide component"
+  if !narrow && !nextFault && divisorBucket.isNone then throw "normal wide division requires a divisor bucket"
   let remainder : BVExpr 1 := .extract 1 1 (scalarInput 25)
   let signedEnabled : BVExpr 1 := if nextFault then .extract 0 1 (scalarInput 25)
     else .const (if signed then 1 else 0)
@@ -79,7 +82,13 @@ def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false) :
     zeroExtend nextHeight 53,zeroExtend lowerIndex 53,
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,
     zeroExtend codeIsActive 63,opcode,zeroExtend gas 32,zeroExtend height 53]
-  let guards := [zeroExtend (unsignedLess gas (.const 5)) 63,
+  let bucketGuards := match divisorBucket with
+    | none => []
+    | some bucket =>
+      [zeroExtend (.un .not (anyBit (.extract (64*bucket.val) 64 divisorMagnitude))) 63] ++
+      (List.range (3-bucket.val)).map (fun word =>
+        .extract (64*(bucket.val+1+word)) 64 divisorMagnitude)
+  let guards := bucketGuards ++ [zeroExtend (unsignedLess gas (.const 5)) 63,
     zeroExtend (unsignedLess height (.const 2)) 63,
     zeroExtend (unsignedLess (.const 1024) height) 63,
     carry (scalarInput 3),carry (scalarInput 4),borrow (scalarInput 3) (.const 1),
@@ -90,7 +99,8 @@ def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false) :
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   return {
     name := if nextFault then "opcode_family_divmod_next_fault" else
-      s!"opcode_family_{if signed then "signed" else "unsigned"}_divmod_{if narrow then 64 else 256}"
+      s!"opcode_family_{if signed then "signed" else "unsigned"}_divmod_" ++
+        (match divisorBucket with | none => "64" | some bucket => s!"bucket_{bucket.val+1}")
     circuit := ← lower (Array.replicate (if narrow then 28 else 34) 64) expression
     receives := #[control (outputWord 29) (inputWord 3) (inputWord 4)
         (outputWord 30) (outputWord 31) (inputWord 24),
@@ -105,7 +115,10 @@ def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false) :
       memory 5 (inputWord 2) (outputWord 26)
         (.select 28 (inputWord 3) (inputWord 22)) (laneInputs 8 4)]
     calls := #[{
-      callee := if narrow then "integer_divrem64" else "integer_divrem256"
+      callee := if narrow then "integer_divrem64" else
+        match divisorBucket with
+        | none => "integer_divrem256"
+        | some bucket => s!"integer_divrem256_bucket_{bucket.val+1}"
       arguments := if narrow then #[outputWord 8,outputWord 12] else laneOutputs 8 8
       results := laneInputs 26 (if narrow then 2 else 8) }]
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }
@@ -173,8 +186,11 @@ def divisionZeroDivisor : Except String NamedCircuit := do
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }
 
 def divisionOpcodeWorkers : Except String (Array NamedCircuit) := do
-  return #[← divisionOpcode false false,← divisionOpcode false true,
-    ← divisionOpcode true false,← divisionOpcode true true,
-    ← divisionOpcode false false true,← divisionSourceFault,← divisionZeroDivisor]
+  let mut result := #[]
+  for signed in [false,true] do
+    for bucket in List.finRange 4 do
+      result := result.push (← divisionOpcode signed false false (some bucket))
+    result := result.push (← divisionOpcode signed true)
+  return result ++ #[← divisionOpcode false false true,← divisionSourceFault,← divisionZeroDivisor]
 
 end ZkEvm.Circuit

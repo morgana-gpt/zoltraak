@@ -210,6 +210,18 @@ pub fn witness_advice(site: &str, context: &[u64], count: usize) -> Result<Vec<u
                 .chain(remainder[..4].iter().copied())
                 .collect())
         }
+        ("evm_divrem256_bucket_1", context, count) => {
+            super::division_buckets::witness_advice(1, context, count)
+        }
+        ("evm_divrem256_bucket_2", context, count) => {
+            super::division_buckets::witness_advice(2, context, count)
+        }
+        ("evm_divrem256_bucket_3", context, count) => {
+            super::division_buckets::witness_advice(3, context, count)
+        }
+        ("evm_divrem256_bucket_4", context, count) => {
+            super::division_buckets::witness_advice(4, context, count)
+        }
         _ => Err(Error::must_not_happen(
             ErrorPath::Witness,
             "unknown EVM arithmetic advice request",
