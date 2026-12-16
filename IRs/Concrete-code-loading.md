@@ -12,7 +12,7 @@ sequence of declared length N and its two derived resources:
 | JUMPDEST bitmap 1 | Word index i | Low bit j is one exactly when byte 32i+j is an executable JUMPDEST; the upper 224 bits are zero. |
 | Code property 7 | Zero | An EIP-7702 delegation designation, encoded by [Definition 4](#definition-4-delegation-property). |
 
-The [concrete workers](../ZoltraakEVM/ZkEvm/Circuit/CodeLoading.lean) construct
+The [concrete components](../ZoltraakEVM/ZkEvm/Circuit/CodeLoading.lean) construct
 these resources through Boolean circuits and inline memory-history ports.
 This is resource-level code preparation below EVM opcode execution: it does
 not execute an opcode, charge EVM gas, authenticate an account trie, or decide
@@ -22,7 +22,7 @@ and consumes the [ready record](#definition-7-code-ready-record).
 Each 256-bit value uses four 64-bit limbs, low limb first. Byte zero of a raw
 word is consequently bits 248–255 of that value. The bitmap's bit order is
 deliberately different: the earliest byte has the least significant bitmap
-bit. The [existing JUMP workers](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean)
+bit. The [existing JUMP components](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean)
 consume this bitmap directly.
 
 ## Definition 2. Code-loading request and fresh handle
@@ -112,7 +112,7 @@ further indexed access.
 ## Definition 4. Delegation property
 
 A **delegation designation** is exactly 23 bytes: 0xef0100 followed by a 20-byte
-address. On the first word only, the worker checks N=23 and this prefix.
+address. On the first word only, the component checks N=23 and this prefix.
 If they hold, the property is the address in bits 0–159 and a presence bit in
 bit 160, with all higher bits zero. Otherwise the whole property is zero.
 For the big-endian raw word, the address is bits 72–231. An all-zero target
@@ -172,9 +172,11 @@ and emits the generic Keccak request
 Here hashTicket is the scanner's current clock; the original clientTicket is
 retained separately. Completion is
 
-`[34,run,hashTicket,endClock,digest0,digest1,digest2,digest3]`.
+`[34,run,hashTicket,endClock,digest0,digest1,digest2,digest3,5,handle]`.
 
-The join binds the run and hash ticket and requires endClock>hashTicket. The
+The join binds run, hash ticket, source namespace5 and source owner equal to
+the same code handle; it requires endClock>hashTicket. Thus independent direct
+jobs with the same run/clock cannot exchange hash results. The
 generic service reads the declared raw-code history and uses distinguished
 native Keccak permutation/finalization components. The loader contains no
 Boolean Keccak permutation or abstract whole-code authentication predicate.
@@ -187,11 +189,13 @@ raw code, bitmap and property have the same declarations and semantics as
 the hashed snapshot. A nonempty scan-only catalogue has no claimed digest,
 including no placeholder zero or empty-sequence digest.
 
-The current execution domain is serial: the global clock advances between
-jobs and other hash clients, so no two outstanding hash requests share the
-same (run,hashTicket). The driver must preserve this invariant; fresh code
-handles alone do not establish ticket uniqueness. A future parallel caller
-can allocate unique tickets separately without changing the hash-service ABI.
+The shared service requires unique (run,hashTicket,sourceNamespace,sourceOwner)
+for outstanding requests. Each nonempty hashed catalogue has a globally fresh
+handle and reaches exactly one `code_scan_done`; it therefore has a unique
+namespace5 source identity even if another job shares its run/scanner clock.
+No other internal client emits a namespace5 request. External clients that
+reuse an existing source owner must separately allocate distinct tickets;
+fresh owners do not make repeated same-owner requests distinct.
 
 The loader owns its private cursor and continuation families 37–39 and its
 declared catalogue keys. Requests 36 and ready records 40/44 are its client
@@ -213,7 +217,10 @@ the generic hash result. It does not by itself authenticate that byte sequence
 as an existing account's code. Existing-account entry must compare the digest
 against the authenticated account code hash before installing the handle.
 CREATE2 consumes this hashed record and binds its digest into address
-derivation. Existing-account code loading also consumes this hashed record.
+derivation. Existing-account code loading can consume this hashed record. Account
+authentication can instead read the retained immutable manifest without
+consuming40 again. The old implementation supplied no retained hash/size
+binding: delegation properties alone are insufficient.
 
 A **scan-ready record** is the separate six-word tuple
 
@@ -259,8 +266,11 @@ layout and literal mode 0. Their rows and terms do not change.
 flag. It normalizes its received mode to the low bit, so only cursors with
 mode 0 or 1 match. `code_scan_only_done` takes eight scalar inputs, the cursor
 payload without flag or mode, and receives literal mode 3 and remaining 0.
-The three start workers retain the eight-input request/allocator layout.
-Both empty workers retain the seven-input request payload layout.
+The three start components retain the eight-input request/allocator layout.
+Both empty components retain the seven-input request payload layout.
+`code_load_hash_complete` retains its original ten scalars (run,clientTicket,
+handle,N,hashTicket,endClock,digest4) and appends manifestFinalTimestamp as
+input10. Its physical arity is now11; CodeReady40 remains unchanged.
 
 ## Components and measured cost
 
@@ -284,7 +294,7 @@ has twelve words, below the catalogue-wide 52-word bound.
 | `code_scan_snapshot_rest` | 1746 | Subsequent word plus snapshot RAM read. |
 | `code_scan_done` | 0 | Start generic hash. |
 | `code_scan_only_done` | 0 | Emit scan-ready directly. |
-| `code_load_hash_complete` | 65 | Join hash completion and emit ready. |
+| `code_load_hash_complete` | 65 | Join source-bound hash completion, declare manifest and emit ready. |
 
 For N>0 put W=ceil(N/32). Exactly W scanner visits construct the catalogue.
 The snapshot path additionally writes W target words through the existing copy
@@ -296,7 +306,7 @@ the scanner. Enough 64-bit clock space must remain for the complete job.
 The shared after-copy join remains 65 rows/449 terms and grows from seven to
 eight witness words. Shared snapshot first/rest scanners remain respectively
 1,786/1,746 rows and 34,726/36,302 terms; their witness widths grow by one to
-42/43. The new empty/start/done workers use 5/15/7 witness words respectively;
+42/43. The new empty/start/done components use 5/15/7 witness words respectively;
 their row counts are 0/593/0 and term counts 0/2,118/0. All other loader costs
 remain unchanged. Mode is carried by existing control records; no additional
 per-word token or channel is introduced.
@@ -310,7 +320,7 @@ one visit with no allocation or accelerator.
 ## Refinement statement and current validation
 
 The refinement statement to prove is: under fresh allocation, exclusive
-declaration/control ownership, serial unique tickets and closed memory-history
+declaration/control ownership, unique source-qualified hash requests and closed memory-history
 boundaries, every complete accepted loading trace produces exactly the source
 byte sequence, its PUSH-aware JUMPDEST bitmap, the property in
 [Definition 4](#definition-4-delegation-property), and the matching ready record.
@@ -320,7 +330,7 @@ Conversely, every admitted source sequence with sufficient clock space has
 such a trace. In hashed modes this statement is conditional on the native
 cryptographic component contract; mode 3 is independent of that contract.
 Binding a digest to authenticated state is the caller's
-separate obligation. Lean refinement and ownership proofs remain deferred.
+separate obligation, using the retained manifest below. Lean refinement and ownership proofs remain deferred.
 
 Actual exported matrices were executed for empty jobs, PUSH data, cross-word
 PUSH32, truncated PUSH with nonzero trailing padding, invalid opcode followed
@@ -341,3 +351,31 @@ no hash request/continuation or Keccak visits; the hashed path still closes
 its actual native receipts and returns the independently computed digest.
 Cursor-port checks also distinguish modes 0/1 from 3 and exclude mode 2.
 No source test files or new proof connections accompany this change.
+
+
+## Definition 9. Retained code manifest
+
+For nonempty hashed catalogues only, `code_load_hash_complete` additionally
+sends the readonly record `[1,7,handle,N,0,digest4]` and receives its identical
+value at the supplied final timestamp. Namespace7/key0 remains delegation
+properties; the positive size N itself is the manifest key. Globally fresh
+nonzero handles and exclusive loader ownership permit exactly one manifest
+under that handle. Handle, size and digest therefore share one history and
+one closing timestamp, without two separately synchronized fields.
+
+The [inline binding contract](Concrete-code-manifest.md) requires positive
+handle/size and strictly increasing reader timestamps. Each account client
+binds the manifest's handle/size to its account metadata and its digest to the
+authenticated codeHash. Many accounts can reuse one handle by serializing
+these readonly visits. No standalone read/write component is introduced.
+CodeReady40 remains linear and is consumed once by its existing client;
+retaining the manifest does not duplicate that completion.
+
+Handle0 is canonical empty code: size0 and Keccak(empty). It has no manifest
+record or repeated declaration. The once-only empty-property anchor is
+unchanged. Absent accounts also store Keccak(empty), with B=N=K=S=E=0; trie absence
+is E0. The external EXTCODEHASH result0 for a dead account is separate from
+that stored hash. Scan-only CREATE initcode
+produces no manifest, because it has not been hashed. Hashed CREATE2 initcode
+may have a manifest, but possession alone does not install persistent code:
+the account/deployment client still binds its actual metadata and codeHash.
