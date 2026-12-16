@@ -12,7 +12,7 @@ A truncated w-bit product uses one full lower-half product and two truncated cro
 
 The original six helper names, signatures and relative order remain intact. Four internal helpers follow: `integer_mul128_wide`, `integer_mul32_low`, `integer_mul64_low`, `integer_mul128_low`. Later services use the actual definition-vector length and named linking rather than assuming six registrations. Full64 is2→2 scalar words, full128 is4→4, full256 is8→8, and low256 is8→4. Packed32-bit leaves are1→1.
 
-The [MUL components](../ZoltraakEVM/ZkEvm/Circuit/Integers.lean) retain general and64-bit-operand successful conformations and one shared pessimistic body. Both normal conformations charge five gas and keep the same stack/code ports. The narrow body checks zero upper operand bits and zero result bits above128; these redundant pin rows remain a small optimization opportunity. A product backend change does not add resource-service visits or alter opcode dispatch.
+The [MUL components](../ZoltraakEVM/ZkEvm/Circuit/Integers.lean) retain general and64-bit-operand successful conformations and one shared pessimistic body. Both normal conformations charge five gas and keep the same stack/code ports. The [narrow body](Concrete-mul-narrow.md) structurally zero-extends both operands and the complete128-bit result at resource ports. It removes512 redundant pin rows while retaining the actual2→2 product receipt. A product backend change does not add resource-service visits or alter opcode dispatch.
 
 ## Quotient and remainder
 
@@ -20,7 +20,7 @@ The general division kernels receive n,d and return q,r. Define D=d,N=n when d�
 
 Advice supplies q,r. Its deterministic CPU recipe uses native64-bit division or four-limb long division; it does not determine acceptance. Actual product calls and reconstruction equations check the advice. The recursive product backend reduces both existing general divrem helpers without changing their signatures. [DIV/MOD/SDIV/SMOD](Concrete-division-opcodes.md) use narrow helpers or four checked divisor buckets; the rare completed-next-fault body shares the general full-width helper. Bucket products remain rectangular32-bit leaf calls rather than recursive square products.
 
-[ADDMOD/MULMOD](Concrete-modular-opcodes.md) use the full unwrapped sum/product, exact wide reconstruction and r<m. Their modulus0/1 conformation skips irrelevant operands and heavy helpers. EXP remains in scope and is the last uncovered ordinary opcode byte. Bigint-multiplication precompiles remain excluded.
+[ADDMOD/MULMOD](Concrete-modular-opcodes.md) use the full unwrapped sum/product, exact wide reconstruction and r<m. Their modulus0/1 conformation skips irrelevant operands and heavy helpers. [EXP](Concrete-exponentiation.md) uses these same fixed product helpers through its ranked private job; all149 declared ordinary opcode bytes now have bodies. Bigint-multiplication precompiles remain excluded.
 
 ## Execution cost
 

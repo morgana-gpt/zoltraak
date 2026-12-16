@@ -104,7 +104,7 @@ For a paid extent w, define C(w) = 3w + floor(w²/512). If old = o, new = n ≥ 
 
 The former 64-bit-gas profile used a 37-bit difference and a 38-bit sum. The agreed profile now admits initial frame gas < 2³². Its general growth helper uses a 21-bit difference and a 22-bit sum, with a 43-bit product result and a 35-bit cost. The cost keeps its high bits until affordability is checked against 32-bit remaining gas. Explicit bounds check the old and new extents and the 26-bit byte operands. One-word growth retains its separate nine-bit-square helper. There are six successful conformations each for MLOAD and MSTORE and three for MSTORE8; exceptional handling remains shared.
 
-A low remaining-gas value alone does not justify narrowing the old extent. The required invariant is C(old) + remaining gas ≤ initial frame gas < 2³². Frame entry must bind its gas through the concrete `frame_gas_admit` kernel, initialize paid memory to zero and preserve this invariant. CALL and constructor entry bind their gas and initialize paid memory to zero. Root frame entry and the preservation proof remain open. Opcode workers and the memory charge helpers already check the high gas-carrier bits explicitly. Source-failure memory workers pass zero chargeable gas to the exceptional quote, avoiding an underflowed base charge in that call.
+A low remaining-gas value alone does not justify narrowing the old extent. The required invariant is C(old) + remaining gas ≤ initial frame gas < 2³². Frame entry must bind its gas through the concrete `frame_gas_admit` kernel, initialize paid memory to zero and preserve this invariant. CALL and constructor entry bind their gas and initialize paid memory to zero. [Root frame entry](Concrete-root-call-entry.md) establishes those initial conditions; the preservation proof remains open. Opcode workers and the memory charge helpers already check the high gas-carrier bits explicitly. Source-failure memory workers pass zero chargeable gas to the exceptional quote, avoiding an underflowed base charge in that call.
 
 ### General-growth row attribution
 
@@ -192,7 +192,7 @@ nonzero flags and bounded shifts. The wide integer encoder costs 1,802 rows
 instead of its first 3,489-row version; the nonce encoder costs 314 instead
 of 573. Child-reference outer decoding costs 737 rows. The four authenticated
 outer-header readers cost 137–203 rows and do not parse complete nodes.
-These local costs exclude the unfinished paired subtree traversal.
+These local costs exclude the enclosing [paired traversal](Concrete-trie-work.md) and its visit counts.
 
 The [account-value codecs](Concrete-trie-account.md) cost 6,795 encode rows
 and 6,386 decode rows. Narrow balance-header reads, end-aligned payload

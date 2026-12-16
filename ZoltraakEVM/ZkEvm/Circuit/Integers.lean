@@ -7,8 +7,8 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
-def integerComponents : Except String (Array NamedCircuit) := do
-  let mut result ← calldataComponents
+def multiplicationOpcodeComponents : Except String (Array NamedCircuit) := do
+  let mut result : Array NamedCircuit := #[]
   result := result.push (← binaryStep 0x02 (.var 16) (cost := 5)
     (additionalWidths := #[256])
     (calls := #[{
@@ -39,5 +39,9 @@ def integerComponents : Except String (Array NamedCircuit) := do
       arguments := laneInputs 12 8
       results := laneInputs 24 4 }])
   return result
+
+/-- Full library prefix plus the independently exportable three MUL bodies. -/
+def integerComponents : Except String (Array NamedCircuit) := do
+  return (← calldataComponents) ++ (← multiplicationOpcodeComponents)
 
 end ZkEvm.Circuit
