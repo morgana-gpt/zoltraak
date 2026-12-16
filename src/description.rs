@@ -124,6 +124,7 @@ pub enum Relation {
         rows: Vec<FieldRow>,
     },
     Keccak,
+    Mul256,
     FieldR1cs {
         rows: Vec<FieldRow>,
     },
@@ -181,7 +182,20 @@ impl Program {
         {
             return Err(bad("version, components, or entry"));
         }
+        if self
+            .components
+            .iter()
+            .filter(|c| matches!(c.relation, Relation::Mul256))
+            .count()
+            > 1
+        {
+            return Err(bad("multiple Mul256 components"));
+        }
         for (id, c) in self.components.iter().enumerate() {
+            if matches!(c.relation, Relation::Mul256) && *c != crate::programs::mul256::callable(id)
+            {
+                return Err(bad("Mul256 call ABI"));
+            }
             if c.is_keccak() && *c != crate::programs::keccak::callable_permutation(id) {
                 return Err(bad("Keccak must use the ordinary permutation call ABI"));
             }

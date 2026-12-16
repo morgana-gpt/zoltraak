@@ -51,6 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     } => (Some(constraints), rows.len()),
                     Relation::FieldR1cs { rows } => (None, rows.len()),
                     Relation::Keccak => (None, 0),
+                    Relation::Mul256 => (None, 0),
                 };
                 let boolean = constraints.map_or(0, |rows| rows.left.len());
                 let boolean_terms: usize = constraints.map_or(0, |rows| {

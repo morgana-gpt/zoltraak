@@ -54,6 +54,15 @@ impl Scalar for E {
 pub(crate) trait Transcript {
     type F: Scalar;
     fn next_scalar(&mut self) -> Verification<Self::F>;
+    #[cfg(feature = "bitz")]
+    fn mul256(&mut self, live: usize, _recursive: bool)
+        -> Verification<Option<super::sumcheck::EvaluationClaim<Self::F>>> {
+        if live != 0 {
+            std::ops::ControlFlow::Break(())
+        } else {
+            Continue(None)
+        }
+    }
     fn sample(&mut self) -> Self::F;
     fn grind_check(&mut self, bits: u32) -> Verification<()>;
     fn check_equal(&mut self, left: Self::F, right: Self::F, label: &'static str) -> Verification<()>;
