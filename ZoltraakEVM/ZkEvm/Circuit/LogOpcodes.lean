@@ -178,7 +178,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   if !pessimistic && !empty then bounds := bounds ++
     ((Array.range 230).map (· + 12 * 64 + 26)) ++ ((Array.range 230).map (· + 16 * 64 + 26))
   return {
-    name := s!"opcode_family_log_{if pessimistic then "pessimistic" else s!"variant_{mode.variant}"}"
+    name := opcodeRangeComponentName 0xa0 0xa4 (if pessimistic then "pessimistic" else s!"variant_{mode.variant}")
     circuit
     zeroInputs := bounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

@@ -295,7 +295,9 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 69)
         (.select 14 (inputWord 2) (inputWord 112)) (chooseWords 14 after[cell]! before))
   return {
-    name := s!"call_entry_{if emptyCode then "empty_" else ""}{if transfers then "transfer" else "plain"}{if wrapTouch then "_wrap_touch" else if touched then "_touched" else ""}"
+    name := if transfers then opcodeHelperName 0xf1
+      s!"entry_{if emptyCode then "empty_" else ""}transfer{if wrapTouch then "_wrap_touch" else ""}"
+      else s!"call_entry_{if emptyCode then "empty_" else ""}plain{if touched then "_touched" else ""}"
     circuit
     receives
     sends

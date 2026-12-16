@@ -60,7 +60,7 @@ def creationAddressWorker (create2 : Bool) : Except String NamedCircuit := do
     #[inputWord 5,constantWord 0,constantWord 0,constantWord 0]
   let initDigest := if create2 then laneInputs 9 4 else Array.replicate 4 (constantWord 0)
   return {
-    name := if create2 then "creation_address_create2" else "creation_address_create"
+    name := if create2 then "helper_CREATE2_0xF5_address" else "helper_CREATE_0xF0_address"
     circuit := ← lower (Array.replicate (nativeFirst+4) 64) expression
     receives := #[#[constantWord 41,inputWord 0,inputWord 1,
       constantWord (if create2 then 1 else 0)] ++ creator ++ parameter ++ initDigest]

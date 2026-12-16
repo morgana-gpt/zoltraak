@@ -92,7 +92,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
     receives := receives.push (memory 5 (inputWord 2) (outputWord 6) (inputWord 21) codeSecond)
     sends := sends.push (memory 5 (inputWord 2) (outputWord 6) (.select 10 (inputWord 3) (inputWord 21)) codeSecond)
   return {
-    name := s!"opcode_family_push_{if pessimistic then "pessimistic" else s!"variant_{mode.val}"}"
+    name := opcodeRangeComponentName 0x60 0x7f (if pessimistic then "pessimistic" else s!"variant_{mode.val}")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

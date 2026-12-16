@@ -51,7 +51,7 @@ def storagePricingCircuit : Except String NamedCircuit := do
   let quote := storagePricing (.var 0) (.var 1) (.var 2) (.extract 0 1 (scalarInput 3))
   let ⟨_, expr⟩ := packWords [quote.1,quote.2]
   return {
-    name := "storage_pricing"
+    name := "helper_SSTORE_0x55_pricing"
     circuit := ← lower #[256,256,256,64] expr
     zeroInputs := (Array.range 63).map (· + 12 * 64 + 1) }
 

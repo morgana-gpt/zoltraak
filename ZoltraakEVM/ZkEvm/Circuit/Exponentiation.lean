@@ -63,7 +63,7 @@ def expSourceAbort : Except String NamedCircuit := do
   let guards := [zeroExtend (.un .not failed) 63,carry (scalarInput 3),
     borrow (scalarInput 3) (.const 1),gated active (timestampGuard (scalarInput 12) (scalarInput 3))]
   let exponent := laneInputs 8 4
-  expComponent "opcode_exp_source_abort" 14 ordinary guards
+  expComponent "opcode_EXP_0x0A_source_abort" 14 ordinary guards
     #[control (constantWord 10) (inputWord 3) (inputWord 4) (outputWord 1) (outputWord 2) (inputWord 13),
       memory 3 (inputWord 1) (outputWord 3) (inputWord 12) exponent]
     #[control (constantWord 65536) (outputWord 0) (inputWord 4) (constantWord 0) (outputWord 2) (inputWord 13),
@@ -141,14 +141,14 @@ def expEntry (mode : ExpEntryMode) : Except String NamedCircuit := do
       memory 3 (inputWord 1) (outputWord 6) (inputWord 3) (laneOutputs 11 4)]
   let componentSuffix := if zero then "zero_exponent" else if one then "one_exponent" else if bit then "base_bit"
     else if powerTwo then "power_two" else if evenLarge then "even_large_exponent" else "begin"
-  expComponent s!"opcode_exp_{componentSuffix}" inputs ordinary guards receives sends
+  expComponent (opcodeComponentName 0x0a componentSuffix) inputs ordinary guards receives sends
 
 /-- Inputs15=Saved11payload,r4; the entry already consumed the lower endpoint. -/
 def expResume : Except String NamedCircuit := do
   let height : BVExpr 11 := .extract 0 11 (scalarInput 7)
   let ordinary := [zeroExtend height 53,zeroExtend (rippleSubtract height (.const 1)) 53,
     zeroExtend (.extract 0 32 (scalarInput 6)) 32]
-  expComponent "opcode_exp_resume" 15 ordinary []
+  expComponent "helper_EXP_0x0A_resume" 15 ordinary []
     #[#[constantWord 104] ++ laneInputs 0 6 ++ #[outputWord 2,outputWord 0] ++ laneInputs 8 3,
       #[constantWord 106,inputWord 0,inputWord 1,inputWord 2] ++ laneInputs 11 4]
     #[#[constantWord 2,inputWord 10,inputWord 0,inputWord 4,inputWord 1,inputWord 3,
@@ -162,7 +162,7 @@ def expBitEven : Except String NamedCircuit := do
   let accumulator := expSelect hasAccumulator (expWord 7) (.const 1)
   let ordinary := wordLimbs remaining ++ wordLimbs (.shiftRight remaining (.const (1 : BitVec 8))) ++
     wordLimbs accumulator ++ [zeroExtend hasAccumulator 63]
-  expComponent "exp_bit_even" 16 ordinary [zeroExtend (.un .not (anyBit remaining)) 63]
+  expComponent "helper_EXP_0x0A_bit_even" 16 ordinary [zeroExtend (.un .not (anyBit remaining)) 63]
     #[expPacket 103 (constantWord 0) (laneOutputs 0 4) (laneOutputs 8 4) (laneInputs 11 4) (outputWord 12)]
     #[expPacket 103 (constantWord 1) (laneOutputs 4 4) (laneOutputs 8 4) (laneInputs 11 4) (outputWord 12)]
 
@@ -170,7 +170,7 @@ def expBitEven : Except String NamedCircuit := do
 def expBitSeed : Except String NamedCircuit := do
   let remaining := BVExpr.bin (expWord 3) .or (.const 1)
   let ordinary := wordLimbs remaining ++ wordLimbs (.shiftRight remaining (.const (1 : BitVec 8)))
-  expComponent "exp_bit_seed" 11 ordinary []
+  expComponent "helper_EXP_0x0A_bit_seed" 11 ordinary []
     #[expPacket 103 (constantWord 0) (laneOutputs 0 4)
       #[constantWord 1,constantWord 0,constantWord 0,constantWord 0] (laneInputs 7 4) (constantWord 0)]
     #[expPacket 103 (constantWord 1) (laneOutputs 4 4) (laneInputs 7 4) (laneInputs 7 4) (constantWord 1)]
@@ -179,7 +179,7 @@ def expBitSeed : Except String NamedCircuit := do
 def expBitMultiply : Except String NamedCircuit := do
   let remaining := BVExpr.bin (expWord 3) .or (.const 1)
   let ordinary := wordLimbs remaining ++ wordLimbs (.shiftRight remaining (.const (1 : BitVec 8)))
-  expComponent "exp_bit_multiply" 15 ordinary []
+  expComponent "helper_EXP_0x0A_bit_multiply" 15 ordinary []
     #[expPacket 103 (constantWord 0) (laneOutputs 0 4) (laneInputs 7 4) (laneInputs 11 4) (constantWord 1)]
     #[expPacket 105 (constantWord 0) (laneOutputs 4 4) (laneInputs 7 4) (laneInputs 11 4) (constantWord 1)]
 
@@ -187,13 +187,13 @@ def expBitMultiply : Except String NamedCircuit := do
 def expAfterContinue : Except String NamedCircuit := do
   let hasAccumulator := .extract 0 1 (scalarInput 15)
   let ordinary := wordLimbs (expSelect hasAccumulator (expWord 7) (.const 1)) ++ [zeroExtend hasAccumulator 63]
-  expComponent "exp_after_continue" 16 ordinary [zeroExtend (.un .not (anyBit (expWord 3))) 63]
+  expComponent "helper_EXP_0x0A_after_continue" 16 ordinary [zeroExtend (.un .not (anyBit (expWord 3))) 63]
     #[expPacket 103 (constantWord 1) (laneInputs 3 4) (laneOutputs 0 4) (laneInputs 11 4) (outputWord 4)]
     #[expPacket 105 (constantWord 1) (laneInputs 3 4) (laneOutputs 0 4) (laneInputs 11 4) (outputWord 4)]
 
 /-- finish11=[J3,A4,P4], receive literal q0/have1 and retire the cursor. -/
 def expAfterFinish : Except String NamedCircuit :=
-  expComponent "exp_after_finish" 11 [] []
+  expComponent "helper_EXP_0x0A_after_finish" 11 [] []
     #[expPacket 103 (constantWord 1) (Array.replicate 4 (constantWord 0))
       (laneInputs 3 4) (laneInputs 7 4) (constantWord 1)]
     #[#[constantWord 106,inputWord 0,inputWord 1,inputWord 2] ++ laneInputs 3 4]
@@ -223,7 +223,7 @@ def expMultiply (width : Nat) : Except String NamedCircuit := do
     else laneOutputs 10 4 ++ laneOutputs 6 4
   let callee := if width = 64 then "integer_mul64_wide" else if width = 128 then "integer_mul128_wide"
     else "integer_mul256_low"
-  expComponent s!"exp_multiply{width}" (17+resultWords) ordinary []
+  expComponent (opcodeHelperName 0x0a s!"multiply_{width}") (17+resultWords) ordinary []
     #[expPacket 105 (outputWord 0) (laneInputs 4 4) (laneOutputs 2 4) (laneOutputs 6 4) (outputWord 1)]
     #[expPacket 103 (outputWord 22) (laneInputs 4 4) (laneOutputs 14 4) (laneOutputs 18 4) (outputWord 1)]
     #[{ callee, arguments := factors, results := laneInputs 17 resultWords }]

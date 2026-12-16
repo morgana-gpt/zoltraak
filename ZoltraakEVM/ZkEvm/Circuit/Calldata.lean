@@ -77,7 +77,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
   let code := laneInputs 8 4
   let record := fun key time value => copyMemory (outputWord 13) (outputWord 12) key time value
   return {
-    name := s!"opcode_53_{if pessimistic then "pessimistic" else "variant_1"}"
+    name := opcodeComponentName 0x35 (if pessimistic then "pessimistic" else "variant_1")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

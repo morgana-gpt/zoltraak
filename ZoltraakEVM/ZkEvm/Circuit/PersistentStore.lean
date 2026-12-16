@@ -125,7 +125,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
       sends := sends.push (memory (8 + cell) (inputWord 0) index
         (choose active (inputWord 3) stamp) (chooseWords active newCells[cell]! previous))
   return {
-    name := s!"opcode_85_{if pessimistic then "pessimistic" else s!"variant_{mode.val}"}"
+    name := opcodeComponentName 0x55 (if pessimistic then "pessimistic" else s!"variant_{mode.val}")
     circuit
     zeroInputs := opcodeScalarBounds ++ (Array.range 31).map (· + 20 * 64 + 225) ++
       (if pessimistic then (Array.range 63).map (· + 70 * 64 + 1) else #[])

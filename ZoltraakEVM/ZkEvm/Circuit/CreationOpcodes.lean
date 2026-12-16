@@ -139,7 +139,8 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
     results := if pessimistic then #[inputWord 41,inputWord 42,inputWord 43]
       else #[inputWord 41,outputWord 4] }] else #[]
   return {
-    name := s!"opcode_family_creation_{if pessimistic then "pessimistic" else s!"variant_{mode.variant}"}"
+    name := opcodeFamilyComponentName #[0xf0,0xf5]
+      s!"prepare_{if pessimistic then "pessimistic" else s!"variant_{mode.variant}"}"
     circuit := ← lower (Array.replicate 8 64 ++ Array.replicate 6 256 ++ Array.replicate 12 64) expression
     receives
     sends

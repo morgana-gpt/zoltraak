@@ -41,7 +41,7 @@ def creationCodeLoadJoin (create2 : Bool) : Except String NamedCircuit := do
   let parameter := if create2 then laneInputs 20 4 else
     #[inputWord 26,constantWord 0,constantWord 0,constantWord 0]
   return {
-    name := if create2 then "creation_code_create2_load_join" else "creation_code_create_load_join"
+    name := if create2 then "helper_CREATE2_0xF5_code_load_join" else "helper_CREATE_0xF0_code_load_join"
     circuit := ← lower (Array.replicate (if create2 then 34 else 30) 64) expression
     zeroOutputs := (Array.range 64).map (· + 64)
     receives := #[creationCodeRecord 46 (inputWord 2) opcode,

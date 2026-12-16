@@ -127,7 +127,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
       else #[inputWord 25,outputWord 4] }]
     else #[]
   return {
-    name := s!"opcode_32_{if pessimistic then "pessimistic" else s!"variant_{mode.variant}"}"
+    name := opcodeComponentName 0x20 (if pessimistic then "pessimistic" else s!"variant_{mode.variant}")
     circuit
     receives
     sends
@@ -148,7 +148,7 @@ def keccakOpcodeResume : Except String NamedCircuit := do
   let circuit ← lower (Array.replicate 16 64) expression
   let zeros := Array.replicate 4 (constantWord 0)
   return {
-    name := "opcode_keccak_resume"
+    name := "helper_KECCAK256_0x20_resume"
     circuit
     receives := #[
       #[constantWord 35,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,

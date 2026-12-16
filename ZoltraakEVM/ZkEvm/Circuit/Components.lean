@@ -93,7 +93,7 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
   let lowWords := #[inputWord 16,inputWord 17,inputWord 18,inputWord 19]
   let codeWords := #[inputWord 8,inputWord 9,inputWord 10,inputWord 11]
   return {
-    name := s!"opcode_{opcode}_variant_{variant}"
+    name := opcodeComponentName opcode s!"variant_{variant}"
     circuit
     calls
     zeroInputs := opcodeScalarBounds

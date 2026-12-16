@@ -187,7 +187,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   if rareTouch then bounds := bounds ++ copyScalarBounds 107 1
   if zeroTouch then bounds := bounds ++ copyScalarBounds 109 1
   return {
-    name := s!"opcode_255_{if pessimistic then "pessimistic" else s!"variant_{if self then 1 else if zeroTouch then 3 else if wrapTouch then 4 else 2}"}"
+    name := opcodeComponentName 0xff (if pessimistic then "pessimistic" else s!"variant_{if self then 1 else if zeroTouch then 3 else if wrapTouch then 4 else 2}")
     circuit
     zeroInputs := bounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

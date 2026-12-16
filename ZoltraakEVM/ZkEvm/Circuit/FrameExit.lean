@@ -95,7 +95,7 @@ def frameExitOpcode (revert : Bool) (range : FrameExitRange) :
     (Array.range 230).map (· + 8 * 64 + 26) ++
     (Array.range 230).map (· + 12 * 64 + 26)
   return {
-    name := s!"opcode_{opcode}_{if exceptional then "pessimistic" else s!"variant_{variant}"}"
+    name := opcodeComponentName opcode (if exceptional then "pessimistic" else s!"variant_{variant}")
     circuit
     receives
     sends

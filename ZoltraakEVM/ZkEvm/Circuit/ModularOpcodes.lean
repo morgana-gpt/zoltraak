@@ -53,8 +53,8 @@ def modularOpcode (multiply narrow : Bool) (nextFault : Bool := false) : Except 
   let result := value 24
   let raw := laneInputs 8 4
   return {
-    name := if nextFault then s!"opcode_{opcode}_next_fault" else
-      s!"opcode_{opcode}_variant_{if narrow then 2 else 1}"
+    name := if nextFault then opcodeComponentName opcode "next_fault" else
+      opcodeComponentName opcode s!"variant_{if narrow then 2 else 1}"
     circuit := ← lower (Array.replicate 8 64 ++ Array.replicate 5 256 ++ Array.replicate 5 64) expression
     receives := #[control (constantWord opcode) (inputWord 3) (inputWord 4)
       (outputWord 10) (outputWord 11) (inputWord 32),
@@ -70,7 +70,8 @@ def modularOpcode (multiply narrow : Bool) (nextFault : Bool := false) : Except 
       memory 3 (inputWord 1) (outputWord 6) (inputWord 3) result,
       memory 5 (inputWord 2) (outputWord 7) (.select 9 (inputWord 3) (inputWord 31)) raw]
     calls := #[{
-      callee := s!"integer_{if multiply then "mulmod" else "addmod"}{if narrow then "64" else "256"}"
+      callee := opcodeHelperName (if multiply then 0x09 else 0x08)
+        s!"integer_{if narrow then "64" else "256"}"
       arguments := if narrow then #[inputWord 12,inputWord 16,inputWord 20] else laneInputs 12 12
       results := if narrow then #[inputWord 24] else laneInputs 24 4 }]
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }
@@ -98,7 +99,7 @@ def modularSmallModulus : Except String NamedCircuit := do
   let m := #[outputWord 1,constantWord 0,constantWord 0,constantWord 0]
   let raw := laneInputs 8 4
   return {
-    name := "opcode_family_modular_small_modulus"
+    name := opcodeFamilyComponentName #[0x08,0x09] "small_modulus"
     circuit := ← lower (Array.replicate 8 64 ++ #[256,256] ++ Array.replicate 4 64) expression
     receives := #[control (outputWord 0) (inputWord 3) (inputWord 4)
       (outputWord 11) (outputWord 12) (inputWord 18),
@@ -120,7 +121,7 @@ def modularSourceAbort : Except String NamedCircuit := do
     carry (scalarInput 3),borrow (scalarInput 3) (.const 1)]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   return {
-    name := "opcode_family_modular_source_abort"
+    name := opcodeFamilyComponentName #[0x08,0x09] "source_abort"
     circuit := ← lower (Array.replicate 10 64) expression
     receives := #[control (outputWord 0) (inputWord 3) (inputWord 4)
       (outputWord 2) (outputWord 3) (inputWord 8)]

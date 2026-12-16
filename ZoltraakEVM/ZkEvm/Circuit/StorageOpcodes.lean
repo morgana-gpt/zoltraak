@@ -124,7 +124,7 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 48)
         (choose 12 (inputWord 3) (inputWord 44)) (chooseWords 12 newCells[cell]! before))
   return {
-    name := s!"opcode_{opcode}_{if exceptional then "pessimistic" else s!"variant_{variant}"}"
+    name := opcodeComponentName opcode (if exceptional then "pessimistic" else s!"variant_{variant}")
     circuit
     zeroInputs := opcodeScalarBounds ++ (Array.range 31).map (· + 20 * 64 + 225) ++
       (if dynamicWarm then (Array.range 63).map (· + 50 * 64 + 1) else #[])
