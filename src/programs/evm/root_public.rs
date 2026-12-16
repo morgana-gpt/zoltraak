@@ -163,7 +163,7 @@ pub struct PublicClaims {
     pub events: Vec<PublicEvent>,
 }
 impl PublicClaims {
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.summary.status > 2
             || self.summary.unused_gas > u64::from(u32::MAX)
             || self.events.len() != self.summary.log_count as usize
