@@ -87,13 +87,16 @@ subsequent frame rollback and return.
 
 ## Costs and refinement boundary
 
-The [cost CSV](Concrete-costs.csv) separates standalone pure helpers such as
+The [physical component CSV](Concrete-components.csv) separates standalone pure helpers such as
 `helper_ADD_0x01_word_256` from EVM bodies such as
 `opcode_ADD_0x01_variant_1`. Both names contain the mnemonic and hexadecimal
 opcode byte. The conformation suffix is local to that opcode; it is not a
 global component ID. The ADD body has 1,175 Boolean rows. The
 [component naming convention](Concrete-opcodes.md#component-names) also covers
 helpers and shared opcode bodies.
+
+The [readable cost CSV](Concrete-costs.csv) puts the role, mnemonic and
+hexadecimal byte in separate columns and expands shared bodies by opcode.
 
 The two successful MUL bodies each have 920 local Boolean rows. The general
 successful path additionally executes a 50,181-row product call tree; the narrow path executes

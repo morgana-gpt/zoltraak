@@ -1,4 +1,6 @@
 //! Compile Lean's explicit component circuits and run their witness kernels.
+mod catalogue;
+
 use rcs::description::Relation;
 use std::{env, fs};
 
@@ -12,16 +14,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
     let json = fs::read_to_string(&args[0])?;
     let (program, names) = rcs::programs::evm::circuit::compile(&json, 0)?;
     match args[1].as_str() {
-        "describe" if args.len() == 2 => {
+        "describe" | "describe-opcodes" if args.len() == 2 => {
+            let expand_opcodes = args[1] == "describe-opcodes";
             println!(
-                "id,name,witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words"
+                "{},witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words",
+                if expand_opcodes {
+                    "id,kind,name,opcode_mnemonic,opcode_hex"
+                } else {
+                    "id,name"
+                }
             );
             for (id, (name, component)) in names.iter().zip(&program.source.components).enumerate()
             {
@@ -49,18 +57,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .map(Vec::len)
                     .max()
                     .unwrap_or(0);
-                println!(
-                    "{id},{name},{},{boolean},{boolean_terms},{native},{},{},{tuple_words}",
+                let costs = format!(
+                    "{},{boolean},{boolean_terms},{native},{},{},{tuple_words}",
                     component.witness_words,
                     component.left.len(),
                     component.right.len()
                 );
+                if expand_opcodes {
+                    for alias in catalogue::expand(name)? {
+                        println!(
+                            "{id},{},{},{},{},{costs}",
+                            alias.kind, alias.name, alias.mnemonic, alias.opcode_hex
+                        );
+                    }
+                } else {
+                    println!("{id},{name},{costs}");
+                }
             }
         }
         "export" if args.len() == 3 => fs::write(&args[2], program.source.to_json()?)?,
         "message-witness" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let report = rcs::programs::evm::message_witness::validate_json(&program, &names, &job)?;
+            let report =
+                rcs::programs::evm::message_witness::validate_json(&program, &names, &job)?;
             println!("{}", report.report_json()?);
         }
         "copy" if args.len() == 3 => {
