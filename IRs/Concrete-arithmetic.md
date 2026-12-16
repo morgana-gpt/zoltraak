@@ -97,6 +97,10 @@ helpers and shared opcode bodies.
 
 The [readable cost CSV](Concrete-costs.csv) puts the role, mnemonic and
 hexadecimal byte in separate columns and expands shared bodies by opcode.
+It omits [unused standalone helpers](Concrete-opcodes.md#unused-standalone-helpers),
+including the standalone ADD/SUB/shift/CLZ entries. Their costs remain in the
+[unused-helper CSV](Concrete-unused-helpers.csv); the actual opcode bodies
+remain in the review table.
 
 The two successful MUL bodies each have 920 local Boolean rows. The general
 successful path additionally executes a 50,181-row product call tree; the narrow path executes

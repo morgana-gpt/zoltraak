@@ -1,6 +1,47 @@
 //! Human-readable opcode aliases for the physical component catalogue.
 //! Several rows may describe one matrix; its ID and costs remain the same.
 
+use serde::{Deserialize, de::IgnoredAny};
+use std::collections::BTreeSet;
+
+/// Read only catalogue metadata; skip the large gate lists without allocating them.
+#[derive(Deserialize)]
+struct CircuitUsage {
+    name: String,
+    #[serde(default)]
+    sends: Vec<IgnoredAny>,
+    #[serde(default)]
+    receives: Vec<IgnoredAny>,
+    #[serde(default)]
+    calls: Vec<CallTarget>,
+}
+
+#[derive(Deserialize)]
+struct CallTarget {
+    callee: String,
+}
+
+/// Uncalled pure Lean exports are standalone catalogue helpers. A component
+/// with resource/control ports remains in the review regardless of named calls.
+/// Rust/backend definitions are retained: they also have internal DSL calls.
+pub fn unused_pure_helpers(json: &str) -> Result<BTreeSet<usize>, serde_json::Error> {
+    let circuits: Vec<CircuitUsage> = serde_json::from_str(json)?;
+    let callees: BTreeSet<_> = circuits
+        .iter()
+        .flat_map(|circuit| circuit.calls.iter().map(|call| call.callee.as_str()))
+        .collect();
+    Ok(circuits
+        .iter()
+        .enumerate()
+        .filter(|(_, circuit)| {
+            circuit.sends.is_empty()
+                && circuit.receives.is_empty()
+                && !callees.contains(circuit.name.as_str())
+        })
+        .map(|(id, _)| id)
+        .collect())
+}
+
 pub struct CatalogueName<'a> {
     pub kind: &'static str,
     pub name: &'a str,

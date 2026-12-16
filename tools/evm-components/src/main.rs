@@ -14,25 +14,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | describe-unused | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
     let json = fs::read_to_string(&args[0])?;
     let (program, names) = rcs::programs::evm::circuit::compile(&json, 0)?;
     match args[1].as_str() {
-        "describe" | "describe-opcodes" if args.len() == 2 => {
-            let expand_opcodes = args[1] == "describe-opcodes";
+        "describe" | "describe-opcodes" | "describe-unused" if args.len() == 2 => {
+            let expand_opcodes = args[1] != "describe";
+            let unused_helpers = catalogue::unused_pure_helpers(&json)?;
             println!(
                 "{},witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words",
                 if expand_opcodes {
-                    "id,kind,name,opcode_mnemonic,opcode_hex"
+                    "id,kind,name,opcode_mnemonic,opcode_hex,review_status"
                 } else {
-                    "id,name"
+                    "id,name,review_status"
                 }
             );
             for (id, (name, component)) in names.iter().zip(&program.source.components).enumerate()
             {
+                let unused_helper = unused_helpers.contains(&id);
+                if expand_opcodes && unused_helper != (args[1] == "describe-unused") {
+                    continue;
+                }
+                let review_status = if unused_helper {
+                    "unused_pure_helper"
+                } else {
+                    "review"
+                };
                 let (constraints, native) = match &component.relation {
                     Relation::R1cs { constraints } => (Some(constraints), 0),
                     Relation::MixedR1cs {
@@ -66,12 +76,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if expand_opcodes {
                     for alias in catalogue::expand(name)? {
                         println!(
-                            "{id},{},{},{},{},{costs}",
+                            "{id},{},{},{},{},{review_status},{costs}",
                             alias.kind, alias.name, alias.mnemonic, alias.opcode_hex
                         );
                     }
                 } else {
-                    println!("{id},{name},{costs}");
+                    println!("{id},{name},{review_status},{costs}");
                 }
             }
         }
