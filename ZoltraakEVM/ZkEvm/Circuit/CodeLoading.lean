@@ -1,4 +1,5 @@
 import ZkEvm.Circuit.CallEntry
+import ZkEvm.Circuit.CodeManifest
 
 /-! Immutable code loading. One word scanner constructs the JUMPDEST bitmap
 and first-word delegation properties. Hashed paths invoke generic Keccak;
@@ -7,9 +8,7 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
-def codeEmptyDigest : Array PortWord :=
-  #[constantWord 0x7bfad8045d85a470,constantWord 0xe500b653ca82273b,
-    constantWord 0x927e7db2dcc703c0,constantWord 0xc5d2460186f7233c]
+def codeEmptyDigest : Array PortWord := codeManifestEmptyDigest
 
 /-- Job fields: run, client ticket, clock, byte size, source kind,
 source RAM owner and byte address. Kinds0/1 are direct/hashed snapshot;2 is
@@ -195,16 +194,21 @@ def codeScanOnlyDone : Except String NamedCircuit := do
       inputWord 5,constantWord 0,inputWord 7,constantWord 3]]
     sends := #[codeScanReady (inputWord 0) (inputWord 1) (inputWord 2) (inputWord 3) (inputWord 4)] }
 
+/-- The original ten scalars are unchanged; input10 is the manifest
+closing timestamp. Completion34 additionally binds namespace5/this handle. -/
 def codeLoadHashComplete : Except String NamedCircuit := do
   return {
     name := "code_load_hash_complete"
-    circuit := ← lower (Array.replicate 10 64)
+    circuit := ← lower (Array.replicate 11 64)
       (timestampGuard (scalarInput 4) (scalarInput 5))
     zeroOutputs := Array.range 64
     receives := #[#[constantWord 38] ++ laneInputs 0 5,
-      #[constantWord 34,inputWord 0,inputWord 4,inputWord 5] ++ laneInputs 6 4]
+      #[constantWord 34,inputWord 0,inputWord 4,inputWord 5] ++ laneInputs 6 4 ++
+        #[constantWord 5,inputWord 2],
+      codeHashManifest (inputWord 2) (inputWord 3) (inputWord 10) (laneInputs 6 4)]
     sends := #[codeReady (inputWord 0) (inputWord 1) (inputWord 5)
-      (inputWord 2) (inputWord 3) (laneInputs 6 4)] }
+      (inputWord 2) (inputWord 3) (laneInputs 6 4),
+      codeHashManifest (inputWord 2) (inputWord 3) (constantWord 0) (laneInputs 6 4)] }
 
 def codeLoadingWorkers : Except String (Array NamedCircuit) := do
   let mut workers := #[← codeEmptyAnchor,← codeLoadEmpty,← codeLoadStart false,

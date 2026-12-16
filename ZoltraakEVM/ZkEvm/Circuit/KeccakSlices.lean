@@ -2,7 +2,9 @@ import ZkEvm.Circuit.NodeHash
 
 /-! Hash suspended big-endian byte slices through the distinguished Keccak-f
 component. Full blocks use fixed byte alignment; only the final boundary has
-variable positioning. No source copy or permutation circuit is introduced. -/
+variable positioning. Completion34 retains source namespace/owner, binding
+the request identity (run,ticket,namespace,owner). No source copy or
+permutation circuit is introduced. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -52,7 +54,8 @@ def keccakSliceBegin (empty : Bool) : Except String NamedCircuit := do
     zeroOutputs := Array.range (64 * guards.length)
     receives := #[#[constantWord 32] ++ laneInputs 0 7]
     sends := if empty then #[#[constantWord 34,inputWord 0,inputWord 1,inputWord 2] ++
-      (Array.range 4).map (fun limb => constantWord ((emptyHash / 2^(64*limb)) % 2^64))]
+      (Array.range 4).map (fun limb => constantWord ((emptyHash / 2^(64*limb)) % 2^64)) ++
+        #[inputWord 3,inputWord 4]]
       else #[keccakSliceCursor (inputWord 2) (inputWord 5) (inputWord 6)
         (Array.replicate 25 (constantWord 0))] }
 
@@ -123,7 +126,7 @@ def keccakSliceFinal (kind : KeccakSliceFinal) (laneAlignment : Fin 4 := 0) : Ex
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   let mut receives := #[keccakSliceCursor (inputWord 2) (inputWord 5) (inputWord 6) (laneInputs 7 25)]
   let mut sends := #[#[constantWord 34,inputWord 0,inputWord 1,outputWord 17] ++
-    laneOutputs (18+2*count) 4]
+    laneOutputs (18+2*count) 4 ++ #[inputWord 3,inputWord 4]]
   for index in [:count] do
     let record := fun time => copyMemory (inputWord 3) (inputWord 4)
       (outputWord (18+index)) time (laneInputs (32+4*index) 4)
