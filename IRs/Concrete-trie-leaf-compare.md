@@ -16,8 +16,8 @@ values. Its [work role](Concrete-trie-work.md#definition-1-work-context) is
 is respectively 0 or 1. Work role 2 remains a discarded-account mode; this
 comparison stage does not authorize its production.
 
-`trie_frontier_leaf_pair` receives work81 with count 0 and both selected-key
-suffixes zero. Each cursor is `[5,viewId,64-depth,0,currentPath4]`.
+`trie_frontier_leaf_pair` receives trie work (channel flag 81) with count 0 and both selected-key
+suffixes zero. Each cursor is `[5, viewId, 64-depth, 0, currentPath4]`.
 The two view IDs must differ. The current path is shared in the actual receive
 tuple. Its length is computed from depth, rather than supplied as another
 independent witness word. Depth lies in 0…64, and owner/role fields have their
@@ -31,16 +31,16 @@ storage trie or code preimage independently.
 ## Definition 2. Materialization and value equality
 
 For each view, the component sends the actual
-[cached request86](Concrete-trie-leaves.md#definition-1b-cached-request86),
+[cached-leaf request (channel flag 86)](Concrete-trie-leaves.md#definition-1b-cached-leaf-request-channel-flag-86),
 with the complete original metadata and appropriate decoded value role.
-It receives the corresponding Ready80 with the same fields and original
+It receives the corresponding decoded-leaf readiness (channel flag 80) with the same fields and original
 clock+1. Only genuine parsing supplies the
-[immutable metadata85](Concrete-trie-leaves.md#definition-1a-deferred-leaf-view85)
-that the existing decoder must match. The comparison never produces76.
+[immutable leaf-view metadata (channel flag 85)](Concrete-trie-leaves.md#definition-1a-deferred-leaf-view-channel-flag-85)
+that the existing decoder must match. The comparison never produces 76.
 
-The component receives each actual decoded79 record at timestamp0 and sends
-it unchanged at1. **Both records use the same thirteen value words**:
-nonce, balance-or-storage4, storageRoot4, codeHash4. Consequently value
+The component receives each actual decoded-value history (channel flag 79) record at timestamp 0 and sends
+it unchanged at 1. **Both records use the same thirteen value words**:
+nonce, balance-or-storage 4, storageRoot 4, codeHash 4. Consequently value
 equality follows from the matched histories, without 256-bit equality gates
 for each field. The storage decoder supplies zero nonce/root/code fields
 and a nonzero scalar. The account decoder supplies its canonical tuple.
@@ -57,7 +57,7 @@ There are 60 scalar input words:
 
 | Inputs | Meaning |
 |---|---|
-|0…10| Zero-key context without its literal count/suffixes: run,role,owner3,generation,depth,prefix4 |
+|0…10| Zero-key context without its literal count/suffixes: run,role,three-limb owner,generation,depth,four-limb prefix |
 |11,12| Old and new leaf view IDs |
 |13…16| Common current virtual HP path |
 |17…31| Original old-view metadata, fifteen words |
@@ -65,39 +65,39 @@ There are 60 scalar input words:
 |47…59| Common decoded thirteen-word value |
 
 Each fifteen-word metadata block is ticket,size,originalClock,sourceKind,
-originalPathLength,originalPath4,valueOffset,valueLength,claim4. Its run and
+originalPathLength,four-limb original path,valueOffset,valueLength,four-limb claim. Its run and
 view ID come from the common context/separate UID fields. The source claim
 keeps the parser's original hash/literal byte convention.
 
-The component has four sends and five receives. The largest is the37-word
-work message; Ready/request packets have20 words and decoded records17.
+The component has four sends and five receives. The largest is the 37-word
+work message; Ready/request packets have 20 words and decoded records 17.
 There is no new channel flag, hash component or resource-read service.
 
 ## Definition 4. Costs and actual boundary executions
 
-The body uses197 Boolean rows,720 terms and64 witness words. Its own
-arithmetic is two64-bit constant clock increments, a distinct-UID guard and
+The body uses 197 Boolean rows,720 terms and 64 witness words. Its own
+arithmetic is two 64-bit constant clock increments, a distinct-UID guard and
 small role/depth/length computations. Value comparison and current-path
 identity use the actual permutation ports.
 
-Materialization is additional work: two real storage decoders cost1,649 rows
-each, or two account decoders6,386 each, plus their byte-backed components.
-These costs are explicit rather than hidden in the197-row figure. Shared
+Materialization is additional work: two real storage decoders cost 1,649 rows
+each, or two account decoders 6,386 each, plus their byte-backed components.
+These costs are explicit rather than hidden in the 197-row figure. Shared
 UID equality instead uses the existing zero-row frontier and avoids decoding.
 The distinct account case remains a candidate for a cheaper canonical-value
 comparison implementation after complete call-tree review.
 
 Nine complete parser/open/cached-decode/comparison pipelines pass, covering
-storage, accounts, role2, depths0/32/64 and hashed/literal nodes. They begin
+storage, accounts, role 2, depths 0/32/64 and hashed/literal nodes. They begin
 with opaque zero-key work, execute both actual side openings, close all raw
 declarations and parser/metadata/decoded-value packets, and leave only the
 advanced allocator. The fixture scope is this frontier protocol, not full
 EVM or root authentication.
 
 Nine malformed cases reject. Coordinated metadata changes in both decoder
-and comparison leave only85 residuals; wrong shared values or different
-actual decoded values leave only79 residuals. A wrong current path leaves
-work81 residuals. Invalid role/depth and aliased UIDs reject locally.
+and comparison leave only 85 residuals; wrong shared values or different
+actual decoded values leave only 79 residuals. A wrong current path leaves
+trie work (channel flag 81) residuals. Invalid role/depth and aliased UIDs reject locally.
 No source tests, example theorems or baseline proof integration are added.
 Temporary artifacts are `/tmp/evm-trie-leaf-compare-{workers.json,costs.csv,report.json,frames.json}`.
 
@@ -108,7 +108,7 @@ work invariants, an accepted complete comparison discharges exactly an
 unchanged leaf submap with no selected keys. Completeness supplies the two
 actual decoder traces for equal canonical values and sufficient source-clock
 capacity. Original-view HP paths may differ after compression changes.
-The local role2 consumer does not establish account deletion authorization.
+The local role 2 consumer does not establish account deletion authorization.
 The [extension-frontier comparison](Concrete-trie-extension-compare.md) and
 [mixed branch/path splitter](Concrete-trie-mixed-branch.md) provide the
 other local traversal cases. Account/storage terminals are implemented; complete

@@ -1,6 +1,6 @@
 # Concrete trie node parsing
 
-These workers bind one encoded RLP node to a digest or literal claim, then
+These components bind one encoded RLP node to a digest or literal claim, then
 parse its local shape and bounded references to its data. They belong to the
 [concrete PermCS library](Concrete.md#constraint-system-level): finite local
 matrices, explicit permutation tuples and generated witness kernels.
@@ -13,7 +13,7 @@ path-depth checks and extension-child topology belong to the planned
 A **source view** has a globally fresh view ID, an encoded size, a source kind
 and four claim limbs. Its bytes start at relative offset zero.
 
-* Kind 0 is an immutable namespace20 buffer. Its view ID is its buffer owner;
+* Kind 0 is an immutable namespace 20 buffer. Its view ID is its buffer owner;
   claim limbs are the low-first EVM digest authenticated by
   [node hashing](Concrete-node-hash.md#definition-2-request-allocation-and-response).
 * Kind 1 contains at most 31 literal bytes. Claim limbs store those bytes
@@ -22,7 +22,7 @@ and four claim limbs. Its bytes start at relative offset zero.
 
 Both kinds enter parsing through the fifteen-word header result:
 
-`[73,run,ticket,viewId,0,size,clock,headerSize,payloadSize,isList,sourceKind,claim4]`.
+`[73, run, ticket, viewId, 0, size, clock, headerSize, payloadSize, isList, sourceKind, claim[4]]`.
 
 The request's complete claim is carried through parsing. A ticket can be reused;
 it is not a substitute for the hash or literal claim. Fresh view IDs identify
@@ -32,7 +32,7 @@ cache keys even when the same bytes are opened more than once.
 
 A **parsed node summary** has nineteen words:
 
-`[76,run,ticket,viewId,size,nextClock,sourceKind,nodeKind,pathLength,path4,valueOffset,valueLength,claim4]`.
+`[76, run, ticket, viewId, size, nextClock, sourceKind, nodeKind, pathLength, path[4], valueOffset, valueLength, claim[4]]`.
 
 The source fields and claim retain the meaning in
 [Definition 1](#definition-1-source-view). `path4` is a left-aligned nibble path
@@ -42,9 +42,9 @@ The following local shapes are implemented:
 | Kind | Shape | Cached references | Value view |
 |---|---|---|---|
 |0| Empty trie byte `0x80` | None | Zero offset/length |
-|1| Sixteen child fields and an empty seventeenth field; at least two nonempty children | Indices0…15 | Zero offset/length |
-|2| Canonical compact path with extension flag and length1…63, followed by one nonempty child reference | Index0 | Zero offset/length |
-|3| Canonical compact path with leaf flag and length0…64, followed by one nonempty canonical RLP string | None | Its payload's relative offset and length |
+|1| Sixteen child fields and an empty seventeenth field; at least two nonempty children | Indices 0…15 | Zero offset/length |
+|2| Canonical compact path with extension flag and length 1…63, followed by one nonempty child reference | Index 0 | Zero offset/length |
+|3| Canonical compact path with leaf flag and length 0…64, followed by one nonempty canonical RLP string | None | Its payload's relative offset and length |
 
 Branch paths are zero. Every shape consumes its exact outer extent.
 The [branch parser](Concrete-trie-branch.md) checks each child reference's
@@ -52,36 +52,36 @@ outer form. Child-node contents are checked when opened by traversal.
 An extension's cached child must still be established to be a branch, and
 path length must still agree with the traversal's remaining secure path.
 
-A leaf value has1…110 payload bytes. Its outer string can be a raw byte,
-a short string, or a one-byte long-string length56…110. The value is a byte
+A leaf value has 1…110 payload bytes. Its outer string can be a raw byte,
+a short string, or a one-byte long-string length 56…110. The value is a byte
 view; [account decoding](Concrete-trie-account.md), storage scalar decoding
 and resource binding are subsequent operations. Literal nodes only need raw
 and short value forms because the whole node has fewer than 32 bytes.
 
 ## Definition 3. Compact-path stage
 
-`trie_path_compact_buffer_h_single/short`, for h=1 or2, consumes the
+`trie_path_compact_buffer_h_single/short`, for h=1 or 2, consumes the
 [header result](#definition-1-source-view). A path node has at most 148 bytes,
 so it cannot need a three-byte outer list header. The first field starts at
-fixed offset h; its byte wiring uses word0 and, when necessary, word1.
+fixed offset h; its byte wiring uses word 0 and, when necessary, word 1.
 
 `trie_path_compact_inline_single/short` uses the literal claim directly.
-Single-byte HP strings are raw RLP bytes. Other HP strings have2…33 bytes
+Single-byte HP strings are raw RLP bytes. Other HP strings have 2…33 bytes
 and a canonical short-string prefix. Each stage calls the shared
 `trie_compact_path_decode` matrix and binds its six result words through the
-actual pure receipt. Result-hint carriers are private resource-worker inputs.
+actual pure receipt. Result-hint carriers are private resource-component inputs.
 
 The stage emits the eighteen-word path cursor:
 
-`[77,run,ticket,viewId,size,clock,position,sourceKind,path4,pathLength,leafFlag,claim4]`.
+`[77, run, ticket, viewId, size, clock, position, sourceKind, path[4], pathLength, leafFlag, claim[4]]`.
 
 `position` is the start of the second field and must be strictly below size.
 Active buffer reads preserve their words and advance timestamps. An unused
-word1 sends and receives identical records. Literal stages have no memory
+word 1 sends and receives identical records. Literal stages have no memory
 ports. Every stage advances its clock once without overflow.
 
 Physical compact-stage inputs are run, ticket, view ID, size, clock and
-claim4; buffer forms then take word0LE4, word1LE4 and their two timestamps;
+four-limb claim; buffer forms then take word 0LE 4, word 1LE 4 and their two timestamps;
 all forms end with six HP result hints. There are 25 buffer inputs or 15
 literal inputs.
 
@@ -89,13 +89,13 @@ literal inputs.
 
 The remaining stages receive the [path cursor](#definition-3-compact-path-stage)
 with a fixed source kind and leaf flag. Their common physical inputs are
-run, ticket, view ID, size, clock, position, path4, path length and claim4:
+run, ticket, view ID, size, clock, position, four-limb path, path length and four-limb claim:
 fifteen scalar words.
 
 The thirty-two `trie_extension_buffer_a` bodies use fixed byte alignment a.
 The literal body uses a bounded variable window. Each calls
 `trie_child_reference_decode`, requires a nonempty reference consuming
-exactly the remaining bytes, and declares index0 in the
+exactly the remaining bytes, and declares index 0 in the
 [reference cache](#definition-5-reference-history). Buffer forms append two
 LE words, two old timestamps, seven result hints and a cache closing stamp:
 33 physical inputs. Literal form appends only the hints and closing stamp:
@@ -111,14 +111,14 @@ Their summary records the actual payload offset
 and length; the bytes stay in the source view.
 
 `trie_node_empty` consumes an empty-trie header and emits an empty summary.
-Its eight inputs are run, ticket, view ID, clock and digest4. It performs no
+Its eight inputs are run, ticket, view ID, clock and four-limb digest. It performs no
 further read.
 
 ## Definition 5. Reference history
 
 A **reference history** has key(viewId,fieldIndex) and record:
 
-`[78,viewId,fieldIndex,timestamp,referenceKind,inlineSize,payload4]`.
+`[78, viewId, fieldIndex, timestamp, referenceKind, inlineSize, payload[4]]`.
 
 Its value is the complete decoded reference, with the kinds and payload
 representation of the
@@ -141,15 +141,15 @@ self-cancelling claim is insufficient.
 
 Leaf-value stages also declare one immutable metadata history:
 
-`[85,viewId,timestamp,run,ticket,size,clock,sourceKind,pathLength,path4,valueOffset,valueLength,claim4]`.
+`[85, viewId, timestamp, run, ticket, size, clock, sourceKind, pathLength, path[4], valueOffset, valueLength, claim[4]]`.
 
 Its clock is the produced parsed-summary clock. This retains the genuine
 parser metadata while traversal follows a leaf path. A later value decoder
 can read that metadata without forcing absent-key proofs to decode the value.
-The parser sends timestamp0 and receives the promised final record with the
-same metadata. Original summary76 remains a distinct fact; cached decoding
+The parser sends timestamp 0 and receives the promised final record with the
+same metadata. Original node summary (channel flag 76) remains a distinct fact; cached decoding
 must use a separate request tag so cached facts cannot manufacture parser
-facts. Stamp0 closes unused metadata; a later reader supplies its final stamp.
+facts. Stamp 0 closes unused metadata; a later reader supplies its final stamp.
 
 ## Definition 6. Executable coordinator
 
@@ -177,7 +177,7 @@ it consumes initial records and supplies the promised final records.
 Per-field overrides let shared-subtree traversal read selected references
 while closing unobserved fields at zero. The separate leaf-view promise
 controls metadata use. Standalone execution requires all closing stamps zero and closes raw
-words with the actual declaration workers after parsing. Further readers use
+words with the actual declaration components after parsing. Further readers use
 the open API so declarations can close at their later final timestamps.
 
 Generate the focused library without loading unrelated opcode factories:
@@ -208,10 +208,10 @@ This counts each physical body once and excludes visits to shared codecs.
 | Body | IDs | Rows per visit |
 |---|---:|---:|
 | Empty summary |1|0|
-| Buffer compact path |4|161…334 plus827 for the HP codec|
-| Literal compact path |2|96/132 plus827 for the HP codec|
-| Buffer extension reference |32|344…356 plus737 for the reference codec|
-| Literal extension reference |1|1,411 plus737 for the reference codec|
+| Buffer compact path |4|161…334 plus 827 for the HP codec|
+| Literal compact path |2|96/132 plus 827 for the HP codec|
+| Buffer extension reference |32|344…356 plus 737 for the reference codec|
+| Literal extension reference |1|1,411 plus 737 for the reference codec|
 | Buffer leaf value |3|422/877/852|
 | Literal leaf value |2|353/678|
 
@@ -220,12 +220,12 @@ and the two shared codecs. Rust appends its 23 existing kernels, making 128
 components. The largest tuple remains 52 words from a Keccak receipt.
 Literal reference-window selection remains an efficiency-review item.
 
-Actual combined executions cover all HP lengths0…64 for leaves, extension
-lengths1…63, every buffer-extension alignment, raw/short/long value prefixes,
-literal branches/extensions/leaves, and a532-byte branch. Independent RLP
+Actual combined executions cover all HP lengths 0…64 for leaves, extension
+lengths 1…63, every buffer-extension alignment, raw/short/long value prefixes,
+literal branches/extensions/leaves, and a 532-byte branch. Independent RLP
 encoding supplies the expected paths, byte spans and cached references.
-There are220 closed syntax executions and2 explicit open-boundary executions:
-2,073 actual component visits including148 distinguished Keccak-f visits.
+There are 220 closed syntax executions and 2 explicit open-boundary executions:
+2,073 actual component visits including 148 distinguished Keccak-f visits.
 Fourteen malformed encodings reject in actual matrix equations. Changed
 summary, cache payload and open memory timestamps reject against the actual
 permutation endpoints. Open cache promises remain obligations for future

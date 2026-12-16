@@ -9,11 +9,11 @@ not open child nodes or relate old and new subtrees.
 ## Definition 1. Byte source and authenticated ready message
 
 A byte source has a globally fresh view ID, an encoded size and a source kind.
-Source kind 0 means immutable namespace-20 bytes owned by the view ID; the
+Source kind 0 means immutable namespace 20 bytes owned by the view ID; the
 four-word claim is their EVM low-limb-first Keccak digest. Source kind 1 means
 literal inline bytes of size at most 31; the four claim carriers contain those
 bytes in little-endian order, with the first byte low in the first carrier.
-Literal bytes require no namespace-20 allocation. Claim padding is preserved
+Literal bytes require no namespace 20 allocation. Claim padding is preserved
 but ignored outside the encoded extent.
 
 The authenticated ready message is
@@ -83,7 +83,7 @@ position mod 32 = A. They wire the next 33 bytes statically from two supplied
 little-endian source words. There is no variable bulk byte shift. Word zero
 is always read; word one is active exactly when A+consumed > 32.
 
-An active read consumes the namespace-20 record at its previous timestamp and
+An active read consumes the namespace 20 record at its previous timestamp and
 emits the identical value at the cursor clock, requiring oldTimestamp < clock.
 Both words of a crossing reference use that same clock. The next cursor uses
 clock+1. An inactive word-one port sends and receives the exact same record,
@@ -120,17 +120,17 @@ There is one timestamp for all reference data by construction. A complete
 branch declares sixteen histories using sixteen cache sends and sixteen
 cache receives; future traversal needs one cache access per child reference.
 
-No standalone cache-declaration worker or per-field marker channel is added.
+No standalone cache-declaration component or per-field marker channel is added.
 Fresh view IDs and the cursor's strict field counter give one declaration per
 key. This lifetime argument requires the caller's globally fresh view-ID
 allocation and once-only ready message, plus ownership of every possible
-flag-78 record for that view. The seventeenth field has no cache record.
+channel flag 78 record for that view. The seventeenth field has no cache record.
 
 ## Definition 6. Finish and typed summary
 
 The buffer and literal finish bodies require fieldIndex = 16, 2 ≤ liveCount ≤ 16
 and position+1 = size. They read the actual byte at position and require 0x80.
-The buffer body authenticates one namespace-20 source word and uses a narrow
+The buffer body authenticates one namespace 20 source word and uses a narrow
 byte selector; the literal body selects from its claim. Both advance the clock
 once and reject overflow; the buffer read also requires oldTimestamp < clock.
 
@@ -156,18 +156,18 @@ rather than pretending to be reads at the parser's current clock.
 one literal field, one buffer finish and one literal finish.
 
 The begin's twelve physical inputs are
-(run,ticket,viewId,size,clock,headerSize,payloadSize,sourceKind,claim4).
+(run,ticket,viewId,size,clock,headerSize,payloadSize,sourceKind,four-limb claim).
 
 All field/finish bodies begin with thirteen cursor-payload inputs:
-(run,ticket,viewId,size,clock,position,fieldIndex,liveCount,reserved,claim4).
+(run,ticket,viewId,size,clock,position,fieldIndex,liveCount,reserved,four-limb claim).
 Slot 8 is reserved: each body consumes its literal source kind 0 or 1 instead
 of trusting that private slot. The remaining physical inputs are:
 
 | Body | Additional inputs | Total |
 |---|---|---:|
-| `trie_branch_field_buffer_A` | word0 LE4, word1 LE4, oldTS0, oldTS1, decoder results7, cache closing timestamp | 31 |
-| `trie_branch_field_literal` | decoder results7, cache closing timestamp | 21 |
-| `trie_branch_finish_buffer` | source word LE4, old timestamp | 18 |
+| `trie_branch_field_buffer_A` | word 0 four little-endian limbs, word 1 four little-endian limbs, oldTS 0, oldTS 1, decoder results 7, cache closing timestamp | 31 |
+| `trie_branch_field_literal` | decoder results 7, cache closing timestamp | 21 |
+| `trie_branch_finish_buffer` | source word four little-endian limbs, old timestamp | 18 |
 | `trie_branch_finish_literal` | None | 13 |
 
 The child decoder is called by name, `trie_child_reference_decode`, with
@@ -192,7 +192,7 @@ invariant throughout.
 The finite matrices, actual call receipts and resource ports are implemented;
 these mathematical refinement proofs remain deferred. Complete soundness
 also needs the authenticated ready/source boundary, source-history closure,
-fresh view allocation, flag-78 history ownership and pure component-ID ownership.
+fresh view allocation, channel flag 78 history ownership and pure component-ID ownership.
 Old/new trie correspondence and recursive child validation are separate work.
 
 ## Measured cost and focused execution evidence

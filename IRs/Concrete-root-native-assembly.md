@@ -43,8 +43,8 @@ or manifest is supplied as an unproved private authenticator.
 The recipient's stored code is intentional: [original-native priority](https://github.com/morgana-gpt/zoltraak/blob/0fb0516220c8243399b0e37ca4ec20a04d3af97c/ZoltraakEVM/ZkEvm/Circuit/RootCallResolution.lean#L21-L75)
 selects the native implementation while the real account metadata/hash/code
 identity remains authenticated. The catalogue consumes its linear completion
-before execution. Its namespace-7 positive-size manifest has actual account
-reads 0→1→2; its declaration promises timestamp 2. Namespace-7/key-0 code
+before execution. Its namespace 7 positive-size manifest has actual account
+reads 0→1→2; its declaration promises timestamp 2. Namespace 7/key-0 code
 properties are separate records and close at their actual final timestamps.
 
 On success the world balances become 993 and 107. On failure, the actual
@@ -74,7 +74,7 @@ It crosses full blocks and source-word boundaries without a child/RAM-width
 restriction. RIPEMD-160 input has 56 bytes, byte i=(13i+29) mod 256, at offset
 31; its padding needs a second block. BLAKE2F input is the standard 213-byte
 compression encoding with 12 rounds, BLAKE2b-512 parameterized IV, message
-`abc` padded to 128 bytes, byte counter 3 and final flag 1, at offset 31.
+`abc` padded to 128 bytes, byte counter 3 and final channel flag 1, at offset 31.
 
 Expected bytes are fixed with independent `hashlib.sha256`,
 `hashlib.new('ripemd160',...)` and `hashlib.blake2b(b'abc')`. RIPEMD's
@@ -129,7 +129,7 @@ those endpoints; the final trace retains the genuine declaration visits.
 The code manifest declaration similarly closes its actual two readers.
 Cold/frame/stack/log-metadata demands and journal capacity include the
 actual used/undone cells and terminate through existing anchors. The
-settled result and namespace-17 count are consumed by the public binder.
+settled result and namespace 17 count are consumed by the public binder.
 
 ## Definition 5. Measured complete-message cost
 

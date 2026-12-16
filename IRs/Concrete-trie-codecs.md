@@ -172,7 +172,7 @@ size/prefix/minimality cases. Independent Python `rlp` and `trie` libraries
 construct the expected bytes. All 80 accepted evaluations satisfy their actual
 matrix equations and close their exact pure receipts with zero residuals;
 35 malformed inputs are rejected by actual matrix constraints. The six final
-workers are exported alone in
+components are exported alone in
 `/tmp/evm-trie-codecs-workers.json`; measured costs are in
 `/tmp/evm-trie-codecs-costs.csv`, diagnostics in
 `/tmp/evm-trie-codecs-diagnostics.json`, and executable results and frames in

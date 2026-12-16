@@ -1,0 +1,121 @@
+# Memory load and store components
+
+MLOAD, MSTORE and MSTORE8 access the current frame's byte-addressed RAM. Their
+components combine the opcode checks, inline stack/RAM/code ports, immediate
+gas charge and next dispatch. The [opcode guide](Concrete-opcodes.md) defines
+the execution level and terminology.
+
+Implementation: [Lean success bodies and registration](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean#L26-L141),
+[Lean pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L108-L206),
+and [Lean memory-charge helpers](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L33-L139).
+Their DSL bodies are generated from Lean through the
+[shared lowering path](Concrete.md#implementation-sources).
+
+## Memory operation
+
+The top stack word is a byte offset a. For a store, the next stack word is
+the value v. RAM is stored in namespace 0 under the frame's owner, as
+256-bit words containing 32 bytes in EVM big-endian byte order.
+
+| Opcode | RAM effect | Stack effect | Access length |
+|---|---|---|---:|
+| MLOAD | Read bytes a through a + 31 as a big-endian EVM word | Replace a with that word | 32 bytes |
+| MSTORE | Replace bytes a through a + 31 with v's big-endian bytes | Pop a and v | 32 bytes |
+| MSTORE8 | Replace byte a with v mod 256 | Pop a and v | 1 byte |
+
+Bytes outside the store's requested interval are preserved. Resource
+declarations establish zero initial RAM; expansion of the paid extent does not
+need a separate zero-initialization loop at the opcode.
+
+## Alignment
+
+Let q = floor(a / 32) and r = a mod 32. Aligned MLOAD/MSTORE, where r = 0,
+touch one backing RAM word. Unaligned word operations touch q and q + 1,
+combining or masking their bytes with a bounded barrel shifter. A single
+unaligned conformation handles every r from 1 through 31. MSTORE8 always
+touches one backing RAM word and selects its byte using r.
+
+MLOAD has one stack interaction and one instruction interaction; stores have
+two stack interactions and one instruction interaction. Add one RAM
+interaction for aligned word accesses or MSTORE8, and two for unaligned word
+accesses. All are inline [history ports](Concrete-opcodes.md#resource-interaction),
+not separate read/write component visits.
+
+## Immediate gas and memory growth
+
+Let w be the incoming [paid memory extent](Concrete-opcodes.md#opcode-step),
+L the access length above, and n = ceil((a + L) / 32). Define
+C(w) = 3w + floor(w² / 512) and w′ = max(w, n). A successful operation pays
+exactly 3 + C(w′) − C(w) gas, immediately, and forwards w′ in execution control.
+
+Each alignment case has three successful conformations:
+
+| Case | Condition | Charge implementation |
+|---|---|---|
+| Within paid memory | n ≤ w | Subtract 3 gas; no charge-helper visit. |
+| One-word growth | n = w + 1 | Subtract 3 gas, then call `memory_grow_one`. |
+| General growth | n > w | Subtract 3 gas, then call `memory_grow` with the full offset and fixed access length. |
+
+The growth cases overlap when n = w + 1; either witness must pay the same
+exact charge. They are implementation alternatives, not different EVM results.
+The returned gas and extent are bound by the actual pure-call receipt.
+
+The admitted initial frame gas is below 2³², and the reachable invariant is
+C(w) + remaining gas ≤ initial frame gas. Paid extents fit 21 bits. Successful
+offset geometry fits 26 bits, checked before use; a large 256-bit offset cannot
+be silently truncated into a small access. The general helper retains a
+35-bit cost through affordability checking. Its quadratic term uses a
+21 × 22-bit product. The [memory-expansion reference](Concrete-resources.md#memory-expansion)
+gives the helper contracts.
+
+## Pessimistic transition
+
+One pessimistic component per opcode handles stack/gas failure, unaffordable
+memory growth, or a completed access followed by an undefined opcode byte.
+When base gas and stack checks pass, it authenticates the offset even if
+`memory_quote` reports an expansion failure. A witness cannot invent a large
+offset to justify a false exception.
+
+RAM effects occur only when the access itself succeeds. The component
+activates the second RAM interaction only for an unaligned word access. A
+completed access followed by an undefined byte retains its actual effects
+before dispatching shared fault. See the
+[fault flow](Concrete-opcodes.md#execution-and-fault-flow).
+
+## Component layout and costs
+
+MLOAD and MSTORE each have six successful components: two alignment cases
+times three growth cases. MSTORE8 has three successful components. Each
+opcode also has one pessimistic component, giving 18 opcode components in
+total. The five shared memory-charge helpers are counted separately.
+
+These are local Boolean rows from the [cost catalogue](Concrete-costs.csv):
+
+| Access | Within paid memory | One-word growth | General growth |
+|---|---:|---:|---:|
+| Aligned MLOAD | 1,304 | 1,176 | 946 |
+| Unaligned MLOAD | 4,205 | 4,077 | 3,847 |
+| Aligned MSTORE | 1,378 | 1,250 | 1,020 |
+| Unaligned MSTORE | 4,671 | 4,543 | 4,313 |
+| MSTORE8 | 2,175 | 2,047 | 1,817 |
+
+Add 476 rows for a `memory_grow_one` visit or 3,121 for `memory_grow`.
+Pessimistic bodies have 4,790 / 5,616 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
+plus a 3,487-row `memory_quote` visit. Lower local growth rows therefore do not
+mean lower complete execution costs. General growth remains marked
+**probably needs improvement** in the
+[efficiency review](Concrete-efficiency.md#general-growth-row-attribution).
+
+For MLOAD/MSTORE, suffixes 1/2 mean aligned/unaligned within memory; 3/4 mean
+aligned/unaligned one-word growth; 5/6 mean aligned/unaligned general growth.
+MSTORE8 suffixes 1/2/3 mean within/one/general. These are local names, not
+dispatch bytes or channel flags.
+
+## Refinement boundary
+
+The intended theorem relates balanced opcode and charge-helper visits to the
+exact byte update, stack change and immediate gas formula above. It assumes
+valid frame declarations, zero initial RAM, incoming control, stack/code
+histories and the gas-memory invariant. Their initialization and preservation
+belong to the enclosing frame protocols. General refinement remains deferred
+as described in the [opcode guide](Concrete-opcodes.md#costs-and-proof-status).

@@ -5,7 +5,7 @@ and new cursors identify **different authenticated branch views**. A
 [work message](Concrete-trie-work.md#definition-3-work-message) carries the
 context and both cursors. An
 [opened branch cursor](Concrete-trie-work.md#definition-2-cursor) is
-`[3,viewId,0,0,zero4]`. Shared views use the separate
+`[3, viewId, 0, 0, zero4]`. Shared views use the separate
 [shared branch stage](Concrete-trie-work.md#definition-5-shared-branch-cursor).
 The stage emits selected child work; it does not discharge terminal
 account/storage authentication.
@@ -13,7 +13,7 @@ account/storage authentication.
 ## Definition 1. Paired branch cursor
 
 A **paired branch cursor** is the 25-word tuple
-`[83,workContext20,oldViewId,newViewId,digit,remainingCount]`.
+`[83, workContext[20], oldViewId, newViewId, digit, remainingCount]`.
 The [work context](Concrete-trie-work.md#definition-1-work-context) identifies
 the execution, role, resource boundary, prefix and selected-key interval.
 `digit` is the next field to check. `remainingCount` is the unassigned
@@ -36,8 +36,8 @@ Both reads use the **same** reference kind, inline size and payload words.
 Therefore an unselected child can be skipped only if its old and new
 references match exactly. The values are preserved in both histories.
 
-Its inputs are context20, old/new view IDs, digit, remaining count, and one
-shared reference kind/size/payload4, 30 words total. It has no independent
+Its inputs are 20-word context, old/new view IDs, digit, remaining count, and one
+shared reference kind/size/four-limb payload, 30 words total. It has no independent
 host equality predicate, hash call or resource-read component. A false
 shared-reference hint fails the actual history permutation equation.
 
@@ -47,7 +47,7 @@ virtual path comparisons are a separate remaining work case.
 
 ## Definition 3. Selected digit
 
-Each `trie_branch_pair_child_*` worker consumes the cursor at j < 16 and
+Each `trie_branch_pair_child_*` component consumes the cursor at j < 16 and
 assigns a positive count m to that child. It reads both actual reference
 histories at j, at 0→1, and emits a child work message with:
 
@@ -63,9 +63,9 @@ as `(childSuffix >> 4) OR (j << 252)` in the corresponding incoming and
 outgoing cursor ports. The actual messages enforce the equalities.
 There is no 256-bit dynamic shift or gated equality on these boundaries.
 
-Physical inputs are context20, old/new view IDs, digit, remaining count,
-child count, child first/last suffix4 each, and two reference records of
-kind/size/payload4, 45 words total. Arithmetic widths are 7 for depth,
+Physical inputs are 20-word context, old/new view IDs, digit, remaining count,
+child count, child first/last four-limb suffix each, and two reference records of
+kind/size/four-limb payload, 45 words total. Arithmetic widths are 7 for depth,
 5 for the digit cursor and 32 for counts. Reference values are linked by
 the six-word whole-value history fields, without recomputing their codec.
 
@@ -73,7 +73,7 @@ the six-word whole-value history fields, without recomputing their codec.
 
 `trie_branch_pair_finish` consumes the cursor at digit 16 and remaining
 count 0. Its 22 inputs are the context and both view IDs. The finishing
-digit and zero remaining count are literal port words; the worker has
+digit and zero remaining count are literal port words; the component has
 no Boolean equations.
 
 Each digit stage increments a five-bit digit constrained below 16.
@@ -105,7 +105,7 @@ open obligations; this is not a full trie-root acceptance statement.
 
 ## Definition 6. Compiled costs
 
-| Worker | IDs | Boolean rows per visit | Boolean terms |
+| Component | IDs | Boolean rows per visit | Boolean terms |
 |---|---:|---:|---:|
 |Begin|1|65|319|
 |Skip one unchanged digit|1|4|10|

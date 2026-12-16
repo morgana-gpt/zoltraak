@@ -44,13 +44,13 @@ for an arbitrary replacement table.
 
 The claim produces only these input packets:
 
-- Message authorization (flag 89) and environment (flag 90);
-- Normalized literal auxiliary facts (flag 101);
-- Root claim (flag 100) containing run, generation and both root digests;
-- The incoming global allocator (flag 27).
+- Message authorization (channel flag 89) and environment (channel flag 90);
+- Normalized literal auxiliary facts (channel flag 101);
+- Root claim (channel flag 100) containing run, generation and both root digests;
+- The incoming global allocator (channel flag 27).
 
-The only output packets are expected summary (flag 95), expected committed events (flag 96)
-and the outgoing allocator (flag 27). Root/frame results, raw memory/KV histories,
+The only output packets are expected summary (channel flag 95), expected committed events (channel flag 96)
+and the outgoing allocator (channel flag 27). Root/frame results, raw memory/KV histories,
 code manifests, journal endpoints, work obligations, helper receipts and
 private continuation packets are internal and must all close.
 

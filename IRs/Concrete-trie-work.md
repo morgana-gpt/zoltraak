@@ -18,7 +18,7 @@ These stages do not yet authenticate a complete state transition.
 A **work context** identifies the requested keys below one secure prefix in
 one paired account/storage subtree. Its twenty words are:
 
-`[run,role,owner3,generation,depth,prefix4,keyCount,firstSuffix4,lastSuffix4]`.
+`[run, role, owner[3], generation, depth, prefix[4], keyCount, firstSuffix[4], lastSuffix[4]]`.
 
 * `run` identifies the execution. `generation` identifies its resource
   boundary. Both have 64-bit carriers.
@@ -50,7 +50,7 @@ large local Boolean register update.
 ## Definition 2. Cursor
 
 A **cursor** specifies one old or new subtree at the work context's prefix.
-Its eight words are `[kind,handle,length,requirement,payload4]`.
+Its eight words are `[kind, handle, length, requirement, payload[4]]`.
 
 | Kind | Meaning | Handle | Length | Payload |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ stages do not materialize leaf values.
 ## Definition 3. Work message
 
 A **work message** is the 37-word tuple
-`[81,workContext20,oldCursor8,newCursor8]`.
+`[81, workContext[20], oldCursor[8], newCursor[8]]`.
 It requests a paired comparison/authentication below the context's prefix.
 The [work cases](Concrete-trie.md#definition-4-work-cases-and-calls) describe
 its intended complete meaning. Implemented stages consume one work message
@@ -94,9 +94,9 @@ every unselected frontier.
 whose old/new opaque references have identical kind, size and payload.
 Their opening requirements may differ. They emit one actual parser request:
 
-* Hash: `[12,run,ticket,digest4]`, the
+* Hash: `[12, run, ticket, digest[4]]`, the
   [node-hash request](Concrete-node-hash.md#definition-2-request-allocation-and-response).
-* Inline: `[75,run,ticket,inlineSize,inlinePayloadEVM4]`, the
+* Inline: `[75, run, ticket, inlineSize, inlinePayloadEVM4]`, the
   [inline-opening request](Concrete-trie-nodes.md#definition-1-source-view).
 
 The same component receives the corresponding original parsed summary 76 and
@@ -121,7 +121,7 @@ heads. Its parser/hash loops have their own bounded progress.
 ## Definition 5. Shared branch cursor
 
 A **shared branch cursor** is the 24-word tuple
-`[82,workContext20,viewId,nextDigit,remainingCount]`.
+`[82, workContext[20], viewId, nextDigit, remainingCount]`.
 Both sides of the work message identify the same opened branch. Therefore
 all unselected child references agree without scanning those fields again.
 
@@ -218,7 +218,7 @@ No new source tests or baseline Boolean proof integration are included.
   extension's actual child reference and require its opening to be a branch.
 * [Distinct branch traversal](Concrete-trie-branch-pair.md) checks all sixteen
   fields of different old/new branch views, preserves every unselected
-  reference, and emits selected child work. Its local cursor uses flag 83.
+  reference, and emits selected child work. Its local cursor uses channel flag 83.
 * [Maximal path jumps](Concrete-trie-jump.md) consume a fixed 1…64 nibbles in
   one work-to-work visit, using the [geometry](Concrete-trie-geometry.md)
   inline. Consumed path and selected-key heads are linked by actual ports.
@@ -226,7 +226,7 @@ No new source tests or baseline Boolean proof integration are included.
   opaque, shared-branch and shared-leaf cases with zero selected keys.
 * [Mixed branch/path splitting](Concrete-trie-mixed-branch.md) projects virtual
   path heads and at most one actual branch onto sixteen child digits. Its
-  local cursor uses flag84; zero-key child work preserves untouched values.
+  local cursor uses channel flag 84; zero-key child work preserves untouched values.
 * [Distinct leaf comparison](Concrete-trie-leaf-compare.md) binds both actual
   cached decoded values to the same port words, even when their original
   compact paths differ.
@@ -238,7 +238,7 @@ No new source tests or baseline Boolean proof integration are included.
 * [Committed storage terminals](Concrete-trie-storage-value.md) authenticate
   the raw slot hash and initial/final current/original KV histories.
   [Discarded-account terminals](Concrete-trie-storage-discard.md) close final
-  current storage without a persisted final map, under an owned role2
+  current storage without a persisted final map, under an owned role 2
   capability introduced by the account terminal after deriving final absence.
 
 The focused executable export is `ExportTrieWork.lean`. It includes these

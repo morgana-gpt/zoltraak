@@ -1,5 +1,7 @@
 # Concrete ADDMOD and MULMOD
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 ## Definition 1. Abstraction and result
 
 These are finite pure integer components and concrete EVM opcode components
@@ -21,10 +23,10 @@ Neither wrapped numerator is accepted by these implementations.
 
 | Component | Scalar inputs | Scalar outputs | Internal advice |
 | --- | ---: | ---: | ---: |
-| `integer_addmod64` | `[a,b,m]` | `[r]` | `[q,r]`, 2 words |
-| `integer_addmod256` | `[a4,b4,m4]` | `[r4]` | `[q4,r4]`, 8 words |
-| `integer_mulmod64` | `[a,b,m]` | `[r]` | `[qLow,qHigh,r]`, 3 words |
-| `integer_mulmod256` | `[a4,b4,m4]` | `[r4]` | `[q8,r4]`, 12 words |
+| `integer_addmod64` | `[a, b, m]` | `[r]` | `[q, r]`, 2 words |
+| `integer_addmod256` | `[a4, b4, m4]` | `[r4]` | `[q4, r4]`, 8 words |
+| `integer_mulmod64` | `[a, b, m]` | `[r]` | `[qLow, qHigh, r]`, 3 words |
+| `integer_mulmod256` | `[a4, b4, m4]` | `[r4]` | `[q8, r4]`, 12 words |
 
 Every carrier is 64-bit; multiword values are low-limb-first. Quotients are
 internal advice, never returned. The four advice sites are respectively
@@ -84,19 +86,19 @@ the recipe. No quotient/remainder is accepted as a host authentication fact.
 
 Both EVM bytes 08/09 charge 8 gas and require 3≤h≤1024. A completed visit replaces
 stack slot h−3 by r and sets height h−2; the former top a and next b are
-popped logically. The source control's gas32/height11 are computed canonical
+popped logically. The source control's 32-bit gas/11-bit stack height are computed canonical
 words at the ports, with no redundant discarded-high-bit pins. Clocks and
 PCs retain their existing 64-bit no-overflow guards. Paid memory is preserved.
 
-Four normal components distinguish operation and 64/256-bit width. They
+Four successful components distinguish operation and 64/256-bit width. They
 require m≥2, authenticate a/b/m and successor ROM, and bind the result hint
 to the actual pure helper receipt. Narrow components receive a/b/m/r as
-`[low64,0,0,0]`; full PUBLIC operand upper limbs cannot disappear merely by
+`[low64, 0, 0, 0]`; full PUBLIC operand upper limbs cannot disappear merely by
 choosing a narrow matrix. Unused private upper hints do not appear at ports.
 The usual path has three operand history interactions and one fetch.
 
 One pooled m∈{0,1} component covers both bytes. Its modulus receive is
-`[oneBit,0,0,0]`, so exact stack matching enforces m∈{0,1}. It writes literal 0,
+`[oneBit, 0, 0, 0]`, so exact stack matching enforces m∈{0,1}. It writes literal 0,
 reads neither a nor b and calls no arithmetic helper. Their popped raw stack
 histories stay unchanged. It authenticates the actual fetched successor and
 uses its byte or shared fault 65536 as appropriate.
@@ -119,7 +121,7 @@ actual fetched byte; there is no private conformation tag/next-byte guess.
 
 Normal and completed-next-fault bodies have 33 scalar inputs:
 
-`[run,frame,code,clock,pc,gas,height,codeSize,ROM4,a4,b4,m4,rHint4,`
+`[run, frame, code, clock, pc, gas, height, codeSize, ROM4, a4, b4, m4, rHint4,`
 `aTS,bTS,mTS,codeTS,paidMemory]`.
 
 The pure result hint is constrained by its actual call receipt. Narrow
@@ -128,11 +130,11 @@ operand/result fields at both stack and call ports.
 
 The pooled small-modulus component has 20 inputs:
 
-`[control8,ROM4,mHint4,mTS,codeTS,paidMemory,sourceByte]`.
+`[control8, ROM4, mHint4, mTS, codeTS, paidMemory, sourceByte]`.
 
 The pooled source abort has 10:
 
-`[control8,paidMemory,sourceByte]`.
+`[control8, paidMemory, sourceByte]`.
 
 The sourceByte input contributes only its low bit to literal 08/09; high
 private bits are not dispatch labels. The normal helper receipt is 6 words
@@ -166,7 +168,7 @@ gas or unimplemented arithmetic predicates. Cryptographic/native rows are not us
 The new twelve physical components contribute 14,406 local rows/77,451
 terms. Runtime arithmetic cost must additionally count transitive callees:
 ADDMOD calls one wide product; MULMOD calls three. The [recursive full product](Concrete-integers.md#integer-product) uses three
-`integer_mul32` leaves for64 bits and27 leaves for256 bits, plus its
+`integer_mul32` leaves for 64 bits and 27 leaves for 256 bits, plus its
 coordinators. Existing 32-bit products
 dominate the totals. A normal opcode adds its own row/term cost and one
 visit to the pure-helper total; fast/abort have no heavy callees.
@@ -178,39 +180,18 @@ for that review; it does not present the current Boolean multiplication
 hierarchy as an optimized arithmetic accelerator. No new arithmetic oracle
 is introduced to hide the cost.
 
-## Definition 8. Executable evidence and remaining scope
+## Definition 8. Refinement boundary
 
-Temporary actual recipes/matrices/call receipts match independent Python
-integers on 28 helper cases across all four helpers. Cases include m∈{0,1},
-all-ones inputs, 65/257-bit addition carry, full products, remainder carry,
-and 64→256-bit crossings. Eighteen malicious advice cases reject, including
-q−1 with r+m (right equality but wrong remainder range), incorrect
-small-modulus quotients, prewrapped sums/products and coordinated MUL
-quotients whose low 128/512 reconstructed bits look right while the high
-64/256 bits are nonzero.
+The intended helper theorem states that balanced pure calls return the exact
+unwrapped ADDMOD/MULMOD result from
+[Definition 1](#definition-1-abstraction-and-result). It must account for modulus
+0/1 normalization, the full reconstruction width and the strict remainder bound.
+The intended opcode theorem additionally relates valid control and stack/code
+histories to the stated gas, stack, resource and dispatch effects.
 
-Twenty standalone opcode boundaries close across every physical body.
-Fast/abort record no helper/advice visits. Seven malformed cases reject
-locally or by actual permutation mismatch: invalid source selection,
-normal-small modulus, false source abort, defined-byte fault, wide operands
-on narrow ports, modulus 2 on the small path and a false result hint.
-Discarded private narrow upper hints preserve identical canonical ports;
-this is distinct from rejecting malformed PUBLIC stack data.
-
-Twelve genuine code-driven PUSH→operation→STOP/shared-fault executions close
-through actual stack declarations, 426 total visits with the recursive
-product backend. They include both widths, m∈{0,1} with large unused a/b, actual low-gas source aborts and real
-completed-next-undefined faults. Remainders are written before completed
-fault, while source abort preserves operands. These start at a valid
-code/control/resource boundary; they do not claim another full transaction
-or state-root acceptance theorem. Formal refinements and EXP remain outside
-this chunk.
-
-Focused source exporter `ExportModularOpcodes.lean` emits the eight opcode
-matrices. The Rust compiler appends the four modular helpers automatically after
-the ten product/division definitions. Current integrated review artifacts are `/tmp/evm-parent-modular-opcode-workers.json`,
-`evm-integrated-arithmetic-costs.csv`, `evm-parent-modular-helper-report.json`,
-`evm-parent-modular-opcode-report.json`, `evm-parent-modular-opcode-frames.json`,
-`evm-parent-modular-pipeline-report.json` and
-`evm-parent-modular-pipeline-frames.json`. Runtime checks are temporary; no
-source tests, example theorems or baseline Boolean proofs are added.
+The opcode bodies, four pure helpers and their witness recipes are implemented.
+The [source index](Concrete.md#opcode-implementation-sources) links the Lean
+constructors and Rust DSL definitions. Their general refinements remain deferred
+until efficiency review. [EXP](Concrete-exponentiation.md) is also implemented
+and uses the same product hierarchy; bigint-multiplication precompiles remain
+outside the profile.

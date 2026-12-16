@@ -1,5 +1,7 @@
 # Creator precheck and nonce admission
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 ## Definition 1. Creator precheck
 
 A **creator precheck** consumes the
@@ -28,8 +30,8 @@ The **creator records** read by completed-source prechecks are:
 | Resource | Key | Value |
 | --- | --- | --- |
 | Account KV namespace 16, creator and generation | 0 | Full 256-bit balance. |
-| Account KV namespace 16, creator and generation | 2 | `[nonce64,codeHandle64,codeSize64,exists]`, with Boolean exists. |
-| Parent cold namespace 4 | `0x104` | `[parentDepth,0,0,0]`, with 0≤parentDepth≤1024. |
+| Account KV namespace 16, creator and generation | 2 | `[nonce64, codeHandle64, codeSize64, exists]`, with Boolean exists. |
+| Parent cold namespace 4 | `0x104` | `[parentDepth, 0, 0, 0]`, with 0≤parentDepth≤1024. |
 
 The **stage clock** is the clock in the prepared creation. Every newly read
 record has a previous timestamp strictly below this clock, and its outgoing
@@ -92,14 +94,14 @@ soft-failure conditions to be false. It increments the low nonce limb of
 metadata key 2 by one, preserves the other three limbs, and appends exactly
 one account-metadata undo entry.
 
-Let t be the index in the owned journal-head token `[21,run,t]`. Admission
-consumes that token, rejects t+1 overflow, and emits `[21,run,t+1]`. At journal
+Let t be the index in the owned journal-head token `[21, run, t]`. Admission
+consumes that token, rejects t+1 overflow, and emits `[21, run, t+1]`. At journal
 index t it overwrites the three existing, coupled history cells:
 
 | Namespace | Appended value |
 | --- | --- |
-| 8 | Undo header containing creator160, namespace kind16 and generation64. |
-| 9 | Key word `[2,0,0,0]`. |
+| 8 | Undo header containing 160-bit creator address, namespace kind 16 and 64-bit generation. |
+| 9 | Key word `[2, 0, 0, 0]`. |
 | 10 | The complete previous metadata word. |
 
 The three prior cells are authenticated at one common timestamp strictly
@@ -126,9 +128,9 @@ is carried separately for ordinary CREATE address derivation.
 
 ## Definition 6. Admitted creation
 
-An **admitted creation** is the following 29-word flag-45 record:
+An **admitted creation** is the following 29-word channel flag 45 record:
 
-`[45,run,ticket,clock,opcode,parentFrame,parentCode,resumePC,gasAfter,postHeight,codeSize,paidWords,cachedDispatch,context0,context1,context2,context3,value0,value1,value2,value3,salt0,salt1,salt2,salt3,initOffset,initLength,oldCreatorNonce,parentDepth]`.
+`[45, run, ticket, clock, opcode, parentFrame, parentCode, resumePC, gasAfter, postHeight, codeSize, paidWords, cachedDispatch, context0, context1, context2, context3, value0, value1, value2, value3, salt0, salt1, salt2, salt3, initOffset, initLength, oldCreatorNonce, parentDepth]`.
 
 Fields 1 through 26 preserve the prepared creation, except that clock becomes
 stageClock+1. Field 27 replaces sourceFailed with the original creator nonce;
@@ -136,8 +138,8 @@ field 28 appends the authenticated parent depth. In particular gasAfter stays
 unchanged even when cachedDispatch=65536: creation effects and child execution
 must still complete before the parent's undefined successor can fault.
 
-The creator precheck owns its consumed flag-43 continuations and emitted
-flag-45 continuations, including every possible emitted payload. Composition
+The creator precheck owns its consumed channel flag 43 continuations and emitted
+channel flag 45 continuations, including every possible emitted payload. Composition
 must prevent a second implementation from forging an admission or nonce
 append. The shared journal head is used through its linear protocol. The
 global account histories, parent frame histories and undo histories must be
@@ -150,7 +152,7 @@ The factory `creationPrecheckWorkers` provides three IDs. All input words are
 
 | Physical words | Common meaning |
 | --- | --- |
-| 0–26 | The prepared-creation payload, excluding flag43; the failure field is matched as a literal by each worker. |
+| 0–26 | The prepared-creation payload, excluding channel flag 43; the failure field is matched as a literal by each component. |
 | 27 | Parent depth. |
 | 28 | Prior depth timestamp. |
 | 29–32 | Creator balance. |
@@ -158,11 +160,11 @@ The factory `creationPrecheckWorkers` provides three IDs. All input words are
 | 34–37 | Creator metadata. |
 | 38 | Prior metadata timestamp. |
 
-The abort worker has only the 27 payload carriers and no extra resource
-inputs. Admission has 53 carriers: word39 is the trail head, words40–51 are
-the prior three undo cells, and word52 is their common timestamp. Soft failure
-has 49 carriers: words39–42 are the old return descriptor, word43 its
-timestamp, words44–47 the old return size, and word48 its timestamp.
+The abort component has only the 27 payload carriers and no extra resource
+inputs. Admission has 53 carriers: word 39 is the trail head, words 40–51 are
+the prior three undo cells, and word 52 is their common timestamp. Soft failure
+has 49 carriers: words 39–42 are the old return descriptor, word 43 its
+timestamp, words 44–47 the old return size, and word 48 its timestamp.
 
 | Component | Boolean rows | Active resource visits |
 | --- | ---: | ---: |
@@ -174,17 +176,18 @@ The largest tuple has 29 words. Account values and journal writes use inline
 ports. There is no account-read, nonce-write, stack-write or journal-append
 service component, and there is no big-integer multiplication.
 
-## Remaining protocol and refinement statement
+## Composition boundary and refinement statement
 
-The next stages must derive the address using oldCreatorNonce for CREATE or
+The [implemented address/code stage](Concrete-creation-code.md) derives the address using oldCreatorNonce for CREATE or
 the salt and authenticated initcode digest for CREATE2, warm the target before
 the child checkpoint, apply collision rules and account initialization, handle
 target/creator aliasing, and perform journaled value transfer. They must place
 the child checkpoint after the creator nonce append and target warming, split
 gas, execute initcode, enforce runtime code and deposit rules, authenticate or
 install code as appropriate, and complete the parent result/returndata. These
-operations are outside the current module. Amsterdam account-creation state
-gas is disabled in the current profile.
+operations are implemented by the separate [launch](Concrete-creation-launch.md)
+and [deployment/return](Concrete-creation-return.md) families. Amsterdam
+account-creation state gas is disabled in the current profile.
 
 Account/trie authentication and root input/output binding remain caller
 obligations. A code-loader digest is not an account authentication proof by
@@ -204,8 +207,8 @@ address resolution, child execution and rollback remain unproved Lean
 refinement obligations.
 
 Twelve actual preparation-to-precheck executions closed their resource and
-continuation boundaries: CREATE/CREATE2 admission, nonce2⁶⁴−2, zero value and
-balance, maximal nonce, depth1024, full-width insufficient balance, combined
+continuation boundaries: CREATE/CREATE2 admission, nonce 2⁶⁴−2, zero value and
+balance, maximal nonce, depth 1024, full-width insufficient balance, combined
 soft failures, source abort, empty initcode and undefined successors on both
 admission and soft failure. Newly read timestamp, depth, metadata encoding,
 head-overflow and wrong-branch failures were rejected by the actual matrices.

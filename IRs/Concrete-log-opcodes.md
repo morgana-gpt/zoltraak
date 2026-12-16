@@ -1,24 +1,26 @@
 # Log commands and private payload snapshots
 
-A log command records the current context address, zero to four 256-bit topics, and a byte snapshot of the current frame's RAM. LOG0 through LOG4 share four finite RCS worker bodies. They use [execution control](Concrete-resources.md#execution-control), inline resource-history ports, and the existing [copy engine](Concrete-copy-opcodes.md#copy-handoff-and-completion). No resource read/write service component is added.
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
+A log command records the current context address, zero to four 256-bit topics, and a byte snapshot of the current frame's RAM. LOG0 through LOG4 share four finite PermCS component bodies. They use [execution control](Concrete-resources.md#execution-control), inline resource-history ports, and the existing [copy engine](Concrete-copy-opcodes.md#copy-handoff-and-completion). No resource read/write service component is added.
 
 ## Log command
 
 Let k be the topic count, with 0 ≤ k ≤ 4. The opcode is 0xa0 + k. It pops offset d, byte length l, and then topics T₀ through Tₖ₋₁ in stack order. A completed command reduces stack height by 2 + k. Its address is the 160-bit current context address, including the inherited context address under DELEGATECALL.
 
-Cold-frame field 0x102 supplies that address in bits 0–159, the transaction generation in bits 160–223, the static-context bit in bit 224, and zeros in bits 225–255. LOG is forbidden when the static bit is one. Successful workers authenticate this context; a pessimistic worker authenticates it whenever static prohibition can justify the exceptional transition.
+Cold-frame field 0x102 supplies that address in bits 0–159, the transaction generation in bits 160–223, the static-context bit in bit 224, and zeros in bits 225–255. LOG is forbidden when the static bit is one. Successful components authenticate this context; a pessimistic component authenticates it whenever static prohibition can justify the exceptional transition.
 
 Let w be paid memory extent in words and C(w) = 3w + floor(w²/512). The opcode price is p = 375·(k + 1) + 8l. For l > 0 let n = ceil((d + l)/32), and let w′ = max(w,n). Remaining gas becomes g′ = g − p − C(w′) + C(w). All charges are immediate. For l = 0, w′ = w and d is unused.
 
-The admitted frame profile has initial gas < 2³², current gas fitting 32 bits, paid memory fitting 21 bits, and C(w) + g ≤ initial gas. Affordable nonempty offsets and lengths fit 26 bits; successful nonempty workers check the original 256-bit operands' discarded bits. Source RAM must satisfy the frame's existing zero-initialization and paid-memory invariants. A general-growth worker binds the actual gas and extent from `memory_grow` through a pure-call receipt.
+The admitted frame profile has initial gas < 2³², current gas fitting 32 bits, paid memory fitting 21 bits, and C(w) + g ≤ initial gas. Affordable nonempty offsets and lengths fit 26 bits; successful nonempty components check the original 256-bit operands' discarded bits. Source RAM must satisfy the frame's existing zero-initialization and paid-memory invariants. A general-growth component binds the actual gas and extent from `memory_grow` through a pure-call receipt.
 
 ## Payload owner
 
 A nonempty completed log snapshots the l bytes beginning at d in the current frame's RAM. Its target is a fresh RAM owner P, at byte zero, with a declaration demand for ceil(l/32) words. Copying uses memory namespace 0 for both owners. P must differ from the current frame, so the copy always runs forward and cannot alias the source.
 
-Flag 27 carries the single allocator token [27, nextOwner]. Owner zero is reserved. A normal nonempty worker receives this token and sends [27, nextOwner + 1], checking nonzero ownership, absence of wraparound and disjointness from the source frame. Entry must establish the stronger global invariant: nextOwner has never been allocated, all allocated frame and payload owners are below it, and every producer uses this same allocator. Allocation is not rolled back. These are resource ownership conditions, not a separate runtime permissions primitive.
+channel flag 27 carries the single allocator token [27, nextOwner]. Owner zero is reserved. A normal nonempty component receives this token and sends [27, nextOwner + 1], checking nonzero ownership, absence of wraparound and disjointness from the source frame. Entry must establish the stronger global invariant: nextOwner has never been allocated, all allocated frame and payload owners are below it, and every producer uses this same allocator. Allocation is not rolled back. These are resource ownership conditions, not a separate runtime permissions primitive.
 
-The worker emits the existing RAM demand [5, 0, run, P, ceil(l/32), 2⁶⁴ − 1]. The final field is a bound on the last resource clock. The declaration loop must close every accessed RAM history against the actual final values; the fresh target starts with zero words. After snapshot completion, the payload owner remains private and immutable. Future frame allocation must never reuse it.
+The component emits the existing RAM demand [5, 0, run, P, ceil(l/32), 2⁶⁴ − 1]. The final field is a bound on the last resource clock. The declaration loop must close every accessed RAM history against the actual final values; the fresh target starts with zero words. After snapshot completion, the payload owner remains private and immutable. Future frame allocation must never reuse it.
 
 An ordinary empty log uses payload owner zero, has no payload RAM demand, does not receive the allocator token, ignores the offset, and does not invoke the copy engine.
 
@@ -28,7 +30,7 @@ The committed-prefix length c is a KV value in namespace 17. Its owner limbs are
 
 The transaction producer initializes c to zero and maintains its 32-bit bound. Under the global gas budget, the stronger invariant 375c ≤ charged log gas bounds reachable counts far below overflow. The local circuit's counter overflow check is a resource-domain condition; it does not introduce a new EVM exceptional case.
 
-Each increment appends an undo entry of kind 17 through the existing three-cell journal and flag-21 head. Its owner is [run, 0, 0], generation zero, key zero and previous value [c, 0, 0, 0]. The undo header is run + 17·2¹⁶⁰. Header, key and previous value occupy namespaces 8, 9 and 10 at one trail index. All three old values are authenticated, including on reuse after rollback, and the common timestamp advances to the opcode clock.
+Each increment appends an undo entry of kind 17 through the existing three-cell journal and channel flag 21 head. Its owner is [run, 0, 0], generation zero, key zero and previous value [c, 0, 0, 0]. The undo header is run + 17·2¹⁶⁰. Header, key and previous value occupy namespaces 8, 9 and 10 at one trail index. All three old values are authenticated, including on reuse after rollback, and the common timestamp advances to the opcode clock.
 
 Rollback kind 17 restores c. It does not delete payload RAM or erase staged metadata. Reusing the restored index overwrites every metadata cell from its authenticated current contents. Rollback must admit 17 explicitly while continuing to exclude immutable original-storage namespace 15. The same frame mark that protects storage also protects the committed log prefix; no change to the saved return-continuation layout is needed.
 
@@ -44,13 +46,13 @@ Metadata uses memory namespace 21, owner run. Log index c has exactly six 256-bi
 
 Every completed LOG writes all six cells at one clock. Their prior timestamps are represented by one common timestamp, and every prior value is authenticated. Their shared initialization and coupled writers establish that common-timestamp invariant. Generic scratch declarations for namespace 21 close the initial-zero and actual-final histories. Metadata index arithmetic uses 35 bits for 6c + r, retaining all bits of a 32-bit count.
 
-Metadata is staging, not public output. The final output binder must expose exactly indices 0 through final committed count − 1, their recorded topics, and exactly the declared number of payload bytes. It must bind the committed count to the final namespace-17 record. Metadata and payloads belonging to reverted indices remain private, even though their resource declarations still close. This slice does not implement or claim that root-public output binding.
+Metadata is staging, not public output. The final output binder must expose exactly indices 0 through final committed count − 1, their recorded topics, and exactly the declared number of payload bytes. It must bind the committed count to the final namespace 17 record. Metadata and payloads belonging to reverted indices remain private, even though their resource declarations still close. The [public-output family](Concrete-root-public.md) implements that binding separately from the LOG components.
 
 ## Copy handoff
 
-For a nonempty command, the worker authenticates the operands and writes the event records at clock t. It sends flag 17 with source namespace 0, source owner equal to the current frame, source offset d, target owner P, target offset zero, remaining bytes l, valid bytes l and forward direction. The whole-copy ticket is t and the first engine clock is t + 1.
+For a nonempty command, the component authenticates the operands and writes the event records at clock t. It sends channel flag 17 with source namespace 0, source owner equal to the current frame, source offset d, target owner P, target offset zero, remaining bytes l, valid bytes l and forward direction. The whole-copy ticket is t and the first engine clock is t + 1.
 
-Flag 7 saves the post-opcode execution control. `copy_resume` can restore that control only after the whole-copy completion token. Holding the source frame's execution control until completion ensures that later opcodes cannot change the source bytes during the snapshot. A completed empty log returns directly to execution control.
+channel flag 7 saves the post-opcode execution control. `copy_resume` can restore that control only after the whole-copy completion token. Holding the source frame's execution control until completion ensures that later opcodes cannot change the source bytes during the snapshot. A completed empty log returns directly to execution control.
 
 ## Pessimistic transition
 
@@ -73,7 +75,7 @@ The opcode byte 0xa0 + k supplies k. Each body derives its canonical receive byt
 
 The general-growth body additionally visits `memory_grow` with 3,121 rows. The pessimistic body additionally visits `memory_quote` with 3,487 rows. The general-growth helper remains marked **probably needs improvement** in the [efficiency review](Concrete-efficiency.md#general-growth-row-attribution). Copy-engine and declaration visits are additional and depend on payload length and alignment. The longest added tuple is fifteen words, below the current 52-word maximum.
 
-The factory also supplies nine namespace-21 metadata declaration bodies: one zero-row anchor and batches of one through eight words. A batch of j words costs 247 + 260j rows for 1 ≤ j ≤ 8. The added catalogue therefore has thirteen physical IDs: four opcode-family bodies and nine declaration bodies, independent of the five opcode bytes, byte lengths and source alignments. RAM and journal declarations reuse the existing workers.
+The factory also supplies nine namespace 21 metadata declaration bodies: one zero-row anchor and batches of one through eight words. A batch of j words costs 247 + 260j rows for 1 ≤ j ≤ 8. The added catalogue therefore has thirteen physical IDs: four opcode-family bodies and nine declaration bodies, independent of the five opcode bytes, byte lengths and source alignments. RAM and journal declarations reuse the existing components.
 
 ## Input layout
 
@@ -94,8 +96,13 @@ All physical input carriers are 64-bit words; unused fields are pruned during co
 | 87–92 | Committed count, journal head, allocator next owner, unused former next-dispatch slot, paid memory, source family byte |
 | 93–95 | Expected helper gas, paid extent and failure bit |
 
-## Refinement statement and remaining work
+## Refinement statement and composition boundary
 
-The intended local statement is: given valid incoming execution control, a writable authenticated context, gas/memory bounds, exclusive count and coupled metadata/journal ownership, a fresh global allocator, and a correct shared copy engine, a completed worker appends exactly the EVM log described above and charges its exact gas. Failure and rollback have exactly the count and private-staging effects described above. Every active resource history advances its timestamp strictly; inactive pairs cancel unchanged.
+The intended local statement is: given valid incoming execution control, a writable authenticated context, gas/memory bounds, exclusive count and coupled metadata/journal ownership, a fresh global allocator, and a correct shared copy engine, a completed component appends exactly the EVM log described above and charges its exact gas. Failure and rollback have exactly the count and private-staging effects described above. Every active resource history advances its timestamp strictly; inactive pairs cancel unchanged.
 
-The proof, global allocator initialization/finalization, dispatcher registration, admitted gas/count invariant, final committed-prefix output binding and full transaction/frame boundary composition remain separate obligations. The implementation consists of finite executable matrices and witness kernels; this slice adds no test/example theorem or baseline Boolean proof.
+The statement assumes valid allocator, count, metadata and journal endpoints.
+[Root admission](Concrete-root-admission.md) initializes the enclosing message;
+[public output](Concrete-root-public.md) consumes the actual committed count and
+payloads. The [whole-message interface](Concrete-message-witness.md) composes
+these implementations. Proving the local statement and its frame/root
+composition remains part of the deferred refinement phase.

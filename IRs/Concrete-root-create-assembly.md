@@ -93,7 +93,7 @@ one of those entries.
 
 The existing [initcode bridge](https://github.com/morgana-gpt/zoltraak/blob/834dc7e67bd0b5799f65f8bf8ad46efbf3712f72/ZoltraakEVM/ZkEvm/Circuit/RootCreationEntry.lean#L150-L182)
 emits every matching copy, after-copy, fresh-owner and RAM-declaration
-obligation. It copies immutable namespace-2 input exactly once into a fresh
+obligation. It copies immutable namespace 2 input exactly once into a fresh
 RAM buffer and scans it with mode 3. The genuine scan-only completion `44`
 authorizes execution. No initcode hash or manifest is claimed or computed.
 The scan constructs actual immutable code, jump bitmap and properties.

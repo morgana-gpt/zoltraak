@@ -29,7 +29,7 @@ consume this bitmap directly.
 
 A **code-loading request** is the eight-word control record
 
-`[36,run,clientTicket,clock,N,sourceKind,sourceRAMOwner,sourceByteAddress]`.
+`[36, run, clientTicket, clock, N, sourceKind, sourceRAMOwner, sourceByteAddress]`.
 
 For N>0 there are three source kinds:
 
@@ -47,8 +47,8 @@ For N>0 there are three source kinds:
   rather than the initcode hash. The caller must bind either snapshot kind
   to the intended initcode slice.
 
-All nonempty paths consume the global allocator `[27,nextOwner]` inline,
-use nextOwner as the code handle, and emit `[27,nextOwner+1]`. Zero and allocator
+All nonempty paths consume the global allocator `[27, nextOwner]` inline,
+use nextOwner as the code handle, and emit `[27, nextOwner+1]`. Zero and allocator
 overflow are rejected. The global allocator invariant supplies freshness
 across runs and across every other resource allocation. A memory-history key
 does not include run, so restarting the allocator per run would be incorrect.
@@ -60,9 +60,9 @@ For N=0, kind 3 emits the separate six-word scan-ready record with handle
 zero and length zero. It also preserves clock, allocates nothing and performs
 no copy, scan or hash request. It contains no digest field.
 
-There is one additional kind-2 root authorization:
+There is one additional kind 2 root authorization:
 
-`[36,0,0,finalPropertyTimestamp,0,2,0,0]`.
+`[36, 0, 0, finalPropertyTimestamp, 0, 2, 0, 0]`.
 
 It declares the zero-valued property at namespace 7, handle zero, key zero.
 The root supplies this authorization exactly once globally, rather than once
@@ -74,7 +74,7 @@ final records directly.
 
 A **scanner cursor** is the ten-word control record
 
-`[37,run,clientTicket,clock,handle,N,index,remaining,pushSkip,mode]`.
+`[37, run, clientTicket, clock, handle, N, index, remaining, pushSkip, mode]`.
 
 It denotes the next aligned 32-byte code word. The owned cursor starts with
 index=0, remaining=N and pushSkip=0. Each word visit consumes
@@ -145,15 +145,15 @@ A **RAM snapshot** uses the [shared copy engine](Concrete-copy.md), targeting
 RAM namespace 0 at address zero under the fresh code handle. The loader emits
 its existing declaration demand
 
-`[5,0,run,handle,ceil(N/32),2⁶⁴−1]`,
+`[5, 0, run, handle, ceil(N/32), 2⁶⁴−1]`,
 
 the forward-copy cursor
 
-`[17,run,copyTicket,clock+1,0,sourceRAMOwner,sourceByteAddress,handle,0,N,N,0]`,
+`[17, run, copyTicket, clock+1, 0, sourceRAMOwner, sourceByteAddress, handle, 0, N, N, 0]`,
 
-and a private saved continuation `[39,run,clientTicket,handle,N,copyTicket,mode]`,
+and a private saved continuation `[39, run, clientTicket, handle, N, copyTicket, mode]`,
 where copyTicket is the incoming clock. The join consumes the matching copy
-completion `[6,run,copyTicket,endClock]`, requires endClock>copyTicket, and starts
+completion `[6, run, copyTicket, endClock]`, requires endClock>copyTicket, and starts
 the scanner at endClock, preserving mode 1 or 3. It does not allocate another
 handle. Each scanner visit then reads the aligned target RAM word inline, checks its previous
 timestamp is below the scanner clock, and preserves its value at that clock.
@@ -163,18 +163,18 @@ A **hash continuation** starts only after remaining becomes zero in mode 0
 or 1. `code_scan_done` receives only those canonical modes; mode 2 and mode 3
 cannot match its cursor port. It saves
 
-`[38,run,clientTicket,handle,N,hashTicket]`
+`[38, run, clientTicket, handle, N, hashTicket]`
 
 and emits the generic Keccak request
 
-`[32,run,hashTicket,hashTicket,5,handle,0,N]`.
+`[32, run, hashTicket, hashTicket, 5, handle, 0, N]`.
 
 Here hashTicket is the scanner's current clock; the original clientTicket is
 retained separately. Completion is
 
-`[34,run,hashTicket,endClock,digest0,digest1,digest2,digest3,5,handle]`.
+`[34, run, hashTicket, endClock, digest0, digest1, digest2, digest3, 5, handle]`.
 
-The join binds run, hash ticket, source namespace5 and source owner equal to
+The join binds run, hash ticket, source namespace 5 and source owner equal to
 the same code handle; it requires endClock>hashTicket. Thus independent direct
 jobs with the same run/clock cannot exchange hash results. The
 generic service reads the declared raw-code history and uses distinguished
@@ -192,8 +192,8 @@ including no placeholder zero or empty-sequence digest.
 The shared service requires unique (run,hashTicket,sourceNamespace,sourceOwner)
 for outstanding requests. Each nonempty hashed catalogue has a globally fresh
 handle and reaches exactly one `code_scan_done`; it therefore has a unique
-namespace5 source identity even if another job shares its run/scanner clock.
-No other internal client emits a namespace5 request. External clients that
+namespace 5 source identity even if another job shares its run/scanner clock.
+No other internal client emits a namespace 5 request. External clients that
 reuse an existing source owner must separately allocate distinct tickets;
 fresh owners do not make repeated same-owner requests distinct.
 
@@ -210,7 +210,7 @@ catalogue declaration under the same handle.
 
 A **hashed code-ready record** is
 
-`[40,run,clientTicket,endClock,handle,N,digest0,digest1,digest2,digest3]`.
+`[40, run, clientTicket, endClock, handle, N, digest0, digest1, digest2, digest3]`.
 
 It binds the completed catalogue construction to the original request and to
 the generic hash result. It does not by itself authenticate that byte sequence
@@ -219,20 +219,20 @@ against the authenticated account code hash before installing the handle.
 CREATE2 consumes this hashed record and binds its digest into address
 derivation. Existing-account code loading can consume this hashed record. Account
 authentication can instead read the retained immutable manifest without
-consuming40 again. The old implementation supplied no retained hash/size
+consuming 40 again. The old implementation supplied no retained hash/size
 binding: delegation properties alone are insufficient.
 
 A **scan-ready record** is the separate six-word tuple
 
-`[44,run,clientTicket,endClock,handle,N]`.
+`[44, run, clientTicket, endClock, handle, N]`.
 
 It certifies the completed catalogue construction for kind 3, with no digest
 claim. CREATE consumes this record to execute its initcode, using creator
 and nonce for its address derivation. Both creation clients must bind the
 snapshot request to the intended initcode slice and separately apply their
 address and deployment rules. These caller obligations also determine when
-code loading occurs and how it is charged. Flag 44 cannot substitute for
-flag 40 at a client that requires an authenticated hash.
+code loading occurs and how it is charged. channel flag 44 cannot substitute for
+channel flag 40 at a client that requires an authenticated hash.
 
 ## Definition 8. Private input layouts
 
@@ -269,8 +269,8 @@ payload without flag or mode, and receives literal mode 3 and remaining 0.
 The three start components retain the eight-input request/allocator layout.
 Both empty components retain the seven-input request payload layout.
 `code_load_hash_complete` retains its original ten scalars (run,clientTicket,
-handle,N,hashTicket,endClock,digest4) and appends manifestFinalTimestamp as
-input10. Its physical arity is now11; CodeReady40 remains unchanged.
+handle,N,hashTicket,endClock,four-limb digest) and appends manifestFinalTimestamp as
+input 10. Its physical arity is now 11; code-loading completion (channel flag 40) remains unchanged.
 
 ## Components and measured cost
 
@@ -343,7 +343,7 @@ Keccak implementation. The two 273-byte paths were also rerun against the
 These executions validate the concrete kernels and handshakes; they are not
 claimed as refinement proofs.
 
-Focused executions after the mode-layout change cover an empty kind-3
+Focused executions after the mode-layout change cover an empty kind 3
 request, a nonempty unaligned RAM snapshot with PUSH32 data crossing a code
 word, and that same snapshot through kind 1. Actual copy, scanner and RAM
 declaration boundaries close in each nonempty case. The scan-only path has
@@ -356,8 +356,8 @@ No source test files or new proof connections accompany this change.
 ## Definition 9. Retained code manifest
 
 For nonempty hashed catalogues only, `code_load_hash_complete` additionally
-sends the readonly record `[1,7,handle,N,0,digest4]` and receives its identical
-value at the supplied final timestamp. Namespace7/key0 remains delegation
+sends the readonly record `[1, 7, handle, N, 0, digest[4]]` and receives its identical
+value at the supplied final timestamp. Namespace 7/key 0 remains delegation
 properties; the positive size N itself is the manifest key. Globally fresh
 nonzero handles and exclusive loader ownership permit exactly one manifest
 under that handle. Handle, size and digest therefore share one history and
@@ -368,13 +368,13 @@ handle/size and strictly increasing reader timestamps. Each account client
 binds the manifest's handle/size to its account metadata and its digest to the
 authenticated codeHash. Many accounts can reuse one handle by serializing
 these readonly visits. No standalone read/write component is introduced.
-CodeReady40 remains linear and is consumed once by its existing client;
+code-loading completion (channel flag 40) remains linear and is consumed once by its existing client;
 retaining the manifest does not duplicate that completion.
 
-Handle0 is canonical empty code: size0 and Keccak(empty). It has no manifest
+Handle 0 is canonical empty code: size 0 and Keccak(empty). It has no manifest
 record or repeated declaration. The once-only empty-property anchor is
 unchanged. Absent accounts also store Keccak(empty), with B=N=K=S=E=0; trie absence
-is E0. The external EXTCODEHASH result0 for a dead account is separate from
+is E0. The external EXTCODEHASH result 0 for a dead account is separate from
 that stored hash. Scan-only CREATE initcode
 produces no manifest, because it has not been hashed. Hashed CREATE2 initcode
 may have a manifest, but possession alone does not install persistent code:

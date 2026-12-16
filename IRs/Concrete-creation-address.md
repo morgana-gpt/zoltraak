@@ -1,7 +1,9 @@
 # Contract creation address derivation
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 This resource service computes a proposed contract address for CREATE or
-CREATE2. Its two finite workers construct the Ethereum hash preimage, invoke
+CREATE2. Its two finite components construct the Ethereum hash preimage, invoke
 the existing Keccak finalizer and emit the last twenty hash bytes. It has no
 account-state access, temporary memory, dispatch loop or Boolean Keccak
 permutation. The distinguished Keccak-f component supplies the permutation.
@@ -22,7 +24,7 @@ from thirty-two bits and is therefore canonical.
 
 ## Definition 2. Request and reply
 
-The fifteen-word flag-41 request is
+The fifteen-word channel flag 41 request is
 (41, run, ticket, kind, creator₀, creator₁, creator₂,
 parameter₀, parameter₁, parameter₂, parameter₃,
 init digest₀, init digest₁, init digest₂, init digest₃).
@@ -30,18 +32,18 @@ init digest₀, init digest₁, init digest₂, init digest₃).
 For kind 0, the parameter is a 64-bit account nonce: parameter₀ is nonce and
 the other seven parameter/digest fields are literal zero. For kind 1, the
 parameter is a full-width CREATE2 salt and the init digest is Keccak of the
-initcode. Each worker receives its own literal kind, so other kinds have no
+initcode. Each component receives its own literal kind, so other kinds have no
 implementation. The zero fields of kind 0 are enforced by exact resource
 matching, rather than accepted as unconstrained request fields.
 
-The six-word flag-42 reply is
+The six-word channel flag 42 reply is
 (42, run, ticket, target₀, target₁, target₂), using the canonical
 [address encoding](#definition-1-address-and-word-encoding).
 
 Run and ticket identify one outstanding request. The caller must avoid
 ambiguous requests with the same pair and retain the association with its
-suspended computation. The service owns flag-41 request consumption and
-flag-42 reply production for the reserved run/ticket domain. Linkers must
+suspended computation. The service owns channel flag 41 request consumption and
+channel flag 42 reply production for the reserved run/ticket domain. Linkers must
 reserve every possible channel payload and pure-call component ID involved
 in the implementation; another component must not forge completions or
 accelerator receipts. These are composition obligations, without a new
@@ -82,7 +84,7 @@ byte count from n; it accepts no independent length or RLP witness.
 
 For the [request](#definition-2-request-and-reply) with kind 1, the target is
 the last twenty bytes of
-Keccak(0xff ∥ creator20 ∥ salt32 ∥ init digest32).
+Keccak(0xff ∥ creator 20 ∥ salt 32 ∥ init digest 32).
 This is the fixed 85-byte formula from
 [EIP-1014](https://eips.ethereum.org/EIPS/eip-1014#specification).
 
@@ -94,7 +96,7 @@ or another authenticated hash implementation, and bind it to this request.
 
 ## Definition 5. Keccak call and result extraction
 
-Each worker constructs seventeen little-endian rate lanes by fixed byte
+Each component constructs seventeen little-endian rate lanes by fixed byte
 wiring, supplies twenty-five zero initial sponge lanes and calls the actual
 43-input, four-result `keccak_final` component with the preimage length.
 Both preimages fit below the 136-byte rate. That callee masks bytes past
@@ -105,7 +107,7 @@ separate full-block absorption visit.
 The four native result lanes contain consecutive groups of eight digest
 bytes in little-endian order. For native lanes (h₀,h₁,h₂,h₃), the returned
 address limbs are
-(byteSwap(h₃), byteSwap(h₂), low32(byteSwap(h₁))).
+(byteSwap(h₃), byteSwap(h₂), low 32(byteSwap(h₁))).
 This selects digest bytes 12–31. Expected native results are private local
 witness inputs, absent from the public request. Their call receipt must
 match an actual finalizer visit, whose own permutation receipt must match a
@@ -122,7 +124,7 @@ CREATE2. They reuse existing finalizer and native permutation IDs.
 |---|---|---|
 | 0–1 | Run, ticket | Run, ticket |
 | 2–4 | Creator limbs | Creator limbs |
-| 5 | Nonce64 | Salt limb 0 |
+| 5 | Nonce 64 | Salt limb 0 |
 | 6–8 | Native digest lanes 0–2 | Salt limbs 1–3 |
 | 9 | Native digest lane 3 | Init digest limb 0 |
 | 10–12 | — | Init digest limbs 1–3 |
@@ -130,10 +132,10 @@ CREATE2. They reuse existing finalizer and native permutation IDs.
 
 The expression outputs are seventeen data lanes at 0–16, preimage length
 at 17, target address at 18–20 and canonical creator top limb at 21. These
-are call/resource port expressions; the workers have no ordinary pure
+are call/resource port expressions; the components have no ordinary pure
 function return. CREATE takes ten physical scalar inputs, CREATE2 seventeen.
 
-| Worker | Boolean rows | Boolean terms | Witness words | Largest own tuple |
+| Component | Boolean rows | Boolean terms | Witness words | Largest own tuple |
 |---|---:|---:|---:|---:|
 | CREATE address | 577 | 2,692 | 20 | 49 |
 | CREATE2 address | 0 | 0 | 17 | 49 |
@@ -144,7 +146,7 @@ CREATE2's construction, endian conversion and address extraction are wire
 expressions; its zero Boolean-row count excludes both callees. Including
 padding, CREATE uses 2,243 Boolean rows and CREATE2 1,666, plus one native
 permutation visit each. Each request needs three total component visits:
-the address worker, finalizer and native permutation. Their combined witness
+the address component, finalizer and native permutation. Their combined witness
 words are 161 and 158 respectively. The maximum receipt stays fifty-two
 words, preserving the existing rounded sixty-four-word bus axis. There are
 no memory visits. Caller suspension, initcode hashing and account updates
@@ -158,7 +160,7 @@ and a closed call/resource boundary, any accepted complete implementation
 trace emits exactly its corresponding CREATE or CREATE2 target, preserves
 unrelated resources and has the three-visit bound above. Conversely each
 such request admits that trace. This is a pending refinement statement;
-the workers are executable finite implementations, without a new proof
+the components are executable finite implementations, without a new proof
 connection in this change. Computing the address needs no collision
 assumption. Arguments about identity/authentication of hashed data remain
 separate.
@@ -169,7 +171,7 @@ conditions and destination collision rules, and run/publish initcode and
 runtime code. In particular, [EIP-2681](https://eips.ethereum.org/EIPS/eip-2681#specification)
 requires CREATE and CREATE2 to fail when the creator nonce is 2⁶⁴−1. This
 address kernel still computes the mathematical CREATE formula for every
-nonce64, including that endpoint; it does not authorize account creation.
+64-bit nonce, including that endpoint; it does not authorize account creation.
 
 The Lean module builds. Temporary executable checks cover 77 CREATE
 requests and 64 CREATE2 requests: nonce 0, 1, 127, 128, 255, 256, every

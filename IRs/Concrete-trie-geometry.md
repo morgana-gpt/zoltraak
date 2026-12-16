@@ -157,11 +157,11 @@ trie-authentication or component-ownership theorem.
 ## Temporary pure ABI, measurements and execution evidence
 
 Temporary kernels expose 25 arguments:
-(prefix4, depth, oldPath4, oldLength, oldActive,
-newPath4, newLength, newActive, firstSuffix4, lastSuffix4).
+(four-limb prefix, depth, oldPath 4, oldLength, oldActive,
+newPath 4, newLength, newActive, four-limb first suffix, four-limb last suffix).
 They return 23 words:
-(nextPrefix4, nextDepth, oldRemainingPath4, oldRemainingLength,
-newRemainingPath4, newRemainingLength, nextFirstSuffix4, nextLastSuffix4).
+(nextPrefix 4, nextDepth, oldRemainingPath 4, oldRemainingLength,
+newRemainingPath 4, newRemainingLength, nextFirstSuffix 4, nextLastSuffix 4).
 Their pure receipt has fifty words, including the two-word protocol header.
 The zero guards are omitted from returned words and constrained internally.
 

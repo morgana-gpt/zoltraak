@@ -24,31 +24,31 @@ An extension cursor is the eight-word record
 
 `parentUID` identifies the original parsed extension and its readonly
 child-reference history. `currentHP4` is its remaining path, represented
-as an EVM Word256 with the first nibble at the most significant position.
+as an EVM 256-bit word with the first nibble at the most significant position.
 The ordinary traversal maintains zero padding after `remainingLength`.
 The original parent may have a longer path: prior traversal steps can
 shorten the cursor while retaining its original UID and child reference.
 
 Length zero is permitted here for an exhausted extension. Its child
 still has to be a branch; exhaustion does not remove that obligation.
-The worker checks depth + remainingLength < 64 using an eight-bit sum.
+The component checks depth + remainingLength < 64 using an eight-bit sum.
 It does not introduce another variable-width path-padding check.
 
 ## Definition 3. Work item
 
 The input is the existing 37-word message
 
-`[81, context20, oldCursor8, newCursor8]`.
+`[81, context[20], oldCursor[8], newCursor[8]]`.
 
 The context is
 
-`[run, role, owner3, generation, depth, prefix4, 0, zero4, zero4]`.
+`[run, role, owner[3], generation, depth, prefix[4], 0, zero4, zero4]`.
 
 Thus the selected-key count and both selected-key suffixes are zero.
 The prefix is right-aligned. The role is 0 for committed storage, 1 for
 accounts, or 2 for discarded storage. The consumer binds that role and
 does not change or authorize it. In particular this module does not
-authorize account deletion or production of role-2 work.
+authorize account deletion or production of role 2 work.
 
 The two cursors have identical `remainingLength` and `currentHP4`. A
 shared body binds one UID in both cursors. A distinct body binds two
@@ -57,7 +57,7 @@ needed because this zero-key frontier has no selected descendant.
 
 ## Definition 4. Readonly child-reference history
 
-For each original parent UID, the worker reads its field-zero record:
+For each original parent UID, the component reads its field-zero record:
 
 `[78, parentUID, 0, timestamp, referenceKind, inlineSize, payloadEVM4]`.
 
@@ -91,7 +91,7 @@ Both consume the original parser summary, with all 19 fields bound:
 
 `sourceKind` is literal 0 for a hashed immutable buffer and 1 for inline
 bytes. Node kind 1 is a branch. Its path length, path, value offset and
-value length must all be zero. This worker does not emit or fabricate
+value length must all be zero. This component does not emit or fabricate
 76, nor replace it with a cached replay. A leaf or another extension
 cannot satisfy this summary, even when its reference equals both
 parent references.
@@ -101,7 +101,7 @@ requires at least two live children, and checks the actual empty 17th
 field. Its unused branch-cache closing timestamps are zero, so all
 16 histories cancel without readers. Buffer declarations and global
 allocator ownership must close through their actual existing protocols.
-No extra view, buffer, timestamp or allocator is created by this worker.
+No extra view, buffer, timestamp or allocator is created by this component.
 
 The node parser's native Keccak receipt authenticates hashed bytes.
 This local construction does not establish collision resistance or a
@@ -116,10 +116,10 @@ distinct bodies have 26. The first eleven words are identical:
 |---|---|
 | 0 | run |
 | 1 | role |
-| 2–4 | owner3; word 4 uses its low 32 bits |
+| 2–4 | three-limb owner; word 4 uses its low 32 bits |
 | 5 | generation |
 | 6 | depth |
-| 7–10 | right-aligned prefix4 |
+| 7–10 | right-aligned four-limb prefix |
 
 The shared suffix is:
 
@@ -132,7 +132,7 @@ The shared suffix is:
 | 18 | child view UID |
 | 19 | child encoded byte size |
 | 20 | child parser completion clock |
-| 21–24 | child summary claim4 |
+| 21–24 | child summary four-limb claim |
 
 The distinct suffix inserts the second parent UID at index 12; all
 subsequent fields shift by one. Old and new UIDs are indices 11 and 12.
@@ -172,7 +172,7 @@ distinct-UID inequality. These two rejection mechanisms are separate.
 | trie_extension_compare_distinct_inline | 26 | 28 | 87 | 411 | 3 | 4 |
 
 The total is 230 Boolean rows and 1,060 terms. The largest resource
-tuple is Work81 at 37 words; the library's existing 52-word maximum
+tuple is trie work (channel flag 81) at 37 words; the library's existing 52-word maximum
 does not grow. Byte swaps are fixed wiring. There is no barrel shifter,
 256-bit path equality circuit, duplicate materialization, standalone
 cache access component, or cryptographic circuit in these four bodies.

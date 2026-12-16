@@ -1,13 +1,15 @@
 # Creation target resolution and constructor launch
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 ## Definition 1. Resolved creation request
 
 A **resolved creation request** is a creation whose
 [creator precheck](Concrete-creation-entry.md#definition-1-creator-precheck)
 has succeeded and whose initcode resource and target address have been bound
-by the code/address client. Its 33-word flag-49 record is
+by the code/address client. Its 33-word channel flag 49 record is
 
-`[49,run,ticket,clock,opcode,parentFrame,parentCode,resumePC,parentGas,postHeight,codeSize,parentPaid,cachedDispatch,context0,context1,context2,context3,value0,value1,value2,value3,salt0,salt1,salt2,salt3,initOffset,initLength,oldCreatorNonce,parentDepth,initCodeHandle,target0,target1,targetTop32]`.
+`[49, run, ticket, clock, opcode, parentFrame, parentCode, resumePC, parentGas, postHeight, codeSize, parentPaid, cachedDispatch, context0, context1, context2, context3, value0, value1, value2, value3, salt0, salt1, salt2, salt3, initOffset, initLength, oldCreatorNonce, parentDepth, initCodeHandle, target0, target1, targetTop32]`.
 
 Fields 1–28 retain the
 [admitted creation](Concrete-creation-entry.md#definition-6-admitted-creation).
@@ -25,13 +27,13 @@ image are obligations of the preceding client, not private entry witnesses.
 ## Definition 2. Target collision
 
 A **target collision** is determined from the actual target account records:
-namespace 16 key 2 contains metadata `[nonce64,codeHandle64,codeSize64,exists]`,
+namespace 16 key 2 contains metadata `[nonce64, codeHandle64, codeSize64, exists]`,
 and key 1 contains the full raw code hash. With H₀=Keccak256(empty), collision is
 
 `nonce≠0 ∨ (rawCodeHash≠0 ∧ rawCodeHash≠H₀)`.
 
 The code size is not substituted for this raw-hash condition. No assumption
-that hash0 or hashH₀ implies a zero cached code handle/size is introduced.
+that hash 0 or hashH₀ implies a zero cached code handle/size is introduced.
 The target and transaction generation select these authenticated KV histories.
 Every active prior timestamp is strictly below the request's stage clock.
 
@@ -49,7 +51,7 @@ key zero, whose value is the Boolean warm bit. It writes one at the stage
 clock on every path, including collision.
 
 Let t be the incoming journal head and c=1−oldWarm. A cold target appends one
-namespace-14 undo entry at index t and advances the head to t+c. A warm target
+namespace 14 undo entry at index t and advances the head to t+c. A warm target
 uses exact cancelling undo-cell pairs and appends nothing. The **child mark**
 is t+c: it lies after target warming and after the earlier creator-nonce undo.
 Account initialization and value-transfer undo entries follow this mark.
@@ -77,13 +79,13 @@ The creator nonce and target warmth are retained through this completion.
 ## Definition 5. Target initialization
 
 **Target initialization** applies only when
-[collision](#definition-2-target-collision) is false. It sets nonce1 and
-exists1 while treating an existing and absent account separately:
+[collision](#definition-2-target-collision) is false. It sets nonce 1 and
+exists 1 while treating an existing and absent account separately:
 
 * For an existing target, it preserves the actual current code handle, code
   size and raw code hash. Constructor execution uses its separate initcode
   image; it does not replace the target's existing code image at entry.
-* For an absent target, it initializes code handle0, size0 and raw hashH₀.
+* For an absent target, it initializes code handle 0, size 0 and raw hashH₀.
   The authenticated absent-account contract supplies prior zero balance,
   metadata/code fields and raw hash. That contract remains a root boundary
   obligation, not a cryptographic implication from the collision predicate.
@@ -106,11 +108,11 @@ replace their actual current values; empty runtime-code return skips SetCode.
 A **creation value transfer** is selected exactly when the full creation
 value is nonzero. It reads the actual creator and target balances, checks
 creatorBalance≥value, subtracts value from the creator and adds it to the
-target modulo 2²⁵⁶. Both balance updates have ordinary namespace-16 undo
+target modulo 2²⁵⁶. Both balance updates have ordinary namespace 16 undo
 entries. There is no total-supply or reduced-balance-width assumption.
 The plain conformation requires value zero and performs no balance visits.
 
-The initialized nonce1 makes the target nonempty even if modular addition
+The initialized nonce 1 makes the target nonempty even if modular addition
 wraps its balance to zero. No touched-empty marker or sticky special-address
 marker is added. A prefunded existing target retains its preexisting balance
 before any transfer.
@@ -130,12 +132,12 @@ Each entry stores its namespace-qualified owner/generation header, key word
 and complete previous value in namespaces 8/9/10. Every active append checks
 its index increment and previous coupled timestamp. Inactive slots send and
 receive identical records; they cannot create a second active visit to an
-aliased key. The final head is t plus the number of actual appends, at most6.
+aliased key. The final head is t plus the number of actual appends, at most 6.
 
 ## Definition 7. Empty constructor completion
 
 An **empty constructor completion** has initLength=0. It performs target
-initialization and any value transfer, writes target160 as a zero-extended
+initialization and any value transfer, writes 160-bit target as a zero-extended
 256-bit word over the parent's exact reserved zero result, and clears parent
 returndata. The result's incoming timestamp is the original opcode ticket;
 its outgoing timestamp is the stage clock.
@@ -154,40 +156,40 @@ following opcode is undefined.
 An **entered constructor frame** has initLength>0 and uses initCodeHandle as
 its execution code owner. The loader's snapshot RAM under that handle remains
 live for the whole program. The frame therefore allocates a different fresh
-resource owner from global token `[27,nextOwner]`; it does not reuse the
+resource owner from global token `[27, nextOwner]`; it does not reuse the
 initcode handle as the child's stack/RAM owner. Zero, allocator wrap, parent
 alias and initcode-owner alias are rejected locally. Global allocator
 freshness applies across all runs and resource allocations.
 
 Gas splits as childGas=g−floor(g/64), retainedGas=floor(g/64). There is no
 stipend or deferred memory allowance. The first raw initcode word is read
-inline from namespace 5, word index0. Its first byte is fixed-position wiring.
+inline from namespace 5, word index 0. Its first byte is fixed-position wiring.
 A defined byte is emitted directly as dispatch; an undefined byte selects
 65536 and zero child gas without another conformation ID.
 
-The emitted child execution control has PC1, height0, paid extent0,
+The emitted child execution control has PC 1, height 0, paid extent 0,
 code owner initCodeHandle and code size initLength. Parent execution control
-stays suspended. The constructor token is `[25,run,childFrame,1]`; CALL tokens
-have kind0 through zero padding and cannot consume this kind1 token.
+stays suspended. The constructor token is `[25, run, childFrame, 1]`; CALL tokens
+have kind 0 through zero padding and cannot consume this kind 1 token.
 
 The child RAM and stack have the same scratch declaration demands and final
-size/timestamp promises used by CALL entry. A separate cold namespace-4
+size/timestamp promises used by CALL entry. A separate cold namespace 4
 declaration has exclusive key limit `0x113`. Thirteen initially-zero cold
 fields are populated at the stage clock:
 
 | Key | Child value |
 | --- | --- |
-| `0x30` | ADDRESS/storage owner: target160. |
-| `0x33` | CALLER: creator160. |
+| `0x30` | ADDRESS/storage owner: 160-bit target. |
+| `0x33` | CALLER: 160-bit creator address. |
 | `0x34` | Full creation value. |
 | `0x36`, `0x3d` | Zero calldata and returndata lengths. |
 | `0x100`, `0x101` | Empty calldata/returndata descriptors. |
-| `0x102` | Target160, transaction generation64, static0, upper zeros. |
+| `0x102` | Target 160, transaction 64-bit generation, static 0, upper zeros. |
 | `0x103` | Refund zero. |
 | `0x104` | Parent depth plus one. |
-| `0x110` | `[parentFrame,parentCode,codeSize,resumePC]`. |
-| `0x111` | `[retainedGas,postHeight,parentPaid,cachedDispatch]`. |
-| `0x112` | `[0,0,childMark,1]`, with constructor continuation kind1. |
+| `0x110` | `[parentFrame, parentCode, codeSize, resumePC]`. |
+| `0x111` | `[retainedGas, postHeight, parentPaid, cachedDispatch]`. |
+| `0x112` | `[0, 0, childMark, 1]`, with constructor continuation kind 1. |
 
 Parent returndata remains paused until the constructor return consumer
 replaces it. The parent's reserved result stays zero while the child runs.
@@ -203,7 +205,7 @@ plain/transfer bodies for empty/entered constructors. All use 155 physical
 
 | Physical words | Meaning |
 | --- | --- |
-| 0–31 | Resolved request payload, excluding flag49. |
+| 0–31 | Resolved request payload, excluding channel flag 49. |
 | 32–35, 36–39 | Target metadata and raw code hash. |
 | 40, 41–43 | Warm bit; metadata/hash/warmth timestamps. |
 | 44 | Incoming trail head. |
@@ -217,9 +219,9 @@ plain/transfer bodies for empty/entered constructors. All use 155 physical
 | 149–153 | First initcode word and timestamp. |
 | 154 | Unused former first-child-dispatch slot; pruned from the component witness. |
 
-The target's top address limb has32 bits; existence/warmth/created values are
-Boolean. Child RAM bounds have21 bits, stack bounds11 bits and are at most1024.
-The longest tuple is the 33-word request, below the catalogue-wide bound52.
+The target's top address limb has 32 bits; existence/warmth/created values are
+Boolean. Child RAM bounds have 21 bits, stack bounds 11 bits and are at most 1024.
+The longest tuple is the 33-word request, below the catalogue-wide bound 52.
 All mutable resource operations are inline ports; no read/write service or
 native cryptographic call is introduced.
 
@@ -244,7 +246,7 @@ proof is claimed by this concrete implementation.
 | `creation_target_entered_transfer` | 6869 | 45 / 41 |
 
 Focused actual matrix executions cover absent initialization, prefunded
-existing targets, preservation of an existing code handle777/size99/rawhash0,
+existing targets, preservation of an existing code handle 777/size 99/rawhash 0,
 modular balance wrap without a touched marker, empty completion followed by
 shared fault, entered construction, undefined first initcode byte, creator
 alias collision, and nonempty raw-hash collision with code size zero. Child

@@ -1,18 +1,20 @@
 # Frame exit and parent resumption
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 ## Definition 1. Frame
 
 A **frame** is one contract execution context with a globally fresh 64-bit
 identifier. Its mutable byte memory occupies namespace 0 with that identifier
 as owner. Its operand stack occupies namespace 3. Namespace 4 contains frame
-fields. The hot-control token, flag 2, selects the unique next worker of that
+fields. The hot-control token, channel flag 2, selects the unique next component of that
 frame. The frame identifier is never recycled during the linked execution.
 A root frame and a child created by a CALL-family operation use the same
-terminal opcode workers described below.
+terminal opcode components described below.
 
 ## Definition 2. Halt record
 
-A **halt record** is the flag-16 tuple
+A **halt record** is the channel flag 16 tuple
 
 `[16, run, frame, clock, status, gas, returnOwner, returnOffset, returnSize]`.
 
@@ -22,9 +24,9 @@ has zero gas and an empty return slice. RETURN and REVERT preserve gas after
 immediate memory expansion. STOP succeeds with an empty return slice.
 
 For a nonempty slice, `returnOwner = frame`, and the bytes are the interval
-`[returnOffset, returnOffset + returnSize)` of its namespace-0 RAM. The frame
+`[returnOffset, returnOffset + returnSize)` of its namespace 0 RAM. The frame
 is **retired** when it emits this record: it emits no hot-control token and
-cannot write that RAM again. Later workers may read it and advance its history
+cannot write that RAM again. Later components may read it and advance its history
 timestamps. Its byte values remain immutable. This view creates return data
 without a RAM-to-RAM copy. An empty slice is canonically `(0, 0, 0)`.
 
@@ -42,9 +44,9 @@ The 21-by-22-bit growth product remains marked for efficiency review.
 
 ## Definition 4. Terminal opcode conformations
 
-The following eight workers are concrete finite circuits with executable
+The following eight components are concrete finite circuits with executable
 witness recipes. They consume [hot control](#definition-1-frame), authenticate
-stack operands through inline namespace-3 history pairs, and produce a
+stack operands through inline namespace 3 history pairs, and produce a
 [halt record](#definition-2-halt-record). There is no next-code fetch.
 
 | Opcode | Conformation | Accepted transition |
@@ -70,7 +72,7 @@ through hot control.
 
 ## Definition 5. Terminal witness inputs
 
-All eight workers share 22 physical 64-bit input words:
+All eight components share 22 physical 64-bit input words:
 
 | Words | Meaning |
 | --- | --- |
@@ -93,8 +95,8 @@ when active.
 
 A **saved CALL continuation** describes the suspended parent of a CALL-family
 child. The shared return consumer is implemented; CALL entry, CREATE and the
-root boundary remain separate obligations. Entry emits `[25,run,childFrame]`
-and initializes three immutable namespace-4 cells owned by `childFrame`:
+root boundary remain separate obligations. Entry emits `[25, run, childFrame]`
+and initializes three immutable namespace 4 cells owned by `childFrame`:
 
 | Key | Four scalar limbs |
 | --- | --- |
@@ -120,10 +122,10 @@ Their coupled-access invariant permits one common timestamp input/check.
 ## Definition 7. Parent resumption
 
 A **parent resumption** is the continuation constructed by one of the two
-shared return-start workers. It authenticates [the halt record](#definition-2-halt-record),
+shared return-start components. It authenticates [the halt record](#definition-2-halt-record),
 [saved parent cells](#definition-6-saved-call-continuation), and current parent
 result/return-descriptor/RETURNDATASIZE records. It updates those records at the
-halt clock, but emits no parent hot-control token yet. Both start workers check
+halt clock, but emits no parent hot-control token yet. Both start components check
 that parent height is between 1 and 1024 and bind the parent's gas to the exact
 32-bit sum of saved parent gas and returned child gas, excluding carry. A
 shared-fault continuation instead receives gas zero as specified above.
@@ -132,19 +134,19 @@ shared-fault continuation instead receives gas zero as specified above.
 preserves the shared journal head, and adds child refund field `0x103` to the
 parent's field with signed-64 overflow exclusion. Refund high limbs are
 literal zero resource fields. The child refund value remains in its retired
-frame history, but the consumed flag-25 token prevents a second merge.
+frame history, but the consumed channel flag 25 token prevents a second merge.
 
 `frame_call_return_failure` consumes status 1 or 2 and writes result bit zero.
 It does not access either refund field. Thus REVERT and exception discard the
 child refund without altering the parent's accumulated refund. Status 1
 retains the complete output and unused gas. Status 2 is explicitly constrained
-to gas zero and canonical empty output. The worker consumes flag-21 journal
+to gas zero and canonical empty output. The component consumes channel flag 21 journal
 head `top`, checks `mark ≤ top`, and starts existing rollback with
-`[9,run,haltClock+1,top,mark,childFrame]`.
+`[9, run, haltClock+1, top, mark, childFrame]`.
 
-Both start workers replace the parent's return descriptor `0x101` by
-`[returnOwner,returnOffset,returnSize,0]` and RETURNDATASIZE field `0x3d` by
-`[returnSize,0,0,0]`. They copy exactly `min(returnSize,callerOutputLimit)` bytes
+Both start components replace the parent's return descriptor `0x101` by
+`[returnOwner, returnOffset, returnSize, 0]` and RETURNDATASIZE field `0x3d` by
+`[returnSize, 0, 0, 0]`. They copy exactly `min(returnSize,callerOutputLimit)` bytes
 to the already-paid parent RAM range. The descriptor retains the complete
 size when the copied prefix is smaller. A nonempty view has owner equal to
 child frame; an empty view has canonical owner/offset zero. The two frame
@@ -153,18 +155,18 @@ identifiers differ, so this prefix copy proceeds forward without aliasing.
 ## Definition 8. Rollback and copy continuations
 
 A **rollback continuation** retains [parent resumption](#definition-7-parent-resumption)
-while failure is undone. Its flag-26 tuple is
+while failure is undone. Its channel flag 26 tuple is
 
-`[26,run,childFrame,copyTicket,dispatch,parentFrame,codeOwner,PC,gas,height,codeSize,paidWords,returnOwner,returnOffset,copySize,outputOffset,mark]`.
+`[26, run, childFrame, copyTicket, dispatch, parentFrame, codeOwner, PC, gas, height, codeSize, paidWords, returnOwner, returnOffset, copySize, outputOffset, mark]`.
 
-The existing rollback workers return `[8,run,childFrame,clock,mark]` only at the
+The existing rollback components return `[8, run, childFrame, clock, mark]` only at the
 saved mark. `frame_call_return_after_rollback` consumes both exact tuples,
-restores `[21,run,mark]`, and starts copying with this returned clock. This is
+restores `[21, run, mark]`, and starts copying with this returned clock. This is
 the third and last new shared consumer ID.
 
-A **copy continuation** uses the existing flag-7 protocol:
+A **copy continuation** uses the existing channel flag 7 protocol:
 
-`[7,run,copyTicket,dispatch,parentFrame,codeOwner,PC,gas,height,codeSize,paidWords]`.
+`[7, run, copyTicket, dispatch, parentFrame, codeOwner, PC, gas, height, codeSize, paidWords]`.
 
 The whole-copy ticket is the return-start halt clock. On success the copy
 cursor starts at halt clock plus one; after failure it starts at rollback's
@@ -172,13 +174,13 @@ completion clock, explicitly checked strictly greater than that ticket. Every
 internal copy batch uses its later starting clock as a different ticket. A
 fresh frame identifier alone would not guarantee this clock inequality.
 The existing shared `copy_resume` consumes only the whole-ticket completion
-`[6,run,copyTicket,clock]` and emits parent hot control with that exact final
+`[6, run, copyTicket, clock]` and emits parent hot control with that exact final
 clock. Empty copies also pass through shared `copy_slice_done`; no extra
-frame-specific empty-copy or copy-completion ID is introduced. Flag 27 is unused.
+frame-specific empty-copy or copy-completion ID is introduced. channel flag 27 is unused.
 
 ## Definition 9. Shared return witness inputs
 
-Both start workers use 40 physical 64-bit input words:
+Both start components use 40 physical 64-bit input words:
 
 | Words | Meaning |
 | --- | --- |
@@ -195,12 +197,12 @@ Both start workers use 40 physical 64-bit input words:
 
 Unused refund inputs on failure are neither read nor constrained. Their
 records remain unchanged. Success has no journal-head port. The rollback
-completion worker takes the sixteen scalar flag-26 fields followed by the
-completion clock; its flag-8 receipt binds the same run, child frame and mark.
+completion component takes the sixteen scalar channel flag 26 fields followed by the
+completion clock; its channel flag 8 receipt binds the same run, child frame and mark.
 
 ## Boundary obligations
 
-These workers are concrete resource kernels, not a proved complete frame
+These components are concrete resource kernels, not a proved complete frame
 lowering. Entry and root acceptance are absent. Entry must authenticate the
 saved successor/PC, snapshot the mark, initialize signed refund zero for the
 child, pay the caller output range, reserve the result slot, and establish the
@@ -217,12 +219,12 @@ runs: the memory-history tuple has no run field. Retired RAM identifiers are
 never recycled or mutated. Flags 25/26 are owned over every tuple their
 implementations can emit, and the child is resumed or accepted only once.
 Rollback and copy families retain their existing channel-ownership contracts.
-The generic halt producers and terminal workers must be linked to exactly the
+The generic halt producers and terminal components must be linked to exactly the
 intended root or child consumer.
 
 ## Measured concrete costs
 
-The factory `frameExitWorkers` returns only eight added workers and no baseline
+The factory `frameExitWorkers` returns only eight added components and no baseline
 entries. Both terminal opcodes have identical per-conformation sizes:
 
 | Conformation | Boolean rows | Witness words | Sends / receives | Largest tuple |
@@ -246,9 +248,9 @@ views, stack failure, oversized offsets and unaffordable growth. No proof
 integration, Boolean proof expansion, or test theorem/file was added.
 
 
-The factory `frameReturnWorkers` adds three shared protocol workers:
+The factory `frameReturnWorkers` adds three shared protocol components:
 
-| Worker | Boolean rows | Witness words | Sends / receives | Largest tuple |
+| Component | Boolean rows | Witness words | Sends / receives | Largest tuple |
 | --- | ---: | ---: | ---: | ---: |
 | CALL success | 1443 | 53 | 10 / 10 | 12 |
 | CALL failure | 1696 | 53 | 8 / 9 | 17 |

@@ -2,7 +2,7 @@
 
 These five components bind a terminal paired-trie storage value to the actual
 current and immutable-original KV histories used by storage opcodes. They
-consume terminal Work81, request genuine cached leaf decoding when needed,
+consume terminal trie work (channel flag 81), request genuine cached leaf decoding when needed,
 read the decoded value history and call the native-backed secure-slot hash.
 They do not introduce a storage authenticator, KV service or alternate state
 namespace. This is a local terminal stage; it does not complete root or EVM
@@ -42,8 +42,8 @@ generation identify the applicable storage resource boundary.
 
 Each old/new cursor is exactly one of:
 
-- Empty: (0, 0, 0, 0, zero4).
-- Exhausted leaf: (5, viewId, 0, 0, zero4).
+- Empty: (0, 0, 0, 0, zero 4).
+- Exhausted leaf: (5, viewId, 0, 0, zero 4).
 
 Opaque, branch and extension cursors cannot match this terminal receive.
 The incoming work's authenticated-view and path provenance are obligations
@@ -56,27 +56,27 @@ nonzero decoded storage scalar.
 ## Definition 3. Cached request and ready response
 
 A present view is materialized through the existing
-[cached request86](Concrete-trie-leaves.md#definition-1b-cached-request86):
+[cached-leaf request (channel flag 86)](Concrete-trie-leaves.md#definition-1b-cached-leaf-request-channel-flag-86):
 (86, run, ticket, viewId, size, originalClock, sourceKind, 3,
-originalPathLength, originalPath4, valueOffset, valueLength, claim4, 0).
+originalPathLength, four-limb original path, valueOffset, valueLength, four-limb claim, 0).
 
 The terminal receives the matching
-[Ready80](Concrete-trie-leaves.md#definition-3-ready80), replacing flag 86 by
+[decoded-leaf readiness (channel flag 80)](Concrete-trie-leaves.md#definition-3-decoded-leaf-readiness-channel-flag-80), replacing channel flag 86 by
 80 and originalClock by originalClock+1. Every other field is identical.
 The original path metadata is retained: an exhausted traversal cursor's zero
 remaining path does not imply that the original parsed HP path was zero.
-The viewId is the handle in the actual terminal Work81 cursor.
+The viewId is the handle in the actual terminal trie work (channel flag 81) cursor.
 
 These full original-summary fields are private guesses until the actual leaf
 decoder matches its readonly
-[metadata85](Concrete-trie-leaves.md#definition-1a-deferred-leaf-view85).
+[leaf-view metadata (channel flag 85)](Concrete-trie-leaves.md#definition-1a-deferred-leaf-view-channel-flag-85).
 Only the real parser declares that original metadata. The cached decoder
-reads it from timestamp 0 to 1 and emits distinct Ready80. The terminal
-neither consumes nor emits summary76, and no decoder recreates a parser fact.
-The enclosing opener consumes the actual original76 independently.
+reads it from timestamp 0 to 1 and emits distinct decoded-leaf readiness (channel flag 80). The terminal
+neither consumes nor emits node summary (channel flag 76), and no decoder recreates a parser fact.
+The enclosing opener consumes the actual original node summary (channel flag 76) independently.
 
 Source kind and all claim words are copied intact. The same terminal body can
-use a hashed namespace-20 buffer or literal LE claim bytes, because the actual
+use a hashed namespace 20 buffer or literal LE claim bytes, because the actual
 cached decoder supplies the appropriate byte semantics. The terminal only
 computes originalClock+1; the actual decoder already rejects clock overflow.
 A wrapping clock guess cannot be fulfilled by a valid cached decode.
@@ -84,8 +84,8 @@ A wrapping clock guess cannot be fulfilled by a valid cached decode.
 ## Definition 4. Decoded readonly value
 
 The storage form of
-[history79](Concrete-trie-leaves.md#definition-4-decoded-history79) is
-(79, viewId, timestamp, 0, 0, storageValue4, zero4, zero4).
+[decoded-value history (channel flag 79)](Concrete-trie-leaves.md#definition-4-decoded-value-history-channel-flag-79) is
+(79, viewId, timestamp, 0, 0, storageValue 4, zero 4, zero 4).
 The role is zero, the nonce is zero and the final root/hash fields are zero.
 An account history cannot supply this record.
 
@@ -98,7 +98,7 @@ arbitrary guessed decoded value or an extra read-service component.
 The storage decoder enforces canonical RLP and excludes zero for a present
 leaf. The terminal reuses that fact through the matched history; it adds no
 repeated 256-bit nonzero circuit. Incorrect private value hints, including
-zero, leave unmatched typed79 records.
+zero, leave unmatched decoded-value history (channel flag 79) records.
 
 ## Definition 5. Five presence cases
 
@@ -112,12 +112,12 @@ zero, leave unmatched typed79 records.
 
 Names are prefixed by `trie_storage_value_`. The distinct case checks that
 old and new view IDs differ using one 64-bit inequality. Each view has its
-own original metadata, request, Ready80 and decoded history read. The shared
-case binds both Work81 leaf handles to the same view by their receive fields
+own original metadata, request, decoded-leaf readiness (channel flag 80) and decoded history read. The shared
+case binds both trie work (channel flag 81) leaf handles to the same view by their receive fields
 and uses one request and history read. It does not decode the same immutable
 view twice or compare two independently guessed 256-bit values.
 
-These are role-0 committed-storage cases. Role-2 discarded-account storage,
+These are role 0 committed-storage cases. Role 2 discarded-account storage,
 where the persisted root can remain old while current execution storage is
 arbitrary, is deferred to its own lifecycle-aware integration.
 
@@ -155,30 +155,30 @@ The common fifteen inputs are:
 | Indices | Data |
 |---|---|
 | 0 | run |
-| 1…3 | owner3 |
+| 1…3 | three-limb owner |
 | 4 | generation |
-| 5…8 | raw slot4 |
-| 9…12 | expected secure prefix4, bound to the actual hash call receipt |
+| 5…8 | raw slot 4 |
+| 9…12 | expected secure four-limb prefix, bound to the actual hash call receipt |
 | 13 | finalCurrentTS |
 | 14 | finalOriginalTS |
 
 Each present leaf adds a twenty-word block:
 (viewId, ticket, size, originalClock, sourceKind, originalPathLength,
-originalPath4, valueOffset, valueLength, claim4, decodedStorage4).
+four-limb original path, valueOffset, valueLength, four-limb claim, decodedStorage 4).
 The first block starts at input 15. Only the distinct case has a second block,
 starting at input 35. The shared case uses its single block for both cursors.
 
 Thus empty/empty has 15 inputs, one-present/shared cases have 35 and distinct
 leaf/leaf has 55. These private input counts do not enlarge resource tuples.
 The owner top limb is bound through a computed canonical 32-bit word in both
-Work81 and KV ports; irrelevant private upper bits are not individually pinned.
+trie work (channel flag 81) and KV ports; irrelevant private upper bits are not individually pinned.
 All other leaf metadata is copied through its actual request/ready pair,
-where the existing decoder and metadata85 supply the canonical fields.
+where the existing decoder and leaf-view metadata (channel flag 85) supply the canonical fields.
 
 `trieStorageValueWorkers` returns exactly the five bodies in
 [Definition 5](#definition-5-five-presence-cases). Each consumes terminal work
-without emitting further Work81. The largest local resource tuple is 37 words;
-Ready80/request86 use 20, history79 uses 17 and the actual KV records use 15.
+without emitting further trie work (channel flag 81). The largest local resource tuple is 37 words;
+decoded-leaf readiness (channel flag 80)/cached-leaf request (channel flag 86) use 20, decoded-value history (channel flag 79) uses 17 and the actual KV records use 15.
 The native hash's existing Keccak-f receipt remains within the global
 52-word bound.
 
@@ -187,16 +187,16 @@ The native hash's existing Keccak-f receipt remains within the global
 The intended later refinement states: given owned
 [terminal work](#definition-2-terminal-paired-work), genuine cached-decoder
 protocol completion and the actual secure-slot hash receipt, the declared
-space-11/15 initial values are exactly the authenticated old storage value,
-the space-11 final value is exactly the authenticated new value, and the
-space-15 final value remains the original old value. Empty sides contribute
+space 11/15 initial values are exactly the authenticated old storage value,
+the space 11 final value is exactly the authenticated new value, and the
+space 15 final value remains the original old value. Empty sides contribute
 zero, and present sides contribute actual nonzero decoded scalars.
 
 This requires the traversal's selected-key uniqueness and view/path provenance,
-fresh view IDs, readonly79/85 ownership, correct native-call component IDs and
+fresh view IDs, read-only decoded-value history (channel flag 79)/85 ownership, correct native-call component IDs and
 actual execution-history closure. The matrices and message contracts are
 implemented; these mathematical refinement proofs remain deferred. Account
-root admission, unselected-frontier preservation, role-2 lifecycle handling
+root admission, unselected-frontier preservation, role 2 lifecycle handling
 and complete state-transition authentication remain separate obligations.
 
 ## Measured costs and complete local boundary executions
@@ -218,11 +218,11 @@ callee uses one distinguished native Keccak-f visit, not a Boolean permutation.
 
 Eight temporary executions cover all five cases, hash/literal views,
 zero/one/mixed/top-bit raw slots, scalar 127/128 transitions and a full-width
-new value. They start from actual opaque/empty Work81, execute genuine
-published side/shared opening, actual node hashing/parsing, a jump to depth64,
-cached decoding and the terminal's native key hash. Original76, metadata85,
-decoded79, raw-memory declarations and allocator intermediates all close.
-The only storage boundary is the intended actual namespace-11/15 execution
+new value. They start from actual opaque/empty trie work (channel flag 81), execute genuine
+published side/shared opening, actual node hashing/parsing, a jump to depth 64,
+cached decoding and the terminal's native key hash. Original node summary (channel flag 76), leaf-view metadata (channel flag 85),
+decoded-value history (channel flag 79), raw-memory declarations and allocator intermediates all close.
+The only storage boundary is the intended actual namespace 11/15 execution
 initial/final endpoints. No host authentication predicate or synthetic KV
 writer is used.
 
@@ -236,10 +236,10 @@ in the execution artifact; this module depends only on its published source base
 
 Eleven negative cases distinguish failure mechanisms. Actual present-zero
 leaf bytes and equal-UID use of the distinct body fail matrix checks. A wrong
-HP path leaves unmatched Work81, a wrong raw slot leaves unmatched actual
-hash-call receipts, and a false decoded-value hint leaves only79 residuals.
+HP path leaves unmatched trie work (channel flag 81), a wrong raw slot leaves unmatched actual
+hash-call receipts, and a false decoded-value hint leaves only 79 residuals.
 Coordinated false metadata in both the actual decoder and terminal closes
-86/80 but leaves only original85 residuals, proving the parser dependency
+86/80 but leaves only original 85 residuals, proving the parser dependency
 was not bypassed. Tampered current/original final KV values or timestamps
 leave the corresponding actual KV endpoints unmatched. Wrong terminal count
 or secure prefix also fails the matched boundary.

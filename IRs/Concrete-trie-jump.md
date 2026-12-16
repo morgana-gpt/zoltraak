@@ -11,16 +11,16 @@ obligation, with strictly less remaining secure-path depth.
 ## Definition 1. Work and jumpable cursors
 
 The incoming and outgoing messages both have 37 words:
-(81, workContext20, oldCursor8, newCursor8).
+(81, 20-word work context, eight-word old cursor, eight-word new cursor).
 The twenty-word context is
-(run,role,owner₀,owner₁,owner₂,generation,depth,prefix4,keyCount,
-firstSuffix4,lastSuffix4), using the
+(run,role,owner₀,owner₁,owner₂,generation,depth,four-limb prefix,keyCount,
+four-limb first suffix,four-limb last suffix), using the
 [work-context representation](Concrete-trie-work.md#definition-1-work-context).
 Prefixes are right-aligned. First/last selected-key suffixes are left-aligned
 after dropping depth nibbles. Owner₂ has 32 significant bits, role is 0…2,
 and keyCount is a positive 32-bit selected-key count.
 
-Each eight-word cursor is (kind,handle,length,requirement,payload4). The jump
+Each eight-word cursor is (kind,handle,length,requirement,four-limb payload). The jump
 components admit only:
 
 | Kind | Incoming cursor |
@@ -128,24 +128,24 @@ secure depth 64 similarly remains kind 5 with length/path zero for terminal
 value handling. Neither exhausted cursor can be consumed again by a positive
 jump. No view handle or authenticated node fact is silently discarded.
 
-Each body has exactly one Work81 receive and one Work81 send. Since c > 0,
+Each body has exactly one trie work (channel flag 81) receive and one trie work (channel flag 81) send. Since c > 0,
 remaining secure depth decreases strictly. There are no helper calls, cache
 accesses, allocations, timestamps or other emitted obligations in this stage.
 
 ## Definition 6. Physical input interface and factory
 
-The 36 physical inputs are exactly the work-message payload, omitting flag 81:
+The 36 physical inputs are exactly the work-message payload, omitting channel flag 81:
 
 | Indices | Inputs |
 |---|---|
-| 0…5 | run, role, owner3, generation |
+| 0…5 | run, role, three-limb owner, generation |
 | 6 | depth |
-| 7…10 | prefix4 |
+| 7…10 | four-limb prefix |
 | 11 | keyCount |
-| 12…15 | firstSuffix4 |
-| 16…19 | lastSuffix4 |
-| 20…27 | old kind, handle, length, reserved requirement, payload4 |
-| 28…35 | new kind, handle, length, reserved requirement, payload4 |
+| 12…15 | four-limb first suffix |
+| 16…19 | four-limb last suffix |
+| 20…27 | old kind, handle, length, reserved requirement, four-limb payload |
+| 28…35 | new kind, handle, length, reserved requirement, four-limb payload |
 
 Requirement inputs 23 and 31 are reserved; the ports bind literal zero.
 There are no additional expected results, activity flags or helper hints.
@@ -172,9 +172,9 @@ private carrier bits.
 
 The finite matrices and actual permutation ports are implemented. Their
 refinement proofs remain deferred. Complete trie authentication still requires
-owned Work81 production/consumption, authenticated views, canonical HP padding,
+owned trie work (channel flag 81) production/consumption, authenticated views, canonical HP padding,
 secure-key/selected-interval provenance, count partitions, terminal history
-binding and root admission/finalization. These workers do not close those
+binding and root admission/finalization. These components do not close those
 outstanding obligations on their own.
 
 ## Measured costs and actual work-message executions

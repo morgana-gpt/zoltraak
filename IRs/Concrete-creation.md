@@ -1,5 +1,7 @@
 # Concrete CREATE and CREATE2 preparation
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 ## Definition 1. Creation preparation
 
 A **creation preparation** is the prefix of CREATE (`0xf0`) or CREATE2
@@ -12,7 +14,7 @@ They consume one [execution-control record](Concrete-resources.md#execution-cont
 and emit one [prepared creation](#definition-6-prepared-creation).
 
 Preparation does not allocate a child, load code, hash an address, update a
-nonce, or modify accounts. It does not yet complete the creation opcode.
+nonce, or modify accounts. Later stages complete the creation opcode, as described in the [continuation protocol](#definition-7-creation-continuation-protocol).
 The later creation protocol consumes the prepared creation to perform those
 operations and eventually resume or halt the parent.
 
@@ -44,7 +46,7 @@ A **source admission** checks the parent preparation conditions:
 * Incoming gas is strictly below 2³², height is at most 1024, height covers the
   three or four operands, and gas covers the base charge 32000.
 * The authenticated context at cold field `0x102` has static bit 224 clear.
-  Its representation is owner160, transaction generation64, static bit and
+  Its representation is 160-bit owner, 64-bit transaction generation, static bit and
   31 zero upper bits.
 * The full initcode length L is at most 49152 bytes for either opcode.
 * Gas covers the complete initcode price and the exact memory growth.
@@ -83,7 +85,7 @@ no conformation bits are carried on execution control.
 | 0 | `opcode_family_creation_pessimistic` | Failed source admission, or completed source admission with an undefined successor. |
 
 A **cached successor** is the byte at the incoming execution-control PC,
-using zero STOP beyond the parent code size. A successful normal conformation
+using zero STOP beyond the parent code size. A successful conformation
 stores this byte directly and requires it to be defined. The resulting
 resumePC is the incoming PC plus one. Thus the
 incoming execution-control PC already points to the next byte; this stage
@@ -130,14 +132,14 @@ component. Undefined bytes have no separate creation component IDs.
 
 ## Definition 6. Prepared creation
 
-A **prepared creation** is the following 28-word flag-43 record:
+A **prepared creation** is the following 28-word channel flag 43 record:
 
-`[43,run,ticket,clock,opcode,parentFrame,parentCode,resumePC,gasAfter,postHeight,codeSize,paidWords,cachedDispatch,context0,context1,context2,context3,value0,value1,value2,value3,salt0,salt1,salt2,salt3,initOffset,initLength,sourceFailed]`.
+`[43, run, ticket, clock, opcode, parentFrame, parentCode, resumePC, gasAfter, postHeight, codeSize, paidWords, cachedDispatch, context0, context1, context2, context3, value0, value1, value2, value3, salt0, salt1, salt2, salt3, initOffset, initLength, sourceFailed]`.
 
 The ticket is the incoming opcode clock, and clock=ticket+1. Context is the
 exact authenticated field `0x102`; value and salt use four low-first limbs.
 The initcode offset is canonical zero for an empty range or a failed source.
-The admitted nonempty offset has 26 bits and admitted length is at most49152.
+The admitted nonempty offset has 26 bits and admitted length is at most 49152.
 The sourceFailed bit means preparation failure, independently of later
 creation soft failures such as insufficient balance or excessive depth.
 
@@ -179,7 +181,7 @@ conditional on the root boundary.
 
 The root must supply valid frame/context, stack and parent-code histories,
 the initial gas bound, and ownership of the applicable execution labels and
-prepared-creation family. Ownership reserves every emitted flag-43 payload,
+prepared-creation family. Ownership reserves every emitted channel flag 43 payload,
 rather than merely installed component IDs. The later consumer must reject
 forged or duplicate preparations and must route sourceFailed to the abort
 case before using ignored operand fields.
@@ -200,9 +202,9 @@ the two opcode bytes. Their measured costs are:
 | Component | Boolean rows | Helper cost |
 | --- | ---: | --- |
 | Within, variant 1 | 2346 | None. |
-| Grow, variant 2 | 2386 | One shared `memory_grow`, currently3121 rows. |
+| Grow, variant 2 | 2386 | One shared `memory_grow`, currently 3121 rows. |
 | Empty, variant 3 | 1715 | None. |
-| Pessimistic, variant 0 | 3612 | One shared `memory_quote`, currently3487 rows. |
+| Pessimistic, variant 0 | 3612 | One shared `memory_quote`, currently 3487 rows. |
 
 The largest tuple has 28 words. A normal nonempty CREATE uses five active
 resource visits: value, offset, length/result, context and successor code.
@@ -219,12 +221,8 @@ and reserve the stated result slot only when the source completes. Both
 directions of this statement and its composition into complete creation are
 future Lean proofs; no baseline Boolean refinement proof is claimed here.
 
-The exported kernels and actual helper calls were executed for both opcodes'
-within, growth, empty-huge-offset and 49152-byte cases. Complete stack,
-context, code and helper-receipt boundaries also closed for size49153,
-full-width length/offset failures, insufficient base/word/memory gas, static
-execution, stack underflow/overflow, and completed undefined successors,
-including an empty range and CREATE2's salt/result slot. An out-of-code
-successor used implicit STOP without an active code visit. Normal malformed
-labels, active timestamps and carrier bounds were rejected, and canonical
-records were checked against source words with nonzero discarded bits.
+The implemented [root CREATE assembly](Concrete-root-create-assembly.md)
+links creation preparation to constructor execution, deployment and failure
+handling. Local preparation remains conditional on the declared stack,
+context, code and memory-helper interfaces; the general refinement statement
+above is still open.

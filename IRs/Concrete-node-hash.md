@@ -7,31 +7,31 @@ This service checks Keccak256(B)=H. It does not parse RLP, establish a
 trie path, or authenticate a root. A caller supplies the expected digest H
 from its own authenticated boundary. No hash oracle is assumed.
 
-The expected digest is a numeric EVM Word256 with four64-bit limbs in
+The expected digest is a numeric EVM 256-bit word with four 64-bit limbs in
 least-significant-first order. If the conventional digest bytes are
-h₀,…,h₃₁, digest limb0 is the big-endian integer h₂₄…h₃₁ and limb3 is
+h₀,…,h₃₁, digest limb 0 is the big-endian integer h₂₄…h₃₁ and limb 3 is
 h₀…h₇. The Keccak native relation returns little-endian digest lanes in byte
 order; the final matrix reverses both bytes in each lane and the four lanes
 before comparing with H. This is a static wire permutation and introduces
 no variable byte-selection circuit.
 
 [Node memory](#definition-3-node-memory-and-clocks) instead stores the bytes
-little-endian within each word: byte j is in limb⌊j/8⌋ at bit8(j mod8).
+little-endian within each word: byte j is in limb⌊j/8⌋ at bit 8(j mod 8).
 These two distinct representations are deliberate.
 
 ## Definition 2. Request, allocation and response
 
 The external request is:
 
-`[12,run,ticket,digest0,digest1,digest2,digest3]`.
+`[12, run, ticket, digest0, digest1, digest2, digest3]`.
 
 The successful response is:
 
-`[11,run,ticket,bufferOwner,byteSize,endClock,digest0,digest1,digest2,digest3]`.
+`[11, run, ticket, bufferOwner, byteSize, endClock, digest0, digest1, digest2, digest3]`.
 
-The service also consumes `[27,nextOwner]` and emits `[27,nextOwner+1]`.
+The service also consumes `[27, nextOwner]` and emits `[27, nextOwner+1]`.
 This is the same global allocator used for EVM frames and code handles,
-without a run field. It requires 0<nextOwner<2⁶⁴−1. Owner0 is reserved and
+without a run field. It requires 0<nextOwner<2⁶⁴−1. Owner 0 is reserved and
 increment cannot wrap. The allocated bufferOwner is nextOwner.
 
 Memory tuples omit run, so a per-run allocator would let two runs declare
@@ -48,7 +48,7 @@ in any order, which introduces no distinction between their hash claims.
 
 The physical `node_hash_start` input layout remains eight scalars:
 
-`[run,nextOwner,ticket,byteSize,digest0,digest1,digest2,digest3]`.
+`[run, nextOwner, ticket, byteSize, digest0, digest1, digest2, digest3]`.
 
 Start checks the size and allocator bounds, allocates once, emits the
 [hash cursor](#definition-4-block-matrices), and emits an immutable
@@ -58,14 +58,14 @@ Start checks the size and allocator bounds, allocates once, emits the
 
 A node word has tuple:
 
-`[1,20,bufferOwner,wordIndex,timestamp,value0,value1,value2,value3]`.
+`[1, 20, bufferOwner, wordIndex, timestamp, value0, value1, value2, value3]`.
 
-Only namespace20 is used. Keys are indices0,…,ceil(s/32)−1. Byte padding in
+Only namespace 20 is used. Keys are indices 0,…,ceil(s/32)−1. Byte padding in
 the final declared word is not hashed beyond s. The witness coordinator
 uses zero padding, but hash correctness does not require that convention.
 
-Every allocated buffer has its own clock domain, starting at1, and initial
-word timestamps0. Each block visit increments its buffer clock once.
+Every allocated buffer has its own clock domain, starting at 1, and initial
+word timestamps 0. Each block visit increments its buffer clock once.
 Active word visits require oldTimestamp<clock and preserve the complete
 word value. A fresh globally unique owner prevents histories from being
 confused across these separate clock domains. These clocks are not the
@@ -77,30 +77,30 @@ Its private value and timestamp therefore need not refer to a real word.
 
 ## Definition 4. Block matrices
 
-The cursor has flag10 and payload:
+The cursor has channel flag 10 and payload:
 
-`[run,bufferOwner,byteSize,byteOffset,clock,ticket,digest4,spongeLanes25]`.
+`[run, bufferOwner, byteSize, byteOffset, clock, ticket, digest[4], spongeLanes25]`.
 
-Start initializes byteOffset0, clock1 and all25 lanes0. The four digest
+Start initializes byteOffset 0, clock 1 and all 25 lanes 0. The four digest
 limbs remain bound to the [request](#definition-2-request-allocation-and-response).
 
-A full matrix absorbs136 bytes into the first17 sponge lanes, invokes the
-actual distinguished `keccak_f` relation, advances the byte offset by136,
+A full matrix absorbs 136 bytes into the first 17 sponge lanes, invokes the
+actual distinguished `keccak_f` relation, advances the byte offset by 136,
 and increments the clock. It authenticates five node words. Fixed
-alignments0,8,16 modulo32 cover every possible full-block start for s≤532;
-at most three full visits occur. No full24 matrix is needed because a
-fourth full block would require at least544 bytes.
+alignments 0,8,16 modulo 32 cover every possible full-block start for s≤532;
+at most three full visits occur. No full 24 matrix is needed because a
+fourth full block would require at least 544 bytes.
 
-A final matrix handles the remaining0,…,135 bytes at alignment0,8,16 or24.
+A final matrix handles the remaining 0,…,135 bytes at alignment 0,8,16 or 24.
 Only word slots containing remaining bytes advance a memory history.
 The actual `keccak_final` pure kernel masks unused bytes, inserts Ethereum
-Keccak's0x01/0x80 padding and calls the distinguished `keccak_f`. Even an
-exact multiple of136 requires this final padding block. The final matrix
+Keccak's 0x 01/0x80 padding and calls the distinguished `keccak_f`. Even an
+exact multiple of 136 requires this final padding block. The final matrix
 compares the result to the [expected EVM digest](#definition-1-node-bytes-and-expected-digest)
 and emits the response. Thus endClock=⌊s/136⌋+2.
 
-Full physical inputs contain85 scalars: metadata10, old lanes25, source
-word limbs20, old word timestamps5, and new lanes25. Final inputs contain64
+Full physical inputs contain 85 scalars: metadata 10, old lanes 25, source
+word limbs 20, old word timestamps 5, and new lanes 25. Final inputs contain 64
 scalars, with only four new digest lanes in the final result slots. These
 result slots are witness advice authenticated by the actual pure-call
 receipt, not externally trusted hash values.
@@ -109,16 +109,16 @@ receipt, not externally trusted hash values.
 
 Start emits demand:
 
-`[5,20,run,bufferOwner,ceil(s/32),2⁶⁴−1]`.
+`[5, 20, run, bufferOwner, ceil(s/32), 2⁶⁴−1]`.
 
 `declare_node_1` through `declare_node_8` declare batches of sorted distinct
 keys and close their final immutable word histories. Five-bit indices
-suffice for the at-most17 words. `declare_anchor_20` connects the declaration
-cursor from0 to the word limit and consumes the demand. There are no
+suffice for the at-most 17 words. `declare_anchor_20` connects the declaration
+cursor from 0 to the word limit and consumes the demand. There are no
 extra declarations for inactive final slots. Node memory lives for the
 whole surrounding program; there is no deallocation or owner reuse.
 
-The service owns its allocated namespace20 keys, hash continuations and
+The service owns its allocated namespace 20 keys, hash continuations and
 corresponding declaration chain. A surrounding trie implementation can
 use the returned buffer owner and word histories, provided it extends and
 closes those histories consistently instead of also closing them at the
@@ -154,8 +154,8 @@ matrix and native frame is validated.
 `execute_open` returns `NodeHashOpenExecution`: actual hash/native frames and
 `NodeHashOpenReport`. This path executes no declaration matrix. Its explicit
 incoming boundary is the [request and allocator](#definition-2-request-allocation-and-response)
-plus the initial namespace20 word records. Its explicit outgoing boundary
-is the hash response, advanced allocator, outstanding namespace20
+plus the initial namespace 20 word records. Its explicit outgoing boundary
+is the hash response, advanced allocator, outstanding namespace 20
 [declaration demand](#definition-5-immutable-declarations), and final touched
 word records. `initial_boundary()` and `final_boundary()` materialize those
 tuples; `validate(program)` checks all local/native frames and their complete
@@ -190,25 +190,25 @@ surrounding cryptographic assumption.
 
 The four production `trie_node_header_*` matrices consume all ten words of
 the [hash completion](#definition-2-request-allocation-and-response), read
-word0 of that same owner and bind the RLP-computed encoded extent directly
+word 0 of that same owner and bind the RLP-computed encoded extent directly
 to the completion size. Their physical inputs are the previous ten fields
-plus four expected EVM digest limbs at positions10–13. The resulting node
+plus four expected EVM digest limbs at positions 10–13. The resulting node
 view is:
 
-`[73,run,ticket,viewId,0,size,nextClock,headerSize,payloadSize,isList,sourceKind,claim0,claim1,claim2,claim3]`.
+`[73, run, ticket, viewId, 0, size, nextClock, headerSize, payloadSize, isList, sourceKind, claim0, claim1, claim2, claim3]`.
 
-For a hashed view, viewId is the buffer owner, sourceKind is literal0 and
-claim4 is the unchanged expected EVM digest. Readonly parsing advances the
-same namespace20 history. Carrying the full claim in both completion11 and
-header result73 prevents reused request tickets from severing hash linkage.
+For a hashed view, viewId is the buffer owner, sourceKind is literal 0 and
+four-limb claim is the unchanged expected EVM digest. Readonly parsing advances the
+same namespace 20 history. Carrying the full claim in both completion 11 and
+header result 73 prevents reused request tickets from severing hash linkage.
 The production header validates only outer RLP syntax and exact extent;
 field count, compact paths and canonical node shape remain separate checks.
 The [inline opener](Concrete-inline-nodes.md#definition-3-shared-node-view-result)
-emits the same result shape with sourceKind1 and a literal-byte claim.
+emits the same result shape with sourceKind 1 and a literal-byte claim.
 
 ## Definition 7. Costs and executed boundaries
 
-The focused factory comprises17 matrices: start, one declaration anchor,
+The focused factory comprises 17 matrices: start, one declaration anchor,
 eight declaration batch sizes, three full alignments and four finals. This
 removes the obsolete allocation anchor and one component ID.
 
@@ -220,40 +220,40 @@ removes the obsolete allocation anchor and one component ID.
 | `declare_anchor_20` | 5 | 0 |
 | `declare_node_k`,1≤k≤8 | 11…57 | 139+98k |
 
-The new nonzero-owner check adds64 start rows. Digest byte/limb conversion
+The new nonzero-owner check adds 64 start rows. Digest byte/limb conversion
 is a static permutation and leaves final row costs unchanged. Maximum
-permutation tuple width is52 words, from the full Keccak receipt.
+permutation tuple width is 52 words, from the full Keccak receipt.
 `keccak_final` separately contributes its existing padding circuit and
 actual distinguished permutation; those costs are not included in the
 wrapper rows above. No baseline Boolean implementation of Keccak-f is
 introduced.
 
-Actual complete executions cover sizes1,31,32,135,136,137,272,408 and532.
+Actual complete executions cover sizes 1,31,32,135,136,137,272,408 and 532.
 They include all four final alignments and zero-remaining final padding.
 Expected digests were independently computed from the original bytes.
 Wrong digests and unconverted native-lane digest inputs reject in actual
-final matrices. Owner0 and wrap reject in both the host and actual start
+final matrices. Owner 0 and wrap reject in both the host and actual start
 matrix. Two runs reused the same ticket while receiving distinct global
 owners; the combined allocator chain and complete permutation boundary
 were checked together:78 actual component visits,19 native permutations,
 and zero permutation residual. No proof or source-test suite is added.
 
-Two additional actual compositions hash bytes80 and c22001, consume the
+Two additional actual compositions hash bytes 80 and c 22001, consume the
 hash response in the production `trie_node_header_empty` or
 `trie_node_header_short_list` matrix, then close the real declarations.
-Word0 advances from the hash timestamp1 to the parser timestamp2; declaration
-closure uses2. The final boundary contains the real flag73 header result and
+Word 0 advances from the hash timestamp 1 to the parser timestamp 2; declaration
+closure uses 2. The final boundary contains the real channel flag 73 header result and
 advanced global allocator, with no memory or demand residual. Closing the
-declarations at the stale hash timestamp1 rejects, as do changed open word
+declarations at the stale hash timestamp 1 rejects, as do changed open word
 and demand endpoints. These compositions add no hash matrices or component
 IDs; the outer-header costs belong to the separate parser. No trie shape
 or traversal correctness follows from checking only an outer RLP header.
 
-After adding full-claim linkage, the two compositions use the same run800
-and ticket123 simultaneously with different expected digests and distinct
+After adding full-claim linkage, the two compositions use the same run 800
+and ticket 123 simultaneously with different expected digests and distinct
 owners. Their correct combined boundary closes. Reexecuting the actual
 headers with exchanged digest claims keeps every local matrix valid but
-leaves unmatched completion11 tuples, even when the claimed final73 values
+leaves unmatched completion 11 tuples, even when the claimed final 73 values
 use those exchanged digests. This demonstrates that request-ticket reuse
 cannot replace one owner's expected hash with another's.
 
