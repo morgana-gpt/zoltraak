@@ -1,12 +1,13 @@
 # Concrete sparse paired trie work
 
-This page specifies the message layouts and the first implemented recursive
+This page specifies the message layouts and the implemented recursive
 stages of the [paired trie plan](Concrete-trie.md#definition-3-paired-work).
 The implementation opens shared or individual opaque references, splits
-shared or distinct branch views, consumes maximal fixed-count path segments,
-and closes basic unchanged frontiers. Child work remains an explicit outgoing
-obligation. Mixed branch/path splitting, distinct leaf comparison, terminal
-resource binding and root admission/finalization are unfinished.
+shared or distinct branch views, handles mixed branch/path splitting,
+consumes maximal fixed-count path segments, and closes unchanged frontiers.
+Storage terminals bind actual current/original KV histories. Child work
+remains an explicit obligation until the enclosing traversal closes it.
+Account resource binding and root admission/finalization remain unfinished.
 These stages do not yet authenticate a complete state transition.
 
 ## Definition 1. Work context
@@ -95,13 +96,13 @@ Their opening requirements may differ. They emit one actual parser request:
 * Inline: `[75,run,ticket,inlineSize,inlinePayloadEVM4]`, the
   [inline-opening request](Concrete-trie-nodes.md#definition-1-source-view).
 
-The same worker receives the corresponding original parsed summary 76 and
+The same component receives the corresponding original parsed summary 76 and
 emits one work message with both cursors using that summary's fresh view ID.
 The full claim and source kind are linked. A hash ticket does not need to be
 unique. Literal claims in the summary use little-endian byte carriers; fixed
 byte wiring converts them to the incoming cursor's EVM payload convention.
 
-The worker checks depth ≤64, branch depth <64, extension length less than
+The component checks depth ≤64, branch depth <64, extension length less than
 the remaining depth, and leaf length equal to the remaining depth. The
 parser already establishes a nonempty extension path and canonical local
 syntax. Either expected-branch requirement must hold. A hashed opening
@@ -178,7 +179,7 @@ source words. The parser's summary 76, opening request, normalized parent
 work 81 and branch cursors 82 cancel internally. These are open raw-memory
 histories, to be closed or continued by the eventual complete traversal.
 
-| Worker | IDs | Boolean rows per visit | Boolean terms |
+| Component | IDs | Boolean rows per visit | Boolean terms |
 |---|---:|---:|---:|
 |Shared hash opening|1|107|453|
 |Shared inline opening|1|100|420|
@@ -220,6 +221,19 @@ No new source tests or baseline Boolean proof integration are included.
   inline. Consumed path and selected-key heads are linked by actual ports.
 * [Basic unchanged frontiers](Concrete-trie-frontier.md) close empty, equal
   opaque, shared-branch and shared-leaf cases with zero selected keys.
+* [Mixed branch/path splitting](Concrete-trie-mixed-branch.md) projects virtual
+  path heads and at most one actual branch onto sixteen child digits. Its
+  local cursor uses flag84; zero-key child work preserves untouched values.
+* [Distinct leaf comparison](Concrete-trie-leaf-compare.md) binds both actual
+  cached decoded values to the same port words, even when their original
+  compact paths differ.
+* [Extension-frontier comparison](Concrete-trie-extension-compare.md) binds
+  both actual child references and opens that shared child as a branch.
+* [Committed storage terminals](Concrete-trie-storage-value.md) authenticate
+  the raw slot hash and initial/final current/original KV histories.
+  [Discarded-account terminals](Concrete-trie-storage-discard.md) close final
+  current storage without a persisted final map, under an owned role2
+  capability that the future account-removal producer must authorize.
 
 The focused executable export is `ExportTrieWork.lean`. It includes these
 stages, node parsing, leaf decoding and their shared codecs. The ordinary
@@ -228,10 +242,9 @@ smaller selections expose each physical family separately.
 
 ## Definition 8. Remaining integration obligations
 
-A complete work implementation must still supply mixed branch/path
-splitting, different-view leaf comparison, extension-frontier canonicality
-lookahead, terminal resource binding and root integration. Positive selected
-counts cannot be closed by the zero-key identity workers. Extension-child
+A complete work implementation must still supply account-terminal resource
+binding, complete witness routing/closure and root integration. Positive selected
+counts cannot be closed by the zero-key identity components. Extension-child
 branch requirements remain live even outside selected paths. Root admission
 must establish the context domains and prefix/suffix invariants. Complete
 soundness and completeness statements remain those in the

@@ -101,15 +101,15 @@ receipts. Their invocation creates constraint visits, not EVM frames.
 ## Definition 4. Shared resource subprograms
 
 An opcode can emit a job and save a continuation while several bounded
-workers implement it. The completion resumes that same opcode or caller.
+components implement it. The completion resumes that same opcode or caller.
 
 | Resource or job | Principal implementation | Families |
 |---|---|---|
 | Stack, RAM and frame fields | Timestamped histories, with accesses inline in the owning opcode. Fresh frame IDs separate resources; declaration batches provide initial/final values. | [Resources](Concrete-resources.md), [stack/control](Concrete-control.md) |
 | Persistent/transient state and warmth | Separate typed KV namespaces. Actual writes inline undo entries; rollback restores them back to a saved journal mark. | [Storage](Concrete-storage.md), [account accesses](Concrete-account-opcodes.md), [rollback](Concrete-frames.md#definition-8-rollback-and-copy-continuations) |
 | Byte copying | One reusable engine for MCOPY, calldata/code copies, return copies, snapshots and identity. Fixed 32 alignment conformations, masked tail/zero-fill and backward overlap handling. | [Copy engine](Concrete-copy.md), [opcode clients](Concrete-copy-opcodes.md) |
-| Byte hashing and code loading | Shared block/tail jobs call Keccak-f. Code loading also constructs the JUMPDEST bitmap once; jumps perform a bitmap lookup. | [Keccak jobs](Concrete-keccak-slices.md), [code loading](Concrete-code-loading.md), [jumps](Concrete-control.md#jump-destination-bitmap) |
-| Trie authentication | Shared/individual node openings, cached references, paired branches, maximal path jumps and leaf views. Actual initial/final KV binding completes the boundary. | [Traversal map](Concrete-trie-work.md), [node parsing](Concrete-trie-nodes.md), [leaf decoding](Concrete-trie-leaves.md) |
+| Byte hashing and code loading | Shared block/tail jobs call Keccak-f. Code loading also constructs the JUMPDEST bitmap once; jumps perform a bitmap lookup. | [Keccak jobs](Concrete-keccak-slices.md), [code loading](Concrete-code-loading.md), [immutable code manifests](Concrete-code-manifest.md), [jumps](Concrete-control.md#jump-destination-bitmap) |
+| Trie authentication | Shared/individual node openings, cached references, shared/distinct/mixed branches, maximal path jumps and unchanged frontiers. Storage terminals bind actual initial/final KV histories; account/root binding remains open. | [Traversal map](Concrete-trie-work.md), [node parsing](Concrete-trie-nodes.md), [leaf decoding](Concrete-trie-leaves.md) |
 
 Resource names in this table describe protocols, not independent components
 for every read/write. Ownership covers all possible channel messages,
@@ -190,15 +190,15 @@ Authenticated root admission and public output/state binding remain open.
 | Byte operations | [Copy clients](Concrete-copy-opcodes.md), [Keccak opcode](Concrete-keccak-opcode.md), [copy](Concrete-copy.md), [hash](Concrete-keccak-slices.md) | Remaining use sites/boundary linkage and marked cost improvements. |
 | CALL and return | [Preparation/entry](Concrete-calls.md), [resolution](Concrete-call-resolution.md), [return/rollback](Concrete-frames.md) | Authenticated root/account/code producers and final resource closure. |
 | CREATE and lifecycle | [Preparation](Concrete-creation.md), [address](Concrete-creation-address.md), [code](Concrete-creation-code.md), [launch](Concrete-creation-launch.md), [deployment/return](Concrete-creation-return.md), [SELFDESTRUCT](Concrete-selfdestruct.md), [logs](Concrete-log-opcodes.md) | Persistent account/storage authentication and transaction-end lifecycle/output binding. |
-| State accesses | [Storage](Concrete-storage.md), [accounts](Concrete-account-opcodes.md), [resource namespaces](Concrete-resources.md#reversible-namespace-selection) | Trie-backed initial/final KV declarations; warm/transient/history admission. |
+| State accesses | [Storage](Concrete-storage.md), [accounts](Concrete-account-opcodes.md), [resource namespaces](Concrete-resources.md#reversible-namespace-selection) | Account KV declarations; complete storage traversal closure; warm/transient/history admission. |
 | Precompiles | [Identity](Concrete-identity.md), [SHA/RIPEMD](Concrete-hash-precompiles.md), [BLAKE2F](Concrete-blake2f.md), [root adapters](Concrete-root-native.md) | Root input/output/state authentication; excluded bigint backends later. |
-| State roots | [Parser](Concrete-trie-nodes.md), [openings](Concrete-trie-side-open.md), [branches](Concrete-trie-branch-pair.md), [jumps](Concrete-trie-jump.md), [frontiers](Concrete-trie-frontier.md), [leaf decoders](Concrete-trie-leaves.md) | Mixed branch/path splitting, remaining frontier comparison, terminal KV binding and complete paired-root traversal. |
+| State roots | [Parser](Concrete-trie-nodes.md), [openings](Concrete-trie-side-open.md), [paired branches](Concrete-trie-branch-pair.md), [mixed branches/paths](Concrete-trie-mixed-branch.md), [jumps](Concrete-trie-jump.md), [frontiers](Concrete-trie-frontier.md), [leaf decoders](Concrete-trie-leaves.md), [storage terminals](Concrete-trie-storage-value.md), [conditional discard](Concrete-trie-storage-discard.md) | Account terminal binding, complete traversal witness routing/closure and paired-root admission/finalization. |
 | Compiler/proofs | [Finite component catalogue](Concrete.md), [efficiency review](Concrete-efficiency.md), [abstract witnesses](Core.md) | Combined compiler/port refinement and concrete message-execution equivalence, after implementation review. |
 
 The actual Lean registry is
-[`concreteComponentLibrary`](https://github.com/morgana-gpt/zoltraak/blob/641603250d4856f982277773230d7a65170a3027/ZoltraakEVM/ZkEvm/Circuit/Library.lean#L40-L55).
+[`concreteComponentLibrary`](../ZoltraakEVM/ZkEvm/Circuit/Library.lean).
 The [cost table](Concrete-costs.csv) is generated from the compiled matrices.
-Current counts are 794 physical IDs and 973,707 Boolean rows, each body
+Current counts are 814 physical IDs and 981,910 Boolean rows, each body
 counted once. Actual execution costs depend on visit counts, native Keccak
 work and permutation transport; the catalogue sum is not a transaction cost.
 
@@ -208,8 +208,8 @@ work and permutation transport; the catalogue sum is not a transaction cost.
 |---|---|---|
 | Finite component/witness substrate | Implemented; overall proof connection open | Retain executable matrices and witnesses; avoid semantic interpreter predicates in the concrete table. |
 | Ordinary opcode, frame, byte and allowed precompile bodies | Mostly implemented | Complete heavy ordinary integer bodies with an acceptable backend/cost design. The current catalogue covers 142/149 opcode bytes. |
-| Paired trie traversal and resource binding | Current implementation work | Finish mixed branch/path cases and remaining frontiers; connect storage/account terminals to actual initial/final KV histories. Persistent-storage terminal bodies are in progress. |
-| Complete message boundary | Pending | Initialize authenticated root frame, input, environment and resource demands; bind code hashes; finalize lifecycle, rollback, state root, logs and output slices. Existing root wrappers provide only part of this boundary. |
+| Paired trie traversal and resource binding | Current implementation work | The local branch/path/frontier cases and storage KV terminals are implemented. Connect account terminals, complete recursive witness routing and close all histories. |
+| Complete message boundary | Pending | Initialize authenticated root frame, input, environment and resource demands; link authenticated account fields to the implemented code manifests; finalize lifecycle, rollback, state root, logs and output slices. Existing root wrappers provide only part of this boundary. |
 | Efficiency closure | Ongoing, before deep proof integration | Review full call-tree costs, large multipliers/general memory growth and hash tails; measure tuple traffic, witness size, component IDs and vector occupancy. |
 | Refinement and resource theorems | Later proof phase | Connect approved implementations to the deterministic/resource specifications and prove the complete accepted-message statement and execution bounds. |
 

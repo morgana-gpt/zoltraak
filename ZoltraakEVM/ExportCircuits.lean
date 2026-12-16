@@ -34,6 +34,11 @@ def main (args : List String) : IO Unit := do
     | [path,"trie-branch-pair"] => pure (path,trieBranchPairWorkers)
     | [path,"trie-jumps"] => pure (path,trieJumpWorkers)
     | [path,"trie-frontiers"] => pure (path,trieFrontierWorkers)
+    | [path,"trie-mixed-branch"] => pure (path,trieMixedBranchWorkers)
+    | [path,"trie-storage-value"] => pure (path,trieStorageValueWorkers)
+    | [path,"trie-storage-discard"] => pure (path,trieStorageDiscardWorkers)
+    | [path,"trie-leaf-compare"] => pure (path,trieLeafCompareWorkers)
+    | [path,"trie-extension-compare"] => pure (path,trieExtensionCompareWorkers)
     | [path,"node-hash"] => pure (path,nodeHashWorkers)
     | [path,"creation-prepare"] => pure (path, do
         return #[← memoryGrow,← memoryQuote] ++ (← creationPrepareWorkers))
@@ -46,7 +51,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers or node-hash")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers, trie-mixed-branch, trie-storage-value, trie-storage-discard, trie-leaf-compare, trie-extension-compare or node-hash")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)

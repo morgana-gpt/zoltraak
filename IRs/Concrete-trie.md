@@ -8,8 +8,10 @@ codecs, [local node parsing](Concrete-trie-nodes.md),
 [concrete traversal stages](Concrete-trie-work.md), with cached child
 references and bounded leaf-value views.
 The complete paired traversal described below remains the selected
-implementation plan; mixed branch/path traversal, terminal resource binding
-and root integration are still unfinished.
+implementation plan. Mixed branch/path traversal, unchanged-frontier
+comparison and persistent-storage terminal binding have concrete matrices;
+account terminal binding, complete witness routing and root integration
+remain unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
 
 The plan follows the sparse paired construction inspected in the
@@ -85,10 +87,11 @@ references are equal: the reads must be authenticated.
   resource histories. An account value additionally invokes the paired storage
   subtree for that account's old/new storage roots.
 
-Shared/individual openings, shared/distinct branches, maximal path jumps
-and basic frontier identity now have [concrete workers](Concrete-trie-work.md#definition-7-other-implemented-stages).
-They leave child work as explicit outgoing obligations. Mixed branch/path
-splitting and terminal value/resource binding are still unfinished.
+Shared/individual openings, shared/distinct/mixed branches, maximal path jumps,
+frontier comparisons and storage terminals now have
+[concrete components](Concrete-trie-work.md#definition-7-other-implemented-stages).
+Recursive stages leave child work as explicit outgoing obligations.
+Account terminal binding and complete root integration remain unfinished.
 
 The component call tree carries recursion. Small bounded RLP/hash loops remain
 local implementations of node opening. Their per-buffer history state is
@@ -188,8 +191,10 @@ decode compact paths or validate child-node shape.
 
 ## Definition 8. Resource and control composition
 
-The eventual leaf workers must declare authenticated initial values and close
-the execution's final values. Transient storage and warmth have their own
+The [storage terminals](Concrete-trie-storage-value.md) declare authenticated
+initial values and close the execution's final current/original values.
+The future account terminals must do the same for account fields and authorize
+their storage subtrees. Transient storage and warmth have their own
 initialization contracts; they are not persisted in the account/storage trie.
 Account deletion and storage clearing must follow the actual lifecycle state.
 Root failure includes rollback and sticky-touch cleanup before choosing the
@@ -211,8 +216,8 @@ Fresh view IDs separately establish reference-cache key uniqueness.
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
 including witness-selected handlers. The [work layouts](Concrete-trie-work.md)
-now fix work flag 81 and local branch flags 82/83, with 37/24/25-word tuple
-bounds. Remaining work cases still need their workers.
+now fix work flag81 and local branch flags82/83/84, with37/24/25/39-word tuple
+bounds. Remaining account/root integration still needs its components.
 
 ## Definition 9. Cost and refinement targets
 
