@@ -8,7 +8,8 @@ def main (args : List String) : IO Unit := do
     | [path,"selfdestruct"] => pure (path,selfDestructWorkers)
     | [path,"logs"] => pure (path,logOpcodeWorkers)
     | [path,"call-entry"] => pure (path,callEntryWorkers)
-    | [path,"call-cold"] => pure (path,callColdDeclarationWorkers)
+    | [path,"call-cold"] => pure (path,scratchDeclarationWorkers)
+    | [path,"scratch-declarations"] => pure (path,scratchDeclarationWorkers)
     | [path,"call-prepare"] => pure (path,callPrepareWorkers)
     | [path,"call-resolution"] => pure (path,callResolutionWorkers)
     | [path,"keccak-slices"] => pure (path,keccakSliceWorkers)
@@ -66,7 +67,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, root-settlement, root-creation-return, root-admission, root-state, root-message-entry, root-public, root-auxiliary, division, modular, exponentiation, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers, trie-mixed-branch, trie-storage-value, trie-storage-discard, trie-leaf-compare, trie-extension-compare, trie-account-value or node-hash")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, scratch-declarations, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, root-settlement, root-creation-return, root-admission, root-state, root-message-entry, root-public, root-auxiliary, division, modular, exponentiation, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers, trie-mixed-branch, trie-storage-value, trie-storage-discard, trie-leaf-compare, trie-extension-compare, trie-account-value or node-hash")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)

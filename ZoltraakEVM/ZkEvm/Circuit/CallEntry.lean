@@ -313,10 +313,4 @@ def callEntryWorkers : Except String (Array NamedCircuit) := do
     ← callEntryEntered false false true,← callEntryEntered false true true,
     ← callEntryEntered true false false true,← callEntryEntered true true false true]
 
-def callColdDeclarationWorkers : Except String (Array NamedCircuit) := do
-  let mut workers := #[← declareAnchor 4]
-  for count in List.finRange 9 do
-    if count.val > 0 then workers := workers.push (← declareScratch 4 count)
-  return workers
-
 end ZkEvm.Circuit
