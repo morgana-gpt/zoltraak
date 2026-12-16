@@ -9,7 +9,7 @@ fn zero() -> Bit {
 }
 
 /// Sum three bits into a sum bit and a carry bit, using one Boolean product.
-fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bit, Bit) {
+pub(crate) fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bit, Bit) {
     let difference = builder.xor_bits(first, second);
     let sum = builder.xor_bits(difference, carry);
     let first_carry = builder.xor_bits(first, carry);
@@ -20,7 +20,7 @@ fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bi
 
 /// Carry-save column reduction followed by a single ripple-carry addition.
 /// Columns outside the requested result width are intentionally discarded.
-fn sum_columns(builder: &mut Builder, mut columns: Vec<Vec<Bit>>) -> Vec<Word> {
+pub(crate) fn sum_columns(builder: &mut Builder, mut columns: Vec<Vec<Bit>>) -> Vec<Word> {
     let width = columns.len();
     for column in 0..width {
         while columns[column].len() > 2 {
@@ -164,6 +164,9 @@ fn divide_limbs(bits: usize, product_id: u32, advice_site: &'static str) -> Defi
 /// The 256-bit recipe uses four limbs and a fifth temporary remainder limb.
 pub fn witness_advice(site: &str, context: &[u64], count: usize) -> Result<Vec<u64>> {
     match (site, context, count) {
+        ("evm_addmod64" | "evm_addmod256" | "evm_mulmod64" | "evm_mulmod256", _, _) => {
+            super::modular_integers::witness_advice(site, context, count)
+        }
         ("evm_divrem64", [numerator, divisor], 2) => Ok(if *divisor == 0 {
             vec![0, 0]
         } else {
