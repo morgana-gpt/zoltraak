@@ -1,5 +1,7 @@
 //! Prove an execution from its compact word table under a prepared tiled key.
 use crate::Result;
+#[cfg(feature = "bitz")]
+mod bitz_open;
 mod chi;
 mod cubic;
 mod fold;
@@ -76,6 +78,9 @@ impl Verifier {
         let mut ps = ProverState::new(self.id.words(), header.digest(st).words());
         ps.add_root(&commitment.root);
         let ood = pcs::ood::ood_sample(&mut ps, &stack, s.stack);
+        #[cfg(feature = "bitz")]
+        let products = tracing::info_span!("Mul256 reduction")
+            .in_scope(|| bitz_open::prove(&mut ps, &s, &stack[..live]))?;
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
@@ -83,8 +88,17 @@ impl Verifier {
         let r = tracing::info_span!("Tiled universal contraction")
             .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
         drop(parts);
-        let ring = tracing::info_span!("Initial tiling")
-            .in_scope(|| tiles::claims(&mut ps, &s, &stack[..live], &r, endpoints.as_ref()));
+        let ring = tracing::info_span!("Initial tiling").in_scope(|| {
+            tiles::claims(
+                &mut ps,
+                &s,
+                &stack[..live],
+                &r,
+                endpoints.as_ref(),
+                #[cfg(feature = "bitz")]
+                products,
+            )
+        });
         let config = leanvm_verifier::derive_config(s.stack, rate).unwrap();
         tracing::info_span!("Tiled PCS opening").in_scope(|| {
             pcs::stack_open::open_batch_mixed_whir_stacked(

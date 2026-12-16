@@ -83,6 +83,14 @@ pub fn local_frames(source: &crate::Program, frames: &[Vec<Vec<u64>>]) -> Result
                     rows,
                 } => (Some(constraints), rows.as_slice(), *boolean_words as usize),
                 Relation::FieldR1cs { rows } => (None, rows.as_slice(), 0),
+                Relation::Mul256 => {
+                    let arguments: [u64; 8] = frame[..8].try_into()
+                        .map_err(|_| rejected("Mul256 arguments"))?;
+                    if frame.as_slice() != crate::programs::mul256::frame(arguments) {
+                        return Err(rejected("full integer product"));
+                    }
+                    continue;
+                }
                 Relation::Keccak => {
                     let input: [u64; 25] = frame[25..50]
                         .try_into()

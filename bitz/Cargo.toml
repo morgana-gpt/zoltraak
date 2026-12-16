@@ -1,0 +1,28 @@
+[package]
+name = "zoltraak-bitz"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[dependencies]
+primitives = { package = "experimental_primitives", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+bytemuck = { version = "1", features = ["extern_crate_alloc"] }
+rayon = "1"
+num-traits = "0.2"
+tracing = "0.1"
+field = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+transcript = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+common = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+poly = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+spartan = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+crypto-primitives = { git = "https://github.com/NethermindEth/crypto-primitives.git", rev = "b744c74", features = ["rand"] }
+[dev-dependencies]
+prover = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+gkr = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }

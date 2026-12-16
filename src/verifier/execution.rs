@@ -38,6 +38,8 @@ pub(super) fn reduce_to_opening<T: CommitmentTranscript>(
     let root =
         transcript.commit_stack(shape.stack, shape.statement.log_inv_rate as usize, lanes)?;
     let ood = transcript.read_ood(shape.stack)?;
+    #[cfg(feature = "bitz")]
+    let products = transcript.mul256(super::bitz::batch(shape).map_or(0, |(_, live)| live), projections.trace.is_some())?;
     let prefix = keccak::read(transcript, shape, projections)?;
     if let Some(replay) = &mut projections.trace {
         replay.output.prefix_end = replay.position(transcript);
@@ -57,6 +59,8 @@ pub(super) fn reduce_to_opening<T: CommitmentTranscript>(
         &contraction.witness_point,
         contraction.witness_value,
         gates.endpoints,
+        #[cfg(feature = "bitz")]
+        products,
         projections.trace.as_mut().map(|replay| &mut *replay.output),
     )?;
     Continue((

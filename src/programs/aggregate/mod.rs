@@ -181,6 +181,9 @@ impl AggregateProgram {
             ..Default::default()
         };
         let initial = crate::verifier::Program::from_rcs(&leaves, profile)?;
+        if initial.components.iter().any(|c| c.mul256) {
+            return Err(Error::new(crate::ErrorPath::Aggregation, crate::ErrorType::Unmodeled, "recursive BitZ verification unavailable"));
+        }
         let mut shape = fold::Layout::from(&initial);
         let mut metadata = initial.components;
         loop {

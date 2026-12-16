@@ -66,6 +66,11 @@ impl<'a> ExecutionProof<'a> {
 
 impl Transcript for ProofTranscript<'_> {
     type F = E;
+    #[cfg(feature = "bitz")]
+    fn mul256(&mut self, live: usize, recursive: bool)
+        -> Verification<Option<super::sumcheck::EvaluationClaim<E>>> {
+        super::bitz::verify(self, live, recursive)
+    }
     fn next_scalar(&mut self) -> Verification<E> {
         transcript_control(ProofTranscript::next_scalar(self))
     }

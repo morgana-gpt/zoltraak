@@ -58,6 +58,10 @@ impl Verifier {
                 crate::error::must_not_happen(crate::ErrorPath::ComponentExtraction, detail);
             }
         };
+        if shape.program.components.iter().any(|component| component.mul256) {
+            crate::error::unmodeled(crate::ErrorPath::ComponentExtraction,
+                "BitZ verifier extraction is unavailable");
+        }
         let recorder = Recorder::default();
         let mut t = SymbolicTranscript {
             recorder: &recorder,

@@ -44,6 +44,8 @@ pub struct Component {
     pub boolean_words: Option<u32>,
     /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
     pub keccak: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mul256: bool,
     pub slots: [u32; 2],
 }
 impl Component {
@@ -168,7 +170,21 @@ impl Program {
             self.slots() + self.words() <= usize::from(self.output_bits),
             "tiled tuple layout",
         )?;
+        require_or_reject_statement(
+            self.components.iter().filter(|c| c.mul256).count() <= 1,
+            "multiple Mul256 components",
+        )?;
         for c in &self.components {
+            require_or_reject_statement(
+                !c.mul256
+                    || (cfg!(feature = "bitz")
+                        && c.view == View::Word
+                        && c.boolean_words.is_none()
+                        && self.input_bits >= 4
+                        && c.slots == [0, 1]
+                        && self.tuple_words >= 18),
+                "Mul256 requires BitZ and a 16-word call",
+            )?;
             require_or_reject_statement(
                 c.boolean_words.is_none_or(|n| {
                     !c.keccak && c.view == View::Bit && u64::from(n) * 64 <= 1u64 << self.input_bits
@@ -347,6 +363,7 @@ impl<'a> Shape<'a> {
                 .all(|c| c.len() <= program.tuple_words as usize - 2),
             "tiled public tuple width",
         )?;
+        let mut mul_blocks = 0u32;
         for tile in &h.tiles {
             let c = tile.component as usize;
             let component = program
@@ -365,6 +382,15 @@ impl<'a> Shape<'a> {
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
                 "noncanonical tiled instance block",
             )?;
+            if component.mul256 {
+                require_or_reject_statement(
+                    tile.local.offset == 0
+                        && tile.local.free_bits == 4
+                        && mul_blocks & (1 << b) == 0,
+                    "Mul256 block layout",
+                )?;
+                mul_blocks |= 1 << b;
+            }
             if program.components[c].keccak {
                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
@@ -387,6 +413,9 @@ impl<'a> Shape<'a> {
                 free_bits,
             }
             .validate(width)?;
+        }
+        if let Some(id) = program.components.iter().position(|c| c.mul256) {
+            require_or_reject_statement(mul_blocks == st.counts[id], "missing Mul256 block")?;
         }
         let keccak = program
             .components
