@@ -6,10 +6,11 @@ a visit is one instance; a family is a collection. Thirteen opcode components
 and four new pure helper components implement these four bytes. The earlier
 seven-component implementation remains in repository history.
 
-The implementation reuses the checked32×32 integer product. It introduces no
-multiplier backend or proof integration. ADDMOD, MULMOD and EXP remain ordinary
-arithmetic work in the full-library goal, even though bigint-multiplication
-precompiles are excluded.
+The implementation reuses the checked32×32 integer product. Its bucket helpers use the unchanged32×32 leaf directly. Narrow and rare
+next-fault helpers use the [recursive product backend](Concrete-integers.md#integer-product).
+Proof integration remains deferred. [ADDMOD/MULMOD](Concrete-modular-opcodes.md)
+are implemented; EXP remains ordinary arithmetic work in the full-library goal,
+even though bigint-multiplication precompiles are excluded.
 
 ## Definition 1. Word semantics
 
@@ -178,13 +179,13 @@ or hot/resource packet fields are introduced.
 |unsigned bucket2|1282|6423|51|52354|26|
 |unsigned bucket3|1218|6359|51|52354|26|
 |unsigned bucket4|1154|6295|51|35650|18|
-|unsigned64|898|5273|35|9569|7|
+|unsigned64|898|5273|35|7812|6|
 |signed bucket1|2112|12604|63|36416|18|
 |signed bucket2|2048|12414|63|53120|26|
 |signed bucket3|1984|12222|63|53120|26|
 |signed bucket4|1920|12030|63|36416|18|
-|signed64|1152|6978|39|9823|7|
-|completed-next-fault|1896|11824|63|136519|67|
+|signed64|1152|6978|39|8066|6|
+|completed-next-fault|1896|11824|63|66050|42|
 |source-fault|181|858|13|181|1|
 |zero-divisor|807|4737|29|807|1|
 
@@ -200,10 +201,12 @@ arithmetic components have zero native rows.
 |bucket3|2752|83429|75|24|51136|25|
 |bucket4|2240|23011|59|16|34496|17|
 
-The narrow helper remains8671 rows/6 visits. The old full-width helper remains
-134623 rows/66 visits on next-byte fault. The buckets reduce normal full-width
-helper rows by2.63–3.92×. Complete normal opcode costs are35,650–53,120 rows,
-compared with previous unsigned/signed135,713/136,479. This remains a significant
+The recursive product backend reduces the narrow helper to6914 rows/5 visits
+and the general helper on next-byte fault to64154 rows/41 visits. Bucket
+helpers remain34304–51136 rows/17–25 visits because they call32×32 leaves
+directly. Complete bucket opcode costs are35,650–53,120 rows, compared with
+the previous unsigned/signed135,713/136,479. Relative to the updated general
+helper, buckets save20.3–46.5% of helper rows. This remains a significant
 backend efficiency review item. Replacing two general wrappers with eight
 bucket wrappers adds six opcode IDs and four pure IDs; narrow/zero/fault IDs
 are preserved.
@@ -211,7 +214,7 @@ are preserved.
 ## Definition 9. Concrete executions and refinement boundary
 
 Temporary actual executions accept116 opcode windows/programs and reject48
-malformed cases. The accepted traces total1831 visits, including20 actual
+malformed cases. The accepted traces total1644 visits after the recursive product change, including20 actual
 PUSH32→PUSH32→division→STOP/shared-fault programs closing stack histories with
 real scratch declarations. They cover every bucket/opcode, signed minima,
 positive bounded quotients, zero/narrow cases, EOF, gas/height/timestamp/clock,

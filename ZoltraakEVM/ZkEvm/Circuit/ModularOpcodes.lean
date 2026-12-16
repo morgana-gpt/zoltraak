@@ -12,11 +12,17 @@ No conformation label or high private bits enter ordinary dispatch. -/
 def modularSourceByte (input : Nat) : BVExpr 64 :=
   .bin (.const 8) .or (zeroExtend (.extract 0 1 (scalarInput input)) 63)
 
+/-- Profile-width gas and stack height. Their canonical zero extensions are
+bound at the control ports; discarded private high bits have no semantics. -/
+def modularGas : BVExpr 32 := .extract 0 32 remainingGas
+
+def modularHeight : BVExpr 11 := .extract 0 11 stackHeight
+
 /-- Fixed valid stack/gas domain shared by every completed body. -/
 def modularSourceFailed : BVExpr 1 :=
-  .bin (.extract 0 1 (borrow remainingGas (.const 8))) .or
-    (.bin (.extract 0 1 (borrow stackHeight (.const 3))) .or
-      (.extract 0 1 (borrow (.const 1024) stackHeight)))
+  .bin (unsignedLess modularGas (.const 8)) .or
+    (.bin (unsignedLess modularHeight (.const 3)) .or
+      (unsignedLess (.const 1024) modularHeight))
 
 /-- Inputs33: control0..7,rawROM8..11,a12..15,b16..19,m20..23,
 expected remainder24..27,aTS28,bTS29,mTS30,codeTS31,paidMemory32.
@@ -27,10 +33,10 @@ def modularOpcode (multiply narrow : Bool) (nextFault : Bool := false) : Except 
   let modulus : BVExpr 256 := .var 11
   let modulusValid := if narrow then anyBit (.extract 1 63 modulus) else anyBit (.extract 1 255 modulus)
   let ordinary := [add64 (scalarInput 3) (.const 1),add64 (scalarInput 4) (.const 1),
-    scalarSubtract remainingGas (.const 8),scalarSubtract stackHeight (.const 2),
-    scalarSubtract stackHeight (.const 1),scalarSubtract stackHeight (.const 2),
-    scalarSubtract stackHeight (.const 3),.shiftRight (scalarInput 4) (.const (5 : BitVec 8)),
-    fetched,zeroExtend active 63,remainingGas,stackHeight]
+    zeroExtend (rippleSubtract modularGas (.const 8)) 32,zeroExtend (rippleSubtract modularHeight (.const 2)) 53,
+    zeroExtend (rippleSubtract modularHeight (.const 1)) 53,zeroExtend (rippleSubtract modularHeight (.const 2)) 53,
+    zeroExtend (rippleSubtract modularHeight (.const 3)) 53,.shiftRight (scalarInput 4) (.const (5 : BitVec 8)),
+    fetched,zeroExtend active 63,zeroExtend modularGas 32,zeroExtend modularHeight 53]
   let guards := [zeroExtend modularSourceFailed 63,
     zeroExtend (.un .not modulusValid) 63,carry (scalarInput 3),borrow (scalarInput 3) (.const 1),
     carry (scalarInput 4),timestampGuard (scalarInput 13) (scalarInput 3),
@@ -79,9 +85,10 @@ def modularSmallModulus : Except String NamedCircuit := do
   let defined := opcodeDefined fetched
   let ordinary := [modularSourceByte 13,zeroExtend (.extract 0 1 (.var 9 : BVExpr 256)) 63,
     add64 (scalarInput 3) (.const 1),add64 (scalarInput 4) (.const 1),
-    scalarSubtract stackHeight (.const 2),scalarSubtract stackHeight (.const 3),
+    zeroExtend (rippleSubtract modularHeight (.const 2)) 53,zeroExtend (rippleSubtract modularHeight (.const 3)) 53,
     .shiftRight (scalarInput 4) (.const (5 : BitVec 8)),fetched,zeroExtend active 63,
-    zeroExtend defined 63,gated defined (scalarSubtract remainingGas (.const 8)),remainingGas,stackHeight]
+    zeroExtend defined 63,gated defined (zeroExtend (rippleSubtract modularGas (.const 8)) 32),
+    zeroExtend modularGas 32,zeroExtend modularHeight 53]
   let guards := [zeroExtend modularSourceFailed 63,carry (scalarInput 3),
     borrow (scalarInput 3) (.const 1),carry (scalarInput 4),
     timestampGuard (scalarInput 10) (scalarInput 3),
@@ -107,7 +114,8 @@ def modularSmallModulus : Except String NamedCircuit := do
 sourceByte]. A real source abort authenticates only control, with no
 operand/fetch/helper interactions. It preserves PC/height and burns gas. -/
 def modularSourceAbort : Except String NamedCircuit := do
-  let ordinary := [modularSourceByte 9,add64 (scalarInput 3) (.const 1),remainingGas,stackHeight]
+  let ordinary := [modularSourceByte 9,add64 (scalarInput 3) (.const 1),
+    zeroExtend modularGas 32,zeroExtend modularHeight 53]
   let guards := [zeroExtend (.un .not modularSourceFailed) 63,
     carry (scalarInput 3),borrow (scalarInput 3) (.const 1)]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)

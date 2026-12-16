@@ -11,6 +11,7 @@ pub mod hash_precompiles;
 pub mod hash_slices;
 pub mod hash_words;
 pub mod integers;
+mod integer_products;
 pub mod modular_integers;
 pub mod node_hash;
 pub mod ripemd;
