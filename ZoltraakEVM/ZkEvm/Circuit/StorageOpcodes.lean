@@ -43,7 +43,7 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
   let accessActive := if persistent then baseActive else performed
   let journalActive := if store then performed else if journals then
     BVExpr.bin performed .and (.un .not warm) else .const 0
-  let codeIsActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let codeIsActive := performed
   let fetched := gated codeIsActive (instructionByte (.var 8) (scalarInput 4))
   let undo := undoHeader storageContextOwner storageContextGeneration (if store then 12 else 13)
   let warmAfter := scalarChoice performed (scalarConstant 1) (zeroExtend warm 63)

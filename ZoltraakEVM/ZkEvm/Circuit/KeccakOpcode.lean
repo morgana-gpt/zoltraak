@@ -55,7 +55,7 @@ def keccakOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     else if grow then zeroExtend required 41 else oldMemory
   let afterPrice := scalarSubtract remainingGas price
   let instructionActive := BVExpr.bin performed .and
-    (codeActive (scalarInput 4) (scalarInput 7))
+    ((.const 1 : BVExpr 1))
   let fetched := gated instructionActive (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),

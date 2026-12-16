@@ -32,7 +32,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     .bin readActive .and (.un .not priceFailed) else .const 1
   let coldActive := BVExpr.bin performed .and (.un .not warm)
   let storeActive := BVExpr.bin performed .and (.un .not (storageEqual current next))
-  let codeIsActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let codeIsActive := performed
   let fetched := gated codeIsActive (instructionByte (.var 8) (scalarInput 4))
   let storeIndex := add64 (scalarInput 33) (zeroExtend coldActive 63)
   let headAfter := add64 storeIndex (zeroExtend storeActive 63)

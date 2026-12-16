@@ -62,7 +62,7 @@ Shared opcode handlers accept several checked logical labels through these PermC
 
 Names such as `variant_1` and `variant_2` identify physical implementations, not extra wire-label bits. Some private kernel input layouts retain an unused former dispatch-guess position. Those values are ignored and pruned from the actual component witness; they do not enter the control tuple or choose the next body.
 
-When PC is at or beyond code size, a component fetches STOP. Its code-memory send and receive records are identical, so no out-of-range code access is required. Active instruction reads check the old timestamp and advance it normally. Sequential fetches read raw code in namespace 5. Entry dispatch, sequential PC updates, PUSH widths and checked jumps must establish that every dispatched byte is an instruction start. Code loading must bind raw code to its authenticated bytes and build the jump-destination bitmap once.
+Sequential fetches read the [authenticated padded execution view](Concrete-execution-padding.md) in namespace 5. Every performed read checks the old timestamp and advances it; there is no per-fetch PC<codeSize comparison or EOF-dependent cancellation. The loader supplies zero bytes through N+32, so a fetch after the final original byte dispatches STOP from a genuine history. Handle-zero empty entry halts without a ROM read. Entry dispatch, sequential PC updates, PUSH widths and checked jumps establish the bounded execution-control invariant; taken jumps still require destination<N and a valid original JUMPDEST bit.
 
 ## Memory history
 
@@ -70,7 +70,7 @@ A memory history belongs to one namespace, one owner and one word index. Its val
 
 Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10, node buffer 20 and log metadata 21. Code properties use immutable namespace 7. Word-valued KV namespaces 11–14, current account fields in namespace 16, reversible log count in namespace 17, lifecycle flags in namespace 22, immutable original-storage namespace 15 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback component](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
 
-An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The [worked EOF-fetch example](Concrete-inactive-interactions.md) shows why no declaration is needed for that dummy record and why its value cannot become an authenticated opcode. The node finalization component therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
+An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The [worked source-failure example](Concrete-inactive-interactions.md) shows why no declaration is needed for that dummy record and why its value cannot become an authenticated opcode. The node finalization component therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
 
 ## Scratch declarations
 

@@ -33,7 +33,7 @@ the current memory word count. -/
 def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
     Except String NamedCircuit := do
   let instruction : BVExpr 256 := .var 8
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte instruction (scalarInput 4))
   let ordinary := wordLimbs operation ++ [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),

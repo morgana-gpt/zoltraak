@@ -2,13 +2,14 @@ import ZkEvm.Circuit.Stack
 
 /-! PUSH1–PUSH32 share two normal workers and one pessimistic worker.
 Immediate bytes and the next opcode use the same raw-code words.
-The generic worker masks missing immediate bytes and returns STOP at EOF. -/
+Authenticated execution padding supplies missing immediate bytes and STOP.
+Semantic code size is unchanged and is not consulted by sequential fetch. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 /-- Mode 1 keeps the immediate and next opcode in one existing code
-word. Mode 2 handles every alignment and truncation. Mode 0 handles
+word. Mode 2 handles every alignment, including reads into the zero tail. Mode 0 handles
 stack/gas failure or an undefined next byte. The input layout matches
 stackRearrange, with two raw-code words and an old destination word. The
 former next-dispatch input is reserved; outgoing dispatch is the fetched byte. -/
@@ -33,10 +34,9 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
     (zeroExtend width 59)) .add (.const 1)
   let index := BVExpr.shiftRight (scalarInput 4) (.const (5 : BitVec 8))
   let nextIndex := add64 index (scalarConstant 1)
-  let secondStart := BVExpr.shiftLeft nextIndex (.const (5 : BitVec 8))
-  let firstActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
-  let secondActive := BVExpr.bin (.bin performed .and crosses) .and (codeActive secondStart (scalarInput 7))
-  let fetchActive := BVExpr.bin performed .and (codeActive next (scalarInput 7))
+  let firstActive := performed
+  let secondActive := BVExpr.bin performed .and crosses
+  let fetchActive := performed
   let instruction := if direct then first else wordChoice crosses second first
   let fetched := gated fetchActive (instructionByte instruction next)
   let right : BVExpr 8 := .append (.un .not ordinal) (.const (0 : BitVec 3)) rfl
@@ -47,13 +47,7 @@ def pushFamily (mode : Fin 3) : Except String NamedCircuit := do
       let shift : BVExpr 8 := .append offset (.const (0 : BitVec 3)) rfl
       let opposite : BVExpr 9 := sub (.const 256) (zeroExtend shift 1)
       let window := BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
-      let available := scalarChoice (codeActive (scalarInput 4) (scalarInput 7))
-        (scalarSubtract (scalarInput 7) (scalarInput 4)) (scalarConstant 0)
-      let short : BVExpr 1 := .extract 0 1 (borrow available (zeroExtend width 58))
-      let take : BVExpr 6 := .extract 0 6 (scalarChoice short available (zeroExtend width 58))
-      let takeBits : BVExpr 9 := .append take (.const (0 : BitVec 3)) rfl
-      let mask : BVExpr 256 := .un .not (.shiftRight (.const (~~~(0 : BitVec 256))) takeBits)
-      .shiftRight (.bin window .and mask) right
+      .shiftRight window right
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), after,
     scalarSubtract remainingGas (scalarConstant 3), add64 stackHeight (scalarConstant 1),

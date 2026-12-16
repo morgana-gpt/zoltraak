@@ -60,7 +60,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
   let sixCount : BVExpr 35 := .bin
     (.shiftLeft (zeroExtend count 3) (.const (1 : BitVec 8))) .add
     (.shiftLeft (zeroExtend count 3) (.const (2 : BitVec 8)))
-  let instructionActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let instructionActive := performed
   let fetched := gated instructionActive (instructionByte (.var 8) (scalarInput 4))
   let undo := undoHeader (zeroExtend (scalarInput 0) 96) (.const 0) 17
   let ordinary := [

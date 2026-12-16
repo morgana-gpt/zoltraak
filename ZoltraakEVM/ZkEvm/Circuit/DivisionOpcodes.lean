@@ -70,7 +70,7 @@ def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false)
   let height : BVExpr 11 := .extract 0 11 (scalarInput 6)
   let nextHeight : BVExpr 11 := rippleSubtract height (.const 1)
   let lowerIndex : BVExpr 11 := rippleSubtract height (.const 2)
-  let codeIsActive := codeActive (scalarInput 4) (scalarInput 7)
+  let codeIsActive := (.const 1 : BVExpr 1)
   let fetched := gated codeIsActive (instructionByte (divisionInputWord 8) (scalarInput 4))
   let opcode := BVExpr.bin (.const 4 : BVExpr 64) .or
     (.bin (zeroExtend signedEnabled 63) .or
@@ -154,7 +154,7 @@ the separate completed-next-fault conformation. -/
 def divisionZeroDivisor : Except String NamedCircuit := do
   let gas : BVExpr 32 := .extract 0 32 (scalarInput 5)
   let height : BVExpr 11 := .extract 0 11 (scalarInput 6)
-  let codeIsActive := codeActive (scalarInput 4) (scalarInput 7)
+  let codeIsActive := (.const 1 : BVExpr 1)
   let fetched := gated codeIsActive (instructionByte (divisionInputWord 8) (scalarInput 4))
   let ordinary := [add64 (scalarInput 3) (.const 1),add64 (scalarInput 4) (.const 1),
     zeroExtend (rippleSubtract gas (.const 5)) 32,

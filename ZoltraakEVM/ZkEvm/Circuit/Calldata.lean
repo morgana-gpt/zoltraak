@@ -42,7 +42,7 @@ def calldataLoad (pessimistic : Bool) : Except String NamedCircuit := do
   let mask : BVExpr 256 := .un .not (.shiftRight (.const (~~~(0 : BitVec 256)))
     (.append take (.const (0 : BitVec 3)) rfl : BVExpr 9))
   let result := BVExpr.bin window .and mask
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),

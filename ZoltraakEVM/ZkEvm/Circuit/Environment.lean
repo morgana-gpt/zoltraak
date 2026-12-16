@@ -26,7 +26,7 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
     .bin (borrow remainingGas (scalarConstant 2)) .or
       (borrow (scalarConstant 1023) stackHeight)
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),
@@ -91,7 +91,7 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
         (borrow (scalarConstant 1024) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
   let historyActive := BVExpr.bin performed .and valid
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let result := wordChoice valid (.var 11) (.const 0)
   let ordinary := [

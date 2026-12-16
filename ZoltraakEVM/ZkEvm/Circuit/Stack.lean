@@ -25,7 +25,7 @@ def stackRearrange (swap pessimistic : Bool) : Except String NamedCircuit := do
     .bin (borrow remainingGas (scalarConstant 3)) .or
       (.bin (borrow stackHeight minimum) .or (borrow (scalarConstant maximum) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let firstIndex := if swap then scalarSubtract stackHeight (scalarConstant 1) else scalarSubtract stackHeight depth
   let secondIndex := if swap then scalarSubtract firstIndex depth else stackHeight
@@ -100,7 +100,7 @@ def localStack (kind : LocalStackOpcode) (pessimistic : Bool) : Except String Na
       (.bin (borrow stackHeight (scalarConstant (if pop then 1 else 0))) .or
         (borrow (scalarConstant (if getter then 1023 else 1024)) stackHeight))
   let performed : BVExpr 1 := if pessimistic then .un .not failed else .const 1
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let nextHeight := if getter then add64 stackHeight (scalarConstant 1)
     else if pop then scalarSubtract stackHeight (scalarConstant 1) else stackHeight

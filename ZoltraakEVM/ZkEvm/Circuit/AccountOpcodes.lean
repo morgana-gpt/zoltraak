@@ -59,7 +59,7 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
   let dead := BVExpr.un .not (.bin (anyBit balance) .or (.bin (anyBit nonce) .or (anyBit codeSize)))
   let hashActive := BVExpr.bin (.bin performed .and isHash) .and (.un .not dead)
   let journalActive := if journals then BVExpr.bin performed .and (.un .not warm) else .const 0
-  let codeIsActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let codeIsActive := performed
   let fetched := gated codeIsActive (instructionByte (.var 8) (scalarInput 4))
   let hashResult : BVExpr 256 := .bin rawHash .and (.replicate 256 (.un .not dead) rfl)
   let result := wordChoice isBalance balance (wordChoice isSize (zeroExtend codeSize 192) hashResult)
@@ -215,7 +215,7 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
   let sourceActive : BVExpr 1 := if empty then .const 0 else
     if pessimistic then .bin performed .and nonempty else .const 1
   let journalActive := if journals then BVExpr.bin performed .and (.un .not warm) else .const 0
-  let instructionActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let instructionActive := performed
   let fetched := gated instructionActive (instructionByte (.var 8) (scalarInput 4))
   let insideSource := BVExpr.bin (.un .not sourceHigh) .and (scalarLess sourceLow sourceSize)
   let available := scalarSubtract sourceSize sourceLow

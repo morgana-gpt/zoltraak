@@ -60,7 +60,7 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
   let required : BVExpr 23 := .extract 5 23 rangeEnd
   let words := if grows then zeroExtend required 41 else scalarInput 19
   let baseGas := scalarSubtract remainingGas (scalarConstant 3)
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let index : BVExpr 64 := zeroExtend (.extract 5 21 offset) 43
   let ordinary := [
