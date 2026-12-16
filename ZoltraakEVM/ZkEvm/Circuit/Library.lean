@@ -29,6 +29,7 @@ import ZkEvm.Circuit.RootState
 import ZkEvm.Circuit.RootCreationEntry
 import ZkEvm.Circuit.RootPublic
 import ZkEvm.Circuit.RootInputHistory
+import ZkEvm.Circuit.DivisionOpcodes
 import ZkEvm.Circuit.TrieCodec
 import ZkEvm.Circuit.TrieReference
 import ZkEvm.Circuit.TrieNodeHeader
@@ -68,6 +69,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← rootStateComponents) ++ (← rootCallResolutionWorkers) ++
     (← rootCallEffectsWorkers) ++ (← rootFrameWorkers) ++
     (← rootCreationEntryWorkers) ++ (← rootPublicWorkers) ++
-    (← rootTransientWarmthWorkers) ++ (← rootInputHistoryWorkers)
+    (← rootTransientWarmthWorkers) ++ (← rootInputHistoryWorkers) ++
+    (← divisionOpcodeWorkers)
 
 end ZkEvm.Circuit

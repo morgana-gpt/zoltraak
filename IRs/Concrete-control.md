@@ -27,7 +27,7 @@ The label is witness-dependent data in a PermCS control message. A shared handle
 
 The measured normal rows are 915 for DUP, 992 for SWAP, 2,723 for the one-word PUSH path, 6,528 for generic PUSH, 683 for JUMP, 1,472 for JUMPI and 990 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for 142 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for 146 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
@@ -86,11 +86,11 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 ## Opcode coverage
 
-Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 142.
+Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 146.
 
 | Byte range or operation | Implemented / declared | Included operations |
 |---|---:|---|
-| Arithmetic, 0x01–0x0b and 0x10–0x1e | 19 / 26 | MUL, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
+| Arithmetic, 0x01–0x0b and 0x10–0x1e | 23 / 26 | MUL, DIV/MOD/SDIV/SMOD, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
 | Environment/account/copies, 0x30–0x4a | 27 / 27 | Frame/global getters, history, calldata and external code |
 | Stack/memory/control, 0x50–0x9f | 80 / 80 | PUSH/DUP/SWAP, memory, jumps, storage and MCOPY |
 | STOP, RETURN, REVERT | 3 / 3 | Terminal workers |
@@ -104,11 +104,11 @@ The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow c
 
 | Area | Opcode bytes |
 |---|---|
-| Heavy integer work, deferred pending backend review | 0x04–0x0a |
+| ADDMOD, MULMOD and EXP | 0x08–0x0a |
 
-These are seven opcode bytes. CALL and CREATE stages are linked; authenticated root admission and finalization are separate work. Integer arithmetic opcodes remain in scope. Only precompiles involving bigint multiplication are excluded. Binding loaded-code digests to authenticated state, root field/history initialization, root frame admission, trie updates and authenticated root admission/output binding also remain open independently of opcode coverage.
+These are three opcode bytes and remain in scope. [Division/remainder](Concrete-division-opcodes.md) is connected, including narrow and zero-divisor paths; its wide multiplication backend remains under efficiency review. Only precompiles involving bigint multiplication are excluded. Root CALL/CREATE, code loading/manifests, paired trie traversal, literal context declarations and public root/output gates are implemented. [Complete message compositions](Concrete-root-auxiliary.md#definition-7-complete-bytecode-and-storage-composition) exercise those interfaces; general EVM refinement remains open.
 
-The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; root input/output authentication remains open.
+The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; literal root input/output binding is implemented through [admitted contexts](Concrete-admitted-message.md) and [public output](Concrete-root-public.md).
 
 The [SHA-256/RIPEMD-160 child drivers](Concrete-hash-precompiles.md) and
 [BLAKE2F driver](Concrete-blake2f.md) complete the allowed child precompile
