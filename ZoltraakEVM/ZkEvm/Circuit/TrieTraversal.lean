@@ -6,6 +6,11 @@ import ZkEvm.Circuit.TrieSideOpen
 import ZkEvm.Circuit.TrieBranchPair
 import ZkEvm.Circuit.TrieJump
 import ZkEvm.Circuit.TrieFrontier
+import ZkEvm.Circuit.TrieMixedBranch
+import ZkEvm.Circuit.TrieStorageValue
+import ZkEvm.Circuit.TrieStorageDiscard
+import ZkEvm.Circuit.TrieLeafCompare
+import ZkEvm.Circuit.TrieExtensionCompare
 
 /-! Focused executable trie stages and their shared pure codecs. This is
 a linkable component collection, not a completed root authenticator. -/
@@ -17,6 +22,9 @@ def trieTraversalStageComponents : Except String (Array NamedCircuit) := do
     (← trieSharedOpenWorkers) ++ (← trieSharedBranchWorkers) ++
     (← trieSideOpenWorkers) ++ (← trieBranchPairWorkers) ++
     (← trieJumpWorkers) ++ (← trieFrontierWorkers) ++
+    (← trieMixedBranchWorkers) ++ (← trieStorageValueWorkers) ++
+    (← trieStorageDiscardWorkers) ++ (← trieLeafCompareWorkers) ++
+    (← trieExtensionCompareWorkers) ++
     #[← trieUIntDecode true,← trieAccountDecode]
 
 end ZkEvm.Circuit
