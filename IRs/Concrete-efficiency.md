@@ -121,7 +121,9 @@ A low remaining-gas value alone does not justify narrowing the old extent. The r
 
 Status: **probably needs improvement**. This marker concerns the general-growth multiplier and its small remainder square; it does not block the remaining component-library implementation.
 
-The general-growth helper has 3,121 Boolean rows. A staged compilation of the shared expression gives the following attribution. It excludes any opcode component that calls the helper.
+Before the specialized remainder-square pass, the general-growth helper had
+3,121 Boolean rows. A staged compilation of that expression gave the following
+attribution. It excludes any opcode component that calls the helper.
 
 | Work | Rows |
 |---|---:|
@@ -133,7 +135,24 @@ The general-growth helper has 3,121 Boolean rows. A staged compilation of the sh
 | Final guard equations | 5 |
 | Total | 3,121 |
 
-The main product still uses the standard bitblaster's integer multiplier. Its partial-product additions dominate this helper. A bespoke carry-save product and a square specialized modulo 512 are explicit next targets. The subtraction and its final gas-borrow check share their carry chain, so the final borrow adds no separate product rows in this attribution.
+The [remainder implementation](../ZoltraakEVM/ZkEvm/Circuit/Memory.lean)
+now uses the integer-square identity: diagonal bit i contributes at 2i and
+an unordered pair i < j contributes at i + j + 1. Contributions above bit 8
+vanish modulo 512. Sixteen distinct pair products form five rows, which are
+compressed to two before one final ripple sum. The standalone remainder drops
+from 149 rows / 630 terms to 31 rows / 184 terms. This is integer squaring,
+not squaring in the circuit's coefficient field.
+
+| Helper after the remainder change | Boolean rows | Matrix terms | Witness words |
+|---|---:|---:|---:|
+| `memory_grow` | 3,001 | 33,746 | 49 |
+| `memory_grow_one` | 354 | 1,187 | 6 |
+| `memory_quote` | 3,367 | 36,719 | 62 |
+
+The change adds no component, call, tuple word or dynamic visit. The main
+21×22-bit product still uses the standard bitblaster's integer multiplier.
+The subtraction and its final gas-borrow check share their carry chain, so the
+final borrow adds no separate product rows in the earlier attribution.
 
 ## Remaining review
 
