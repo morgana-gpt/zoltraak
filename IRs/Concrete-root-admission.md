@@ -6,8 +6,9 @@ This layer begins a clean admitted CALL or CREATE message. It creates a
 fresh frame and resource obligations, declares the authenticated environment,
 and finishes all initial code-loading jobs before releasing entry resolution.
 It is below transaction validation and above the existing opcode/native
-components. This first implementation does not yet perform the later target
-effects, frame initialization or execution launch.
+components. Later [CALL entry](Concrete-root-call-entry.md) and
+[CREATE entry](Concrete-root-creation-entry.md) components perform target
+effects, frame initialization and execution launch.
 
 StateRootBefore for this boundary is AFTER the transaction prelude. The
 prelude has validated the sender, advanced its nonce, processed code
