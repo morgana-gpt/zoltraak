@@ -1,6 +1,7 @@
 //! Bounded integer arithmetic, distinct from the backend's binary-field products.
-//! Limbs and bits are little endian. All multiplication below has explicit
-//! Boolean equations; the witness does not invoke an arithmetic oracle.
+//! Limbs and bits are little endian. The EVM linker selects native full-product
+//! adapters; legacy Boolean factories remain available for reference only.
+//! Division advice is authenticated by reconstruction and a remainder bound.
 use crate::dsl::{Bit, Builder, Definition, Word};
 use crate::{Error, ErrorPath, Result};
 
@@ -220,4 +221,24 @@ pub fn definitions(first_id: u32) -> Vec<(&'static str, Definition)> {
     ];
     definitions.extend(super::integer_products::extra_definitions(first_id));
     definitions
+}
+
+/// Preserve the ten historical names/positions, replacing the full256 slot
+/// itself by the distinguished native relation. All width wrappers call it.
+pub(crate) fn native_definitions(first_id: u32) -> Vec<(&'static str, crate::dsl::LinkComponent)> {
+    use crate::dsl::LinkComponent::{Dsl, Native};
+    use super::native_products::{packed32, product};
+    let target = first_id + 3;
+    vec![
+        ("integer_mul32", Dsl(packed32(target, false))),
+        ("integer_mul64_wide", Dsl(product(64, false, target))),
+        ("integer_mul256_low", Dsl(product(256, true, target))),
+        ("integer_mul256_wide", Native(crate::programs::mul256::definition())),
+        ("integer_divrem64", Dsl(divide_limbs(64, first_id + 1, "evm_divrem64"))),
+        ("integer_divrem256", Dsl(divide_limbs(256, target, "evm_divrem256"))),
+        ("integer_mul128_wide", Dsl(product(128, false, target))),
+        ("integer_mul32_low", Dsl(packed32(target, true))),
+        ("integer_mul64_low", Dsl(product(64, true, target))),
+        ("integer_mul128_low", Dsl(product(128, true, target))),
+    ]
 }

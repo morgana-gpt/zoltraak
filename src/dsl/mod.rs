@@ -40,6 +40,7 @@ pub use execute::{Continuation, Finished, Request, Stage};
 use execute::{Instruction, WordOp};
 pub use lower::CompiledComponent;
 pub use program::{Execution, External, Program};
+pub(crate) use program::LinkComponent;
 pub use witness_graph::{
     InputId, InputKind, WitnessComputeGroup, WitnessGraph, WitnessGroup, WitnessImage, WitnessInput,
     WitnessOutput, WitnessStep,

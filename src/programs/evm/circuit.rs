@@ -1,6 +1,6 @@
 //! Lower the finite Boolean netlists exported by Lean to actual RCS matrices.
 //! Every gate has an explicit operation. References may only point backwards.
-use crate::dsl::{Bit, Builder, Definition, Program, Word};
+use crate::dsl::{Bit, Builder, Definition, LinkComponent, Program, Word};
 use crate::{Error, Result};
 use serde::Deserialize;
 
@@ -425,19 +425,17 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
         }
     }
     let integer_id = u32::try_from(circuits.len()).map_err(|_| invalid("component count"))?;
-    let mut builtins = super::integers::definitions(integer_id);
-    builtins.extend(super::modular_integers::definitions(
-        integer_id + 1,
-        integer_id + 3,
-    ));
-    builtins.extend(super::hash_words::definitions());
-    builtins.extend(super::ripemd::definitions());
-    builtins.extend(super::blake2::definitions());
-    builtins.extend(super::division_buckets::definitions(integer_id));
+    let mut builtins = super::integers::native_definitions(integer_id);
+    let dsl = |(name, definition)| (name, LinkComponent::Dsl(definition));
+    builtins.extend(super::modular_integers::definitions(integer_id + 1, integer_id + 3).into_iter().map(dsl));
+    builtins.extend(super::hash_words::definitions().into_iter().map(dsl));
+    builtins.extend(super::ripemd::definitions().into_iter().map(dsl));
+    builtins.extend(super::blake2::definitions().into_iter().map(dsl));
+    builtins.extend(super::division_buckets::native_definitions(integer_id + 3).into_iter().map(dsl));
     let permutation_id =
         u32::try_from(circuits.len() + builtins.len() + super::trie_keys::NAMES.len() + 2)
             .map_err(|_| invalid("component count"))?;
-    builtins.extend(super::trie_keys::definitions(permutation_id));
+    builtins.extend(super::trie_keys::definitions(permutation_id).into_iter().map(dsl));
     for name in builtins.iter().map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",
@@ -475,7 +473,7 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     }
     callees.insert("keccak_f", (keccak_id, 25, 25));
     callees.insert("keccak_final", (final_id, 43, 4));
-    let definitions: Result<Vec<_>> = circuits.iter().map(|c| c.compile(&callees)).collect();
+    let definitions: Result<Vec<_>> = circuits.iter().map(|c| c.compile(&callees).map(LinkComponent::Dsl)).collect();
     let entry = u32::try_from(entry).map_err(|_| invalid("entry index"))?;
     let mut definitions = definitions?;
     let mut builtin_names = Vec::new();
@@ -484,10 +482,10 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
         definitions.push(definition);
     }
     let target = u32::try_from(definitions.len() + 2).map_err(|_| invalid("component count"))?;
-    definitions.push(super::hash::full_block(target));
-    definitions.push(super::hash::final_block(target));
-    let program =
-        Program::compile_with_natives(entry, definitions, vec![super::hash::permutation()])?;
+    definitions.push(LinkComponent::Dsl(super::hash::full_block(target)));
+    definitions.push(LinkComponent::Dsl(super::hash::final_block(target)));
+    definitions.push(LinkComponent::Native(super::hash::permutation()));
+    let program = Program::link(entry, definitions)?;
     let mut names: Vec<_> = circuits.into_iter().map(|c| c.name).collect();
     names.extend(builtin_names);
     names.extend(["keccak_absorb136", "keccak_final", "keccak_f"].map(str::to_owned));

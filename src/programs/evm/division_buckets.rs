@@ -28,7 +28,7 @@ const ADVICE: [&str; 4] = [
 /// Eight input words are original numerator4/divisor4. The highest nonzero
 /// divisor limb must be bucket-1. Then quotient uses5-bucket words and
 /// remainder uses bucket words; their full result ABI pads each to four.
-fn division_bucket(bucket: usize, multiply32_id: u32) -> Definition {
+fn division_bucket(bucket: usize, product_id: u32, native: bool) -> Definition {
     let quotient_words = 5 - bucket;
     let mut builder = Builder::new(8);
     let original: Vec<_> = (0..8).map(|index| builder.input(index)).collect();
@@ -59,24 +59,34 @@ fn division_bucket(bucket: usize, multiply32_id: u32) -> Definition {
     divisor[0] = builder.xor(divisor[0], correction);
     let advice = builder.advice(ADVICE[bucket - 1], &original, 5);
     let (quotient, remainder) = advice.split_at(quotient_words);
-    let quotient_digits: Vec<_> = (0..2 * quotient_words)
-        .map(|digit| builder.slice(quotient[digit / 2], (32 * (digit % 2)) as u8, 32))
-        .collect();
-    let divisor_digits: Vec<_> = (0..2 * bucket)
-        .map(|digit| builder.slice(divisor[digit / 2], (32 * (digit % 2)) as u8, 32))
-        .collect();
-    let mut product_columns = vec![vec![]; 320];
-    for (first, &factor) in quotient_digits.iter().enumerate() {
-        for (second, &other) in divisor_digits.iter().enumerate() {
-            let upper = builder.rotate_left(other, 32);
-            let packed = builder.xor(factor, upper);
-            let product = builder.call(Word::constant(u64::from(multiply32_id)), &[packed], 1)[0];
-            for bit in 0..64 {
-                product_columns[32 * (first + second) + bit].push(product.bit(bit as u8));
+    let product = if native {
+        let mut arguments = quotient.to_vec();
+        arguments.resize(4, Word::constant(0));
+        arguments.extend_from_slice(&divisor);
+        arguments.resize(8, Word::constant(0));
+        // Qwidth+Dwidth=320, so the native512-bit product has zero high192
+        // bits structurally. Retain every potentially nonzero product bit.
+        builder.call(Word::constant(u64::from(product_id)), &arguments, 8)[..5].to_vec()
+    } else {
+        let quotient_digits: Vec<_> = (0..2 * quotient_words)
+            .map(|digit| builder.slice(quotient[digit / 2], (32 * (digit % 2)) as u8, 32))
+            .collect();
+        let divisor_digits: Vec<_> = (0..2 * bucket)
+            .map(|digit| builder.slice(divisor[digit / 2], (32 * (digit % 2)) as u8, 32))
+            .collect();
+        let mut product_columns = vec![vec![]; 320];
+        for (first, &factor) in quotient_digits.iter().enumerate() {
+            for (second, &other) in divisor_digits.iter().enumerate() {
+                let upper = builder.rotate_left(other, 32);
+                let packed = builder.xor(factor, upper);
+                let product = builder.call(Word::constant(u64::from(product_id)), &[packed], 1)[0];
+                for bit in 0..64 {
+                    product_columns[32 * (first + second) + bit].push(product.bit(bit as u8));
+                }
             }
         }
-    }
-    let product = sum_columns(&mut builder, product_columns);
+        sum_columns(&mut builder, product_columns)
+    };
     let mut reconstruction = vec![vec![]; 320];
     for bit in 0..320 {
         reconstruction[bit].push(product[bit / 64].bit((bit % 64) as u8));
@@ -116,7 +126,12 @@ fn division_bucket(bucket: usize, multiply32_id: u32) -> Definition {
 /// Fixed functions with fixed multiply32 targets; no witness-selected IDs.
 pub fn definitions(multiply32_id: u32) -> Vec<(&'static str, Definition)> {
     (1..=4)
-        .map(|bucket| (NAMES[bucket - 1], division_bucket(bucket, multiply32_id)))
+        .map(|bucket| {
+            (
+                NAMES[bucket - 1],
+                division_bucket(bucket, multiply32_id, false),
+            )
+        })
         .collect()
 }
 
@@ -138,4 +153,17 @@ pub(crate) fn witness_advice(bucket: usize, context: &[u64], count: usize) -> Re
         .chain(&original[4..4 + bucket])
         .copied()
         .collect())
+}
+
+/// Same total bucket functions and8→8 results, with one fixed full-product
+/// native call instead of rectangular Boolean leaf products.
+pub(crate) fn native_definitions(full_product_id: u32) -> Vec<(&'static str, Definition)> {
+    (1..=4)
+        .map(|bucket| {
+            (
+                NAMES[bucket - 1],
+                division_bucket(bucket, full_product_id, true),
+            )
+        })
+        .collect()
 }

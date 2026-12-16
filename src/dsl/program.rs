@@ -23,10 +23,20 @@ pub struct External {
     pub outputs: usize,
 }
 
-pub(super) enum LinkComponent {
+pub(crate) enum LinkComponent {
     Dsl(Definition),
     Native(NativeDefinition),
     External(External),
+}
+
+impl LinkComponent {
+    pub(crate) fn call_signature(&self) -> Option<(usize, usize)> {
+        match self {
+            Self::Dsl(definition) => definition.call_signature(),
+            Self::Native(native) => Some(native.signature()),
+            Self::External(external) => Some((external.inputs, external.outputs)),
+        }
+    }
 }
 
 impl Program {
@@ -59,17 +69,13 @@ impl Program {
             .chain(natives.into_iter().map(LinkComponent::Native)).collect())
     }
 
-    pub(super) fn link(entry: u32, entries: Vec<LinkComponent>) -> Result<Self> {
+    pub(crate) fn link(entry: u32, entries: Vec<LinkComponent>) -> Result<Self> {
         if !matches!(entries.get(entry as usize), Some(LinkComponent::Dsl(_) | LinkComponent::Native(_))) {
             return Err(Error::description_must_not_happen("unknown DSL entry component".into()));
         }
         let signatures: Vec<_> = entries
             .iter()
-            .map(|entry| match entry {
-                LinkComponent::Dsl(d) => d.callable.then_some((d.body.inputs, d.outputs.len())),
-                LinkComponent::Native(n) => Some(n.signature()),
-                LinkComponent::External(e) => Some((e.inputs, e.outputs)),
-            })
+            .map(LinkComponent::call_signature)
             .collect();
         let mut components = Vec::with_capacity(entries.len());
         let mut kernels = Vec::with_capacity(entries.len());
