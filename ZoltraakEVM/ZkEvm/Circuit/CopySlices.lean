@@ -167,11 +167,13 @@ def copySliceDispatch (kind : CopyDispatchKind) : Except String NamedCircuit := 
     else scalarInput 5
   let targetStart : BVExpr 64 := if backward then
     scalarSubtract (zeroExtend (.extract 0 26 targetEnd) 38) jobOffset else zeroExtend target 38
+  let packedFullWordCursorFields := copyPackedFields space (.extract 0 5 sourceStart)
+    (.extract 5 21 targetStart) words (.const (if backward then 1 else 0))
   let ordinary := [
     .shiftRight sourceStart (.const (5 : BitVec 8)),zeroExtend (.extract 0 5 sourceStart) 59,
     .shiftRight targetStart (.const (5 : BitVec 8)),zeroExtend (.extract 0 5 targetStart) 59,
     zeroExtend amount 38,zeroExtend validAmount 38,zeroExtend words 43,
-    nextSource,nextTarget,zeroExtend remainingAfter 38,zeroExtend validAfter 38]
+    nextSource,nextTarget,zeroExtend remainingAfter 38,zeroExtend validAfter 38,packedFullWordCursorFields]
   let allowed := BVExpr.bin (.bin (.un .not (anyBit space)) .or
     (.un .not (anyBit (.bin space .xor (.const 2))))) .or
       (.un .not (anyBit (.bin space .xor (.const 5))))
@@ -198,8 +200,8 @@ def copySliceDispatch (kind : CopyDispatchKind) : Except String NamedCircuit := 
       #[constantWord 19,inputWord 0,inputWord 2,inputWord 2,inputWord 3,inputWord 4,
         outputWord 0,outputWord 1,inputWord 6,outputWord 2,outputWord 3,outputWord 4,outputWord 5]
     else
-      #[constantWord 3,inputWord 0,inputWord 2,inputWord 3,inputWord 4,outputWord 0,outputWord 1,
-        inputWord 6,outputWord 2,outputWord 6,direction,inputWord 2]
+      #[constantWord 3,inputWord 0,inputWord 2,inputWord 4,outputWord 0,inputWord 6,
+        outputWord 11,inputWord 2]
   return {
     name := s!"copy_slice_{if zero then "zero_bulk" else if fragment then "fragment" else "bulk"}_{if backward then "backward" else "forward"}"
     circuit
