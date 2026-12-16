@@ -5,6 +5,11 @@ after the last code byte without accessing a nonexistent code word. It uses
 ordinary fixed permutation ports; no optional-port primitive is required.
 The [opcode guide](Concrete-opcodes.md) defines components and visits.
 
+This describes the current implementation. A
+[deferred optimization](Concrete-optimization-backlog.md#opt-001-zero-padded-execution-code)
+will move EOF handling into a zero-padded execution view during the next
+optimization pass; it has not been applied here.
+
 ## Resource record
 
 A code-memory record has nine 64-bit fields:

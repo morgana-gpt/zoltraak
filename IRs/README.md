@@ -9,6 +9,10 @@ For the current concrete EVM library, read:
 3. [Component catalogue and source links](Concrete.md#implementation-sources):
    physical component families, Lean/DSL implementations and measured costs.
 
+The [optimization backlog](Concrete-optimization-backlog.md) records agreed
+design-review suggestions for the next optimization pass. These entries are
+deferred work, separate from current implementation descriptions and costs.
+
 The [concrete trie work reference](Concrete-trie-work.md) documents state
 authentication messages, paired traversal and its remaining refinement targets.
 
