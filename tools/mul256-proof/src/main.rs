@@ -1,9 +1,9 @@
 //! Prove/verify a small batch of independently claimed full integer products.
 //! Claims are public at both call endpoints; no host product oracle admits them.
 use rcs::{
-    description::{Component, Layer, Relation, WordSource},
-    verifier::{pack_frames, Profile},
     Statement, Verifier,
+    description::{Component, Layer, Relation, WordSource},
+    verifier::{Profile, pack_frames},
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -25,11 +25,14 @@ impl Product {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if !(args.len() == 2 || args.len() == 3 && args[2] == "--keccak") {
+    if !(args.len() == 2 || args.len() == 3 && (args[2] == "--keccak" || args[0] == "arithmetic")) {
         return Err(
-            "usage: mul256-proof CLAIMS.json OUTPUT_DIRECTORY [--keccak] | verify OUTPUT_DIRECTORY"
+            "usage: mul256-proof CLAIMS.json OUTPUT_DIRECTORY [--keccak] | verify OUTPUT_DIRECTORY | runtime CLAIMS.json | codegen OUTPUT.rs | arithmetic PROBES.json OUTPUT_DIRECTORY"
                 .into(),
         );
+    }
+    if args[0] == "arithmetic" {
+        return arithmetic(&args[1], &args[2]);
     }
     if args[0] == "codegen" {
         let mut builder = rcs::dsl::Builder::new(8);
@@ -88,7 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         println!(
             "{}",
-            json!({"accepted":true,"products":statement.counts[1],"proof_bytes":proof.len()})
+            json!({"accepted":true,"products":source.components.iter().zip(&statement.counts).filter(|(c,_)|matches!(c.relation,Relation::Mul256)).map(|(_,n)|*n).sum::<u32>(),"proof_bytes":proof.len()})
         );
         return Ok(());
     }
@@ -154,6 +157,121 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         read_once: vec![],
         log_inv_rate: 1,
     };
+    write_proof(
+        source,
+        frames,
+        statement,
+        &args[1],
+        json!({"products":products.len(),"keccak_permutations":usize::from(with_keccak),
+        "native_relation":"a*b=c+2^256*d; four u64 low-limb-first words per integer"}),
+    )
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ArithmeticProbe {
+    component: String,
+    arguments: Vec<u64>,
+    expected: Vec<u64>,
+}
+
+fn arithmetic(input: &str, output: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let probes: Vec<ArithmeticProbe> = serde_json::from_slice(&std::fs::read(input)?)?;
+    if probes.is_empty() || probes.len() > 64 {
+        return Err("arithmetic correctness probe requires 1..64 public calls".into());
+    }
+    let (model, names) = rcs::programs::evm::circuit::compile("[]", 0)?;
+    let mut frames = vec![vec![]; names.len()];
+    let mut public = vec![];
+    let mut sends = vec![];
+    for probe in &probes {
+        let id = names
+            .iter()
+            .position(|name| name == &probe.component)
+            .ok_or("unknown arithmetic probe component")?;
+        let execution = model.run(id as u32, &probe.arguments, |_, site, context, count| {
+            rcs::programs::evm::integers::witness_advice(site, context, count)
+        })?;
+        // Public expected results are independent of this witness recipe.
+        // Wrong results must fail the committed permutation argument.
+        let start = public.len();
+        public.extend(&probe.arguments);
+        public.extend(&probe.expected);
+        sends.push(
+            std::iter::once(WordSource::Constant(0))
+                .chain(std::iter::once(WordSource::Constant(id as u64)))
+                .chain((start..public.len()).map(|i| WordSource::Witness(i as u32)))
+                .collect(),
+        );
+        for (all, next) in frames.iter_mut().zip(execution.frames) {
+            all.extend(next);
+        }
+    }
+    rcs::programs::evm::validate::local_frames(&model.source, &frames)?;
+    let mut source = model.source.clone();
+    // Correctness probes preserve every active matrix and physical ID.
+    // Empty, unvisited Boolean components are omitted from the proof key;
+    // this is not a whole-library performance benchmark.
+    for (component, visits) in source.components.iter_mut().zip(&frames) {
+        if visits.is_empty() && !matches!(component.relation, Relation::Mul256 | Relation::Keccak) {
+            *component = Component {
+                witness_words: 1,
+                relation: Relation::R1cs {
+                    constraints: Layer::default(),
+                },
+                left: vec![],
+                right: vec![],
+            };
+        }
+    }
+    let entry = source.components.len();
+    source.entry = entry as u32;
+    source.components.push(Component {
+        witness_words: public.len() as u32,
+        relation: Relation::R1cs {
+            constraints: Layer::default(),
+        },
+        left: sends,
+        right: vec![
+            std::iter::once(WordSource::Constant(0))
+                .chain(std::iter::once(WordSource::Constant(entry as u64)))
+                .chain((0..public.len()).map(|i| WordSource::Witness(i as u32)))
+                .collect(),
+        ],
+    });
+    frames.push(vec![public.clone()]);
+    source.validate()?;
+    let statement = Statement {
+        counts: frames.iter().map(|f| f.len() as u32).collect(),
+        public_input: public,
+        initial_ram: vec![],
+        final_ram: vec![],
+        read_once: vec![],
+        log_inv_rate: 1,
+    };
+    let products = source
+        .components
+        .iter()
+        .zip(&statement.counts)
+        .filter(|(c, _)| matches!(c.relation, Relation::Mul256))
+        .map(|(_, n)| *n)
+        .sum::<u32>();
+    write_proof(
+        source,
+        frames,
+        statement,
+        output,
+        json!({"public_calls":probes.len(),"products":products,"kind":"active-matrix correctness probe"}),
+    )
+}
+
+fn write_proof(
+    source: rcs::Program,
+    frames: Vec<Vec<Vec<u64>>>,
+    statement: Statement,
+    output: &str,
+    mut report: serde_json::Value,
+) -> Result<(), Box<dyn std::error::Error>> {
     let compiled = rcs::verifier::Program::from_rcs(&source, Profile::default())?;
     let key = Verifier::new(compiled);
     let (header, packed) = pack_frames(key.program(), &frames, vec![])?;
@@ -165,9 +283,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let accepted = key.verify(&statement, &header, &proof);
     let verify_ms = start.elapsed().as_secs_f64() * 1000.;
     if !accepted {
-        return Err("native multiplication proof rejected".into());
+        return Err("committed arithmetic proof rejected".into());
     }
-    let output = PathBuf::from(&args[1]);
+    let output = PathBuf::from(output);
     std::fs::create_dir_all(&output)?;
     std::fs::write(output.join("program.json"), source.to_json()?)?;
     std::fs::write(
@@ -180,9 +298,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     std::fs::write(output.join("proof.bin"), &proof)?;
     std::fs::write(output.join("frames.json"), serde_json::to_vec(&frames)?)?;
-    let report = json!({"accepted":accepted,"products":products.len(),"source_components":source.components.len(),"keccak_permutations":usize::from(with_keccak),
-        "native_relation":"a*b=c+2^256*d; four u64 low-limb-first words per integer",
-        "packed_words":packed_words,"proof_bytes":proof.len(),"prove_ms":prove_ms,"verify_ms":verify_ms});
+    report["accepted"] = json!(accepted);
+    report["source_components"] = json!(source.components.len());
+    report["packed_words"] = json!(packed_words);
+    report["proof_bytes"] = json!(proof.len());
+    report["prove_ms"] = json!(prove_ms);
+    report["verify_ms"] = json!(verify_ms);
     let report = serde_json::to_string_pretty(&report)?;
     std::fs::write(output.join("report.json"), &report)?;
     println!("{report}");
