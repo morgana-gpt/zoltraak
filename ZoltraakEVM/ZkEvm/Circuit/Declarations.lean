@@ -2,7 +2,7 @@ import ZkEvm.Circuit.CopySlices
 
 /-! Scratch memory declarations share one checked namespace parameter.
 The owner supplies the declaration demand and the initial/final history
-endpoints. Batches of sixteen and one keys share the same cursor protocol. -/
+endpoints. Batches of sixteen, eight and one keys share the same cursor protocol. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -75,7 +75,7 @@ def declareScratchAnchor : Except String NamedCircuit := do
 
 def scratchDeclarationWorkers : Except String (Array NamedCircuit) := do
   return #[← declareScratchAnchor,← declareScratchWords ⟨1,by decide⟩,
-    ← declareScratchWords ⟨16,by decide⟩]
+    ← declareScratchWords ⟨8,by decide⟩,← declareScratchWords ⟨16,by decide⟩]
 
 /-- Constant-namespace anchor retained for the specialized immutable-node
 declaration protocol. Its input layout and public name remain unchanged. -/

@@ -157,7 +157,7 @@ stack (namespace 3) and cold frame fields (namespace 4). RAM's final size witnes
 height witness is at most 1024. Cold 4's exclusive key limit is `0x113`.
 The supplied final clock bounds declaration endpoints. The
 [shared scratch declaration family](Concrete-declarations.md) handles namespace 4
-with the same namespace-parameterized anchor and 16/1 bodies used for RAM/stack. Actual keys and final values, not an opaque whole
+with the same namespace-parameterized anchor and 16/8/1 bodies used for RAM/stack. Actual keys and final values, not an opaque whole
 frame predicate, close each resource's history.
 
 Cold frame fields are call bookkeeping records, independently of EVM gas
@@ -351,7 +351,7 @@ replicated IDs for each opcode.
 
 Maximum tuple size stays 43. Cold-frame declarations use the
 [shared scratch declaration family](Concrete-declarations.md): an anchor plus
-namespace-parameterized batches of sixteen and one keys, registered once with
+namespace-parameterized batches of sixteen, eight and one keys, registered once with
 the common resource components. The ten-component CALL service factory does
 not duplicate those declarations.
 

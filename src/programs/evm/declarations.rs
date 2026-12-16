@@ -106,7 +106,14 @@ pub fn execute(
     let mut cursor = 0;
     let mut first = 0;
     while first < words.len() {
-        let count = if words.len() - first >= 16 { 16 } else { 1 };
+        let remaining = words.len() - first;
+        let count = if remaining >= 16 {
+            16
+        } else if remaining >= 8 {
+            8
+        } else {
+            1
+        };
         let mut inputs = vec![
             job.run,
             job.owner,
