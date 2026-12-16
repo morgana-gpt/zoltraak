@@ -15,7 +15,7 @@ pub enum TrieWorkRole {
     StorageDiscard,
 }
 impl TrieWorkRole {
-    fn id(self) -> u64 {
+    pub(crate) fn id(self) -> u64 {
         match self {
             Self::StorageCommit => 0,
             Self::Account => 1,
@@ -70,7 +70,7 @@ pub struct SharedBranchExecution {
 fn invalid(reason: &'static str) -> Error {
     Error::must_not_happen(ErrorPath::Witness, reason)
 }
-fn raw_record(word: &MemoryWord) -> Vec<u64> {
+pub(crate) fn raw_record(word: &MemoryWord) -> Vec<u64> {
     let mut tuple = vec![1, word.namespace, word.owner, word.index, word.timestamp];
     tuple.extend(word.value);
     tuple
@@ -80,7 +80,7 @@ fn append(frames: &mut [Vec<Vec<u64>>], produced: Execution) {
         saved.extend(part);
     }
 }
-fn run(
+pub(crate) fn run(
     program: &Program,
     names: &[String],
     frames: &mut [Vec<Vec<u64>>],
@@ -99,7 +99,7 @@ fn run(
     append(frames, produced);
     Ok(messages)
 }
-fn message(messages: &[Vec<u64>], flag: u64) -> Result<Vec<u64>> {
+pub(crate) fn message(messages: &[Vec<u64>], flag: u64) -> Result<Vec<u64>> {
     let mut matches = messages.iter().filter(|tuple| tuple.first() == Some(&flag));
     let tuple = matches
         .next()
@@ -109,7 +109,7 @@ fn message(messages: &[Vec<u64>], flag: u64) -> Result<Vec<u64>> {
     }
     Ok(tuple.clone())
 }
-fn inline_payload(bytes: &[u8]) -> Result<[u64; 4]> {
+pub(crate) fn inline_payload(bytes: &[u8]) -> Result<[u64; 4]> {
     if bytes.is_empty() || bytes.len() >= 32 {
         return Err(invalid("shared inline node size"));
     }
@@ -120,12 +120,12 @@ fn inline_payload(bytes: &[u8]) -> Result<[u64; 4]> {
         u64::from_be_bytes(padded[start..start + 8].try_into().unwrap())
     }))
 }
-fn reference_cursor(reference: &trie_nodes::ReferenceHistoryRecord) -> Vec<u64> {
+pub(crate) fn reference_cursor(reference: &trie_nodes::ReferenceHistoryRecord) -> Vec<u64> {
     let mut cursor = vec![reference.reference_kind, 0, reference.inline_size, 0];
     cursor.extend(reference.payload);
     cursor
 }
-fn append_digit(prefix: [u64; 4], digit: u8) -> [u64; 4] {
+pub(crate) fn append_digit(prefix: [u64; 4], digit: u8) -> [u64; 4] {
     std::array::from_fn(|limb| {
         (prefix[limb] << 4)
             | if limb == 0 {
