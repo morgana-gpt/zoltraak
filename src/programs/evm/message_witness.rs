@@ -1,0 +1,190 @@
+//! Check a complete admitted-message witness at its literal public boundary.
+//! Resource coordinators produce the frames; this check admits no private
+//! protocol packet or unfinished memory/KV endpoint as an external assumption.
+use super::admitted_message::{self, AdmittedMessage};
+use super::root_public::PublicClaims;
+use crate::description::Relation;
+use crate::dsl::Program;
+use crate::{Error, ErrorPath, ErrorType, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageClaim {
+    pub admission: AdmittedMessage,
+    pub old_root: [u64; 4],
+    pub new_root: [u64; 4],
+    pub initial_next_owner: u64,
+    pub final_next_owner: u64,
+    pub expected: PublicClaims,
+}
+
+impl MessageClaim {
+    pub fn initial_boundary(&self) -> Result<Vec<Vec<u64>>> {
+        self.expected.check()?;
+        let mut boundary = admitted_message::normalize(&self.admission)?.input_boundary();
+        let mut roots = vec![100, self.admission.run, self.admission.generation];
+        roots.extend(self.old_root);
+        roots.extend(self.new_root);
+        boundary.push(roots);
+        boundary.push(vec![27, self.initial_next_owner]);
+        Ok(boundary)
+    }
+
+    pub fn final_boundary(&self) -> Result<Vec<Vec<u64>>> {
+        self.expected.check()?;
+        let mut boundary = vec![self.expected.summary.to_tuple(self.admission.run)];
+        boundary.extend(
+            self.expected
+                .events
+                .iter()
+                .map(|event| event.to_tuple(self.admission.run)),
+        );
+        boundary.push(vec![27, self.final_next_owner]);
+        Ok(boundary)
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessageWitness {
+    pub claim: MessageClaim,
+    /// One frame vector per physical component, in the compiled table's order.
+    pub frames: Vec<Vec<Vec<u64>>>,
+}
+
+#[derive(Serialize)]
+pub struct MessageWitnessReport {
+    pub run: u64,
+    pub initial_boundary: Vec<Vec<u64>>,
+    pub final_boundary: Vec<Vec<u64>>,
+    pub component_visits: BTreeMap<String, usize>,
+    pub total_visits: usize,
+    pub witness_words: usize,
+    pub boolean_rows: usize,
+    pub boolean_terms: usize,
+    pub native_rows: usize,
+    pub keccak_permutations: usize,
+}
+
+fn invalid(reason: &'static str) -> Error {
+    Error::new(
+        ErrorPath::ComponentCheck,
+        ErrorType::ProofRejected,
+        reason.to_owned(),
+    )
+}
+
+/// Validate against the supplied compiled component library. This does not
+/// certify that an arbitrary replacement program implements EVM semantics.
+pub fn validate(
+    program: &Program,
+    names: &[String],
+    claim: &MessageClaim,
+    frames: &[Vec<Vec<u64>>],
+) -> Result<MessageWitnessReport> {
+    if names.len() != program.source.components.len()
+        || names.iter().collect::<BTreeSet<_>>().len() != names.len()
+    {
+        return Err(invalid(
+            "message component names do not match the compiled table",
+        ));
+    }
+    let initial_boundary = claim.initial_boundary()?;
+    let final_boundary = claim.final_boundary()?;
+    super::validate::local_frames(&program.source, frames)?;
+    let messages = super::validate::word_messages(&program.source, frames)?;
+    let tuple_width = program
+        .source
+        .components
+        .iter()
+        .flat_map(|component| component.left.iter().chain(&component.right))
+        .map(Vec::len)
+        .chain(initial_boundary.iter().chain(&final_boundary).map(Vec::len))
+        .max()
+        .unwrap_or(0);
+    let mut balance = BTreeMap::<Vec<u64>, i64>::new();
+    for (tuples, delta) in [
+        (messages.sends.as_slice(), 1),
+        (messages.receives.as_slice(), -1),
+        (initial_boundary.as_slice(), 1),
+        (final_boundary.as_slice(), -1),
+    ] {
+        for tuple in tuples {
+            let mut padded = tuple.clone();
+            padded.resize(tuple_width, 0);
+            *balance.entry(padded).or_default() += delta;
+        }
+    }
+    if balance.values().any(|&count| count != 0) {
+        return Err(invalid(
+            "complete message public/permutation boundary does not close",
+        ));
+    }
+    let mut report = MessageWitnessReport {
+        run: claim.admission.run,
+        initial_boundary,
+        final_boundary,
+        component_visits: BTreeMap::new(),
+        total_visits: 0,
+        witness_words: 0,
+        boolean_rows: 0,
+        boolean_terms: 0,
+        native_rows: 0,
+        keccak_permutations: 0,
+    };
+    for ((name, component), instances) in names.iter().zip(&program.source.components).zip(frames) {
+        let visits = instances.len();
+        if visits == 0 {
+            continue;
+        }
+        report.component_visits.insert(name.clone(), visits);
+        report.total_visits += visits;
+        report.witness_words += component.witness_words as usize * visits;
+        let constraints = match &component.relation {
+            Relation::R1cs { constraints } => Some(constraints),
+            Relation::MixedR1cs {
+                constraints, rows, ..
+            } => {
+                report.native_rows += rows.len() * visits;
+                Some(constraints)
+            }
+            Relation::FieldR1cs { rows } => {
+                report.native_rows += rows.len() * visits;
+                None
+            }
+            Relation::Keccak => {
+                report.keccak_permutations += visits;
+                None
+            }
+        };
+        if let Some(constraints) = constraints {
+            report.boolean_rows += constraints.left.len() * visits;
+            report.boolean_terms += constraints
+                .left
+                .iter()
+                .chain(&constraints.right)
+                .chain(&constraints.add)
+                .map(|form| form.terms.len() + usize::from(form.constant))
+                .sum::<usize>()
+                * visits;
+        }
+    }
+    Ok(report)
+}
+
+pub fn validate_json(
+    program: &Program,
+    names: &[String],
+    json: &str,
+) -> Result<MessageWitnessReport> {
+    let witness: MessageWitness = serde_json::from_str(json)?;
+    validate(program, names, &witness.claim, &witness.frames)
+}
+
+impl MessageWitnessReport {
+    pub fn report_json(&self) -> Result<String> {
+        Ok(serde_json::to_string_pretty(self)?)
+    }
+}
