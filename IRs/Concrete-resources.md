@@ -33,6 +33,10 @@ This does not mean every operation performs 64-bit arithmetic on every field.
 Identifiers are generally forwarded; gas/height arithmetic uses 32/11 bits,
 and memory-changing components and their producers maintain the 21-bit extent.
 
+The [high-priority hot-context review](Concrete-optimization-backlog.md#opt-002-hot-context-size-and-encoding)
+will revisit every field, width and packing choice during the next optimization
+pass. This table describes the current implementation, not a required final ABI.
+
 The [current tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
 fixes the field order. The
 [gas and height definitions](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L27-L37)

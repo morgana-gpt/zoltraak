@@ -2,9 +2,12 @@
 
 Start the next optimization pass with the
 [deferred design-review backlog](Concrete-optimization-backlog.md).
+[OPT-002](Concrete-optimization-backlog.md#opt-002-hot-context-size-and-encoding)
+is a high-priority audit of every hot-context field, width, placement and
+packing choice, including its repeated per-opcode transport cost.
 [OPT-001](Concrete-optimization-backlog.md#opt-001-zero-padded-execution-code)
-records zero-padded execution code in place of per-fetch EOF checks; it is
-deferred, and the measurements below still describe the current implementation.
+records zero-padded execution code in place of per-fetch EOF checks. Both are
+deferred; the measurements below still describe the current implementation.
 
 The [catalogue](Concrete.md) counts physical component IDs. The [cost table](Concrete-costs.csv) reports the actual compiled Boolean rows, Boolean matrix terms, witness words and permutation ports. A Boolean row can be a product equation or a linear zero constraint. Row counts include checked input bounds and dispatch guards. Counts for a coordinator exclude visits to its callees; those visits must be included in execution costs.
 
