@@ -68,12 +68,33 @@ def memorySquareRemainder (low : BVExpr 9) : BVExpr 9 := Id.run do
     summands := memorySquareCompress summands
   return (rippleAdd (summands[0]?.getD (.const 0)) (summands[1]?.getD (.const 0))).1
 
+/-- Exact 21-by-22-bit product in a 43-bit result. The 21 shifted partial
+products are reduced by five balanced rounds (21,11,6,3,2,1 summands), using
+an affine ripple sum in each pair. This avoids the bitblaster's conditional
+whole-width additions and the larger affine fanout of a sequential sum. -/
+def memoryExpansionProduct (extentDifference : BVExpr 21) (extentSum : BVExpr 22) :
+    BVExpr 43 := Id.run do
+  let mut summands : Array (BVExpr 43) := (Array.range 21).map fun index =>
+    .shiftLeft (.bin (zeroExtend extentSum 21) .and
+      (.replicate 43 (.extract index 1 extentDifference) rfl))
+      (.const (.ofNat 8 index))
+  for _ in [:5] do
+    let mut next : Array (BVExpr 43) := #[]
+    for index in [:summands.size / 2] do
+      next := next.push (rippleAdd
+        (summands[2 * index]?.getD (.const 0))
+        (summands[2 * index + 1]?.getD (.const 0))).1
+    if summands.size % 2 = 1 then
+      next := next.push (summands[summands.size - 1]?.getD (.const 0))
+    summands := next
+  return summands[0]?.getD (.const 0)
+
 /-- For n >= o, use d=n-o and r=o^2 mod 512. The product is 21x22
 bits; the nine-bit remainder does not need a full square. -/
 def memoryExpansionDifference (old new : BVExpr 21) : BVExpr 35 :=
   let delta := rippleSubtract new old
   let sum : BVExpr 22 := .bin (zeroExtend new 1) .add (zeroExtend old 1)
-  let product : BVExpr 43 := .bin (zeroExtend delta 22) .mul (zeroExtend sum 21)
+  let product := memoryExpansionProduct delta sum
   let low : BVExpr 9 := .extract 0 9 old
   let remainder := memorySquareRemainder low
   let quadratic : BVExpr 34 := .extract 9 34 (.bin product .add (zeroExtend remainder 34))

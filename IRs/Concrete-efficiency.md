@@ -143,16 +143,29 @@ compressed to two before one final ripple sum. The standalone remainder drops
 from 149 rows / 630 terms to 31 rows / 184 terms. This is integer squaring,
 not squaring in the circuit's coefficient field.
 
-| Helper after the remainder change | Boolean rows | Matrix terms | Witness words |
+| Helper after square and product specialization | Boolean rows | Matrix terms | Witness words |
 |---|---:|---:|---:|
-| `memory_grow` | 3,001 | 33,746 | 49 |
+| `memory_grow` | 1,968 | 31,035 | 33 |
 | `memory_grow_one` | 354 | 1,187 | 6 |
-| `memory_quote` | 3,367 | 36,719 | 62 |
+| `memory_quote` | 2,334 | 34,008 | 46 |
 
-The change adds no component, call, tuple word or dynamic visit. The main
-21×22-bit product still uses the standard bitblaster's integer multiplier.
-The subtraction and its final gas-borrow check share their carry chain, so the
-final borrow adds no separate product rows in the earlier attribution.
+The main 21×22-bit product now forms 21 masked shifted partial products and
+reduces them with balanced pairs of ripple sums. Five rounds reduce the
+summand counts 21 → 11 → 6 → 3 → 2 → 1. The exact result fits 43 bits.
+This construction removes conditional whole-width additions without expanding
+a long sequential affine sum into every later constraint.
+
+The choice follows compiled whole-helper costs, with the specialized square
+in each candidate. A carry-save tree gave 2,002 rows / 37,838 terms; sequential
+ripple accumulation gave 1,934 / 90,521. Balanced ripple pairing gave
+1,968 / 31,035 and improves both the former 3,121 rows and 34,267 terms.
+The three helpers together drop from 7,084 rows / 73,204 terms / 123 witness
+words to 4,656 / 66,230 / 85.
+
+These changes add no component, call, tuple word or dynamic visit. Every
+input, output and immediate gas-charge check is retained. The subtraction
+and its final gas-borrow check share their carry chain, so the final borrow
+adds no separate product rows in the earlier attribution.
 
 ## Remaining review
 
