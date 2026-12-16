@@ -3,10 +3,13 @@
 This is the state-root boundary of the [concrete component library](Concrete.md).
 A component constrains a finite local matrix and matched permutation messages.
 The implemented pieces are node hashing, secure-key hashing, bounded byte
-codecs and [local node parsing](Concrete-trie-nodes.md), with cached child
+codecs, [local node parsing](Concrete-trie-nodes.md),
+[lazy leaf decoding](Concrete-trie-leaves.md) and the first
+[shared opening/branch stages](Concrete-trie-work.md), with cached child
 references and bounded leaf-value views.
-The paired traversal described below is the selected implementation
-plan; its account/storage workers and root integration are still unfinished.
+The complete paired traversal described below remains the selected
+implementation plan; distinct-side traversal, terminal resource binding
+and root integration are still unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
 
 The plan follows the sparse paired construction inspected in the
@@ -53,10 +56,12 @@ together with the account/storage rows to authenticate below p. The witness
 supplies proposed new encoded nodes. Their hashes, syntax and relation to the
 execution's final values are checked by the component tree.
 
-The work carries its role (account or storage), applicable storage owner,
-old/new cursors, prefix/depth and row counts. Resource boundary parameters
-identify the initial and final values. Before/after memory snapshots and
-count partitions are explicit inputs to the eventual leaf contracts.
+The concrete [work message](Concrete-trie-work.md#definition-3-work-message)
+carries its role, storage owner and generation, old/new cursors, prefix/depth,
+selected-key count and selected-key boundary suffixes. Its precise cursor
+forms and alignment conventions are defined on that page. Resource boundary
+parameters identify the initial and final values. Count partitions and
+initial/final resource rows remain obligations of the eventual leaf contracts.
 
 This organization shares an opened prefix across all requested keys beneath
 it. A read-only subtree can still require work even when its old and new
@@ -79,6 +84,11 @@ references are equal: the reads must be authenticated.
   secure path. The old and new decoded values are bound to the corresponding
   resource histories. An account value additionally invokes the paired storage
   subtree for that account's old/new storage roots.
+
+The shared opening and shared branch cases now have
+[concrete workers and measured costs](Concrete-trie-work.md#definition-6-runnable-boundary-and-measured-costs).
+They leave child work as explicit outgoing obligations. The complete
+distinct-side/path/value traversal is still unfinished.
 
 The component call tree carries recursion. Small bounded RLP/hash loops remain
 local implementations of node opening. Their per-buffer history state is
@@ -200,8 +210,9 @@ Fresh view IDs separately establish reference-cache key uniqueness.
 
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
-including witness-selected handlers. Particular call flags and field layouts
-will be fixed with their concrete workers and measured tuple bounds.
+including witness-selected handlers. The [work layouts](Concrete-trie-work.md)
+now fix flags81/82 and their37/24-word tuple bounds. Remaining work cases
+still need their workers.
 
 ## Definition 9. Cost and refinement targets
 

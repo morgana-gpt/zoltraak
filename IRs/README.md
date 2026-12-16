@@ -2,6 +2,10 @@
 
 The [concrete circuit implementation](Concrete.md) is being built to replace the semantic worker predicates. It compiles explicit gates and ports to the Rust RCS backend.
 
+The [concrete trie work reference](Concrete-trie-work.md) lists the current
+paired-work/cursor messages, shared node opening, sparse branch splitting,
+measured costs and outstanding traversal obligations.
+
 See the [EVM design and Morglir comparison](Design.md) for the linked component IDs, the separate packed dispatch design and the cost of declarations and execution.
 
 The earlier [semantic program with fixed port counts](Fixed.md) specifies the public input and the determinism-or-Keccak-collision theorem. The [earlier batch authenticator](Roots.md) explains the trie encoding.
