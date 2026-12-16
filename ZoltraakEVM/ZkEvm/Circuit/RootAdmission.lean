@@ -10,14 +10,14 @@ open Std.Tactic.BVDecide
 
 inductive RootEntryStage where
   | callResolve | callDelegate | callEffects | createSender | createAddress
-  | createTarget | createInitcode | frameInit | launch | createCodeReady | catalogue
+  | createTarget | createInitcode | frameInit | launch | createCodeReady | catalogue | createBirth
   deriving DecidableEq
 
 def RootEntryStage.code : RootEntryStage → Nat
   | .callResolve => 0 | .callDelegate => 1 | .callEffects => 2
   | .createSender => 3 | .createAddress => 4 | .createTarget => 5
   | .createInitcode => 6 | .frameInit => 7 | .launch => 8 | .createCodeReady => 9
-  | .catalogue => 10
+  | .catalogue => 10 | .createBirth => 11
 
 /-- Physical stage inputs0…26 are flag91's payload: stage,run,generation,
 frame,clock,kind,caller3,target3,value4,gas,inputOwner,inputOffset,inputSize,
