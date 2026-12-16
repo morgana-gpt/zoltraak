@@ -26,17 +26,20 @@ An inactive read can send and receive exactly the same record. Its two contribut
 
 A node buffer is an immutable sequence of at most 532 bytes identified by a freshly allocated scalar buffer ID. It occupies at most seventeen 256-bit words in namespace 20 of the [memory history](#memory-history). Within a node-buffer word, byte order is little-endian so that groups of eight bytes directly form Keccak lanes. Conversion from EVM word byte order belongs to the calling worker.
 
-The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following control tuples. Here `run` identifies the surrounding execution, `ticket` identifies the request, `buffer` identifies the node buffer and `digest` has four scalar limbs. The [request contract](Concrete-node-hash.md#definition-2-request-allocation-and-response) requires unique outstanding `(run,ticket)` pairs.
+The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following control tuples. Here `run` identifies the surrounding execution, `ticket` labels a request, `buffer` identifies the node buffer and `digest` has four scalar limbs. The [request contract](Concrete-node-hash.md#definition-2-request-allocation-and-response) binds the full digest in the completion, so ticket reuse does not change that claim.
 
 | Flag | Tuple after the flag | Meaning |
 |---|---|---|
 | 4 | namespace, run, buffer, cursor, limit, final timestamp | Declaration cursor |
 | 5 | namespace, run, buffer, limit, final timestamp | Declaration demand |
 | 10 | run, buffer, byte size, byte offset, clock, ticket, digest, 25 sponge lanes | Hash cursor |
-| 11 | run, ticket, buffer, byte size, clock | Digest validation completed |
+| 11 | run, ticket, buffer, byte size, clock, digest4 | Digest validation completed |
 | 12 | run, ticket, digest | Node request |
 | 27 | next owner | Shared global allocation counter; also used by frames, code and log buffers |
-| 73 | run, ticket, buffer, base offset, byte size, next clock, payload offset, payload size, is-list | Authenticated outer-header result |
+| 73 | run, ticket, view ID, base offset, byte size, next clock, payload offset, payload size, is-list, source kind, claim4 | Authenticated outer-header result |
+| 75 | run, ticket, inline size, inline EVM payload4 | Inline-node opening request |
+| 76 | run, ticket, view ID, size, next clock, source kind, node kind, path length, path4, value offset, value length, claim4 | Parsed local node summary |
+| 78 | view ID, field index, timestamp, reference kind, inline size, payload4 | Readonly parsed-reference history |
 
 ### Node allocation
 
@@ -55,6 +58,23 @@ The [node workers](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following
 A completed-validation tuple authenticates one buffer preimage against one requested digest. It does not yet parse a trie path, authenticate an entire account, establish a storage write or compute the updated trie root. The trie cursor and update workers must consume these validated buffers and bind every selected child or value to its parsed RLP position.
 
 The four [authenticated outer-header workers](Concrete-trie.md#definition-7-authenticated-outer-header) consume this completion, read the same buffer's first word and bind its exact encoded size to the RLP header. They preserve bytes and extend the memory history. Declaration closing timestamps must include all later parser reads, rather than closing the buffer immediately after hashing.
+
+### Parsed reference histories
+
+The [node parser](Concrete-trie-nodes.md#definition-5-reference-history)
+declares each decoded child directly as one flag78 history. Its key is the
+globally fresh view ID and field index. Metadata and the EVM payload share
+one timestamp. Readonly clients preserve the complete reference and advance
+that timestamp. The parser sends its initial timestamp0 record and receives
+the promised final record; no additional declaration worker is needed.
+Branch indices increase through0…15; an extension uses index0. Both parse
+routes consume the same linear header result, preventing duplicate cache
+declarations for one view.
+
+The [inline opener](Concrete-inline-nodes.md) also consumes global27, reserving
+one fresh view ID. Its source bytes remain in the literal claim. It emits no
+node-memory declaration demand. Source kind0 carries an EVM digest, and source
+kind1 carries little-endian literal bytes in claim4.
 
 ## Memory expansion
 

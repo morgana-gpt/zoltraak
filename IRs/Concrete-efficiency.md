@@ -209,3 +209,25 @@ per-run allocator anchor and prevents cross-run memory aliasing. Final digest
 conversion to EVM byte/limb order is wiring and adds no rows. A composable
 hash opening must leave its memory endpoints available to later parser reads;
 closing declarations immediately after hashing is only a standalone boundary.
+
+Local node parsing adds 36 branch bodies and 45 empty/path bodies.
+Their definition totals are 13,566 and 17,091 Boolean rows, respectively;
+shared codec visits are additional execution costs. Buffer fields use static
+byte wiring in 32 alignment conformations. Literal reference windows cost
+1,414 rows for a branch field or 1,411 for an extension, plus the 737-row
+reference decoder, and remain **probably needs improvement**.
+
+Decoded references use one typed flag-78 history carrying kind, length and
+payload together. This halves cache send/receive messages compared with the
+initial two-word cache and keeps metadata/payload at one timestamp without
+additional arithmetic constraints. Inline opening uses 148 rows and one fresh
+view ID; its bytes remain literal and require no RAM snapshot or hash visit.
+An unreachable literal long-value body is omitted because a node of at most
+31 bytes cannot contain a value of at least 56 bytes. Full digest claims are
+preserved through hash completion, header and parsed summary by wiring.
+
+Private node clocks still use 64-bit carriers and comparisons. The current
+hash/header/branch pipeline needs at most 23 clock values before any later
+raw-value clients; path parsing needs at most eight. Narrowing those clocks
+is a further review target once the traversal's remaining raw readers and
+lifetime contract are fixed.

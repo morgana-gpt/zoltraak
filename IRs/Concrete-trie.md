@@ -3,7 +3,8 @@
 This is the state-root boundary of the [concrete component library](Concrete.md).
 A component constrains a finite local matrix and matched permutation messages.
 The implemented pieces are node hashing, secure-key hashing, bounded byte
-codecs, child-reference outer decoding and authenticated outer-header reads.
+codecs and [local node parsing](Concrete-trie-nodes.md), with cached child
+references and bounded leaf-value views.
 The paired traversal described below is the selected implementation
 plan; its account/storage workers and root integration are still unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
@@ -103,8 +104,13 @@ Its parser must enforce canonical RLP, exact node extent and node shape:
   zero storage is represented by absence.
 
 The [six pure codecs](Concrete-trie-codecs.md) supply compact-path and integer
-encoding/decoding. Node shape and extension/branch relations remain traversal
-obligations; the codecs alone do not certify a node.
+encoding/decoding. These codecs alone do not certify node shape.
+Extension/branch topology remains a traversal obligation.
+
+The [node parser](Concrete-trie-nodes.md#definition-2-parsed-node-summary)
+now checks the local empty/branch/extension/leaf shape, HP encoding, reference
+outer forms and exact byte extent. Traversal must bind remaining path depth,
+establish extension-child branch kind and authenticate each selected value.
 
 The [account-value codecs](Concrete-trie-account.md) encode and decode the
 canonical RLP list of nonce, balance, storage root and code hash. They operate
@@ -149,15 +155,16 @@ The total encoded size is at most 532. Other forms and nonminimal lengths
 are rejected.
 
 Their matched result is
-`[73,run,ticket,buffer,0,encodedSize,nextClock,headerSize,payloadSize,isList]`.
+`[73,run,ticket,buffer,0,encodedSize,nextClock,headerSize,payloadSize,isList,0,digest4]`.
 The zero is the base offset of this hashed node. `isList` is zero only for
 the empty trie. The next clock is one greater than the supplied completion
-clock. The unchanged memory word is written at the completion clock, after
+clock. The full EVM digest is bound to the completion and preserved in the
+result. The unchanged memory word is written at the completion clock, after
 checking its previous timestamp is smaller and the next clock does not wrap.
 All later reads must continue these histories before declarations close them.
 
 Physical inputs are `run,ticket,buffer,unusedSize,completionClock`, four
-little-endian limbs of word zero, and its previous timestamp. The former
+little-endian limbs of word zero, its previous timestamp, and digest4. The former
 size input is unused: the RLP-derived size is bound directly to the completion.
 These workers certify outer syntax and extent. They do not count fields,
 decode compact paths or validate child-node shape.
@@ -186,11 +193,10 @@ A bounded local parser loop must also have explicit progress. These conditions
 are required in addition to the permutation equation.
 
 Node opening must also establish the hash service's
-[unique outstanding request tickets](Concrete-node-hash.md#definition-2-request-allocation-and-response).
-Fresh buffer owners alone do not establish ticket uniqueness: the request
-and completion pair identifies its expected digest through `(run,ticket)`.
-The concrete traversal must supply a checked ticket allocation or include
-the full digest claim in its request/result linkage.
+[full claim linkage](Concrete-node-hash.md#definition-2-request-allocation-and-response).
+The completion, header and parsed summary carry the full digest or literal
+claim. Reused tickets therefore cannot substitute a different hash claim.
+Fresh view IDs separately establish reference-cache key uniqueness.
 
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
