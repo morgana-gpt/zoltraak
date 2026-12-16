@@ -6,6 +6,11 @@ Before starting the next pass, review every open item here alongside the
 stable item IDs; retain completed entries with their implementation and measured
 outcome. An open entry describes intended work, not current circuit behavior.
 
+**High-priority review:** [OPT-002: hot-context size](#opt-002-hot-context-size-and-encoding).
+Its transport cost recurs at every opcode step. Coordinate this review with
+[OPT-001](#opt-001-zero-padded-execution-code), which may change the need to
+carry the original code size on the hot path.
+
 ## OPT-001. Zero-padded execution code
 
 **Status:** Deferred to the next optimization pass. Do not implement during the
@@ -75,3 +80,68 @@ This change is not implemented. The
 [inactive EOF-fetch example](Concrete-inactive-interactions.md) documents the
 current per-fetch bounds check and cancelling code-history pair. That mechanism
 remains useful for other conditional resource accesses after this optimization.
+
+## OPT-002. Hot-context size and encoding
+
+**Status:** Deferred to the next optimization pass. **Priority: high.** Record
+and review the design now; do not change the implementation during this review.
+
+**Reason:** The execution-control payload is passed through every opcode step.
+Unnecessary fields, oversized carriers and avoidable encoding work therefore
+have a repeated cost across the whole execution. Audit the entire record;
+do not treat the current layout as a required interface.
+
+### Baseline and required review
+
+The [current field table](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/IRs/Concrete-resources.md#L9-L47)
+has ten 64-bit payload carriers plus a constant channel tag: 704 carrier bits
+before backend padding. The
+[tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
+defines the current order.
+
+For every field, record its meaning, producers/consumers, update frequency,
+required value range, carrier width and reason to keep it hot. Compare keeping
+it in hot control with deriving it, placing it in cold frame state, or using
+an existing separate protocol. Include lookup, declaration and ownership costs;
+removing a field must not merely replace it with a more expensive per-step read.
+
+### Specific candidates from the review
+
+- **Dispatch encoding:** 17 value bits are needed only because the shared-fault
+  label is currently 65536. Ordinary labels occupy one byte. Review reserving
+  256 for fault, allowing a 9-bit value encoding, or another compact encoding
+  that preserves byte-only dispatch and shared rare-case handling. Changing
+  the number alone does not shrink its current 64-bit carrier. Update all
+  producers, consumers and cached-label tests, including the current bit-16
+  tests in [CALL entry](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L43-L53)
+  and [frame return](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/FrameReturn.lean#L53-L58).
+- **Packing:** Gas, stack height and paid memory extent have value widths
+  32 + 11 + 21 = 64 bits. Review packing these three into one carrier, including
+  extraction, updates, range checks and exclusion of cross-field carries.
+  This is a candidate, not a selected layout.
+- **Code size:** Reassess its hot placement after
+  [zero-padded execution code](#opt-001-zero-padded-execution-code) removes
+  per-fetch bounds checks. Preserve the original length for semantic consumers
+  such as CODESIZE, code copying, hashes and deployment rules.
+- **Frame and code handles:** Review their representation and transport cost
+  while preserving their distinct roles: fresh mutable invocation resources
+  and potentially shared immutable code. Compare any alias or lookup strategy
+  against carrying the code handle directly; do not require a distinct code
+  catalogue for every frame.
+- **Other identifiers and clocks:** Justify widths from actual bounds before
+  narrowing. The gas ceiling alone does not bound arbitrary initial clock
+  offsets, helper resource timelines or a shared allocation counter across runs.
+
+### Acceptance conditions
+
+Produce a justified field/width/placement table and compare actual compiled
+costs before and after: hot tuple words, witness words, Boolean rows/terms,
+permutation transport and visit-weighted execution cost. Account for backend
+tuple padding and packing/unpacking work; fewer nominal value bits alone are
+not evidence of a smaller physical transport cost.
+
+Apply a chosen layout consistently to opcode bodies, entry/exit producers,
+saved continuations, frame resumption, resource services and witness producers.
+Preserve exact control matching, gas/stack/memory bounds, timestamp ordering,
+overflow handling, shared code and the distinction between opcode labels and
+physical component IDs. Record measured outcomes here when implemented.
