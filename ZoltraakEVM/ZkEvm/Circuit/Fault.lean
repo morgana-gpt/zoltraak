@@ -114,7 +114,6 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   let second : BVExpr 256 := .var 12
   let low : BVExpr 5 := .extract 0 5 offset
   let shift : BVExpr 8 := .append low (.const (0 : BitVec 3)) rfl
-  let opposite : BVExpr 9 := sub (.const 256) (zeroExtend shift 1)
   let baseFailed : BVExpr 1 := .extract 0 1 <|
     .bin (borrow remainingGas (scalarConstant 3)) .or
       (.bin (borrow stackHeight (scalarConstant (if isLoad then 1 else 2))) .or
@@ -125,18 +124,18 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
     .bin performed .and (nonzeroBits low)
   let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
-  let loaded := BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
+  let loaded := copyWordWindow first second low
+  let rotated := memoryWordRotateRight value low
+  let storeMask := BVExpr.shiftRight (.const (~~~(0 : BitVec 256))) shift
   let firstAfter := if isLoad then first else if isByte then
       let byteShift : BVExpr 8 := .append (.un .not low) (.const (0 : BitVec 3)) rfl
       let positioned := BVExpr.shiftLeft (zeroExtend (.extract 0 8 value) 248) byteShift
       let mask := BVExpr.shiftLeft (.const 255) byteShift
       .bin first .xor (.bin (.bin first .xor positioned) .and mask)
     else
-      let mask := BVExpr.shiftRight (.const (~~~(0 : BitVec 256))) shift
-      .bin first .xor (.bin (.bin first .xor (.shiftRight value shift)) .and mask)
+      .bin first .xor (.bin (.bin first .xor rotated) .and storeMask)
   let secondAfter := if isLoad || isByte then second else
-    let mask := BVExpr.shiftLeft (.const (~~~(0 : BitVec 256))) opposite
-    .bin second .xor (.bin (.bin second .xor (.shiftLeft value opposite)) .and mask)
+    .bin second .xor (.bin (.bin second .xor rotated) .and (.un .not storeMask))
   let index : BVExpr 64 := zeroExtend (.extract 5 21 offset) 43
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1), add64 (scalarInput 4) (scalarConstant 1),
