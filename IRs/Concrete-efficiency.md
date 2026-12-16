@@ -169,13 +169,16 @@ adds no separate product rows in the earlier attribution.
 
 ## Remaining review
 
-The current pass addresses scalar arithmetic and reductions across the existing components. Larger costs remain in variable-width PUSH packing, unaligned word selection, conditional JUMPI and the generic quadratic charge. A possible further JUMPI split would give zero-condition fallthrough its own small component; this is not implemented in the current table. Pure integer multiplication also needs a backend-cost decision: its [complete call-tree costs](Concrete-integers.md#execution-cost) are substantially larger than its coordinator rows.
+The current pass addresses scalar arithmetic and reductions across the existing components. Larger costs remain in variable-width PUSH packing, unaligned word selection, conditional JUMPI and the generic quadratic charge. The [memory review](Concrete-memory.md#alignment) now uses one funnel window for MLOAD and one rotation with complementary masks for MSTORE, including their shared pessimistic bodies. Across those eight bodies this removes 9,503 rows, 62,200 terms and 149 witness words without adding components or visits. The measured fixed-offset alternative remains unregistered because it trades lower per-visit cost for 180 additional IDs and roughly 1.04 million static terms. A possible further JUMPI split would give zero-condition fallthrough its own small component; this is not implemented in the current table. Pure integer multiplication also needs a backend-cost decision: its [complete call-tree costs](Concrete-integers.md#execution-cost) are substantially larger than its coordinator rows.
 
 Constant scalar increments retain the standard bitblaster construction: measurement found that the generic explicit ripple expression produced larger constant-increment circuits. Variable additions use the smaller measured construction.
 
-The generic cold-frame declarations remain a review item: the thirteen fixed
-initialization keys currently close through an eight-key batch, a five-key
-batch and an anchor, adding 3,874 rows and three visits beyond launch itself.
+The generic cold-frame declarations remain a review item. A thirteen-key
+resource uses the [shared scratch family](Concrete-declarations.md): thirteen
+singleton visits and an anchor, adding 3,419 rows and fourteen visits beyond
+launch itself. The previous eight-key/five-key family used 3,874 rows and
+three visits. Static matrix savings therefore come with extra transport and
+scheduling work on this short-resource case, as quantified in that review.
 Fusing those declarations with launch and its promised final field records
 could avoid sorting known keys; that optimization is not implemented yet.
 Empty-code CALL completion already avoids the allocation, initialization and

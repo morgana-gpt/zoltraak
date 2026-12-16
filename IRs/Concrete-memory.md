@@ -31,9 +31,21 @@ need a separate zero-initialization loop at the opcode.
 
 Let q = floor(a / 32) and r = a mod 32. Aligned MLOAD/MSTORE, where r = 0,
 touch one backing RAM word. Unaligned word operations touch q and q + 1,
-combining or masking their bytes with a bounded barrel shifter. A single
+combining or masking their bytes with bounded selectors. A single
 unaligned conformation handles every r from 1 through 31. MSTORE8 always
 touches one backing RAM word and selects its byte using r.
+
+MLOAD uses the [shared funnel window](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean):
+concatenate the two RAM words, shift left by 8r and select the upper 256 bits.
+One window avoids two independent shifts followed by OR.
+
+MSTORE rotates v right by 8r once, using five fixed-rotation selector stages.
+Let R be that rotated word and M the all-ones 256-bit word shifted right by
+8r. It writes `first xor ((first xor R) and M)` and
+`second xor ((second xor R) and not M)`. The masks are complementary, so the
+same rotated value supplies both parts. At r = 0 the first mask covers the
+whole word and the second covers none. The same constructions are inlined in
+the shared pessimistic bodies; no helper component or visit is introduced.
 
 MLOAD has one stack interaction and one instruction interaction; stores have
 two stack interactions and one instruction interaction. Add one RAM
@@ -94,13 +106,13 @@ These are local Boolean rows from the [cost catalogue](Concrete-costs.csv):
 | Access | Within paid memory | One-word growth | General growth |
 |---|---:|---:|---:|
 | Aligned MLOAD | 1,304 | 1,176 | 946 |
-| Unaligned MLOAD | 4,205 | 4,077 | 3,847 |
+| Unaligned MLOAD | 3,453 | 3,325 | 3,095 |
 | Aligned MSTORE | 1,378 | 1,250 | 1,020 |
-| Unaligned MSTORE | 4,671 | 4,543 | 4,313 |
+| Unaligned MSTORE | 3,185 | 3,057 | 2,827 |
 | MSTORE8 | 2,175 | 2,047 | 1,817 |
 
 Add 354 rows for a `memory_grow_one` visit or 1,968 for `memory_grow`.
-Pessimistic bodies have 4,790 / 5,616 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
+Pessimistic bodies have 3,782 / 3,835 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
 plus a 2,334-row `memory_quote` visit. Lower local growth rows therefore do not
 mean lower complete execution costs. General growth remains marked
 **probably needs improvement** in the
@@ -110,6 +122,42 @@ For MLOAD/MSTORE, suffixes 1/2 mean aligned/unaligned within memory; 3/4 mean
 aligned/unaligned one-word growth; 5/6 mean aligned/unaligned general growth.
 MSTORE8 suffixes 1/2/3 mean within/one/general. These are local names, not
 dispatch bytes or channel flags.
+
+## Fixed-offset comparison and transport
+
+An unregistered measurement of fixed offsets 1, 16 and 31 gives 1,389 rows
+for within-memory MLOAD and 1,463 for MSTORE, versus 3,453 and 3,185 with the
+current variable-offset constructions. The fixed candidates use 45/51 witness
+words instead of 78/78. They retain the same accesses and visit counts.
+
+Full specialization would replace twelve successful MLOAD/MSTORE bodies by
+192: thirty-two offsets times three growth cases times two operations. The
+whole memory opcode family would grow from 18 to 198 physical IDs, including
+the unchanged MSTORE8 and pessimistic bodies. Representative fixed-offset
+terms imply roughly 1.04 million additional static matrix terms after the
+variable-window improvements. This expansion is not registered. Choosing a
+few offsets or merging read/write bodies requires workload and backend
+measurements rather than multiplying every conformation automatically.
+
+The following tuple-word totals count sends plus receives for resource
+histories, excluding the two execution-control tuples. Each history pair
+has eighteen words. Fixed offsets have exactly the same totals.
+
+| Successful access | Stack words | RAM words | Instruction words | Total |
+|---|---:|---:|---:|---:|
+| Aligned MLOAD | 18 | 18 | 18 | 54 |
+| Unaligned MLOAD | 18 | 36 | 18 | 72 |
+| Aligned MSTORE | 36 | 18 | 18 | 72 |
+| Unaligned MSTORE | 36 | 36 | 18 | 90 |
+| MSTORE8 | 36 | 18 | 18 | 72 |
+
+Within paid memory, one opcode visit suffices. One-word growth adds one
+`memory_grow_one` visit and fourteen tuple words across its matched call
+receipt; general growth adds one `memory_grow` visit and twenty-eight words.
+Add the two [execution-control tuples](Concrete-resources.md#execution-control)
+for the complete transport cost. The pessimistic bodies retain their fixed
+port layouts, with inactive history pairs cancelling as documented; their
+`memory_quote` call adds one visit and thirty tuple words.
 
 ## Refinement boundary
 
