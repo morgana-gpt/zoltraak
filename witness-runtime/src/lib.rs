@@ -2,6 +2,8 @@
 
 pub mod cached;
 pub mod scheduler;
+mod mul256;
+pub use mul256::frame as mul256_frame;
 
 #[cfg(all(feature = "field", not(feature = "fast-field")))]
 pub use leanvm_verifier::{E, K};

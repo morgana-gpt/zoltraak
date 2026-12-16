@@ -31,6 +31,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .into(),
         );
     }
+    if args[0] == "codegen" {
+        let mut builder = rcs::dsl::Builder::new(8);
+        let arguments: Vec<_> = (0..8).map(|index| builder.input(index)).collect();
+        let outputs = builder.call(rcs::dsl::Word::constant(1), &arguments, 8);
+        let model = rcs::dsl::Program::compile_with_natives(
+            0,
+            vec![builder.finish(&outputs)],
+            vec![rcs::programs::mul256::definition()],
+        )?;
+        std::fs::write(
+            &args[1],
+            model.rust_witness(0, &["native_product_caller", "native_product"])?,
+        )?;
+        return Ok(());
+    }
     if args[0] == "runtime" {
         let products: Vec<Product> = serde_json::from_slice(&std::fs::read(&args[1])?)?;
         let mut builder = rcs::dsl::Builder::new(8);
