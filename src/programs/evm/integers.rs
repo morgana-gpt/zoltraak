@@ -9,7 +9,7 @@ fn zero() -> Bit {
 }
 
 /// Sum three bits into a sum bit and a carry bit, using one Boolean product.
-fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bit, Bit) {
+pub(crate) fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bit, Bit) {
     let difference = builder.xor_bits(first, second);
     let sum = builder.xor_bits(difference, carry);
     let first_carry = builder.xor_bits(first, carry);
@@ -20,7 +20,7 @@ fn full_adder(builder: &mut Builder, first: Bit, second: Bit, carry: Bit) -> (Bi
 
 /// Carry-save column reduction followed by a single ripple-carry addition.
 /// Columns outside the requested result width are intentionally discarded.
-fn sum_columns(builder: &mut Builder, mut columns: Vec<Vec<Bit>>) -> Vec<Word> {
+pub(crate) fn sum_columns(builder: &mut Builder, mut columns: Vec<Vec<Bit>>) -> Vec<Word> {
     let width = columns.len();
     for column in 0..width {
         while columns[column].len() > 2 {
@@ -206,6 +206,18 @@ pub fn witness_advice(site: &str, context: &[u64], count: usize) -> Result<Vec<u
                 .into_iter()
                 .chain(remainder[..4].iter().copied())
                 .collect())
+        }
+        ("evm_divrem256_bucket_1", context, count) => {
+            super::division_buckets::witness_advice(1, context, count)
+        }
+        ("evm_divrem256_bucket_2", context, count) => {
+            super::division_buckets::witness_advice(2, context, count)
+        }
+        ("evm_divrem256_bucket_3", context, count) => {
+            super::division_buckets::witness_advice(3, context, count)
+        }
+        ("evm_divrem256_bucket_4", context, count) => {
+            super::division_buckets::witness_advice(4, context, count)
         }
         _ => Err(Error::must_not_happen(
             ErrorPath::Witness,

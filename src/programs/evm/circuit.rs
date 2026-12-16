@@ -330,6 +330,7 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     builtins.extend(super::hash_words::definitions());
     builtins.extend(super::ripemd::definitions());
     builtins.extend(super::blake2::definitions());
+    builtins.extend(super::division_buckets::definitions(integer_id));
     let permutation_id =
         u32::try_from(circuits.len() + builtins.len() + super::trie_keys::NAMES.len() + 2)
             .map_err(|_| invalid("component count"))?;
