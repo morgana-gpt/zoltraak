@@ -67,8 +67,8 @@ run, owner, nextKey, limit, finalClock, namespace. A batch appends one key,
 one final timestamp and four final-value limbs per declared word. The anchor
 uses only the six header words. The checked namespace is projected onto five
 bits and then zero-extended in every port descriptor. This retains the full
-64-bit caller input and its high-bit exclusion while avoiding 59 zero
-coefficients per namespace occurrence. Labels and tuple word counts do not
+64-bit caller input and its high-bit exclusion while avoiding 59 unnecessary
+variable coefficients per namespace occurrence. Labels and tuple word counts do not
 change.
 
 The main registry includes these three definitions once. CALL, CREATE and LOG
@@ -108,6 +108,23 @@ previous eight-key and seven-key visits. For a cost rows + λ·portWords, the
 new tail is cheaper precisely when λ < 461/182 ≈ 2.533. This transport
 regression is retained explicitly for the next batching review; these small
 tails do not justify silently comparing matrix area alone.
+
+Seven maintained CALL/CREATE witness assemblies contain 42 scratch resources,
+mostly shorter than sixteen keys. Replaying their actual old batch sizes gives
+the following visit-weighted comparison. These are integration samples, not a
+production workload estimate.
+
+| Cost across those resources | Previous 1–8 bodies | Shared 16/1 bodies | Change |
+|---|---:|---:|---:|
+| Boolean rows | 41,093 | 34,373 | −6,720 |
+| Matrix terms | 284,480 | 191,195 | −93,285 |
+| Tuple words transferred | 3,564 | 4,712 | +1,148 |
+| Declaration visits | 81 | 163 | +82 |
+
+The execution-cost crossover is λ ≈ 5.854 rows per tuple word, or 81.259
+matrix terms per tuple word. These execution costs are distinct from the
+static catalogue savings above. A follow-up batching decision should use the
+backend transport coefficient and representative transaction traces.
 
 ## Executable witness interface
 
