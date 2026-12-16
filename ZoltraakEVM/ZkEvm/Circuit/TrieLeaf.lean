@@ -1,19 +1,22 @@
 import ZkEvm.Circuit.TriePath
 
 /-! Decode authenticated leaf value bytes into one typed readonly history.
-Ready80 consumes summary76 exactly once; no leaf worker recreates76. -/
+Ready80 consumes direct76 or cached86; no leaf worker recreates76. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 /-- Summary payload0–17 is retained in full. Raw account adds source limbs18–37,
 timestamps38–42, results43–55 and closing stamp56. Raw storage adds limbs18–25,
-stamps26–27, results28–31 and close32. Literal storage adds results18–21/close22. -/
+stamps26–27, results28–31 and close32. Literal storage adds results18–21/close22.
+One source selector follows the closing stamp:0 consumes76,1 consumes cached86. -/
 def trieLeafDecode (account literal : Bool) (alignment : Fin 32) : Except String NamedCircuit := do
   let count := if account then 5 else if literal then 0 else 2
   let resultStart := if literal then 18 else if account then 43 else 28
   let resultCount := if account then 13 else 4
   let closeStamp := resultStart+resultCount
+  let cached : BVExpr 1 := .extract 0 1 (scalarInput (closeStamp+1))
+  let selectorOutput := 4+2*count+(if account then 14 else 5)
   let size : BVExpr 10 := smallVar 3
   let offset : BVExpr 10 := smallVar 12
   let length : BVExpr 7 := .extract 0 7 (scalarInput 13)
@@ -37,7 +40,9 @@ def trieLeafDecode (account literal : Bool) (alignment : Fin 32) : Except String
     zeroExtend offset 54,zeroExtend length 57] ++
     (List.range count).map (fun i => zeroExtend (.bin index .add (.const (.ofNat 10 i))) 54) ++
     active.map (fun flag => zeroExtend flag 63) ++
-    (List.range (if account then 14 else 5)).map (fun limb => .extract (64*limb) 64 window)
+    (List.range (if account then 14 else 5)).map (fun limb => .extract (64*limb) 64 window) ++
+    [trieCodecChoose cached (.const 86) (.const 76),
+      if account then zeroExtend cached 63 else .const 0,zeroExtend cached 63]
   let mut guards := [carry (scalarInput 4),
     zeroExtend (unsignedLess length (.const (.ofNat 7 minimum))) 63,
     zeroExtend (unsignedLess (.const (.ofNat 7 maximum)) length) 63,
@@ -51,23 +56,27 @@ def trieLeafDecode (account literal : Bool) (alignment : Fin 32) : Except String
     for i in [:count] do guards := guards ++ [triePathGated (active.getD i (.const 0))
       (timestampGuard (scalarInput (18+4*count+i)) (scalarInput 4))]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
-  let summary := fun flag clock => #[constantWord flag,inputWord 0,inputWord 1,inputWord 2,
+  let summary := fun flag clock => #[flag,inputWord 0,inputWord 1,inputWord 2,
     outputWord 1,clock,constantWord (if literal then 1 else 0),constantWord 3,inputWord 7] ++
     laneInputs 8 4 ++ #[outputWord 2,outputWord 3] ++ laneInputs 14 4
   let decoded := if account then laneInputs resultStart 13 else
     #[constantWord 0] ++ laneInputs resultStart 4 ++ Array.replicate 8 (constantWord 0)
   let history := fun stamp => #[constantWord 79,inputWord 2,stamp,
     constantWord (if account then 1 else 0)] ++ decoded
-  let mut receives := #[summary 76 (inputWord 4),history (inputWord closeStamp)]
-  let mut sends := #[summary 80 (outputWord 0) ++ #[constantWord (if account then 1 else 0)],
-    history (constantWord 0)]
+  let view := fun stamp => #[constantWord 85,inputWord 2,stamp,inputWord 0,
+    inputWord 1,outputWord 1,inputWord 4,constantWord (if literal then 1 else 0),
+    inputWord 7] ++ laneInputs 8 4 ++ #[outputWord 2,outputWord 3] ++ laneInputs 14 4
+  let mut receives := #[summary (outputWord selectorOutput) (inputWord 4) ++
+    #[outputWord (selectorOutput+1)],history (inputWord closeStamp),view (constantWord 0)]
+  let mut sends := #[summary (constantWord 80) (outputWord 0) ++ #[constantWord (if account then 1 else 0)],
+    history (constantWord 0),view (outputWord (selectorOutput+2))]
   for i in [:count] do
     let record := fun stamp => memory 20 (inputWord 2) (outputWord (4+i)) stamp (laneInputs (18+4*i) 4)
     receives := receives.push (record (inputWord (18+4*count+i)))
     sends := sends.push (record (.select (4+count+i) (inputWord 4) (inputWord (18+4*count+i))))
   return {
     name := s!"trie_leaf_decode_{if account then "account" else "storage"}_{if literal then "inline" else s!"buffer_{alignment.val}"}"
-    circuit := ← lower (Array.replicate (closeStamp+1) 64) expression
+    circuit := ← lower (Array.replicate (closeStamp+2) 64) expression
     zeroOutputs := triePathZeroGuards ordinary.length guards.length
     receives
     sends
