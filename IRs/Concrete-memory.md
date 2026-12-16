@@ -37,7 +37,9 @@ touches one backing RAM word and selects its byte using r.
 
 MLOAD uses the [shared funnel window](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean):
 concatenate the two RAM words, shift left by 8r and select the upper 256 bits.
-One window avoids two independent shifts followed by OR.
+One window avoids two independent shifts followed by OR. Its conditional
+fixed shifts run from 128 down to 8 bits, so unused intermediate outputs
+prune before the final 256-bit selection.
 
 MSTORE rotates v right by 8r once, using five fixed-rotation selector stages.
 Let R be that rotated word and M the all-ones 256-bit word shifted right by
@@ -106,13 +108,13 @@ These are local Boolean rows from the [cost catalogue](Concrete-costs.csv):
 | Access | Within paid memory | One-word growth | General growth |
 |---|---:|---:|---:|
 | Aligned MLOAD | 1,304 | 1,176 | 946 |
-| Unaligned MLOAD | 3,453 | 3,325 | 3,095 |
+| Unaligned MLOAD | 2,877 | 2,749 | 2,519 |
 | Aligned MSTORE | 1,378 | 1,250 | 1,020 |
 | Unaligned MSTORE | 3,185 | 3,057 | 2,827 |
 | MSTORE8 | 2,175 | 2,047 | 1,817 |
 
 Add 354 rows for a `memory_grow_one` visit or 1,968 for `memory_grow`.
-Pessimistic bodies have 3,782 / 3,835 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
+Pessimistic bodies have 3,206 / 3,835 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
 plus a 2,334-row `memory_quote` visit. Lower local growth rows therefore do not
 mean lower complete execution costs. General growth remains marked
 **probably needs improvement** in the
@@ -126,15 +128,15 @@ dispatch bytes or channel flags.
 ## Fixed-offset comparison and transport
 
 An unregistered measurement of fixed offsets 1, 16 and 31 gives 1,389 rows
-for within-memory MLOAD and 1,463 for MSTORE, versus 3,453 and 3,185 with the
+for within-memory MLOAD and 1,463 for MSTORE, versus 2,877 and 3,185 with the
 current variable-offset constructions. The fixed candidates use 45/51 witness
-words instead of 78/78. They retain the same accesses and visit counts.
+words instead of 69/78. They retain the same accesses and visit counts.
 
 Full specialization would replace twelve successful MLOAD/MSTORE bodies by
 192: thirty-two offsets times three growth cases times two operations. The
 whole memory opcode family would grow from 18 to 198 physical IDs, including
 the unchanged MSTORE8 and pessimistic bodies. Representative fixed-offset
-terms imply roughly 1.04 million additional static matrix terms after the
+terms imply roughly 1.05 million additional static matrix terms after the
 variable-window improvements. This expansion is not registered. Choosing a
 few offsets or merging read/write bodies requires workload and backend
 measurements rather than multiplying every conformation automatically.

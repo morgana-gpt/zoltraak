@@ -93,11 +93,15 @@ The four physical cases are:
 | Component | Old target value and active memory records | Boolean rows |
 |---|---|---:|
 | `copy_fragment_zero` | No valid source bytes; target RAM only. | 1,036 |
-| `copy_fragment_separate` | Nonempty source prefix with no target alias; source word(s) and target. | 5,283 |
-| `copy_fragment_first` | Target equals first source RAM word; first source record carries the write. | 5,086 |
-| `copy_fragment_second` | Target equals active second source RAM word; second source record carries the write. | 5,021 |
+| `copy_fragment_separate` | Nonempty source prefix with no target alias; source word(s) and target. | 4,707 |
+| `copy_fragment_first` | Target equals first source RAM word; first source record carries the write. | 4,510 |
+| `copy_fragment_second` | Target equals active second source RAM word; second source record carries the write. | 4,445 |
 
-These cases preserve one timestamp per visit and one active record per key. All source and target timestamps are checked against the current clock. A variable source window uses one 512-bit funnel shift; prefix masks and target positioning replace exactly the requested target bytes. The separate pure `copy_tail` helper returns only the four result limbs, with its guards internal to the circuit. It uses 4,322 rows, down from 5,130.
+These cases preserve one timestamp per visit and one active record per key. All source and target timestamps are checked against the current clock. A variable source window uses one 512-bit funnel shift; prefix masks and target positioning replace exactly the requested target bytes. The separate pure `copy_tail` helper returns only the four result limbs, with its guards internal to the circuit. It uses 3,746 rows, down from 5,130. The shared funnel applies its five
+fixed shift stages from 128 down to 8 bits before selecting the upper half.
+A complete variable window then needs 1,488 mux rows instead of 2,064 for
+the standard low-to-high order: each fragment case above saves another
+576 rows and 4,032 terms without adding ports, components or visits.
 
 The variable-offset fragment cost remains a review item. It is paid at boundaries, not for every full word. No baseline Boolean-circuit refinement proof is added here.
 
