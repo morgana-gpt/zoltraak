@@ -145,3 +145,50 @@ saved continuations, frame resumption, resource services and witness producers.
 Preserve exact control matching, gas/stack/memory bounds, timestamp ordering,
 overflow handling, shared code and the distinction between opcode labels and
 physical component IDs. Record measured outcomes here when implemented.
+
+## OPT-003. Shared scratch declarations and fewer batch sizes
+
+**Status:** Deferred to the next optimization pass. Record the design now;
+implementation remains unchanged during this review.
+
+**Decision:** Share the namespace as a checked input instead of registering
+separate scratch declaration components for RAM (0), stack (3), cold frame
+fields (4) and log metadata (21). Prefer one shared anchor and batch sizes
+16 and 1. This replaces the four current nine-component families with three
+shared components and concentrates visits on fewer matrices for batch-R1CS.
+
+### Baseline and proposed construction
+
+The [current declarations](https://github.com/morgana-gpt/zoltraak/blob/6ae3c19c5a2d50c725903a75e65fd6f3794143eb/ZoltraakEVM/ZkEvm/Circuit/Declarations.lean#L10-L58)
+specialize the namespace in their control and memory-history tuples; the local
+key-order, limit and timestamp arithmetic is the same across those namespaces.
+Each family currently has one anchor and batch sizes 1 through 8. The
+[measured costs](https://github.com/morgana-gpt/zoltraak/blob/6ae3c19c5a2d50c725903a75e65fd6f3794143eb/IRs/Concrete-components.csv#L106-L113)
+are 507 Boolean rows for one key and 2,327 for eight.
+
+Carry the same namespace input through the allocation demand, declaration
+cursor and every memory-history tuple. Restrict the shared scratch bodies to
+the supported scratch namespaces. Preserve owner, limit and final-clock
+binding, strictly increasing keys across batches, zero initial values, exact
+final-history closure and overflow checks. Sparse declared keys remain valid.
+Immutable node buffers and coupled journal declarations have different
+initialization or grouping invariants; assess those separately.
+
+### Batch-size choice and acceptance conditions
+
+With only sizes 16 and 1, N = 16q + r declared keys use q large-batch visits,
+r singleton visits and one anchor, where 0 ≤ r < 16. This gives at most
+15 singleton tail visits. Measure that overhead for short resources alongside
+the larger batch's amortization and increased witness/port count.
+
+Power-of-two batch sizes 1, 2, 4, 8 and 16 are an optional alternative: they
+decompose the remainder with fewer visits but add component IDs and distribute
+visits across more matrices. Start with 16/1; consider the additional sizes only
+if measured workload costs justify them.
+
+Compare actual compiled rows, matrix terms, witness words, permutation traffic,
+physical component IDs and visits per matrix. Include complete declaration
+costs for representative small and large resources, rather than only full
+batches. Update all factories, name-based callers, witness producers, catalogue
+views and affected descriptions together. Record the measured outcome here
+when implemented.
