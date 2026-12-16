@@ -24,6 +24,9 @@ def main (args : List String) : IO Unit := do
     | [path,"root-hash"] => pure (path,rootHashPrecompileWorkers)
     | [path,"root-native"] => pure (path,rootNativeWorkers)
     | [path,"root-settlement"] => pure (path,rootSettlementWorkers)
+    | [path,"root-creation-return"] => pure (path,rootCreationReturnWorkers)
+    | [path,"root-admission"] => pure (path,do
+        return (← rootAdmissionWorkers) ++ (← rootCodeCatalogueWorkers))
     | [path,"trie-codecs"] => pure (path,trieCodecWorkers)
     | [path,"trie-reference"] => pure (path,trieReferenceWorkers)
     | [path,"trie-node-header"] => pure (path,trieNodeHeaderWorkers)
@@ -53,7 +56,7 @@ def main (args : List String) : IO Unit := do
     | [path,"copy-opcodes"] => pure (path,copyOpcodeWorkers)
     | [path,"copy"] => pure (path, do
         return (← copyResourceComponents) ++ (← copySliceWorkers))
-    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, root-settlement, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers, trie-mixed-branch, trie-storage-value, trie-storage-discard, trie-leaf-compare, trie-extension-compare, trie-account-value or node-hash")
+    | _ => throw (IO.userError "expected output path, optionally followed by copy, copy-slices, copy-opcodes, frame-exits, frame-return, accounts, storage, logs, selfdestruct, call-prepare, call-resolution, call-entry, call-cold, keccak, keccak-slices, code-loading, identity, creation-address, creation-prepare, creation-precheck, creation-code, creation-entry, creation-return, blake2, hash-precompiles, root-hash, root-native, root-settlement, root-creation-return, root-admission, trie-codecs, trie-reference, trie-node-header, trie-account, trie-nodes, trie-leaves, trie-work, trie-side-open, trie-branch-pair, trie-jumps, trie-frontiers, trie-mixed-branch, trie-storage-value, trie-storage-discard, trie-leaf-compare, trie-extension-compare, trie-account-value or node-hash")
   let circuits ← match selection with
     | .ok circuits => pure circuits
     | .error reason => throw (IO.userError reason)

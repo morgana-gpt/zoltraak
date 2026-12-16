@@ -9,7 +9,9 @@ one root halt adapter and two identity conformations. Existing
 ## Definition 1. Root authorization and result
 
 A **root-frame token** is `(72, run, rootFrame)`. Eventual root admission
-supplies it once for the selected root frame. Frame allocation and ownership
+supplies it once for an ordinary bytecode/native root frame. Constructors
+use their separate [context92](Concrete-root-creation-return.md#definition-1-constructor-authorization-and-raw-halt)
+and emit71 after deployment checks, without72. Frame allocation and ownership
 must prevent assigning that token to an unrelated child or emitting a second
 token for the same execution. It authorizes one terminal root result.
 
