@@ -19,6 +19,15 @@ inductive MemoryGrowth where
   | within | one | general
   deriving DecidableEq
 
+/-- Rotate one EVM word right by a checked byte offset. Each of the five
+stages selects between the current wiring and a fixed rotation. MSTORE
+shares this result between its two complementary destination masks. -/
+def memoryWordRotateRight (value : BVExpr 256) (byteOffset : BVExpr 5) : BVExpr 256 :=
+  (List.range 5).foldl (fun current stage =>
+    let rotated := BVExpr.un (.rotateRight (8 * 2 ^ stage)) current
+    .bin current .xor (.bin (.bin current .xor rotated) .and
+      (.replicate 256 (.extract stage 1 byteOffset) rfl))) value
+
 /-- Variables 0–7 are control. Variables 8–12 are the instruction,
 stack offset, stack value and two RAM words. Variables 13–18 are five
 old timestamps and an unused former dispatch slot. Variable 19 is the hot memory word
@@ -39,21 +48,19 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
   let second : BVExpr 256 := .var 12
   let low : BVExpr 5 := .extract 0 5 offset
   let shift : BVExpr 8 := .append low (.const (0 : BitVec 3)) rfl
-  let opposite := sub (.const (0 : BitVec 8)) shift
-  let loaded := if splitWords then BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
-    else first
+  let loaded := if splitWords then copyWordWindow first second low else first
+  let rotated := memoryWordRotateRight value low
+  let storeMask := BVExpr.shiftRight (.const (~~~(0 : BitVec 256))) shift
   let firstAfter := if isLoad then first else if isByte then
       let byteShift : BVExpr 8 := .append (.un .not low) (.const (0 : BitVec 3)) rfl
       let positioned := BVExpr.shiftLeft (zeroExtend (.extract 0 8 value) 248) byteShift
       let mask := BVExpr.shiftLeft (.const 255) byteShift
       .bin first .xor (.bin (.bin first .xor positioned) .and mask)
     else if splitWords then
-      let mask := BVExpr.shiftRight (.const (~~~(0 : BitVec 256))) shift
-      .bin first .xor (.bin (.bin first .xor (.shiftRight value shift)) .and mask)
+      .bin first .xor (.bin (.bin first .xor rotated) .and storeMask)
     else value
   let secondAfter := if isLoad || !splitWords then second else
-    let mask := BVExpr.shiftLeft (.const (~~~(0 : BitVec 256))) opposite
-    .bin second .xor (.bin (.bin second .xor (.shiftLeft value opposite)) .and mask)
+    .bin second .xor (.bin (.bin second .xor rotated) .and (.un .not storeMask))
   let stackAfter := if isLoad then loaded else offset
   let rangeEnd : BVExpr 28 := .bin (zeroExtend (.extract 0 26 offset) 2)
     .add (.const (.ofNat 28 (size + 31)))
