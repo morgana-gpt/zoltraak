@@ -98,9 +98,10 @@ def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false)
     (if nextFault then [zeroExtend (opcodeDefined fetched) 63] else [])
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   return {
-    name := if nextFault then "opcode_family_divmod_next_fault" else
-      s!"opcode_family_{if signed then "signed" else "unsigned"}_divmod_" ++
-        (match divisorBucket with | none => "64" | some bucket => s!"bucket_{bucket.val+1}")
+    name := if nextFault then opcodeFamilyComponentName #[0x04,0x05,0x06,0x07] "next_fault" else
+      opcodeFamilyComponentName (if signed then #[0x05,0x07] else #[0x04,0x06])
+        (s!"{if signed then "signed" else "unsigned"}_" ++
+          (match divisorBucket with | none => "64" | some bucket => s!"bucket_{bucket.val+1}"))
     circuit := ← lower (Array.replicate (if narrow then 28 else 34) 64) expression
     receives := #[control (outputWord 29) (inputWord 3) (inputWord 4)
         (outputWord 30) (outputWord 31) (inputWord 24),
@@ -137,7 +138,7 @@ def divisionSourceFault : Except String NamedCircuit := do
     zeroExtend (.un .not failed) 63]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   return {
-    name := "opcode_family_divmod_source_fault"
+    name := opcodeFamilyComponentName #[0x04,0x05,0x06,0x07] "source_fault"
     circuit := ← lower (Array.replicate 10 64) expression
     receives := #[control (outputWord 3) (inputWord 3) (inputWord 4)
       (outputWord 1) (outputWord 2) (inputWord 8)]
@@ -172,7 +173,7 @@ def divisionZeroDivisor : Except String NamedCircuit := do
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   let zeros := Array.replicate 4 (constantWord 0)
   return {
-    name := "opcode_family_divmod_zero"
+    name := opcodeFamilyComponentName #[0x04,0x05,0x06,0x07] "zero"
     circuit := ← lower (Array.replicate 17 64) expression
     receives := #[control (outputWord 8) (inputWord 3) (inputWord 4)
       (outputWord 9) (outputWord 10) (inputWord 15),

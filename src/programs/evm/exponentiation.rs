@@ -121,7 +121,11 @@ impl Coordinator<'_> {
             let mut inputs = cursor[1..].to_vec();
             let product = product_hint(first_factor, power);
             inputs.extend_from_slice(&product[..if width == 64 { 2 } else { 4 }]);
-            let next = self.invoke(&format!("exp_multiply{width}"), &inputs, cursor)?;
+            let next = self.invoke(
+                &format!("helper_EXP_0x0A_multiply_{width}"),
+                &inputs,
+                cursor,
+            )?;
             *self.product_visits_by_width.entry(width).or_default() += 1;
             return Ok(next);
         }
@@ -136,24 +140,24 @@ impl Coordinator<'_> {
             }
             inputs.extend_from_slice(remaining);
             if remaining[0] & 1 == 0 {
-                name = "exp_bit_even";
+                name = "helper_EXP_0x0A_bit_even";
                 inputs.extend_from_slice(accumulator);
                 inputs.extend_from_slice(power);
                 inputs.push(cursor[17]);
             } else if cursor[17] == 0 {
-                name = "exp_bit_seed";
+                name = "helper_EXP_0x0A_bit_seed";
                 inputs.extend_from_slice(power);
             } else {
-                name = "exp_bit_multiply";
+                name = "helper_EXP_0x0A_bit_multiply";
                 inputs.extend_from_slice(accumulator);
                 inputs.extend_from_slice(power);
             }
         } else if remaining.iter().all(|&x| x == 0) {
-            name = "exp_after_finish";
+            name = "helper_EXP_0x0A_after_finish";
             inputs.extend_from_slice(accumulator);
             inputs.extend_from_slice(power);
         } else {
-            name = "exp_after_continue";
+            name = "helper_EXP_0x0A_after_continue";
             inputs.extend_from_slice(remaining);
             inputs.extend_from_slice(accumulator);
             inputs.extend_from_slice(power);

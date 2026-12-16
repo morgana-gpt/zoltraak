@@ -94,7 +94,7 @@ def arithmeticPessimistic (opcode : Nat)
     sends := sends.push (memory 3 (inputWord 1) (outputWord 4)
       (choose (inputWord 3) (inputWord 21)) (chooseWords 14 (laneOutputs 10 4) previous))
   return {
-    name := s!"opcode_{opcode}_pessimistic"
+    name := opcodeComponentName opcode "pessimistic"
     circuit
     calls
     zeroInputs := opcodeScalarBounds
@@ -190,7 +190,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
     sends := sends.push (memory 0 (inputWord 1) (outputWord 6)
       (choose 11 (inputWord 3) (inputWord 31)) (chooseWords 11 (laneOutputs 18 4) previous))
   return {
-    name := s!"opcode_{opcode.byte}_pessimistic"
+    name := opcodeComponentName opcode.byte "pessimistic"
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
@@ -211,7 +211,7 @@ def frameHalt (clock status gas : PortWord) : Array PortWord :=
 
 def haltWorker (fault : Bool) : Except String NamedCircuit := do
   return {
-    name := if fault then "shared_fault" else "opcode_0_variant_1"
+    name := if fault then "shared_fault" else "opcode_STOP_0x00_variant_1"
     circuit := ← lower (Array.replicate 9 64) (scalarInput 3)
     receives := #[control (constantWord (if fault then 65536 else 0))
       (inputWord 3) (inputWord 4) (inputWord 5) (inputWord 6) (inputWord 8)]

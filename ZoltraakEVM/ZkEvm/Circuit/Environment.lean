@@ -49,7 +49,8 @@ def environmentGetter (pessimistic : Bool) : Except String NamedCircuit := do
   let code := laneInputs 8 4
   let choose := fun yes no => PortWord.select 7 yes no
   return {
-    name := s!"opcode_family_environment_{if pessimistic then "pessimistic" else "variant_1"}"
+    name := opcodeFamilyComponentName #[0x30,0x32,0x33,0x34,0x36,0x3a,0x3d,0x41,0x42,0x43,0x44,0x45,0x46,0x48,0x4a]
+      (if pessimistic then "pessimistic" else "variant_1")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
@@ -118,7 +119,7 @@ def indexedEnvironment (blockHash pessimistic : Bool) : Except String NamedCircu
     #[constantWord 0,constantWord 0,constantWord 0] (inputWord 0) old timestamp history
   let field := constantWord (if blockHash then 0x43 else 0x49)
   return {
-    name := s!"opcode_{opcode}_{if pessimistic then "pessimistic" else "variant_1"}"
+    name := opcodeComponentName opcode (if pessimistic then "pessimistic" else "variant_1")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

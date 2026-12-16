@@ -202,8 +202,8 @@ def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
       (Array.range 230).map (· + 20 * 64 + 26)
     if memoryCopy then bounds := bounds ++ (Array.range 230).map (· + 16 * 64 + 26)
   return {
-    name := if sharedEmpty then "opcode_family_copy_empty" else
-      s!"opcode_{kind.byte}_{if pessimistic then "pessimistic" else s!"variant_{mode.variant}"}"
+    name := if sharedEmpty then opcodeFamilyComponentName #[0x5e,0x39,0x37] "empty" else
+      opcodeComponentName kind.byte (if pessimistic then "pessimistic" else s!"variant_{mode.variant}")
     circuit
     zeroInputs := bounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

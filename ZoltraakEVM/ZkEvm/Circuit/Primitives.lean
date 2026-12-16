@@ -164,16 +164,16 @@ def library : Except String (Array NamedCircuit) := do
   let mut result := #[]
   for opcode in [0x01,0x03,0x16,0x17,0x18] do
     let some expr := binary opcode | throw "missing binary operation"
-    result := result.push (← named s!"opcode_{opcode}" #[256,256] expr)
+    result := result.push (← named (opcodeHelperName opcode "word_256") #[256,256] expr)
   for kind in [0,1,2] do
     let amount : BVExpr 8 := .extract 0 8 (.var 0 : BVExpr 256)
     let value : BVExpr 256 := .var 1
     let shifted := if kind = 0 then BVExpr.shiftLeft value amount
       else if kind = 1 then .shiftRight value amount else .arithShiftRight value amount
-    let component ← named s!"shift_low_{kind}" #[256,256] shifted
+    let component ← named (opcodeHelperName (0x1b + kind) "shift_low_256") #[256,256] shifted
     result := result.push { component with zeroInputs := (Array.range 248).map (· + 8) }
-  result := result.push (← named "not256" #[256] (.un .not (.var 0 : BVExpr 256)))
-  result := result.push (← named "clz256" #[256] (.un .clz (.var 0 : BVExpr 256)))
+  result := result.push (← named "helper_NOT_0x19_word_256" #[256] (.un .not (.var 0 : BVExpr 256)))
+  result := result.push (← named "helper_CLZ_0x1E_word_256" #[256] (.un .clz (.var 0 : BVExpr 256)))
   result := result.push (← named "masked_write256" #[256,256,256] maskedWrite)
   result := result.push (← named "charge64" #[64,64] charge)
   for offset in List.finRange 32 do

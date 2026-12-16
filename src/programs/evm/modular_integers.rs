@@ -108,19 +108,19 @@ fn modular(bits: usize, multiply: bool, product_id: u32, site: &'static str) -> 
 pub fn definitions(multiply64_id: u32, multiply256_id: u32) -> Vec<(&'static str, Definition)> {
     vec![
         (
-            "integer_addmod64",
+            "helper_ADDMOD_0x08_integer_64",
             modular(64, false, multiply64_id, "evm_addmod64"),
         ),
         (
-            "integer_addmod256",
+            "helper_ADDMOD_0x08_integer_256",
             modular(256, false, multiply256_id, "evm_addmod256"),
         ),
         (
-            "integer_mulmod64",
+            "helper_MULMOD_0x09_integer_64",
             modular(64, true, multiply64_id, "evm_mulmod64"),
         ),
         (
-            "integer_mulmod256",
+            "helper_MULMOD_0x09_integer_256",
             modular(256, true, multiply256_id, "evm_mulmod256"),
         ),
     ]

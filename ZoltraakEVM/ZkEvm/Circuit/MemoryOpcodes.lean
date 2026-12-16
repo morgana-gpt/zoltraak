@@ -122,7 +122,7 @@ def memoryOpcode (opcode : MemoryOpcode) (unaligned : Bool) (growth : MemoryGrow
         #[constantWord size,constantWord 0,constantWord 0,constantWord 0]
     results := #[inputWord 35,outputWord 5] : CircuitCall }] else #[]
   return {
-    name := s!"opcode_{opcode.byte}_variant_{variant}"
+    name := opcodeComponentName opcode.byte s!"variant_{variant}"
     circuit
     zeroInputs := zeroInputs ++ opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

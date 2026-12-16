@@ -1,4 +1,4 @@
-import Lean
+import ZkEvm.Circuit.OpcodeNames
 import Std.Tactic.BVDecide.Bitblast.BVExpr.Circuit.Lemmas.Expr
 
 /-! Actual Boolean circuits from the standard library's verified bitblaster.

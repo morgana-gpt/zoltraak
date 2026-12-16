@@ -54,7 +54,8 @@ def stackRearrange (swap pessimistic : Bool) : Except String NamedCircuit := do
   let firstAfter := if swap then chooseWords 8 (laneOutputs 10 4) beforeFirst else beforeFirst
   let code := laneInputs 8 4
   return {
-    name := s!"opcode_family_{if swap then "swap" else "dup"}_{if pessimistic then "pessimistic" else "variant_1"}"
+    name := opcodeRangeComponentName (if swap then 0x90 else 0x80) (if swap then 0x9f else 0x8f)
+      (if pessimistic then "pessimistic" else "variant_1")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
@@ -138,9 +139,11 @@ def localStack (kind : LocalStackOpcode) (pessimistic : Bool) : Except String Na
     receives := receives.push (memory 3 (inputWord 1) (outputWord 4) (inputWord 16) old)
     sends := sends.push (memory 3 (inputWord 1) (outputWord 4)
       (choose (inputWord 3) (inputWord 16)) (chooseWords 12 (laneOutputs 8 4) old))
-  let name := if getter then "family_hot_getter" else if pop then "80" else "91"
+  let suffix := if pessimistic then "pessimistic" else "variant_1"
+  let name := if getter then opcodeFamilyComponentName #[0x38,0x58,0x59,0x5a,0x5f] suffix
+    else opcodeComponentName (if pop then 0x50 else 0x5b) suffix
   return {
-    name := s!"opcode_{name}_{if pessimistic then "pessimistic" else "variant_1"}"
+    name
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

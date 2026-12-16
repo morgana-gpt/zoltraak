@@ -50,7 +50,7 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
   let stackWord := laneInputs 12 4
   let codeWord := laneInputs 8 4
   return {
-    name := s!"opcode_{opcode}_variant_1"
+    name := opcodeComponentName opcode "variant_1"
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
@@ -66,11 +66,11 @@ def unaryStep (opcode : Nat) (operation : BVExpr 256) (cost : Nat := 3) :
 def wordComponents : Except String (Array NamedCircuit) := do
   let mut result ← memoryComponents
   for opcode in [0x10,0x11,0x12,0x13,0x14] do
-    result := result.push (← named s!"word_compare_{opcode}" #[256,256]
+    result := result.push (← named (opcodeHelperName opcode "compare_256") #[256,256]
       (comparison opcode (.var 0) (.var 1)))
     result := result.push (← binaryStep opcode (comparison opcode (.var 9) (.var 10)))
   for opcode in [0x0b,0x1a] do
-    let low ← named s!"word_index_low_{opcode}" #[256,256]
+    let low ← named (opcodeHelperName opcode "index_lt32") #[256,256]
       (indexedByte opcode (.var 0) (.var 1))
     result := result.push { low with zeroInputs := (Array.range 251).map (· + 5) }
     let worker ← binaryStep opcode (indexedByte opcode (.var 9) (.var 10))
@@ -82,7 +82,7 @@ def wordComponents : Except String (Array NamedCircuit) := do
     let high : BVExpr 256 := if opcode = 0x0b then .var 10 else .const 0
     result := result.push (← binaryStep opcode high 2 [zeroExtend (.un .not nonzero) 63]
       (if opcode = 0x0b then 5 else 3))
-  result := result.push (← named "word_iszero" #[256]
+  result := result.push (← named "helper_ISZERO_0x15_word_256" #[256]
     (zeroExtend (.un .not (wordNonzero (.var 0))) 255))
   result := result.push (← unaryStep 0x15 (zeroExtend (.un .not (wordNonzero (.var 9))) 255))
   result := result.push (← unaryStep 0x19 (.un .not (.var 9)))

@@ -80,7 +80,7 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
     sends := sends.push (memory 3 (inputWord 1) (outputWord 5)
       (choose 8 (inputWord 3) (inputWord 21)) condition)
   return {
-    name := s!"opcode_{opcode}_{if pessimistic then "pessimistic" else "variant_1"}"
+    name := opcodeComponentName opcode (if pessimistic then "pessimistic" else "variant_1")
     circuit
     zeroInputs := opcodeScalarBounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

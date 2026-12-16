@@ -144,8 +144,8 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 57)
         (choose 12 (inputWord 3) (inputWord 53)) (chooseWords 12 after before))
   return {
-    name := if dynamic then "opcode_family_account_read_pessimistic" else
-      s!"opcode_{kind.byte}_{if exceptional then "pessimistic" else s!"variant_{if cold then 2 else 1}"}"
+    name := if dynamic then opcodeFamilyComponentName #[0x31,0x3b,0x3f] "pessimistic" else
+      opcodeComponentName kind.byte (if exceptional then "pessimistic" else s!"variant_{if cold then 2 else 1}")
     circuit
     zeroInputs := opcodeScalarBounds ++ (Array.range 31).map (· + 16 * 64 + 225) ++
       (Array.range 63).map (· + 27 * 64 + 1) ++
@@ -331,7 +331,7 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
   if !pessimistic && !empty then bounds := bounds ++
     ((Array.range 230).map (· + 16 * 64 + 26)) ++ ((Array.range 230).map (· + 24 * 64 + 26))
   return {
-    name := s!"opcode_60_{if pessimistic then "pessimistic" else s!"variant_{variant}"}"
+    name := opcodeComponentName 0x3c (if pessimistic then "pessimistic" else s!"variant_{variant}")
     circuit
     zeroInputs := bounds
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)

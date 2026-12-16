@@ -141,7 +141,8 @@ def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
       results := #[inputWord 56,outputWord 3] }]
     else #[]
   return {
-    name := s!"opcode_family_call_{if valueArguments then "value" else "plain"}_{if pessimistic then "pessimistic" else s!"variant_{variant}"}"
+    name := opcodeFamilyComponentName (if valueArguments then #[0xf1,0xf2] else #[0xf4,0xfa])
+      s!"prepare_{if valueArguments then "value" else "plain"}_{if pessimistic then "pessimistic" else s!"variant_{variant}"}"
     circuit
     receives
     sends
