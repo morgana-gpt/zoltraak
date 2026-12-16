@@ -95,9 +95,34 @@ and `opcode_hex`. Its `name` column contains the conformation or helper role;
 for example, SUB has `opcode,variant_1,SUB,0x03`. A shared body has one row per
 opcode, each with the same physical ID and costs. Generic services have blank
 opcode columns. The [physical component CSV](Concrete-components.csv) retains
-one row per ID and the complete linker name. The
+one row per ID, the complete linker name and a `review_status` column. The
 [name migration table](Concrete-component-renames.csv) gives the old name, new
 name and preserved component ID for name-based callers.
+
+## Unused standalone helpers
+
+An **unused standalone helper** is a Lean-exported component with no explicit
+send or receive ports and no incoming named call from any exported component.
+These entries include standalone arithmetic and window extractors whose
+operations are inlined in the actual opcode or resource components.
+
+The [main cost CSV](Concrete-costs.csv) omits these entries. The
+[unused-helper CSV](Concrete-unused-helpers.csv) lists them separately with
+`review_status = unused_pure_helper`. The
+[full physical inventory](Concrete-components.csv) retains every component and
+marks the same status. This is a review filter; the component definitions and
+their IDs are preserved.
+
+Components with resource or control ports remain in the main table because
+protocol messages can select them without a named pure call. Rust/backend
+components also remain: their internal DSL calls are outside this Lean-export
+classification. The filter identifies uncalled pure exports, rather than
+claiming complete reachability analysis of the EVM program.
+
+The component tool regenerates the three views with `describe-opcodes`,
+`describe-unused` and `describe`, respectively. The classification is computed
+from exported ports and call targets each time; it is not a fixed exclusion
+list.
 
 ## Protocol message
 
