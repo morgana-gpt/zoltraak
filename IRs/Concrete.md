@@ -75,77 +75,138 @@ The current catalogue has 922 component IDs: 887 exported Lean components and 35
 
 The catalogue has concrete bodies for all 149 of the profile's opcode bytes. CALL and CREATE use the connected stages listed below. This includes standalone helpers as well as components that inline the same functions. It is a library for implementation review, rather than a prediction of the deployed table after entry-point linking and removal of unused helpers.
 
-| Component class | IDs | Current coverage |
-|---|---:|---|
-| Standalone word and copy helpers | 53 | Arithmetic, comparisons, shifts, word windows and byte tail |
-| Successful opcode components | 121 | Arithmetic, memory/copy/hash, storage/account, logs, terminal and destruction bodies |
-| Pessimistic opcode components | 56 | One component per opcode or checked opcode family |
-| Shared fault component | 1 | Empty return data and zero remaining gas |
-| Copy components | 47 | Thirty-two full-word alignments, fragment/zero-fill components, planning and completion |
-| Scratch declarations | 27 | RAM, stack and cold-frame anchors and batches |
-| CALL-return protocol | 3 | Success, rollback start, rollback completion and shared-copy resumption |
-| CALL preparation | 6 | Two argument-count families, within/grow/pessimistic |
-| CALL account/code resolution | 2 | Original account and one delegated lookup |
-| CALL launch/completion | 10 | Abort, soft failure, entered/empty plain/transfer and rare deletion-touch cases |
-| KECCAK256 resumption | 1 | Digest replaces its reserved zero stack word |
-| Byte-slice hash components | 40 | Two begin cases, thirty-two full alignments, six final cases |
-| Code loading and declarations | 14 | Fresh handles, direct/snapshot scanners, empty anchor, hash-bound immutable manifests, joins and scan-only snapshots |
-| CREATE/CREATE2 preparation | 4 | Pooled within/grow/empty/pessimistic argument and charge stages |
-| Creation address derivation | 2 | Canonical RLP creator/nonce and fixed salt/initcode-digest preimages |
-| Creator precheck and nonce admission | 3 | Source abort, pooled depth/balance/nonce failure, and journaled nonce increment |
-| Creation snapshot/address clients | 4 | Load start, CREATE/CREATE2 joins and computed-address completion |
-| Creation target initialization and launch | 5 | Collision, empty/entered plain/transfer, inline warmth and undo |
-| Constructor return and deployment | 6 | Failure/rejection, rollback join, empty success, code loading and journaled installation |
-| Identity precompile child driver | 4 | Empty/copy/out-of-gas entries and shared-copy completion |
-| SHA-256/RIPEMD-160 streaming drivers | 46 | Four entries, three request stages, thirty-two full-block alignments, three padding cases, two compression joins and two finalizers |
-| BLAKE2F driver and round loop | 45 | Thirty-two input alignments, two failure bodies, ten fixed schedule phases and finalization |
-| Root SHA-256/RIPEMD-160 admission | 4 | Immutable-input normal/out-of-gas wrappers with full-length pricing |
-| Root result and identity | 3 | Owned root-frame halt adapter and immutable-view identity normal/out-of-gas |
-| Root journal settlement | 3 | Success/refund completion and shared REVERT/fault rollback-to-zero with saved-result join |
-| Root constructor completion | 5 | Direct authorized result, exact rejection/deposit and actual snapshot/hash installation |
-| Root message/environment setup and initial code barrier | 5 | Owned authorization, fresh resources, environment histories and serialized code request/join/release |
-| Public paired account roots | 2 | Public root claim to exact role-1 traversal, with empty/nonempty private address selection |
-| Root CALL effects and frame launch | 12 | Original/delegated resolution, clean value/touch journal prefix, CALL/CREATE cold initialization and empty/native/code launch |
-| Root CREATE entry | 9 | Prelude nonce/address, collision/birth, one initcode copy and scan-only completion |
-| Public output and committed events | 7 | Actual settled output/source-qualified hashing, exact committed metadata prefix and independently fixed summary/event claims |
-| Transient/warmth declarations | 8 | One sorted stream per namespace, public warm-member coverage and unique default-zero keys |
-| Literal input and indexed history declarations | 3 | Authoritative readonly input/block/blob words with exact final timestamps |
-| Log metadata declarations | 9 | Six coupled staging cells per event; sorted declaration batches |
-| Journal declarations | 9 | Coupled three-cell anchors and batches |
-| Storage pricing | 1 | Exact original/current/new gas and signed refund delta |
-| Rollback components | 2 | Word restoration and completion |
-| RLP headers | 7 | Canonical prefix classes |
-| Node allocation, declaration and hashing | 17 | One allocation component using the shared fresh-owner channel, nine declaration components, seven hash components |
-| Trie compact-path and integer codecs | 6 | Canonical bounded encoders and decoders |
-| Trie account-value codecs | 2 | Canonical nonce/balance/storage-root/code-hash payloads |
-| Trie secure-key hashes | 2 | Fixed 20-byte address and 32-byte slot preimages; one native permutation each |
-| Trie child-reference decoder | 1 | Empty/hash/inline outer forms; recursive node validity remains separate |
-| Authenticated node outer headers | 4 | Empty trie, short list and two bounded long-list forms |
-| Inline node opening | 1 | Literal bytes and a fresh view ID; no RAM materialization |
-| Branch-node parsing | 36 | Begin, thirty-two buffer alignments, one literal body and two finish bodies |
-| Path-node parsing | 45 | Empty summary, six compact-path stages, thirty-three extension bodies and five leaf-value bodies |
-| Byte-backed leaf decoding | 65 | Thirty-two storage alignments, thirty-two account alignments and literal storage; direct/lazy source selection in the same bodies |
-| Shared trie opening and sparse branch traversal | 8 | One shared hash/inline opening, branch begin, four child positions and finish |
-| Individual trie openings and exhausted extensions | 7 | Four side/source openings and three direct child-reference normalization cases |
-| Distinct trie branch traversal | 7 | Begin, unchanged-digit skip, four selected-child positions and finish |
-| Maximal trie path jumps | 64 | One work-to-work body for each fixed nibble count 1…64 |
-| Basic unchanged trie frontiers | 5 | Zero-key empty/reference/shared-view identity cases; zero Boolean rows |
-| Mixed branch/path traversal | 8 | Sixteen-digit projection of one actual branch and virtual path heads; positive or unchanged child work |
-| Committed storage terminals | 5 | Raw secure-slot hash, lazy decoded values and actual current/original KV endpoint binding |
-| Discarded-account storage terminals | 2 | Initial storage authentication and final KV closure under an owned account-absence capability |
-| Account trie terminals | 5 | Owned account/lifecycle histories, code manifests and surviving/discarded storage delegation |
-| Distinct leaf frontier comparison | 1 | Equal decoded values through matched ports, with separately authenticated original metadata |
-| Extension frontier comparison | 4 | Shared/distinct parent references and actual branch-child lookahead |
-| Immediate memory charge helpers | 5 | Empty, existing range, one-word/general growth and exceptional quote |
-| Frame gas admission | 1 | Initial frame gas strictly below 2³² |
-| EXP private arithmetic and resumption | 9 | Eight ranked arithmetic bodies and one saved-opcode result join |
-| Integer kernels | 18 | Recursive full/low products, quotient/remainder, divisor buckets and modular arithmetic; complete call-tree costs are reported separately |
-| SHA-256 compression | 1 | Compression kernel |
-| RIPEMD-160 compression | 1 | Two fixed 80-step lines and feed-forward |
-| Keccak wrappers and permutation | 3 | Full block, final block and native permutation |
+### Implementation sources
+
+The links below point to executable circuit constructors, not opcode reference
+semantics. Source links are pinned to the published implementation commit
+`5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95` used by this catalogue.
+
+For the 887 Lean components, the Lean constructor is the maintained circuit
+source. Its DSL implementation is generated through the shared path:
+[Lean bitvector-to-netlist lowering](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Export.lean#L77) →
+[Rust DSL emission](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/circuit.rs#L145-L172) →
+[DSL-to-matrix lowering](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/dsl/lower.rs#L118).
+There is no separately maintained Rust body for each of these components.
+The [Lean component record](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Export.lean#L140) supplies gates,
+resource ports, checked-zero wires and named pure calls; the
+[Lean registry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Library.lean#L50) and
+[Rust linker and builtin registry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/circuit.rs#L320)
+assemble the complete library.
+
+Links marked **Rust DSL** are separately written kernels, rather than generated
+copies of the Lean bodies. They have no parallel Lean circuit implementation;
+their Lean callers appear in the relevant family rows. The BLAKE2F row links both
+its Lean driver and its Rust DSL rounds. Integer and compression rows link the
+Rust DSL kernels used by the Lean opcode/precompile drivers. Keccak-f remains a
+native relation; its link is the native binding, not a Boolean circuit.
+
+Module links start at a circuit constructor; variants and family registration
+are in the same module. The two aggregate opcode rows are expanded in the
+[opcode source index](#opcode-implementation-sources) below.
+
+| Component class | IDs | Current coverage | Implementation source |
+|---|---:|---|---|
+| Standalone word and copy helpers | 53 | Arithmetic, comparisons, shifts, word windows and byte tail | [Primitives](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Primitives.lean#L163) · [Words](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L66) · [copy tail](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Copy.lean#L144) |
+| Successful opcode components | 121 | Arithmetic, memory/copy/hash, storage/account, logs, terminal and destruction bodies | [Opcode families below](#opcode-implementation-sources) |
+| Pessimistic opcode components | 56 | One component per opcode or checked opcode family | [Opcode families below](#opcode-implementation-sources) |
+| Shared fault component | 1 | Empty return data and zero remaining gas | [Fault](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L212) |
+| Copy components | 47 | Thirty-two full-word alignments, fragment/zero-fill components, planning and completion | [Copy](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Copy.lean#L37) · [CopySlices](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean#L31) |
+| Scratch declarations | 27 | RAM, stack and cold-frame anchors and batches | [Declarations](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Declarations.lean#L15) · [cold-frame registration](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L314) |
+| CALL-return protocol | 3 | Success, rollback start, rollback completion and shared-copy resumption | [FrameReturn](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/FrameReturn.lean#L53) |
+| CALL preparation | 6 | Two argument-count families, within/grow/pessimistic | [CallOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L28) |
+| CALL account/code resolution | 2 | Original account and one delegated lookup | [CallResolution](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L34) |
+| CALL launch/completion | 10 | Abort, soft failure, entered/empty plain/transfer and rare deletion-touch cases | [CallEntry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L32) |
+| KECCAK256 resumption | 1 | Digest replaces its reserved zero stack word | [KeccakOpcode](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/KeccakOpcode.lean#L141) |
+| Byte-slice hash components | 40 | Two begin cases, thirty-two full alignments, six final cases | [KeccakSlices](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/KeccakSlices.lean#L34) |
+| Code loading and declarations | 14 | Fresh handles, direct/snapshot scanners, empty anchor, hash-bound immutable manifests, joins and scan-only snapshots | [CodeLoading](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CodeLoading.lean#L59) |
+| CREATE/CREATE2 preparation | 4 | Pooled within/grow/empty/pessimistic argument and charge stages | [CreationOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationOpcodes.lean#L25) |
+| Creation address derivation | 2 | Canonical RLP creator/nonce and fixed salt/initcode-digest preimages | [CreationAddress](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationAddress.lean#L26) |
+| Creator precheck and nonce admission | 3 | Source abort, pooled depth/balance/nonce failure, and journaled nonce increment | [CreationPrecheck](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationPrecheck.lean#L35) |
+| Creation snapshot/address clients | 4 | Load start, CREATE/CREATE2 joins and computed-address completion | [CreationCode](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationCode.lean#L18) |
+| Creation target initialization and launch | 5 | Collision, empty/entered plain/transfer, inline warmth and undo | [CreationEntry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationEntry.lean#L22) |
+| Constructor return and deployment | 6 | Failure/rejection, rollback join, empty success, code loading and journaled installation | [CreationReturn](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationReturn.lean#L38) |
+| Identity precompile child driver | 4 | Empty/copy/out-of-gas entries and shared-copy completion | [IdentityPrecompile](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/IdentityPrecompile.lean#L24) |
+| SHA-256/RIPEMD-160 streaming drivers | 46 | Four entries, three request stages, thirty-two full-block alignments, three padding cases, two compression joins and two finalizers | [NativeHashPrecompiles](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/NativeHashPrecompiles.lean#L29) |
+| BLAKE2F driver and round loop | 45 | Thirty-two input alignments, two failure bodies, ten fixed schedule phases and finalization | [Lean driver](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Blake2Precompile.lean#L46) · [Rust DSL rounds](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/blake2.rs#L41) |
+| Root SHA-256/RIPEMD-160 admission | 4 | Immutable-input normal/out-of-gas wrappers with full-length pricing | [RootHashPrecompiles](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootHashPrecompiles.lean#L35) |
+| Root result and identity | 3 | Owned root-frame halt adapter and immutable-view identity normal/out-of-gas | [RootNative](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootNative.lean#L18) |
+| Root journal settlement | 3 | Success/refund completion and shared REVERT/fault rollback-to-zero with saved-result join | [RootSettlement](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootSettlement.lean#L22) |
+| Root constructor completion | 5 | Direct authorized result, exact rejection/deposit and actual snapshot/hash installation | [RootCreationReturn](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootCreationReturn.lean#L21) |
+| Root message/environment setup and initial code barrier | 5 | Owned authorization, fresh resources, environment histories and serialized code request/join/release | [RootAdmission](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootAdmission.lean#L53) · [RootCodeCatalogue](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootCodeCatalogue.lean#L19) |
+| Public paired account roots | 2 | Public root claim to exact role-1 traversal, with empty/nonempty private address selection | [RootState](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootState.lean#L22) |
+| Root CALL effects and frame launch | 12 | Original/delegated resolution, clean value/touch journal prefix, CALL/CREATE cold initialization and empty/native/code launch | [RootCallResolution](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootCallResolution.lean#L21) · [RootCallEffects](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootCallEffects.lean#L34) · [RootFrame](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootFrame.lean#L12) |
+| Root CREATE entry | 9 | Prelude nonce/address, collision/birth, one initcode copy and scan-only completion | [RootCreationEntry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootCreationEntry.lean#L15) |
+| Public output and committed events | 7 | Actual settled output/source-qualified hashing, exact committed metadata prefix and independently fixed summary/event claims | [RootPublic](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootPublic.lean#L30) |
+| Transient/warmth declarations | 8 | One sorted stream per namespace, public warm-member coverage and unique default-zero keys | [RootTransientWarmth](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootTransientWarmth.lean#L52) |
+| Literal input and indexed history declarations | 3 | Authoritative readonly input/block/blob words with exact final timestamps | [RootInputHistory](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/RootInputHistory.lean#L13) |
+| Log metadata declarations | 9 | Six coupled staging cells per event; sorted declaration batches | [Declarations](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Declarations.lean#L15) · [log registration](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/LogOpcodes.lean#L190) |
+| Journal declarations | 9 | Coupled three-cell anchors and batches | [StorageJournal](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/StorageJournal.lean#L21) |
+| Storage pricing | 1 | Exact original/current/new gas and signed refund delta | [StoragePricing](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/StoragePricing.lean#L50) |
+| Rollback components | 2 | Word restoration and completion | [Journal](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Journal.lean#L24) |
+| RLP headers | 7 | Canonical prefix classes | [Rlp](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Rlp.lean#L29) |
+| Node allocation, declaration and hashing | 17 | One allocation component using the shared fresh-owner channel, nine declaration components, seven hash components | [NodeHash](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean#L28) |
+| Trie compact-path and integer codecs | 6 | Canonical bounded encoders and decoders | [TrieCodec](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieCodec.lean#L94) |
+| Trie account-value codecs | 2 | Canonical nonce/balance/storage-root/code-hash payloads | [TrieAccount](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieAccount.lean#L87) |
+| Trie secure-key hashes | 2 | Fixed 20-byte address and 32-byte slot preimages; one native permutation each | [Rust DSL: trie_keys](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/trie_keys.rs#L14) |
+| Trie child-reference decoder | 1 | Empty/hash/inline outer forms; recursive node validity remains separate | [TrieReference](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieReference.lean#L13) |
+| Authenticated node outer headers | 4 | Empty trie, short list and two bounded long-list forms | [TrieNodeHeader](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieNodeHeader.lean#L18) |
+| Inline node opening | 1 | Literal bytes and a fresh view ID; no RAM materialization | [TrieInlineHeader](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieInlineHeader.lean#L12) |
+| Branch-node parsing | 36 | Begin, thirty-two buffer alignments, one literal body and two finish bodies | [TrieBranch](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieBranch.lean#L21) |
+| Path-node parsing | 45 | Empty summary, six compact-path stages, thirty-three extension bodies and five leaf-value bodies | [TriePath](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TriePath.lean#L31) |
+| Byte-backed leaf decoding | 65 | Thirty-two storage alignments, thirty-two account alignments and literal storage; direct/lazy source selection in the same bodies | [TrieLeaf](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieLeaf.lean#L13) |
+| Shared trie opening and sparse branch traversal | 8 | One shared hash/inline opening, branch begin, four child positions and finish | [TrieSharedOpen](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieSharedOpen.lean#L15) · [TrieSharedBranch](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieSharedBranch.lean#L12) |
+| Individual trie openings and exhausted extensions | 7 | Four side/source openings and three direct child-reference normalization cases | [TrieSideOpen](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieSideOpen.lean#L13) |
+| Distinct trie branch traversal | 7 | Begin, unchanged-digit skip, four selected-child positions and finish | [TrieBranchPair](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieBranchPair.lean#L12) |
+| Maximal trie path jumps | 64 | One work-to-work body for each fixed nibble count 1…64 | [TrieJump](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieJump.lean#L20) |
+| Basic unchanged trie frontiers | 5 | Zero-key empty/reference/shared-view identity cases; zero Boolean rows | [TrieFrontier](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieFrontier.lean#L14) |
+| Mixed branch/path traversal | 8 | Sixteen-digit projection of one actual branch and virtual path heads; positive or unchanged child work | [TrieMixedBranch](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieMixedBranch.lean#L26) |
+| Committed storage terminals | 5 | Raw secure-slot hash, lazy decoded values and actual current/original KV endpoint binding | [TrieStorageValue](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieStorageValue.lean#L56) |
+| Discarded-account storage terminals | 2 | Initial storage authentication and final KV closure under an owned account-absence capability | [TrieStorageDiscard](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieStorageDiscard.lean#L16) |
+| Account trie terminals | 5 | Owned account/lifecycle histories, code manifests and surviving/discarded storage delegation | [TrieAccountValue](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieAccountValue.lean#L22) |
+| Distinct leaf frontier comparison | 1 | Equal decoded values through matched ports, with separately authenticated original metadata | [TrieLeafCompare](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieLeafCompare.lean#L22) |
+| Extension frontier comparison | 4 | Shared/distinct parent references and actual branch-child lookahead | [TrieExtensionCompare](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/TrieExtensionCompare.lean#L14) |
+| Immediate memory charge helpers | 5 | Empty, existing range, one-word/general growth and exceptional quote | [Memory](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L45) |
+| Frame gas admission | 1 | Initial frame gas strictly below 2³² | [Memory](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L26) |
+| EXP private arithmetic and resumption | 9 | Eight ranked arithmetic bodies and one saved-opcode result join | [Exponentiation](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Exponentiation.lean#L147) |
+| Integer kernels | 18 | Recursive full/low products, quotient/remainder, divisor buckets and modular arithmetic; complete call-tree costs are reported separately | [Rust DSL: integers](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integers.rs#L55) · [products](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integer_products.rs#L75) · [divisor buckets](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/division_buckets.rs#L31) · [modular arithmetic](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/modular_integers.rs#L18) |
+| SHA-256 compression | 1 | Compression kernel | [Rust DSL: hash_words](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/hash_words.rs#L80) |
+| RIPEMD-160 compression | 1 | Two fixed 80-step lines and feed-forward | [Rust DSL: ripemd](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/ripemd.rs#L114) |
+| Keccak wrappers and permutation | 3 | Full block, final block and native permutation | [Rust DSL wrappers](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/hash.rs#L17) · [native permutation binding](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/hash.rs#L8) |
 
 The longest tuple is 52 words, so the rounded word axis is 64. Eight node declarations use 923 Boolean rows. A full node hash visit uses 941 rows plus its Keccak call, and a final visit uses 1,822 rows plus its final-block callee. Trie address/slot hashing adds 32/0 Boolean rows plus one native permutation. A child-reference decode uses 737 rows; outer-header components use 137–203 rows. SHA-256 compression uses 26,880 rows and 279,191 Boolean terms; RIPEMD-160 uses 23,904 rows and 226,282 terms. BLAKE2F uses 3,170 rows per counted round, with 1,075/1,198-row input loading and 194-row finalization. One-word memory growth uses 476 Boolean rows, compared with 3,121 for the general growth helper. Aligned MLOAD within existing memory uses 1,304 rows. STOP and the shared fault emitter have no Boolean rows. These are compiled circuit costs, without workload frequency estimates. Frame-return caller rows, per-entry rollback visits and per-word output-copy visits are separate costs.
 
+### Opcode implementation sources
+
+These are the constructors for the opcode bodies, including their success and
+pessimistic conformations. CALL/CREATE continuation stages and the copy, hash,
+rollback and declaration families have their own rows above. “Generated from
+Lean” uses the shared DSL emission path linked above; the last column names
+additional handwritten Rust DSL dependencies where applicable.
+
+| Opcode family | Lean circuit implementation | Additional Rust DSL implementation |
+|---|---|---|
+| ADD/SUB, AND/OR/XOR, SHL/SHR/SAR | [port/control constructor](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L69) · [success bodies](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L113) · [pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L45) | Generated from Lean |
+| LT/GT/SLT/SGT/EQ, BYTE/SIGNEXTEND, ISZERO/NOT/CLZ | [Words](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L66) · [pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L45) | Generated from Lean |
+| MUL | [Integers](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Integers.lean#L10) | [integer leaf](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integers.rs#L55) · [recursive products](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integer_products.rs#L130) |
+| DIV/MOD/SDIV/SMOD | [DivisionOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/DivisionOpcodes.lean#L32) | [quotient/remainder](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integers.rs#L72) · [divisor buckets](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/division_buckets.rs#L31) |
+| ADDMOD/MULMOD | [ModularOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/ModularOpcodes.lean#L30) | [modular arithmetic](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/modular_integers.rs#L18) |
+| EXP | [entry](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Exponentiation.lean#L78) · [arithmetic/resumption](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Exponentiation.lean#L147) | [recursive products](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/integer_products.rs#L130) |
+| MLOAD/MSTORE/MSTORE8 | [success bodies](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean#L26) · [pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L108) · [growth charge](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L67) | Generated from Lean |
+| DUP/SWAP, POP, PC/MSIZE/GAS, JUMPDEST | [Stack](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Stack.lean#L17) | Generated from Lean |
+| PUSH0…PUSH32 | [Push](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Push.lean#L15) | Generated from Lean |
+| JUMP/JUMPI | [Jump](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Jump.lean#L12) | Generated from Lean |
+| Environment getters, BLOCKHASH/BLOBHASH | [Environment](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Environment.lean#L18) | Generated from Lean |
+| CALLDATALOAD | [Calldata](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Calldata.lean#L12) | Generated from Lean |
+| CALLDATACOPY/CODECOPY/RETURNDATACOPY/MCOPY | [CopyOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CopyOpcodes.lean#L42) | Generated from Lean |
+| TLOAD/TSTORE, SLOAD/SSTORE | [StorageOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/StorageOpcodes.lean#L20) · [PersistentStore](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/PersistentStore.lean#L16) | Generated from Lean |
+| BALANCE/SELFBALANCE, EXTCODESIZE/EXTCODEHASH/EXTCODECOPY | [account reads](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/AccountOpcodes.lean#L26) · [external copy](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/AccountOpcodes.lean#L175) | Generated from Lean |
+| LOG0…LOG4 | [LogOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/LogOpcodes.lean#L15) | Generated from Lean |
+| STOP and shared exceptional halt | [Fault](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L212) | Generated from Lean |
+| RETURN/REVERT | [FrameExit](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/FrameExit.lean#L23) | Generated from Lean |
+| SELFDESTRUCT | [SelfDestruct](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/SelfDestruct.lean#L18) | Generated from Lean |
+| KECCAK256 | [KeccakOpcode](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/KeccakOpcode.lean#L27) | [Keccak wrappers/native binding](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/src/programs/evm/hash.rs#L45) |
+| CALL/CALLCODE/DELEGATECALL/STATICCALL preparation | [CallOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L28) | Generated from Lean |
+| CREATE/CREATE2 preparation | [CreationOpcodes](https://github.com/morgana-gpt/zoltraak/blob/5d3a3c0ea183f5fd13e5ae5d91ea430f26d26a95/ZoltraakEVM/ZkEvm/Circuit/CreationOpcodes.lean#L25) | Generated from Lean |
 ## Proof boundary
 
 [The local gate relation](../ZoltraakEVM/ZkEvm/Circuit/Relation.lean) has one witness bit per AIG node and one Boolean equation per node. Lean proves that this relation accepts exactly the result of the bitvector expression. [Primitive proofs](../ZoltraakEVM/ZkEvm/Circuit/Primitives.lean) identify arithmetic with the corresponding opcode function, source windows with shifted words, masked writes with their word formula and immediate affordable gas subtraction with natural subtraction and a zero borrow bit.
