@@ -4,9 +4,15 @@ use std::{env, fs};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 2 && args[0] == "normalize-message" {
+        let normalized =
+            rcs::programs::evm::admitted_message::normalize_json(&fs::read_to_string(&args[1])?)?;
+        println!("{}", normalized.report_json()?);
+        return Ok(());
+    }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
@@ -107,9 +113,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let execution = rcs::programs::evm::root_public::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
+        "root-auxiliary" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution = rcs::programs::evm::root_auxiliary::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
         "trie-accounts" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let execution = rcs::programs::evm::trie_accounts::execute_json(&program, &names, &job)?;
+            let execution =
+                rcs::programs::evm::trie_accounts::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "trie-storage" if args.len() == 3 => {
@@ -125,8 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         "trie-leaf" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let execution =
-                rcs::programs::evm::trie_leaf::execute_json(&program, &names, &job)?;
+            let execution = rcs::programs::evm::trie_leaf::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "trie-leaf-open" if args.len() == 3 => {
