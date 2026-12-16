@@ -22,6 +22,7 @@ import ZkEvm.Circuit.Blake2Precompile
 import ZkEvm.Circuit.NativeHashPrecompiles
 import ZkEvm.Circuit.RootHashPrecompiles
 import ZkEvm.Circuit.RootNative
+import ZkEvm.Circuit.RootSettlement
 import ZkEvm.Circuit.TrieCodec
 import ZkEvm.Circuit.TrieReference
 import ZkEvm.Circuit.TrieNodeHeader
@@ -55,6 +56,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← trieJumpWorkers) ++ (← trieFrontierWorkers) ++
     (← trieMixedBranchWorkers) ++ (← trieStorageValueWorkers) ++
     (← trieStorageDiscardWorkers) ++ (← trieLeafCompareWorkers) ++
-    (← trieExtensionCompareWorkers)
+    (← trieExtensionCompareWorkers) ++ (← rootSettlementWorkers) ++
+    (← trieAccountValueWorkers)
 
 end ZkEvm.Circuit

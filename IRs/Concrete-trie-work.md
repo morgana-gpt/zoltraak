@@ -5,9 +5,10 @@ stages of the [paired trie plan](Concrete-trie.md#definition-3-paired-work).
 The implementation opens shared or individual opaque references, splits
 shared or distinct branch views, handles mixed branch/path splitting,
 consumes maximal fixed-count path segments, and closes unchanged frontiers.
-Storage terminals bind actual current/original KV histories. Child work
+Storage terminals bind actual current/original KV histories; account terminals
+bind account/lifecycle fields and code manifests. Child work
 remains an explicit obligation until the enclosing traversal closes it.
-Account resource binding and root admission/finalization remain unfinished.
+Complete witness routing and root admission/finalization remain unfinished.
 These stages do not yet authenticate a complete state transition.
 
 ## Definition 1. Work context
@@ -21,8 +22,8 @@ one paired account/storage subtree. Its twenty words are:
   boundary. Both have 64-bit carriers.
 * `role` is 0 for committed persistent storage, 1 for accounts and 2 for
   persistent storage belonging to a final discarded account. Role 2 is
-  reserved for terminal account/storage integration; the current branch
-  stages simply preserve the role.
+  introduced by an account terminal only after deriving final account absence;
+  traversal stages preserve the role.
 * `owner3` is the storage account address as three low-first limbs, with a
   32-bit top limb. The account role preserves this field as part of its
   context as well. No branch stage changes the owner.
@@ -229,11 +230,14 @@ No new source tests or baseline Boolean proof integration are included.
   compact paths differ.
 * [Extension-frontier comparison](Concrete-trie-extension-compare.md) binds
   both actual child references and opens that shared child as a branch.
+* [Account terminals](Concrete-trie-account-value.md) bind raw address hashes,
+  field ownership, lifecycle cleanup and code manifests, then delegate
+  ordinary or discarded-account storage work.
 * [Committed storage terminals](Concrete-trie-storage-value.md) authenticate
   the raw slot hash and initial/final current/original KV histories.
   [Discarded-account terminals](Concrete-trie-storage-discard.md) close final
   current storage without a persisted final map, under an owned role2
-  capability that the future account-removal producer must authorize.
+  capability introduced by the account terminal after deriving final absence.
 
 The focused executable export is `ExportTrieWork.lean`. It includes these
 stages, node parsing, leaf decoding and their shared codecs. The ordinary
@@ -242,9 +246,11 @@ smaller selections expose each physical family separately.
 
 ## Definition 8. Remaining integration obligations
 
-A complete work implementation must still supply account-terminal resource
-binding, complete witness routing/closure and root integration. Positive selected
-counts cannot be closed by the zero-key identity components. Extension-child
+A complete work implementation must still supply complete witness routing,
+closure and root integration. The [account terminals](Concrete-trie-account-value.md)
+bind actual account/lifecycle endpoints and delegate the account's storage
+work. Positive selected counts cannot be closed by the zero-key identity
+components. Extension-child
 branch requirements remain live even outside selected paths. Root admission
 must establish the context domains and prefix/suffix invariants. Complete
 soundness and completeness statements remain those in the

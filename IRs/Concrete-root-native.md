@@ -21,7 +21,8 @@ Status 0 succeeds, status 1 reverts and status 2 faults, according to the
 existing [halt interface](Concrete-frames.md#definition-2-halt-record).
 The four output fields describe a byte slice. Namespace 0 means frame RAM;
 namespace 2 means immutable root input. This result records execution's
-answer; final state authentication, root rollback and the binding of its
+answer. [Root settlement](Concrete-root-settlement.md) supplies failure rollback
+and success refund transport. Final state authentication and the binding of
 output bytes to the public statement remain separate stages.
 
 ## Definition 2. Root halt adapter

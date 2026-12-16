@@ -111,5 +111,6 @@ capacity. Original-view HP paths may differ after compression changes.
 The local role2 consumer does not establish account deletion authorization.
 The [extension-frontier comparison](Concrete-trie-extension-compare.md) and
 [mixed branch/path splitter](Concrete-trie-mixed-branch.md) provide the
-other local traversal cases. Complete account/root resource binding and
+other local traversal cases. Account/storage terminals are implemented; complete
+traversal/root resource binding and
 the overall cryptographic refinement remain separate obligations.
