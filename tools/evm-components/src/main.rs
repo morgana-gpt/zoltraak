@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() < 2 {
         return Err(
-            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json"
+            "usage: evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json"
                 .into(),
         );
     }
@@ -100,6 +100,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let job = fs::read_to_string(&args[2])?;
             let execution =
                 rcs::programs::evm::trie_shared::execute_open_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "trie-branch-pair-open" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution =
+                rcs::programs::evm::trie_branch_pair::execute_open_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "trie-leaf" if args.len() == 3 => {

@@ -11,6 +11,7 @@ pub mod hash_words;
 pub mod integers;
 pub mod node_hash;
 pub mod ripemd;
+pub mod trie_branch_pair;
 pub mod trie_keys;
 pub mod trie_leaf;
 pub mod trie_nodes;

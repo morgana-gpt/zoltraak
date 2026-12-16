@@ -2,10 +2,11 @@
 
 This page specifies the message layouts and the first implemented recursive
 stages of the [paired trie plan](Concrete-trie.md#definition-3-paired-work).
-The implementation currently opens equal old/new references once and splits
-an opened shared branch into its selected child digits. Child work remains
-an explicit outgoing obligation. Different old/new branches, path jumps,
-terminal resource binding and root admission/finalization are unfinished.
+The implementation opens shared or individual opaque references, splits
+shared or distinct branch views, consumes maximal fixed-count path segments,
+and closes basic unchanged frontiers. Child work remains an explicit outgoing
+obligation. Mixed branch/path splitting, distinct leaf comparison, terminal
+resource binding and root admission/finalization are unfinished.
 These stages do not yet authenticate a complete state transition.
 
 ## Definition 1. Work context
@@ -206,14 +207,32 @@ failures; they need not violate a local Boolean equation. Reported child
 work and parent work were independently changed to check boundary rejection.
 No new source tests or baseline Boolean proof integration are included.
 
-## Definition 7. Remaining integration obligations
+## Definition 7. Other implemented stages
 
-The shared branch stage applies only to positive selected counts. A complete
-work implementation must also supply zero-count frontier equality, different
-old/new openings, distinct-branch and mixed virtual-path splitting, the
-[fixed-count jump geometry](Concrete-trie-geometry.md), and terminal resource
-binding. Extension-child branch requirements must be discharged even for
-canonicality lookahead outside selected paths. Root admission must establish
-the context domains and prefix/suffix invariants. Complete soundness and
-completeness statements remain those in the
+* [Single-side openings and exhausted extensions](Concrete-trie-side-open.md)
+  replace one opaque cursor while preserving the other, or read an exhausted
+  extension's actual child reference and require its opening to be a branch.
+* [Distinct branch traversal](Concrete-trie-branch-pair.md) checks all sixteen
+  fields of different old/new branch views, preserves every unselected
+  reference, and emits selected child work. Its local cursor uses flag 83.
+* [Maximal path jumps](Concrete-trie-jump.md) consume a fixed 1…64 nibbles in
+  one work-to-work visit, using the [geometry](Concrete-trie-geometry.md)
+  inline. Consumed path and selected-key heads are linked by actual ports.
+* [Basic unchanged frontiers](Concrete-trie-frontier.md) close empty, equal
+  opaque, shared-branch and shared-leaf cases with zero selected keys.
+
+The focused executable export is `ExportTrieWork.lean`. It includes these
+stages, node parsing, leaf decoding and their shared codecs. The ordinary
+`ExportCircuits.lean` selection `trie-work` produces the same collection;
+smaller selections expose each physical family separately.
+
+## Definition 8. Remaining integration obligations
+
+A complete work implementation must still supply mixed branch/path
+splitting, different-view leaf comparison, extension-frontier canonicality
+lookahead, terminal resource binding and root integration. Positive selected
+counts cannot be closed by the zero-key identity workers. Extension-child
+branch requirements remain live even outside selected paths. Root admission
+must establish the context domains and prefix/suffix invariants. Complete
+soundness and completeness statements remain those in the
 [trie refinement target](Concrete-trie.md#definition-9-cost-and-refinement-targets).

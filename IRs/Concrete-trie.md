@@ -5,10 +5,10 @@ A component constrains a finite local matrix and matched permutation messages.
 The implemented pieces are node hashing, secure-key hashing, bounded byte
 codecs, [local node parsing](Concrete-trie-nodes.md),
 [lazy leaf decoding](Concrete-trie-leaves.md) and the first
-[shared opening/branch stages](Concrete-trie-work.md), with cached child
+[concrete traversal stages](Concrete-trie-work.md), with cached child
 references and bounded leaf-value views.
 The complete paired traversal described below remains the selected
-implementation plan; distinct-side traversal, terminal resource binding
+implementation plan; mixed branch/path traversal, terminal resource binding
 and root integration are still unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
 
@@ -85,10 +85,10 @@ references are equal: the reads must be authenticated.
   resource histories. An account value additionally invokes the paired storage
   subtree for that account's old/new storage roots.
 
-The shared opening and shared branch cases now have
-[concrete workers and measured costs](Concrete-trie-work.md#definition-6-runnable-boundary-and-measured-costs).
-They leave child work as explicit outgoing obligations. The complete
-distinct-side/path/value traversal is still unfinished.
+Shared/individual openings, shared/distinct branches, maximal path jumps
+and basic frontier identity now have [concrete workers](Concrete-trie-work.md#definition-7-other-implemented-stages).
+They leave child work as explicit outgoing obligations. Mixed branch/path
+splitting and terminal value/resource binding are still unfinished.
 
 The component call tree carries recursion. Small bounded RLP/hash loops remain
 local implementations of node opening. Their per-buffer history state is
@@ -211,8 +211,8 @@ Fresh view IDs separately establish reference-cache key uniqueness.
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
 including witness-selected handlers. The [work layouts](Concrete-trie-work.md)
-now fix flags81/82 and their37/24-word tuple bounds. Remaining work cases
-still need their workers.
+now fix work flag 81 and local branch flags 82/83, with 37/24/25-word tuple
+bounds. Remaining work cases still need their workers.
 
 ## Definition 9. Cost and refinement targets
 
