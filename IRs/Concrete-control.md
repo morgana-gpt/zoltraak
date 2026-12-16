@@ -1,6 +1,6 @@
 # Concrete stack, control and environment workers
 
-This part of the [component catalogue](Concrete.md) consists of fixed Boolean circuits with explicit permutation ports. It implements individual opcode transitions. The [execution control](Concrete-resources.md#execution-control) tuple supplies PC, gas, stack height, frame/code identifiers and the paid memory extent. The entry, frame manager and authenticated code loader must establish the initial resources. Full message entry and exit remain unfinished.
+This part of the [component catalogue](Concrete.md) consists of fixed Boolean circuits with explicit permutation ports. It implements individual opcode transitions. The [execution control](Concrete-resources.md#execution-control) tuple supplies PC, gas, stack height, frame/code identifiers and the paid memory extent. The entry, frame manager and authenticated code loader must establish the initial resources. [Root setup](Concrete-root-admission.md), [root entry](Concrete-root-call-entry.md), [settlement](Concrete-root-settlement.md) and [auxiliary declarations](Concrete-root-auxiliary.md) provide those enclosing interfaces.
 
 ## Opcode family
 
@@ -27,7 +27,7 @@ The label is witness-dependent data in a PermCS control message. A shared handle
 
 The measured normal rows are 915 for DUP, 992 for SWAP, 2,723 for the one-word PUSH path, 6,528 for generic PUSH, 683 for JUMP, 1,472 for JUMPI and 990 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for 148 of the 149 opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for all149 declared opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
@@ -68,7 +68,7 @@ An environment field is a 256-bit value stored under its opcode-number key. Cold
 | Execution | 0x48, 0x4a | BASEFEE, BLOBBASEFEE |
 | Execution | 0x49 | Blob count used by indexed BLOBHASH |
 
-The entry must bind global fields to the admitted environment. Frame creation must bind frame fields to the selected call context. Frame resumption updates return-data fields. CALL and constructor frame producers bind their child fields, and the return consumers update the parent fields. Root environment/history initialization remains open; an unconstrained field declaration would not implement these opcodes.
+The entry must bind global fields to the admitted environment. Frame creation must bind frame fields to the selected call context. Frame resumption updates return-data fields. CALL and constructor frame producers bind their child fields, and the return consumers update the parent fields. [Admitted-message normalization](Concrete-admitted-message.md) binds literal environment/history facts, and [auxiliary declarations](Concrete-root-auxiliary.md) authenticate their initial records. A compressed context instead needs its commitment-opening client; unconstrained declarations do not establish that opening.
 
 ### Indexed history
 
@@ -86,11 +86,11 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 ## Opcode coverage
 
-Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers 148.
+Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers all149.
 
 | Byte range or operation | Implemented / declared | Included operations |
 |---|---:|---|
-| Arithmetic, 0x01–0x0b and 0x10–0x1e | 25 / 26 | MUL, DIV/MOD/SDIV/SMOD, ADDMOD/MULMOD, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
+| Arithmetic, 0x01–0x0b and 0x10–0x1e | 26 / 26 | MUL, DIV/MOD/SDIV/SMOD, ADDMOD/MULMOD, EXP, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
 | Environment/account/copies, 0x30–0x4a | 27 / 27 | Frame/global getters, history, calldata and external code |
 | Stack/memory/control, 0x50–0x9f | 80 / 80 | PUSH/DUP/SWAP, memory, jumps, storage and MCOPY |
 | STOP, RETURN, REVERT | 3 / 3 | Terminal workers |
@@ -98,15 +98,15 @@ Coverage counts distinct opcode bytes with concrete workers, including checked f
 | CALL family and SELFDESTRUCT | 5 / 5 | Shared CALL stages and inline destruction/lifecycle workers |
 | Other operations | 3 / 3 | [Memory Keccak](Concrete-keccak-opcode.md), [CREATE and CREATE2](Concrete-creation.md) |
 
-The missing arithmetic bytes are listed below. Warm/cold and empty/within/grow conformations are described in their respective [account](Concrete-account-opcodes.md), [storage](Concrete-storage.md), [copy](Concrete-copy-opcodes.md) and [frame-exit](Concrete-frames.md) descriptions.
+No declared opcode body is missing. Warm/cold and empty/within/grow conformations are described in their respective [account](Concrete-account-opcodes.md), [storage](Concrete-storage.md), [copy](Concrete-copy-opcodes.md) and [frame-exit](Concrete-frames.md) descriptions.
 
 ## Remaining opcode bodies
 
 | Area | Opcode bytes |
 |---|---|
-| EXP | 0x0a |
+| Declared ordinary bytes | None missing |
 
-EXP remains in scope. [ADDMOD/MULMOD](Concrete-modular-opcodes.md) now have concrete bodies and exact pure helpers. [Division/remainder](Concrete-division-opcodes.md) is connected, including narrow and zero-divisor paths; its wide multiplication backend remains under efficiency review. Only precompiles involving bigint multiplication are excluded. Root CALL/CREATE, code loading/manifests, paired trie traversal, literal context declarations and public root/output gates are implemented. [Complete message compositions](Concrete-root-auxiliary.md#definition-7-complete-bytecode-and-storage-composition) exercise those interfaces; general EVM refinement remains open.
+[EXP](Concrete-exponentiation.md) now has direct fast cases and a ranked private arithmetic job, with a maintained witness coordinator. Its worst-case product cost remains under backend review. [ADDMOD/MULMOD](Concrete-modular-opcodes.md) now have concrete bodies and exact pure helpers. [Division/remainder](Concrete-division-opcodes.md) is connected, including narrow and zero-divisor paths; its wide multiplication backend remains under efficiency review. Only precompiles involving bigint multiplication are excluded. Root CALL/CREATE, code loading/manifests, paired trie traversal, literal context declarations and public root/output gates are implemented. [Complete message compositions](Concrete-root-auxiliary.md#definition-7-complete-bytecode-and-storage-composition) exercise those interfaces; general EVM refinement remains open.
 
 The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; literal root input/output binding is implemented through [admitted contexts](Concrete-admitted-message.md) and [public output](Concrete-root-public.md).
 
@@ -117,5 +117,7 @@ interfaces are shared with CALL; they add no ordinary EVM opcode bytes.
 
 [Root hash admission](Concrete-root-hash-precompiles.md) and
 [root result/identity transport](Concrete-root-native.md) supply the native
-root wrappers. Root frame/environment initialization, input/account
-authentication and final state/output binding are still separate obligations.
+root wrappers. [Root setup](Concrete-root-admission.md),
+[literal context declarations](Concrete-root-auxiliary.md),
+[account traversal](Concrete-trie-account-traversal.md) and
+[public output](Concrete-root-public.md) supply their enclosing message boundary.

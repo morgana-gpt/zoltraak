@@ -12,7 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
@@ -66,6 +66,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "hash" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
             let execution = rcs::programs::evm::hash_slices::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "exp-job" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution =
+                rcs::programs::evm::exponentiation::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "blake2" if args.len() == 3 => {

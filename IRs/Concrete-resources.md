@@ -108,11 +108,11 @@ For each alignment case, a successful worker either proves that the range lies w
 
 The growth result is supplied as a witness field and checked against the callee through its ordinary call receipt. Evaluating only the caller's local equations does not establish call consistency. A valid RCS execution also balances every call receipt against the actual callee visit.
 
-Each memory opcode also has one pessimistic worker, described below. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) is implemented; CALL and constructor launch are implemented; root initialization and finalization remain open. No refinement proof for these new workers is claimed before efficiency review.
+Each memory opcode also has one pessimistic worker, described below. The [CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) is implemented; CALL and constructor launch are implemented; [root setup](Concrete-root-admission.md), [root settlement](Concrete-root-settlement.md) and [public output](Concrete-root-public.md) supply root initialization/finalization. No refinement proof for these new workers is claimed before efficiency review.
 
 ## Exceptional opcodes and halt
 
-Each implemented arithmetic opcode and each memory opcode has one [pessimistic worker](../ZoltraakEVM/ZkEvm/Circuit/Fault.lean). It computes whether the source lacks gas or has an invalid stack height. On that exceptional branch, unused private stack and instruction interactions cancel identical record pairs. Otherwise it performs the ordinary arithmetic/stack transition, authenticates the next instruction and checks that this byte is undefined. Large shifts and large BYTE/SIGNEXTEND indices use bounded shifts and checked selection inside the same pessimistic worker.
+Arithmetic and memory failures use checked [pessimistic components](../ZoltraakEVM/ZkEvm/Circuit/Fault.lean); [division](Concrete-division-opcodes.md) and [modular arithmetic](Concrete-modular-opcodes.md) pool related source failures and completed-next-fault cases. It computes whether the source lacks gas or has an invalid stack height. On that exceptional branch, unused private stack and instruction interactions cancel identical record pairs. Otherwise it performs the ordinary arithmetic/stack transition, authenticates the next instruction and checks that this byte is undefined. Large shifts and large BYTE/SIGNEXTEND indices use bounded shifts and checked selection inside the same pessimistic worker.
 
 A memory pessimistic worker additionally calls `memory_quote`. When the base gas and stack checks succeed, its offset-stack read remains active even if the quote reports failure. RAM accesses and writes occur only if the quote succeeds. A second RAM word is active only for an unaligned word operation. These checked selectors handle every alignment within one pessimistic component per memory opcode.
 
@@ -120,15 +120,15 @@ Both cases send execution control to the shared fault label 65536 with zero rema
 
 A frame-halt tuple is (16, run, frame, clock, status, remaining gas, return-data owner, return-data offset, return-data size). Status 0 means success, 1 means REVERT and 2 means exceptional failure. STOP emits success and preserves remaining gas. Shared fault emits failure with zero remaining gas. Both emit an empty return-data slice. Neither accesses resources, so neither advances the clock or adds Boolean equations. [RETURN and REVERT](Concrete-frames.md) authenticate their stack slice, pay immediate expansion when necessary and emit a frozen view of their retired RAM. Their empty conformation does not read the unused offset.
 
-The [shared CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) authenticates saved parent metadata, updates its result/returndata fields and merges the child refund on success. On failure it restores the journal to the entry mark. Both paths copy min(returned size, requested output limit) bytes through the shared engine before exposing parent execution control. Three workers implement success, failure start and rollback completion; flag 26 suspends the continuation during rollback. CALL entry must establish the saved metadata and suspended-child token, as specified in that description. The separate [constructor return protocol](Concrete-creation-return.md) handles deployment and creation failure; root finalization remains open.
+The [shared CALL-return consumer](Concrete-frames.md#definition-7-parent-resumption) authenticates saved parent metadata, updates its result/returndata fields and merges the child refund on success. On failure it restores the journal to the entry mark. Both paths copy min(returned size, requested output limit) bytes through the shared engine before exposing parent execution control. Three workers implement success, failure start and rollback completion; flag 26 suspends the continuation during rollback. CALL entry must establish the saved metadata and suspended-child token, as specified in that description. The separate [constructor return protocol](Concrete-creation-return.md) handles deployment and creation failure; [root settlement](Concrete-root-settlement.md) and [public output](Concrete-root-public.md) provide root finalization.
 
 The [efficiency review](Concrete-efficiency.md#memory-charge-width) states the gas and memory bounds and explains why remaining gas alone cannot justify them.
 
-The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame constructor must bind that value, initialize paid memory to zero and maintain the paid-memory inequality. CALL and constructor launch establish the child gas/zero-extent conditions. Root admission and the invariant proof remain open; the opcode and charge kernels already check their scalar carrier bounds.
+The concrete `frame_gas_admit` kernel checks initial gas < 2³². A linked frame constructor must bind that value, initialize paid memory to zero and maintain the paid-memory inequality. CALL and constructor launch establish the child gas/zero-extent conditions. [Root admission](Concrete-root-admission.md) and [entry](Concrete-root-call-entry.md) establish root gas/zero-extent conditions. The invariant preservation proof remains open; opcode and charge kernels check their scalar carrier bounds.
 
 ## Byte-range copies
 
-The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; the [copy opcode entries](Concrete-copy-opcodes.md) authenticate and charge four opcode families, with [EXTCODECOPY](Concrete-account-opcodes.md) supplying the fifth. CALL and CREATE frame entry/exit are connected. Authenticated root input/output boundaries remain integration obligations.
+The [shared copy engine](Concrete-copy.md) uses flags17–20 for cursors, saved batch continuations, fragments and zero-word batches. Flag6 completes a subjob or whole-copy ticket; flag7 saves EVM execution control for resumption. Whole-copy and internal tickets are distinct. Source namespace/owner/index fields still use the ordinary memory-history bus, with one timestamp per visit and coalesced alias cases. The engine and its executable witness coordinator are implemented; the [copy opcode entries](Concrete-copy-opcodes.md) authenticate and charge four opcode families, with [EXTCODECOPY](Concrete-account-opcodes.md) supplying the fifth. CALL and CREATE frame entry/exit are connected. [Literal root input declarations](Concrete-root-input-history.md) and [public output binding](Concrete-root-public.md) provide the authenticated root boundaries; compressed input needs a separate commitment-opening client.
 
 
 ## Inline fresh-owner allocation
@@ -222,3 +222,15 @@ and [sticky marker](https://github.com/ethereum/go-ethereum/blob/e75934e8178cf0f
 identify this exception. Transaction initialization, final deletion and its
 authenticated-root update remain implementation work; the lifecycle writers
 must preserve this boundary instead of assuming uniform snapshot rollback.
+
+## Private EXP arithmetic
+
+[EXP](Concrete-exponentiation.md) owns every possible message under flags103–106:
+Ready, Saved opcode continuation, Multiply and Result. The arithmetic loop
+uses no memory/frame/KV service ports. A general entry consumes its lower
+stack endpoint once, and the matching resume supplies its one replacement
+at the same opcode timestamp. [Ownership and rank](Concrete-exponentiation.md#definition-5-invariant-and-termination-obligation)
+exclude private-message injection, competing frame control and disconnected
+cursor cycles. The [maintained witness coordinator](Concrete-exponentiation.md#definition-10-maintained-arithmetic-witness-coordinator)
+closes only the initialized Ready→Result subprogram; the opcode/frame
+composition must still match its genuine launch and Saved/resume messages.

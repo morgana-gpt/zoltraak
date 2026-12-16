@@ -109,3 +109,10 @@ Source: `ZoltraakEVM/ZkEvm/Circuit/Integers.lean`; existing factory
 The exporter emits all three MUL definitions. Before/after comparison confirms
 the general and pessimistic definitions are byte-identical; the narrow fixed
 call and physical arity also remain unchanged.
+
+The common three-body factory is `multiplicationOpcodeComponents`; the full
+`integerComponents` appends it after the unchanged calldata/library prefix.
+The focused exporter calls that factory directly, avoiding construction of
+unrelated components before filtering. Its fresh three definitions match the
+pre-refactor export exactly. This affects export work, not the component
+matrices, registration order or resource/receipt ABI.

@@ -264,3 +264,40 @@ No source tests, examples or baseline Boolean proofs are added. Executions
 start at valid current code/control/history boundaries, with real PUSH and
 stack declaration composition where stated. Full public admission/state-root
 closure for an EXP message and formal refinement remain separate work.
+
+## Definition 10. Maintained arithmetic witness coordinator
+
+The Rust module [exponentiation](../src/programs/evm/exponentiation.rs) exposes
+`execute`, `execute_json` and the execution report. The command is
+`evm-components CIRCUITS.json exp-job JOB.json`. A job contains `run`, `frame`,
+`ticket`, `base` and `exponent`; the two words are four low-first64-bit limbs.
+The ticket is positive and the exponent is at least2, matching general entry.
+Exponent0/1 belongs to the direct opcode components, not this arithmetic API.
+
+The coordinator constructs exactly the initialized [Ready](#definition-3-private-packets-and-ownership)
+packet and returns the actual matching Result and all witness frames. The
+caller links Ready to the real general-entry send and Result to the actual
+Saved/resume pair. Neither packet is an independently admitted public fact;
+this API does not authorize injecting private messages into a closed program.
+
+Each loop transition executes its finite matrix and its actual recursively
+called product components. Narrow64/128/256 selection examines the two actual
+factors, including P/P for a square with a wider untouched accumulator. A
+bounded CPU limb product supplies only the result hint; the complete static
+product receipt constrains it. No CPU exponentiation result determines
+acceptance, and no extra product proof visit is inserted to compute a hint.
+
+Every invocation must consume its exact incoming cursor and emit one private
+successor. The coordinator checks the exact L+H−2 products and2L+M protocol
+visits and closes all private/pure messages against only initialized Ready
+and final Result. Reports give result limbs, component visits and product
+counts by width. There are no EVM resource/history reads in this subprogram.
+
+Independent Python arithmetic matches18 maintained-coordinator jobs, including
+zero/one bases, random full words, all three product widths and sparse/dense
+maximal-width exponents; their38,071 actual visits close. Four invalid job
+boundaries reject. Ten genuine PUSH→EXP→halt/declaration pipelines also
+close using this maintained coordinator, with238 visits and six malformed
+fast-case rejections. The example base3/exponent7 returns2187 through four
+full64 products, ten protocol visits and26 total visits. These executions
+verify the recipe/matrix/receipt interface; they add no semantic proof.
