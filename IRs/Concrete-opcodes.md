@@ -108,6 +108,8 @@ A **resource interaction** receives a previous timestamped history record and
 sends its successor. A read preserves the value; a write replaces it. Active
 interactions advance the timestamp. An inactive interaction can send and receive
 the identical record, so the pair cancels in the permutation equation.
+The [worked EOF-fetch example](Concrete-inactive-interactions.md) gives the
+exact code ports, bounds guard, dummy inputs and resulting ADD/STOP control.
 
 Stack, RAM, account and storage accesses are ports inside the opcode component.
 There is no separate component visit for each read or write. Declarations close

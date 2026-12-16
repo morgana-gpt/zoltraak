@@ -20,7 +20,7 @@ A memory history belongs to one namespace, one owner and one word index. Its val
 
 Ordinary reads preserve the value and advance the timestamp. Ordinary writes replace the value and advance the timestamp. The currently registered namespaces are RAM 0, jump-destination bitmap 1, external calldata 2, stack 3, cold frame fields 4, raw code 5, global environment fields 6, journal header 8, journal key 9, journal previous value 10, node buffer 20 and log metadata 21. Code properties use immutable namespace 7. Word-valued KV namespaces 11–14, current account fields in namespace 16, reversible log count in namespace 17, lifecycle flags in namespace 22, immutable original-storage namespace 15 and read-only block/blob history namespaces 18–19 use the longer owner, generation and key tuple described by the [rollback component](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean).
 
-An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The node finalization component therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
+An inactive read can send and receive exactly the same record. Its two contributions cancel from the permutation equation. The [worked EOF-fetch example](Concrete-inactive-interactions.md) shows why no declaration is needed for that dummy record and why its value cannot become an authenticated opcode. The node finalization component therefore selects only the outgoing timestamp. It does not mask all nine tuple words. The [compiler](../src/programs/evm/circuit.rs) also reuses identical port selections within one component.
 
 ## Node buffer
 
