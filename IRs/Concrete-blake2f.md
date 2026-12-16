@@ -120,7 +120,7 @@ maximum remains 52, with rounded word axis 64.
 | Component | Boolean rows | Witness words | Sends / receives |
 | --- | ---: | ---: | ---: |
 | Wrong length | 225 | 12 | 2 / 2 |
-| Shared pessimistic body | 1,623 | 48 | 5 / 5 |
+| Shared pessimistic body | 1,239 | 42 | 5 / 5 |
 | Loader, alignments 0–11 | 1,075 | 59 | 9 / 9 |
 | Loader, alignments 12–31 | 1,198 | 66 | 10 / 10 |
 | Each round phase | 3,170 | 95 | 1 / 1 |

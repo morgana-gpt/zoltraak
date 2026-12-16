@@ -134,10 +134,16 @@ def copyDone : Except String NamedCircuit := do
     sends := #[#[constantWord 6,inputWord 0,inputWord 9,inputWord 1]] }
 
 /-- A big-endian window beginning at one of the first word's 32 bytes.
-One funnel shift shares the word-boundary selection. -/
+The five conditional fixed shifts run from 128 down to 8 bits. They compose
+to a shift by eight times the byte offset. The final upper-half projection
+then discards substantially more intermediate mux outputs than low-to-high
+stage order, without changing the selected window. -/
 def copyWordWindow (first second : BVExpr 256) (offset : BVExpr 5) : BVExpr 256 :=
-  let shift : BVExpr 8 := .append offset (.const (0 : BitVec 3)) rfl
-  .extract 256 256 (.shiftLeft (.append first second rfl : BVExpr 512) shift)
+  let shifted : BVExpr 512 := (List.range 5).reverse.foldl (fun current stage =>
+    let shifted := BVExpr.shiftLeft current (.const (.ofNat 8 (8 * 2 ^ stage)))
+    .bin current .xor (.bin (.bin current .xor shifted) .and
+      (.replicate 512 (.extract stage 1 offset) rfl))) (.append first second rfl)
+  .extract 256 256 shifted
 
 /-- The first `count` bytes are one and the remaining bytes are zero.
 The checked domain is 0 <= count <= 32. -/
