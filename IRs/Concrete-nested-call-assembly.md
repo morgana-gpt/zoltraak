@@ -67,12 +67,12 @@ only from an empty-hash convention.
 
 ## Definition 3. Child checkpoint and resource effects
 
-Actual [CALL preparation](https://github.com/morgana-gpt/zoltraak/blob/0fb0516220c8243399b0e37ca4ec20a04d3af97c/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L22-L180)
+Actual [CALL preparation](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L22-L164)
 reads seven stack arguments, reserves the result slot, charges memory growth
 immediately and caches the actual parent successor byte. Account resolution
 warms 888 and journals that change at index 0 before child entry.
 
-Actual [child entry](https://github.com/morgana-gpt/zoltraak/blob/0fb0516220c8243399b0e37ca4ec20a04d3af97c/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L83-L307)
+Actual [child entry](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L83-L309)
 saves child mark 1, journals parent/child balance updates at indices 1/2,
 allocates a distinct fresh child frame, initializes its cold context and starts
 its authenticated code. The child receives ADDRESS 888, CALLER 777, CALLVALUE 3,

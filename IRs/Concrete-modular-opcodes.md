@@ -23,10 +23,10 @@ Neither wrapped numerator is accepted by these implementations.
 
 | Component | Scalar inputs | Scalar outputs | Internal advice |
 | --- | ---: | ---: | ---: |
-| `integer_addmod64` | `[a, b, m]` | `[r]` | `[q, r]`, 2 words |
-| `integer_addmod256` | `[a4, b4, m4]` | `[r4]` | `[q4, r4]`, 8 words |
-| `integer_mulmod64` | `[a, b, m]` | `[r]` | `[qLow, qHigh, r]`, 3 words |
-| `integer_mulmod256` | `[a4, b4, m4]` | `[r4]` | `[q8, r4]`, 12 words |
+| `helper_ADDMOD_0x08_integer_64` | `[a, b, m]` | `[r]` | `[q, r]`, 2 words |
+| `helper_ADDMOD_0x08_integer_256` | `[a4, b4, m4]` | `[r4]` | `[q4, r4]`, 8 words |
+| `helper_MULMOD_0x09_integer_64` | `[a, b, m]` | `[r]` | `[qLow, qHigh, r]`, 3 words |
+| `helper_MULMOD_0x09_integer_256` | `[a4, b4, m4]` | `[r4]` | `[q8, r4]`, 12 words |
 
 Every carrier is 64-bit; multiword values are low-limb-first. Quotients are
 internal advice, never returned. The four advice sites are respectively
@@ -149,21 +149,21 @@ gas or unimplemented arithmetic predicates. Cryptographic/native rows are not us
 
 | Opcode component | Witness words | Boolean rows | Boolean terms |
 | --- | ---: | ---: | ---: |
-| `opcode_8_variant_1` | 52 | 1198 | 6692 |
-| `opcode_8_variant_2` | 37 | 1006 | 5924 |
-| `opcode_9_variant_1` | 52 | 1198 | 6692 |
-| `opcode_9_variant_2` | 37 | 1006 | 5924 |
-| `opcode_family_modular_small_modulus` | 31 | 899 | 5515 |
-| `opcode_family_modular_source_abort` | 13 | 179 | 846 |
-| `opcode_8_next_fault` | 52 | 1198 | 6693 |
-| `opcode_9_next_fault` | 52 | 1198 | 6693 |
+| `opcode_ADDMOD_0x08_variant_1` | 52 | 1198 | 6692 |
+| `opcode_ADDMOD_0x08_variant_2` | 37 | 1006 | 5924 |
+| `opcode_MULMOD_0x09_variant_1` | 52 | 1198 | 6692 |
+| `opcode_MULMOD_0x09_variant_2` | 37 | 1006 | 5924 |
+| `opcode_family_ADDMOD_0x08__MULMOD_0x09_small_modulus` | 31 | 899 | 5515 |
+| `opcode_family_ADDMOD_0x08__MULMOD_0x09_source_abort` | 13 | 179 | 846 |
+| `opcode_ADDMOD_0x08_next_fault` | 52 | 1198 | 6693 |
+| `opcode_MULMOD_0x09_next_fault` | 52 | 1198 | 6693 |
 
 | Pure helper | Local rows/terms | Transitive rows/terms | Pure visits |
 | --- | ---: | ---: | ---: |
-| `integer_addmod64` | 639/3253 | 7,105/185,244 | 5 |
-| `integer_addmod256` | 2367/12277 | 64,729/1,694,592 | 41 |
-| `integer_mulmod64` | 703/3383 | 20,101/549,356 | 13 |
-| `integer_mulmod256` | 2815/13559 | 189,901/5,060,504 | 121 |
+| `helper_ADDMOD_0x08_integer_64` | 639/3253 | 7,105/185,244 | 5 |
+| `helper_ADDMOD_0x08_integer_256` | 2367/12277 | 64,729/1,694,592 | 41 |
+| `helper_MULMOD_0x09_integer_64` | 703/3383 | 20,101/549,356 | 13 |
+| `helper_MULMOD_0x09_integer_256` | 2815/13559 | 189,901/5,060,504 | 121 |
 
 The new twelve physical components contribute 14,406 local rows/77,451
 terms. Runtime arithmetic cost must additionally count transitive callees:

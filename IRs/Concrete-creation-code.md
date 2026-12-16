@@ -71,8 +71,8 @@ Their meaning comes from the loader's
 [ready-record definitions](Concrete-code-loading.md#definition-7-code-ready-record).
 The joins bind run, ticket and length to the saved
 [load-pending record](#definition-2-load-pending-record-and-loader-request).
-`creation_code_create_load_join` consumes only opcode 0xf0 and channel flag 44;
-`creation_code_create2_load_join` consumes only opcode 0xf5 and channel flag 40.
+`helper_CREATE_0xF0_code_load_join` consumes only opcode 0xf0 and channel flag 44;
+`helper_CREATE2_0xF5_code_load_join` consumes only opcode 0xf5 and channel flag 40.
 The two completion forms cannot substitute for one another.
 
 Both joins require endClock ≥ saved clock. Empty loading can return handle 0
@@ -169,8 +169,8 @@ is one less than its flagged tuple position in
 | Component | Local scalar inputs | Boolean rows | Boolean terms | Witness words |
 | --- | --- | ---:| ---:| ---:|
 | `creation_code_load_start` | Admitted payload at 0–27. | 0 | 0 | 28 |
-| `creation_code_create_load_join` | Saved payload at 0–27; endClock 28; handle 29. | 65 | 450 | 30 |
-| `creation_code_create2_load_join` | Same 0–29; actual initcode digest at 30–33. | 65 | 450 | 34 |
+| `helper_CREATE_0xF0_code_load_join` | Saved payload at 0–27; endClock 28; handle 29. | 65 | 450 | 30 |
+| `helper_CREATE2_0xF5_code_load_join` | Same 0–29; actual initcode digest at 30–33. | 65 | 450 | 34 |
 | `creation_code_address_join` | Address-pending payload at 0–28; target at 29–31. | 0 | 0 | 32 |
 
 Exactly three of these components execute for each admitted operation: start,

@@ -59,9 +59,9 @@ Bounds for code-copy operations retain their original semantic role.
 ### Implementation scope and acceptance conditions
 
 Review the [code scanner/declarations](https://github.com/morgana-gpt/zoltraak/blob/43c0eb6b0654cb987fcbd2bedf7059de9697756e/ZoltraakEVM/ZkEvm/Circuit/CodeLoading.lean#L133-L175),
-[common sequential fetch](https://github.com/morgana-gpt/zoltraak/blob/43c0eb6b0654cb987fcbd2bedf7059de9697756e/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L54-L110),
-[PUSH bodies](https://github.com/morgana-gpt/zoltraak/blob/43c0eb6b0654cb987fcbd2bedf7059de9697756e/ZoltraakEVM/ZkEvm/Circuit/Push.lean#L15-L99),
-and [jump validation](https://github.com/morgana-gpt/zoltraak/blob/43c0eb6b0654cb987fcbd2bedf7059de9697756e/ZoltraakEVM/ZkEvm/Circuit/Jump.lean#L12-L55).
+[common sequential fetch](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L54-L110),
+[PUSH bodies](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Push.lean#L15-L99),
+and [jump validation](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Jump.lean#L12-L55).
 Apply the representation consistently to every fetch client, initial dispatch,
 cached continuation, code manifest and witness producer. Padding declarations
 must close their actual resource histories without separate read/write service
@@ -96,7 +96,7 @@ do not treat the current layout as a required interface.
 The [current field table](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/IRs/Concrete-resources.md#L9-L47)
 has ten 64-bit payload carriers plus a constant channel tag: 704 carrier bits
 before backend padding. The
-[tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
+[tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
 defines the current order.
 
 For every field, record its meaning, producers/consumers, update frequency,
@@ -113,7 +113,7 @@ removing a field must not merely replace it with a more expensive per-step read.
   that preserves byte-only dispatch and shared rare-case handling. Changing
   the number alone does not shrink its current 64-bit carrier. Update all
   producers, consumers and cached-label tests, including the current bit-16
-  tests in [CALL entry](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L43-L53)
+  tests in [CALL entry](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L43-L53)
   and [frame return](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/FrameReturn.lean#L53-L58).
 - **Packing:** Gas, stack height and paid memory extent have value widths
   32 + 11 + 21 = 64 bits. Review packing these three into one carrier, including

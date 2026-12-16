@@ -37,9 +37,9 @@ The [high-priority hot-context review](Concrete-optimization-backlog.md#opt-002-
 will revisit every field, width and packing choice during the next optimization
 pass. This table describes the current implementation, not a required final ABI.
 
-The [current tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
+The [current tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
 fixes the field order. The
-[gas and height definitions](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L27-L37)
+[gas and height definitions](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L27-L37)
 and [memory helper bounds](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L10-L23)
 give the narrower widths.
 

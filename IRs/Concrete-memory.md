@@ -5,8 +5,8 @@ components combine the opcode checks, inline stack/RAM/code ports, immediate
 gas charge and next dispatch. The [opcode guide](Concrete-opcodes.md) defines
 the execution level and terminology.
 
-Implementation: [Lean success bodies and registration](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean#L26-L141),
-[Lean pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L108-L206),
+Implementation: [Lean success bodies and registration](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean#L26-L141),
+[Lean pessimistic body](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L108-L206),
 and [Lean memory-charge helpers](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L33-L139).
 Their DSL bodies are generated from Lean through the
 [shared lowering path](Concrete.md#implementation-sources).

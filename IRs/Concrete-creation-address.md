@@ -70,7 +70,7 @@ bytes begin at byte 23. These are the integer and short-list rules of
 [Ethereum RLP](https://ethereum.org/developers/docs/data-structures-and-encoding/rlp/),
 and the usual CREATE formula identified in [EIP-1014](https://eips.ethereum.org/EIPS/eip-1014#rationale).
 
-`creation_address_create` computes the encoding in one component. For
+`helper_CREATE_0xF0_address` computes the encoding in one component. For
 nonzero n, floor(clz₆₄(n)/8) is the count of leading zero bytes. Subtracting
 it from eight gives b. A separate test n ≥ 128 determines whether the nonce
 has a tagged payload. The nonce is aligned by a left shift of 0, 8, …, 56
@@ -88,7 +88,7 @@ Keccak(0xff ∥ creator 20 ∥ salt 32 ∥ init digest 32).
 This is the fixed 85-byte formula from
 [EIP-1014](https://eips.ethereum.org/EIPS/eip-1014#specification).
 
-`creation_address_create2` wires those bytes directly into native rate lanes.
+`helper_CREATE2_0xF5_address` wires those bytes directly into native rate lanes.
 It preserves all 256 bits of the salt and initcode digest. The service does
 not hash initcode itself: the caller must obtain that digest from the
 [byte-slice engine](Concrete-keccak-slices.md#definition-2-hash-request-and-completion)

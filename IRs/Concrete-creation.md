@@ -79,10 +79,10 @@ no conformation bits are carried on execution control.
 
 | Variant | Component | Accepted preparation |
 | --- | --- | --- |
-| 1 | `opcode_family_creation_variant_1` | Nonempty admitted initcode within the already-paid memory extent, with a defined successor. |
-| 2 | `opcode_family_creation_variant_2` | Nonempty admitted initcode requiring actual memory growth, with a defined successor and an exact `memory_grow` receipt. |
-| 3 | `opcode_family_creation_variant_3` | Empty initcode, with a defined successor; no offset read or memory helper. |
-| 0 | `opcode_family_creation_pessimistic` | Failed source admission, or completed source admission with an undefined successor. |
+| 1 | `opcode_family_CREATE_0xF0__CREATE2_0xF5_prepare_variant_1` | Nonempty admitted initcode within the already-paid memory extent, with a defined successor. |
+| 2 | `opcode_family_CREATE_0xF0__CREATE2_0xF5_prepare_variant_2` | Nonempty admitted initcode requiring actual memory growth, with a defined successor and an exact `memory_grow` receipt. |
+| 3 | `opcode_family_CREATE_0xF0__CREATE2_0xF5_prepare_variant_3` | Empty initcode, with a defined successor; no offset read or memory helper. |
+| 0 | `opcode_family_CREATE_0xF0__CREATE2_0xF5_prepare_pessimistic` | Failed source admission, or completed source admission with an undefined successor. |
 
 A **cached successor** is the byte at the incoming execution-control PC,
 using zero STOP beyond the parent code size. A successful conformation

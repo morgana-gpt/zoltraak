@@ -23,7 +23,7 @@ the copy family contains components for different alignments and loop stages.
 Source names ending in `Workers` register components; “worker” in older material
 means a component, not an agent or an execution thread.
 
-The [Lean component record](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Export.lean#L140-L154)
+The [Lean component record](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Export.lean#L140-L154)
 contains the finite netlist, ports, zero constraints and pure-call receipts.
 Most circuit bodies are written in Lean and generate DSL through the shared
 [lowering path](Concrete.md#implementation-sources). Integer and compression
@@ -69,6 +69,30 @@ emits the byte it fetched; the witness selects a component whose constraints
 accept that byte and case. Suffixes such as `variant_1` and `variant_2` name
 implementations. They are not extra bits in the dispatch label. See
 [dispatch and opcode sharing](Concrete-control.md#opcode-family).
+
+## Component names
+
+The [opcode name constructors](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/OpcodeNames.lean#L97-L117)
+give each opcode component the instruction mnemonic and hexadecimal byte,
+with two uppercase hex digits. For example,
+`opcode_SUB_0x03_variant_1` implements a successful SUB conformation, and
+`opcode_SUB_0x03_pessimistic` implements its exceptional cases. A helper used
+only by that instruction carries the same identity:
+`helper_SUB_0x03_word_256` is a standalone word-operation helper, and
+`helper_EXP_0x0A_multiply_128` is a private EXP arithmetic helper.
+
+A shared body names its complete opcode set, such as
+`opcode_family_DIV_0x04__MOD_0x06_unsigned_64`. A contiguous family uses its
+endpoints, such as `opcode_family_DUP1_0x80_to_DUP16_0x8F_variant_1`.
+The suffix describes a conformation or protocol stage. General services used
+by several instruction families, such as the copy engine, memory expansion
+and Keccak, retain their service names.
+
+These are catalogue and linker names. The physical component ID, dispatch byte
+and channel flags are separate concepts defined [below](#channel-flag-namespace-and-component-id).
+The [cost CSV](Concrete-costs.csv) uses the current names. The
+[name migration table](Concrete-component-renames.csv) gives the old name, new
+name and preserved component ID for name-based callers.
 
 ## Protocol message
 

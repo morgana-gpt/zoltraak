@@ -89,12 +89,12 @@ Write A for accumulator, P for power, R for remaining, and R=2q+δ.
 
 | Component | Transition |
 | --- | --- |
-| `exp_bit_even` | Stage 0, R>0 even → stage 1, q, unchanged A/P/have |
-| `exp_bit_seed` | Stage 0, R odd, have=0, A=1 → stage 1, q, A=P, have=1 |
-| `exp_bit_multiply` | Stage 0, R odd, have=1 → Multiply action 0, q,A,P |
-| `exp_after_continue` | Stage 1, q>0 → Multiply action 1, q,A,P |
-| `exp_after_finish` | Stage 1, q=0, have=1 → Result A |
-| `exp_multiply64/128/256` | Action 0 → stage 1 with A replaced by A·P; action 1 → stage 0 with P replaced by P² |
+| `helper_EXP_0x0A_bit_even` | Stage 0, R>0 even → stage 1, q, unchanged A/P/have |
+| `helper_EXP_0x0A_bit_seed` | Stage 0, R odd, have=0, A=1 → stage 1, q, A=P, have=1 |
+| `helper_EXP_0x0A_bit_multiply` | Stage 0, R odd, have=1 → Multiply action 0, q,A,P |
+| `helper_EXP_0x0A_after_continue` | Stage 1, q>0 → Multiply action 1, q,A,P |
+| `helper_EXP_0x0A_after_finish` | Stage 1, q=0, have=1 → Result A |
+| `helper_EXP_0x0A_multiply_64`, `helper_EXP_0x0A_multiply_128`, `helper_EXP_0x0A_multiply_256` | Action 0 → stage 1 with A replaced by A·P; action 1 → stage 0 with P replaced by P² |
 
 Even/odd heads are reconstructed in the receive tuples. A malformed externally supplied
 head therefore fails exact packet matching; a discarded private hint bit
@@ -164,7 +164,7 @@ is covered by base-bit. All fast-path range/shape restrictions bind the actual
 stack words, including their upper limbs. Valid overlaps produce the same
 EVM result; preferred witness selection chooses the cheapest applicable case.
 
-The pooled `opcode_exp_source_abort` admits gas<10, invalid h<2/>1024,
+The pooled `opcode_EXP_0x0A_source_abort` admits gas<10, invalid h<2/>1024,
 or the exact full-exponent dynamic price exceeding gas. A base gas/height
 failure has a cancelling exponent pair. Otherwise the exponent read MUST
 advance its authenticated history at c before it can justify a dynamic
@@ -199,22 +199,22 @@ largest new tuple is 18; the existing global 52-word bound is unchanged.
 
 | Component | Witness words | Boolean rows | Boolean terms |
 | --- | ---: | ---: | ---: |
-| `opcode_exp_source_abort` | 27 | 824 | 3840 |
-| `opcode_exp_zero_exponent` | 29 | 846 | 5142 |
-| `opcode_exp_one_exponent` | 35 | 940 | 5756 |
-| `opcode_exp_base_bit` | 48 | 1679 | 8964 |
-| `opcode_exp_power_two` | 57 | 2476 | 14943 |
-| `opcode_exp_even_large_exponent` | 50 | 1665 | 8907 |
-| `opcode_exp_begin` | 51 | 1679 | 8964 |
-| `opcode_exp_resume` | 16 | 9 | 53 |
-| `exp_bit_even` | 24 | 511 | 1787 |
-| `exp_bit_seed` | 11 | 0 | 0 |
-| `exp_bit_multiply` | 15 | 0 | 0 |
-| `exp_after_continue` | 24 | 512 | 1791 |
-| `exp_after_finish` | 11 | 0 | 0 |
-| `exp_multiply64` | 27 | 641 | 2180 |
-| `exp_multiply128` | 32 | 769 | 2820 |
-| `exp_multiply256` | 34 | 769 | 3076 |
+| `opcode_EXP_0x0A_source_abort` | 27 | 824 | 3840 |
+| `opcode_EXP_0x0A_zero_exponent` | 29 | 846 | 5142 |
+| `opcode_EXP_0x0A_one_exponent` | 35 | 940 | 5756 |
+| `opcode_EXP_0x0A_base_bit` | 48 | 1679 | 8964 |
+| `opcode_EXP_0x0A_power_two` | 57 | 2476 | 14943 |
+| `opcode_EXP_0x0A_even_large_exponent` | 50 | 1665 | 8907 |
+| `opcode_EXP_0x0A_begin` | 51 | 1679 | 8964 |
+| `helper_EXP_0x0A_resume` | 16 | 9 | 53 |
+| `helper_EXP_0x0A_bit_even` | 24 | 511 | 1787 |
+| `helper_EXP_0x0A_bit_seed` | 11 | 0 | 0 |
+| `helper_EXP_0x0A_bit_multiply` | 15 | 0 | 0 |
+| `helper_EXP_0x0A_after_continue` | 24 | 512 | 1791 |
+| `helper_EXP_0x0A_after_finish` | 11 | 0 | 0 |
+| `helper_EXP_0x0A_multiply_64` | 27 | 641 | 2180 |
+| `helper_EXP_0x0A_multiply_128` | 32 | 769 | 2820 |
+| `helper_EXP_0x0A_multiply_256` | 34 | 769 | 3076 |
 
 The 16 matrices contribute 13,320 local rows and 68,223 terms. There is no
 new arithmetic native. The current replaceable [product backend](https://github.com/morgana-gpt/zoltraak/blob/badddd85540907640b91ff4d48096b8d0d155d02/IRs/Concrete-integers.md#L29-L44)
