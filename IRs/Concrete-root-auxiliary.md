@@ -130,3 +130,38 @@ public environment/root, warm members/slot keys, omitted or duplicated facts,
 and a changed output hash. This is one actual accepted finite witness,
 not a general EVM refinement theorem or compressed-input commitment proof.
 Evidence is `/tmp/evm-root-auxiliary-composed-report.json`.
+
+## Definition 7. Complete bytecode and storage composition
+
+A second complete message executes188 bytes of ordinary code. It performs
+TSTORE/TLOAD, a cold SSTORE5→9 and warm SLOAD at the all-ones slot key,
+BALANCE at the all-ones address, block/blob history queries and a calldata
+load near the64-bit input endpoint, then STOP. The original gas budget is
+1,000,000; the exact8024-gas charge leaves991976, refund0 and empty output/logs.
+
+The fixed initial world contains caller456, the code-bearing target777 and
+the queried all-ones account. Only target777's persistent slot changes.
+Actual code loading and native hashing authenticate its188-byte image;
+the genuine manifest history advances0→1→2 through the two account readers.
+The actual account terminal delegates the exact storage work to its real
+storage traversal, binding original5 and final9 to the fixed old/new roots.
+The untouched caller remains a frontier rather than an unnecessary account
+decode or balance-field opening.
+
+The complete witness has285 visits,222,031 Boolean rows,1,511,151 terms
+and twelve distinguished Keccak-f visits. Six short PUSH instructions use
+their direct within-word conformation, saving22,830 rows at the same visit
+count; five long/crossing pushes use their generic conformation. This is a
+witness implementation choice, without a new source or protocol primitive.
+
+The35 incoming packets are normalized89/90/101, the independently fixed
+public root claim100 and allocator10700. The two outputs are the fixed95
+summary and allocator10709. No code, manifest, state, cache, journal, count,
+settled result or other raw resource endpoint remains open.
+
+Six changed public-boundary cases and three corrupted account/manifest/
+storage API cases reject. The report and reproducible inputs are
+`/tmp/evm-self-storage-root-report.json` and its uniquely prefixed artifact
+bundle, indexed by `evm-self-storage-root-artifacts.json`. This concrete
+execution does not supply the deferred general refinement proof or a
+compressed-context opening.
