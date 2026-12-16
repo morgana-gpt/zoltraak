@@ -22,6 +22,9 @@ pub struct HashJob {
 }
 
 #[derive(Serialize)]
+/// Completion34 appends source namespace/owner after its four EVM digest limbs.
+/// Composition requires unique(run,ticket,source_namespace,source_owner).
+/// The source identity does not make repeated jobs for the same owner unique.
 pub struct HashReport {
     pub request: Vec<u64>,
     pub completion: Vec<u64>,
@@ -155,7 +158,7 @@ impl Coordinator<'_> {
                 .sends
                 .into_iter()
                 .filter(|tuple| {
-                    (tuple.len() == 33 && tuple[0] == 33) || (tuple.len() == 8 && tuple[0] == 34)
+                    (tuple.len() == 33 && tuple[0] == 33) || (tuple.len() == 10 && tuple[0] == 34)
                 })
                 .collect(),
         )
@@ -264,8 +267,12 @@ pub fn execute(program: &Program, names: &[String], job: HashJob) -> Result<Hash
         }
         cursor = driver.block(&cursor)?;
     }
-    if cursor.len() != 8 || cursor[0] != 34 || cursor[1..3] != request[1..3] {
-        return Err(invalid("hash completion width or ticket mismatch"));
+    if cursor.len() != 10
+        || cursor[0] != 34
+        || cursor[1..3] != request[1..3]
+        || cursor[8..10] != request[4..6]
+    {
+        return Err(invalid("hash completion width, ticket or source mismatch"));
     }
     let initial_memory: Vec<_> = driver.before.values().cloned().collect();
     let final_memory: Vec<_> = driver

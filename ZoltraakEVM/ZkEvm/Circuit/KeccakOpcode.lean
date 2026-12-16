@@ -153,7 +153,8 @@ def keccakOpcodeResume : Except String NamedCircuit := do
     receives := #[
       #[constantWord 35,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,
         inputWord 5,inputWord 6,inputWord 7,inputWord 8,inputWord 9,inputWord 10],
-      #[constantWord 34,inputWord 0,inputWord 1,inputWord 11] ++ laneInputs 12 4,
+      #[constantWord 34,inputWord 0,inputWord 1,inputWord 11] ++ laneInputs 12 4 ++
+        #[constantWord 0,inputWord 2],
       memory 3 (inputWord 2) (outputWord 1) (inputWord 1) zeros]
     sends := #[
       #[constantWord 2,inputWord 9,inputWord 0,outputWord 0,inputWord 2,inputWord 3,
