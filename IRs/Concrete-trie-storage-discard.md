@@ -11,21 +11,23 @@ new history namespace, materialization layer or account-deletion predicate.
 ## Definition 1. Role2 authorization boundary
 
 Role 2 means storage belonging to an account that is absent in the final
-world state. Only the future account-removal terminal may produce this work,
-after authenticating final account absence and the initial account's storage
-root. Root admission must never directly emit role2 work. An intermediate
+world state. Only the [account terminal](Concrete-trie-account-value.md) may
+introduce this storage work, after authenticating final account absence and
+the initial account's storage root. Root admission must never directly emit
+role2 work. An intermediate
 destruction/deletion event is not a substitute for final authenticated absence.
 
 This module provides consumers of an already-authorized role2 Work81
-capability. It neither implements that account-removal producer nor proves
-its authorization. Accepting an untrusted role2 root input would bypass the
-final-storage-map obligation for an account that might still exist, and is
+capability. The account-terminal module implements its producer; this storage
+consumer does not itself establish final account absence. Accepting an
+untrusted role2 root input would bypass the final-storage-map obligation for
+an account that might still exist, and is
 therefore outside the complete program's permitted admission contract.
 
 The conditional guarantee is precise: given that owned capability, initial
 storage and the execution endpoints are authenticated as described below.
 No result here is an account-deletion authorization or complete root-authentication
-claim. The future account terminal and root-admission rules must enforce
+claim. The account terminal and root-admission rules must enforce
 this boundary in the enclosing program.
 
 ## Definition 2. Both cursors describe the initial map

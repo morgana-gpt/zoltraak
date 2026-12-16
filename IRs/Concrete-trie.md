@@ -4,14 +4,13 @@ This is the state-root boundary of the [concrete component library](Concrete.md)
 A component constrains a finite local matrix and matched permutation messages.
 The implemented pieces are node hashing, secure-key hashing, bounded byte
 codecs, [local node parsing](Concrete-trie-nodes.md),
-[lazy leaf decoding](Concrete-trie-leaves.md) and the first
+[lazy leaf decoding](Concrete-trie-leaves.md) and the
 [concrete traversal stages](Concrete-trie-work.md), with cached child
 references and bounded leaf-value views.
 The complete paired traversal described below remains the selected
 implementation plan. Mixed branch/path traversal, unchanged-frontier
-comparison and persistent-storage terminal binding have concrete matrices;
-account terminal binding, complete witness routing and root integration
-remain unfinished.
+comparison and account/storage terminal binding have concrete matrices.
+Complete witness routing and root integration remain unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
 
 The plan follows the sparse paired construction inspected in the
@@ -91,7 +90,7 @@ Shared/individual openings, shared/distinct/mixed branches, maximal path jumps,
 frontier comparisons and storage terminals now have
 [concrete components](Concrete-trie-work.md#definition-7-other-implemented-stages).
 Recursive stages leave child work as explicit outgoing obligations.
-Account terminal binding and complete root integration remain unfinished.
+Complete witness routing and root integration remain unfinished.
 
 The component call tree carries recursion. Small bounded RLP/hash loops remain
 local implementations of node opening. Their per-buffer history state is
@@ -193,8 +192,8 @@ decode compact paths or validate child-node shape.
 
 The [storage terminals](Concrete-trie-storage-value.md) declare authenticated
 initial values and close the execution's final current/original values.
-The future account terminals must do the same for account fields and authorize
-their storage subtrees. Transient storage and warmth have their own
+The [account terminals](Concrete-trie-account-value.md) do the same for owned
+account fields, bind code manifests and authorize their storage subtrees. Transient storage and warmth have their own
 initialization contracts; they are not persisted in the account/storage trie.
 Account deletion and storage clearing must follow the actual lifecycle state.
 Root failure includes rollback and sticky-touch cleanup before choosing the
