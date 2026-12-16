@@ -73,6 +73,47 @@ fn invalid(reason: &'static str) -> Error {
     Error::must_not_happen(ErrorPath::Witness, reason)
 }
 
+/// Physical flag-3 cursor. The packed word has only 51 value bits;
+/// its high thirteen bits are excluded by the emitting/receiving circuits.
+struct FullWordCursor {
+    run: u64,
+    clock: u64,
+    source_namespace: u64,
+    source_owner: u64,
+    source_index: u64,
+    source_offset: u64,
+    target_owner: u64,
+    target_index: u64,
+    remaining: u64,
+    backward: u64,
+    subjob_ticket: u64,
+}
+
+impl FullWordCursor {
+    fn decode(record: &[u64]) -> Result<Self> {
+        if record.len() != 8 || record[0] != 3 {
+            return Err(invalid("full-word copy cursor width or tag"));
+        }
+        let packed = record[6];
+        if packed >> 51 != 0 {
+            return Err(invalid("full-word copy cursor has nonzero reserved bits"));
+        }
+        Ok(Self {
+            run: record[1],
+            clock: record[2],
+            source_namespace: packed & 7,
+            source_owner: record[3],
+            source_index: record[4],
+            source_offset: (packed >> 3) & 31,
+            target_owner: record[5],
+            target_index: (packed >> 8) & ((1 << 21) - 1),
+            remaining: (packed >> 29) & ((1 << 21) - 1),
+            backward: (packed >> 50) & 1,
+            subjob_ticket: record[7],
+        })
+    }
+}
+
 struct Coordinator<'a> {
     program: &'a Program,
     names: BTreeMap<&'a str, u32>,
@@ -164,36 +205,55 @@ impl Coordinator<'_> {
             .collect())
     }
 
-    fn full_words(&mut self, mut cursor: Vec<u64>) -> Result<Vec<u64>> {
+    fn full_words(&mut self, mut encoded_cursor: Vec<u64>) -> Result<Vec<u64>> {
         loop {
-            if cursor.len() != 12 {
-                return Err(invalid("full-word copy cursor width"));
-            }
-            if cursor[9] == 0 {
+            let cursor = FullWordCursor::decode(&encoded_cursor)?;
+            if cursor.remaining == 0 {
                 let inputs = [
-                    cursor[1], cursor[2], cursor[3], cursor[4], cursor[5], cursor[7], cursor[8],
-                    cursor[9], cursor[10], cursor[11], cursor[6],
+                    cursor.run,
+                    cursor.clock,
+                    cursor.source_namespace,
+                    cursor.source_owner,
+                    cursor.source_index,
+                    cursor.target_owner,
+                    cursor.target_index,
+                    cursor.remaining,
+                    cursor.backward,
+                    cursor.subjob_ticket,
+                    cursor.source_offset,
                 ];
                 return one(self.invoke("copy_done", &inputs)?, 6);
             }
-            let first = self.word(cursor[3], cursor[4], cursor[5])?;
-            let second = if cursor[6] == 0 {
+            let first = self.word(
+                cursor.source_namespace,
+                cursor.source_owner,
+                cursor.source_index,
+            )?;
+            let second = if cursor.source_offset == 0 {
                 None
             } else {
                 Some(
                     self.word(
-                        cursor[3],
-                        cursor[4],
-                        cursor[5]
+                        cursor.source_namespace,
+                        cursor.source_owner,
+                        cursor
+                            .source_index
                             .checked_add(1)
                             .ok_or_else(|| invalid("copy source index overflow"))?,
                     )?,
                 )
             };
-            let target = self.word(0, cursor[7], cursor[8])?;
+            let target = self.word(0, cursor.target_owner, cursor.target_index)?;
             let mut inputs = vec![
-                cursor[1], cursor[2], cursor[3], cursor[4], cursor[5], cursor[7], cursor[8],
-                cursor[9], cursor[10],
+                cursor.run,
+                cursor.clock,
+                cursor.source_namespace,
+                cursor.source_owner,
+                cursor.source_index,
+                cursor.target_owner,
+                cursor.target_index,
+                cursor.remaining,
+                cursor.backward,
             ];
             inputs.extend(first.value);
             inputs.extend(second.as_ref().map_or([0; 4], |word| word.value));
@@ -202,10 +262,10 @@ impl Coordinator<'_> {
                 first.timestamp,
                 second.as_ref().map_or(0, |word| word.timestamp),
                 target.timestamp,
-                cursor[11],
+                cursor.subjob_ticket,
             ]);
-            cursor = one(
-                self.invoke(&format!("copy_full_{}", cursor[6]), &inputs)?,
+            encoded_cursor = one(
+                self.invoke(&format!("copy_full_{}", cursor.source_offset), &inputs)?,
                 3,
             )?;
         }

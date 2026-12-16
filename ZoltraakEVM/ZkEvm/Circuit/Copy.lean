@@ -12,8 +12,20 @@ def nonzero64 (value : BVExpr 64) : BVExpr 1 :=
 
 def bitMask (bit : BVExpr 1) : BVExpr 64 := .replicate 64 bit rfl
 
-def copyControl (offset : Fin 32) (time source target remaining : PortWord) : Array PortWord :=
-  #[constantWord 3, inputWord 0, time, inputWord 2, inputWord 3, source, constantWord offset.val, inputWord 5, target, remaining, inputWord 8, inputWord 24]
+/-- The full-word cursor packs a 3-bit namespace, 5-bit byte offset,
+21-bit target index, 21-bit remaining count and 1-bit direction into its
+sixth payload word. The other
+payloads keep the complete run, clock, source owner/index, target owner and
+ticket. This constructor is internal to full-word loop bodies. -/
+def copyControl (time source packed : PortWord) : Array PortWord :=
+  #[constantWord 3,inputWord 0,time,inputWord 3,source,inputWord 5,packed,inputWord 24]
+
+/-- Low-to-high layout: namespace[0:3], offset[3:8], target[8:29],
+remaining[29:50], backward[50:51]; the top thirteen bits are zero. -/
+def copyPackedFields (sourceNamespace : BVExpr 3) (sourceByteOffset : BVExpr 5)
+    (targetWordIndex remainingWordCount : BVExpr 21) (backward : BVExpr 1) : BVExpr 64 :=
+  zeroExtend (.append backward (.append remainingWordCount
+    (.append targetWordIndex (.append sourceByteOffset sourceNamespace rfl) rfl) rfl) rfl) 13
 
 def copyMemory (space owner index time : PortWord) (value : Array PortWord) : Array PortWord :=
   #[constantWord 1, space, owner, index, time] ++ value
@@ -60,7 +72,9 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
   let targetActive := BVExpr.un .not (.bin aliasFirst .or aliasSecond)
   let ordinary := wordLimbs copied ++ [
     add64 (scalarInput 1) (scalarConstant 1), sourceNext, targetNext, remaining,
-    secondIndex,zeroExtend aliasFirst 63,zeroExtend aliasSecond 63,zeroExtend targetActive 63]
+    secondIndex,zeroExtend aliasFirst 63,zeroExtend aliasSecond 63,zeroExtend targetActive 63,
+    copyPackedFields space (.const (.ofNat 5 offset.val)) target count direction,
+    copyPackedFields space (.const (.ofNat 5 offset.val)) targetStep.1 countStep.1 direction]
   let more := anyBit (.extract 1 20 count)
   let guards := [
     carry (scalarInput 1),zeroExtend countStep.2 63,
@@ -94,11 +108,11 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
       (Array.range 43).map (· + 7 * 64 + 21)
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length)
     receives := #[
-      copyControl offset (inputWord 1) (inputWord 4) (inputWord 6) (inputWord 7),
+      copyControl (inputWord 1) (inputWord 4) (outputWord 12),
       copyMemory (inputWord 2) (inputWord 3) (inputWord 4) (inputWord 21) firstWords,
       copyMemory (constantWord 0) (inputWord 5) (inputWord 6) (inputWord 23) previousWords] ++ extraReceive
     sends := #[
-      copyControl offset (outputWord 4) (outputWord 5) (outputWord 6) (outputWord 7),
+      copyControl (outputWord 4) (outputWord 5) (outputWord 13),
       copyMemory (inputWord 2) (inputWord 3) (inputWord 4) (inputWord 1)
         (chooseWords 9 #[outputWord 0,outputWord 1,outputWord 2,outputWord 3] firstWords),
       copyMemory (constantWord 0) (inputWord 5) (inputWord 6)
@@ -107,12 +121,16 @@ def copyFull (offset : Fin 32) : Except String NamedCircuit := do
 
 /-- One final handler is shared by all alignments and directions. -/
 def copyDone : Except String NamedCircuit := do
-  let circuit ← lower (Array.replicate 11 64) (scalarInput 0)
+  let packed := copyPackedFields (.extract 0 3 (scalarInput 2))
+    (.extract 0 5 (scalarInput 10)) (.extract 0 21 (scalarInput 6))
+    (.extract 0 21 (scalarInput 7)) (.extract 0 1 (scalarInput 8))
+  let circuit ← lower (Array.replicate 11 64) packed
   return {
     name := "copy_done"
     circuit
     zeroInputs := (Array.range 64).map (· + 7 * 64)
-    receives := #[#[constantWord 3,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,inputWord 10,inputWord 5,inputWord 6,inputWord 7,inputWord 8,inputWord 9]]
+    receives := #[#[constantWord 3,inputWord 0,inputWord 1,inputWord 3,inputWord 4,
+      inputWord 5,outputWord 0,inputWord 9]]
     sends := #[#[constantWord 6,inputWord 0,inputWord 9,inputWord 1]] }
 
 /-- A big-endian window beginning at one of the first word's 32 bytes.

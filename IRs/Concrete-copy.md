@@ -36,11 +36,53 @@ The planner verifies the complete source and target ranges before narrowing arit
 
 ## Full-word command
 
-channel flag 3 carries (run, clock, source namespace, source owner, source word index, source byte offset, target owner, target word index, remaining word count, direction, subjob ticket). There are 32 `copy_full_a` components, one for each fixed source byte offset a. An aligned visit reads one source word. An unaligned visit reads two. The target is a complete word.
+Channel flag 3 carries the eight-word tuple
+`[3, run, clock, sourceOwner, sourceWordIndex, targetOwner, packed, subjobTicket]`.
+There are 32 `copy_full_a` components, one for each fixed source byte offset a.
+An aligned visit reads one source word. An unaligned visit reads two. The target
+is a complete word.
+
+`packed` combines the following fields; its upper thirteen bits are zero.
+
+| Bits, low endpoint inclusive | Field | Value width |
+|---|---|---:|
+| 0–2 | Source namespace | 3 |
+| 3–7 | Source byte offset | 5 |
+| 8–28 | Target word index | 21 |
+| 29–49 | Remaining word count | 21 |
+| 50 | Backward direction | 1 |
+
+The other cursor fields keep 64-bit carriers. In particular, source byte
+addresses remain 64 bits and source word indices retain all 59 meaningful
+bits; source/target owners, run, clock and subjob ticket are not narrowed.
+The [coordinator codec](../src/programs/evm/copy.rs) reconstructs these logical
+fields before supplying the unchanged kernel argument layouts.
+
+The planner checks targetAddress + remainingBytes < 2²⁶ before forming a
+bulk cursor, so its target word index and floor(remainingBytes/32) fit 21 bits.
+Forward planning takes the smaller remaining/valid prefix; backward planning
+requires the entire prefix valid and starts at the checked high endpoint.
+The full-word body checks its incoming index/count carriers and uses 21-bit
+index steps and count subtraction. Its wrap checks remain required whenever
+another full word follows; any unused final index still has its encoded
+21-bit value. `copy_done` requires the complete remaining-count carrier zero.
+Zero-fill jobs use channel 20, fragments use 19 and saved byte cursors use
+17/18: packing flag 3 changes none of those tail or resumption protocols.
 
 The [word loop](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean) detects whether either source read is the target RAM word. That source record then carries the write, avoiding a second active visit to the same key at the same timestamp. An inactive separate-target record cancels an identical pair. Only its outgoing timestamp and value are selected; the entire tuple is not masked. `copy_done` consumes a zero-word cursor and completes the subjob.
 
 The aligned visit uses 984 Boolean rows, down from 2,043. An unaligned visit uses 1,681, down from 2,813. Fixed alignment is wiring rather than a variable source shifter. Source indices use 59 checked bits; target indices and word counts use 21. A shared prefix circuit increments or decrements each index without constructing a full-width signed delta. Index wrap is rejected whenever another word remains; unused indices after the final word need not fit the following request.
+
+Packing adds no component ID or visit. Full-word loop rows, matrix terms and
+witness words are unchanged. The backward bulk planner drops from 532 to
+531 rows, 2,088 to 2,077 terms and 16 to 15 witness words because the packed
+target index no longer needs unused high subtraction bits. It reduces an aligned full-word visit from 60 to 52 unpadded
+tuple words across sends and receives, and an unaligned visit from 78 to 70.
+Each bulk planner transfers 32 instead of 36 words; `copy_done` transfers
+12 instead of 16. A bulk subjob with W full-word visits therefore saves
+8W + 8 tuple words including its planner and completion. All 67 leading
+flag-3 ports in the copy family use the same eight-word representation;
+there are no conditional leading flag-3 alternatives in that family.
 
 ## Fragment command
 
