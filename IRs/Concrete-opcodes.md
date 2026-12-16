@@ -90,7 +90,12 @@ and Keccak, retain their service names.
 
 These are catalogue and linker names. The physical component ID, dispatch byte
 and channel flags are separate concepts defined [below](#channel-flag-namespace-and-component-id).
-The [cost CSV](Concrete-costs.csv) uses the current names. The
+The [cost CSV](Concrete-costs.csv) separates `kind`, `name`, `opcode_mnemonic`
+and `opcode_hex`. Its `name` column contains the conformation or helper role;
+for example, SUB has `opcode,variant_1,SUB,0x03`. A shared body has one row per
+opcode, each with the same physical ID and costs. Generic services have blank
+opcode columns. The [physical component CSV](Concrete-components.csv) retains
+one row per ID and the complete linker name. The
 [name migration table](Concrete-component-renames.csv) gives the old name, new
 name and preserved component ID for name-based callers.
 
@@ -207,7 +212,9 @@ page separates the operation and its conditions from protocol layouts and costs.
 ## Costs and proof status
 
 The [catalogue](Concrete.md#implementation-sources) counts physical component
-IDs. The [cost CSV](Concrete-costs.csv) reports one visit to each component.
+IDs. The [cost CSV](Concrete-costs.csv) reports the cost of one visit, with
+several opcode rows for a shared component. Count distinct IDs when summing
+physical definitions, or use the [physical component CSV](Concrete-components.csv).
 An execution's cost sums the cost of every visit, including pure callees and
 loop iterations. Entry-row costs alone do not include those extra visits or
 the backend's distinguished Keccak permutation work.
