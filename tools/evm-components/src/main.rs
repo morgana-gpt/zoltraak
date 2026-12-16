@@ -115,7 +115,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         "root-auxiliary" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
-            let execution = rcs::programs::evm::root_auxiliary::execute_json(&program, &names, &job)?;
+            let execution =
+                rcs::programs::evm::root_auxiliary::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "trie-accounts" if args.len() == 3 => {
