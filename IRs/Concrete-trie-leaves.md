@@ -1,0 +1,214 @@
+# Byte-backed trie leaf decoding
+
+These finite resource matrices consume a [parsed leaf](Concrete-trie-nodes.md#definition-2-parsed-node-summary),
+read its authenticated value bytes, invoke an actual unsigned/account decoder,
+and declare one typed readonly decoded-value history. This is local trie
+syntax and byte decoding. Binding those values to execution KV histories,
+secure-path traversal and complete state-root authentication remains outside
+this layer.
+
+## Definition 1. Parsed value and role
+
+The input is the full nineteen-word parsed summary, with nodeKind fixed3:
+
+`[76,run,ticket,viewId,size,clock,sourceKind,3,pathLength,path4,valueOffset,valueLength,claim4]`.
+
+`valueOffset` and `valueLength` select the payload of the leaf's second outer
+RLP string, relative to the encoded node. The entire source claim, path and
+extent remain matched fields. SourceKind0 means namespace20 bytes bound to
+an EVM digest; sourceKind1 means literal little-endian claim bytes.
+
+Role0 is storage. Its selected bytes are the canonical RLP encoding of a
+nonzero256-bit unsigned scalar, of length1…33. For example, value128 has
+inner bytes8180, while the leaf's outer value field is828180. The outer
+string parser removes only the latter wrapper. Inner80 denotes zero and
+is rejected: absent storage slots represent zero.
+
+Role1 is an account. Its selected bytes are the canonical account RLP list
+of nonce, balance, storage root and code hash, of length70…110. Nonce fits64
+bits; the other fields have their [account-codec](Concrete-trie-account.md)
+representations. No account can fit a literal node of at most31 bytes, so
+there is no literal account body.
+
+## Definition 2. Physical inputs
+
+Every body begins with the eighteen payload words of
+[summary76](#definition-1-parsed-value-and-role):
+
+| Inputs | Meaning |
+|---|---|
+|0,1,2| run, ticket, viewId |
+|3,4,5,6,7| encoded size, clock, source kind, node kind, path length |
+|8…11| path4 |
+|12,13| value offset, value length |
+|14…17| full source claim4 |
+
+Source/node kinds are fixed in the matched message by the chosen body;
+the corresponding private hint slots5/6 are unused. Size and offset use
+canonical ten-bit computed message ports, and length uses a canonical
+seven-bit port. Discarded private high bits cannot appear on the wire.
+
+There are32 `trie_leaf_decode_account_buffer_a` bodies and32
+`trie_leaf_decode_storage_buffer_a` bodies, for byte alignment a=0,…,31.
+One `trie_leaf_decode_storage_inline` body handles literal bytes.
+
+| Body | Additional physical inputs | Total scalars |
+|---|---|---:|
+| Account buffer |18…37: five LE words;38…42: old timestamps;43…55: thirteen decoder-result hints;56: promised final79 timestamp |57|
+| Storage buffer |18…25: two LE words;26…27: old timestamps;28…31: four decoder-result hints;32: promised final79 timestamp |33|
+| Storage literal |18…21: four decoder-result hints;22: promised final79 timestamp |23|
+
+Each source word has four64-bit limbs, little-endian both within and between
+carriers. Result hints are authenticated by the actual pure-call receipt;
+they are not trusted decoded values.
+
+## Definition 3. Ready80
+
+A leaf worker consumes summary76 and emits a distinct twenty-word result:
+
+`[80,run,ticket,viewId,size,clock+1,sourceKind,3,pathLength,path4,valueOffset,valueLength,claim4,role]`.
+
+All fields except flag and clock are preserved, and role is appended.
+No leaf worker re-emits76. In particular, a decoder cannot manufacture a
+self-cancelling summary76 input/output pair detached from the real parser.
+The clock increments without wrap. Later leaf clients consume80 when reading
+[the decoded history](#definition-4-decoded-history79).
+
+## Definition 4. Decoded history79
+
+Exactly one typed history is declared for the globally fresh viewId:
+
+`[79,viewId,timestamp,role,nonce,balanceOrStorage4,storageRoot4,codeHash4]`.
+
+This has seventeen words. Account fields are the actual thirteen account
+decoder outputs: nonce, four low-first EVM balance limbs, four storage-root
+limbs and four code-hash limbs. Storage sets nonce/root/hash to literal zero
+and stores its four decoded low-first EVM scalar limbs in balanceOrStorage4.
+The role prevents an account record from serving as a storage record.
+
+The worker sends this tuple at timestamp0 and receives the same typed values
+at one privately supplied promised final timestamp. It allocates no new ID.
+There is one declaration per decoded node view, with no separate allocator,
+read/write service or value copied into RAM.
+
+Without readers, promised final timestamp0 closes the declaration locally.
+With future readers, open execution owes the final79 record and supplies the
+initial79 record to those clients. Actual clients must preserve the decoded
+fields and implement strictly advancing histories before satisfying that
+promise. A promised future record alone is not an implemented KV binding.
+
+## Definition 5. Byte reads and actual decoder calls
+
+Buffer alignment is checked against valueOffset mod32. The account body
+constructs a statically wired112-byte window from at most five namespace20
+words. It calls:
+
+`trie_account_decode(valueLength,14 LE carriers) → 13 fields`.
+
+The codec enforces exact canonical account extent70…110; unused following
+bytes in the window need not be zero. Storage constructs exactly33 bytes
+from at most two words and calls:
+
+`trie_uint256_decode(valueLength,5 LE carriers) → 4 scalar limbs`.
+
+The final storage carrier has only one byte and upper56 bits zero. Inner
+prefix80 is the unique canonical zero encoding, so the storage worker
+rejects that byte instead of OR-reducing256 decoded bits. The actual codec
+also rejects nonminimal integers, leading zeroes and inconsistent lengths.
+
+Literal storage selects a bounded window directly from the four LE claim
+limbs using a five-bit byte shift. It performs no memory operations. The
+encoded extent is at most31 bytes, so the shift cannot truncate a valid
+selected value.
+
+Each body checks the complete value ends exactly at the encoded node size,
+length is in its role's bounds, and the source geometry is bounded. An active
+raw word is read at a timestamp strictly below the summary clock and
+preserved at that clock. Optional inactive slots send and receive identical
+tuples, requiring neither declarations nor timestamp advances. The source
+keys remain distinct; one raw snapshot per key records its latest timestamp.
+
+## Definition 6. Executable coordinator and boundaries
+
+`src/programs/evm/trie_leaf.rs` exports `LeafDecodeJob`, `LeafDecodeExecution`,
+`execute_open`, `execute`, and both JSON variants. A job contains:
+
+`{node: NodeParseJob, role: "storage" or "account", leaf_final_timestamp: 0}`.
+
+The final timestamp defaults0. The nested node job is the existing
+[hash/literal parser job](Concrete-trie-nodes.md#definition-6-executable-coordinator).
+The coordinator executes that real parser's open path and requires a leaf
+summary with no reference-cache declarations. It executes the actual chosen
+pure decoder once, uses its outputs as private advice, then reuses that exact
+execution's frames through `Program.run_with`. Target, arguments and result
+arity must match the body call. No hash or decoding oracle and no duplicate
+helper witness generation is used.
+
+The report contains the full parsed_summary19, ready20, actual initial/final
+history79, request and allocator endpoints, outstanding raw declaration
+demand, initial/current raw snapshots, closure state and physical visits.
+`validate(program)` checks all local/native equations, exact Ready80 summary
+preservation, the actual typed79 ports, and complete padded permutation
+balance against the declared endpoints.
+
+Open initial endpoints are request, allocator, initial raw words and promised
+final79. Open final endpoints are Ready80, advanced allocator, outstanding
+node declaration demand, current raw words and initial79. Literal nodes have
+no raw words or declaration demand. A downstream raw reader or typed leaf
+client must continue these actual histories before closure.
+
+Standalone execution requires both cache timestamp hints0. It calls the same
+open path, then executes real node declaration batches and anchor using the
+LATEST raw timestamps after leaf decoding. It does not close declarations
+at the earlier parser timestamps. Its remaining endpoints are request,
+allocator, Ready80, advanced allocator and the matching initial/final79
+records at0. Account/storage KV state authentication is still a future client.
+
+## Definition 7. Costs and refinement target
+
+The65 physical bodies total29,708 Boolean rows and159,968 Boolean terms.
+These counts instantiate each body once and exclude shared codec visits.
+
+| Family | IDs | Rows | Terms | Witness words |
+|---|---:|---:|---:|---:|
+| Storage buffer |32|347…358|1756…1816|37|
+| Account buffer |32|479…622|2582…3419|63…65|
+| Storage literal |1|1421|9226|43|
+
+The literal's variable byte alignment is its main cost. Buffer windows use
+fixed wiring; geometry uses ten/seven-bit arithmetic, with64-bit clocks
+only where required by the history protocol. Shared unsigned/account
+decoders cost1,649/6,386 rows respectively. The largest tuple remains52
+words in the existing Keccak receipt; Ready80 has20, history79 has17 and
+the account decoder receipt has30.
+
+Actual complete executions cover all32 source alignments for both buffer
+roles, every storage payload width1…32 bytes, raw/tagged integer transitions,
+account length70…110 boundary values, literal storage through value offset30,
+and two explicit open79 promises. The113 accepted pipelines contain1,336
+actual component visits and119 distinguished Keccak-f visits.111 use
+standalone closure (literal sources need no raw declarations); two expose
+future cache obligations. Nine
+malformed/zero cases reject through the actual component equations.
+
+Changed Ready/path/cache fields and open raw timestamps reject against the
+actual endpoints. Three additional focused leaf-body executions close their
+parsed-summary/raw/Ready80 boundaries, including account bytes with nonzero
+padding outside the encoded extent. These are body-boundary cases, not new
+full hash traces. Their six actual visits include real codec receipts.
+Wrong private result hints can leave individual local matrices valid, but
+produce unmatched actual pure-call receipts and fail the complete permutation
+boundary; these are not claimed to be local Boolean-equation failures.
+Temporary reports and selected frames are `/tmp/evm-trie-leaf-report.json`,
+`/tmp/evm-trie-leaf-frames.json` and `/tmp/evm-trie-leaf-body-report.json`.
+The65-body focused export is `/tmp/evm-trie-leaf-workers.json`; its runnable
+parser/decoder-linked counterpart is `/tmp/evm-trie-leaf-linked.json`.
+
+The refinement still to prove states: an accepted leaf transition preserves
+its parsed source/path/extent claim, decodes exactly its selected value bytes
+according to the role, declares one matching typed immutable79 history and
+emits the corresponding Ready80 with one clock advance. Completeness must
+construct the bounded source visits and actual decoder receipt for every
+admitted leaf. Root authentication, secure-path exhaustion, paired traversal,
+account/storage KV binding and full cryptographic soundness are separate
+obligations. No baseline Boolean-circuit proofs or source tests are added.
