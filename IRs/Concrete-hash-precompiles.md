@@ -108,9 +108,9 @@ independent child jobs are batched in one PermCS witness.
 ## Definition 5. Padding and bit length
 
 The **first final tail** has count<64, contains exactly count source bytes,
-then byte 0x 80 and zeros. If count<56, its last eight bytes encode the original
+then byte 0x80 and zeros. If count<56, its last eight bytes encode the original
 bitLength. If count≥56, those length bytes occupy a separate zero-source
-padding block. The second block adds no second 0x 80 byte.
+padding block. The second block adds no second 0x80 byte.
 
 SHA encodes bitLength big-endian; RIPEMD encodes it little-endian. The bit
 length belongs to the entire input, not to the remaining tail. Both empty
@@ -124,7 +124,7 @@ when their supplied source words contain nonzero padding garbage. Source
 words beyond the live prefix are not required. The second-padding matrix
 has no source-resource ports. A separate first-empty-padding conformation
 handles count 0, including every exact multiple of 64, without that window or
-any source ports. It emits byte 0x 80 at position 0 plus the original encoded
+any source ports. It emits byte 0x80 at position 0 plus the original encoded
 length, using the same request/reply protocol.
 
 ## Definition 6. Compression continuation

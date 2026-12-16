@@ -1,11 +1,43 @@
 # Concrete bounded node hash
 
+Here a **node** means an RLP-encoded node of the account or storage
+Merkle-Patricia trie. Its **node buffer** holds the encoded bytes used by
+state authentication. It connects checking the node's hash to parsing those
+same bytes; it is not a general cache of Keccak requests and results.
+
 ## Definition 1. Node bytes and expected digest
 
 A node buffer is an immutable byte string B of length s, where 1≤s≤532.
 This service checks Keccak256(B)=H. It does not parse RLP, establish a
 trie path, or authenticate a root. A caller supplies the expected digest H
 from its own authenticated boundary. No hash oracle is assumed.
+
+A typical use is:
+
+1. Traversal has an expected node hash H from the root claim or an opened
+   parent's child reference.
+2. The witness supplies encoded bytes B in a fresh immutable buffer, using
+   at most seventeen 32-byte words in memory namespace 20.
+3. The hash components check Keccak256(B) = H through the distinguished
+   Keccak relation and emit a completion binding H to that buffer.
+4. The [RLP parser](Concrete-trie-nodes.md#definition-1-source-view) reads the
+   same buffer to derive its branch/extension/leaf shape and references.
+   Traversal then checks the path and selected child/value. Parsing cannot
+   silently switch to another byte string with a different buffer owner.
+
+The buffer stores the **preimage bytes**. The 25-lane Keccak sponge state
+belongs to the [hash cursor](#definition-4-block-matrices), not the buffer.
+Parsed child references and decoded leaf values have their own histories;
+they are separate from the raw byte storage.
+
+Each [hash-start visit](https://github.com/morgana-gpt/zoltraak/blob/7144ef8c8b97ce28101ce36e57a7d3ffe261fc01/ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean#L112-L135)
+allocates a fresh buffer. There is no global digest-to-buffer lookup that
+automatically deduplicates repeated hash requests. The
+[shared trie-opening component](https://github.com/morgana-gpt/zoltraak/blob/7144ef8c8b97ce28101ce36e57a7d3ffe261fc01/ZoltraakEVM/ZkEvm/Circuit/TrieSharedOpen.lean#L50-L66)
+can instead open a common old/new node once and use its parsed view for both
+traversal cursors. Short inline references take the separate
+[literal path](Concrete-inline-nodes.md), with no separate node buffer or
+additional Keccak call.
 
 The expected digest is a numeric EVM 256-bit word with four 64-bit limbs in
 least-significant-first order. If the conventional digest bytes are
@@ -94,7 +126,7 @@ fourth full block would require at least 544 bytes.
 A final matrix handles the remaining 0,…,135 bytes at alignment 0,8,16 or 24.
 Only word slots containing remaining bytes advance a memory history.
 The actual `keccak_final` pure kernel masks unused bytes, inserts Ethereum
-Keccak's 0x 01/0x80 padding and calls the distinguished `keccak_f`. Even an
+Keccak's 0x01/0x80 padding and calls the distinguished `keccak_f`. Even an
 exact multiple of 136 requires this final padding block. The final matrix
 compares the result to the [expected EVM digest](#definition-1-node-bytes-and-expected-digest)
 and emits the response. Thus endClock=⌊s/136⌋+2.

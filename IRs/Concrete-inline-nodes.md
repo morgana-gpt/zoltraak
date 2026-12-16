@@ -3,7 +3,7 @@
 ## Definition 1. Inline reference bytes
 
 An inline reference carries a complete RLP-encoded short list B of length s,
-where 1≤s≤31. Its first byte is 0xc 0+s−1, so the permitted prefix range is
+where 1≤s≤31. Its first byte is 0xc0+s−1, so the permitted prefix range is
 0xc0,…,0xde. The payload is already present in the parent reference; it
 needs no Keccak computation or immutable RAM buffer.
 
@@ -14,7 +14,7 @@ extent. They may be ignored; the parent child-reference decoder normally
 zeros them.
 
 The opener checks only this outer short-list syntax and exact extent.
-For example, prefix 0xc 0 and size 1 open an empty list as syntax; this does not
+For example, prefix 0xc0 and size 1 open an empty list as syntax; this does not
 establish a valid Ethereum trie-node shape. Fields, compact paths, child
 reference forms and branch/leaf/extension constraints remain parser work.
 
@@ -66,7 +66,7 @@ No uniqueness assumption on request tickets is needed for this linkage.
 ## Definition 4. Finite implementation
 
 The prefix's top three bits must be 110, and its low five bits must differ
-from 31. These conditions select exactly 0xc 0,…,0xde. Five-bit arithmetic
+from 31. These conditions select exactly 0xc0,…,0xde. Five-bit arithmetic
 checks size=(prefix low five bits)+1 and computes payloadSize=size−1.
 The request uses the canonical five-bit size extended with zeros, so high
 wire size bits cannot evade these constraints.

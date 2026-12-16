@@ -72,6 +72,11 @@ An inactive read can send and receive exactly the same record. Its two contribut
 
 A node buffer is an immutable sequence of at most 532 bytes identified by a freshly allocated scalar buffer ID. It occupies at most seventeen 256-bit words in namespace 20 of the [memory history](#memory-history). Within a node-buffer word, byte order is little-endian so that groups of eight bytes directly form Keccak lanes. Conversion from EVM word byte order belongs to the calling component.
 
+Its purpose is to let hash verification and RLP parsing consume the same
+encoded trie-node bytes. The buffer contains the preimage; Keccak's sponge
+state is carried separately by the hash cursor. See the
+[node-buffer flow and sharing explanation](Concrete-node-hash.md#definition-1-node-bytes-and-expected-digest).
+
 The [node components](../ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean) use the following control tuples. Here `run` identifies the surrounding execution, `ticket` labels a request, `buffer` identifies the node buffer and `digest` has four scalar limbs. The [request contract](Concrete-node-hash.md#definition-2-request-allocation-and-response) binds the full digest in the completion, so ticket reuse does not change that claim.
 
 | Flag | Tuple after the flag | Meaning |
