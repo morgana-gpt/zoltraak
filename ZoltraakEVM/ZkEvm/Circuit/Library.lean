@@ -25,6 +25,7 @@ import ZkEvm.Circuit.RootNative
 import ZkEvm.Circuit.RootSettlement
 import ZkEvm.Circuit.RootCreationReturn
 import ZkEvm.Circuit.RootCodeCatalogue
+import ZkEvm.Circuit.RootState
 import ZkEvm.Circuit.TrieCodec
 import ZkEvm.Circuit.TrieReference
 import ZkEvm.Circuit.TrieNodeHeader
@@ -60,6 +61,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← trieStorageDiscardWorkers) ++ (← trieLeafCompareWorkers) ++
     (← trieExtensionCompareWorkers) ++ (← rootSettlementWorkers) ++
     (← trieAccountValueWorkers) ++ (← rootCreationReturnWorkers) ++
-    (← rootAdmissionWorkers) ++ (← rootCodeCatalogueWorkers)
+    (← rootAdmissionWorkers) ++ (← rootCodeCatalogueWorkers) ++
+    (← rootStateComponents)
 
 end ZkEvm.Circuit
