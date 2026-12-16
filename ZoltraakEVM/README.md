@@ -1,5 +1,9 @@
 # Zoltraak IR hierarchy
 
+Start with the [current concrete design and roadmap](../IRs/Concrete-design.md)
+for opcode sharing, precompile execution, component families and remaining
+implementation/proof milestones.
+
 The [concrete circuit implementation](../IRs/Concrete.md) compiles explicit Boolean gates and port tuples into the Rust RCS backend. It currently covers a subset of the EVM and resource operations. The full executable EVM and its end-to-end refinement proof remain unfinished.
 
 The earlier 25-ID program below is a semantic AbstractPermCS model. Fixed port counts alone do not establish efficient circuits.

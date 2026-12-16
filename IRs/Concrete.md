@@ -1,5 +1,8 @@
 # Concrete EVM circuits
 
+The [design and roadmap](Concrete-design.md) explains the execution flow,
+sharing policy, precompiles and how the component families below fit together.
+
 The replacement accepts finite gate lists and explicit port tuples. Its local operations are Boolean AND, XOR, constants and selection. Keccak uses the backend's native permutation relation and compiled witness. SHA-256, RIPEMD-160 and BLAKE2F have explicit Rust DSL compression circuits. The Rust DSL compiles these operations to Boolean matrices and fixed permutation tuples. There is no universal opcode interpreter or whole-trie verification predicate in the component table.
 
 The admitted message profile has initial frame gas < 2³². Gas arithmetic uses 32 bits and paid-memory extents use 21 bits, with checked carrier bounds and the frame-entry invariant described in the [efficiency review](Concrete-efficiency.md).
