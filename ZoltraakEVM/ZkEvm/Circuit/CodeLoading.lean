@@ -126,6 +126,16 @@ def codeDelegationProperty (word : BVExpr 256) (size : BVExpr 64) : BVExpr 256 :
   let target : BVExpr 160 := .bin (.extract 72 160 word) .and (.replicate 160 designation rfl)
   .append (.const (0 : BitVec 95)) (.append designation target rfl) rfl
 
+/-- The execution view keeps the original bytes and makes unused final-word
+bytes literally zero at its declaration ports. Snapshot RAM retains its
+actual complete word: only bytes outside the semantic code are discarded. -/
+def codeExecutionWord (word : BVExpr 256) (liveByteCount : BVExpr 6) : BVExpr 256 :=
+  (List.range 32).foldl (fun result byte =>
+    let live := unsignedLess (.const (.ofNat 6 byte)) liveByteCount
+    let value := BVExpr.bin (.extract (248-8*byte) 8 word) .and
+      (.replicate 8 live rfl)
+    .bin result .xor (.un (.rotateLeft (248-8*byte)) (zeroExtend value 248))) (.const 0)
+
 /-- Inputs0–7 cursor fields; variable8 is the raw EVM word. Scalars9–12
 are future raw/bitmap/property final timestamps and the current snapshot
 timestamp. Snapshot variants append mode as variable13 (physical scalar16).
@@ -142,7 +152,8 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
   let property := if first then codeDelegationProperty word size else .const 0
   let ordinary := [add64 (scalarInput 2) (.const 1),add64 index (.const 1),
     scalarSubtract remaining (zeroExtend count 58),zeroExtend nextSkip 58,
-    zeroExtend bitmap 32] ++ wordLimbs property ++ (if snapshot then [codeSnapshotMode 13] else [])
+    zeroExtend bitmap 32] ++ wordLimbs property ++ (if snapshot then [codeSnapshotMode 13] else []) ++
+      wordLimbs (codeExecutionWord word count)
   let mode := if snapshot then outputWord 9 else constantWord 0
   let mut guards := [carry (scalarInput 2),zeroExtend (.un .not (anyBit remaining)) 63]
   if !first then guards := guards ++ [zeroExtend (.un .not (anyBit index)) 63,
@@ -150,16 +161,17 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
   if snapshot then guards := guards ++ [timestampGuard (scalarInput 12) (scalarInput 2)]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let raw := laneInputs 8 4
+  let execution := laneOutputs (if snapshot then 10 else 9) 4
   let bitmapValue := #[outputWord 4,constantWord 0,constantWord 0,constantWord 0]
   let currentIndex := if first then constantWord 0 else inputWord 5
   let mut receives := #[codeScanCursor mode (inputWord 2) (inputWord 3) (inputWord 4)
       currentIndex (if first then inputWord 4 else inputWord 6)
       (if first then constantWord 0 else inputWord 7),
-    memory 5 (inputWord 3) currentIndex (inputWord 12) raw,
+    memory 5 (inputWord 3) currentIndex (inputWord 12) execution,
     memory 1 (inputWord 3) currentIndex (inputWord 13) bitmapValue]
   let mut sends := #[codeScanCursor mode (outputWord 0) (inputWord 3) (inputWord 4)
       (outputWord 1) (outputWord 2) (outputWord 3),
-    memory 5 (inputWord 3) currentIndex (constantWord 0) raw,
+    memory 5 (inputWord 3) currentIndex (constantWord 0) execution,
     memory 1 (inputWord 3) currentIndex (constantWord 0) bitmapValue]
   if first then
     receives := receives.push (memory 7 (inputWord 3) (constantWord 0) (inputWord 14) (laneOutputs 5 4))
@@ -176,23 +188,52 @@ def codeScanWord (snapshot first : Bool) : Except String NamedCircuit := do
     zeroInputs := if first then #[] else copyScalarBounds 5 59 ++ copyScalarBounds 7 6
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length) }
 
+/-- For N=32q+r, the padded execution view occupies q+2 complete words.
+The q+1 word is always new; the q word is new exactly when r=0. Compute
+indices from N>>5, avoiding an overflowing byte-level N+32 addition. -/
+def codeExecutionTail : List (BVExpr 64) :=
+  let tailWordIndex : BVExpr 59 := .extract 5 59 (scalarInput 4)
+  [zeroExtend tailWordIndex 5,
+    zeroExtend (rippleAdd (zeroExtend tailWordIndex 1) (.const 1)).1 4,
+    zeroExtend (.un .not (anyBit (.extract 0 5 (scalarInput 4)))) 63]
+
+/-- Inline readonly zero-tail declarations, with exact cancelling pairs for
+the q word when the scanner already declared a partial original word there. -/
+def codeExecutionTailPorts (firstOutput firstTimestamp : Nat) :
+    Array (Array PortWord) × Array (Array PortWord) := Id.run do
+  let zero := Array.replicate 4 (constantWord 0)
+  let row := fun index stamp => memory 5 (inputWord 3) index stamp zero
+  return (#[row (outputWord firstOutput)
+      (.select (firstOutput+2) (inputWord firstTimestamp) (constantWord 0)),
+      row (outputWord (firstOutput+1)) (inputWord (firstTimestamp+1))],
+    #[row (outputWord firstOutput) (constantWord 0),
+      row (outputWord (firstOutput+1)) (constantWord 0)])
+
+/-- Inputs9/10 append the final timestamps of zero execution words q/q+1.
+Hashing still requests exactly the original N bytes. -/
 def codeScanDone : Except String NamedCircuit := do
+  let ordinary := zeroExtend (.extract 0 1 (scalarInput 8)) 63 :: codeExecutionTail
+  let ⟨_,expression⟩ := packWords ordinary
+  let (tailReceives,tailSends) := codeExecutionTailPorts 1 9
   return {
     name := "code_scan_done"
-    circuit := ← lower (Array.replicate 9 64) (zeroExtend (.extract 0 1 (scalarInput 8)) 63)
+    circuit := ← lower (Array.replicate 11 64) expression
     receives := #[#[constantWord 37,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,
-      inputWord 5,constantWord 0,inputWord 7,outputWord 0]]
+      inputWord 5,constantWord 0,inputWord 7,outputWord 0]] ++ tailReceives
     sends := #[#[constantWord 38,inputWord 0,inputWord 1,inputWord 3,inputWord 4,inputWord 2],
       #[constantWord 32,inputWord 0,inputWord 2,inputWord 2,constantWord 5,inputWord 3,
-        constantWord 0,inputWord 4]] }
+        constantWord 0,inputWord 4]] ++ tailSends }
 
+/-- Scan-only input8/9 are the corresponding two final tail timestamps. -/
 def codeScanOnlyDone : Except String NamedCircuit := do
+  let ⟨_,expression⟩ := packWords codeExecutionTail
+  let (tailReceives,tailSends) := codeExecutionTailPorts 0 8
   return {
     name := "code_scan_only_done"
-    circuit := ← lower (Array.replicate 8 64) (scalarInput 2)
+    circuit := ← lower (Array.replicate 10 64) expression
     receives := #[#[constantWord 37,inputWord 0,inputWord 1,inputWord 2,inputWord 3,inputWord 4,
-      inputWord 5,constantWord 0,inputWord 7,constantWord 3]]
-    sends := #[codeScanReady (inputWord 0) (inputWord 1) (inputWord 2) (inputWord 3) (inputWord 4)] }
+      inputWord 5,constantWord 0,inputWord 7,constantWord 3]] ++ tailReceives
+    sends := #[codeScanReady (inputWord 0) (inputWord 1) (inputWord 2) (inputWord 3) (inputWord 4)] ++ tailSends }
 
 /-- The original ten scalars are unchanged; input10 is the manifest
 closing timestamp. Completion34 additionally binds namespace5/this handle. -/

@@ -53,7 +53,7 @@ def arithmeticPessimistic (opcode : Nat)
       (.bin (borrow stackHeight (scalarConstant (if unary then 1 else 2))) .or
         (borrow (scalarConstant 1024) stackHeight))
   let performed := BVExpr.un .not failed
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let top : BVExpr 256 := .var 9
   let lower : BVExpr 256 := .var 10
@@ -123,7 +123,7 @@ def memoryPessimistic (opcode : MemoryOpcode) : Except String NamedCircuit := do
   let performed := BVExpr.bin stackActive .and (.un .not (.extract 0 1 (scalarInput 22)))
   let secondActive : BVExpr 1 := if isByte then .const 0 else
     .bin performed .and (nonzeroBits low)
-  let active := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let active := performed
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let loaded := BVExpr.bin (.shiftLeft first shift) .or (.shiftRight second opposite)
   let firstAfter := if isLoad then first else if isByte then

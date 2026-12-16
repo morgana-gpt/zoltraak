@@ -54,7 +54,7 @@ def callPrepareOpcode (valueArguments : Bool) (memoryCase : CallMemoryCase) :
   let chargedBytes : BVExpr 256 := if grows then
     .shiftLeft (zeroExtend required 233) (.const (5 : BitVec 8)) else .const 0
   let admitted := BVExpr.un .not failed
-  let codeIsActive := BVExpr.bin admitted .and (codeActive (scalarInput 4) (scalarInput 7))
+  let codeIsActive := admitted
   let fetched := gated codeIsActive (instructionByte (.var 8) (scalarInput 4))
   let defined := opcodeDefined fetched
   let cachedDispatch := if pessimistic then scalarConstant 65536 else fetched

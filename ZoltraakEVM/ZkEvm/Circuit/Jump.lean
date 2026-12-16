@@ -26,7 +26,7 @@ def jumpOpcode (conditional pessimistic : Bool) : Except String NamedCircuit := 
   let queryPC := scalarChoice taken low (scalarInput 4)
   let active : BVExpr 1 := if !conditional && !pessimistic then .const 1 else
     .bin baseActive .and (.bin (.bin taken .and bounds) .or
-      (.bin (.un .not taken) .and (scalarLess (scalarInput 4) (scalarInput 7))))
+      (.un .not taken))
   let jumpdest : BVExpr 1 := .extract 0 1 (.shiftRight
     (.extract 0 32 (.var 8 : BVExpr 256)) (.extract 0 5 queryPC))
   let targetValid := BVExpr.bin bounds .and jumpdest

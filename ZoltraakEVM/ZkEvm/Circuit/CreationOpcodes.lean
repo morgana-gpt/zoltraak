@@ -63,7 +63,7 @@ def creationPrepareOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit :
     else if grow then scalarInput 23 else afterPrice
   let postHeight := scalarSubtract stackHeight
     (add64 (scalarConstant 2) (zeroExtend create2 63))
-  let instructionActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let instructionActive := performed
   let fetched := gated instructionActive (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [add64 (scalarInput 3) (scalarConstant 1),
     scalarChoice performed (add64 (scalarInput 4) (scalarConstant 1)) (scalarInput 4),

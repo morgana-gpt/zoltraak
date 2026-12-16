@@ -71,7 +71,7 @@ def binaryStep (opcode : Nat) (operation : BVExpr 256)
     (cost : Nat := 3) (additionalWidths : Array Nat := #[])
     (calls : Array CircuitCall := #[]) : Except String NamedCircuit := do
   let instruction : BVExpr 256 := .var 8
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte instruction (scalarInput 4))
   let sum := operation
   let ordinary := wordLimbs sum ++ [
