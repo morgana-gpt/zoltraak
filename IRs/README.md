@@ -1,5 +1,9 @@
 # IR command reference
 
+Start with the [current concrete design and roadmap](Concrete-design.md):
+execution flow, opcode sharing/fusion policy, precompile call/return,
+component-family map and implementation/proof milestones.
+
 The [concrete circuit implementation](Concrete.md) is being built to replace the semantic worker predicates. It compiles explicit gates and ports to the Rust RCS backend.
 
 The [concrete trie work reference](Concrete-trie-work.md) lists the current
@@ -7,11 +11,13 @@ paired-work/cursor messages, shared/individual opening, shared/distinct
 branches, maximal jumps, basic frontiers, measured costs and outstanding
 traversal obligations.
 
-See the [EVM design and Morglir comparison](Design.md) for the linked component IDs, the separate packed dispatch design and the cost of declarations and execution.
+The [earlier semantic design and Morglir comparison](Design.md) describes a
+different component model; its 25-ID table is not the current circuit layout.
 
 The earlier [semantic program with fixed port counts](Fixed.md) specifies the public input and the determinism-or-Keccak-collision theorem. The [earlier batch authenticator](Roots.md) explains the trie encoding.
 
-See [Scalar EVM lowering to AbstractPermCS](Scalar.md) for the current resource implementation, proof and component layout.
+The earlier [Scalar EVM lowering to AbstractPermCS](Scalar.md) gives its
+semantic resource implementation, proofs and component layout.
 
 See [EVM message execution on IR4](EVM.md) for the executable Osaka implementation and its acceptance theorem.
 

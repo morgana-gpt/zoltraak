@@ -1,5 +1,8 @@
 # Semantic EVM component model and the Morglir comparison
 
+For the current circuit architecture and implementation plan, start with
+the [concrete design and roadmap](Concrete-design.md).
+
 **Status correction.** The 25-ID table below is a semantic model. It is being replaced by [explicit circuits](Concrete.md). Its IDs and visit counts do not measure an executable implementation. The separate 353-opcode dispatch prototype is also a semantic construction.
 
 **One program proves the execution of an admitted EVM message.** It has 25 component IDs. The ID of an execution worker tells us how many distinct cells the worker touches. A cell holds one word or a fixed record under a typed key, such as (frame ID, stack index). To find out which opcode it executes, we must look inside the visit. This distinction matters for both circuit size and vectorization.
