@@ -10,7 +10,8 @@ references and bounded leaf-value views.
 The complete paired traversal described below remains the selected
 implementation plan. Mixed branch/path traversal, unchanged-frontier
 comparison and account/storage terminal binding have concrete matrices.
-Complete witness routing and root integration remain unfinished.
+[Storage witness routing](Concrete-trie-storage-traversal.md) is implemented.
+Account routing and root integration remain unfinished.
 No traversal theorem or complete state-authentication implementation is claimed.
 
 The plan follows the sparse paired construction inspected in the
@@ -90,7 +91,8 @@ Shared/individual openings, shared/distinct/mixed branches, maximal path jumps,
 frontier comparisons and storage terminals now have
 [concrete components](Concrete-trie-work.md#definition-7-other-implemented-stages).
 Recursive stages leave child work as explicit outgoing obligations.
-Complete witness routing and root integration remain unfinished.
+[Storage witness routing](Concrete-trie-storage-traversal.md) is implemented.
+Account routing and root integration remain unfinished.
 
 The component call tree carries recursion. Small bounded RLP/hash loops remain
 local implementations of node opening. Their per-buffer history state is

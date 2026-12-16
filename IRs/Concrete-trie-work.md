@@ -8,7 +8,9 @@ consumes maximal fixed-count path segments, and closes unchanged frontiers.
 Storage terminals bind actual current/original KV histories; account terminals
 bind account/lifecycle fields and code manifests. Child work
 remains an explicit obligation until the enclosing traversal closes it.
-Complete witness routing and root admission/finalization remain unfinished.
+The [storage coordinator](Concrete-trie-storage-traversal.md) closes complete
+commit/discard work. Account witness routing and root admission/finalization
+remain unfinished.
 These stages do not yet authenticate a complete state transition.
 
 ## Definition 1. Work context
@@ -246,8 +248,9 @@ smaller selections expose each physical family separately.
 
 ## Definition 8. Remaining integration obligations
 
-A complete work implementation must still supply complete witness routing,
-closure and root integration. The [account terminals](Concrete-trie-account-value.md)
+The [storage coordinator](Concrete-trie-storage-traversal.md) supplies complete
+commit/discard routing and closes all of its internal histories. A complete
+account/root implementation still needs account routing and root integration. The [account terminals](Concrete-trie-account-value.md)
 bind actual account/lifecycle endpoints and delegate the account's storage
 work. Positive selected counts cannot be closed by the zero-key identity
 components. Extension-child
