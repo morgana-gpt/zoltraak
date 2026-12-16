@@ -101,7 +101,7 @@ def expEntry (mode : ExpEntryMode) : Except String NamedCircuit := do
     else if powerTwo then (18,14,15,16,17) else (24,20,21,22,23)
   let price : BVExpr 11 := if zero then .const 10 else if one || powerTwo then .const 60
     else expPrice exponent
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte (expWord 8) (scalarInput 4))
   let defined := opcodeDefined fetched
   let ordinary := [add64 (scalarInput 3) (.const 1),add64 (scalarInput 4) (.const 1),

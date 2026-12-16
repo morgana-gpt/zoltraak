@@ -33,7 +33,7 @@ The label is witness-dependent data in a PermCS control message. A shared handle
 | BLOBHASH | 0x49 | 1 | 1 | Full-width blob index |
 | CALLDATALOAD | 0x35 | 1 | 1 | Full-width byte index |
 
-The measured normal rows are 915 for DUP, 992 for SWAP, 2,723 for the one-word PUSH path, 6,528 for generic PUSH, 683 for JUMP, 1,472 for JUMPI and 990 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
+The isolated execution-padding measurement gives 778 normal rows for DUP, 855 for SWAP, 2,521 for the one-word PUSH path, 5,701 for generic PUSH, 683 for JUMP, 1,409 for JUMPI and 853 for the environment getter family. This comparison keeps the original control transport fixed; [the padding cost attribution](Concrete-execution-padding.md#isolated-measured-cost) separates preparation from fetch savings. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
 This stack, control and environment group uses 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for all 149 declared opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
@@ -45,7 +45,7 @@ POP requires h ≥ 1 and decreases the height without reading the discarded valu
 
 ## Sequential code word
 
-A sequential code word contains 32 original code bytes in big-endian byte order. It uses namespace 5 of the [memory history](Concrete-resources.md#memory-history), owned by the code identifier. Sequential opcode fetches now read this namespace directly. Instruction-start correctness is an invariant established by entry dispatch, immediate widths and validated jumps.
+A sequential code word contains 32 bytes of the [authenticated padded execution view](Concrete-execution-padding.md#definition-1-semantic-code-and-execution-view) in big-endian byte order. It uses namespace 5 of the [memory history](Concrete-resources.md#memory-history), owned by the code identifier. Sequential opcode fetches now read this namespace directly. Instruction-start correctness is an invariant established by entry dispatch, immediate widths and validated jumps.
 
 ### PUSH immediate
 
@@ -53,7 +53,7 @@ The immediate width k is one plus the low five bits of the checked PUSH opcode. 
 
 The [one-word PUSH component](../ZoltraakEVM/ZkEvm/Circuit/Push.lean) requires both the immediate and the following opcode to lie in the same existing code word. It combines one variable shift with a checked low-byte mask. It uses one code interaction and one stack write.
 
-The generic PUSH component reads at most two neighboring code words. It masks the immediate to min(k, max(0, code size − p)) bytes before placing those bytes in the result. It selects the next opcode from those same words. Reads beyond the declared code size cancel identical record pairs. This implements truncated PUSH and EOF without trusting padding bytes in a partial code word. The pessimistic component has the same bounded data path and enters shared fault only for a real stack/gas failure or an undefined next opcode.
+The generic PUSH component reads at most two neighboring execution words. It takes exactly k immediate bytes and selects the next opcode from those same words. The code loader authenticates zero bytes through N+32, so a truncated immediate and its successor use those real padding histories. No semantic-length comparator or truncation mask is repeated at the opcode visit. Only an unused second word, or a genuine source failure, cancels its read pair. The pessimistic component has the same bounded data path and enters shared fault only for a real stack/gas failure or an undefined next opcode.
 
 ## Jump-destination bitmap
 

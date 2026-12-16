@@ -3,12 +3,13 @@
 ## Definition 1. Code catalogue
 
 A **code catalogue** is the collection of immutable resource histories used by
-execution and account resolution. A nonzero **code handle** identifies one byte
-sequence of declared length N and its two derived resources:
+execution and account resolution. A nonzero **code handle** identifies one
+semantic byte sequence of declared length N, its padded execution view, and
+two derived resources:
 
 | Namespace | Key | Value |
 | --- | --- | --- |
-| Raw code 5 | Word index i | Bytes 32i through 32i+31, in EVM big-endian byte order. |
+| Execution code 5 | Word index i | Original bytes followed by authenticated zeros through N+32, in EVM big-endian byte order. |
 | JUMPDEST bitmap 1 | Word index i | Low bit j is one exactly when byte 32i+j is an executable JUMPDEST; the upper 224 bits are zero. |
 | Code property 7 | Zero | An EIP-7702 delegation designation, encoded by [Definition 4](#definition-4-delegation-property). |
 
@@ -18,6 +19,8 @@ This is resource-level code preparation below EVM opcode execution: it does
 not execute an opcode, charge EVM gas, authenticate an account trie, or decide
 whether contract creation succeeds. The EVM caller supplies those decisions
 and consumes the [ready record](#definition-7-code-ready-record).
+
+The [execution-padding invariant](Concrete-execution-padding.md) defines the physical extent and its empty-code exception. Semantic code length and all code hashes still use N.
 
 Each 256-bit value uses four 64-bit limbs, low limb first. Byte zero of a raw
 word is consequently bits 248–255 of that value. The bitmap's bit order is
@@ -133,11 +136,16 @@ keys without a separate sorting loop. Composition must prevent a second
 declarer from owning any of these keys. Code, bitmap and property histories
 remain live for the whole program and are never deallocated.
 
-Trailing bytes of the final raw word are unrestricted on the direct-input
-path. The scanner suppresses their bitmap bits, the property uses the exact
-length and prefix, and the hash consumes exactly N bytes. No 256-bit padding
-mask is constructed for each word. The snapshot path obtains its final padding
-from the fresh, initially-zero target RAM.
+Private trailing bytes of the final source word are unrestricted on the direct-input
+path, but the scanner declares them as literal zero in the execution view.
+Snapshot source RAM retains its complete actual word while the execution
+declaration performs the same canonicalization. The bitmap ignores bytes
+after N, the property uses the exact length and prefix, and the hash consumes
+exactly N bytes. For N=32q+r the existing completion component additionally
+declares word q+1 as zero and, when r=0, word q as zero. This covers every
+execution byte through N+32 without adding a declaration component or visit.
+Final tail timestamps are promises for actual readonly history closure; a
+partial original word q is not declared twice.
 
 ## Definition 6. RAM snapshot and completion
 
@@ -260,12 +268,16 @@ canonical mode, formed by a literal low bit 1, bit 1 of the private mode
 carrier, and zeros above bit 1. Exact cursor equality therefore accepts only
 mode 1 or 3; unused local carrier bits are ignored. This is wiring, without
 an extra Boolean check per word. Direct scanners keep their sixteen-input
-layout and literal mode 0. Their rows and terms do not change.
+layout and literal mode 0. Canonical execution-tail masking is included in both scanner paths.
 
-`code_scan_done` retains nine scalar inputs, the cursor payload without its
-flag. It normalizes its received mode to the low bit, so only cursors with
-mode 0 or 1 match. `code_scan_only_done` takes eight scalar inputs, the cursor
-payload without flag or mode, and receives literal mode 3 and remaining 0.
+`code_scan_done` keeps the original nine scalar positions, the cursor payload
+without its flag, and appends final execution-tail timestamps at positions 9
+and 10. Its arity is eleven. It normalizes received mode to the low bit, so
+only mode 0 or 1 matches. `code_scan_only_done` keeps its original eight
+positions, appends those timestamps at positions 8 and 9, and has arity ten.
+It receives literal mode 3 and remaining 0. The timestamps close zero words
+q and q+1 for N=32q+r; the q input is ignored when r>0 and its ports cancel
+at timestamp zero. The cursor, hash and ready packet layouts do not change.
 The three start components retain the eight-input request/allocator layout.
 Both empty components retain the seven-input request payload layout.
 `code_load_hash_complete` retains its original ten scalars (run,clientTicket,
@@ -288,12 +300,12 @@ has twelve words, below the catalogue-wide 52-word bound.
 | `code_load_snapshot` | 593 | Fresh handle, checked copy range, RAM declaration and copy start. |
 | `code_load_scan_only_snapshot` | 593 | Same checked copy start, preserving scan-only mode. |
 | `code_load_after_copy` | 65 | Join copy completion. |
-| `code_scan_direct_first` | 1721 | First word, bitmap and delegation property. |
-| `code_scan_direct_rest` | 1681 | Subsequent word and bitmap. |
-| `code_scan_snapshot_first` | 1786 | First word plus snapshot RAM read. |
-| `code_scan_snapshot_rest` | 1746 | Subsequent word plus snapshot RAM read. |
-| `code_scan_done` | 0 | Start generic hash. |
-| `code_scan_only_done` | 0 | Emit scan-ready directly. |
+| `code_scan_direct_first` | 1977 | First word, bitmap and delegation property. |
+| `code_scan_direct_rest` | 1937 | Subsequent word and bitmap. |
+| `code_scan_snapshot_first` | 2042 | First word plus snapshot RAM read. |
+| `code_scan_snapshot_rest` | 2002 | Subsequent word plus snapshot RAM read. |
+| `code_scan_done` | 126 | Declare execution tail inline and start generic hash. |
+| `code_scan_only_done` | 126 | Declare execution tail inline and emit scan-ready. |
 | `code_load_hash_complete` | 65 | Join source-bound hash completion, declare manifest and emit ready. |
 
 For N>0 put W=ceil(N/32). Exactly W scanner visits construct the catalogue.
@@ -303,13 +315,15 @@ components are separate shared costs. There is no per-byte service dispatch,
 no runtime JUMPDEST validation loop, and no duplicated alignment family for
 the scanner. Enough 64-bit clock space must remain for the complete job.
 
-The shared after-copy join remains 65 rows/449 terms and grows from seven to
-eight witness words. Shared snapshot first/rest scanners remain respectively
-1,786/1,746 rows and 34,726/36,302 terms; their witness widths grow by one to
-42/43. The new empty/start/done components use 5/15/7 witness words respectively;
-their row counts are 0/593/0 and term counts 0/2,118/0. All other loader costs
-remain unchanged. Mode is carried by existing control records; no additional
-per-word token or channel is introduced.
+With execution padding, each scanner adds 256 rows, 1,024 terms and four
+witness words to canonicalize its execution word. The first/rest direct
+scanners use 43/44 witness words; snapshot scanners use 46/47. Each completion
+adds 126 rows and 498 terms, using 12 witness words for hashed mode and 11
+for scan-only mode. Its two additional send/receive slots declare the tail
+inside the existing visit. There are no new IDs or control packets. The
+shared after-copy join and empty/start/hash-completion components are unchanged.
+These isolated measurements use the original control-transport compiler;
+subsequent hot-context packing is a separate optimization.
 
 For N>0 the scan-only loader uses W+3 loader visits (start, after-copy, W
 scans and done), plus shared copy/declaration visits. Its Keccak visit count
@@ -322,7 +336,8 @@ one visit with no allocation or accelerator.
 The refinement statement to prove is: under fresh allocation, exclusive
 declaration/control ownership, unique source-qualified hash requests and closed memory-history
 boundaries, every complete accepted loading trace produces exactly the source
-byte sequence, its PUSH-aware JUMPDEST bitmap, the property in
+byte sequence as the prefix of its zero-padded execution view, its PUSH-aware
+JUMPDEST bitmap, the property in
 [Definition 4](#definition-4-delegation-property), and the matching ready record.
 For modes 0/1 the ready record also contains its Keccak-256 digest; mode 3
 contains no digest and uses no hash implementation.
@@ -379,3 +394,10 @@ that stored hash. Scan-only CREATE initcode
 produces no manifest, because it has not been hashed. Hashed CREATE2 initcode
 may have a manifest, but possession alone does not install persistent code:
 the account/deployment client still binds its actual metadata and codeHash.
+
+The execution-padding follow-up is measured and validated in
+[the execution-view description](Concrete-execution-padding.md#executable-boundary-evidence).
+It changes only the scanner's execution-word declarations and the two completion
+input arities. All existing loading clients append the actual final timestamps
+of words q and q+1 when constructing their witnesses; scanner, copy, hash,
+manifest, request and ready layouts remain unchanged.

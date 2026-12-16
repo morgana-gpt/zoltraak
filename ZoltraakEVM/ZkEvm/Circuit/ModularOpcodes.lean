@@ -28,7 +28,7 @@ def modularSourceFailed : BVExpr 1 :=
 expected remainder24..27,aTS28,bTS29,mTS30,codeTS31,paidMemory32.
 The narrow body binds a/b/m/r as zero-extended64-bit words structurally. -/
 def modularOpcode (multiply narrow : Bool) (nextFault : Bool := false) : Except String NamedCircuit := do
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let modulus : BVExpr 256 := .var 11
   let modulusValid := if narrow then anyBit (.extract 1 63 modulus) else anyBit (.extract 1 255 modulus)
@@ -81,7 +81,7 @@ codeTS17,paidMemory18,sourceByte19 (20 scalars in total). Only the low
 modulus bit appears at its stack receive; exact history matching enforces
 m0/1. Neither a/b nor a heavy pure helper is visited. -/
 def modularSmallModulus : Except String NamedCircuit := do
-  let active := codeActive (scalarInput 4) (scalarInput 7)
+  let active := (.const 1 : BVExpr 1)
   let fetched := gated active (instructionByte (.var 8) (scalarInput 4))
   let defined := opcodeDefined fetched
   let ordinary := [modularSourceByte 13,zeroExtend (.extract 0 1 (.var 9 : BVExpr 256)) 63,

@@ -112,7 +112,7 @@ def copyOpcode (kind : CopyOpcodeKind) (mode : CopyOpcodeMode)
     (unsignedLess (zeroExtend destination 1) sourceMemoryEnd) else .const 0
   let launchActive : BVExpr 1 := if empty then .const 0 else
     if pessimistic then .bin performed .and nonempty else .const 1
-  let instructionActive := BVExpr.bin performed .and (codeActive (scalarInput 4) (scalarInput 7))
+  let instructionActive := performed
   let fetched := gated instructionActive (instructionByte (.var 8) (scalarInput 4))
   let ordinary := [
     add64 (scalarInput 3) (scalarConstant 1),add64 (scalarInput 4) (scalarConstant 1),
