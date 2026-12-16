@@ -5,6 +5,7 @@ pub mod blake2;
 pub mod blake2_driver;
 pub mod circuit;
 pub mod copy;
+pub mod division_buckets;
 pub mod hash;
 pub mod hash_precompiles;
 pub mod hash_slices;
