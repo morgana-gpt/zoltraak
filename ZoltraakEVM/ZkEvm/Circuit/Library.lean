@@ -51,7 +51,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
   return (← integerComponents) ++ (← copyOpcodeWorkers) ++ (← storageOpcodeWorkers) ++
     (← frameExitWorkers) ++ (← accountOpcodeWorkers) ++ (← frameReturnWorkers) ++
     (← logOpcodeWorkers) ++ (← selfDestructWorkers) ++ (← callPrepareWorkers) ++ (← callResolutionWorkers) ++
-    (← callEntryWorkers) ++ (← callColdDeclarationWorkers) ++
+    (← callEntryWorkers) ++
     (← keccakOpcodeWorkers) ++ (← keccakSliceWorkers) ++ (← codeLoadingWorkers) ++
     (← creationAddressWorkers) ++ (← creationPrepareWorkers) ++ (← identityPrecompileWorkers) ++
     (← creationPrecheckWorkers) ++ (← creationCodeWorkers) ++

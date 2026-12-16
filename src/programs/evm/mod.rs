@@ -6,6 +6,7 @@ pub mod blake2_driver;
 pub mod circuit;
 pub mod control;
 pub mod copy;
+pub mod declarations;
 pub mod division_buckets;
 pub mod exponentiation;
 pub mod hash;

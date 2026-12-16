@@ -15,7 +15,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | describe-unused | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | replay-message PLAN.json WITNESS.json [PLAN.json WITNESS.json ...] | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | describe-unused | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | scratch-declarations JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | replay-message PLAN.json WITNESS.json [PLAN.json WITNESS.json ...] | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
@@ -106,6 +106,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "copy" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
             let execution = rcs::programs::evm::copy::execute_json(&program, &names, &job)?;
+            println!("{}", execution.report_json()?);
+        }
+        "scratch-declarations" if args.len() == 3 => {
+            let job = fs::read_to_string(&args[2])?;
+            let execution = rcs::programs::evm::declarations::execute_json(&program, &names, &job)?;
             println!("{}", execution.report_json()?);
         }
         "hash" if args.len() == 3 => {
