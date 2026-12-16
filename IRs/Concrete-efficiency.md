@@ -169,7 +169,7 @@ adds no separate product rows in the earlier attribution.
 
 ## Remaining review
 
-The current pass addresses scalar arithmetic and reductions across the existing components. Larger costs remain in variable-width PUSH packing, unaligned word selection, conditional JUMPI and the generic quadratic charge. The [memory review](Concrete-memory.md#alignment) now uses one funnel window for MLOAD and one rotation with complementary masks for MSTORE, including their shared pessimistic bodies. Across those eight bodies this removes 9,503 rows, 62,200 terms and 149 witness words without adding components or visits. The measured fixed-offset alternative remains unregistered because it trades lower per-visit cost for 180 additional IDs and roughly 1.04 million static terms. A possible further JUMPI split would give zero-condition fallthrough its own small component; this is not implemented in the current table. Pure integer multiplication also needs a backend-cost decision: its [complete call-tree costs](Concrete-integers.md#execution-cost) are substantially larger than its coordinator rows.
+The current pass addresses scalar arithmetic and reductions across the existing components. Larger costs remain in variable-width PUSH packing, unaligned word selection, conditional JUMPI and the generic quadratic charge. The [memory review](Concrete-memory.md#alignment) now uses one funnel window for MLOAD and one rotation with complementary masks for MSTORE, including their shared pessimistic bodies. Across those eight bodies this removes 11,807 rows, 78,328 terms and 185 witness words without adding components or visits. The measured fixed-offset alternative remains unregistered because it trades lower per-visit cost for 180 additional IDs and roughly 1.05 million static terms. A possible further JUMPI split would give zero-condition fallthrough its own small component; this is not implemented in the current table. Pure integer multiplication also needs a backend-cost decision: its [complete call-tree costs](Concrete-integers.md#execution-cost) are substantially larger than its coordinator rows.
 
 Constant scalar increments retain the standard bitblaster construction: measurement found that the generic explicit ripple expression produced larger constant-increment circuits. Variable additions use the smaller measured construction.
 
@@ -187,11 +187,26 @@ these declaration visits entirely.
 
 No new refinement proofs or example/test theorems are added by this pass. The [proof boundary](Concrete.md#proof-boundary), code authentication, root frame initialization and global permutation-linking obligations remain explicit.
 
+## Shared variable-window stage order
+
+The [copy window](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean) applies conditional
+fixed shifts from 128 down to 8 bits before selecting its upper 256 bits.
+The selected bytes are unchanged; the reversed stage order makes more
+intermediate mux outputs unused. The standalone window drops from 2,064
+rows / 15,360 terms / 42 witness words to 1,488 / 11,328 / 33.
+
+Nine active callers together save 4,992 rows, 34,560 terms and 78 witness
+words. They are the three successful unaligned MLOAD bodies, pessimistic
+MLOAD, three copy-fragment bodies, generic final Keccak alignment and
+pessimistic BLAKE2F round decoding. The unused pure copy-tail helper saves a
+further 576 rows and 4,032 terms. Fixed-alignment paths remain wiring.
+No caller adds a port, component or visit.
+
 ## Byte-slice Keccak boundaries
 
 The [slice service](Concrete-keccak-slices.md) uses fixed byte wiring in its thirty-two full-block components. A 136-byte block costs 745 Boolean rows at offsets 0–24 and 868 at offsets 25–31, plus its distinguished Keccak-f visit. The last seven offsets read six source words; the others read five. Keccak-f has no Boolean permutation circuit in this catalogue.
 
-The final wrapper costs 189 rows for zero remaining bytes, 1,089 at byte offset 0, 1,098 at 8, 1,097 at 16, 1,099 at 24, and 7,522 at other nonzero offsets. Each of these additionally calls the 1,666-row final-padding helper and one distinguished permutation. Three extra fixed-lane IDs eliminate the generic shifter on the common 8/16/24 boundaries: a code hash starting at byte zero reaches only offsets 0, 8, 16 and 24 after full blocks.
+The final wrapper costs 189 rows for zero remaining bytes, 1,089 at byte offset 0, 1,098 at 8, 1,097 at 16, 1,099 at 24, and 6,946 at other nonzero offsets. Each of these additionally calls the 1,666-row final-padding helper and one distinguished permutation. Three extra fixed-lane IDs eliminate the generic shifter on the common 8/16/24 boundaries: a code hash starting at byte zero reaches only offsets 0, 8, 16 and 24 after full blocks.
 
 The generic final's variable EVM-word alignment remains **probably needs improvement**. It is paid once per hash, and no full block pays this shifter. The [opcode layer](Concrete-keccak-opcode.md#definition-5-physical-components-and-cost) separately reports entry, gas-helper and resumption rows. Empty opcode input uses its known digest and incurs no hash-service visit.
 

@@ -140,7 +140,7 @@ existing rounded 64-word bus axis.
 | Fixed final offset 8 | 1,098 | 78 | At most 5 |
 | Fixed final offset 16 | 1,097 | 78 | At most 5 |
 | Fixed final offset 24 | 1,099 | 78 | At most 5 |
-| Generic final offset | 7,522 | 184 | At most 6 |
+| Generic final offset | 6,946 | 175 | At most 6 |
 
 These are caller rows. The final padding wrapper adds 1,666 rows and a
 native permutation visit. Keccak-f's separate native relation has no
