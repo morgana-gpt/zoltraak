@@ -38,7 +38,7 @@ The component emits the actual address request
 
 `[41, run, nextClock, 0, caller[3], oldNonce, 0, 0, 0, 0, 0, 0, 0]`
 
-and owned stage 4 work at nextClock. `creation_address_create` constructs
+and owned stage 4 work at nextClock. `helper_CREATE_0xF0_address` constructs
 canonical RLP([caller 20,oldNonce 64]) and uses the distinguished actual
 Keccak finalizer. `root_create_address_join` has 30 inputs (payload 27 plus
 reply target 3), consumes matching 42 and supplies the genuine target to

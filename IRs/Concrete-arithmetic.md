@@ -45,8 +45,8 @@ value is replaced by the result. A unary body has one stack interaction and
 one instruction interaction. Each interaction is an inline pair of history
 ports; it does not invoke a separate read/write component.
 
-The common [binary constructor](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L69-L110)
-and [unary constructor](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L33-L64)
+The common [binary constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L69-L110)
+and [unary constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L33-L64)
 define these ports and checks.
 
 ## Conformations and circuit construction
@@ -54,8 +54,8 @@ define these ports and checks.
 ADD and SUB use 256-bit ripple arithmetic. Bitwise operations use direct
 bit equations. Comparisons return a canonical word containing 0 or 1; signed
 comparisons first flip each operand's sign bit before an unsigned comparison.
-See the [arithmetic bodies](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L113-L135)
-and [comparison/byte bodies](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L10-L31).
+See the [arithmetic bodies](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L113-L135)
+and [comparison/byte bodies](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L10-L31).
 
 Each shift has a conformation for x < 256 and another for x ≥ 256. The first
 checks that all but the low eight shift-count bits are zero and uses a bounded
@@ -78,7 +78,7 @@ and [integer kernel contracts and costs](Concrete-integers.md).
 
 ## Pessimistic transition
 
-The [pessimistic arithmetic constructor](https://github.com/morgana-gpt/zoltraak/blob/616a93fb9ca0cbe40d3e58c32c65f54fd079d639/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L45-L106)
+The [pessimistic arithmetic constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L45-L106)
 handles an actual stack/gas failure or a completed operation whose next byte
 is undefined. It checks those cases and emits shared-fault dispatch 65536 with
 zero gas. A completed operation writes its actual result before that dispatch.
@@ -87,10 +87,13 @@ subsequent frame rollback and return.
 
 ## Costs and refinement boundary
 
-The [cost CSV](Concrete-costs.csv) separates the standalone pure helpers named
-`opcode_N` from EVM bodies named `opcode_N_variant_K`. N is the decimal opcode
-byte, and K is a local conformation suffix; neither name is a global component
-ID. For example, the ADD body `opcode_1_variant_1` has 1,175 Boolean rows.
+The [cost CSV](Concrete-costs.csv) separates standalone pure helpers such as
+`helper_ADD_0x01_word_256` from EVM bodies such as
+`opcode_ADD_0x01_variant_1`. Both names contain the mnemonic and hexadecimal
+opcode byte. The conformation suffix is local to that opcode; it is not a
+global component ID. The ADD body has 1,175 Boolean rows. The
+[component naming convention](Concrete-opcodes.md#component-names) also covers
+helpers and shared opcode bodies.
 
 The two successful MUL bodies each have 920 local Boolean rows. The general
 successful path additionally executes a 50,181-row product call tree; the narrow path executes

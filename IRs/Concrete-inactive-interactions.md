@@ -20,7 +20,7 @@ Here channel flag 1 selects a resource history, namespace 5 selects raw code,
 K is the code handle, q is the 32-byte word index, τ is its timestamp, and
 W is the code word represented by four low-first scalar limbs. The byte
 order inside W is EVM big-endian order. These numbers are not component IDs.
-The [Lean record constructor](https://github.com/morgana-gpt/zoltraak/blob/bb940c24fcbed3f1e004704f38e71f1f33ba52ac/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L46-L48)
+The [Lean record constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L46-L48)
 defines this tuple.
 
 An active read receives R(K, q, τ, W), requires τ < t for the current
@@ -51,9 +51,9 @@ denote Boolean gating. N and p come from owned execution control and its
 code-binding invariant; the witness cannot independently choose a.
 
 The implementation computes the
-[active bit and masked byte](https://github.com/morgana-gpt/zoltraak/blob/bb940c24fcbed3f1e004704f38e71f1f33ba52ac/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L54-L63),
-uses them in the [ADD/binary circuit and timestamp guard](https://github.com/morgana-gpt/zoltraak/blob/bb940c24fcbed3f1e004704f38e71f1f33ba52ac/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L69-L91),
-and emits the [code ports with the selected timestamp](https://github.com/morgana-gpt/zoltraak/blob/bb940c24fcbed3f1e004704f38e71f1f33ba52ac/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L99-L110).
+[active bit and masked byte](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L54-L63),
+uses them in the [ADD/binary circuit and timestamp guard](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L69-L91),
+and emits the [code ports with the selected timestamp](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L99-L110).
 
 When a = 1, this is an ordinary authenticated read. When a = 0, its send
 and receive are identical, the timestamp guard imposes no condition, and
@@ -112,7 +112,7 @@ receive: (2, 0x01, 1, 10, 7, 42, 32, 100, 2, 32, 0)
 send:    (2, 0x00, 1, 11, 7, 42, 33,  97, 1, 32, 0)
 ```
 
-The [STOP component](https://github.com/morgana-gpt/zoltraak/blob/bb940c24fcbed3f1e004704f38e71f1f33ba52ac/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L208-L219)
+The [STOP component](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L208-L219)
 consumes that actual outgoing control record and emits a successful frame halt
 with 97 gas and empty return data. It does not fetch byte 33. ADD was already
 authenticated by its predecessor; this visit's code ports concern its successor,

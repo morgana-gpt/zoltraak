@@ -55,16 +55,16 @@ For an unsigned nonzero divisor magnitude D, bucket k means its highest nonzero
 |s(d)|, never the raw negative word. Every nonzero magnitude has exactly one
 bucket.
 
-`opcode_family_unsigned_divmod_bucket_k` and
-`opcode_family_signed_divmod_bucket_k` explicitly check that magnitude limb k−1
+`opcode_family_DIV_0x04__MOD_0x06_unsigned_bucket_k` and
+`opcode_family_SDIV_0x05__SMOD_0x07_signed_bucket_k` explicitly check that magnitude limb k−1
 is nonzero and all higher magnitude limbs are zero. Each physical component
 calls only its fixed `integer_divrem256_bucket_k`. Its private four-limb quotient/remainder magnitude
 hints are bound to the complete receipt. The interval check is necessary even
 for n=0 because the total helper returns 0 outside its bucket, as specified in
 [Definition 4](#definition-4-pure-integer-contracts).
 
-`opcode_family_unsigned_divmod_64` requires actual zero-extended unsigned 64-bit
-stack operands. `opcode_family_signed_divmod_64` requires actual sign-extended
+`opcode_family_DIV_0x04__MOD_0x06_unsigned_64` requires actual zero-extended unsigned 64-bit
+stack operands. `opcode_family_SDIV_0x05__SMOD_0x07_signed_64` requires actual sign-extended
 signed 64-bit operands. Complete canonical resource words enforce these domains,
 avoiding 384 upper-bit pin rows. These components call `integer_divrem64` on
 unsigned magnitudes; irrelevant private upper limbs are pruned.
@@ -122,7 +122,7 @@ witness values and cannot replace these relations.
 
 ## Definition 5. Zero-divisor fast conformation
 
-`opcode_family_divmod_zero` receives a literal-zero divisor and returns literal 0
+`opcode_family_DIV_0x04__SDIV_0x05__MOD_0x06__SMOD_0x07_zero` receives a literal-zero divisor and returns literal 0
 for every 04–07 byte. The numerator is irrelevant and is neither read nor
 advanced. It remains available for later reuse/declaration. The only possible
 resource interactions are the lower stack slot and next-byte fetch.
@@ -134,12 +134,12 @@ completed-next-fault component, which also handles d=0.
 
 ## Definition 6. Shared failure cases
 
-`opcode_family_divmod_source_fault` accepts exactly gas<5, height<2 or
+`opcode_family_DIV_0x04__SDIV_0x05__MOD_0x06__SMOD_0x07_source_fault` accepts exactly gas<5, height<2 or
 height>1024 in the admitted carrier domains. It advances clock, preserves
 PC/height/paidWords, and emits gas 0 at shared dispatch 65536. It reads no operand
 or code and calls no arithmetic helper.
 
-`opcode_family_divmod_next_fault` requires gas/stack success, reads both full
+`opcode_family_DIV_0x04__SDIV_0x05__MOD_0x06__SMOD_0x07_next_fault` requires gas/stack success, reads both full
 operands, computes the actual result through `integer_divrem256`, and checks
 that the fetched successor is undefined. It writes the completed result and
 advances PC/height/clock before emitting gas 0/65536. Choice bit 0 controls

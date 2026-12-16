@@ -14,7 +14,7 @@ MUL has top factor x and lower factor y. The narrow component accepts
 xy<2¹²⁸. The top slot remains x; lowering stack height does not deallocate it.
 All stack values are EVM words represented by four 64-bit limbs, low limb first.
 
-`opcode_2_variant_2` receives both factors as `[low64, 0, 0, 0]` and preserves the
+`opcode_MUL_0x02_variant_2` receives both factors as `[low64, 0, 0, 0]` and preserves the
 top factor in that form. The fixed `integer_mul64_wide` call receives the two
 low limbs and returns the full two-limb 128-bit product. Its ordinary receipt
 binds both private product limbs. The result expression zero-extends these
