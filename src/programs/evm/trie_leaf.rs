@@ -256,6 +256,37 @@ pub fn execute_open(
         ));
     }
     let parsed = trie_nodes::execute_open(program, names, job.node)?;
+    decode_parsed_open(
+        program,
+        names,
+        parsed,
+        job.role,
+        job.leaf_final_timestamp,
+        job.from_cached_view,
+    )
+}
+
+/// Extend one actual open parser execution, retaining its original85 record,
+/// raw histories and frames. No parser request/76 is synthesized or replayed.
+/// Future85 stamps must have been promised by that parser:1 for cached mode,
+/// zero for direct mode. Actual codec frames are reused at the matching call.
+pub fn decode_parsed_open(
+    program: &Program,
+    names: &[String],
+    parsed: trie_nodes::NodeParseExecution,
+    role: LeafRole,
+    leaf_final_timestamp: u64,
+    from_cached_view: bool,
+) -> Result<LeafDecodeExecution> {
+    parsed.validate(program)?;
+    if parsed.report.declarations_closed
+        || parsed.report.leaf_view_final.as_ref().map(|r| r.timestamp)
+            != Some(u64::from(from_cached_view))
+    {
+        return Err(invalid(
+            "cached leaf requires its actual open metadata85 promise",
+        ));
+    }
     let node = parsed.report;
     let summary = &node.summary;
     if summary.len() != 19
@@ -265,7 +296,7 @@ pub fn execute_open(
     {
         return Err(invalid("leaf decoding requires parsed leaf summary"));
     }
-    let account = matches!(job.role, LeafRole::Account);
+    let account = matches!(role, LeafRole::Account);
     let literal = summary[6] == 1;
     if summary[6] > 1 || (account && literal) {
         return Err(invalid("unsupported leaf source/role"));
@@ -279,10 +310,10 @@ pub fn execute_open(
         .as_ref()
         .ok_or_else(|| invalid("parsed leaf has no final metadata85"))?;
     let mut frames = parsed.frames;
-    let materialization_request = if job.from_cached_view {
+    let materialization_request = if from_cached_view {
         let mut request = summary.clone();
         request[0] = 86;
-        request.push(job.role.id());
+        request.push(role.id());
         Some(request)
     } else {
         if initial_view.to_tuple() != final_view.to_tuple() {
@@ -378,8 +409,8 @@ pub fn execute_open(
         }
     }
     inputs.extend_from_slice(&codec.outputs);
-    inputs.push(job.leaf_final_timestamp);
-    inputs.push(u64::from(job.from_cached_view));
+    inputs.push(leaf_final_timestamp);
+    inputs.push(u64::from(from_cached_view));
     let name = format!(
         "trie_leaf_decode_{}_{}",
         if account { "account" } else { "storage" },
@@ -440,7 +471,7 @@ pub fn execute_open(
     expected[5] = summary[5]
         .checked_add(1)
         .ok_or_else(|| invalid("leaf clock wraps"))?;
-    expected.push(job.role.id());
+    expected.push(role.id());
     if ready != expected {
         return Err(invalid("leaf ready changes parsed summary"));
     }
@@ -456,9 +487,9 @@ pub fn execute_open(
         .ok_or_else(|| invalid("missing leaf final cache"))?;
     if initial_tuple[1] != summary[3]
         || initial_tuple[2] != 0
-        || initial_tuple[3] != job.role.id()
+        || initial_tuple[3] != role.id()
         || final_tuple[1] != initial_tuple[1]
-        || final_tuple[2] != job.leaf_final_timestamp
+        || final_tuple[2] != leaf_final_timestamp
         || final_tuple[3..] != initial_tuple[3..]
     {
         return Err(invalid("leaf cache identity/type/value mismatch"));
@@ -466,14 +497,14 @@ pub fn execute_open(
     let leaf_initial = DecodedLeafRecord {
         view_id: initial_tuple[1],
         timestamp: 0,
-        role: job.role,
+        role: role,
         nonce: initial_tuple[4],
         balance_or_storage: initial_tuple[5..9].try_into().unwrap(),
         storage_root: initial_tuple[9..13].try_into().unwrap(),
         code_hash: initial_tuple[13..17].try_into().unwrap(),
     };
     let leaf_final = DecodedLeafRecord {
-        timestamp: job.leaf_final_timestamp,
+        timestamp: leaf_final_timestamp,
         ..leaf_initial.clone()
     };
     append(&mut frames, part);
