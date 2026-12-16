@@ -13,7 +13,8 @@ A byte slice is (namespace, owner, address, size). Namespace 0 is frame RAM,
 2 immutable input and 5 immutable raw code. A nonempty slice has a 64-bit byte
 address and size with address + size < 2⁶⁴. It does not have a 26-bit EVM RAM
 limit: input and code requests can cover the full admitted 64-bit domain.
-An empty slice reads no resource, so its source fields are ignored.
+An empty slice reads no resource, so its address has no access effect. Its
+source namespace/owner still identify the returned completion.
 
 A [memory-history word](Concrete-resources.md#memory-history) has 32 bytes.
 The byte at address x is byte x mod 32 of word floor(x/32), in big-endian
@@ -26,20 +27,25 @@ immutable. The engine advances read timestamps without changing values.
 
 A request is the flag-32 tuple
 (32, run, ticket, clock, namespace, owner, address, size).
-Run and ticket identify one outstanding request. The caller must prevent
-ambiguous simultaneous requests with the same run/ticket and reserve all
-request/completion payloads it can emit. This is a composition obligation,
-not a runtime permission primitive.
+The tuple (run,ticket,namespace,owner) identifies one outstanding request.
+The caller must prevent ambiguous repeated requests with that same tuple and
+reserve every request/completion payload it can emit. Address and size are
+not repeated in completion; jobs for the same source owner therefore still
+need unique tickets. This is a composition obligation, not a runtime permission
+primitive. Different source owners may share run/ticket without exchanging
+their completions.
 
 A completion is the flag-34 tuple
-(34, run, ticket, end clock, digest₀, digest₁, digest₂, digest₃).
+(34, run, ticket, end clock, digest₀, digest₁, digest₂, digest₃, namespace, owner).
 The four limbs form the EVM 256-bit Keccak digest, low limb first. They are
 not four native little-endian Keccak lanes. If the native final result is
 (lane₀, lane₁, lane₂, lane₃), digest limb i is byteSwap(lane₃₋ᵢ).
 
 `keccak_slice_begin_empty` requires size zero and emits the canonical
 Keccak(empty) digest immediately at the incoming clock. It performs no
-source access and invokes no accelerator. `keccak_slice_begin` requires
+source access and invokes no accelerator. It still preserves the original
+namespace and owner in completion. Every final component carries the same two
+fields from its unchanged cursor. `keccak_slice_begin` requires
 positive size, a supported namespace, the checked 65-bit endpoint and
 positive resource clock. It starts the zero sponge state at the same clock.
 Requests additionally need enough remaining clock capacity for their block
@@ -119,7 +125,7 @@ wrapper and one more Keccak-f. Including those accelerator visits gives
 clock. These counts exclude caller, declarations and completion consumption.
 
 There are forty added physical IDs: two begin, thirty-two full and six final
-workers. They reuse the existing padding and distinguished permutation IDs.
+components. They reuse the existing padding and distinguished permutation IDs.
 The longest receipt remains 52 words, so this engine does not enlarge the
 existing rounded 64-word bus axis.
 
@@ -166,7 +172,7 @@ with adequate clock capacity has a finite implementation trace. This layer
 requires no collision assumption to compute the hash; authenticated-root
 arguments can separately use equality/collision reasoning about the result.
 
-Lean builds the finite workers. Actual executions cover all 32 starting byte
+Lean builds the finite components. Actual executions cover all 32 starting byte
 alignments at lengths 0, 1, 31, 32, 135, 136, 137 and 272, checking byte-hash
 references, local matrices, native receipts and the exact outer permutation
 boundary. Empty and abc reference digests check the conversion separately.
