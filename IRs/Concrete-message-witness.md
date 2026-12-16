@@ -89,12 +89,16 @@ matrix, component ID, channel flag, arithmetic oracle or new IR.
 
 ## Definition 5. Native full export and execution evidence
 
-The documented native Lean build/export path was executed from the current
+This section records the earlier full-export audit, before hot-control packing.
+The [current compiler measurements and composed replays](Concrete-hot-control.md)
+use the compact physical encoding; the CSVs have been refreshed accordingly.
+
+The documented native Lean build/export path was executed from that
 registry. Its 887 exported Lean definitions compile with 35 Rust definitions
 into 922 physical components. The fresh source is byte-for-byte identical to
 the reviewed development catalogue: SHA256
 `c7a8af038ef29f20055958ec68a3d8ec2563b0548d6031271a18f2e913a75b55`.
-Its generated cost CSV exactly matches the published per-component table:
+Its generated cost CSV matched the then-published per-component table:
 1,069,202 Boolean rows, 6,548,339 terms, maximum tuple 52 words.
 
 One local full native export took 618.85 seconds and 4,337,016 KiB peak memory.

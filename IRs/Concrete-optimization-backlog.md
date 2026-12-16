@@ -83,8 +83,10 @@ remains useful for other conditional resource accesses after this optimization.
 
 ## OPT-002. Hot-context size and encoding
 
-**Status:** Deferred to the next optimization pass. **Priority: high.** Record
-and review the design now; do not change the implementation during this review.
+**Status:** First packing slice implemented on the optimization branch. The
+[physical encoding and measurements](Concrete-hot-control.md) cover compact
+control ports and packed incoming witness fields. Remaining field-placement and
+dispatch-width choices below stay open. **Priority: high.**
 
 **Reason:** The execution-control payload is passed through every opcode step.
 Unnecessary fields, oversized carriers and avoidable encoding work therefore
@@ -115,10 +117,12 @@ removing a field must not merely replace it with a more expensive per-step read.
   producers, consumers and cached-label tests, including the current bit-16
   tests in [CALL entry](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L43-L53)
   and [frame return](https://github.com/morgana-gpt/zoltraak/blob/ab9d1906027323a73028b47c5edf5d61febecda2/ZoltraakEVM/ZkEvm/Circuit/FrameReturn.lean#L53-L58).
-- **Packing:** Gas, stack height and paid memory extent have value widths
-  32 + 11 + 21 = 64 bits. Review packing these three into one carrier, including
-  extraction, updates, range checks and exclusion of cross-field carries.
-  This is a candidate, not a selected layout.
+- **Packing — implemented:** Gas, stack height and paid memory extent share
+  one 32 + 11 + 21 = 64-bit carrier. The control tuple shrinks from eleven to
+  nine words; the same source export uses 320 fewer review witness words,
+  11,515 fewer Boolean rows and 17,005 fewer Boolean terms. Mixed CALL/native
+  request ports are included. Other protocols still set the global bus width.
+  See the [encoding and composed replay evidence](Concrete-hot-control.md).
 - **Code size:** Reassess its hot placement after
   [zero-padded execution code](#opt-001-zero-padded-execution-code) removes
   per-fetch bounds checks. Preserve the original length for semantic consumers

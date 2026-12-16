@@ -10,7 +10,7 @@ use crate::{
     },
 };
 use WordSource::{Constant, Witness};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub struct CompiledComponent {
     pub component: Component,
@@ -143,6 +143,22 @@ impl Definition {
             std::mem::take(&mut checks.left),
             std::mem::take(&mut checks.right),
         ];
+        // Bounds and protocol encodings often assert the same carry/zero bit
+        // repeatedly. One copy of an identical equation has the same models.
+        let layer = std::mem::take(&mut checks.boolean);
+        let mut unique = HashSet::new();
+        for ((left, right), add) in layer.left.into_iter().zip(layer.right).zip(layer.add) {
+            let zero = |form: &AffineBit| !form.constant && form.terms.is_empty();
+            if (zero(&left) || zero(&right)) && zero(&add) {
+                continue;
+            }
+            let row = (left, right, add);
+            if unique.insert(row.clone()) {
+                checks.boolean.left.push(row.0);
+                checks.boolean.right.push(row.1);
+                checks.boolean.add.push(row.2);
+            }
+        }
         let native_regs = field_columns(&checks.fields).collect::<BTreeSet<_>>();
         let derived = |i: u32| checks.bindings[i as usize].bind_bits;
         let use_bits = checks.fields.is_empty()

@@ -3,6 +3,7 @@ mod catalogue;
 
 use rcs::description::Relation;
 use std::{env, fs};
+use std::io::Write;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -14,7 +15,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() < 2 {
         return Err(
-            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | describe-unused | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
+            "usage: evm-components normalize-message JOB.json; or evm-components CIRCUITS.json describe | describe-opcodes | describe-unused | export OUT.json | run NAME WORD... | ports NAME WORD... | copy JOB.json | hash JOB.json | exp-job JOB.json | message-witness JOB.json | replay-message PLAN.json WITNESS.json [PLAN.json WITNESS.json ...] | blake2 JOB.json | hash-precompile JOB.json | node-hash JOB.json | node-hash-open JOB.json | trie-node JOB.json | trie-node-open JOB.json | trie-leaf JOB.json | trie-leaf-open JOB.json | trie-shared-branch-open JOB.json | trie-branch-pair-open JOB.json | trie-storage JOB.json | trie-accounts JOB.json | root-public JOB.json | root-auxiliary JOB.json"
                 .into(),
         );
     }
@@ -86,6 +87,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         "export" if args.len() == 3 => fs::write(&args[2], program.source.to_json()?)?,
+        "replay-message" if args.len() >= 4 && args.len() % 2 == 0 => {
+            for paths in args[2..].chunks_exact(2) {
+                let plan = serde_json::from_reader(std::io::BufReader::new(fs::File::open(&paths[0])?))?;
+                let execution = rcs::programs::evm::message_plan::execute(&program, &names, plan)?;
+                let mut output = std::io::BufWriter::new(fs::File::create(&paths[1])?);
+                serde_json::to_writer(&mut output, &execution.witness)?;
+                output.flush()?;
+                println!("{}", execution.report.report_json()?);
+            }
+        }
         "message-witness" if args.len() == 3 => {
             let job = fs::read_to_string(&args[2])?;
             let report =

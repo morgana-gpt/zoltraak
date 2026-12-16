@@ -1,0 +1,119 @@
+//! Execute an explicit witness recipe against the compiled EVM component table.
+//! A plan chooses conformations and supplies advice; it is not an EVM interpreter.
+//! Acceptance comes from the actual local relations and the complete typed claim.
+use super::{
+    copy, hash_slices, integers,
+    message_witness::{self, MessageClaim, MessageWitness, MessageWitnessReport},
+    root_auxiliary, root_public, trie_accounts,
+};
+use crate::dsl::Program;
+use crate::{Error, ErrorPath, ErrorType, Result};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MessagePlan {
+    pub claim: MessageClaim,
+    pub steps: Vec<PlannedStep>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlannedStep {
+    /// A later step with the same key replaces its earlier frames. This lets
+    /// the producer finalize declaration timestamps without duplicating work.
+    pub replacement_key: Option<String>,
+    pub operation: Operation,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Operation {
+    Kernel {
+        component: String,
+        inputs: Vec<u64>,
+    },
+    Copy {
+        job: copy::CopyJob,
+    },
+    Hash {
+        job: hash_slices::HashJob,
+    },
+    RootPublic {
+        job: root_public::RootPublicJob,
+    },
+    TrieAccounts {
+        job: trie_accounts::AccountTraversalJob,
+    },
+    RootAuxiliary {
+        job: root_auxiliary::RootAuxiliaryJob,
+    },
+}
+
+pub struct MessageExecution {
+    pub witness: MessageWitness,
+    pub report: MessageWitnessReport,
+}
+
+fn invalid(reason: impl Into<String>) -> Error {
+    Error::new(ErrorPath::Witness, ErrorType::ProofRejected, reason.into())
+}
+
+/// Regenerate physical frames rather than importing frames from another key or
+/// layout. Only the last recipe for an explicitly named replacement key is retained.
+pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result<MessageExecution> {
+    let mut piece_by_key = BTreeMap::<String, usize>::new();
+    let mut pieces = Vec::new();
+    for (index, step) in plan.steps.into_iter().enumerate() {
+        let frames = (|| {
+            Ok(match step.operation {
+                Operation::Kernel { component, inputs } => {
+                    let id = names
+                        .iter()
+                        .position(|name| name == &component)
+                        .ok_or_else(|| invalid(format!("unknown component {component}")))?;
+                    program
+                        .run(id as u32, &inputs, |_, site, context, count| {
+                            integers::witness_advice(site, context, count)
+                        })?
+                        .frames
+                }
+                Operation::Copy { job } => copy::execute(program, names, job)?.frames,
+                Operation::Hash { job } => hash_slices::execute(program, names, job)?.frames,
+                Operation::RootPublic { job } => root_public::execute(program, names, job)?.frames,
+                Operation::TrieAccounts { job } => {
+                    trie_accounts::execute(program, names, job)?.frames
+                }
+                Operation::RootAuxiliary { job } => {
+                    root_auxiliary::execute(program, names, job)?.frames
+                }
+            })
+        })()
+        .map_err(|error: Error| invalid(format!("message recipe step {index}: {error}")))?;
+        // Check even superseded pieces: a failed kernel is not a valid recipe.
+        super::validate::local_frames(&program.source, &frames)?;
+        if let Some(key) = step.replacement_key {
+            if let Some(&position) = piece_by_key.get(&key) {
+                pieces[position] = frames;
+                continue;
+            }
+            piece_by_key.insert(key, pieces.len());
+        }
+        pieces.push(frames);
+    }
+    let mut frames = vec![vec![]; program.source.components.len()];
+    for piece in pieces {
+        for (destination, mut source) in frames.iter_mut().zip(piece) {
+            destination.append(&mut source);
+        }
+    }
+    let report = message_witness::validate(program, names, &plan.claim, &frames)?;
+    Ok(MessageExecution {
+        witness: MessageWitness {
+            claim: plan.claim,
+            frames,
+        },
+        report,
+    })
+}
