@@ -71,7 +71,7 @@ Setup emits:
 - the internal root continuation 91 and catalogue cursor 94.
 
 RAM and stack start empty. The private RAM limit has 21 bits; stack limit
-has 11 bits and is at most 1024. Cold 4 has exclusive limit 0x 105. Its later
+has 11 bits and is at most 1024. Cold 4 has exclusive limit 0x105. Its later
 initialization must supply ADDRESS, CALLER, CALLVALUE, calldata/returndata
 descriptors, context, refund and depth; no child continuation 110…112 is
 created here. Frame final-clock promises cover all eventual resource users,

@@ -47,7 +47,7 @@ state root have already been authenticated.
 ## Definition 3. Success
 
 `root_settle_success` receives execution result (channel flag 71) with literal status 0 and the actual
-final journal head. It reads root cold-frame field 0x 103 as
+final journal head. It reads root cold-frame field 0x103 as
 `[refundBits, 0, 0, 0]`, checks that its previous timestamp is below the result
 clock, and preserves that value at the result clock. It emits settled result (channel flag 88) one
 clock later with the same gas/output fields and that counter.

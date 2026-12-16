@@ -97,6 +97,8 @@ it is not the number of fields in the tuple. In a schematic tuple,
 `digest[4]` expands to four low-first 64-bit limbs, and `context[20]` expands to
 20 scalar fields. These bracketed counts are payload widths, not channel flags.
 Actual source identifiers retain their implementation spelling.
+Hexadecimal literals such as `0xc0` and `0x103`, and opcode names such as
+`PUSH32` and `DUP1`, also keep their spelling without internal spaces.
 
 The opcode dispatch interface uses PermCS message matching, including checked
 witness-dependent labels in shared bodies. The pure-helper call interface uses
