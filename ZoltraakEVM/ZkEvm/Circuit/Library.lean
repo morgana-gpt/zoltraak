@@ -26,6 +26,7 @@ import ZkEvm.Circuit.TrieCodec
 import ZkEvm.Circuit.TrieReference
 import ZkEvm.Circuit.TrieNodeHeader
 import ZkEvm.Circuit.TrieAccount
+import ZkEvm.Circuit.TrieNodes
 
 /-! Link the concrete finite worker libraries without duplicating their
 shared definitions. Named pure calls are resolved by the Rust compiler. -/
@@ -43,6 +44,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← creationEntryWorkers) ++ (← creationReturnWorkers) ++ (← blake2PrecompileWorkers) ++
     (← nativeHashPrecompileWorkers) ++
     (← rootHashPrecompileWorkers) ++ (← rootNativeWorkers) ++ (← trieCodecWorkers) ++
-    (← trieReferenceWorkers) ++ (← trieNodeHeaderWorkers) ++ (← trieAccountWorkers)
+    (← trieReferenceWorkers) ++ (← trieNodeHeaderWorkers) ++ (← trieAccountWorkers) ++
+    (← trieInlineHeaderWorkers) ++ (← trieBranchWorkers) ++ (← triePathWorkers)
 
 end ZkEvm.Circuit
