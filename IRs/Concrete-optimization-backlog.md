@@ -159,7 +159,8 @@ constructors and executable witness interface.
 **Decision:** Share the namespace as a checked input instead of registering
 separate scratch declaration components for RAM (0), stack (3), cold frame
 fields (4) and log metadata (21). Prefer one shared anchor and batch sizes
-16 and 1. This replaces the four current nine-component families with three
+16, 8 and 1. The eight-key tail is a measured refinement of the initial
+16/1 plan. This replaces the four former nine-component families with four
 shared components and concentrates visits on fewer matrices for batch-R1CS.
 
 ### Baseline and proposed construction
@@ -167,7 +168,7 @@ shared components and concentrates visits on fewer matrices for batch-R1CS.
 The [current declarations](https://github.com/morgana-gpt/zoltraak/blob/6ae3c19c5a2d50c725903a75e65fd6f3794143eb/ZoltraakEVM/ZkEvm/Circuit/Declarations.lean#L10-L58)
 specialize the namespace in their control and memory-history tuples; the local
 key-order, limit and timestamp arithmetic is the same across those namespaces.
-Each family currently has one anchor and batch sizes 1 through 8. The
+Each baseline family has one anchor and batch sizes 1 through 8. The
 [measured costs](https://github.com/morgana-gpt/zoltraak/blob/6ae3c19c5a2d50c725903a75e65fd6f3794143eb/IRs/Concrete-components.csv#L106-L113)
 are 507 Boolean rows for one key and 2,327 for eight.
 
@@ -181,15 +182,15 @@ initialization or grouping invariants; assess those separately.
 
 ### Batch-size choice and acceptance conditions
 
-With only sizes 16 and 1, N = 16q + r declared keys use q large-batch visits,
+The initial plan used only sizes 16 and 1: N = 16q + r declared keys used q large-batch visits,
 r singleton visits and one anchor, where 0 ≤ r < 16. This gives at most
 15 singleton tail visits. Measure that overhead for short resources alongside
 the larger batch's amortization and increased witness/port count.
 
 Power-of-two batch sizes 1, 2, 4, 8 and 16 are an optional alternative: they
 decompose the remainder with fewer visits but add component IDs and distribute
-visits across more matrices. Start with 16/1; consider the additional sizes only
-if measured workload costs justify them.
+visits across more matrices. The pass started with 16/1; measurements justified
+adding eight for tails. Two and four remain unregistered.
 
 Compare actual compiled rows, matrix terms, witness words, permutation traffic,
 physical component IDs and visits per matrix. Include complete declaration
@@ -200,27 +201,35 @@ when implemented.
 
 ### Implemented outcome
 
-The four scratch namespace families now share one anchor and batch sizes 16
-and 1: 3 IDs instead of 36. Channel 107 carries the scratch cursor; immutable
-node declarations retain channel 4. The anchor checks namespace membership
-once, while strict cursor progress excludes disconnected cycles.
+The four scratch namespace families share one anchor and batch sizes 16, 8
+and 1: four IDs instead of 36. Channel 107 carries the scratch cursor;
+immutable node declarations retain channel 4. The anchor checks namespace
+membership once, while strict cursor progress excludes disconnected cycles.
 
 Direct strict comparisons replace limit-minus-one and repeated key-plus-one
-arithmetic. The shared family measures 3,517 Boolean rows and 23,420 matrix
-terms in total, versus 45,344 rows and 321,648 terms previously. Its anchor
-costs 78 rows, a singleton 257, and a sixteen-key batch 3,182. The sixteen-key
-body uses 151 witness words and seventeen sends/receives; tuple width remains
-nine words.
+arithmetic. The selected family measures 5,139 Boolean rows and 34,391 matrix
+terms, versus 45,344 rows and 321,648 terms previously. Its anchor costs 78
+rows, a singleton 257, an eight-key batch 1,622 and a sixteen-key batch 3,182.
+The largest body retains 151 witness words and seventeen sends/receives;
+tuple width remains nine words. Full 64-bit keys, limits and timestamps are
+preserved; no gas-based timestamp or owner-width assumption was introduced.
 
-For fifteen keys, the selected 16/1 policy costs 3,933 rows including the
-anchor, versus 4,394 for the old 8+7 split. It transfers 500 unpadded tuple
-words versus 318 because of its extra cursor visits. For sixteen keys, both
-measures improve: 3,260 rows and 322 tuple words versus 4,654 and 336. These
-are declaration-only costs, excluding the ordinary accesses and demand producer.
-The power-of-two alternative remains available if workload measurements justify
-the additional matrices.
+The initial 16/1 family used three IDs and 23,420 terms. The measured
+refinement adds one ID and 10,971 terms, and greedily chooses 16, then 8,
+then 1. It saves 434 rows, 1,309 terms, 98 tuple words and seven visits for
+each tail containing eight or more keys, without changing full sixteen-key
+batches. No other power-of-two bodies were added.
+
+For fifteen keys the initial 16/1 choice cost 3,933 rows and 500 unpadded
+words, versus the old 4,394 and 318: rows + λ·portWords favored it only below
+λ ≈ 2.533. The selected 16/8/1 choice costs 3,499 rows and 402 words, raising
+that threshold to about 10.655. For sixteen keys, both selected measures
+improve over the baseline: 3,260 rows and 322 words versus 4,654 and 336.
+The [declaration review](Concrete-declarations.md#measured-cost-and-batching)
+retains the initial-plan comparison and visit-weighted results for 42
+resources, including the remaining short-tail transport regression.
 
 The maintained Rust witness coordinator generates actual declaration frames,
 checks their local equations and closes their exact demand/history boundary.
-It supports all four namespaces and preserves full 64-bit keys, limits and
-timestamps; no gas-based timestamp or owner-width assumption was introduced.
+All four namespaces use the same checked protocol. Immutable node and coupled
+journal declarations retain their specialized protocols.

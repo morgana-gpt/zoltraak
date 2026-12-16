@@ -47,7 +47,8 @@ anchor or bypassing its namespace check.
 
 ## Definition 4. Declaration batch
 
-The two registered bodies are `declare_scratch_16` and `declare_scratch_1`.
+The three registered batch bodies are `declare_scratch_16`, `declare_scratch_8`
+and `declare_scratch_1`.
 For keys k₁,…,kₙ and an incoming cursor c they check
 c ≤ k₁ < … < kₙ < limit, and each final timestamp ≤ finalClock.
 The outgoing cursor is kₙ + 1. Since kₙ < limit ≤ 2⁶⁴−1, this increment cannot
@@ -71,60 +72,69 @@ bits and then zero-extended in every port descriptor. This retains the full
 variable coefficients per namespace occurrence. Labels and tuple word counts do not
 change.
 
-The main registry includes these three definitions once. CALL, CREATE and LOG
+The main registry includes these four definitions once. CALL, CREATE and LOG
 reuse them through their existing demands instead of registering their own
 namespace-specific families. The old `call-cold` exporter selection is retained
-as an alias for `scratch-declarations`; both export the shared three bodies.
+as an alias for `scratch-declarations`; both export the shared four bodies.
 
 ## Measured cost and batching
 
 The previous scratch families registered 36 IDs: one anchor and batch sizes
-1 through 8 for each of four namespaces. The shared family has three IDs.
-The per-body measurements below are produced by the concrete compiler; witness
-words are physical packed frames and matrix terms include constants.
+1 through 8 for each of four namespaces. The current shared family has four
+IDs. The per-body measurements below are produced by the concrete compiler;
+witness words are physical packed frames and matrix terms include constants.
 
 | Component | Boolean rows | Matrix terms | Witness words |
 |---|---:|---:|---:|
 | `declare_scratch_anchor` | 78 | 130 | 7 |
 | `declare_scratch_1` | 257 | 1,535 | 16 |
+| `declare_scratch_8` | 1,622 | 10,971 | 79 |
 | `declare_scratch_16` | 3,182 | 21,755 | 151 |
 
-The three bodies together contain 3,517 rows and 23,420 terms, compared with
-45,344 rows and 321,648 terms in the four original families. The shared anchor
-adds a one-time 78-row namespace check per declared resource.
+These definitions together contain 5,139 rows and 34,391 terms, compared with
+45,344 rows and 321,648 terms in the four original families. The shared
+anchor adds a one-time 78-row namespace check per declared resource.
 
+The initial plan used only 16/1 batches: three IDs, 3,517 rows and 23,420
+terms. Measurements of short resources justified adding one eight-key tail
+body. It costs one additional ID and 10,971 static terms, while replacing
+eight singleton visits saves 434 rows, 1,309 terms, 98 tuple words and seven
+visits. Full sixteen-key batches keep their original efficiency. Sizes two
+and four are not registered.
 
-For N = 16q + r keys, where 0 ≤ r < 16, the coordinator uses q sixteen-key
-visits, r singleton visits and one anchor. Small tails trade extra visits for
-fewer matrices and more reuse of the singleton matrix. The
+For N = 16q + 8e + r, where e is 0 or 1 and 0 ≤ r < 8, the coordinator greedily
+uses q sixteen-key visits, e eight-key visits, r singletons and one anchor.
+A singleton transfers 32 tuple words, an eight-key visit 158, a sixteen-key
+visit 302 and the anchor 20, counting sends and receives before padding.
+The total is 18N + 14(q + e + r) + 20 words. The
 [optimization backlog](Concrete-optimization-backlog.md#opt-003-shared-scratch-declarations-and-fewer-batch-sizes)
-records the optional power-of-two alternative and the measurement criteria.
+records this measured refinement of the initial plan.
 
-A singleton visit transfers 32 tuple words, a sixteen-key visit transfers 302,
-and the anchor transfers 20, counting sends and receives before port padding.
-Thus N = 16q + r keys transfer 18N + 14(q + r) + 20 words. A tail of fifteen
-keys uses 3,933 rows and 500 words, versus 4,394 rows and 318 words with the
-previous eight-key and seven-key visits. For a cost rows + λ·portWords, the
-new tail is cheaper precisely when λ < 461/182 ≈ 2.533. This transport
-regression is retained explicitly for the next batching review; these small
-tails do not justify silently comparing matrix area alone.
+The initial 16/1 policy used 3,933 rows and 500 words for fifteen keys, versus
+4,394 rows and 318 words with the old eight-key/seven-key visits. For a cost
+rows + λ·portWords it improved that tail only for λ < 461/182 ≈ 2.533.
+The selected 16/8/1 policy uses 3,499 rows and 402 words: its crossover against
+the old policy is λ < 895/84 ≈ 10.655. For sixteen keys it still uses 3,260
+rows and 322 words, versus the old 4,654 and 336. Remaining singleton tails
+still have a transport tradeoff; catalogue area alone does not settle it.
 
 Seven maintained CALL/CREATE witness assemblies contain 42 scratch resources,
 mostly shorter than sixteen keys. Replaying their actual old batch sizes gives
 the following visit-weighted comparison. These are integration samples, not a
 production workload estimate.
 
-| Cost across those resources | Previous 1–8 bodies | Shared 16/1 bodies | Change |
-|---|---:|---:|---:|
-| Boolean rows | 41,093 | 34,373 | −6,720 |
-| Matrix terms | 284,480 | 191,195 | −93,285 |
-| Tuple words transferred | 3,564 | 4,712 | +1,148 |
-| Declaration visits | 81 | 163 | +82 |
+| Cost across those resources | Previous 1–8 | Initial 16/1 | Selected 16/8/1 | Selected minus previous |
+|---|---:|---:|---:|---:|
+| Boolean rows | 41,093 | 34,373 | 32,637 | −8,456 |
+| Matrix terms | 284,480 | 191,195 | 185,959 | −98,521 |
+| Tuple words transferred | 3,564 | 4,712 | 4,320 | +756 |
+| Declaration visits | 81 | 163 | 135 | +54 |
 
-The execution-cost crossover is λ ≈ 5.854 rows per tuple word, or 81.259
-matrix terms per tuple word. These execution costs are distinct from the
-static catalogue savings above. A follow-up batching decision should use the
-backend transport coefficient and representative transaction traces.
+The initial 16/1 execution-cost crossover was λ ≈ 5.854 rows per tuple word,
+or 81.259 terms per word. With the eight-key tail it is 11.185 rows per word,
+or 130.319 terms per word. These execution costs are distinct from the static
+catalogue savings above. Further batching decisions require the backend
+transport coefficient and representative transaction traces.
 
 ## Executable witness interface
 
@@ -134,7 +144,7 @@ The [Rust coordinator](../src/programs/evm/declarations.rs) accepts
 `index`, `timestamp` and four low-first 64-bit `value` limbs describing its
 claimed final history.
 
-The coordinator sorts the supplied keys, executes the actual 16/1 kernels and
+The coordinator sorts the supplied keys, executes the actual 16/8/1 kernels and
 anchor, validates their local equations, and checks exact permutation balance
 against the demand plus initial-zero/final-history endpoints. It returns actual
 frames for composition. The caller composes them with the demand producer and

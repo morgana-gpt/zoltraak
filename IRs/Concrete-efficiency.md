@@ -174,9 +174,10 @@ The current pass addresses scalar arithmetic and reductions across the existing 
 Constant scalar increments retain the standard bitblaster construction: measurement found that the generic explicit ripple expression produced larger constant-increment circuits. Variable additions use the smaller measured construction.
 
 The generic cold-frame declarations remain a review item. A thirteen-key
-resource uses the [shared scratch family](Concrete-declarations.md): thirteen
-singleton visits and an anchor, adding 3,419 rows and fourteen visits beyond
-launch itself. The previous eight-key/five-key family used 3,874 rows and
+resource uses the [shared scratch family](Concrete-declarations.md): one
+eight-key batch, five singletons and an anchor, adding 2,985 rows and seven
+visits beyond launch itself. The initial 16/1 plan used 3,419 rows and fourteen
+visits. The previous eight-key/five-key family used 3,874 rows and
 three visits. Static matrix savings therefore come with extra transport and
 scheduling work on this short-resource case, as quantified in that review.
 Fusing those declarations with launch and its promised final field records

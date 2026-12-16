@@ -75,7 +75,7 @@ The opcode byte 0xa0 + k supplies k. Each body derives its canonical receive byt
 
 The general-growth body additionally visits `memory_grow` with 3,121 rows. The pessimistic body additionally visits `memory_quote` with 3,487 rows. The general-growth helper remains marked **probably needs improvement** in the [efficiency review](Concrete-efficiency.md#general-growth-row-attribution). Copy-engine and declaration visits are additional and depend on payload length and alignment. The longest added tuple is fifteen words, below the current 52-word maximum.
 
-The factory supplies four opcode-family bodies, independent of the five opcode bytes, byte lengths and source alignments. Namespace 21 metadata now uses the three [shared scratch declaration components](Concrete-declarations.md), registered once for RAM, stack, cold frame fields and log metadata. Coupled journal declarations retain their separate protocol.
+The factory supplies four opcode-family bodies, independent of the five opcode bytes, byte lengths and source alignments. Namespace 21 metadata now uses the four [shared scratch declaration components](Concrete-declarations.md), registered once for RAM, stack, cold frame fields and log metadata. Coupled journal declarations retain their separate protocol.
 
 ## Input layout
 
