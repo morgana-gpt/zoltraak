@@ -99,9 +99,9 @@ These are local Boolean rows from the [cost catalogue](Concrete-costs.csv):
 | Unaligned MSTORE | 4,671 | 4,543 | 4,313 |
 | MSTORE8 | 2,175 | 2,047 | 1,817 |
 
-Add 476 rows for a `memory_grow_one` visit or 3,121 for `memory_grow`.
+Add 354 rows for a `memory_grow_one` visit or 3,001 for `memory_grow`.
 Pessimistic bodies have 4,790 / 5,616 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
-plus a 3,487-row `memory_quote` visit. Lower local growth rows therefore do not
+plus a 3,367-row `memory_quote` visit. Lower local growth rows therefore do not
 mean lower complete execution costs. General growth remains marked
 **probably needs improvement** in the
 [efficiency review](Concrete-efficiency.md#general-growth-row-attribution).

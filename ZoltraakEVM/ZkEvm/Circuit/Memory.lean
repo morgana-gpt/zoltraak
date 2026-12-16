@@ -29,6 +29,45 @@ def frameGasAdmit : Except String NamedCircuit := do
     circuit := ← lower #[64] (scalarInput 0)
     zeroInputs := memoryGasBounds }
 
+/-- Compress integer summands modulo 512 without propagating a carry through
+all nine positions. For a, b and c the two outputs are a xor b xor c and
+2 * majority(a,b,c), whose sum equals a+b+c modulo 512. -/
+private def memorySquareCompress (summands : Array (BVExpr 9)) : Array (BVExpr 9) := Id.run do
+  let mut next := #[]
+  for index in [:summands.size / 3] do
+    let first := summands[3 * index]?.getD (.const 0)
+    let second := summands[3 * index + 1]?.getD (.const 0)
+    let third := summands[3 * index + 2]?.getD (.const 0)
+    let firstXorSecond := BVExpr.bin first .xor second
+    let sum := BVExpr.bin firstXorSecond .xor third
+    let majority := BVExpr.bin first .xor
+      (.bin firstXorSecond .and (.bin first .xor third))
+    next := next.push sum |>.push (.shiftLeft majority (.const (1 : BitVec 8)))
+  for index in [3 * (summands.size / 3):summands.size] do
+    next := next.push (summands[index]?.getD (.const 0))
+  return next
+
+/-- Integer square modulo 512. The diagonal bit i contributes at 2i;
+each unordered off-diagonal pair i<j contributes at i+j+1. Contributions
+at position 9 or above vanish. This uses sixteen distinct pair products,
+then compresses their five disjoint-position rows before one ripple sum. -/
+def memorySquareRemainder (low : BVExpr 9) : BVExpr 9 := Id.run do
+  let mut diagonals : BVExpr 9 := .const 0
+  for index in [:5] do
+    diagonals := .bin diagonals .xor
+      (.shiftLeft (zeroExtend (.extract index 1 low) 8) (.const (.ofNat 8 (2 * index))))
+  let mut summands := #[diagonals]
+  for firstIndex in [:4] do
+    let mut summand : BVExpr 9 := .const 0
+    for secondIndex in [firstIndex + 1:8 - firstIndex] do
+      let pair := BVExpr.bin (.extract firstIndex 1 low) .and (.extract secondIndex 1 low)
+      summand := .bin summand .xor (.shiftLeft (zeroExtend pair 8)
+        (.const (.ofNat 8 (firstIndex + secondIndex + 1))))
+    summands := summands.push summand
+  for _ in [:3] do
+    summands := memorySquareCompress summands
+  return (rippleAdd (summands[0]?.getD (.const 0)) (summands[1]?.getD (.const 0))).1
+
 /-- For n >= o, use d=n-o and r=o^2 mod 512. The product is 21x22
 bits; the nine-bit remainder does not need a full square. -/
 def memoryExpansionDifference (old new : BVExpr 21) : BVExpr 35 :=
@@ -36,7 +75,7 @@ def memoryExpansionDifference (old new : BVExpr 21) : BVExpr 35 :=
   let sum : BVExpr 22 := .bin (zeroExtend new 1) .add (zeroExtend old 1)
   let product : BVExpr 43 := .bin (zeroExtend delta 22) .mul (zeroExtend sum 21)
   let low : BVExpr 9 := .extract 0 9 old
-  let remainder : BVExpr 9 := .bin low .mul low
+  let remainder := memorySquareRemainder low
   let quadratic : BVExpr 34 := .extract 9 34 (.bin product .add (zeroExtend remainder 34))
   let linear : BVExpr 35 := .bin (.shiftLeft (zeroExtend delta 14) (.const (1 : BitVec 8)))
     .add (zeroExtend delta 14)
@@ -84,7 +123,7 @@ def memoryGrow : Except String NamedCircuit := do
 def memoryGrowOne : Except String NamedCircuit := do
   let old : BVExpr 21 := .extract 0 21 (scalarInput 1)
   let low : BVExpr 9 := .extract 0 9 old
-  let remainder : BVExpr 9 := .bin low .mul low
+  let remainder := memorySquareRemainder low
   let numerator : BVExpr 24 := .bin
     (.bin (.shiftLeft (zeroExtend old 3) (.const (1 : BitVec 8))) .add (.const 1))
     .add (zeroExtend remainder 15)
