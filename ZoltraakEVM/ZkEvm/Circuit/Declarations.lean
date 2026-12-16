@@ -12,8 +12,10 @@ def declareControl (space cursor : PortWord) : Array PortWord :=
 
 /-- This family owns channel 107. Immutable node declarations retain channel 4,
 so their unrestricted namespace cannot enter a zero-initialized scratch batch. -/
-def scratchDeclarationControl (cursor : PortWord) : Array PortWord :=
-  #[constantWord 107,inputWord 5,inputWord 0,inputWord 1,cursor,inputWord 3,inputWord 4]
+def scratchDeclarationControl (space cursor : PortWord) : Array PortWord :=
+  #[constantWord 107,space,inputWord 0,inputWord 1,cursor,inputWord 3,inputWord 4]
+
+def scratchNamespace : BVExpr 64 := zeroExtend (.extract 0 5 (scalarInput 5)) 59
 
 /-- Only the zero-initialized RAM, stack, cold-frame and log-metadata stores
 share this declaration family. Immutable node histories retain their own body. -/
@@ -41,11 +43,11 @@ def declareScratchWords (count : Fin 17) : Except String NamedCircuit := do
       outOfOrder,
       zeroExtend (.un .not (scalarLess (key i) (scalarInput 3))) 63,
       borrow (scalarInput 4) (stamp i)]
-  let ⟨_, expr⟩ := packWords (last :: guards)
+  let ⟨_, expr⟩ := packWords (last :: scratchNamespace :: guards)
   let circuit ← lower widths expr
-  let space := inputWord 5
-  let mut sends := #[scratchDeclarationControl (outputWord 0)]
-  let mut receives := #[scratchDeclarationControl (inputWord 2)]
+  let space := outputWord 1
+  let mut sends := #[scratchDeclarationControl space (outputWord 0)]
+  let mut receives := #[scratchDeclarationControl space (inputWord 2)]
   for i in [:count.val] do
     let word := 6 + 6 * i
     let value := #[inputWord (word + 2),inputWord (word + 3),inputWord (word + 4),inputWord (word + 5)]
@@ -55,21 +57,21 @@ def declareScratchWords (count : Fin 17) : Except String NamedCircuit := do
   return {
     name := s!"declare_scratch_{count.val}"
     circuit
-    zeroOutputs := (Array.range (64 * guards.length)).map (· + 64)
+    zeroOutputs := (Array.range (64 * guards.length)).map (· + 128)
     sends
     receives }
 
 def declareScratchAnchor : Except String NamedCircuit := do
-  let ⟨_, expression⟩ := packWords [zeroExtend (.un .not scratchNamespaceAllowed) 63]
+  let ⟨_, expression⟩ := packWords [scratchNamespace,zeroExtend (.un .not scratchNamespaceAllowed) 63]
   return {
     name := "declare_scratch_anchor"
     circuit := ← lower (Array.replicate 6 64) expression
     zeroInputs := scratchNamespaceBounds
-    zeroOutputs := Array.range 64
-    sends := #[scratchDeclarationControl (constantWord 0)]
+    zeroOutputs := (Array.range 64).map (· + 64)
+    sends := #[scratchDeclarationControl (outputWord 0) (constantWord 0)]
     receives := #[
-      #[constantWord 5,inputWord 5,inputWord 0,inputWord 1,inputWord 3,inputWord 4],
-      scratchDeclarationControl (inputWord 2)] }
+      #[constantWord 5,outputWord 0,inputWord 0,inputWord 1,inputWord 3,inputWord 4],
+      scratchDeclarationControl (outputWord 0) (inputWord 2)] }
 
 def scratchDeclarationWorkers : Except String (Array NamedCircuit) := do
   return #[← declareScratchAnchor,← declareScratchWords ⟨1,by decide⟩,

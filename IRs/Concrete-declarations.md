@@ -65,7 +65,11 @@ The [Lean constructors](../ZoltraakEVM/ZkEvm/Circuit/Declarations.lean) share on
 namespace input. Their six scalar header words are, in order:
 run, owner, nextKey, limit, finalClock, namespace. A batch appends one key,
 one final timestamp and four final-value limbs per declared word. The anchor
-uses only the six header words.
+uses only the six header words. The checked namespace is projected onto five
+bits and then zero-extended in every port descriptor. This retains the full
+64-bit caller input and its high-bit exclusion while avoiding 59 zero
+coefficients per namespace occurrence. Labels and tuple word counts do not
+change.
 
 The main registry includes these three definitions once. CALL, CREATE and LOG
 reuse them through their existing demands instead of registering their own
@@ -95,6 +99,15 @@ visits, r singleton visits and one anchor. Small tails trade extra visits for
 fewer matrices and more reuse of the singleton matrix. The
 [optimization backlog](Concrete-optimization-backlog.md#opt-003-shared-scratch-declarations-and-fewer-batch-sizes)
 records the optional power-of-two alternative and the measurement criteria.
+
+A singleton visit transfers 32 tuple words, a sixteen-key visit transfers 302,
+and the anchor transfers 20, counting sends and receives before port padding.
+Thus N = 16q + r keys transfer 18N + 14(q + r) + 20 words. A tail of fifteen
+keys uses 3,933 rows and 500 words, versus 4,394 rows and 318 words with the
+previous eight-key and seven-key visits. For a cost rows + λ·portWords, the
+new tail is cheaper precisely when λ < 461/182 ≈ 2.533. This transport
+regression is retained explicitly for the next batching review; these small
+tails do not justify silently comparing matrix area alone.
 
 ## Executable witness interface
 
