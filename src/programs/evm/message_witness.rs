@@ -66,6 +66,7 @@ pub struct MessageWitnessReport {
     pub boolean_terms: usize,
     pub native_rows: usize,
     pub keccak_permutations: usize,
+    pub wide_integer_products: usize,
 }
 
 fn invalid(reason: &'static str) -> Error {
@@ -133,6 +134,7 @@ pub fn validate(
         boolean_terms: 0,
         native_rows: 0,
         keccak_permutations: 0,
+        wide_integer_products: 0,
     };
     for ((name, component), instances) in names.iter().zip(&program.source.components).zip(frames) {
         let visits = instances.len();
@@ -152,6 +154,10 @@ pub fn validate(
             }
             Relation::FieldR1cs { rows } => {
                 report.native_rows += rows.len() * visits;
+                None
+            }
+            Relation::Mul256 => {
+                report.wide_integer_products += visits;
                 None
             }
             Relation::Keccak => {

@@ -22,6 +22,7 @@ pub(super) fn reduce<T: Transcript>(
     r: &LocalPoint<T::F>,
     p: T::F,
     endpoints: Option<[keccak::Opening<T::F>; 2]>,
+    #[cfg(feature = "bitz")] products: Option<super::sumcheck::EvaluationClaim<T::F>>,
     mut trace: Option<&mut ChildTrace<T::F>>,
 ) -> Verification<WordSlices<T::F>> {
     let width = usize::from(s.header.word_bits);
@@ -39,6 +40,10 @@ pub(super) fn reduce<T: Transcript>(
         }
     }
     let target = p + extra.iter().map(|(_, v, w)| *v * *w).sum::<T::F>();
+    #[cfg(feature = "bitz")]
+    let products = products.map(|claim| (claim, t.sample()));
+    #[cfg(feature = "bitz")]
+    let target = target + products.as_ref().map_or(T::F::ZERO, |(claim, mix)| claim.value * *mix);
     let open = sumcheck::verify(t, target, width + 6, 2)?;
     let v = t.next_scalar()?;
     let mut record = |kind, p: &LocalPoint<T::F>, value| {
@@ -57,6 +62,14 @@ pub(super) fn reduce<T: Transcript>(
         let value = s.initial(q, &open.point, true);
         record(i + 1, q, value);
         weight += *mix * value;
+    }
+    #[cfg(feature = "bitz")]
+    if let Some((claim, mix)) = products {
+        for (base, point, scale) in super::bitz::pieces(s, &claim.point) {
+            let (low, high) = open.point.split_at(point.len());
+            weight += mix * scale * T::F::eq_eval(low, &point)
+                * crate::transcript::eq_index(high, base >> low.len());
+        }
     }
     t.check_equal(open.value, weight * v, "initial tiling")?;
     let slices = t.next_scalars(64)?;

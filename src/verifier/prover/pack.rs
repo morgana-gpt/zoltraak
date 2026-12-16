@@ -122,6 +122,7 @@ fn pack(
         require_or_fail_packing(
             n <= u32::MAX as usize
                 && rows.iter().all(|r| r.len() == words)
+                && (!c.mul256 || words == 16)
                 && (!c.keccak || words == 50),
             "tiled frame shape",
         )?;
@@ -164,7 +165,8 @@ fn pack(
             let shift = if view == View::Bit { 6 } else { 0 };
             let end = (start + len) >> shift;
             let start = start >> shift;
-            let limit = if c.keccak || (view == View::Bit && c.boolean_words.is_some()) {
+            let limit = if c.mul256 || c.keccak || (view == View::Bit && c.boolean_words.is_some())
+            {
                 end
             } else {
                 width >> shift
@@ -339,6 +341,7 @@ mod tests {
                     view,
                     boolean_words,
                     keccak: false,
+                    mul256: false,
                     slots: [0, 0],
                 })
                 .to_vec(),

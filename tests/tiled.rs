@@ -343,6 +343,7 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             boolean_words: None,
             view: View::Word,
             keccak: false,
+            mul256: false,
             slots: [0, 1],
         }],
         tensor: vec![Entry {
@@ -485,6 +486,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             boolean_words: None,
             view: View::Bit,
             keccak: false,
+            mul256: false,
             slots: [0, 1],
         }],
         tensor: vec![Entry {

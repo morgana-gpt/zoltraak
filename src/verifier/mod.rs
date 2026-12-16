@@ -18,6 +18,8 @@ pub mod component;
 mod execution;
 mod extract;
 pub use extract::ExtractedVerifier;
+#[cfg(feature = "bitz")]
+mod bitz;
 mod keccak;
 mod native;
 mod opening;
