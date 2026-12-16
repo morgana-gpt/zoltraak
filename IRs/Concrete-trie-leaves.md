@@ -1,7 +1,7 @@
 # Byte-backed trie leaf decoding
 
-These finite resource matrices consume a [parsed leaf](Concrete-trie-nodes.md#definition-2-parsed-node-summary),
-read its authenticated value bytes, invoke an actual unsigned/account decoder,
+These finite resource matrices consume a [parsed leaf](Concrete-trie-nodes.md#definition-2-parsed-node-summary)
+or its authenticated deferred request, read its authenticated value bytes, invoke an actual unsigned/account decoder,
 and declare one typed readonly decoded-value history. This is local trie
 syntax and byte decoding. Binding those values to execution KV histories,
 secure-path traversal and complete state-root authentication remains outside
@@ -30,6 +30,40 @@ bits; the other fields have their [account-codec](Concrete-trie-account.md)
 representations. No account can fit a literal node of at most31 bytes, so
 there is no literal account body.
 
+### Definition 1a. Deferred leaf view85
+
+The five actual leaf-value parser bodies also declare one readonly metadata
+record inline, without a declaration-service visit:
+
+`[85,viewId,timestamp,run,ticket,size,clock,sourceKind,pathLength,path4,valueOffset,valueLength,claim4]`.
+
+This nineteen-word record stores the produced leaf summary's attributes;
+clock is that summary's clock. The parser sends it at0 and receives the same
+metadata at one promised final timestamp. It does not decode the inner
+account or storage value. An absent-key path can use summary76 and close85
+at0 without invoking any heavy account decoder.
+
+### Definition 1b. Cached request86
+
+An enclosing client requests a present leaf's value using a full twenty-word
+request, containing all summary attributes and a canonical role0 or1:
+
+`[86,run,ticket,viewId,size,clock,sourceKind,3,pathLength,path4,valueOffset,valueLength,claim4,role]`.
+
+These metadata words are witness guesses until the decoder matches the
+actual [metadata85](#definition-1a-deferred-leaf-view85). The same input fields
+supply both the request and metadata tuples; there are no data muxes.
+The decoder receives85 at0 and sends identical metadata at1 on the cached
+route, reserving a single materialization of that initial view token.
+On the direct route its85 input/output both have timestamp0 and cancel.
+The stored clock is the original summary clock, before Ready80 advances it.
+
+No separate materializer, hash, memory copy, allocator or decoder family is
+introduced. Only the actual parser emits76. A cached request cannot
+bootstrap a parser fact from metadata: the decoder emits80 and never76.
+The enclosing work opener consumes the original76 independently of the
+requested value decoding, and chooses the view's decoding route.
+
 ## Definition 2. Physical inputs
 
 Every body begins with the eighteen payload words of
@@ -54,9 +88,16 @@ One `trie_leaf_decode_storage_inline` body handles literal bytes.
 
 | Body | Additional physical inputs | Total scalars |
 |---|---|---:|
-| Account buffer |18…37: five LE words;38…42: old timestamps;43…55: thirteen decoder-result hints;56: promised final79 timestamp |57|
-| Storage buffer |18…25: two LE words;26…27: old timestamps;28…31: four decoder-result hints;32: promised final79 timestamp |33|
-| Storage literal |18…21: four decoder-result hints;22: promised final79 timestamp |23|
+| Account buffer |18…37: five LE words;38…42: old timestamps;43…55: thirteen decoder-result hints;56: promised final79 timestamp;57: source selector |58|
+| Storage buffer |18…25: two LE words;26…27: old timestamps;28…31: four decoder-result hints;32: promised final79 timestamp;33: source selector |34|
+| Storage literal |18…21: four decoder-result hints;22: promised final79 timestamp;23: source selector |24|
+
+The final selector is one computed bit. Mode0 receives original76 with a
+trailing zero, equivalent to the original nineteen-word tuple under bus
+padding. Mode1 receives [cached86](#definition-1b-cached-request86)
+with the body's role appended. The65 bodies are shared by both routes;
+there is no second family of decoders. Flags76/86 are computed canonical
+values, not arbitrary private dispatch labels.
 
 Each source word has four64-bit limbs, little-endian both within and between
 carriers. Result hints are authenticated by the actual pure-call receipt;
@@ -64,7 +105,8 @@ they are not trusted decoded values.
 
 ## Definition 3. Ready80
 
-A leaf worker consumes summary76 and emits a distinct twenty-word result:
+A leaf worker consumes original76 or cached86 and emits the same distinct
+twenty-word result:
 
 `[80,run,ticket,viewId,size,clock+1,sourceKind,3,pathLength,path4,valueOffset,valueLength,claim4,role]`.
 
@@ -76,7 +118,8 @@ The clock increments without wrap. Later leaf clients consume80 when reading
 
 ## Definition 4. Decoded history79
 
-Exactly one typed history is declared for the globally fresh viewId:
+Each decoding transition declares one typed history for the globally fresh
+viewId:
 
 `[79,viewId,timestamp,role,nonce,balanceOrStorage4,storageRoot4,codeHash4]`.
 
@@ -133,9 +176,9 @@ keys remain distinct; one raw snapshot per key records its latest timestamp.
 `src/programs/evm/trie_leaf.rs` exports `LeafDecodeJob`, `LeafDecodeExecution`,
 `execute_open`, `execute`, and both JSON variants. A job contains:
 
-`{node: NodeParseJob, role: "storage" or "account", leaf_final_timestamp: 0}`.
+`{node: NodeParseJob, role: "storage" or "account", leaf_final_timestamp: 0, from_cached_view: false}`.
 
-The final timestamp defaults0. The nested node job is the existing
+The final timestamp defaults0 and from_cached_view defaultsfalse. The nested node job is the existing
 [hash/literal parser job](Concrete-trie-nodes.md#definition-6-executable-coordinator).
 The coordinator executes that real parser's open path and requires a leaf
 summary with no reference-cache declarations. It executes the actual chosen
@@ -144,7 +187,15 @@ execution's frames through `Program.run_with`. Target, arguments and result
 arity must match the body call. No hash or decoding oracle and no duplicate
 helper witness generation is used.
 
-The report contains the full parsed_summary19, ready20, actual initial/final
+Direct mode requires the child node's leaf_view_final_timestamp0 and appends
+selector0 to the existing decoder inputs. Cached mode sets that child promise
+to1 and passes selector1 to the same leaf body. Its additional incoming
+boundary is full request86; original parsed76 remains outgoing for the
+enclosing work opener. The85 history closes internally in the leaf body. The coordinator does not silently consume original76 on
+the cached route or manufacture a substitute parser fact.
+
+The report contains materialization_request (None for direct, full86 for cached),
+the full parsed_summary19, ready20, actual initial/final
 history79, request and allocator endpoints, outstanding raw declaration
 demand, initial/current raw snapshots, closure state and physical visits.
 `validate(program)` checks all local/native equations, exact Ready80 summary
@@ -154,12 +205,15 @@ balance against the declared endpoints.
 Open initial endpoints are request, allocator, initial raw words and promised
 final79. Open final endpoints are Ready80, advanced allocator, outstanding
 node declaration demand, current raw words and initial79. Literal nodes have
-no raw words or declaration demand. A downstream raw reader or typed leaf
+no raw words or declaration demand. Cached mode additionally has incoming full86
+and outgoing original76; its metadata85 history closes inside the decoder. A downstream raw reader or typed leaf
 client must continue these actual histories before closure.
 
-Standalone execution requires both cache timestamp hints0. It calls the same
+Standalone execution requires decoded79 and reference78 cache timestamps0.
+Direct mode also requires leaf-view85's timestamp0; cached mode selects1
+and fulfills that metadata promise internally. It calls the same
 open path, then executes real node declaration batches and anchor using the
-LATEST raw timestamps after leaf decoding. It does not close declarations
+latest raw timestamps after leaf decoding. It does not close declarations
 at the earlier parser timestamps. Its remaining endpoints are request,
 allocator, Ready80, advanced allocator and the matching initial/final79
 records at0. Account/storage KV state authentication is still a future client.
@@ -171,9 +225,13 @@ These counts instantiate each body once and exclude shared codec visits.
 
 | Family | IDs | Rows | Terms | Witness words |
 |---|---:|---:|---:|---:|
-| Storage buffer |32|347…358|1756…1816|37|
-| Account buffer |32|479…622|2582…3419|63…65|
-| Storage literal |1|1421|9226|43|
+| Storage buffer |32|347…358|1756…1816|38|
+| Account buffer |32|479…622|2582…3419|64…66|
+| Storage literal |1|1421|9226|44|
+
+The source selector adds one witness word and two metadata85 ports per body,
+with no Boolean-row/term increase and no additional component IDs. The
+materialization is folded into the same65 bodies.
 
 The literal's variable byte alignment is its main cost. Buffer windows use
 fixed wiring; geometry uses ten/seven-bit arithmetic, with64-bit clocks
@@ -203,6 +261,22 @@ Temporary reports and selected frames are `/tmp/evm-trie-leaf-report.json`,
 `/tmp/evm-trie-leaf-frames.json` and `/tmp/evm-trie-leaf-body-report.json`.
 The65-body focused export is `/tmp/evm-trie-leaf-workers.json`; its runnable
 parser/decoder-linked counterpart is `/tmp/evm-trie-leaf-linked.json`.
+
+The lazy followup reruns all113 direct pipelines and nine malformed cases
+against the metadata85 parser dependency. Six cached hash/literal pipelines
+(including account min/max values and two open79 promises) close with incoming
+full86 and outgoing original76. They take66 actual component visits, exactly
+the same visit counts as direct decoding; no materializer is invoked. Changed
+cached metadata produces unmatched85 records, a wrong role produces unmatched
+86 requests, and a wrong source selector produces unmatched76/85/86 records.
+These negative traces have valid local matrices but fail global composition.
+A parser-only account-leaf execution has no account-decoder or leaf-decoder
+visit; it is the syntax boundary before an enclosing lookup decides whether
+the value is needed, not a complete absent-key proof by itself.
+Artifacts are `/tmp/evm-trie-leaf-lazy-workers.json`,
+`/tmp/evm-trie-leaf-lazy-linked.json`, `/tmp/evm-trie-leaf-lazy-report.json`
+and `/tmp/evm-trie-leaf-lazy-frames.json`. Direct compatibility results are
+in `/tmp/evm-trie-leaf-lazy-direct-report.json`.
 
 The refinement still to prove states: an accepted leaf transition preserves
 its parsed source/path/extent claim, decodes exactly its selected value bytes

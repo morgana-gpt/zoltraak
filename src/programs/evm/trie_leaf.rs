@@ -28,6 +28,8 @@ pub struct LeafDecodeJob {
     pub role: LeafRole,
     #[serde(default)]
     pub leaf_final_timestamp: u64,
+    #[serde(default)]
+    pub from_cached_view: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -54,6 +56,7 @@ impl DecodedLeafRecord {
 pub struct LeafDecodeReport {
     pub request: Vec<u64>,
     pub parsed_summary: Vec<u64>,
+    pub materialization_request: Option<Vec<u64>>,
     pub ready: Vec<u64>,
     pub allocator_before: Vec<u64>,
     pub allocator_after: Vec<u64>,
@@ -106,6 +109,9 @@ impl LeafDecodeReport {
             self.allocator_before.clone(),
             self.leaf_final.to_tuple(),
         ];
+        if let Some(request) = &self.materialization_request {
+            boundary.push(request.clone());
+        }
         if !self.declarations_closed {
             boundary.extend(self.initial_memory.iter().map(record));
         }
@@ -117,6 +123,9 @@ impl LeafDecodeReport {
             self.allocator_after.clone(),
             self.leaf_initial.to_tuple(),
         ];
+        if self.materialization_request.is_some() {
+            boundary.push(self.parsed_summary.clone());
+        }
         if !self.declarations_closed {
             if let Some(demand) = &self.declaration_demand {
                 boundary.push(demand.clone())
@@ -237,8 +246,15 @@ fn update_memory(
 pub fn execute_open(
     program: &Program,
     names: &[String],
-    job: LeafDecodeJob,
+    mut job: LeafDecodeJob,
 ) -> Result<LeafDecodeExecution> {
+    if job.from_cached_view {
+        job.node.leaf_view_final_timestamp = 1;
+    } else if job.node.leaf_view_final_timestamp != 0 {
+        return Err(invalid(
+            "direct leaf decoding requires a closed metadata85 promise",
+        ));
+    }
     let parsed = trie_nodes::execute_open(program, names, job.node)?;
     let node = parsed.report;
     let summary = &node.summary;
@@ -254,6 +270,26 @@ pub fn execute_open(
     if summary[6] > 1 || (account && literal) {
         return Err(invalid("unsupported leaf source/role"));
     }
+    let initial_view = node
+        .leaf_view_initial
+        .as_ref()
+        .ok_or_else(|| invalid("parsed leaf has no initial metadata85"))?;
+    let final_view = node
+        .leaf_view_final
+        .as_ref()
+        .ok_or_else(|| invalid("parsed leaf has no final metadata85"))?;
+    let mut frames = parsed.frames;
+    let materialization_request = if job.from_cached_view {
+        let mut request = summary.clone();
+        request[0] = 86;
+        request.push(job.role.id());
+        Some(request)
+    } else {
+        if initial_view.to_tuple() != final_view.to_tuple() {
+            return Err(invalid("direct leaf metadata85 does not close at zero"));
+        }
+        None
+    };
     let offset = summary[13];
     let length = summary[14];
     if !(1..=if account { 110 } else { 33 }).contains(&length) {
@@ -343,6 +379,7 @@ pub fn execute_open(
     }
     inputs.extend_from_slice(&codec.outputs);
     inputs.push(job.leaf_final_timestamp);
+    inputs.push(u64::from(job.from_cached_view));
     let name = format!(
         "trie_leaf_decode_{}_{}",
         if account { "account" } else { "storage" },
@@ -377,6 +414,20 @@ pub fn execute_open(
     }
     validate::local_frames(&program.source, &part.frames)?;
     let messages = validate::word_messages(&program.source, &part.frames)?;
+    if !messages.receives.contains(&initial_view.to_tuple())
+        || !messages.sends.contains(&final_view.to_tuple())
+        || messages
+            .sends
+            .iter()
+            .any(|tuple| matches!(tuple.first(), Some(76)))
+    {
+        return Err(invalid("leaf decoder differs from actual metadata85 claim"));
+    }
+    if let Some(request) = &materialization_request {
+        if !messages.receives.contains(request) {
+            return Err(invalid("leaf cached request86 does not match summary/role"));
+        }
+    }
     update_memory(&mut memory, &messages)?;
     let ready = messages
         .sends
@@ -425,7 +476,6 @@ pub fn execute_open(
         timestamp: job.leaf_final_timestamp,
         ..leaf_initial.clone()
     };
-    let mut frames = parsed.frames;
     append(&mut frames, part);
     let component_visits = visits(names, &frames);
     let execution = LeafDecodeExecution {
@@ -433,6 +483,7 @@ pub fn execute_open(
         report: LeafDecodeReport {
             request: node.request,
             parsed_summary: node.summary,
+            materialization_request,
             ready,
             allocator_before: node.allocator_before,
             allocator_after: node.allocator_after,
