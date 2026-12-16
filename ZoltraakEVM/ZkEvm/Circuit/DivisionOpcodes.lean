@@ -31,6 +31,7 @@ bit0 chooses signed/unsigned. Narrow26/27 are magnitudeq/r; general26…29
 and30…33 are magnitudeq4/r4. The source opcode is canonical at its port. -/
 def divisionOpcode (signed narrow : Bool) (nextFault : Bool := false) :
     Except String NamedCircuit := do
+  if nextFault && narrow then throw "completed-next-fault requires general256 operands"
   let remainder : BVExpr 1 := .extract 1 1 (scalarInput 25)
   let signedEnabled : BVExpr 1 := if nextFault then .extract 0 1 (scalarInput 25)
     else .const (if signed then 1 else 0)
