@@ -1,5 +1,7 @@
 # Concrete EVM design and roadmap
 
+For opcode-level reading, start with the [opcode implementation guide](Concrete-opcodes.md). It defines components, conformations and numeric labels, then maps each opcode family to its detailed description and implementation.
+
 Start here for the current implementation. The [catalogue](Concrete.md)
 lists physical components and costs; this page explains how those components
 form the system. The earlier [25-ID semantic design](Design.md) is a separate
@@ -12,7 +14,7 @@ implementation goal. Ordinary integer opcodes remain in scope. Full Ethereum
 transaction admission and fee settlement are separate work. The admitted
 message state follows that transaction prelude; sender nonce/authorization
 and initial access-list effects precede its journal checkpoint. Message
-value/creation/touch effects are inside checkpoint0.
+value/creation/touch effects are inside checkpoint 0.
 
 [Architecture](#definition-2-specification-and-concrete-implementation) ·
 [Opcode sharing/fusion](#definition-3-sharing-inlining-and-opcode-fusion) ·
@@ -82,7 +84,7 @@ These are three different implementation choices:
 | Choice | Current policy and example |
 |---|---|
 | Inline work inside one opcode component | Gas, scalar arithmetic, stack/RAM/KV accesses and successor fetch are combined when small. ADD uses two stack-cell interactions and one code-word interaction in one visit; there is no separate Fetch or resource-read component. |
-| Share a physical component across opcode bytes | A checked byte parameter selects a small related family: DUP1…16, SWAP1…16, PUSH widths, getters or LOG topic counts. This reduces matrix IDs while retaining exact opcode checks. |
+| Share a physical component across opcode bytes | A checked byte parameter selects a small related family: DUP1…DUP16, SWAP1…SWAP16, PUSH widths, getters or LOG topic counts. This reduces matrix IDs while retaining exact opcode checks. |
 | Fuse consecutive EVM opcodes into one component | This is not part of the current concrete baseline. There is no general block-fusion pass or claim that arbitrary adjacent opcodes are already merged. |
 
 The selected lowering approach splits large operations into component
@@ -157,7 +159,7 @@ Empty-code completion and depth/balance soft failure skip child allocation;
 the diagram's child branch applies when code or a precompile actually runs.
 
 The native-control request is
-`[30,run,child,clock,address0,address1,addressTop32,gas,0,0,0]`.
+`[30, run, child, clock, address0, address1, addressTop32, gas, 0, 0, 0]`.
 The authenticated input descriptor points to the suspended parent's RAM.
 The parent cannot mutate those bytes while the child executes. The driver
 charges its precompile price immediately, runs its subprogram, and emits
@@ -175,7 +177,7 @@ view of RAM that the parent will later overwrite.
 | SHA-256, address 2 | Shared 64-byte loaders/padding, real pure compression calls, 32-byte output. | [SHA/RIPEMD drivers](Concrete-hash-precompiles.md) |
 | RIPEMD-160, address 3 | Same transport, its own compression function and byte order, 32-byte padded output. | [Compression](Concrete-ripemd160-compression.md), [driver](Concrete-hash-precompiles.md) |
 | BLAKE2F, address 9 | Parse 213 bytes; charge the round count; execute ten fixed schedule phases in a counted loop; return 64 bytes. | [BLAKE2F](Concrete-blake2f.md) |
-| Bigint-multiplication precompiles | Dedicated address handlers/backends remain outside this implementation goal. Recognizing a native address does not supply its missing body. | [Coverage boundary](Concrete-control.md#remaining-opcode-bodies) |
+| Bigint-multiplication precompiles | Dedicated address handlers/backends remain outside this implementation goal. Recognizing a native address does not supply its missing body. | [Coverage boundary](Concrete-control.md#implementation-status) |
 
 SHA/RIPEMD/BLAKE compression is implemented by finite Boolean circuits.
 Keccak-f remains a distinguished backend relation and witness kernel; no
@@ -194,7 +196,7 @@ child identity takes a snapshot before the mutable parent resumes.
 
 | System area | Current concrete families | Integration still required |
 |---|---|---|
-| Ordinary opcodes | [Arithmetic/integers](Concrete-integers.md), [stack/control/environment](Concrete-control.md), [memory](Concrete-resources.md#memory-opcode-worker) | [EXP](Concrete-exponentiation.md) implemented; [ADDMOD/MULMOD](Concrete-modular-opcodes.md) and [recursive products](Concrete-integers.md#integer-product) implemented, with full call-tree efficiency review continuing. |
+| Ordinary opcodes | [Arithmetic/integers](Concrete-integers.md), [stack/control/environment](Concrete-control.md), [memory](Concrete-resources.md#memory-opcode-component) | [EXP](Concrete-exponentiation.md) implemented; [ADDMOD/MULMOD](Concrete-modular-opcodes.md) and [recursive products](Concrete-integers.md#integer-product) implemented, with full call-tree efficiency review continuing. |
 | Byte operations | [Copy clients](Concrete-copy-opcodes.md), [Keccak opcode](Concrete-keccak-opcode.md), [copy](Concrete-copy.md), [hash](Concrete-keccak-slices.md) | Remaining use sites/boundary linkage and marked cost improvements. |
 | CALL and return | [Preparation/entry](Concrete-calls.md), [resolution](Concrete-call-resolution.md), [return/rollback](Concrete-frames.md), [root setup](Concrete-root-admission.md), [root CALL](Concrete-root-call-entry.md) | Complete public boundary implemented; nested CALL commit/rollback assemblies close. |
 | CREATE and lifecycle | [Preparation](Concrete-creation.md), [address](Concrete-creation-address.md), [code](Concrete-creation-code.md), [launch](Concrete-creation-launch.md), [deployment/return](Concrete-creation-return.md), [root deployment](Concrete-root-creation-return.md), [root CREATE](Concrete-root-creation-entry.md), [SELFDESTRUCT](Concrete-selfdestruct.md), [logs](Concrete-log-opcodes.md) | Root CREATE deployment/failure and nested CALL assemblies close; review their costs before proof coupling. |
@@ -217,8 +219,8 @@ work and permutation transport; the catalogue sum is not a transaction cost.
 | Stage | Status | Concrete next deliverable |
 |---|---|---|
 | Finite component/witness substrate | Implemented; overall proof connection open | Retain executable matrices and witnesses; avoid semantic interpreter predicates in the concrete table. |
-| Ordinary opcode, frame, byte and allowed precompile bodies | Bodies implemented; costs under review | All149 declared opcode bytes and all four allowed precompile families have concrete implementations. Review the large full-width product and EXP costs before proof coupling. |
-| Paired trie traversal and resource binding | Implemented and composed | Account traversal delegates exact role-2 work to the shared storage engine; code manifests follow actual histories. Complete storage/native/CREATE/nested-CALL assemblies close the enclosing public boundary. |
+| Ordinary opcode, frame, byte and allowed precompile bodies | Bodies implemented; costs under review | All 149 declared opcode bytes and all four allowed precompile families have concrete implementations. Review the large full-width product and EXP costs before proof coupling. |
+| Paired trie traversal and resource binding | Implemented and composed | Account traversal delegates exact role 2 work to the shared storage engine; code manifests follow actual histories. Complete storage/native/CREATE/nested-CALL assemblies close the enclosing public boundary. |
 | Complete message boundary | Implemented for the literal admission interface | Setup consumes owned message/environment authorizations and completes the initial code catalogue. Root CALL/CREATE entry, constructor completion and settlement are implemented. Public paired-root and output/log gates are implemented. The maintained whole-message API accepts sixteen complete identity/storage/native/CREATE/nested-CALL witnesses with actual public roots/output/logs and no private endpoint assumptions. Cost review is next; commitment clients remain conditional on the selected public interface. |
 | Efficiency closure | Ready for review, before deep proof integration | Review full call-tree costs, large multipliers/general memory growth and hash tails; measure tuple traffic, witness size, component IDs and vector occupancy. |
 | Refinement and resource theorems | Later proof phase | Connect approved implementations to the deterministic/resource specifications and prove the complete accepted-message statement and execution bounds. |

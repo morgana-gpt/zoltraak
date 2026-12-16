@@ -25,7 +25,7 @@ immutable. The engine advances read timestamps without changing values.
 
 ## Definition 2. Hash request and completion
 
-A request is the flag-32 tuple
+A request is the channel flag 32 tuple
 (32, run, ticket, clock, namespace, owner, address, size).
 The tuple (run,ticket,namespace,owner) identifies one outstanding request.
 The caller must prevent ambiguous repeated requests with that same tuple and
@@ -35,7 +35,7 @@ need unique tickets. This is a composition obligation, not a runtime permission
 primitive. Different source owners may share run/ticket without exchanging
 their completions.
 
-A completion is the flag-34 tuple
+A completion is the channel flag 34 tuple
 (34, run, ticket, end clock, digest₀, digest₁, digest₂, digest₃, namespace, owner).
 The four limbs form the EVM 256-bit Keccak digest, low limb first. They are
 not four native little-endian Keccak lanes. If the native final result is
@@ -53,14 +53,14 @@ visits. No accepted visit may wrap the resource clock.
 
 ## Definition 3. Sponge cursor
 
-The private flag-33 cursor is
+The private channel flag 33 cursor is
 (33, run, ticket, clock, namespace, owner, address, remaining, 25 sponge lanes).
 It has 33 words including its flag. Native lane x + 5y holds Keccak A[x,y].
 The first seventeen lanes form the 136-byte rate and the other eight lanes
 the capacity. The initial lanes are zero.
 
 Address and remaining describe the unprocessed suffix. Their endpoint stays
-fixed through full-block visits. The engine exclusively owns flag 33 and
+fixed through full-block visits. The engine exclusively owns channel flag 33 and
 all its possible payloads; another component must not forge a cursor. The
 cursor invariant supplies namespace, source-range and initial-sponge facts
 without repeating their checks in each full-block component.
@@ -129,7 +129,7 @@ components. They reuse the existing padding and distinguished permutation IDs.
 The longest receipt remains 52 words, so this engine does not enlarge the
 existing rounded 64-word bus axis.
 
-| Worker | Boolean rows | Witness words | Active source words |
+| Component | Boolean rows | Witness words | Active source words |
 |---|---:|---:|---:|
 | Empty begin | 64 | 7 | 0 |
 | Nonempty begin | 385 | 13 | 0 |
@@ -150,14 +150,14 @@ request, with no occurrence on lane-aligned code hashing or full bulk blocks.
 
 ## Definition 7. Witness input layout
 
-Full-block physical input words 0–31 are the cursor payload without flag33.
+Full-block physical input words 0–31 are the cursor payload without channel flag 33.
 Words 32–55 are six complete source words, low limb first; 56–61 are their old
 timestamps; 62–86 are the 25 actual permutation-result lanes. Five-word
 alignment components prune the sixth source slot.
 
 Final components use the same cursor/source/timestamp positions, followed
 by four native digest lanes at 62–65, for 66 inputs. Final-empty prunes every
-source slot. Begin components take the seven request fields without flag32.
+source slot. Begin components take the seven request fields without channel flag 32.
 Unused physical inputs are pruned by the compiler. Accelerator results are
 bound by call receipts; supplying a private expected digest is insufficient.
 

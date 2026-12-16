@@ -1,11 +1,13 @@
 # Concrete BLAKE2F precompile
 
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
+
 This part of the [concrete library](Concrete.md) implements the native call at
 address 9 from [EIP-152](https://eips.ethereum.org/EIPS/eip-152). It executes
 finite Boolean matrices and witness kernels. The round count controls the
 number of component visits; it does not select an unbounded local predicate.
 The [input/output driver](../ZoltraakEVM/ZkEvm/Circuit/Blake2Precompile.lean)
-and [round workers](../src/programs/evm/blake2.rs) together implement the whole
+and [round components](../src/programs/evm/blake2.rs) together implement the whole
 compression call. BLAKE2F uses no distinguished cryptographic relation.
 
 ## Definition 1. Native input boundary
@@ -76,7 +78,7 @@ h[0..7], m[0..15], v[0..15]). The loader sets remaining rounds to R and
 schedule phase to zero. Original h and m travel unchanged throughout the loop.
 
 A **round** consumes a cursor with positive remaining rounds and a fixed
-schedule phase p ∈ {0,…,9}. Ten physical workers implement the ten fixed
+schedule phase p ∈ {0,…,9}. Ten physical components implement the ten fixed
 SIGMA permutations from [RFC 7693](https://www.rfc-editor.org/rfc/rfc7693.html#section-2.7).
 Each performs eight G mixes, first on columns and then on diagonals. Every mix
 uses six additions modulo 2⁶⁴ and fixed rotations by 32, 24, 16 and 63 bits.
@@ -88,7 +90,7 @@ The outgoing cursor has remaining rounds decreased by one, schedule phase
 a checked 32-bit addition equation: next remaining + 1 = previous remaining,
 with no final carry. Thus a round cannot execute at zero. The physical input
 includes the claimed next count; its value is constrained by this equation.
-The physical phase slot is unused: each worker's incoming and outgoing phase
+The physical phase slot is unused: each component's incoming and outgoing phase
 fields are constants. Each visit has one cursor receive and one cursor send,
 with no resource accesses or pure-function call receipt.
 
@@ -162,7 +164,7 @@ and all unrelated resource values are preserved. Completeness constructs
 such a finite execution, with the visit bound from
 [Definition 6](#definition-6-components-and-resource-bound).
 
-Channel ownership reserves every possible flag-70 cursor payload, together
+Channel ownership reserves every possible channel flag 70 cursor payload, together
 with the applicable native-control and frame-halt interfaces. It does not
 reserve merely the ten installed round IDs. Root state/input authentication,
 root frame admission/output binding, declaration composition and these
@@ -183,4 +185,4 @@ not the pending refinement proofs.
 The complete immutable-input BLAKE2F execution also joins the zero-row root
 adapter in the then-linked 542-component library. Its twelve actual round visits,
 entry, finalization and adapter close the native request, root token and
-initial/final resource histories against one namespace-0 root result.
+initial/final resource histories against one namespace 0 root result.

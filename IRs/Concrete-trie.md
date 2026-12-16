@@ -76,7 +76,7 @@ references are equal: the reads must be authenticated.
   opening is needed.
 * **Shared opening.** Equal old/new references with requested rows use one
   authenticated opening and continue through both views of those same bytes.
-* **Branch.** A worker selects k active child digits, in strictly increasing
+* **Branch.** A component selects k active child digits, in strictly increasing
   order, and makes one child call for each. The other frontier references
   agree. Child counts sum to the parent counts. There are at most sixteen
   children; arity conformations suffice without a family for every child mask.
@@ -159,7 +159,7 @@ It uses 737 Boolean rows and 2,651 terms, with a fifteen-word pure call receipt.
 
 ## Definition 7. Authenticated outer header
 
-The four `trie_node_header_*` workers consume a
+The four `trie_node_header_*` components consume a
 [node-hash completion](Concrete-node-hash.md#definition-2-request-allocation-and-response),
 read word zero of that same buffer and decode its outer RLP header. They bind
 the exact encoded size directly to the completion's size. Their forms are
@@ -169,7 +169,7 @@ The total encoded size is at most 532. Other forms and nonminimal lengths
 are rejected.
 
 Their matched result is
-`[73,run,ticket,buffer,0,encodedSize,nextClock,headerSize,payloadSize,isList,0,digest4]`.
+`[73, run, ticket, buffer, 0, encodedSize, nextClock, headerSize, payloadSize, isList, 0, digest[4]]`.
 The zero is the base offset of this hashed node. `isList` is zero only for
 the empty trie. The next clock is one greater than the supplied completion
 clock. The full EVM digest is bound to the completion and preserved in the
@@ -178,9 +178,9 @@ checking its previous timestamp is smaller and the next clock does not wrap.
 All later reads must continue these histories before declarations close them.
 
 Physical inputs are `run,ticket,buffer,unusedSize,completionClock`, four
-little-endian limbs of word zero, its previous timestamp, and digest4. The former
+little-endian limbs of word zero, its previous timestamp, and four-limb digest. The former
 size input is unused: the RLP-derived size is bound directly to the completion.
-These workers certify outer syntax and extent. They do not count fields,
+These components certify outer syntax and extent. They do not count fields,
 decode compact paths or validate child-node shape.
 
 | Form | Boolean rows | Boolean terms |
@@ -217,7 +217,7 @@ Fresh view IDs separately establish reference-cache key uniqueness.
 Channel ownership covers every possible emitted call payload. The complete
 library uses the [PermCS interface](Concrete.md#constraint-system-level),
 including witness-selected handlers. The [work layouts](Concrete-trie-work.md)
-now fix work flag81 and local branch flags82/83/84, with37/24/25/39-word tuple
+now fix work channel flag 81 and local branch flags 82/83/84, with 37/24/25/39-word tuple
 bounds. Remaining account/root integration still needs its components.
 
 ## Definition 9. Cost and refinement targets

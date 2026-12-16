@@ -34,7 +34,7 @@ zero by construction. The kernel accepts arbitrary chaining states and does
 not hardwire the initial value into its arithmetic.
 
 `RIPEMD160_INITIAL_STATE` exposes the standard initialization
-(67452301, efcdab89, 98badcfe, 10325476, c3d2e1f0), written in hexadecimal.
+(67452301, efcdab 89, 98badcfe, 10325476, c 3d 2e 1f 0), written in hexadecimal.
 For a complete hash, the driver iterates compression from that state over
 properly padded blocks. Final digest bytes serialize h₀ through h₄ in
 little-endian order. The EVM precompile then prefixes twelve zero bytes to

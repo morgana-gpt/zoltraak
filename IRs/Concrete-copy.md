@@ -1,6 +1,6 @@
 # Shared byte-range copy implementation
 
-This is a resource-level copy engine in the [concrete catalogue](Concrete.md). Its workers are finite Boolean circuits with memory-history ports. They copy bytes and advance resource timestamps. EVM opcode entry workers separately authenticate stack arguments and slice descriptors, charge gas and memory expansion, choose a safe direction and bind the engine's result to execution control. The [copy opcode workers](Concrete-copy-opcodes.md) provide that entry layer for MCOPY, CODECOPY, CALLDATACOPY and RETURNDATACOPY.
+This is a resource-level copy engine in the [concrete catalogue](Concrete.md). Its components are finite Boolean circuits with memory-history ports. They copy bytes and advance resource timestamps. EVM opcode entry components separately authenticate stack arguments and slice descriptors, charge gas and memory expansion, choose a safe direction and bind the engine's result to execution control. The [copy opcode components](Concrete-copy-opcodes.md) provide that entry layer for MCOPY, CODECOPY, CALLDATACOPY and RETURNDATACOPY.
 
 ## Memory byte and valid source prefix
 
@@ -14,7 +14,7 @@ Snapshot-copy semantics also require a safe direction. If the source and target 
 
 ## Byte-range cursor
 
-Flag 17 carries (run, whole-copy ticket, clock, source namespace, source owner, source byte address, target owner, target byte address, remaining bytes, valid source bytes, direction). Direction zero means forward and one means backward. In the forward case, the source address advances only by consumed valid bytes; it stops at the source endpoint while zero padding continues. In the backward case the base addresses stay fixed and the remaining prefix shrinks.
+channel flag 17 carries (run, whole-copy ticket, clock, source namespace, source owner, source byte address, target owner, target byte address, remaining bytes, valid source bytes, direction). Direction zero means forward and one means backward. In the forward case, the source address advances only by consumed valid bytes; it stops at the source endpoint while zero padding continues. In the backward case the base addresses stay fixed and the remaining prefix shrinks.
 
 The whole-copy ticket precedes the initial clock. An EVM entry can use its opcode clock as the ticket and begin resource copying at clock+1. Every subjob uses its own starting clock as its ticket. These subjob tickets differ from the whole-copy ticket, so finishing a word batch cannot resume the EVM opcode prematurely.
 
@@ -22,7 +22,7 @@ The whole-copy ticket precedes the initial clock. An EVM entry can use its opcod
 
 The [planner](../ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean) consumes one byte-range cursor and emits a subjob plus a saved continuation. Full-word batches are maximal. The mutually exclusive planning cases are:
 
-| Worker | Condition and work |
+| Component | Condition and work |
 |---|---|
 | `copy_slice_bulk_forward` | Aligned target with at least 32 remaining valid bytes; copy floor(min(remaining,valid)/32) words. |
 | `copy_slice_bulk_backward` | Aligned target endpoint with at least 32 remaining bytes, all valid; copy floor(remaining/32) words from high addresses down. |
@@ -30,13 +30,13 @@ The [planner](../ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean) consumes one byte-ra
 | `copy_slice_fragment_backward` | Trailing or leading partial target word; consume the highest remaining bytes. |
 | `copy_slice_zero_bulk_forward` | Aligned target with no valid bytes and at least 32 remaining bytes; zero floor(remaining/32) words. |
 
-Flag 18 saves (run, subjob ticket, whole-copy ticket, source namespace, source owner, next source address, target owner, next target address, remaining bytes, valid bytes, direction). It omits the clock, which completion supplies. `copy_slice_next` joins this record with completion flag 6 and requires completion clock > subjob ticket. It then emits the next cursor. `copy_slice_done` requires both remaining counts zero and emits completion for the whole-copy ticket.
+channel flag 18 saves (run, subjob ticket, whole-copy ticket, source namespace, source owner, next source address, target owner, next target address, remaining bytes, valid bytes, direction). It omits the clock, which completion supplies. `copy_slice_next` joins this record with completion channel flag 6 and requires completion clock > subjob ticket. It then emits the next cursor. `copy_slice_done` requires both remaining counts zero and emits completion for the whole-copy ticket.
 
 The planner verifies the complete source and target ranges before narrowing arithmetic. Its metadata steps perform no memory access and do not advance the clock. Every target-word visit advances the clock once.
 
 ## Full-word command
 
-Flag 3 carries (run, clock, source namespace, source owner, source word index, source byte offset, target owner, target word index, remaining word count, direction, subjob ticket). There are 32 `copy_full_a` components, one for each fixed source byte offset a. An aligned visit reads one source word. An unaligned visit reads two. The target is a complete word.
+channel flag 3 carries (run, clock, source namespace, source owner, source word index, source byte offset, target owner, target word index, remaining word count, direction, subjob ticket). There are 32 `copy_full_a` components, one for each fixed source byte offset a. An aligned visit reads one source word. An unaligned visit reads two. The target is a complete word.
 
 The [word loop](../ZoltraakEVM/ZkEvm/Circuit/Copy.lean) detects whether either source read is the target RAM word. That source record then carries the write, avoiding a second active visit to the same key at the same timestamp. An inactive separate-target record cancels an identical pair. Only its outgoing timestamp and value are selected; the entire tuple is not masked. `copy_done` consumes a zero-word cursor and completes the subjob.
 
@@ -44,11 +44,11 @@ The aligned visit uses 984 Boolean rows, down from 2,043. An unaligned visit use
 
 ## Fragment command
 
-Flag 19 carries (run, subjob ticket, clock, source namespace, source owner, source word index, source byte offset, target owner, target word index, target byte offset, count, valid count). It requires 1 ≤ count ≤ 32−target offset and 0 ≤ valid count ≤ count. At most two source words are needed. The second is active exactly when source offset + valid count > 32. Padded requested bytes do not cause nonexistent source accesses.
+channel flag 19 carries (run, subjob ticket, clock, source namespace, source owner, source word index, source byte offset, target owner, target word index, target byte offset, count, valid count). It requires 1 ≤ count ≤ 32−target offset and 0 ≤ valid count ≤ count. At most two source words are needed. The second is active exactly when source offset + valid count > 32. Padded requested bytes do not cause nonexistent source accesses.
 
 The four physical cases are:
 
-| Worker | Old target value and active memory records | Boolean rows |
+| Component | Old target value and active memory records | Boolean rows |
 |---|---|---:|
 | `copy_fragment_zero` | No valid source bytes; target RAM only. | 1,036 |
 | `copy_fragment_separate` | Nonempty source prefix with no target alias; source word(s) and target. | 5,283 |
@@ -61,13 +61,13 @@ The variable-offset fragment cost remains a review item. It is paid at boundarie
 
 ## Zero-word command
 
-Flag 20 carries (run, subjob ticket, clock, target owner, target word index, remaining word count). `copy_zero_full` consumes the actual previous target record, writes a zero word and advances the word index and clock. It uses 297 Boolean rows and one RAM interaction. `copy_zero_done` consumes the zero count and completes the subjob. It requires no source declaration or zero-valued service RAMlet.
+channel flag 20 carries (run, subjob ticket, clock, target owner, target word index, remaining word count). `copy_zero_full` consumes the actual previous target record, writes a zero word and advances the word index and clock. It uses 297 Boolean rows and one RAM interaction. `copy_zero_done` consumes the zero count and completes the subjob. It requires no source declaration or zero-valued service RAMlet.
 
 ## EVM continuation
 
-Flag 7 carries (run, whole-copy ticket, next dispatch, frame, code, PC, remaining gas, stack height, code size, paid memory extent). `copy_resume` joins it with whole-copy completion and emits [execution control](Concrete-resources.md#execution-control) at the returned clock. This join has no Boolean rows. Entry must bind every saved field, including the exact immediate memory/copy charge and the predecessor's checked next dispatch. A pessimistic entry can save shared-fault dispatch and zero gas, while still completing any performed copy.
+channel flag 7 carries (run, whole-copy ticket, next dispatch, frame, code, PC, remaining gas, stack height, code size, paid memory extent). `copy_resume` joins it with whole-copy completion and emits [execution control](Concrete-resources.md#execution-control) at the returned clock. This join has no Boolean rows. Entry must bind every saved field, including the exact immediate memory/copy charge and the predecessor's checked next dispatch. A pessimistic entry can save shared-fault dispatch and zero gas, while still completing any performed copy.
 
-The engine reserves the full control families 3, 6, 7 and 17–20, including every ticket and payload its workers can emit. Composition must prevent other implementations from forging those messages. Memory-history interactions remain in namespace-qualified flag 1 records. This is a protocol/ownership obligation, not an extra runtime permission primitive.
+The engine reserves the full control families 3, 6, 7 and 17–20, including every ticket and payload its components can emit. Composition must prevent other implementations from forging those messages. Memory-history interactions remain in namespace-qualified channel flag 1 records. This is a protocol/ownership obligation, not an extra runtime permission primitive.
 
 ## Execution size and theorem to prove
 
@@ -83,4 +83,4 @@ The [copy coordinator](../src/programs/evm/copy.rs) selects legal cases, supplie
 
 The component tool accepts `copy JOB.json`. The JSON object supplies `run`, `token`, `clock`, `source_namespace`, `source_owner`, `source_address`, `target_owner`, `target_address`, `byte_count`, `valid_bytes` and `memory`. Each supplied memory word has `namespace`, `owner`, `index`, `timestamp` and four low-first `value` limbs. Absent RAM words start at zero; immutable source words must be supplied. The coordinator derives backward direction for right-overlapping RAM and rejects a padded right-overlapping live source. Its report includes component visit counts, final clock and the touched initial/final memory boundaries. Frames are also returned through the Rust API, ready for the backend's frame packing.
 
-For focused review, the Lean exporter accepts `OUT.json copy` for the 48 copy definitions (47 resource workers plus the pure tail), or `OUT.json copy-slices` for the fourteen new workers. `ports NAME WORD...` executes a kernel and prints its actual emitted/consumed tuples. These modes leave the normal full-catalogue export available.
+For focused review, the Lean exporter accepts `OUT.json copy` for the 48 copy definitions (47 resource components plus the pure tail), or `OUT.json copy-slices` for the fourteen new components. `ports NAME WORD...` executes a kernel and prints its actual emitted/consumed tuples. These modes leave the normal full-catalogue export available.

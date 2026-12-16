@@ -1,10 +1,18 @@
-# Concrete stack, control and environment workers
+# Concrete stack, control and environment components
+
+[Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 This part of the [component catalogue](Concrete.md) consists of fixed Boolean circuits with explicit permutation ports. It implements individual opcode transitions. The [execution control](Concrete-resources.md#execution-control) tuple supplies PC, gas, stack height, frame/code identifiers and the paid memory extent. The entry, frame manager and authenticated code loader must establish the initial resources. [Root setup](Concrete-root-admission.md), [root entry](Concrete-root-call-entry.md), [settlement](Concrete-root-settlement.md) and [auxiliary declarations](Concrete-root-auxiliary.md) provide those enclosing interfaces.
 
 ## Opcode family
 
-An opcode family is one parameterized operation implemented by a physical backend component. Its input dispatch label is the literal opcode byte. The component constrains its family membership and derives its parameter from that byte. A physical component can therefore consume several logical dispatch bytes without interpreting arbitrary EVM instructions. Every valid conformation for a given opcode consumes the same byte; the witness chooses which physical matrix handles the message.
+An **opcode family** is a set of related opcode bytes implemented by a
+parameterized operation. For example, DUP1 through DUP16 select different
+stack depths in the same operation. A component checks that its dispatch byte
+belongs to the family and derives the parameter from that byte. Separate
+[conformations](Concrete-opcodes.md#conformation) can implement success and
+failure cases. Every conformation for an opcode consumes the same byte; the
+witness chooses a component whose constraints accept that byte and case.
 
 The private execution-control channel reserves ordinary bytes 0–255 and the separate shared-fault label 65536. A physical component ID is the index of its actual matrix in the catalogue. These IDs are distinct from the dispatch labels carried in execution control. The predecessor emits its actual fetched byte directly, with no guessed conformation field or next-label equality/range guards.
 
@@ -27,13 +35,13 @@ The label is witness-dependent data in a PermCS control message. A shared handle
 
 The measured normal rows are 915 for DUP, 992 for SWAP, 2,723 for the one-word PUSH path, 6,528 for generic PUSH, 683 for JUMP, 1,472 for JUMPI and 990 for the environment getter family. Pooling PUSH widths reduces physical IDs and introduces a variable-width shifter; this is an explicit cost tradeoff for review.
 
-These additions use 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for all149 declared opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
+This stack, control and environment group uses 25 physical components for 91 opcode bytes. Together with the arithmetic, memory/hash, copy, storage, account, call, creation and terminal bodies, the catalogue has bodies for all 149 declared opcode bytes in its declared EVM profile. This is coverage of concrete bodies, not a completed EVM refinement proof.
 
 ## Stack depth
 
-Stack depth counts from one at the current top. If the height is h, DUP at depth d reads key h − d and writes the copied value to key h. It requires 1 ≤ d ≤ h < 1024 and increases the height by one. SWAP at depth d exchanges keys h − 1 and h − 1 − d. It requires 1 ≤ d < h ≤ 1024 and preserves the height. The [DUP/SWAP workers](../ZoltraakEVM/ZkEvm/Circuit/Stack.lean) derive d from four checked dispatch bits. Their data movements are affine wiring.
+Stack depth counts from one at the current top. If the height is h, DUP at depth d reads key h − d and writes the copied value to key h. It requires 1 ≤ d ≤ h < 1024 and increases the height by one. SWAP at depth d exchanges keys h − 1 and h − 1 − d. It requires 1 ≤ d < h ≤ 1024 and preserves the height. The [DUP/SWAP components](../ZoltraakEVM/ZkEvm/Circuit/Stack.lean) derive d from four checked dispatch bits. Their data movements are affine wiring.
 
-POP requires h ≥ 1 and decreases the height without reading the discarded value. The backing stack word remains available for the frame's closing declaration. A later push overwrites it through the ordinary memory history. The hot getter worker pushes the current code size, opcode PC, 32 times the paid memory word count, post-charge remaining gas, or zero. It does not read cold context for those values.
+POP requires h ≥ 1 and decreases the height without reading the discarded value. The backing stack word remains available for the frame's closing declaration. A later push overwrites it through the ordinary memory history. The hot getter component pushes the current code size, opcode PC, 32 times the paid memory word count, post-charge remaining gas, or zero. It does not read cold context for those values.
 
 ## Sequential code word
 
@@ -43,9 +51,9 @@ A sequential code word contains 32 original code bytes in big-endian byte order.
 
 The immediate width k is one plus the low five bits of the checked PUSH opcode. Let p be the input PC, which points just after that opcode. The result is the next k bytes interpreted as a big-endian integer, with missing bytes replaced by zero. The next opcode is fetched at p + k and outgoing PC is p + k + 1.
 
-The [one-word PUSH worker](../ZoltraakEVM/ZkEvm/Circuit/Push.lean) requires both the immediate and the following opcode to lie in the same existing code word. It combines one variable shift with a checked low-byte mask. It uses one code interaction and one stack write.
+The [one-word PUSH component](../ZoltraakEVM/ZkEvm/Circuit/Push.lean) requires both the immediate and the following opcode to lie in the same existing code word. It combines one variable shift with a checked low-byte mask. It uses one code interaction and one stack write.
 
-The generic PUSH worker reads at most two neighboring code words. It masks the immediate to min(k, max(0, code size − p)) bytes before placing those bytes in the result. It selects the next opcode from those same words. Reads beyond the declared code size cancel identical record pairs. This implements truncated PUSH and EOF without trusting padding bytes in a partial code word. The pessimistic worker has the same bounded data path and enters shared fault only for a real stack/gas failure or an undefined next opcode.
+The generic PUSH component reads at most two neighboring code words. It masks the immediate to min(k, max(0, code size − p)) bytes before placing those bytes in the result. It selects the next opcode from those same words. Reads beyond the declared code size cancel identical record pairs. This implements truncated PUSH and EOF without trusting padding bytes in a partial code word. The pessimistic component has the same bounded data path and enters shared fault only for a real stack/gas failure or an undefined next opcode.
 
 ## Jump-destination bitmap
 
@@ -53,7 +61,7 @@ A jump-destination bitmap word stores 32 flags in its low 32 bits. Flag j says t
 
 The authenticated code loader must construct this bitmap once, maintaining a PUSH-immediate countdown across code words. A [taken jump](../ZoltraakEVM/ZkEvm/Circuit/Jump.lean) checks that its full 256-bit destination fits the code bounds, reads bitmap word floor(destination / 32), and extracts flag destination mod 32. There is no scan at a jump. The [efficiency review](Concrete-efficiency.md#jump-attribution) gives the full row attribution and explains the scalar-width changes.
 
-A successful taken jump dispatches byte 0x5b, JUMPDEST, and sets PC to destination + 1. JUMPDEST's normal or pessimistic body then consumes that same byte and checks its own gas/following-byte conditions. JUMPI with a zero condition emits its actual sequentially fetched byte and does not validate the unused destination. The pessimistic workers authenticate the destination and condition before reporting a target failure.
+A successful taken jump dispatches byte 0x5b, JUMPDEST, and sets PC to destination + 1. JUMPDEST's normal or pessimistic body then consumes that same byte and checks its own gas/following-byte conditions. JUMPI with a zero condition emits its actual sequentially fetched byte and does not validate the unused destination. The pessimistic components authenticate the destination and condition before reporting a target failure.
 
 ## Environment field
 
@@ -74,7 +82,7 @@ The entry must bind global fields to the admitted environment. Frame creation mu
 
 BLOCKHASH reads the current block number from global field 0x43. A full 257-bit subtraction checks that current number − index lies in [1,256]. BLOBHASH reads the blob count from global field 0x49 and checks index < count without truncating the index. Invalid indices return zero.
 
-Block and blob hashes use read-only word-valued KV namespaces 18 and 19. The owner limbs are zero, the generation is the execution identifier and the key is the full 256-bit input index. An inactive history query sends and receives the same record. The entry must authenticate the initial history values and blob count. The opcode workers do not manufacture history contents.
+Block and blob hashes use read-only word-valued KV namespaces 18 and 19. The owner limbs are zero, the generation is the execution identifier and the key is the full 256-bit input index. An inactive history query sends and receives the same record. The entry must authenticate the initial history values and blob count. The opcode components do not manufacture history contents.
 
 ## Calldata slice descriptor
 
@@ -86,38 +94,30 @@ No calldata buffer is copied solely to give the child a distinct name. The entry
 
 ## Opcode coverage
 
-Coverage counts distinct opcode bytes with concrete workers, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers all149.
+Coverage counts distinct opcode bytes with concrete components, including checked families. It does not count component IDs or assert a fully linked EVM. The [declared opcode profile](../ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean) has 149 bytes; the concrete catalogue covers all 149.
 
 | Byte range or operation | Implemented / declared | Included operations |
 |---|---:|---|
 | Arithmetic, 0x01–0x0b and 0x10–0x1e | 26 / 26 | MUL, DIV/MOD/SDIV/SMOD, ADDMOD/MULMOD, EXP, ADD/SUB, comparisons, bitwise, shifts, BYTE, SIGNEXTEND and CLZ |
 | Environment/account/copies, 0x30–0x4a | 27 / 27 | Frame/global getters, history, calldata and external code |
 | Stack/memory/control, 0x50–0x9f | 80 / 80 | PUSH/DUP/SWAP, memory, jumps, storage and MCOPY |
-| STOP, RETURN, REVERT | 3 / 3 | Terminal workers |
+| STOP, RETURN, REVERT | 3 / 3 | Terminal components |
 | LOG0–4 | 5 / 5 | Pooled topic-count family and shared snapshot engine |
-| CALL family and SELFDESTRUCT | 5 / 5 | Shared CALL stages and inline destruction/lifecycle workers |
+| CALL family and SELFDESTRUCT | 5 / 5 | Shared CALL stages and inline destruction/lifecycle components |
 | Other operations | 3 / 3 | [Memory Keccak](Concrete-keccak-opcode.md), [CREATE and CREATE2](Concrete-creation.md) |
 
 No declared opcode body is missing. Warm/cold and empty/within/grow conformations are described in their respective [account](Concrete-account-opcodes.md), [storage](Concrete-storage.md), [copy](Concrete-copy-opcodes.md) and [frame-exit](Concrete-frames.md) descriptions.
 
-## Remaining opcode bodies
+## Implementation status
 
-| Area | Opcode bytes |
-|---|---|
-| Declared ordinary bytes | None missing |
+All 149 declared opcode bytes have concrete bodies. The
+[opcode map](Concrete-opcodes.md#opcode-map) leads to the arithmetic, memory,
+copy, storage, account, log, CALL/CREATE and terminal families. The
+[implementation catalogue](Concrete.md#opcode-implementation-sources) links
+their Lean constructors and Rust DSL dependencies.
 
-[EXP](Concrete-exponentiation.md) now has direct fast cases and a ranked private arithmetic job, with a maintained witness coordinator. Its worst-case product cost remains under backend review. [ADDMOD/MULMOD](Concrete-modular-opcodes.md) now have concrete bodies and exact pure helpers. [Division/remainder](Concrete-division-opcodes.md) is connected, including narrow and zero-divisor paths; its wide multiplication backend remains under efficiency review. Only precompiles involving bigint multiplication are excluded. Root CALL/CREATE, code loading/manifests, paired trie traversal, literal context declarations and public root/output gates are implemented. [Complete message compositions](Concrete-root-auxiliary.md#definition-7-complete-bytecode-and-storage-composition) exercise those interfaces; general EVM refinement remains open.
-
-The catalogue includes [CREATE/CREATE2 preparation](Concrete-creation.md), [creator nonce admission](Concrete-creation-entry.md), [source-bound code/address resolution](Concrete-creation-code.md), [target initialization and constructor launch](Concrete-creation-launch.md), and [rollback/deployment/return](Concrete-creation-return.md). Actual complete empty-CREATE and six-opcode constructor-CREATE2 traces close their resource boundaries. These are executable body checks, not root authentication or refinement proofs. The [identity child driver](Concrete-identity.md) is implemented at the existing native-control/frame-halt interface; literal root input/output binding is implemented through [admitted contexts](Concrete-admitted-message.md) and [public output](Concrete-root-public.md).
-
-The [SHA-256/RIPEMD-160 child drivers](Concrete-hash-precompiles.md) and
-[BLAKE2F driver](Concrete-blake2f.md) complete the allowed child precompile
-bodies alongside identity. Their native-control address and frame-halt
-interfaces are shared with CALL; they add no ordinary EVM opcode bytes.
-
-[Root hash admission](Concrete-root-hash-precompiles.md) and
-[root result/identity transport](Concrete-root-native.md) supply the native
-root wrappers. [Root setup](Concrete-root-admission.md),
-[literal context declarations](Concrete-root-auxiliary.md),
-[account traversal](Concrete-trie-account-traversal.md) and
-[public output](Concrete-root-public.md) supply their enclosing message boundary.
+Root admission, frame launch/return, code loading, state authentication and
+public output have concrete implementations outside these local components.
+The [library audit](Concrete-library-audit.md) records their integration status.
+General opcode and whole-message refinement remain deferred until efficiency
+review; opcode coverage alone is not a refinement theorem.

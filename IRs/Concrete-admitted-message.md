@@ -13,15 +13,15 @@ remain actual components of the resulting proof.
 `admitted_message::AdmittedMessage` contains:
 
 - Run, fresh generation, positive initial clock and CALL/CREATE kind.
-- Canonical caller/target addresses, a Word256 value and gas below2³².
-- One immutable input owner, a full64-bit byte offset and the exact bytes.
+- Canonical caller/target addresses, a 256-bit word value and gas below 2³².
+- One immutable input owner, a full 64-bit byte offset and the exact bytes.
 - Block/environment fields, an authoritative block-hash map and blob array.
 - The complete post-prelude warm-account and warm-slot sets.
 
-An address has three low-first limbs and a32-bit top limb. A Word256 has
-four low-first64-bit limbs. CREATE's target is literal0: actual address
+An address has three low-first limbs and a 32-bit top limb. A 256-bit word has
+four low-first 64-bit limbs. CREATE's target is literal 0: actual address
 derivation belongs to its existing hash-backed entry, and initcode is at
-most49152 bytes. Empty input may have an arbitrary64-bit offset. Nonempty
+most 49152 bytes. Empty input may have an arbitrary 64-bit offset. Nonempty
 input requires offset+length<2⁶⁴.
 
 The caller/verifier constructs this context from its expected literal data.
@@ -35,50 +35,50 @@ not infer these facts from private state. In particular it does not silently
 add or remove a warm address. Valid transaction access-list processing must
 already have produced mathematical sets before they are encoded as lists.
 
-## Definition 2. Message89 and environment90
+## Definition 2. Message and environment authorizations
 
-`normalize` derives the existing [message authorization89](Concrete-root-admission.md#definition-2-message-authorization89)
+`normalize` derives the existing [message authorization (channel flag 89)](Concrete-root-admission.md#definition-2-message-authorization-channel-flag-89)
 from this context. Input length is the actual byte-array length. CALL uses
-the supplied canonical target; CREATE requires target0. The full post-intrinsic
+the supplied canonical target; CREATE requires target 0. The full post-intrinsic
 gas budget is retained, without a CALL opcode fee,63/64 split or stipend.
 
-The same function derives [environment90](Concrete-root-admission.md#definition-5-environment-authorization90).
+The same function derives [environment authorization (channel flag 90)](Concrete-root-admission.md#definition-5-environment-authorization-channel-flag-90).
 ORIGIN is the zero-extended caller address. COINBASE is a canonical address.
 BLOBCOUNT is the length of this context's actual blob array. Remaining fields
 follow `rootEnvironmentKeys` order. NUMBER used by history expansion is that
-same90 value; no independent private limit is accepted.
+same 90 value; no independent private limit is accepted.
 
 The normalizer rejects noncanonical addresses, zero initial clock, gas≥2³²,
 invalid CREATE target/size, wrapping nonempty input geometry and duplicate
 warm members or block-map indices.
 
-## Definition 3. Auxiliary public facts101
+## Definition 3. Auxiliary public facts (channel flag 101)
 
-A **public fact** is an authoritative incoming101 packet. Its second word
+A **public fact** is an authoritative incoming 101 packet. Its second word
 is a subtype, so trailing-zero permutation padding cannot identify a header
-with an address0 member.
+with an address 0 member.
 
 | Subtype | Layout | Meaning |
 |---:|---|---|
-| 0 | `[101,0,namespace,run,generation]` | One header for each namespace12/13/14 declaration stream |
-| 1 | `[101,1,namespace,run,generation,owner3,key4]` | Initially warm slot13 or account14; account key is literal0 |
-| 2 | `[101,2,run,inputOwner,index,value4]` | One exact immutable namespace2 word |
-| 3 | `[101,3,namespace,run,index4,value4]` | One exact readonly block18 or blob19 history word |
+| 0 | `[101, 0, namespace, run, generation]` | One header for each namespace 12/13/14 declaration stream |
+| 1 | `[101, 1, namespace, run, generation, owner[3], key[4]]` | Initially warm slot 13 or account 14; account key is literal 0 |
+| 2 | `[101, 2, run, inputOwner, index, value[4]]` | One exact immutable namespace 2 word |
+| 3 | `[101, 3, namespace, run, index4, value[4]]` | One exact readonly block 18 or blob 19 history word |
 
 All supplied warm members appear once. Their order in the public multiset
 has no semantic effect; the normalizer emits stable numeric address/key
 order. Transient storage has no public nonzero members: its stream starts
-every declared key at0.
+every declared key at 0.
 
-Input facts cover exactly the32-byte words intersecting the authorized
+Input facts cover exactly the 32-byte words intersecting the authorized
 slice. Bytes occupy EVM big-endian word positions; bytes outside the view
-in its first/last word are canonical0. Word indices have59 bits even when
-the byte offset is near2⁶⁴. Packing is linear in actual input bytes, rather
+in its first/last word are canonical 0. Word indices have 59 bits even when
+the byte offset is near 2⁶⁴. Packing is linear in actual input bytes, rather
 than allocating a buffer whose length is the offset.
 
-For NUMBER=N, block-history facts cover N−i for1≤i≤min(N,256). Every
-missing map entry produces an authoritative literal0. Blob facts cover
-indices0…count−1 with values from the same array that determines90's count.
+For NUMBER=N, block-history facts cover N−i for 1≤i≤min(N,256). Every
+missing map entry produces an authoritative literal 0. Blob facts cover
+indices 0…count−1 with values from the same array that determines 90's count.
 Invalid BLOCKHASH/BLOBHASH queries already cancel their unused history
 pairs in the opcode components and need no extra facts.
 
@@ -88,7 +88,7 @@ private membership advice or a per-read service.
 
 ## Definition 4. Ownership and composition
 
-Each nonempty immutable input provider owns its namespace2 words once.
+Each nonempty immutable input provider owns its namespace 2 words once.
 Sharing a view across messages requires one genuine declaration provider
 for the shared map, rather than two competing declarations. Fresh
 generations similarly separate transient/warm histories between messages.
@@ -99,12 +99,12 @@ rather than manufacturing another provider. A caller composing individually
 normalized messages must retain these ownership conditions or explicitly
 provide the shared declaration once.
 
-`NormalizedMessage::input_boundary` is89,90 and all101 facts. It contains no
-raw history records, private declaration cursor, root Work81 or guessed
+`NormalizedMessage::input_boundary` is 89,90 and all 101 facts. It contains no
+raw history records, private declaration cursor, root trie work (channel flag 81) or guessed
 execution result. The enclosing proof additionally supplies its genuine
 allocator and fixed [public root claim](Concrete-root-state.md).
 The execution/declaration composition must consume every authoritative fact
-and leave no raw2/12/13/14/18/19 or environment6 endpoint open. Public output
+and leave no raw 2/12/13/14/18/19 or environment 6 endpoint open. Public output
 uses independently fixed [summary/event claims](Concrete-root-public.md).
 
 If a different statement exposes only commitments to bytes or context, its
@@ -131,9 +131,9 @@ integration remains deferred until implementation/cost review.
 
 The implementation is
 [admitted_message.rs](../src/programs/evm/admitted_message.rs).
-Independent concrete reference executions cover53 valid cases and14 rejected
+Independent concrete reference executions cover 53 valid cases and 14 rejected
 cases: byte alignments and maximum offsets, maximal CREATE initcode, numeric
-warm-set order, all-ones keys, NUMBER windows including2²⁵⁶−1, blob count
+warm-set order, all-ones keys, NUMBER windows including 2²⁵⁶−1, blob count
 coupling, duplicate public facts and malformed address/gas/view bounds.
 Evidence is `/tmp/evm-admitted-message-normalization-report.json`.
 No proof or source-test file is added.
