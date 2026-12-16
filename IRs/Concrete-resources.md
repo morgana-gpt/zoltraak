@@ -4,14 +4,16 @@ These components are finite circuits in the [concrete component library](Concret
 
 ## Execution control
 
-Execution control is the tuple (2, dispatch, run, clock, frame, code, PC, remaining gas, stack height, code size, memory word count). The PC points to the byte immediately after the current opcode byte. For PUSH this is the first immediate byte. Other sequential components fetch their next opcode at this PC. Ordinary dispatch is exactly the opcode byte; the selected physical component supplies the conformation and checks its validity. Every successful opcode component forwards or updates the memory word count in this tuple. This is the extent already paid for by memory-expansion charges. The declaration bound for the entire frame may be larger, since RAM lifetime covers the whole execution.
+Execution control carries dispatch, run, clock, frame, code, PC, remaining gas, stack height, original code size and paid memory words. The [physical encoding](Concrete-hot-control.md#definition-2-physical-control-tuple) packs gas, height and paid words together: the tuple is (2, dispatch, run, clock, frame, code, PC, packed fields, original code size). The PC points to the byte immediately after the current opcode byte. For PUSH this is the first immediate byte. Other sequential components fetch their next opcode at this PC. Ordinary dispatch is exactly the opcode byte; the selected physical component supplies the conformation and checks its validity. Every successful opcode component forwards or updates the paid memory word count. This is the extent already paid for by memory-expansion charges. The declaration bound for the entire frame may be larger, since RAM lifetime covers the whole execution.
 
 ### Hot-context fields and widths
 
-The **hot context** is the execution-control record above. It has ten payload
-fields plus the constant channel flag 2. Each field occupies one 64-bit scalar
-carrier; fields are not packed together. The value-width column below describes
-the constrained value or current representation, not a smaller wire slot.
+The **hot context** is the execution-control record above. It has ten logical
+fields plus the constant channel flag 2. Gas, height and paid memory words share
+one 64-bit carrier; each other field retains a separate 64-bit carrier. The
+value-width column describes the constrained value, while the
+[encoding table](Concrete-hot-control.md#definition-2-physical-control-tuple)
+gives the packed bit positions.
 
 | Payload field | Value width in bits | Meaning |
 |---|---:|---|
@@ -23,22 +25,24 @@ the constrained value or current representation, not a smaller wire slot.
 | PC | 64 | Byte position immediately after the dispatched opcode. It is the first immediate byte for PUSH and the successor-fetch position for ordinary sequential opcodes. The EVM PC opcode returns this value minus one. |
 | remaining gas | 32 | Spendable frame gas, with admitted initial frame gas < 2³². Charges reduce it immediately. The signed refund counter is a separate cold field. |
 | stack height | 11 | Logical stack length h, with reachable values 0 through 1024. The top backing slot is h − 1 when nonempty. |
-| code size | 64 | Original code byte length N. Used for current fetch bounds, PUSH truncation, CODESIZE and code-copy bounds. It is not a word count or the proposed padded execution extent. |
+| code size | 64 | Original code byte length N. Used by semantic code bounds, CODESIZE and code-copy bounds. It is not a word count or a padded execution extent. |
 | memory word count | 21 | Paid RAM extent w in 32-byte words. MSIZE returns 32w; expansion charges compare against w. This is not the frame's final declaration capacity. |
 
 The leading channel flag 2 also occupies a 64-bit slot, but it is a constant
-with no variable information. The logical tuple therefore has 11 × 64 = 704
-carrier bits before backend tuple padding: 640 payload bits plus the tag.
-This does not mean every operation performs 64-bit arithmetic on every field.
-Identifiers are generally forwarded; gas/height arithmetic uses 32/11 bits,
-and memory-changing components and their producers maintain the 21-bit extent.
+with no variable information. The physical tuple has 9 × 64 = 576 carrier bits
+before backend tuple padding, down from 704. Identifiers are generally
+forwarded; gas/height arithmetic uses 32/11 bits, and memory-changing components
+and their producers maintain the 21-bit extent. The global backend bus width
+still depends on longer tuples in other protocols.
 
-The [high-priority hot-context review](Concrete-optimization-backlog.md#opt-002-hot-context-size-and-encoding)
-will revisit every field, width and packing choice during the next optimization
-pass. This table describes the current implementation, not a required final ABI.
+The [hot-context review](Concrete-optimization-backlog.md#opt-002-hot-context-size-and-encoding)
+tracks remaining field-placement and representation choices. This table and the
+[measured packing description](Concrete-hot-control.md#measured-scope) describe
+the implemented encoding.
 
-The [current tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
-fixes the field order. The
+The [logical tuple constructor](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L52)
+fixes the source field order; the concrete compiler packs it at the matrix
+boundary. The
 [gas and height definitions](https://github.com/morgana-gpt/zoltraak/blob/2dda57ab3fd8951af0cd29d9847b60092e87ad94/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L27-L37)
 and [memory helper bounds](https://github.com/morgana-gpt/zoltraak/blob/a04395fbf53d2f38c9f62c2f0dd59aa9c3ab8348/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L10-L23)
 give the narrower widths.

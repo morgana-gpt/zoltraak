@@ -70,6 +70,47 @@ fn invalid(reason: &str) -> Error {
     Error::description_must_not_happen(format!("EVM netlist: {reason}"))
 }
 
+// CALL entry multiplexes one port between execution control (tag2) and the
+// eight-word native request (tag30). Its three native padding fields are zero,
+// so the same compact map preserves that request after bus zero-padding.
+fn uses_compact_control(tuple: &[PortWord]) -> Result<bool> {
+    fn contains_control(word: &PortWord) -> bool {
+        match word {
+            PortWord::Constant { word: 2 } => true,
+            PortWord::Select { yes, no, .. } => contains_control(yes) || contains_control(no),
+            _ => false,
+        }
+    }
+    let Some(tag) = tuple.first() else { return Ok(false) };
+    if !contains_control(tag) {
+        return Ok(false);
+    }
+    if tuple.len() != super::control::LEGACY_WORDS {
+        return Err(invalid("execution-control tuple shape"));
+    }
+    if matches!(tag, PortWord::Constant { word: 2 }) {
+        return Ok(true);
+    }
+    let PortWord::Select { selector, yes, no } = tag else { unreachable!() };
+    let native_yes = match (yes.as_ref(), no.as_ref()) {
+        (PortWord::Constant { word: 30 }, PortWord::Constant { word: 2 }) => true,
+        (PortWord::Constant { word: 2 }, PortWord::Constant { word: 30 }) => false,
+        _ => return Err(invalid("unsupported mixed execution-control tag")),
+    };
+    for word in &tuple[8..11] {
+        let native = match word {
+            PortWord::Select { selector: at, yes, no } if at == selector => {
+                if native_yes { yes.as_ref() } else { no.as_ref() }
+            }
+            _ => word,
+        };
+        if !matches!(native, PortWord::Constant { word: 0 }) {
+            return Err(invalid("mixed native-request padding"));
+        }
+    }
+    Ok(true)
+}
+
 impl NamedCircuit {
     pub fn compile(
         &self,
@@ -143,15 +184,59 @@ impl NamedCircuit {
             }
         }
         let mut builder = Builder::new(net.input_bits / 64);
+        // Inbound compact execution control canonically carries these fields
+        // in one word. Keep the source argument ABI but avoid materializing
+        // three zero-extended scalar witness words and their zero-bit pins.
+        let mut fields = std::collections::BTreeMap::<usize, u8>::new();
+        for tuple in &self.receives {
+            if uses_compact_control(tuple)? {
+                for (position, width) in [(7, 32), (8, 11), (10, 21)] {
+                    if let PortWord::Input { word } = tuple[position] {
+                        if word >= net.input_bits / 64 {
+                            return Err(invalid("execution-control input"));
+                        }
+                        fields
+                            .entry(word)
+                            .and_modify(|w| *w = (*w).min(width))
+                            .or_insert(width);
+                    }
+                }
+            }
+        }
+        let mut chunk = Vec::new();
+        let mut chunk_bits = 0;
+        for field in fields {
+            if chunk_bits + field.1 > 64 {
+                builder.pack_input_fields(&chunk);
+                chunk.clear();
+                chunk_bits = 0;
+            }
+            chunk_bits += field.1;
+            chunk.push(field);
+        }
+        if !chunk.is_empty() {
+            builder.pack_input_fields(&chunk);
+        }
         let mut wires: Vec<Bit> = (0..net.input_bits)
             .map(|i| builder.input(i / 64).bit((i % 64) as u8))
             .collect();
-        for &i in &self.zero_inputs {
-            let bit = wires
-                .get(i)
-                .copied()
-                .ok_or_else(|| invalid("input constraint"))?;
-            builder.assert_bit_eq(bit, Word::constant(0).bit(0));
+        let zero_inputs: std::collections::BTreeSet<_> = self.zero_inputs.iter().copied().collect();
+        if zero_inputs.iter().any(|&bit| bit >= net.input_bits) {
+            return Err(invalid("input constraint"));
+        }
+        for word in 0..net.input_bits / 64 {
+            let mut width = 64;
+            while width > 0 && zero_inputs.contains(&(64 * word + width - 1)) {
+                width -= 1;
+            }
+            // Preserve the constraints and also make their width fact available
+            // to later affine views and transport packing.
+            builder.assert_unsigned(builder.input(word), width as u8);
+            for bit in 0..width {
+                if zero_inputs.contains(&(64 * word + bit)) {
+                    builder.assert_bit_eq(wires[64 * word + bit], Word::constant(0).bit(0));
+                }
+            }
         }
         for (i, gate) in net.gates.iter().enumerate() {
             if !used[net.input_bits + i] {
@@ -247,7 +332,14 @@ impl NamedCircuit {
                             &mut port_cache,
                         )
                     })
-                    .collect()
+                    .collect::<Result<Vec<_>>>()
+                    .and_then(|words| {
+                        if uses_compact_control(tuple)? {
+                            super::control::pack_words(&mut builder, words)
+                        } else {
+                            Ok(words)
+                        }
+                    })
             })
             .collect();
         let receives: Result<Vec<Vec<Word>>> = self
@@ -265,7 +357,14 @@ impl NamedCircuit {
                             &mut port_cache,
                         )
                     })
-                    .collect()
+                    .collect::<Result<Vec<_>>>()
+                    .and_then(|words| {
+                        if uses_compact_control(tuple)? {
+                            super::control::pack_words(&mut builder, words)
+                        } else {
+                            Ok(words)
+                        }
+                    })
             })
             .collect();
         for call in &self.calls {
@@ -327,7 +426,10 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     }
     let integer_id = u32::try_from(circuits.len()).map_err(|_| invalid("component count"))?;
     let mut builtins = super::integers::definitions(integer_id);
-    builtins.extend(super::modular_integers::definitions(integer_id + 1, integer_id + 3));
+    builtins.extend(super::modular_integers::definitions(
+        integer_id + 1,
+        integer_id + 3,
+    ));
     builtins.extend(super::hash_words::definitions());
     builtins.extend(super::ripemd::definitions());
     builtins.extend(super::blake2::definitions());

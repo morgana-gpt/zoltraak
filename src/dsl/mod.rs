@@ -229,6 +229,33 @@ impl Builder {
         assert!(index < self.inputs);
         Word::slot(index)
     }
+    /// Represent bounded logical inputs by fields of one physical witness word.
+    /// The caller must bind these canonical fields through its input protocol.
+    /// Runtime arguments retain their logical positions; the witness recipe
+    /// gathers their low bits and the relation uses that packed word directly.
+    pub(crate) fn pack_input_fields(&mut self, fields: &[(usize, u8)]) {
+        let count: usize = fields.iter().map(|(_, width)| usize::from(*width)).sum();
+        assert!((1..=64).contains(&count));
+        let bits: Vec<_> = fields
+            .iter()
+            .flat_map(|&(index, width)| (0..width).map(move |bit| Word::slot(index).bit(bit)))
+            .collect();
+        let register = self.reserve(1).start;
+        let packed = Word::slot(register);
+        // Its binding remains a physical word, rather than an affine alias
+        // of the old logical input words.
+        self.code.push(Instruction::Pack(register, bits));
+        self.checks.bindings[packed.register()].unsigned_bits = count as u8;
+        let mut first = 0;
+        for &(index, width) in fields {
+            assert!(index < self.inputs);
+            let source = (first..first + width)
+                .map(|bit| packed.raw().bit(usize::from(bit)))
+                .collect();
+            self.bit_view(self.input(index), source);
+            first += width;
+        }
+    }
     fn reserve(&mut self, count: usize) -> Range<usize> {
         let start = self.checks.bindings.len();
         let range = start..start + count;

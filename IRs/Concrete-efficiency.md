@@ -6,8 +6,10 @@ Start the next optimization pass with the
 is a high-priority audit of every hot-context field, width, placement and
 packing choice, including its repeated per-opcode transport cost.
 [OPT-001](Concrete-optimization-backlog.md#opt-001-zero-padded-execution-code)
-records zero-padded execution code in place of per-fetch EOF checks. Both are
-deferred; the measurements below still describe the current implementation.
+records zero-padded execution code in place of per-fetch EOF checks. The first hot-control packing slice is
+[implemented and measured](Concrete-hot-control.md); code padding is being
+developed separately. The current CSVs include packed control. The historical
+comparisons below retain their original before/after scopes.
 
 The [catalogue](Concrete.md) counts physical component IDs. The [cost table](Concrete-costs.csv) reports the actual compiled Boolean rows, Boolean matrix terms, witness words and permutation ports. A Boolean row can be a product equation or a linear zero constraint. Row counts include checked input bounds and dispatch guards. Counts for a coordinator exclude visits to its callees; those visits must be included in execution costs.
 
@@ -18,10 +20,10 @@ A scalar carrier is one 64-bit word in a permutation tuple. Its arithmetic width
 | Value | Current arithmetic width | Reason or remaining work |
 |---|---:|---|
 | EVM stack value, jump destination, calldata index | 256 | The opcode receives an arbitrary EVM word. Reject or handle its high bits before using a smaller address. |
-| Stack height | 11 | Heights 0–1024 fit. Components check the other 53 carrier bits and retain their operation-specific bounds. |
+| Stack height | 11 | Heights 0–1024 fit. Packed control uses an 11-bit slice; components retain their operation-specific bounds. |
 | Jump bitmap word | 32 | One flag for each of 32 code bytes. The authenticated declaration fixes the other value bits to zero. |
 | Ordinary opcode dispatch | 8 | Literal fetched byte; the separate fault sentinel is 65536. |
-| Gas | 32 | The agreed message profile admits initial frame gas < 2³². Components check the other 32 carrier bits. |
+| Gas | 32 | The agreed message profile admits initial frame gas < 2³². Packed control uses a 32-bit slice; computed producers check the bound. |
 | Clock and resource timestamp | 64 | Narrowing requires a bound on the complete resource trace. |
 | PC and code size | 64 | Narrowing requires an explicit code bound. The PC bound must also cover truncated PUSH and its outgoing cursor. |
 | Paid memory extent | 21 | C(2²¹) exceeds the entire admitted initial gas budget. |

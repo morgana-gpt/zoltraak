@@ -68,11 +68,11 @@ pub struct MessageWitnessReport {
     pub keccak_permutations: usize,
 }
 
-fn invalid(reason: &'static str) -> Error {
+fn invalid(reason: impl Into<String>) -> Error {
     Error::new(
         ErrorPath::ComponentCheck,
         ErrorType::ProofRejected,
-        reason.to_owned(),
+        reason.into(),
     )
 }
 
@@ -118,9 +118,18 @@ pub fn validate(
         }
     }
     if balance.values().any(|&count| count != 0) {
-        return Err(invalid(
-            "complete message public/permutation boundary does not close",
-        ));
+        let residual: Vec<_> = balance
+            .iter()
+            .filter(|(_, count)| **count != 0)
+            .take(4)
+            .map(|(tuple, count)| {
+                let end = tuple.iter().rposition(|&v| v != 0).map_or(0, |i| i + 1);
+                (&tuple[..end], count)
+            })
+            .collect();
+        return Err(invalid(format!(
+            "complete message public/permutation boundary does not close; first residuals: {residual:?}"
+        )));
     }
     let mut report = MessageWitnessReport {
         run: claim.admission.run,
