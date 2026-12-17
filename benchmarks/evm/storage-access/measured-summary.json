@@ -1,0 +1,674 @@
+[
+  {
+    "label": "storage_32_sload_single",
+    "logical_storage_keys": 32,
+    "operation": "sload",
+    "pattern": "single",
+    "gas": 2118,
+    "component_visits": 253,
+    "keccak_permutations": 12,
+    "storage": {
+      "actual_parser_views": 3,
+      "kinds": {
+        "1": 2,
+        "3": 1
+      },
+      "hashed_views": 3,
+      "hashed_node_bytes": 586,
+      "node_hash_keccak_permutations": 6
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        179.754983,
+        186.640021,
+        178.853671
+      ],
+      "median": 179.754983,
+      "minimum": 178.853671,
+      "maximum": 186.640021
+    },
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 9,
+      "written_words": 9216
+    },
+    "proof_bytes": 100689,
+    "phase_medians": {
+      "Tiled universal contraction": 103.68351100000001,
+      "Tiled common quadratic layer": 24.013231,
+      "Tiled paired Keccak rounds 11 through 1": 10.617517
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_32_sload_repeat8",
+    "logical_storage_keys": 32,
+    "operation": "sload",
+    "pattern": "repeat8",
+    "gas": 2853,
+    "component_visits": 275,
+    "keccak_permutations": 12,
+    "storage": {
+      "actual_parser_views": 3,
+      "kinds": {
+        "1": 2,
+        "3": 1
+      },
+      "hashed_views": 3,
+      "hashed_node_bytes": 586,
+      "node_hash_keccak_permutations": 6
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        193.18294799999998,
+        185.76040899999998,
+        184.317575
+      ],
+      "median": 185.76040899999998,
+      "minimum": 184.317575,
+      "maximum": 193.18294799999998
+    },
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 9,
+      "written_words": 9216
+    },
+    "proof_bytes": 101617,
+    "phase_medians": {
+      "Tiled universal contraction": 105.47898599999999,
+      "Tiled common quadratic layer": 24.650462,
+      "Tiled paired Keccak rounds 11 through 1": 10.451636
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_32_sload_distinct8",
+    "logical_storage_keys": 32,
+    "operation": "sload",
+    "pattern": "distinct8",
+    "gas": 16853,
+    "component_visits": 770,
+    "keccak_permutations": 35,
+    "storage": {
+      "actual_parser_views": 18,
+      "kinds": {
+        "1": 10,
+        "3": 8
+      },
+      "hashed_views": 18,
+      "hashed_node_bytes": 1653,
+      "node_hash_keccak_permutations": 22
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        205.007937,
+        201.261078,
+        199.671613
+      ],
+      "median": 201.261078,
+      "minimum": 199.671613,
+      "maximum": 205.007937
+    },
+    "pcs": {
+      "header_domain_words": 32768,
+      "header_word_bits": 15,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 25,
+      "written_words": 25600
+    },
+    "proof_bytes": 131281,
+    "phase_medians": {
+      "Tiled universal contraction": 103.33127999999999,
+      "Tiled common quadratic layer": 37.351234,
+      "Tiled paired Keccak rounds 11 through 1": 10.558916
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_32_sstore_single",
+    "logical_storage_keys": 32,
+    "operation": "sstore",
+    "pattern": "single",
+    "gas": 5124,
+    "component_visits": 460,
+    "keccak_permutations": 20,
+    "storage": {
+      "actual_parser_views": 6,
+      "kinds": {
+        "1": 4,
+        "3": 2
+      },
+      "hashed_views": 6,
+      "hashed_node_bytes": 1172,
+      "node_hash_keccak_permutations": 12
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        197.118437,
+        201.288398,
+        195.048522
+      ],
+      "median": 197.118437,
+      "minimum": 195.048522,
+      "maximum": 201.288398
+    },
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 16,
+      "written_words": 16384
+    },
+    "proof_bytes": 115857,
+    "phase_medians": {
+      "Tiled universal contraction": 104.579964,
+      "Tiled common quadratic layer": 29.438905000000002,
+      "Tiled paired Keccak rounds 11 through 1": 10.505666
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_32_sstore_repeat8",
+    "logical_storage_keys": 32,
+    "operation": "sstore",
+    "pattern": "repeat8",
+    "gas": 5866,
+    "component_visits": 483,
+    "keccak_permutations": 20,
+    "storage": {
+      "actual_parser_views": 6,
+      "kinds": {
+        "1": 4,
+        "3": 2
+      },
+      "hashed_views": 6,
+      "hashed_node_bytes": 1172,
+      "node_hash_keccak_permutations": 12
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        214.07704999999999,
+        205.459989,
+        206.534291
+      ],
+      "median": 206.534291,
+      "minimum": 205.459989,
+      "maximum": 214.07704999999999
+    },
+    "pcs": {
+      "header_domain_words": 32768,
+      "header_word_bits": 15,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 17,
+      "written_words": 17408
+    },
+    "proof_bytes": 116009,
+    "phase_medians": {
+      "Tiled universal contraction": 106.166968,
+      "Tiled common quadratic layer": 34.431706999999996,
+      "Tiled paired Keccak rounds 11 through 1": 10.566387
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_32_sstore_distinct8",
+    "logical_storage_keys": 32,
+    "operation": "sstore",
+    "pattern": "distinct8",
+    "gas": 40166,
+    "component_visits": 1520,
+    "keccak_permutations": 59,
+    "storage": {
+      "actual_parser_views": 36,
+      "kinds": {
+        "1": 20,
+        "3": 16
+      },
+      "hashed_views": 36,
+      "hashed_node_bytes": 3306,
+      "node_hash_keccak_permutations": 44
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        223.754334,
+        218.700821,
+        219.270623
+      ],
+      "median": 219.270623,
+      "minimum": 218.700821,
+      "maximum": 223.754334
+    },
+    "pcs": {
+      "header_domain_words": 65536,
+      "header_word_bits": 16,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 50,
+      "written_words": 51200
+    },
+    "proof_bytes": 176961,
+    "phase_medians": {
+      "Tiled universal contraction": 103.32878099999999,
+      "Tiled common quadratic layer": 52.883243,
+      "Tiled paired Keccak rounds 11 through 1": 10.710427
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sload_single",
+    "logical_storage_keys": 4096,
+    "operation": "sload",
+    "pattern": "single",
+    "gas": 2118,
+    "component_visits": 359,
+    "keccak_permutations": 20,
+    "storage": {
+      "actual_parser_views": 5,
+      "kinds": {
+        "1": 4,
+        "3": 1
+      },
+      "hashed_views": 5,
+      "hashed_node_bytes": 1553,
+      "node_hash_keccak_permutations": 14
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        190.57778100000002,
+        190.34905999999998,
+        190.042679
+      ],
+      "median": 190.34905999999998,
+      "minimum": 190.042679,
+      "maximum": 190.57778100000002
+    },
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 12,
+      "written_words": 12288
+    },
+    "proof_bytes": 107825,
+    "phase_medians": {
+      "Tiled universal contraction": 105.684167,
+      "Tiled common quadratic layer": 25.840865,
+      "Tiled paired Keccak rounds 11 through 1": 10.498937
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sload_repeat8",
+    "logical_storage_keys": 4096,
+    "operation": "sload",
+    "pattern": "repeat8",
+    "gas": 2853,
+    "component_visits": 381,
+    "keccak_permutations": 20,
+    "storage": {
+      "actual_parser_views": 5,
+      "kinds": {
+        "1": 4,
+        "3": 1
+      },
+      "hashed_views": 5,
+      "hashed_node_bytes": 1553,
+      "node_hash_keccak_permutations": 14
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        194.22031,
+        187.21564199999997,
+        188.70220600000002
+      ],
+      "median": 188.70220600000002,
+      "minimum": 187.21564199999997,
+      "maximum": 194.22031
+    },
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 13,
+      "written_words": 13312
+    },
+    "proof_bytes": 109897,
+    "phase_medians": {
+      "Tiled universal contraction": 105.52904600000001,
+      "Tiled common quadratic layer": 27.824021000000002,
+      "Tiled paired Keccak rounds 11 through 1": 10.649037
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sload_distinct8",
+    "logical_storage_keys": 4096,
+    "operation": "sload",
+    "pattern": "distinct8",
+    "gas": 16853,
+    "component_visits": 1317,
+    "keccak_permutations": 82,
+    "storage": {
+      "actual_parser_views": 28,
+      "kinds": {
+        "1": 20,
+        "3": 8
+      },
+      "hashed_views": 28,
+      "hashed_node_bytes": 7804,
+      "node_hash_keccak_permutations": 69
+    },
+    "account": {
+      "actual_parser_views": 2,
+      "kinds": {
+        "1": 1,
+        "3": 1
+      },
+      "hashed_views": 2,
+      "hashed_node_bytes": 190,
+      "node_hash_keccak_permutations": 2
+    },
+    "prove_ms": {
+      "samples": [
+        224.36022599999998,
+        213.321088,
+        212.330025
+      ],
+      "median": 213.321088,
+      "minimum": 212.330025,
+      "maximum": 224.36022599999998
+    },
+    "pcs": {
+      "header_domain_words": 65536,
+      "header_word_bits": 16,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 45,
+      "written_words": 46080
+    },
+    "proof_bytes": 170641,
+    "phase_medians": {
+      "Tiled universal contraction": 101.141675,
+      "Tiled common quadratic layer": 47.71939,
+      "Tiled paired Keccak rounds 11 through 1": 10.646507
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sstore_single",
+    "logical_storage_keys": 4096,
+    "operation": "sstore",
+    "pattern": "single",
+    "gas": 5124,
+    "component_visits": 696,
+    "keccak_permutations": 36,
+    "storage": {
+      "actual_parser_views": 10,
+      "kinds": {
+        "1": 8,
+        "3": 2
+      },
+      "hashed_views": 10,
+      "hashed_node_bytes": 3106,
+      "node_hash_keccak_permutations": 28
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        210.25072,
+        199.57878300000002,
+        208.214525
+      ],
+      "median": 208.214525,
+      "minimum": 199.57878300000002,
+      "maximum": 210.25072
+    },
+    "pcs": {
+      "header_domain_words": 32768,
+      "header_word_bits": 15,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 24,
+      "written_words": 24576
+    },
+    "proof_bytes": 131873,
+    "phase_medians": {
+      "Tiled universal contraction": 109.303206,
+      "Tiled common quadratic layer": 35.263739,
+      "Tiled paired Keccak rounds 11 through 1": 10.549927
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sstore_repeat8",
+    "logical_storage_keys": 4096,
+    "operation": "sstore",
+    "pattern": "repeat8",
+    "gas": 5866,
+    "component_visits": 719,
+    "keccak_permutations": 36,
+    "storage": {
+      "actual_parser_views": 10,
+      "kinds": {
+        "1": 8,
+        "3": 2
+      },
+      "hashed_views": 10,
+      "hashed_node_bytes": 3106,
+      "node_hash_keccak_permutations": 28
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        209.69816899999998,
+        212.500446,
+        206.209789
+      ],
+      "median": 209.69816899999998,
+      "minimum": 206.209789,
+      "maximum": 212.500446
+    },
+    "pcs": {
+      "header_domain_words": 32768,
+      "header_word_bits": 15,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 26,
+      "written_words": 26624
+    },
+    "proof_bytes": 133809,
+    "phase_medians": {
+      "Tiled universal contraction": 104.914175,
+      "Tiled common quadratic layer": 40.656282000000004,
+      "Tiled paired Keccak rounds 11 through 1": 10.585117
+    },
+    "all_three_proof_hashes_identical": true
+  },
+  {
+    "label": "storage_4096_sstore_distinct8",
+    "logical_storage_keys": 4096,
+    "operation": "sstore",
+    "pattern": "distinct8",
+    "gas": 40166,
+    "component_visits": 2734,
+    "keccak_permutations": 153,
+    "storage": {
+      "actual_parser_views": 56,
+      "kinds": {
+        "1": 40,
+        "3": 16
+      },
+      "hashed_views": 56,
+      "hashed_node_bytes": 15608,
+      "node_hash_keccak_permutations": 138
+    },
+    "account": {
+      "actual_parser_views": 4,
+      "kinds": {
+        "1": 2,
+        "3": 2
+      },
+      "hashed_views": 4,
+      "hashed_node_bytes": 380,
+      "node_hash_keccak_permutations": 4
+    },
+    "prove_ms": {
+      "samples": [
+        252.64066699999998,
+        242.431132,
+        237.90153
+      ],
+      "median": 242.431132,
+      "minimum": 237.90153,
+      "maximum": 252.64066699999998
+    },
+    "pcs": {
+      "header_domain_words": 131072,
+      "header_word_bits": 17,
+      "initial_folding_factor": 6,
+      "lane_words": 2048,
+      "pcs_domain_words": 131072,
+      "pcs_stack_log": 17,
+      "written_lanes": 48,
+      "written_words": 98304
+    },
+    "proof_bytes": 182433,
+    "phase_medians": {
+      "Tiled universal contraction": 103.64087099999999,
+      "Tiled common quadratic layer": 71.266849,
+      "Tiled paired Keccak rounds 11 through 1": 11.103238
+    },
+    "all_three_proof_hashes_identical": true
+  }
+]
