@@ -1,9 +1,9 @@
 # Osaka MODEXP admission
 
-This family authenticates the native address5 input, parses its three length
+This family authenticates the native address 5 input, parses its three length
 words, enforces operand caps and charges exact gas. Its successful result is a
-private funded cursor for a separate modular-exponentiation engine. It does not
-produce a successful precompile halt or claim that engine is complete.
+private funded cursor consumed by the [modular-exponentiation engine](Concrete-modexp-engine.md).
+Admission alone does not produce a successful precompile halt.
 
 ## Definition 1. Input and private continuations
 
@@ -106,8 +106,8 @@ false native coefficient hints and coordinated cap metadata. Traces close the
 complete padded request/source/descriptor/native-receipt boundary. Artifacts
 remain in `.local/bitz/modexp/`; no source tests or proof-theorem campaign is added.
 
-Input/environment authentication, successful modular exponentiation, stable
-mLen-byte output, child/root retirement and whole-message composition are not
-claimed by this admission slice. The subsequent engine will bind the original
-view once, then expose only min(inputLength,96+bLen+eLen+mLen)≤3168 bytes and use
-ranked narrow cursors rather than carry an unchanged full context per product.
+The engine binds the original view once, exposes only
+min(inputLength, 96 + bLen + eLen + mLen) ≤ 3168 bytes and uses ranked narrow
+cursors. It supplies successful exponentiation, stable declared-length output
+and native halt. Its [integration status](Concrete-modexp-engine.md#executable-boundary-and-measured-cost)
+separates those stages from complete public-message authentication and settlement.

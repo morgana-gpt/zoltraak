@@ -27,6 +27,11 @@ The [inactive-component prover note](Prover-inactive-components.md) explains
 the exact folding identity and its measured effect without changing proof bytes.
 The [combined prover measurements](Prover-overhead.md) include the support cache
 and report construction costs separately from proving.
+The [32-bit hash packing](Concrete-packed-u32.md) and
+[static memory-pair cancellation](Concrete-static-memory-pairs.md) describe
+subsequent program changes; their individual measurements identify the earlier
+catalogue used for comparison. The [MODEXP engine](Concrete-modexp-engine.md)
+connects admitted native requests to certified arithmetic and stable output.
 
 The [journal-head review](Concrete-journal-head.md) records the chronology and
 checkpoint invariant and the pending clock-frontier repair. Journal clearing
