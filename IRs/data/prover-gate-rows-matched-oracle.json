@@ -1,0 +1,32 @@
+{
+  "accepted": true,
+  "cases": 320,
+  "ordered_rows": 96235,
+  "abc_triples": 4129868,
+  "timed_proofs": 0,
+  "serial_without_spans_equals_fa9_function": true,
+  "only_source_difference_from_parallel": "gate_rows constructor body",
+  "all_other_tracked_files_identical": true,
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/serial-gate-profile/serial-function.rs",
+      "sha256": "46342befaa316543ecae9baeded033e616f9075893a09ecce6e68dcd77cbed9b"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/serial-gate-profile/parallel-function.rs",
+      "sha256": "551b90c4b7a3f0f9bc3e1462e7f801c97bd35f5862e9fae6cbdbb0900ad8d731"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/serial-gate-profile/values.rs",
+      "sha256": "195fdda9a4a5f4e8ea3aa56ea37199d221b1e3d2c531683995ff9984a2880081"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/serial-gate-profile/oracle.rs",
+      "sha256": "a75d3b186d9487a3fc2b545cf629abb9bc5f34b6ea9dff1b467619539625da5a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/serial-gate-profile/oracle-build-command.json",
+      "sha256": "d7e8619265839374bb2f05ec5f07462d25bb6d22066bf1c089aac66970c37f78"
+    }
+  ]
+}
