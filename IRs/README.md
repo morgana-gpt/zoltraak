@@ -16,6 +16,10 @@ deferred work, separate from current implementation descriptions and costs.
 The [concrete trie work reference](Concrete-trie-work.md) documents state
 authentication messages, paired traversal and its remaining refinement targets.
 
+[Typed message proofs](Concrete-message-proof.md) describe the runnable proof
+boundary. The [matrix-graph integration](Concrete-vspark-integration.md) records
+the current backend, its binding checks and controlled cold/warm measurements.
+
 ## Abstract specifications
 
 [Three IRs and their lowering witnesses](Core.md) defines deterministic

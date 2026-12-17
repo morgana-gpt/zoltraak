@@ -172,6 +172,7 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
         .map(Constant)
         .collect::<Vec<_>>();
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::FieldR1cs {
             rows: vec![std::array::from_fn(|_| FieldAffine::default())],
@@ -224,6 +225,7 @@ fn two_component(
     };
     let child = vec![Constant(0), Constant(1), Witness(0)];
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::FieldR1cs {
             rows: vec![[x.clone(), one, x]],
@@ -237,6 +239,7 @@ fn two_component(
         add: vec![AffineBit::wire(1)],
     };
     let callee = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::R1cs { constraints: bits },
         left: vec![],
@@ -332,8 +335,8 @@ fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
 }
 
 fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
-    use verifier::{Channel, Component, Entry, Program, View};
-    let p = Program {
+    use verifier::{Channel, Component, Entry, SparseProgram, View};
+    let p = SparseProgram {
         profile: Profile::default(),
         entry: 0,
         input_bits: 0,
@@ -346,6 +349,7 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             mul256: false,
             slots: [0, 1],
         }],
+        subcircuits: vec![],
         tensor: vec![Entry {
             channel: Channel::A,
             row: 0,
@@ -353,7 +357,7 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             component: 0,
             coefficient: [1, 0],
         }],
-    };
+    }.compile().unwrap();
     let s = st(vec![1], vec![]);
     let h = verifier::Header {
         word_bits: 0,
@@ -421,6 +425,7 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     use rcs::description::{AffineBit, Layer, Relation, WordSource};
     let callee = rcs::programs::keccak::callable_permutation(1);
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 51,
         relation: Relation::R1cs {
             constraints: Layer {
@@ -475,8 +480,8 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
 
 #[test]
 fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
-    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile, View};
-    let p = Program {
+    use verifier::{Channel, Component, Entry, Header, Interval, SparseProgram, Tile, View};
+    let p = SparseProgram {
         profile: Profile::default(),
         entry: 0,
         input_bits: 1,
@@ -489,6 +494,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             mul256: false,
             slots: [0, 1],
         }],
+        subcircuits: vec![],
         tensor: vec![Entry {
             channel: Channel::Right,
             row: 2,
@@ -496,7 +502,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             component: 0,
             coefficient: [1, 0],
         }],
-    };
+    }.compile().unwrap();
     let v = verifier::Verifier::new(p);
     let h = Header {
         word_bits: 0,

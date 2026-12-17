@@ -6,8 +6,8 @@ use super::{
 };
 use super::{Predicate, Verification};
 use crate::{
-    Digest, E ,
-    transcript::{ONE, ZERO, eq_eval, eq_index},
+    Digest, E,
+    transcript::{ONE, eq_eval, eq_index},
 };
 
 /// Local operand weights. Tuple coordinates occupy the low word bits of a,
@@ -84,37 +84,13 @@ pub struct Accumulator {
     pub point: Vec<E>,
     pub value: E,
 }
-// Small ordinary axes are reused across every nonzero coefficient. For wide
-// sparse axes use the same chunked equality tables as the tiling evaluator.
-enum Lookup<F = E> {
-    Table(Vec<F>),
-    Chunks(super::tiling::Suffix<F>),
-}
-impl<F: Scalar> Lookup<F> {
-    fn new(p: &[F], chunk: usize) -> Self {
-        if p.len() <= 16 {
-            Self::Table(F::eq_kernel(p))
-        } else {
-            Self::Chunks(super::tiling::Suffix::new(p, chunk))
-        }
-    }
-    fn at(&self, i: usize) -> F {
-        match self {
-            Self::Table(t) => t[i],
-            Self::Chunks(t) => t.fixed(i as u64, 0),
-        }
-    }
-}
 impl Verifier {
-    /// Discharge a fresh weighted claim directly on the fixed sparse tensor.
-    #[cfg_attr(
-        feature = "profile-verifier",
-        tracing::instrument(name = "Decide program tensor", skip_all)
-    )]
+    /// Discharge a fresh weighted claim against the authoritative graph.
+    #[cfg_attr(feature = "profile-verifier", tracing::instrument(name = "Decide program tensor", skip_all))]
     pub fn decide_fresh(&self, q: &TemplateClaim) -> Predicate {
-        self.check_fresh(q, |actual, claimed, _| {
-            crate::error::require_predicate(actual == claimed)
-        }).is_continue()
+        q.identity == self.id
+            && self.program.matrices.fresh(&self.program, q)
+                .is_ok_and(|actual| actual == q.value)
     }
     pub(super) fn check_fresh<F: Scalar>(
         &self,
@@ -122,59 +98,17 @@ impl Verifier {
         check_equal: impl FnOnce(F, F, &'static str) -> Verification<()>,
     ) -> Verification<()> {
         crate::error::require_predicate(q.identity == self.id)?;
-        let chunk = usize::from(self.program.profile.chunk_bits);
-        let [native, boolean, slot, source] = [
-            &q.operands.native,
-            &q.operands.boolean,
-            &q.operands.slot,
-            &q.u,
-        ]
-        .map(|v| Lookup::new(v, chunk));
-        let words = self.program.words();
-        let mask = (1 << words) - 1;
-        let mut sums = vec![[F::ZERO; 8]; self.program.components.len()];
-        for e in self.entries() {
-            let op = e.channel as usize;
-            let row = e.row as usize;
-            let w = match op {
-                0..=2 => native.at(row),
-                3..=5 => boolean.at(row),
-                _ => q.operands.gamma[row & mask] * slot.at(row >> words),
-            };
-            let v = w * source.at(e.column.map_or(1, |x| 2 * x as usize));
-            sums[e.component as usize][op] += if e.value() == ONE {
-                v
-            } else {
-                v * F::constant(e.value())
-            };
-        }
-        let value = sums
-            .iter()
-            .enumerate()
-            .map(|(c, terms)| {
-                F::dot(terms, &q.operands.scales) * eq_index(&q.z0, c) * eq_index(&q.z, c)
-            })
-            .sum::<F>();
-        check_equal(value, q.value, "tiled coefficient functional")
+        let actual = self.program.matrices.fresh_scalar(&self.program, q)
+            .map_err(|_| ()).map_or_else(
+                |_| std::ops::ControlFlow::Break(()),
+                std::ops::ControlFlow::Continue,
+            )?;
+        check_equal(actual, q.value, "tiled coefficient functional")
     }
     pub fn decide_accumulator(&self, q: &Accumulator) -> Predicate {
-        if !(q.program_id == self.id && q.point.len() == self.program.tensor_dimension()) { return false; }
-        let (op, t) = q.point.split_at(3);
-        let (a, t) = t.split_at(self.program.output_bits as usize);
-        let (u, z) = t.split_at(1 + self.program.input_bits as usize);
-        let [a, u] = [a, u].map(|v| Lookup::new(v, self.program.profile.chunk_bits as usize));
-        let mut sums = vec![[ZERO; 8]; self.program.components.len()];
-        for e in self.entries() {
-            let v = a.at(e.row as usize) * u.at(e.column.map_or(1, |x| 2 * x as usize));
-            sums[e.component as usize][e.channel as usize] +=
-                if e.value() == ONE { v } else { v * e.value() };
-        }
-        let op = crate::transcript::eq_kernel(op);
-        let value = sums
-            .iter()
-            .enumerate()
-            .map(|(c, v)| eq_index(z, c) * crate::transcript::dot(&op, v))
-            .sum::<E>();
-        value == q.value
+        q.program_id == self.id
+            && q.point.len() == self.program.tensor_dimension()
+            && self.program.matrices.evaluate(&self.program, &q.point)
+                .is_ok_and(|actual| actual == q.value)
     }
 }

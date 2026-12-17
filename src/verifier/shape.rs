@@ -1,7 +1,7 @@
 //! Fixed program tensor and bounded integer checks on the execution header.
 use crate::{
     Digest, E, Statement,
-    error::{transcript_control, unmodeled},
+    error::transcript_control,
     transcript::{ONE, ZERO},
 };
 use serde::{Deserialize, Serialize};
@@ -107,8 +107,36 @@ impl Entry {
         E::new(self.coefficient[0], self.coefficient[1])
     }
 }
+/// Fixed dimensions, component layouts and protocol parameters shared by a key and its compiler.
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ProgramShape {
+    pub profile: Profile,
+    pub entry: u32,
+    pub input_bits: u8,
+    pub output_bits: u8,
+    pub tuple_words: u32,
+    pub components: Vec<Component>,
+}
+
+/// The verification key. The graph defines every matrix coefficient, including the Keccak ports.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Program {
+    #[serde(flatten)]
+    pub shape: ProgramShape,
+    pub matrices: super::Matrices,
+}
+
+impl std::ops::Deref for Program {
+    type Target = ProgramShape;
+    fn deref(&self) -> &Self::Target {
+        &self.shape
+    }
+}
+
+/// Compiler input for programs expressed as sparse affine rows and optional DSL boxes.
+#[derive(Clone, Debug)]
+pub struct SparseProgram {
     pub profile: Profile,
     pub entry: u32,
     pub input_bits: u8,
@@ -116,6 +144,7 @@ pub struct Program {
     pub tuple_words: u32,
     pub components: Vec<Component>,
     pub tensor: Vec<Entry>,
+    pub subcircuits: Vec<(u32, crate::description::SubcircuitBlock)>,
 }
 pub(super) fn log(n: u64) -> usize {
     leanvm_verifier::multilinear::log2_ceil(n)
@@ -127,7 +156,7 @@ pub(super) fn require_or_reject_statement(ok: bool, msg: &'static str) -> Contro
         Break(msg)
     }
 }
-impl Program {
+impl ProgramShape {
     pub(super) fn z(&self) -> usize {
         log(self.components.len() as u64)
     }
@@ -204,8 +233,11 @@ impl Program {
             self.components.iter().filter(|c| c.keccak).count() <= 1,
             "multiple Keccak components",
         )?;
+        Continue(())
+    }
+    pub(super) fn validate_entries(&self, entries: &[Entry]) -> ControlFlow<&'static str, ()> {
         let stride = 1u64 << self.words();
-        for e in &self.tensor {
+        for e in entries {
             let c = self
                 .components
                 .get(e.component as usize)
@@ -218,10 +250,8 @@ impl Program {
             )?;
             require_or_reject_statement(!c.keccak, "Keccak component has fixed gates and call port")?;
             match e.channel {
-                Channel::A | Channel::B | Channel::C => require_or_reject_statement(
-                    c.view == View::Word || c.boolean_words.is_some(),
-                    "native channel component",
-                )?,
+                // Field equations can use explicitly reconstructed bit-view operands.
+                Channel::A | Channel::B | Channel::C => {}
                 Channel::BitA | Channel::BitB | Channel::BitC => {
                     require_or_reject_statement(
                         c.view == View::Bit
@@ -243,11 +273,16 @@ impl Program {
         }
         Continue(())
     }
-    pub(super) fn identity(&self) -> Digest {
-        let mut bytes = b"Morglir/tiled-RCS/0.2/keccak-12-12/bit-tiling/pruned-whir/key\0".to_vec();
-        serde_json::to_writer(&mut bytes, self)
-            .unwrap_or_else(|error| unmodeled(crate::ErrorPath::Encoding, error));
-        Digest(keccak256::hash(&bytes))
+}
+impl Program {
+    pub fn validate(&self) -> crate::Result<()> {
+        self.matrices.validate(&self.shape)
+    }
+    pub(super) fn identity(&self) -> crate::Result<Digest> {
+        let mut bytes =
+            b"Morglir/tiled-RCS/0.2/keccak-12-12/bit-tiling/pruned-whir/matrix-graph/v1\0".to_vec();
+        serde_json::to_writer(&mut bytes, self)?;
+        Ok(Digest(keccak256::hash(&bytes)))
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -293,7 +328,7 @@ pub(crate) fn offset(n: u64, h: usize) -> u64 {
 }
 pub(super) struct Shape<'a> {
     pub key: &'a super::Verifier,
-    pub program: &'a Program,
+    pub program: &'a ProgramShape,
     pub header: &'a Header,
     pub statement: &'a Statement,
     pub keccak: Option<(usize, usize)>,
@@ -327,7 +362,7 @@ impl<'a> Shape<'a> {
         tracing::instrument(name = "Verify tiled header", skip_all)
     )]
     pub fn new(key: &'a super::Verifier, st: &'a Statement, h: &'a Header) -> ControlFlow<&'static str, Self> {
-        let program = key.program();
+        let program = &key.program().shape;
         let y = usize::from(h.instance_bits);
         let stack = usize::from(h.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
         if transcript_control(leanvm_verifier::derive_config(stack, st.log_inv_rate as usize)).is_break() {

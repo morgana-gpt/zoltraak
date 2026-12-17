@@ -133,6 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     components.insert(
         0,
         Component {
+            subcircuits: vec![],
             witness_words: words.len() as u32,
             relation: Relation::R1cs {
                 constraints: Layer::default(),
@@ -215,6 +216,7 @@ fn arithmetic(input: &str, output: &str) -> Result<(), Box<dyn std::error::Error
     for (component, visits) in source.components.iter_mut().zip(&frames) {
         if visits.is_empty() && !matches!(component.relation, Relation::Mul256 | Relation::Keccak) {
             *component = Component {
+                subcircuits: vec![],
                 witness_words: 1,
                 relation: Relation::R1cs {
                     constraints: Layer::default(),
@@ -227,6 +229,7 @@ fn arithmetic(input: &str, output: &str) -> Result<(), Box<dyn std::error::Error
     let entry = source.components.len();
     source.entry = entry as u32;
     source.components.push(Component {
+        subcircuits: vec![],
         witness_words: public.len() as u32,
         relation: Relation::R1cs {
             constraints: Layer::default(),

@@ -233,3 +233,26 @@ The maintained Rust witness coordinator generates actual declaration frames,
 checks their local equations and closes their exact demand/history boundary.
 All four namespaces use the same checked protocol. Immutable node and coupled
 journal declarations retain their specialized protocols.
+
+## OPT-004. Input-only witness replay and transposed production
+
+**Status:** Profiling candidate, following the request to integrate v-spark.
+The existing whole-message measurements begin from saved witness frames; they
+do not establish the cost of producing those frames from execution.
+
+First measure witness generation, packing/transposition and proving separately
+with the updated backend. If generation or retained frame memory is significant,
+record component arguments and the RAM values/timestamps actually read, together
+with advice or choices that cannot be reconstructed. Replay deterministic
+intermediates instead of retaining every component's full witness frame.
+
+Treat direct transposed production as a separate comparison. Once visit counts
+and tile layout are known, replay into disjoint component columns or final
+commitment-buffer ranges. Keep each input associated with its component and
+invocation; preserve native inputs/outputs/midpoints, exact call/resource events,
+canonical order and the commitment barrier. A count pass followed by replay may
+save allocation and transposition at the cost of recomputation.
+
+Compare end-to-end time, generation/packing time, live and written words, peak
+memory and buffer stalls. Keep the same public claim, key and proof parameters.
+Do not implement this storage/scheduling rewrite solely from proof-stage timing.

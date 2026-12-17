@@ -58,7 +58,8 @@ impl Verifier {
                 crate::error::must_not_happen(crate::ErrorPath::ComponentExtraction, detail);
             }
         };
-        if shape.program.components.iter().any(|component| component.mul256) {
+        if shape.program.components.iter().zip(&shape.statement.counts)
+            .any(|(component, &count)| component.mul256 && count != 0) {
             crate::error::unmodeled(crate::ErrorPath::ComponentExtraction,
                 "BitZ verifier extraction is unavailable");
         }

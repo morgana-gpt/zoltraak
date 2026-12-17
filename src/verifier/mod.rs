@@ -20,9 +20,13 @@ mod extract;
 pub use extract::ExtractedVerifier;
 #[cfg(feature = "bitz")]
 mod bitz;
+#[cfg(feature = "prover")]
+mod entries;
 mod keccak;
 mod native;
 mod opening;
+mod matrices;
+pub use matrices::Matrices;
 mod program;
 pub(crate) mod protocol;
 #[cfg(feature = "prover")]
@@ -45,7 +49,7 @@ pub(crate) use tiling::word_basis as tiling_basis;
 #[cfg(feature = "prover")]
 pub(crate) mod whir_trace;
 
-use std::ops::ControlFlow::{Break, Continue};
+use std::ops::ControlFlow::Continue;
 
 /// Control flow for proof verification. Break rejects the proof.
 pub type Verification<T> = std::ops::ControlFlow<(), T>;
@@ -57,7 +61,8 @@ use crate::{Digest, E, Proof, Statement, transcript::grinding_bits};
 use native::ExecutionProof;
 use protocol::Transcript;
 pub use shape::{
-    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile, View,
+    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, ProgramShape,
+    SparseProgram, Tile, View,
 };
 pub use tensor::{Accumulator, TemplateClaim};
 #[derive(Clone, Debug)]
@@ -68,7 +73,8 @@ pub struct ChildObligations {
 pub struct Verifier {
     program: Program,
     id: Digest,
-    fixed: Vec<Entry>,
+    #[cfg(feature = "prover")]
+    entries: std::sync::OnceLock<Vec<Entry>>,
     #[cfg(feature = "prover")]
     maps: std::sync::OnceLock<prover::PreparedMaps>,
     #[cfg(feature = "prover")]
@@ -80,28 +86,30 @@ fn query<T: Transcript>(t: &mut T, n: usize) -> Verification<Vec<T::F>> {
 }
 impl Verifier {
     pub fn new(program: Program) -> Self {
-        if let Break(detail) = program.validate() {
-            crate::error::must_not_happen(crate::ErrorPath::Description, detail);
-        }
-        let id = program.identity();
-        let fixed = program
-            .components
-            .iter()
-            .position(|c| c.keccak)
-            .map(keccak::fixed_entries)
-            .unwrap_or_default();
+        program.validate().unwrap_or_else(|error| {
+            crate::error::must_not_happen(crate::ErrorPath::Description, error)
+        });
+        let id = program.identity().unwrap_or_else(|error| {
+            crate::error::must_not_happen(crate::ErrorPath::Description, error)
+        });
         Self {
             program,
             id,
-            fixed,
+            #[cfg(feature = "prover")]
+            entries: Default::default(),
             #[cfg(feature = "prover")]
             maps: Default::default(),
             #[cfg(feature = "prover")]
             fold_matrices: Default::default(),
         }
     }
+    #[cfg(feature = "prover")]
+    fn entry_slice(&self) -> &[Entry] {
+        self.entries.get_or_init(|| entries::expand(&self.program))
+    }
+    #[cfg(feature = "prover")]
     fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.program.tensor.iter().chain(&self.fixed)
+        self.entry_slice().iter()
     }
     pub fn program(&self) -> &Program {
         &self.program
@@ -109,7 +117,13 @@ impl Verifier {
     pub fn program_id(&self) -> Digest {
         self.id
     }
-    /// Check the execution proof and directly evaluate its remaining fixed tensor claim.
+    /// The key's tensor on channel, low/high row, source and component axes.
+    pub fn tensor_description(
+        &self,
+    ) -> (&crate::recursive_tensor::Description, crate::recursive_tensor::NodeId) {
+        self.program.matrices.description()
+    }
+    /// Check the execution proof and its fixed graph functional.
     #[must_use]
     pub fn verify(&self, statement: &Statement, header: &Header, proof: &Proof) -> Predicate {
         let Continue(claim) = self.verify_core(statement, header, proof) else {
