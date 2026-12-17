@@ -32,5 +32,6 @@
     "full_key_off_cube_points": 2,
     "portable_and_sparse_full_key_agreement": true
   },
-  "actual_proofs_run": 0
+  "actual_proofs_run_at_build_handoff": 0,
+  "completed_proof_report": "prover-scalar-proof-report.json"
 }
