@@ -2,6 +2,8 @@
 
 Status: read-only design for review. No implementation, protocol/parameter change, or proof run. This is a new execution-IOP variant, not permission to omit inactive matrix values under the current verifier.
 
+An independent read-only review checked the conditional algebraic equivalence and degree argument against the current source/affine convention. It did not establish a complete new IOP soundness proof or approve an unimplemented deferred-mask/aggregation format. The binding requirements and recursive-accumulator limits below remain part of the design review.
+
 ## Definitions and exact claim
 
 Fix the physical component index set C (the same indices as the validated count vector and matrix directory), padded to a Boolean cube. Let n_c be its bounded integer visit count and a_c = 1 exactly when n_c > 0; padded indices have a_c = 0. These are physical components, not opcode bytes or witness-dependent logical call labels.
@@ -24,9 +26,13 @@ where x ranges over the Boolean source cube. All other gate, permutation, accele
 
 The current header check admits a tile for component c only when its selected dyadic count bit is set. A zero count therefore permits no tile for that component. The initial tiling map, rather than unconstrained prover advice, defines its witness source. It is zero at Boolean component c for every local/instance point. Unused committed storage need not itself be zero: without an admissible tile it has no image in that component's source view.
 
-The affine coordinate is also count-dependent: its instance projection is the prefix sum of equality weights below n_c, not an unconditional one. It vanishes at n_c = 0. This condition is essential; an affine convention equal to one for unused components would invalidate the argument.
+The affine coordinate is also count-dependent. Write x=(x₀,x′), let W_c(x′;y) be the projected non-affine source columns, and define P_n(y)=Σ_{0≤i<n}χ_i(y). The complete augmented source is
 
-Counts and header are bound in the statement/transcript before challenges. Derive a_c from that exact validated count vector. Do not derive it from a projected source value, zero gate output, observed host workload, or witness-selected subset. An active component can project to zero at a particular point and must still have a_c = 1. Counts are integers/bit strings; a natural-number cast into a characteristic-two field would retain only parity and is invalid for testing positivity. Recursive nonzero checks must use the authenticated bounded word encoding, e.g. OR of its bits.
+F_c(x;y) = (1+x₀)W_c(x′;y) + x₀χ₀(x′)P_{n_c}(y).
+
+Here χ₀(x′) selects source-local index zero; the affine contribution is not simply an unconditional one. For n_c=0, both W_c and P_{n_c} vanish, so F_c is identically zero. An affine convention equal to one for unused components would invalidate the argument. The existing terminal count-prefix support Σ_cχ_c(z)P_{n_c}(y) stays unchanged; it is not the new positivity-mask MLE and must not be multiplied pointwise by that mask.
+
+Counts and header are bound in the statement/transcript before challenges. Derive a_c from that exact validated count vector. Do not derive it from a projected source value, zero gate output, observed host workload, or witness-selected subset. An active component can project to zero at a particular point and must still have a_c = 1. Counts are integers/bit strings; a natural-number cast into a characteristic-two field would retain only parity and is invalid for testing positivity. Recursive nonzero checks must use the authenticated bounded word encoding, e.g. OR of its bits. Let k be the validated instance width, so y has k coordinates. The native bound is n_c ≤ 2^k, and the full-capacity endpoint n_c=2^k is positive whenever representable in the count word; at that endpoint P_{n_c}(y)=1. OR of only the low k bits would miss it. Use the full canonical u32 encoding, or sufficient k+1 bits with the remaining bounds/upper zeros checked. The existing recursive [support gadget](https://github.com/morgana-gpt/zoltraak/blob/52da76253bf64c63fb5994741f73fb3b29380779/src/programs/aggregate/gate.rs#L96-L111) already decomposes Y+1 count bits, where Y is its fixed instance-width bound.
 
 ## Sumcheck and degree bounds
 
@@ -59,6 +65,8 @@ Equivalently, the new fresh functional on the original fixed tensor has componen
 W_A(t) = Σ_c a_c χ_c(z₀)χ_c(z)χ_c(t).
 
 W_A is the re-extension of a Boolean product. It is not the pointwise product of the mask MLE and the current factorized weight. Its individual degree is one, so a fold of fixed T against W_A can still use degree-two sumcheck. But the arbitrary active pattern destroys the current per-coordinate factorization. The aggregation prover, recursive circuit, serialized fresh record and extracted verifier must all represent/evaluate this masked weight correctly. A full component-weight table or a sum over active IDs are possible representations; they have different costs and neither is free. Different child masks must retain their own coefficients when claims are batched, rather than being replaced by their union.
+
+If the representation is a list of active IDs, require a bounded, duplicate-free canonical set of original physical IDs, for example a strictly increasing list with each ID below the physical component count. It must include every positive-count component exactly once and exclude zero-count/padded indices under this exact-mask specification. Duplicate selectors cancel in characteristic two, so an unchecked list sum is not set membership. A fixed bitmap likewise needs Boolean entries, the exact physical length and zero cube padding. Either representation must remain bound to the same validated counts.
 
 The current inherited accumulator is a generic point evaluation of the original fixed tensor. Folding masked fresh claims to that kind of accumulator can reintroduce a full-key evaluation at the final generic point. This proposal eliminates the per-execution inactive reconstruction and allows active-only standalone fresh checks; it does not by itself eliminate every global tensor cost in recursive aggregation. Keeping active-only final root work would require a further accumulator/folding design, or statement-specific tensors with corresponding cross-statement handling.
 
