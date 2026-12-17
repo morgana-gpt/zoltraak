@@ -300,7 +300,7 @@ pub fn read_normalization(
 #[cfg(feature = "prover")]
 pub fn prove_zero(
     layers: &[QuadraticLayer],
-    input: PackedBits,
+    input: &PackedBits,
     header: E,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<BitClaim> {
@@ -312,9 +312,10 @@ pub fn prove_zero(
     if input.words.len() != layers[0].inputs {
         return Err(invalid("local GKR input wire width mismatch"));
     }
-    let mut states = vec![input];
+    let mut states = vec![std::borrow::Cow::Borrowed(input)];
     for layer in layers {
-        states.push(layer.evaluate(states.last().unwrap())?);
+        let next = layer.evaluate(states.last().unwrap().as_ref())?;
+        states.push(std::borrow::Cow::Owned(next));
     }
     transcript.add_scalar(native(header));
     transcript.grind(grinding_bits((6 + pack_bits + output_bits) as u128));

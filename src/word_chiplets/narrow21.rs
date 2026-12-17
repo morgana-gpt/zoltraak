@@ -2,7 +2,8 @@
 //!
 //! Only raw words a, b and c cross the protocol boundary. Partial products and
 //! carry-save states are deterministic local circuit values, not free auxiliary
-//! witness words. This file specifies the circuit; its proof is added separately.
+//! witness words. The local GKR proof reduces this fixed circuit to three raw
+//! word functionals, which the caller authenticates through the public transport.
 use super::bit_bridge::{self, RingMap, WordFunctional};
 use super::boolean_gkr::{self, NormalizedClaim};
 use super::boolean_gkr::{LinearBits, PackedBits, QuadraticGate, QuadraticLayer};
@@ -315,7 +316,7 @@ pub fn prove(
     let input = Narrow21Circuit::input_words(ports)?;
     let leaf = boolean_gkr::prove_zero(
         &circuit.layers,
-        input.clone(),
+        &input,
         E::new(LABEL, count as u64),
         transcript,
     )?;
