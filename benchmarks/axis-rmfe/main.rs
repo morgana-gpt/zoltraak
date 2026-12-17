@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let check = n * layer.left.len() <= 1_000_000;
             let mut expected = None;
             // One untimed warm-up per fixture/count/orientation.
-            for mode in ["ordinary-current", "ordinary", "x", "y"] {
+            for mode in ["ordinary-current", "ordinary", "x", "y", "y-w"] {
                 let r = axis_bench::run(layer, &frames, mode, check);
                 if let Some(v) = &expected {
                     assert_eq!(&r["terminal"], v);
@@ -99,8 +99,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             for round in 0..rounds {
-                for position in 0..4 {
-                    let mode = ["ordinary-current", "ordinary", "x", "y"][(position + round) % 4];
+                for position in 0..5 {
+                    let mode =
+                        ["ordinary-current", "ordinary", "x", "y", "y-w"][(position + round) % 5];
                     let mut r = axis_bench::run(layer, &frames, mode, check);
                     assert_eq!(Some(&r["terminal"]), expected.as_ref());
                     r["fixture"] = json!(name);
@@ -120,7 +121,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut rejected = 0;
-    for mode in ["ordinary-current", "ordinary", "x", "y"] {
+    for mode in ["ordinary-current", "ordinary", "x", "y", "y-w"] {
         let result =
             std::panic::catch_unwind(|| axis_bench::run(&bad_layer, &bad_frames, mode, false));
         assert!(
