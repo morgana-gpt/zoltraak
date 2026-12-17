@@ -2,7 +2,7 @@
 //!
 //! Each image row belongs to exactly one chiplet invocation port. The public
 //! visit counts determine all offsets; the witness cannot choose routing.
-use super::matrix::ComponentMatrix;
+use super::matrix::{ComponentMatrix, MatrixPullback};
 use crate::{E, Error, ErrorPath, Result};
 use serde::{Deserialize, Serialize};
 
@@ -285,9 +285,7 @@ impl<'program> SecondaryLayout<'program> {
 
     /// Transpose of secondary tiling. Weights on public zero-padding vanish.
     pub fn pullback(&self, weights: &[DenseWeights]) -> Result<ImageWeights> {
-        if weights.len() != self.shapes.len() {
-            return Err(invalid("dense functional chiplet directory mismatch"));
-        }
+        self.validate_weights(weights)?;
         let mut out: ImageWeights = self
             .components
             .iter()
@@ -296,6 +294,23 @@ impl<'program> SecondaryLayout<'program> {
                 vec![vec![E::ZERO; count as usize]; component.matrix.rows.len()]
             })
             .collect();
+        for (shape, weights) in self.shapes.iter().zip(weights) {
+            for run in &shape.runs {
+                let invocation =
+                    &self.components[run.component as usize].invocations[run.invocation as usize];
+                for (port, &row) in weights.ports.iter().zip(&invocation.image_rows) {
+                    out[run.component as usize][row as usize]
+                        .copy_from_slice(&port[run.dense_offset..run.dense_offset + run.instances]);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn validate_weights(&self, weights: &[DenseWeights]) -> Result<()> {
+        if weights.len() != self.shapes.len() {
+            return Err(invalid("dense functional chiplet directory mismatch"));
+        }
         for (shape, weights) in self.shapes.iter().zip(weights) {
             if weights.id != shape.signature.id
                 || weights.ports.len() != usize::from(shape.signature.ports)
@@ -306,14 +321,55 @@ impl<'program> SecondaryLayout<'program> {
             {
                 return Err(invalid("dense functional shape mismatch"));
             }
+        }
+        Ok(())
+    }
+
+    /// Compose the secondary transpose with all local matrix adjoints. The
+    /// image weights are borrowed slices, never another full evaluated table.
+    /// Output order is [component][visit][primary word], with affine constants
+    /// returned separately. A caller may add its own unused empty PCS carrier.
+    pub fn pullback_to_primary(&self, weights: &[DenseWeights]) -> Result<MatrixPullback> {
+        self.validate_weights(weights)?;
+        let mut images: Vec<Vec<&[E]>> = self
+            .components
+            .iter()
+            .map(|component| vec![&[][..]; component.matrix.rows.len()])
+            .collect();
+        for (shape, weights) in self.shapes.iter().zip(weights) {
             for run in &shape.runs {
-                let invocation =
-                    &self.components[run.component as usize].invocations[run.invocation as usize];
+                let component = run.component as usize;
+                let invocation = &self.components[component].invocations[run.invocation as usize];
                 for (port, &row) in weights.ports.iter().zip(&invocation.image_rows) {
-                    out[run.component as usize][row as usize]
-                        .copy_from_slice(&port[run.dense_offset..run.dense_offset + run.instances]);
+                    images[component][row as usize] =
+                        &port[run.dense_offset..run.dense_offset + run.instances];
                 }
             }
+        }
+        let mut offsets = Vec::with_capacity(self.components.len() + 1);
+        offsets.push(0usize);
+        for (component, &count) in self.components.iter().zip(&self.counts) {
+            let local = (component.matrix.witness_words as usize)
+                .checked_mul(count as usize)
+                .ok_or_else(|| invalid("compact primary adjoint size overflow"))?;
+            offsets.push(
+                offsets
+                    .last()
+                    .unwrap()
+                    .checked_add(local)
+                    .ok_or_else(|| invalid("compact primary adjoint size overflow"))?,
+            );
+        }
+        let mut out = MatrixPullback {
+            constant: E::ZERO,
+            words: vec![E::ZERO; *offsets.last().unwrap()],
+        };
+        for (component, (source, &count)) in self.components.iter().zip(&self.counts).enumerate() {
+            out.constant += source.matrix.prepare()?.pullback_instances_into(
+                &images[component],
+                count as usize,
+                &mut out.words[offsets[component]..offsets[component + 1]],
+            )?;
         }
         Ok(out)
     }
@@ -431,6 +487,9 @@ mod tests {
             }
         }
         assert_eq!(dense_claim, witness_claim);
+        let compact_witness: Vec<_> = frames.iter().flatten().flatten().copied().collect();
+        let fused = layout.pullback_to_primary(&weights).unwrap();
+        assert_eq!(fused.evaluate(&compact_witness).unwrap(), dense_claim);
         // Ignoring a port or treating a padded cell as live changes the claim.
         let mut changed = dense.clone();
         changed[0].ports[1][6] = 1;

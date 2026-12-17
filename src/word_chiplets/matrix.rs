@@ -90,6 +90,14 @@ pub struct MatrixPullback {
     pub words: Vec<E>,
 }
 
+/// An immutable, validated matrix view. Preparation checks the public key once;
+/// applications and bulk adjoints then check only their input dimensions.
+/// No second copy of the sparse key or witness is stored in this descriptor.
+#[derive(Clone, Copy, Debug)]
+pub struct PreparedMatrix<'matrix> {
+    matrix: &'matrix ComponentMatrix,
+}
+
 impl MatrixPullback {
     pub fn evaluate(&self, witness: &[u64]) -> Result<E> {
         if witness.len() != self.words.len() {
@@ -118,29 +126,43 @@ impl ComponentMatrix {
 
     /// Evaluate in F64 without creating any bit-coordinate tables.
     pub fn apply(&self, witness: &[u64]) -> Result<Vec<u64>> {
+        self.prepare()?.apply(witness)
+    }
+
+    pub fn prepare(&self) -> Result<PreparedMatrix<'_>> {
         self.validate()?;
-        if witness.len() != self.witness_words as usize {
+        Ok(PreparedMatrix { matrix: self })
+    }
+
+    /// Pull an arbitrary E128-valued image functional back through the F64 map.
+    /// No challenge is truncated to F64: <r, M w + b> = <Mᵀr, w> + <r, b>.
+    pub fn pullback(&self, row_weights: &[E]) -> Result<MatrixPullback> {
+        self.prepare()?.pullback(row_weights)
+    }
+}
+
+impl PreparedMatrix<'_> {
+    pub fn apply(&self, witness: &[u64]) -> Result<Vec<u64>> {
+        if witness.len() != self.matrix.witness_words as usize {
             return Err(invalid("word-matrix witness width mismatch"));
         }
         Ok(self
+            .matrix
             .rows
             .iter()
             .map(|row| row.evaluate_validated(witness))
             .collect())
     }
 
-    /// Pull an arbitrary E128-valued image functional back through the F64 map.
-    /// No challenge is truncated to F64: <r, M w + b> = <Mᵀr, w> + <r, b>.
     pub fn pullback(&self, row_weights: &[E]) -> Result<MatrixPullback> {
-        self.validate()?;
-        if row_weights.len() != self.rows.len() {
+        if row_weights.len() != self.matrix.rows.len() {
             return Err(invalid("word-matrix pullback image width mismatch"));
         }
         let mut out = MatrixPullback {
             constant: E::ZERO,
-            words: vec![E::ZERO; self.witness_words as usize],
+            words: vec![E::ZERO; self.matrix.witness_words as usize],
         };
-        for (row, &weight) in self.rows.iter().zip(row_weights) {
+        for (row, &weight) in self.matrix.rows.iter().zip(row_weights) {
             out.constant += multiply_extension_word(weight, row.constant);
             for term in &row.terms {
                 out.words[term.column as usize] +=
@@ -148,6 +170,83 @@ impl ComponentMatrix {
             }
         }
         Ok(out)
+    }
+
+    /// Transpose a row-major image functional over all component visits at once.
+    /// The returned primary coefficients use [visit][word] order.
+    pub fn pullback_instances<W: AsRef<[E]> + Sync>(
+        &self,
+        row_weights: &[W],
+        instances: usize,
+    ) -> Result<MatrixPullback> {
+        let width = self.matrix.witness_words as usize;
+        let size = width
+            .checked_mul(instances)
+            .ok_or_else(|| invalid("bulk word adjoint size overflow"))?;
+        let mut words = vec![E::ZERO; size];
+        let constant = self.pullback_instances_into(row_weights, instances, &mut words)?;
+        Ok(MatrixPullback { constant, words })
+    }
+
+    /// The same adjoint written directly into the caller's compact primary
+    /// buffer. The destination is overwritten only after all shape checks pass.
+    pub fn pullback_instances_into<W: AsRef<[E]> + Sync>(
+        &self,
+        row_weights: &[W],
+        instances: usize,
+        destination: &mut [E],
+    ) -> Result<E> {
+        let width = self.matrix.witness_words as usize;
+        if row_weights.len() != self.matrix.rows.len()
+            || row_weights
+                .iter()
+                .any(|row| row.as_ref().len() != instances)
+            || width.checked_mul(instances) != Some(destination.len())
+        {
+            return Err(invalid("bulk word adjoint dimensions disagree"));
+        }
+        destination.fill(E::ZERO);
+        if width != 0 && instances != 0 {
+            // Keep the instance-major accumulator in cache while each sparse
+            // row's SoA weights stream through it. No per-instance allocation.
+            let bytes_per_instance = width.saturating_mul(std::mem::size_of::<E>());
+            let block_instances = (65536 / bytes_per_instance).clamp(1, 256);
+            let block_words = width
+                .checked_mul(block_instances)
+                .ok_or_else(|| invalid("bulk word adjoint block overflow"))?;
+            let apply_block = |block: usize, out: &mut [E]| {
+                let first = block * block_instances;
+                let count = out.len() / width;
+                for (row, weights) in self.matrix.rows.iter().zip(row_weights) {
+                    let weights = &weights.as_ref()[first..first + count];
+                    for term in &row.terms {
+                        for (instance, &weight) in weights.iter().enumerate() {
+                            out[instance * width + term.column as usize] +=
+                                multiply_extension_word(weight, term.coefficient);
+                        }
+                    }
+                }
+            };
+            #[cfg(feature = "prover")]
+            parallel::chunks_mut(destination, block_words, apply_block);
+            #[cfg(not(feature = "prover"))]
+            for (block, out) in destination.chunks_mut(block_words).enumerate() {
+                apply_block(block, out);
+            }
+        }
+        // A constant coefficient is shared by all visits. Add its row weights
+        // first, then do a single K-scalar multiplication per constant row.
+        let constant = self
+            .matrix
+            .rows
+            .iter()
+            .zip(row_weights)
+            .filter(|(row, _)| row.constant != 0)
+            .map(|(row, weights)| {
+                multiply_extension_word(weights.as_ref().iter().copied().sum(), row.constant)
+            })
+            .sum();
+        Ok(constant)
     }
 }
 
@@ -256,6 +355,84 @@ mod tests {
                 .evaluate(&altered)
                 .unwrap()
         );
+    }
+
+    #[test]
+    fn bulk_adjoint_matches_image_functional_across_cache_blocks() {
+        let matrix = ComponentMatrix {
+            witness_words: 5,
+            rows: vec![
+                AffineWord::new(
+                    17,
+                    [
+                        WordTerm {
+                            column: 0,
+                            coefficient: 1,
+                        },
+                        WordTerm {
+                            column: 4,
+                            coefficient: 1 << 63,
+                        },
+                    ],
+                ),
+                AffineWord::new(
+                    19,
+                    [
+                        WordTerm {
+                            column: 0,
+                            coefficient: 7,
+                        },
+                        WordTerm {
+                            column: 2,
+                            coefficient: 0xabcdef0123456789,
+                        },
+                    ],
+                ),
+                AffineWord::new(23, []),
+            ],
+        };
+        let prepared = matrix.prepare().unwrap();
+        for instances in [0, 1, 257, 513] {
+            let witness: Vec<_> = (0..5 * instances)
+                .map(|i| (i as u64 + 1).wrapping_mul(0x9e3779b97f4a7c15))
+                .collect();
+            let row_weights: Vec<Vec<E>> = (0..3)
+                .map(|row| {
+                    (0..instances)
+                        .map(|i| E::new((i + 1 + row * 7) as u64, (i + 3 + row * 11) as u64))
+                        .collect()
+                })
+                .collect();
+            let mut expected = E::ZERO;
+            for (instance, frame) in witness.chunks_exact(5).enumerate() {
+                for (row, image) in prepared.apply(frame).unwrap().into_iter().enumerate() {
+                    expected += row_weights[row][instance] * K(image);
+                }
+            }
+            let bulk = prepared
+                .pullback_instances(&row_weights, instances)
+                .unwrap();
+            assert_eq!(bulk.evaluate(&witness).unwrap(), expected);
+            let slices: Vec<&[E]> = row_weights.iter().map(Vec::as_slice).collect();
+            let mut destination = vec![E::ONE; witness.len()];
+            let constant = prepared
+                .pullback_instances_into(&slices, instances, &mut destination)
+                .unwrap();
+            assert_eq!(constant, bulk.constant);
+            assert_eq!(destination, bulk.words);
+        }
+        let constant_only = ComponentMatrix {
+            witness_words: 0,
+            rows: vec![AffineWord::new(31, [])],
+        };
+        let values = [vec![E::new(1, 2), E::new(3, 4), E::new(5, 6)]];
+        let claim = constant_only
+            .prepare()
+            .unwrap()
+            .pullback_instances(&values, 3)
+            .unwrap();
+        assert!(claim.words.is_empty());
+        assert_eq!(claim.constant, values[0].iter().copied().sum::<E>() * K(31));
     }
 
     #[test]
