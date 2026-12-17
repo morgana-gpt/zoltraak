@@ -1,0 +1,35 @@
+{
+  "scope": "Read-only existing executable disassembly. No execution or causal timing attribution.",
+  "functions": {
+    "baseline": {
+      "size_bytes": 4058,
+      "instructions": 759,
+      "rsp_references": 52,
+      "stack_reservations": [
+        "sub $0x210,%rsp"
+      ],
+      "pclmul_instructions": 66,
+      "call_count": 1,
+      "chain_fold_calls": 0,
+      "calls": [
+        "call *0x238396(%rip)        # 3e2f40 <_DYNAMIC+0x310>"
+      ]
+    },
+    "candidate": {
+      "size_bytes": 4352,
+      "instructions": 760,
+      "rsp_references": 115,
+      "stack_reservations": [
+        "sub $0x398,%rsp"
+      ],
+      "pclmul_instructions": 66,
+      "call_count": 3,
+      "chain_fold_calls": 2,
+      "calls": [
+        "call 16e7e0 <<core::iter::adapters::chain::Chain<core::array::iter::IntoIter<experimental_primitives::field::gf2_64x2::F128Unreduced, 4>, core::array::iter::IntoIter<experimental_primitives::field::gf2_64x2::F128Unreduced, 4>> as core::iter::traits::iterator::Iterator>::fold::<experimental_primitives::field::gf2_64x2::F128Unreduced, experimental_primitives::field::f128x8::sum::dot_ext::{closure#0}>>",
+        "call 16e7e0 <<core::iter::adapters::chain::Chain<core::array::iter::IntoIter<experimental_primitives::field::gf2_64x2::F128Unreduced, 4>, core::array::iter::IntoIter<experimental_primitives::field::gf2_64x2::F128Unreduced, 4>> as core::iter::traits::iterator::Iterator>::fold::<experimental_primitives::field::gf2_64x2::F128Unreduced, experimental_primitives::field::f128x8::sum::dot_ext::{closure#0}>>",
+        "call *0x205c58(%rip)        # 3e8238 <_DYNAMIC+0x310>"
+      ]
+    }
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "result": "PASS",
+  "recommendation": "AWAIT_STORAGE_COMPARISON",
+  "scope": "Static artifact/hash/JSON/disassembly audit only; no proof, verifier, key setup, build or oracle invocation.",
+  "runs_per_arm": 19,
+  "total_accepted_flags": 38,
+  "total_changed_statement_rejected_flags": 38,
+  "paired_exact_proof_bytes": 19,
+  "within_arm_measured_rounds_identical": true,
+  "warmups_match_measured": true,
+  "paired_header_files_exact": 6,
+  "paired_statement_files_exact": 6,
+  "validation_exact": true,
+  "static_metadata_matched": [
+    "all_components",
+    "backend_threads",
+    "baseline_commit",
+    "input_bits",
+    "log_inv_rate",
+    "measured_rounds",
+    "multipliers",
+    "output_bits",
+    "profile",
+    "program_id",
+    "protocol_version",
+    "rayon_num_threads_env",
+    "rusage_scope",
+    "scope",
+    "source_components",
+    "source_width",
+    "tuple_words",
+    "validation"
+  ],
+  "build_manifest_entries_match": 11,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "baseline_harness_commit_field_is_historical": true,
+  "fingerprint_equal_fields": {
+    "rustc": true,
+    "features": true,
+    "declared_features": true,
+    "target": true,
+    "profile": true,
+    "path": false,
+    "deps": false,
+    "local": false,
+    "rustflags": true,
+    "config": true,
+    "compile_kind": true
+  },
+  "differing_local_dependency_fingerprints": [
+    "zoltraak_dsl_macros",
+    "zoltraak_witness_runtime",
+    "zoltraak_bitz"
+  ],
+  "fingerprint_files": [
+    {
+      "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/.fingerprint/rcs-db3df8e7bed6ccad/lib-rcs.json",
+      "bytes": 1358,
+      "sha256": "e9a97d17955a4c7db23d76b20bf3554fd9b2021e993397106a83119c04dca73a"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/.fingerprint/rcs-b526753d9ac6566f/lib-rcs.json",
+      "bytes": 1358,
+      "sha256": "58eb8774ed24ea896cb39c732db1b886175a659a0456cca47b43636b5725cd44"
+    }
+  ],
+  "preflight_source_review": {
+    "result": "SEMANTIC_REPRESENTATION_BASELINE_APPROVED",
+    "scope": "Pre-measurement static read/hash/git audit only; no build, oracle, proof, verifier or key setup.",
+    "old_runtime_commit": "e2801140530aeaf979251c57a074806ac17d1478",
+    "harness_ancestor": "e16ec9bde94c5254374f05747a09ed3016de7922",
+    "candidate_base": "48c7bb2fbe5d742167ed18fde2a4fbbe1333ba2a",
+    "candidate_core": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+    "program_id_assertion": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+    "files_matching": 11,
+    "file_records": [
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/candidate-native",
+        "bytes": 9542680,
+        "sha256": "4009962d55ed282407b82564d08ee10ddb9fe11e9a9f6b64d020bde187a56a9c"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+        "bytes": 25473232,
+        "sha256": "bbc907b52d73b74e0e717af4d6a022c259c1e5069d38024d1c5c531cd1b85c96"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/evm_workload_scaling.rs",
+        "bytes": 16124,
+        "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/profile.rs",
+        "bytes": 1994,
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/rusage.rs",
+        "bytes": 3289,
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-first-message/src/verifier/prover/cubic.rs",
+        "bytes": 30244,
+        "sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+        "bytes": 9522792,
+        "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "bytes": 25580280,
+        "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+        "bytes": 16124,
+        "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/profile.rs",
+        "bytes": 1994,
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/rusage.rs",
+        "bytes": 3289,
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      }
+    ],
+    "manifest": {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/manifest.json",
+      "sha256": "8dddafad5d3d9d27f67c70fcb6c2b60aa93475daaeb5fd98417ed114b7757085"
+    },
+    "intervening_source_paths": [
+      "src/programs/evm/message_proof.rs"
+    ],
+    "candidate_core_paths": [
+      "src/verifier/prover/cubic.rs"
+    ],
+    "intervening_change": "extend_frames visibility private to public plus documentation only; identical method body; frozen harness uses prepare.",
+    "baseline_cubic_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+    "base_cubic_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+    "candidate_cubic_sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9",
+    "fingerprint_differing_fields": [
+      "path",
+      "deps",
+      "local"
+    ],
+    "dependency_fingerprint_equal": {
+      "serde_json": true,
+      "parallel": true,
+      "donor": true,
+      "zoltraak_dsl_macros": false,
+      "lean_xmss": true,
+      "keccak256": true,
+      "zoltraak_witness_runtime": false,
+      "serde": true,
+      "primitives": true,
+      "num_bigint": true,
+      "zoltraak_bitz": false,
+      "tracing": true,
+      "leanvm_verifier": true,
+      "pcs": true
+    },
+    "caveats": [
+      "Source/representation baseline is valid, but this is not a strict identical-bytecode single-change timing control: visibility exposure, build path and three local crate fingerprints differ.",
+      "No relation/program/ABI source confound was found; source signatures/layouts and extend_frames body are unchanged.",
+      "Actual key/proof parity and measured timing remain pending root results; no current result acceptance is claimed here.",
+      "Candidate core source is local/unpublished at review time; a future publication must use its verified exact permalink."
+    ]
+  },
+  "summary": [
+    {
+      "copies": 1,
+      "baseline_prove_median_ms": 198.55552400000002,
+      "candidate_prove_median_ms": 206.756745,
+      "prove_delta_ms": 8.201220999999975,
+      "prove_delta_percent": 4.130442122577249,
+      "baseline_source_fold_median_ms": 10.583307,
+      "candidate_source_fold_median_ms": 15.877549000000002,
+      "source_fold_delta_ms": 5.294242000000002,
+      "baseline_common_median_ms": 31.583069,
+      "candidate_common_median_ms": 30.889887
+    },
+    {
+      "copies": 2,
+      "baseline_prove_median_ms": 212.44496800000002,
+      "candidate_prove_median_ms": 221.254591,
+      "prove_delta_ms": 8.809622999999988,
+      "prove_delta_percent": 4.14677884957011,
+      "baseline_source_fold_median_ms": 10.584007,
+      "candidate_source_fold_median_ms": 15.936698999999999,
+      "source_fold_delta_ms": 5.352691999999999,
+      "baseline_common_median_ms": 38.297206,
+      "candidate_common_median_ms": 39.739788
+    },
+    {
+      "copies": 3,
+      "baseline_prove_median_ms": 211.070364,
+      "candidate_prove_median_ms": 214.709854,
+      "prove_delta_ms": 3.639489999999995,
+      "prove_delta_percent": 1.7243017593886245,
+      "baseline_source_fold_median_ms": 10.556016,
+      "candidate_source_fold_median_ms": 15.757689,
+      "source_fold_delta_ms": 5.2016729999999995,
+      "baseline_common_median_ms": 44.04603,
+      "candidate_common_median_ms": 44.147449
+    },
+    {
+      "copies": 4,
+      "baseline_prove_median_ms": 216.316428,
+      "candidate_prove_median_ms": 221.81810099999998,
+      "prove_delta_ms": 5.5016729999999825,
+      "prove_delta_percent": 2.5433449742430003,
+      "baseline_source_fold_median_ms": 10.498656,
+      "candidate_source_fold_median_ms": 15.792739000000001,
+      "source_fold_delta_ms": 5.2940830000000005,
+      "baseline_common_median_ms": 47.579048,
+      "candidate_common_median_ms": 48.797051
+    },
+    {
+      "copies": 64,
+      "baseline_prove_median_ms": 384.93138799999997,
+      "candidate_prove_median_ms": 345.664739,
+      "prove_delta_ms": -39.26664899999997,
+      "prove_delta_percent": -10.20094755172316,
+      "baseline_source_fold_median_ms": 10.480405999999999,
+      "candidate_source_fold_median_ms": 15.724889,
+      "source_fold_delta_ms": 5.244483000000001,
+      "baseline_common_median_ms": 178.301354,
+      "candidate_common_median_ms": 140.025938
+    },
+    {
+      "copies": 512,
+      "baseline_prove_median_ms": 1342.8896209999998,
+      "candidate_prove_median_ms": 1043.567256,
+      "prove_delta_ms": -299.32236499999976,
+      "prove_delta_percent": -22.289424262368307,
+      "baseline_source_fold_median_ms": 10.650737000000001,
+      "candidate_source_fold_median_ms": 15.880828999999999,
+      "source_fold_delta_ms": 5.230091999999997,
+      "baseline_common_median_ms": 915.547597,
+      "candidate_common_median_ms": 635.34344
+    }
+  ],
+  "proof_pairs": [
+    {
+      "copies": 1,
+      "round": "warmup",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round1",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round1",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round1",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round1",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round1",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round1",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round2",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round2",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round2",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round2",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round2",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round2",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round3",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round3",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round3",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round3",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round3",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round3",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    }
+  ],
+  "caveats": [
+    "Cryptographic results are retained harness flags; this audit does not reverify proofs.",
+    "Negative proof check changes first public packet tag89 to88, not an independently mutated semantic output/root claim.",
+    "Only three measured samples per size; exclude warmup; ranges are descriptive, not confidence bounds.",
+    "The new path is inactive at1/2/3/4 copies and active at64/512 here. Three measured samples are insufficient for broad adoption; varied storage comparison remains pending.",
+    "Baseline runtime differs by extend_frames visibility/comment outside cubic, plus source-path and three local-crate fingerprints. It is semantically suitable but not strict identical-bytecode single-change timing isolation.",
+    "Scope is repeated closed PermCS work, not one large EVM message, a transaction batch or a block."
+  ]
+}

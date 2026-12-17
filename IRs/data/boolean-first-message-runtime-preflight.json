@@ -1,0 +1,108 @@
+{
+  "result": "SEMANTIC_REPRESENTATION_BASELINE_APPROVED",
+  "scope": "Pre-measurement static read/hash/git audit only; no build, oracle, proof, verifier or key setup.",
+  "old_runtime_commit": "e2801140530aeaf979251c57a074806ac17d1478",
+  "harness_ancestor": "e16ec9bde94c5254374f05747a09ed3016de7922",
+  "candidate_base": "48c7bb2fbe5d742167ed18fde2a4fbbe1333ba2a",
+  "candidate_core": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "program_id_assertion": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "files_matching": 11,
+  "file_records": [
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/candidate-native",
+      "bytes": 9542680,
+      "sha256": "4009962d55ed282407b82564d08ee10ddb9fe11e9a9f6b64d020bde187a56a9c"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+      "bytes": 25473232,
+      "sha256": "bbc907b52d73b74e0e717af4d6a022c259c1e5069d38024d1c5c531cd1b85c96"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/src/verifier/prover/cubic.rs",
+      "bytes": 30244,
+      "sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+      "bytes": 9522792,
+      "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+      "bytes": 25580280,
+      "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    }
+  ],
+  "manifest": {
+    "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/manifest.json",
+    "sha256": "8dddafad5d3d9d27f67c70fcb6c2b60aa93475daaeb5fd98417ed114b7757085"
+  },
+  "intervening_source_paths": [
+    "src/programs/evm/message_proof.rs"
+  ],
+  "candidate_core_paths": [
+    "src/verifier/prover/cubic.rs"
+  ],
+  "intervening_change": "extend_frames visibility private to public plus documentation only; identical method body; frozen harness uses prepare.",
+  "baseline_cubic_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+  "base_cubic_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+  "candidate_cubic_sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9",
+  "fingerprint_differing_fields": [
+    "path",
+    "deps",
+    "local"
+  ],
+  "dependency_fingerprint_equal": {
+    "serde_json": true,
+    "parallel": true,
+    "donor": true,
+    "zoltraak_dsl_macros": false,
+    "lean_xmss": true,
+    "keccak256": true,
+    "zoltraak_witness_runtime": false,
+    "serde": true,
+    "primitives": true,
+    "num_bigint": true,
+    "zoltraak_bitz": false,
+    "tracing": true,
+    "leanvm_verifier": true,
+    "pcs": true
+  },
+  "caveats": [
+    "Source/representation baseline is valid, but this is not a strict identical-bytecode single-change timing control: visibility exposure, build path and three local crate fingerprints differ.",
+    "No relation/program/ABI source confound was found; source signatures/layouts and extend_frames body are unchanged.",
+    "Actual key/proof parity and measured timing remain pending root results; no current result acceptance is claimed here.",
+    "Candidate core source is local/unpublished at review time; a future publication must use its verified exact permalink."
+  ]
+}
