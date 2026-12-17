@@ -223,10 +223,46 @@ impl Map {
     }
 }
 pub(in crate::verifier) struct PreparedMaps {
-    components: Vec<[Vec<Map>; 8]>,
+    // Only immutable static maps are cached. Every component is independently
+    // initialized from this key's validated, normalized support interval.
+    components: Vec<std::sync::OnceLock<ComponentMaps>>,
+}
+pub(super) struct ComponentMaps {
+    channels: [Vec<Map>; 8],
+}
+impl ComponentMaps {
+    fn compile(component: &super::super::Component, entries: &[super::super::Entry]) -> Self {
+        type Terms = (F128, Vec<(usize, F128)>);
+        let mut rows: [Vec<Terms>; 8] = std::array::from_fn(|_| vec![]);
+        for entry in entries {
+            let channel = &mut rows[entry.channel as usize];
+            let row = entry.row as usize;
+            if channel.len() <= row { channel.resize_with(row + 1, Default::default); }
+            let value = native(entry.value());
+            if value != F128::ZERO {
+                if let Some(column) = entry.column { channel[row].1.push((column as usize, value)); }
+                else { channel[row].0 += value; }
+            }
+        }
+        let mut rows = rows.into_iter();
+        let channels = std::array::from_fn(|channel| rows.next().unwrap().into_iter()
+            .map(|(constant, terms)| Map::for_component(component, channel, constant, terms)).collect());
+        Self { channels }
+    }
 }
 impl PreparedMaps {
-    fn new(key: &Verifier) -> Self {
+    pub(super) fn new(key: &Verifier) -> Self {
+        Self { components: (0..key.program.components.len()).map(|_| std::sync::OnceLock::new()).collect() }
+    }
+    pub(super) fn component(&self, key: &Verifier, component: usize) -> &ComponentMaps {
+        self.components[component].get_or_init(|| {
+            let _setup = tracing::info_span!("Component static map preparation", component).entered();
+            // No dispatch or witness/challenge values occur in map compilation.
+            ComponentMaps::compile(&key.program.components[component], key.prover_support().component(component))
+        })
+    }
+    #[cfg(test)]
+    fn eager(key: &Verifier) -> Self {
         type Terms = (F128, Vec<(usize, F128)>);
         let mut rows: Vec<[Vec<Terms>; 8]> = key
             .program
@@ -249,7 +285,7 @@ impl PreparedMaps {
                 }
             }
         }
-        let components = rows
+        let components: Vec<[Vec<Map>; 8]> = rows
             .into_iter()
             .zip(&key.program.components)
             .map(|(rows, c)| {
@@ -263,13 +299,12 @@ impl PreparedMaps {
                 })
             })
             .collect();
-        Self { components }
+        Self { components: components.into_iter().map(|channels| std::sync::OnceLock::from(ComponentMaps { channels })).collect() }
     }
 }
-impl PreparedMaps {
+impl ComponentMaps {
     pub(super) fn fingerprints(
         &self,
-        c: usize,
         channel: usize,
         row: usize,
         p: &Part,
@@ -278,7 +313,7 @@ impl PreparedMaps {
         first: usize,
         out: &mut [F128],
     ) {
-        let rows = self.components[c][channel].get(row..).unwrap_or_default();
+        let rows = self.channels[channel].get(row..).unwrap_or_default();
         let mut constant = beta;
         let mut words = Vec::new();
         let mut native = Vec::new();
@@ -399,7 +434,7 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
                     (0..if n == 0 {
                         0
                     } else {
-                        maps.components[i][j].len()
+                        maps.component(s.key, i).channels[j].len()
                     })
                         .map(|_| Values::zero((3..6).contains(&j), 0))
                         .collect()
@@ -476,12 +511,11 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
         }
     });
     let jobs =
-        maps.components
-            .iter()
+        parts.iter()
             .enumerate()
-            .filter(|(c, _)| parts[*c].n != 0)
-            .flat_map(|(c, chs)| {
-                chs[..6].iter().enumerate().flat_map(move |(j, rows)| {
+            .filter(|(_, part)| part.n != 0)
+            .flat_map(|(c, _)| {
+                maps.component(s.key, c).channels[..6].iter().enumerate().flat_map(move |(j, rows)| {
                     rows.iter().enumerate().map(move |(r, f)| (c, j, r, f))
                 })
             })
@@ -606,6 +640,197 @@ impl Part {
 mod tests {
     use super::*;
 
+    fn assert_same_map(left: &Map, right: &Map) {
+        match (left, right) {
+            (Map::Mixed(a, b), Map::Mixed(c, d)) => { assert_same_map(a, c); assert_same_map(b, d); },
+            (Map::Constant(a), Map::Constant(b)) => assert_eq!(a, b),
+            (Map::Boolean { constant: a, columns: b }, Map::Boolean { constant: c, columns: d }) => {
+                assert_eq!(a, c); assert_eq!(b, d);
+            },
+            (Map::Native { constant: a, terms: b }, Map::Native { constant: c, terms: d }) => {
+                assert_eq!(a, c); assert_eq!(b, d);
+            },
+            (Map::Tuple { constant: a, blocks: b }, Map::Tuple { constant: c, blocks: d }) => {
+                assert_eq!(a, c); assert_eq!(b.len(), d.len());
+                for (left, right) in b.iter().zip(d) {
+                    match (left, right) {
+                        (BitTerms::Word(a), BitTerms::Word(b)) => assert_eq!(a, b),
+                        (BitTerms::Small(a), BitTerms::Small(b)) => assert_eq!(a, b),
+                        (BitTerms::Weighted(a, x), BitTerms::Weighted(b, y)) => {
+                            assert_eq!(a, b);
+                            // A diagonal packed input recovers all 64 static weights.
+                            let basis = std::array::from_fn(|i| 1u64 << i);
+                            assert_eq!(x.fold(&basis), y.fold(&basis));
+                        },
+                        _ => panic!("different static tuple map kind"),
+                    }
+                }
+            },
+            _ => panic!("different static map kind"),
+        }
+    }
+    fn assert_same_component(left: &ComponentMaps, right: &ComponentMaps) {
+        for (a, b) in left.channels.iter().zip(&right.channels) {
+            assert_eq!(a.len(), b.len());
+            for (a, b) in a.iter().zip(b) { assert_same_map(a, b); }
+        }
+    }
+    fn assert_same_part(a: &Part, b: &Part) {
+        assert_eq!(a.n, b.n); assert_eq!(a.input.len(), b.input.len());
+        for (a, b) in a.input.iter().zip(&b.input) {
+            match (a, b) {
+                (Column::Bits(a), Column::Bits(b)) => assert_eq!(a, b),
+                (Column::Words(a), Column::Words(b)) => assert_eq!(a, b),
+                _ => panic!("different source column kind"),
+            }
+        }
+        for (a, b) in a.channels.iter().zip(&b.channels) {
+            assert_eq!(a.len(), b.len());
+            for (a, b) in a.iter().zip(b) {
+                match (a, b) {
+                    (Values::Constant(a), Values::Constant(b)) => assert_eq!(a, b),
+                    (Values::Bits(a), Values::Bits(b)) => assert_eq!(a, b),
+                    (Values::Fields(a), Values::Fields(b)) => assert_eq!(a, b),
+                    _ => panic!("different evaluated map kind"),
+                }
+            }
+        }
+    }
+    fn map_test_key() -> Verifier {
+        let components = [(View::Bit, None), (View::Word, None), (View::Bit, Some(1)), (View::Bit, None)]
+            .map(|(view, boolean_words)| Component { view, boolean_words, keccak: false, mul256: false, slots: [2, 2] }).to_vec();
+        let mut entries = Vec::new();
+        for component in 0..3 {
+            for channel in super::super::super::shape::CHANNELS {
+                if component == 1 && (3..6).contains(&(channel as usize)) { continue; }
+                for row in 0..4 {
+                    let boolean = (3..6).contains(&(channel as usize));
+                    entries.push(Entry { channel, row, component, column: None,
+                        coefficient: if boolean { [1, 0] } else { [13 + row as u64, 7] } });
+                    let columns = if boolean { 8 } else if row == 0 { 70 } else { 3 };
+                    for column in 0..columns {
+                        let coefficient = if boolean { [1, 0] } else if row == 0 { [1u64 << (column % 64), 0] }
+                            else { [column as u64 + 3, row as u64 + 1] };
+                        entries.push(Entry { channel, row, component, column: Some(column), coefficient });
+                    }
+                }
+            }
+        }
+        // Normalization includes duplicate cancellation and the affine constant.
+        entries.extend([entries[1], entries[1]]);
+        Verifier::from_sparse(SparseProgram { profile: Profile::default(), entry: 0, input_bits: 7,
+            output_bits: 4, tuple_words: 4, components, tensor: entries, subcircuits: vec![] }).unwrap()
+    }
+    #[test]
+    fn lazy_maps_preserve_static_maps_scatter_fingerprints_and_changing_masks() {
+        let key = map_test_key();
+        let eager_key = Verifier::new(key.program().clone());
+        eager_key.maps.set(PreparedMaps::eager(&eager_key)).unwrap_or_else(|_| unreachable!());
+        let eager = eager_key.maps.get().unwrap();
+        let lazy = PreparedMaps::new(&key);
+        assert!(lazy.components.iter().all(|v| v.get().is_none()));
+        let mut initialized = [false; 4];
+        for component in [2, 0, 2, 3, 1, 0] {
+            assert_same_component(lazy.component(&key, component), eager.component(&eager_key, component));
+            initialized[component] = true;
+            assert_eq!(lazy.components.iter().map(|v| v.get().is_some()).collect::<Vec<_>>(), initialized);
+        }
+        let encoded = serde_json::to_vec(key.program()).unwrap();
+        let id = key.program_id();
+        let mut seen = [false; 4];
+        for (probe, counts) in [[513usize, 0, 65, 0], [0, 63, 0, 1], [2, 1, 1, 0]].into_iter().enumerate() {
+            let frames: Vec<Vec<Vec<u64>>> = counts.iter().enumerate().map(|(component, &n)| {
+                let width = if probe == 1 && component == 1 { 7 }
+                    else if probe == 2 && component == 2 { 1 } else { [2, 80, 17, 0][component] };
+                (0..n).map(|instance| (0..width).map(|word|
+                    ((probe * 41 + instance * 19 + word * 7 + 13) as u64).wrapping_mul(0x9e3779b97f4a7c15)).collect()).collect()
+            }).collect();
+            let (header, words) = pack_frames(key.program(), &frames, vec![]).unwrap();
+            let statement = Statement { counts: counts.map(|v| v as u32).to_vec(), public_input: vec![],
+                initial_ram: vec![], final_ram: vec![], read_once: vec![], log_inv_rate: 1 };
+            let std::ops::ControlFlow::Continue(shape) = Shape::new(&key, &statement, &header) else { panic!("test shape") };
+            let std::ops::ControlFlow::Continue(old_shape) = Shape::new(&eager_key, &statement, &header) else { panic!("test shape") };
+            let actual = scatter(&shape, &words); let expected = scatter(&old_shape, &words);
+            let maps = key.maps.get().unwrap();
+            for (component, (a, b)) in actual.iter().zip(&expected).enumerate() {
+                assert_same_part(a, b); seen[component] |= counts[component] != 0;
+                if counts[component] == 0 { continue; }
+                for channel in [6, 7] {
+                    for row in [0, 4, 8] {
+                        let gamma = [F128::new(3, 7), F128::new(11, 13), F128::new(17, 23), F128::ONE];
+                        let beta = F128::new(probe as u64 + 19, 29);
+                        let mut left = vec![F128::ZERO; a.n]; let mut right = left.clone();
+                        for (block, (left, right)) in left.chunks_mut(512).zip(right.chunks_mut(512)).enumerate() {
+                            maps.component(&key, component).fingerprints(channel, row, a, &gamma, beta, block * 512, left);
+                            eager.component(&eager_key, component).fingerprints(channel, row, b, &gamma, beta, block * 512, right);
+                        }
+                        assert_eq!(left, right);
+                    }
+                }
+            }
+            assert_eq!(maps.components.iter().map(|v| v.get().is_some()).collect::<Vec<_>>(), seen);
+            assert_eq!(key.program_id(), id); assert_eq!(serde_json::to_vec(key.program()).unwrap(), encoded);
+        }
+        // First access from worker callbacks also initializes exactly one static
+        // map per component, without nested dispatch or a scatter precondition.
+        let cold = PreparedMaps::new(&key);
+        parallel::map_collect(16, |job| { let c = job % 4;
+            let maps = cold.component(&key, c);
+            assert_same_component(maps, eager.component(&eager_key, c));
+            let part = Part { n: 1, input: vec![], channels: Default::default() };
+            for channel in [6, 7] {
+                let gamma = [F128::new(7, 13); 4]; let beta = F128::new(19, 23);
+                let mut actual = [F128::ZERO]; let mut expected = actual;
+                maps.fingerprints(channel, 0, &part, &gamma, beta, 0, &mut actual);
+                eager.component(&eager_key, c).fingerprints(channel, 0, &part, &gamma, beta, 0, &mut expected);
+                assert_eq!(actual, expected);
+            }
+        });
+        let reloaded = Verifier::new(serde_json::from_slice(&encoded).unwrap());
+        assert!(reloaded.maps.get().is_none()); assert!(reloaded.entries.get().is_none());
+        let loaded = PreparedMaps::new(&reloaded);
+        assert!(loaded.components.iter().all(|v| v.get().is_none()));
+        parallel::map_collect(16, |job| {
+            let c = job % 4;
+            let maps = loaded.component(&reloaded, c);
+            assert_same_component(maps, eager.component(&eager_key, c));
+            let part = Part { n: 1, input: vec![], channels: Default::default() };
+            for channel in [6, 7] {
+                let gamma = [F128::new(31, 37); 4]; let beta = F128::new(41, 43);
+                let mut actual = [F128::ZERO]; let mut expected = actual;
+                maps.fingerprints(channel, 0, &part, &gamma, beta, 0, &mut actual);
+                eager.component(&eager_key, c).fingerprints(channel, 0, &part, &gamma, beta, 0, &mut expected);
+                assert_eq!(actual, expected);
+            }
+        });
+        assert!(reloaded.entries.get().is_some());
+        assert!(loaded.components.iter().all(|v| v.get().is_some()));
+        assert_eq!(reloaded.program_id(), id);
+        eprintln!("reloaded_worker_first_access passed");
+    }
+    #[test]
+    #[ignore = "explicit current-key map equivalence; requires RCS_MATRIX_SOURCE and RCS_MATRIX_STATEMENT"]
+    fn lazy_maps_full_key_match_eager_normalized_support() {
+        let source = std::fs::read_to_string(std::env::var("RCS_MATRIX_SOURCE").unwrap()).unwrap();
+        let (model, _) = crate::programs::evm::circuit::compile(&source, 0).unwrap(); drop(source);
+        let bridge = crate::programs::evm::message_proof::MessageProofBridge::new(model.source).unwrap();
+        let key = Verifier::from_rcs(bridge.source(), Profile::default()).unwrap();
+        let statement: Statement = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_STATEMENT").unwrap()).unwrap()).unwrap();
+        let eager = PreparedMaps::eager(&key); let lazy = PreparedMaps::new(&key);
+        assert!(lazy.components.iter().all(|v| v.get().is_none()));
+        for (c, &count) in statement.counts.iter().enumerate() {
+            if count != 0 { assert_same_component(lazy.component(&key, c), eager.component(&key, c)); }
+        }
+        let active = lazy.components.iter().filter(|v| v.get().is_some()).count();
+        assert_eq!(active, statement.counts.iter().filter(|&&v| v != 0).count());
+        for c in (0..key.program.components.len()).rev() { assert_same_component(lazy.component(&key, c), eager.component(&key, c)); }
+        let report = serde_json::json!({"program_id":format!("{:?}",key.program_id()),"components":key.program.components.len(),
+            "initial_prepared":0,"prepared_for_statement":active,"prepared_after_all_requests":lazy.components.iter().filter(|v| v.get().is_some()).count(),
+            "exact_static_map_kinds_constants_columns_terms_and_weighted_basis":true,"scope":"Static-map oracle only; no proof or benchmark run."});
+        eprintln!("{report}");
+        if let Ok(path) = std::env::var("RCS_LAZY_MAP_REPORT") { std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap(); }
+    }
+
     #[test]
     fn streamed_fingerprints_match_the_affine_maps() {
         let terms: [Vec<(usize, F128)>; 4] = [
@@ -639,9 +864,7 @@ mod tests {
                         vec![]
                     }
                 });
-                let maps = PreparedMaps {
-                    components: vec![component],
-                };
+                let maps = ComponentMaps { channels: component };
                 // Some referenced columns lie beyond the written local prefix.
                 let input = (0..80)
                     .map(|x| match view {
@@ -663,7 +886,7 @@ mod tests {
                 };
                 let mut values = vec![F128::ZERO; n];
                 for (i, dst) in values.chunks_mut(512).enumerate() {
-                    maps.fingerprints(0, 6, 0, &part, &gamma, beta, 512 * i, dst);
+                    maps.fingerprints(6, 0, &part, &gamma, beta, 512 * i, dst);
                 }
                 for (i, v) in values.into_iter().enumerate() {
                     let mut expected = beta;
