@@ -1,0 +1,218 @@
+{
+  "core_commit": "a787a93144ee6c9e63f3708d10d7c472e5ebb2ae",
+  "base_commit": "48c7bb2fbe5d742167ed18fde2a4fbbe1333ba2a",
+  "boolean_core": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "kernel_core": "378b6440f143cdc2bfe003a8228975b193d3159f",
+  "scope": "Exact two-core composition, no topology/weighted/matrix changes. Independent oracle evidence reused, no rerun and no child proofs.",
+  "source_bytes_match_validated_cores": true,
+  "checks": [
+    "native TOOL release build PASS",
+    "native all-target compilation PASS",
+    "generic no-default-features library compilation PASS"
+  ],
+  "tool_lock_sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3",
+  "root_check_lock_sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+  "native_flags": "-C target-cpu=native",
+  "files": {
+    "e16": {
+      "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/candidate-native",
+      "bytes": 9535792,
+      "sha256": "34d95a07fbf1dbd367979ee888e13037ca6b320007f1bf47d68c40e510754fe7"
+    },
+    "matched_gas": {
+      "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/candidate-native",
+      "bytes": 9519656,
+      "sha256": "2e1e5b5eaa9c5957060636c8bcd950a9c01a3ffb42a6cea996769f156a86965e"
+    },
+    "library": {
+      "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/librcs-861420d85390c357.rlib",
+      "bytes": 25475474,
+      "sha256": "22b33c9a1f4cbdc61de4db2b2afabf88bc095f95fdb69270905c04a9e403360d"
+    }
+  },
+  "links": {
+    "e16": [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/evm_workload_scaling.rs",
+      "-o",
+      "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/candidate-native",
+      "-L",
+      "dependency=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/librcs-861420d85390c357.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ],
+    "matched_gas": [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/storage_control.rs",
+      "-o",
+      "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/candidate-native",
+      "-L",
+      "dependency=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/librcs-861420d85390c357.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/lean-agents/boolean-fixed-xor/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ]
+  },
+  "sources": {
+    "e16": [
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/evm_workload_scaling.rs",
+        "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/support/profile.rs",
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/e16/support/rusage.rs",
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      }
+    ],
+    "matched-gas": [
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/storage_control.rs",
+        "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/support/profile.rs",
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/boolean-fixed-xor/.local/boolean-fixed-xor/matched-gas/support/rusage.rs",
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      }
+    ]
+  },
+  "runtime_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 15259034801877395627,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        12253612476385705485
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        7029637243902927999
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        10320591756996248704
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-861420d85390c357/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "proof_runs_by_child": 0
+}
