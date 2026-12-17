@@ -195,5 +195,9 @@ impl PrimaryLayout {
 }
 
 fn invalid(detail: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Description, detail)
+    Error::new(
+        ErrorPath::Description,
+        crate::ErrorType::MustNotHappen,
+        detail,
+    )
 }

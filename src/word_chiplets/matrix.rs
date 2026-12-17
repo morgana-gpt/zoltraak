@@ -291,7 +291,11 @@ pub(super) fn multiply_extension_word(value: E, word: u64) -> E {
 }
 
 fn invalid(detail: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Description, detail)
+    Error::new(
+        ErrorPath::Description,
+        crate::ErrorType::MustNotHappen,
+        detail,
+    )
 }
 
 #[cfg(test)]
