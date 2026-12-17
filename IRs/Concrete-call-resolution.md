@@ -1,5 +1,7 @@
 # CALL account and code resolution
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 The resolution components are finite Boolean circuits with inline account,
@@ -63,8 +65,11 @@ only if the charge is affordable and the original address is not a precompile. T
 32-bit arithmetic and an exact affordability comparison.
 
 For an affordable lookup, cold warmth changes to one and appends one kind 14
-undo entry at the actual trail head. Warm access appends nothing. Old undo
-cells are authenticated, allowing a previously reverted index to be reused.
+undo entry at the actual trail head. Warm access appends nothing. The [zero-tail invariant](Concrete-journal-zero.md) supplies zero undo values at
+their actual prior timestamps; old-value hints remain reserved and ignored.
+Previous head frontier is appended at raw word 73 for the first resolver and
+63 for the delegated resolver. Both compare it with authenticated clock 2 and
+return the next-clock frontier even when warmth was already one.
 The component clears the parent's return descriptor and RETURNDATASIZE after
 successful preparation, before entering a child or reporting an account-price
 failure. A preparation failure skips these updates and all account accesses.

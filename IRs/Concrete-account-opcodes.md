@@ -1,5 +1,7 @@
 # Account reads and external code copies
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 The account components are finite PermCS circuits. They receive [execution control](Concrete-resources.md#execution-control), authenticate stack and account records through inline permutation ports, and return execution control or the shared fault continuation. EXTCODECOPY delegates byte movement to the [shared copy engine](Concrete-copy-opcodes.md#copy-handoff-and-completion). Account access does not invoke a separate KV read/write component.
@@ -109,10 +111,12 @@ The read-component physical input words are listed below. Fields unused by a bod
 | 12–15 | Popped address operand |
 | 16–19 | Context field 0x102 |
 | 20–23, 24–27, 28–31 | Balance, metadata and raw hash |
-| 32–43 | Prior header, key and value journal cells |
+| 32–43 | Reserved old journal-value hints; ignored |
 | 44–47 | Prior destination stack word for SELFBALANCE |
 | 48–55 | Previous address, context, balance, metadata, hash, journal, instruction and warmth timestamps |
 | 56–61 | Warm bit, journal head, unused former next-dispatch slot, paid memory, shared pessimistic source byte, SELFBALANCE destination timestamp |
+
+Head-receiving read bodies append previous frontier at word 62. Warm reads and SELFBALANCE keep the listed prefix. The [frontier ABI](Concrete-journal-frontier.md) specifies the exact set.
 
 EXTCODECOPY uses this carrier layout instead.
 
@@ -121,9 +125,11 @@ EXTCODECOPY uses this carrier layout instead.
 | 0–11 | Same hot control and next instruction word |
 | 12–27 | Address, destination, source and length operands |
 | 28–31, 32–35 | Context and account metadata |
-| 36–47 | Prior header, key and value journal cells |
+| 36–47 | Reserved old journal-value hints; ignored |
 | 48–56 | Previous address, destination, source, length, context, metadata, journal, instruction and warmth timestamps |
 | 57–63 | Warm bit, journal head, unused former next-dispatch slot, paid memory, expected helper gas, expected helper extent, expected helper failure |
+
+Cold EXTCODECOPY and its shared fault body append previous frontier at word 64; warm bodies keep the listed prefix.
 
 ## Refinement statement and composition boundary
 

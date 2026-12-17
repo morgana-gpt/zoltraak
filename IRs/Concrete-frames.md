@@ -1,5 +1,7 @@
 # Frame exit and parent resumption
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 ## Definition 1. Frame
@@ -161,7 +163,7 @@ while failure is undone. Its channel flag 26 tuple is
 
 The existing rollback components return `[8, run, childFrame, clock, mark]` only at the
 saved mark. `frame_call_return_after_rollback` consumes both exact tuples,
-restores `[21, run, mark]`, and starts copying with this returned clock. This is
+restores `[21, run, endClock, mark]`, and starts copying with this returned clock. This is
 the third and last new shared consumer ID.
 
 A **copy continuation** uses the existing channel flag 7 protocol:
@@ -180,7 +182,7 @@ frame-specific empty-copy or copy-completion ID is introduced. channel flag 27 i
 
 ## Definition 9. Shared return witness inputs
 
-Both start components use 40 physical 64-bit input words:
+The success start uses 40 physical 64-bit input words; failure appends previous journal frontier at word 40, for 41 words. The [frontier guard](Concrete-journal-frontier.md) binds it to the halt clock.
 
 | Words | Meaning |
 | --- | --- |
@@ -194,6 +196,7 @@ Both start components use 40 physical 64-bit input words:
 | 28–31 | current parent result-slot value |
 | 32–35 | current parent descriptor value |
 | 36–39 | current parent RETURNDATASIZE value |
+| 40 | previous journal frontier, failure only |
 
 Unused refund inputs on failure are neither read nor constrained. Their
 records remain unchanged. Success has no journal-head port. The rollback

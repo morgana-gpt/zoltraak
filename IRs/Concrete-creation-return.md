@@ -1,5 +1,7 @@
 # Constructor return and runtime-code deployment
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 This layer retires an executing constructor after its normal EVM halt.
@@ -75,7 +77,7 @@ The checked head is at least childMark. Existing `revert_word` visits undo
 entries in reverse order until `revert_done` emits
 `[8, run, child, endClock, childMark]`. `creation_return_after_rollback` joins that
 completion to channel flag 50, requires endClock>startClock, returns
-`[21, run, childMark]`, and only then emits the parent hot record at endClock.
+`[21, run, endClock, childMark]`, and only then emits the parent hot record at endClock.
 Creator nonce and target warmth established outside childMark remain outside
 this rollback. The operation does not assume the mark equals the latest head:
 constructor and nested-call changes can lie between them.
@@ -235,7 +237,10 @@ receipt bound and rounded sixty-four-word bus axis.
 Failure/rejection local inputs are: halt payload 0–7; saved 110/111 values
 8–15; mark 16; coupled saved timestamp 17; parent descriptor/size timestamps
 18/19; current head 20; old descriptor 21–24; old size word 25–28. Rejection
-adds the first RAM word at 29–32 and its timestamp 33. Rollback join takes
+adds the first RAM word at 29–32 and its timestamp 33. Failure appends previous
+frontier at word 29 (30 words total); rejection appends it at word 34 (35 total).
+Installation appends it at word 77 (78 total), compared with loader clock 76.
+Rollback join takes
 the channel flag 50 payload at 0–11 and completion clock at 12.
 
 Nonempty deployment start takes the same halt/saved fields at 0–17, followed

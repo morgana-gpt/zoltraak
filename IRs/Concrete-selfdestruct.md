@@ -98,10 +98,10 @@ Root finalization must delete an account when destroyed = 1, or when (touched = 
 
 | Conformation | Meaning | Boolean rows |
 |---:|---|---:|
-| 1 | Self-beneficiary | 3,292 |
-| 2 | Ordinary distinct beneficiary | 6,764 |
-| 3 | Zero-balance, distinct existing-empty touch | 3,913 |
-| 4 | Positive transfer wrapping to an existing empty beneficiary | 6,568 |
+| 1 | Self-beneficiary | 3,357 |
+| 2 | Ordinary distinct beneficiary | 6,829 |
+| 3 | Zero-balance, distinct existing-empty touch | 3,978 |
+| 4 | Positive transfer wrapping to an existing empty beneficiary | 6,633 |
 | 0 | Shared real-failure body | 1,958 |
 
 There are five physical IDs, independent of warm/cold, created/destroyed and balance combinations. The distinct body includes a real 256-bit balance addition and up to five compacted undo writes; it does not use an opaque transfer predicate. The longest tuple is fifteen words. No account service, new invalid-opcode component, memory-copy loop or cryptographic helper is added.
@@ -120,6 +120,7 @@ There are five physical IDs, independent of warm/cold, created/destroyed and bal
 | 99–103 | Common previous timestamp for each potential journal entry |
 | 104–105 | Journal head and paid memory extent |
 | 106–109 | Ordinary touched timestamp/bit and sticky touched timestamp/bit |
+| 110 | Previous journal frontier for successful bodies; shared real-failure body is unchanged |
 
 The [zero-tail journal invariant](Concrete-journal-zero.md#zero-tail-invariant) supplies literal-zero append values at real prior timestamps. Reserved old-value slots do not constrain those histories. Unused fields are pruned by compilation. For either rare touch conformation, journal group 3 holds the touched-key undo instead of an account-metadata undo. The positive-wrap conformation ignores the sticky timestamp/bit entirely.
 

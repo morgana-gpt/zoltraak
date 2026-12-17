@@ -51,7 +51,7 @@ The hot record contains no stack values, account/storage address, static flag,
 transaction generation, calldata/returndata descriptors, call depth or refund
 counter. Stack values use resource ports. The other listed context fields live
 in the frame's cold store; for example, key 0x102 packs the storage owner,
-generation and static bit. The journal head and global fresh-owner allocator
+generation and static bit. The versioned [journal head](Concrete-journal-frontier.md) and global fresh-owner allocator
 have separate protocol tokens; they are not fields in this hot record.
 
 ### Dispatch and code-fetch behavior

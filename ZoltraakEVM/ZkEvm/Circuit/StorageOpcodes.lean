@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 inductive StorageReadKind where
   | transientLoad | transientStore | persistentWarm | persistentCold | persistentPessimistic
   deriving DecidableEq
@@ -25,6 +29,8 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
   let dynamicWarm := kind == .persistentPessimistic
   let exceptional := pessimistic || dynamicWarm
   let journals := store || kind == .persistentCold || dynamicWarm
+  let previousJournalFrontier : BVExpr 64 := scalarInput 27
+  let currentJournalClock : BVExpr 64 := scalarInput 3
   let opcode := if persistent then 0x54 else if store then 0x5d else 0x5c
   let variant := if kind == .persistentCold then 2 else 1
   let warm : BVExpr 1 := if dynamicWarm then .extract 0 1 (scalarInput 26)
@@ -68,13 +74,15 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
     (timestampGuard (scalarInput 17) (scalarInput 3))]
   if persistent then guards := guards ++ [gated accessActive
     (timestampGuard (scalarInput 25) (scalarInput 3))]
-  if journals then guards := guards ++ [gated journalActive (carry (scalarInput 24)),
+  if journals then guards := guards ++ [journalFrontierGuard previousJournalFrontier currentJournalClock,
+    gated journalActive (carry (scalarInput 24)),
     gated journalActive (timestampGuard (scalarInput 20) (scalarInput 3))]
   if exceptional then guards := guards ++ [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
   else guards := guards ++ [zeroExtend baseFailed 63,zeroExtend priceFailed 63,
     zeroExtend (.un .not allowed) 63]
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 8 256 ++ Array.replicate 11 64) expr
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 8 256 ++ Array.replicate 11 64 ++
+    (if journals then #[64] else #[])) expr
   let key := laneInputs 12 4
   let newValue := laneInputs 16 4
   let context := laneInputs 20 4
@@ -114,8 +122,8 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
       (choose 9 (inputWord 3) (inputWord 49))
       #[outputWord 16,constantWord 0,constantWord 0,constantWord 0])
   if journals then
-    receives := receives.push (storageJournalHead (inputWord 48))
-    sends := sends.push (storageJournalHead (choose 12 (outputWord 15) (inputWord 48)))
+    receives := receives.push (storageJournalHead (inputWord 51) (inputWord 48))
+    sends := sends.push (storageJournalHead (outputWord 0) (choose 12 (outputWord 15) (inputWord 48)))
     let newCells := #[laneOutputs 17 4,key,
       if store then oldValue else #[constantWord 0,constantWord 0,constantWord 0,constantWord 0]]
     for cell in [:3] do
