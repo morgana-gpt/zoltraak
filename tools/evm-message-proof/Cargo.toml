@@ -12,3 +12,7 @@ rayon = "1"
 leanvm_verifier = { package = "verifier", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 tracing = "0.1"
 parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+
+[[bin]]
+name = "evm-common-layer-profile"
+path = "../../benchmarks/common-layer-profile/profile.rs"
