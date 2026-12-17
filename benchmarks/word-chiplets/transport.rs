@@ -2,6 +2,7 @@
 use rcs::word_chiplets::{matrix::*, tiling::*, word_opening};
 use rcs::{Digest, E, K};
 use serde_json::json;
+mod arithmetic;
 
 fn chiplet_protocol_cases() -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     use rcs::word_chiplets::protocol::{BIT_AND, FIELD_MUL, WordProgram};
@@ -321,5 +322,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "wrong_target_domain_weight_witness_padding_and_trailing_bytes_rejected":true})
     );
     println!("{}", chiplet_protocol_cases()?);
+    println!("{}", arithmetic::run()?);
     Ok(())
 }

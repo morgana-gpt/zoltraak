@@ -5,10 +5,13 @@
 pub mod add64;
 pub mod and64;
 pub mod bit_bridge;
+pub mod boolean_gkr;
 pub mod challenge;
 pub mod dyadic;
 pub mod functional;
+pub mod mask64;
 pub mod matrix;
+pub mod narrow21;
 pub mod primary;
 pub mod protocol;
 pub mod relations;

@@ -1,12 +1,14 @@
-//! Word-first FieldMul64/And64 execution with public dyadic tilings.
+//! Word-first arithmetic execution with public dyadic tilings.
 //!
 //! The witness is committed before chiplet challenges. Freshly batched word
 //! functionals pass through both public tilings and the F64 matrix. Verification
 //! contracts their structured coefficients without enumerating execution visits.
 use super::{
-    and64,
+    add64, and64,
     dyadic::{DyadicChipletShape, WordLayout},
     functional::Rank1Term,
+    mask64, narrow21,
+    relations::{Add64Layout, AddExit},
     rs64_field,
     tiling::*,
     word_opening::*,
@@ -15,7 +17,54 @@ use crate::{Digest, E, Error, ErrorPath, Result};
 
 pub const FIELD_MUL: ChipletId = ChipletId(0);
 pub const BIT_AND: ChipletId = ChipletId(1);
-const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v1";
+pub const NARROW_MUL21: ChipletId = ChipletId(11);
+pub const MASK_LOW_PREFIX: ChipletId = ChipletId(12);
+pub const MASK_LEFT_RETAINED: ChipletId = ChipletId(13);
+/// Nine public boundary modes of one addition family, gathered separately.
+/// These identifiers are chiplet batch tags, not execution-component IDs.
+const ADD_BASE: u16 = 2;
+const ADD_MODES: u16 = 9;
+pub fn addition_chiplet(layout: Add64Layout) -> ChipletId {
+    let initial = match layout.initial_carry {
+        None => 0,
+        Some(false) => 1,
+        Some(true) => 2,
+    };
+    let exit = match layout.exit {
+        AddExit::Continue => 0,
+        AddExit::Modular => 1,
+        AddExit::BindBoolean => 2,
+    };
+    ChipletId(ADD_BASE + 3 * initial + exit)
+}
+fn addition_layout(id: ChipletId) -> Option<Add64Layout> {
+    let mode = id.0.checked_sub(ADD_BASE)?;
+    if mode >= ADD_MODES {
+        return None;
+    }
+    Some(Add64Layout {
+        initial_carry: match mode / 3 {
+            0 => None,
+            1 => Some(false),
+            _ => Some(true),
+        },
+        exit: match mode % 3 {
+            0 => AddExit::Continue,
+            1 => AddExit::Modular,
+            _ => AddExit::BindBoolean,
+        },
+    })
+}
+
+fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
+    match id {
+        MASK_LOW_PREFIX => Some(mask64::MaskMode::LowPrefix),
+        MASK_LEFT_RETAINED => Some(mask64::MaskMode::LeftRetained),
+        _ => None,
+    }
+}
+
+const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v2";
 
 /// Public component maps and authenticated visit counts. Additional families,
 /// execution/resource ports and the EVM admission layer remain separate work.
@@ -31,6 +80,9 @@ enum FamilyClaim {
     Empty(ChipletId),
     Field(rs64_field::WordClaim),
     And(and64::AndWordClaims),
+    Add(ChipletId, add64::AddWordClaims),
+    Narrow(narrow21::NarrowWordClaims),
+    Mask(ChipletId, mask64::MaskWordClaims),
 }
 
 impl FamilyClaim {
@@ -39,6 +91,9 @@ impl FamilyClaim {
             Self::Empty(_) => E::ZERO,
             Self::Field(c) => c.value,
             Self::And(c) => c.target,
+            Self::Add(_, c) => c.target,
+            Self::Narrow(c) => c.target,
+            Self::Mask(_, c) => c.target,
         }
     }
 
@@ -53,26 +108,10 @@ impl FamilyClaim {
                     point: claim.point.clone(),
                 })
                 .collect(),
-            Self::And(claim) => {
-                let mut out = Vec::with_capacity(192);
-                for (port, functional) in claim.ports.iter().enumerate() {
-                    let mut point = functional.point().to_vec();
-                    for &coefficient in functional.coefficients() {
-                        if coefficient != E::ZERO {
-                            out.push(Rank1Term {
-                                chiplet: BIT_AND,
-                                port: port as u16,
-                                scale: mul(coefficient, batch),
-                                point: point.clone(),
-                            });
-                        }
-                        for coordinate in &mut point {
-                            *coordinate = coordinate.square();
-                        }
-                    }
-                }
-                out
-            }
+            Self::And(claim) => bit_terms(BIT_AND, &claim.ports, batch),
+            Self::Add(id, claim) => bit_terms(*id, &claim.ports, batch),
+            Self::Narrow(claim) => bit_terms(NARROW_MUL21, &claim.ports, batch),
+            Self::Mask(id, claim) => bit_terms(*id, &claim.ports, batch),
         }
     }
 
@@ -97,6 +136,17 @@ impl FamilyClaim {
                         .map_err(|_| invalid("AND word-functional shape mismatch"))
                 })
                 .collect::<Result<_>>()?,
+            Self::Add(_, claim) => claim
+                .ports
+                .iter()
+                .map(|functional| {
+                    functional
+                        .weights_prefix(shape.padded_instances)
+                        .map_err(|_| invalid("addition word-functional shape mismatch"))
+                })
+                .collect::<Result<_>>()?,
+            Self::Narrow(claim) => functional_weights(&claim.ports, shape.padded_instances)?,
+            Self::Mask(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
         };
         for value in ports.iter_mut().flatten() {
             *value = mul(*value, batch);
@@ -110,7 +160,7 @@ impl FamilyClaim {
 
 impl WordProgram {
     pub fn new(components: Vec<ComponentImages>, counts: Vec<u32>) -> Result<Self> {
-        let registry = Registry::new(vec![
+        let mut signatures = vec![
             Signature {
                 id: FIELD_MUL,
                 ports: 3,
@@ -119,7 +169,26 @@ impl WordProgram {
                 id: BIT_AND,
                 ports: 3,
             },
-        ])?;
+        ];
+        signatures.extend((ADD_BASE..ADD_BASE + ADD_MODES).map(|id| Signature {
+            id: ChipletId(id),
+            ports: 4,
+        }));
+        signatures.extend([
+            Signature {
+                id: NARROW_MUL21,
+                ports: 3,
+            },
+            Signature {
+                id: MASK_LOW_PREFIX,
+                ports: 2,
+            },
+            Signature {
+                id: MASK_LEFT_RETAINED,
+                ports: 2,
+            },
+        ]);
+        let registry = Registry::new(signatures)?;
         let layout = WordLayout::compile(&registry, &components, &counts)?;
         if layout
             .shapes()
@@ -171,18 +240,43 @@ impl WordProgram {
                 claims.push(FamilyClaim::Empty(id));
                 continue;
             }
-            let ports = std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]);
+            let three_ports =
+                || std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]);
             claims.push(if id == FIELD_MUL {
-                FamilyClaim::Field(rs64_field::prove(session.transcript_mut(), ports)?)
+                FamilyClaim::Field(rs64_field::prove(session.transcript_mut(), three_ports())?)
             } else if id == BIT_AND {
-                FamilyClaim::And(and64::prove(ports, session.transcript_mut())?)
+                FamilyClaim::And(and64::prove(three_ports(), session.transcript_mut())?)
+            } else if let Some(policy) = addition_layout(id) {
+                FamilyClaim::Add(
+                    id,
+                    add64::prove(
+                        std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]),
+                        policy,
+                        session.transcript_mut(),
+                    )?,
+                )
+            } else if id == NARROW_MUL21 {
+                FamilyClaim::Narrow(narrow21::prove(three_ports(), session.transcript_mut())?)
+            } else if let Some(mode) = mask_mode(id) {
+                FamilyClaim::Mask(
+                    id,
+                    mask64::prove(
+                        std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]),
+                        mode,
+                        session.transcript_mut(),
+                    )?,
+                )
             } else {
                 return Err(invalid("unsupported chiplet proof family"));
             });
         }
         // All family claims are fixed before these independent batching weights.
-        let batches: Vec<_> = (0..claims.len())
-            .map(|_| {
+        let batches: Vec<_> = claims
+            .iter()
+            .map(|claim| {
+                if matches!(claim, FamilyClaim::Empty(_)) {
+                    return E::ZERO;
+                }
                 let v = session.transcript_mut().sample();
                 E::new(v.c0, v.c1)
             })
@@ -230,12 +324,33 @@ impl WordProgram {
                 )
             } else if id == BIT_AND {
                 FamilyClaim::And(and64::read(shape.live_instances, session.transcript_mut()).ok()?)
+            } else if let Some(policy) = addition_layout(id) {
+                FamilyClaim::Add(
+                    id,
+                    add64::read(shape.live_instances, policy, session.transcript_mut()).ok()?,
+                )
+            } else if id == NARROW_MUL21 {
+                FamilyClaim::Narrow(
+                    narrow21::read(shape.live_instances, session.transcript_mut()).ok()?,
+                )
+            } else if let Some(mode) = mask_mode(id) {
+                FamilyClaim::Mask(
+                    id,
+                    mask64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
+                )
             } else {
                 return None;
             });
         }
-        let batches: Vec<_> = (0..claims.len())
-            .map(|_| session.transcript_mut().sample())
+        let batches: Vec<_> = claims
+            .iter()
+            .map(|claim| {
+                if matches!(claim, FamilyClaim::Empty(_)) {
+                    E::ZERO
+                } else {
+                    session.transcript_mut().sample()
+                }
+            })
             .collect();
         let target: E = claims
             .iter()
@@ -260,6 +375,45 @@ impl WordProgram {
             None
         }
     }
+}
+
+#[cfg(feature = "prover")]
+fn functional_weights(
+    functionals: &[super::bit_bridge::WordFunctional],
+    instances: usize,
+) -> Result<Vec<Vec<E>>> {
+    functionals
+        .iter()
+        .map(|f| {
+            f.weights_prefix(instances)
+                .map_err(|_| invalid("chiplet word-functional shape mismatch"))
+        })
+        .collect()
+}
+
+fn bit_terms(
+    id: ChipletId,
+    functionals: &[super::bit_bridge::WordFunctional],
+    batch: E,
+) -> Vec<Rank1Term> {
+    let mut out = Vec::with_capacity(64 * functionals.len());
+    for (port, functional) in functionals.iter().enumerate() {
+        let mut point = functional.point().to_vec();
+        for &coefficient in functional.coefficients() {
+            if coefficient != E::ZERO {
+                out.push(Rank1Term {
+                    chiplet: id,
+                    port: port as u16,
+                    scale: mul(coefficient, batch),
+                    point: point.clone(),
+                });
+            }
+            for coordinate in &mut point {
+                *coordinate = coordinate.square();
+            }
+        }
+    }
+    out
 }
 
 fn mul(a: E, b: E) -> E {

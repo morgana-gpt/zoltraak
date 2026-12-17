@@ -10,7 +10,7 @@ A **word register** is one committed word in a component frame. A checked width 
 
 ## Definition 2. Component and chiplet
 
-A **component** retains the execution program's existing input/output words and resource/call ports. A **chiplet instruction** is a local arithmetic relation invoked by that component. It does not create an opcode-dispatch component or another execution step.
+A **component** is one execution-program relation with named input/output word carriers and resource/call ports. The new word DSL defines its body directly; the old Boolean component body is a comparison baseline, not an input to pattern recovery. A **chiplet instruction** is a local arithmetic relation invoked by that component. It does not create an opcode-dispatch component or another execution step.
 
 A **chiplet family** has a fixed word-port interface and a batch proof reducing its relation to authenticated functionals of those words. A native predicate is its semantics, not its proof. Public modes such as an addition chain's first/final-limb flags belong to the authenticated instruction description.
 
@@ -20,13 +20,14 @@ The current proposed primitive families are:
 | --- | --- | --- |
 | FieldMul64 | a · b = c in K | [RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/rs64_field.rs#L1-L30) and complete shared-commitment proofs work. |
 | And64 | c = a AND b, bitwise | [Boolean RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/and64.rs#L82-L125), local bit-to-word bridge and complete shared-commitment proofs work. |
-| AddCarry64 | Integer limb sum with public boundary/carry policy | Derived-carry semantics are specified; raw four-port proof and integration are in progress. |
-| NarrowMul21 | Bounded integer product, initially 21 × 21 → 42 bits | Width inventory and exact memory rewrite are established; dedicated batch proof remains to implement. |
+| AddCarry64 | Integer limb sum with public boundary/carry policy | Executable raw four-port reduction and complete shared-commitment integration run for all nine public boundary modes. |
+| NarrowMul21 | Bounded integer product, initially 21 × 21 → 42 bits | Dedicated local RS64/GKR reduction and complete shared-commitment integration run, including checked operand/result widths. |
+| Mask64 | Checked low-prefix or left-retained mask for an amount below 64 | Six affine folds enforce 63 Boolean products with no committed power or intermediate-mask words; both modes run through the shared commitment. |
 | Permutation | Equality of produced/consumed word tuples | Full E challenges are retained through paired K images; product-tree adapter remains to implement. |
 | Keccak | Existing permutation relation | Existing specialized protocol; adapter to the new transport remains to implement. |
 | BigMul256 | Existing full-width integer product relation | Existing specialized protocol; adapter to the new transport remains to implement. |
 
-Range, fixed shifts, slices and sign extension are initially DSL constructions over these families. They do not require a separate WordTransform proving family. Variable shifts can use checked bounded selector networks. A specialized transform protocol remains an optimization option if measurements justify it.
+Range, fixed shifts, slices and sign extension are initially DSL constructions over these families. They do not require a separate WordTransform proving family. Variable shifts have two candidates to compare: a local Boolean selector network and a mask-plus-field-product construction. Neither requires a global bit-expanded component frame. Code-byte selection is one shared local Boolean family, rather than an opcode-specific helper copy.
 
 ## Definition 3. Public word transport
 
@@ -36,7 +37,7 @@ Each secondary image belongs to one invocation port. Repeated logical values may
 
 The prover can fuse matrix application with secondary gathering. Public tiling does not require another full intermediate image copy. The [first implementation](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/tiling.rs#L251-L318) already does this for the initial layout.
 
-The next layout uses aligned dyadic rectangles in local-word and visit coordinates, with word-valued primary cells. The primary and secondary blocks are packed largest first with deterministic ties. This lets the verifier contract rank-one word functionals against public tiles without enumerating all visits. The initial correctness implementation still materializes its final weight vector and has a linear-time verifier; it is not the intended final performance implementation.
+The current layout uses aligned dyadic rectangles in local-word and visit coordinates, with word-valued primary cells. The primary and secondary blocks are packed largest first with deterministic ties. The verifier contracts rank-one word functionals against public tiles without enumerating visits. This replaces the first milestone's linear-time verifier. The prover still materializes its final compact weight vector. Complete FieldMul64/And64 executions also run with this layout; full EVM performance remains unmeasured.
 
 ## Definition 4. Proof transcript and word-opening obligation
 
@@ -52,21 +53,25 @@ Raw bit-slice functionals are not K-linear. The [local bridge](https://github.co
 
 And64 packs the 64 bit positions within a word into RS64's low coordinates. Original words are already packed inputs; no global N × 64 bit transpose is needed. It sends and checks 64 slice evaluations directly, then performs the local bridge. FieldMul64 instead interpolates 64 K-valued invocations, uses random E weights on all high pack coordinates and performs six low-coordinate normalization rounds. The Boolean protocol's 128 fixed GF2-independent weights are invalid for general K-valued residuals.
 
+The current implementation completes the local native and Boolean reductions first, then combines their terminal word functionals in one quadratic sumcheck against W after matrix transposition. This is terminal-opening batching, not shared rounds between the ring-switch terminal check and native constraint sumchecks. The proposed common-round scheduler must align the public word-record axes and phase transitions. It will combine full round polynomials under fresh batching challenges; a Gruen-factored prover computation must be expanded before combining responses. The grand-product adapter and this common scheduler are not implemented yet.
+
 ## Definition 5. Addition, shifts and narrow multiplication
 
 For an addition limb, define k = a XOR b XOR sum and g = ((a XOR k) AND (b XOR k)) XOR k. The low 63 bits of g equal k >> 1. On a nonfinal limb, bit 63 of g equals bit 0 of the next limb's a XOR b XOR sum; that next value is a K-linear view. The first incoming carry is public, and the final carry is discarded or bound to a Boolean result. No committed ripple-carry vector is needed. Subtraction uses a + NOT b + 1; unsigned comparison binds its final carry/borrow.
 
 For a fixed 0 ≤ h < 64, right shift r = a >> h is enforced by And64(a, highMask(h), Xʰ·r). Left shift r = a << h modulo 2⁶⁴ is enforced by And64(a, lowMask(64−h), X⁻ʰ·r). The actual shifted value satisfies the equation, and multiplication by a nonzero field coefficient is injective, so the result is unique. These are AND checks with field-linear image coefficients, not a claim that shifts themselves are K-linear. Empty/full-width cases are handled explicitly.
 
-Variable 64-bit shifts can use stages at distances 1, 2, 4, 8, 16 and 32 with canonical Boolean selectors. EVM shifts also check the high amount limbs, select the neighboring 64-bit limbs and preserve the amount ≥ 256 zero/sign behavior.
+The Boolean variable-shift baseline has stages at distances 1, 2, 4, 8, 16 and 32. A separate candidate checks the mask by six affine folds and then uses word AND and field multiplication. For right shift, let m = 2ᵃ−1 and p = 1 + (X−1)m = Xᵃ. Enforce c = v AND NOT m and p·r = c. For left shift, use m = 2⁶⁴⁻ᵃ−1 and p = X⁶⁴⁻ᵃ; enforce c = v AND m and p·r = X⁶⁴c, where X⁶⁴ has word encoding 0x1b. Both handle a = 0 explicitly through these same identities. No independently committed power word is required. Full EVM shifts must also check the high amount limbs, select neighboring 64-bit limbs and preserve the amount ≥ 256 zero/sign behavior.
 
 The current memory difference product has factors d = n−o of 21 bits and n+o of 22 bits. Set m = floor((n+o)/2) and e = (n+o) mod 2. Then d(n+o) = 2dm + ed. The midpoint still fits 21 bits, and ed is a checked bit select. The [Lean bounds and identity](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/MemoryWidth.lean#L43-L58) justify one 21 × 21 multiply without assuming the candidate extent is affordable. The separate affordability lemmas retain their explicit gas hypothesis. See [the full multiplication inventory](Experimental-word-multiplication-widths.md).
 
-## Definition 6. Operation-preserving DSL and lowering witness
+## Definition 6. Canonical word DSL and component rewrites
 
-The existing bitblasted exporter loses additions, widths and narrow integer products. The new [word netlist](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/WordNetlist.lean#L1) preserves source operations and SSA results. Actual [ADD/SUB](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/ArithmeticExport.lean#L33-L80) and [memory-growth](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/ArithmeticExport.lean#L82-L120) exports retain their legacy input/output and port ABI.
+The new DSL is the source of the experimental component implementations. Its operands are F64-affine expressions over named word registers. Nonlinear instructions have explicit result registers, deterministic witness-generation rules and a declared chiplet relation. Additional assertions and resource/call ports use the same word vocabulary. Only implemented primitives may enter an executable program.
 
-The generic Lean word IR requires a lowering witness to bind exact committed input/result words and prove local soundness and completeness. Concrete backend lowerings and legacy equivalence proofs remain separate work. See [the migration inventory](Experimental-word-DSL-migration.md). Packed gas/height/memory fields need checked extraction and repacking; a host integer type does not establish a proof constraint.
+Rewrite component families directly in this DSL. Start with packed optimistic ADD/SUB, then memory-growth arithmetic and the shared word/byte operations. This avoids preserving inefficient expression structure from the Boolean implementation or relying on a recognizer that matches an old source body. The initial operation-preserving legacy exports and ABI comparisons are baseline tools, not the canonical runtime.
+
+The generic Lean interfaces describe intended soundness, completeness and exact word/port binding obligations. Formal correctness and legacy-equivalence proofs are outside the current implementation pass. The pass covers the DSL, executable chiplet protocol, EVM rewrites and matched measurements. See [the DSL transition plan](Experimental-word-DSL-migration.md).
 
 ## Core claims to establish
 
@@ -75,7 +80,7 @@ The generic Lean word IR requires a lowering witness to bind exact committed inp
 3. Source lowering: each source word instruction has a sound and complete lowering preserving its widths, results and resource/call ports.
 4. Experimental execution: applying the source lowering and shared proof protocol to the EVM program preserves the existing admitted-message statement. Measure complete proving on matched workloads.
 
-The generic interfaces state these obligations; this milestone does not claim a completed formal soundness theorem or EVM equivalence theorem.
+The generic interfaces state these obligations. Formal soundness and EVM equivalence proofs are outside this pass; the implementation does not claim those theorems.
 
 ## Evidence and remaining work
 
@@ -83,4 +88,6 @@ At source commit `1b8d3deb3a59b363b34b74a8842da2ff8c11db92`, 27 complete FieldMu
 
 The word exporter matches all full output vectors and legacy ABIs on 84 boundary cases. This executable evidence supplements the source inspection; it is not a legacy-equivalence theorem. The generic WordIR and memory-width modules were checked with Lean 4.36.
 
-Remaining implementation includes dyadic structured verifier contraction, full addition authentication, narrow integer multiplication, variable transforms, permutation/resource integration, accelerator adapters, and the full EVM lowering. After those paths are available, measure committed/image bytes, memory, visit occupancy, witness generation and complete proving under matched allocator/thread/warm-up settings. Kernel speedups alone do not establish an EVM improvement.
+The current arithmetic integration additionally runs 52 complete executions covering every addition boundary mode, affine-linked 256-bit sums, NarrowMul21 and both Mask64 conventions. It rejects 165 changed-sum, carry-boundary, range, mask and trailing-data controls. The original 27 FieldMul64/And64 executions and 130 controls also pass with the dyadic verifier. These counts describe executable correctness checks, not formal proofs or performance gains.
+
+Remaining implementation includes the canonical word DSL and direct EVM component rewrites, variable transforms, the common-round scheduler, permutation/resource integration, accelerator adapters, and the full EVM connection. After those paths are available, measure committed/image bytes, memory, visit occupancy, witness generation and complete proving under matched allocator/thread/warm-up settings. Kernel speedups alone do not establish an EVM improvement.
