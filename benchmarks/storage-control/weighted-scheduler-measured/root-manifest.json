@@ -1,0 +1,89 @@
+{
+  "utc": "2026-12-17T06:48:24.384744+00:00",
+  "candidate_manifest": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/build-manifest.json",
+  "candidate_manifest_sha256": "eeca5c751ed282a21a6811b71f9c8ca6f59417f5f74ab7aeecd47c6ef07f1a01",
+  "candidate": {
+    "source_commit": "07ccb449c2b67c5894cd87c797675828b1be97ee",
+    "tracked_changes": "",
+    "native_flags": "-C target-cpu=native",
+    "link_command": [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/storage_control.rs",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/storage-control-native",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/librcs-a831e099f2c08c34.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ],
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+    "executable": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/storage-control-native",
+      "bytes": 9565488,
+      "sha256": "889d00289d3a41d2050704be5adeb4c980b81d4db5f3dfc09127e2b6b9b173b8"
+    },
+    "libraries": {
+      "rcs": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/librcs-a831e099f2c08c34.rlib",
+        "bytes": 25515560,
+        "sha256": "978e726db891996f190fd5e1bdb0a12ec6b178ac4d62856c4c6206871448bf26"
+      },
+      "serde_json": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "bytes": 2057818,
+        "sha256": "e711982ed2662619d830bf05b1277b9c98a352041d08754ccac4553691892603"
+      },
+      "tracing": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "bytes": 641226,
+        "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+      },
+      "parallel": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "bytes": 287166,
+        "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+      },
+      "leanvm_verifier": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/native-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+        "bytes": 1571898,
+        "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+      }
+    },
+    "harness_sources": [
+      {
+        "path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/storage_control.rs",
+        "bytes": 17474,
+        "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/support/profile.rs",
+        "bytes": 1994,
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/support/rusage.rs",
+        "bytes": 3289,
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      }
+    ],
+    "proof_runs": 0
+  },
+  "env": {
+    "RAYON_NUM_THREADS": "48"
+  },
+  "baseline_e16": null,
+  "baseline_gas": "a2cc3c5eacb6ab0ea39a05f4bf8639364c575c51ac8d6861b5452cb7a58b50f1",
+  "scope": "Sequential quiet-window proof pair on fixed source/key; no parallel timed proofs."
+}

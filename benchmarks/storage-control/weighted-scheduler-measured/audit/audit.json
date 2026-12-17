@@ -1,0 +1,223 @@
+{
+  "scope": "Retained artifact audit; no key setup, prover or verifier invoked.",
+  "all_32_retained_acceptance_and_negative_flags_true": true,
+  "all_32_file_sizes_match": true,
+  "all_16_pairs_byte_identical": true,
+  "same_three_proofs_per_case_and_warmup": true,
+  "five_independently_reconstructed_statements": true,
+  "same_headers_and_fixed_program_profile": true,
+  "same_actual_counts_rows_terms_ports_keccak": true,
+  "all_recorded_build_files_unchanged": true,
+  "negative_scope": "The timed harness flips read_once[0][1], packet tag 89 to 88; no independent semantic root/output mutation.",
+  "limitations": [
+    "Acceptance is the retained harness result, not fresh cryptographic verification by this audit.",
+    "Header equality is checked across arms; no compiled-key or inferred-view header replay is performed.",
+    "Worker schedules, cache behavior and measured per-phase causality are not reconstructed."
+  ],
+  "inputs": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/root-manifest.json",
+      "bytes": 4842,
+      "sha256": "036ca5b287dca44d643a81fbace78faa338ef6b041de4c6c9ac5da4119792ea0"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/root-parity.json",
+      "bytes": 2515,
+      "sha256": "60f19aa48eacb2e7c2e5788cbb57eebc0144cfae5ad134561de0e256c752a608"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/baseline/report.json",
+      "bytes": 595018,
+      "sha256": "c5f797ee9e98e8f31f67667a7780dd6b9f01117e96fbdae34bc5da41237ea061"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/baseline/runs.json",
+      "bytes": 68607,
+      "sha256": "92c91f722091a18a0b9f33617a2e73f2af7114646ca0560eb51085fd70d42003"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/baseline/validation.json",
+      "bytes": 257685,
+      "sha256": "23c38cd274679220e865d322ce683fd54baa0e3d65514997cf6ac04e87fddba3"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/candidate/report.json",
+      "bytes": 595137,
+      "sha256": "c000ae35dd87f3aeddef99ddf413f132e117d2b6f28e807ddec5709cc56c745f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/candidate/runs.json",
+      "bytes": 68727,
+      "sha256": "21daecceec20aa982834f7062b1755071bb7990f5b1037cf07a8549d272cf8fe"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-row-scheduler-paired/candidate/validation.json",
+      "bytes": 257678,
+      "sha256": "d56c991b4a3587c129061c1070e3dba66f522e18d96c8fa7087a65abbf903e32"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-independent-audit/audit.py",
+      "bytes": 21872,
+      "sha256": "0b009b88f29c02f7ff40ccdab511758757cfde85d8216538fe3dbe2b5a03cdf6"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue.json",
+      "bytes": 440121,
+      "sha256": "01be9bdd96feba102802de5ed140c480ce93498cb955c7990b2ceedfaf1d1ee7"
+    }
+  ],
+  "cases": [
+    {
+      "label": "original_x512",
+      "copies": 512,
+      "execution_gas_per_copy": 14749,
+      "summed_execution_gas": 7551488,
+      "source_visits": 227840,
+      "boolean_rows": 150066176,
+      "native_keccak": 8704,
+      "proof_bytes": 284353,
+      "proof_sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "paired_header_equal": true,
+      "independent_statement_match": true,
+      "baseline_prove_median_ms": 1234.75548,
+      "baseline_prove_min_ms": 1215.4962110000001,
+      "baseline_prove_max_ms": 1332.579659,
+      "candidate_prove_median_ms": 1081.4498990000002,
+      "candidate_prove_min_ms": 1076.820287,
+      "candidate_prove_max_ms": 1114.281362,
+      "median_time_reduction_percent": 12.415865609278354
+    },
+    {
+      "label": "storage_32_sload_x448",
+      "copies": 448,
+      "execution_gas_per_copy": 16853,
+      "summed_execution_gas": 7550144,
+      "source_visits": 344960,
+      "boolean_rows": 184104256,
+      "native_keccak": 15680,
+      "proof_bytes": 276161,
+      "proof_sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043",
+      "paired_header_equal": true,
+      "independent_statement_match": true,
+      "baseline_prove_median_ms": 2223.157632,
+      "baseline_prove_min_ms": 2196.735935,
+      "baseline_prove_max_ms": 2320.600791,
+      "candidate_prove_median_ms": 1382.5709669999999,
+      "candidate_prove_min_ms": 1379.7920299999998,
+      "candidate_prove_max_ms": 1458.00049,
+      "median_time_reduction_percent": 37.81048419152313
+    },
+    {
+      "label": "storage_32_sstore_x188",
+      "copies": 188,
+      "execution_gas_per_copy": 40166,
+      "summed_execution_gas": 7551208,
+      "source_visits": 285760,
+      "boolean_rows": 149229136,
+      "native_keccak": 11092,
+      "proof_bytes": 264577,
+      "proof_sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499",
+      "paired_header_equal": true,
+      "independent_statement_match": true,
+      "baseline_prove_median_ms": 1949.007882,
+      "baseline_prove_min_ms": 1927.287357,
+      "baseline_prove_max_ms": 1963.207728,
+      "candidate_prove_median_ms": 1182.410637,
+      "candidate_prove_min_ms": 1169.132093,
+      "candidate_prove_max_ms": 1208.456013,
+      "median_time_reduction_percent": 39.33269085671148
+    },
+    {
+      "label": "storage_4096_sload_x448",
+      "copies": 448,
+      "execution_gas_per_copy": 16853,
+      "summed_execution_gas": 7550144,
+      "source_visits": 590016,
+      "boolean_rows": 309947904,
+      "native_keccak": 36736,
+      "proof_bytes": 281409,
+      "proof_sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540",
+      "paired_header_equal": true,
+      "independent_statement_match": true,
+      "baseline_prove_median_ms": 4069.704893,
+      "baseline_prove_min_ms": 3946.725198,
+      "baseline_prove_max_ms": 4166.84112,
+      "candidate_prove_median_ms": 2439.630074,
+      "candidate_prove_min_ms": 2430.892891,
+      "candidate_prove_max_ms": 2485.952582,
+      "median_time_reduction_percent": 40.05388257521501
+    },
+    {
+      "label": "storage_4096_sstore_x188",
+      "copies": 188,
+      "execution_gas_per_copy": 40166,
+      "summed_execution_gas": 7551208,
+      "source_visits": 513992,
+      "boolean_rows": 254679088,
+      "native_keccak": 28764,
+      "proof_bytes": 272481,
+      "proof_sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854",
+      "paired_header_equal": true,
+      "independent_statement_match": true,
+      "baseline_prove_median_ms": 3500.777861,
+      "baseline_prove_min_ms": 3471.038305,
+      "baseline_prove_max_ms": 3506.363195,
+      "candidate_prove_median_ms": 2038.5221800000002,
+      "candidate_prove_min_ms": 2032.2979540000001,
+      "candidate_prove_max_ms": 2044.188895,
+      "median_time_reduction_percent": 41.76945064952808
+    }
+  ],
+  "claim_witness_inputs": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "bytes": 138486,
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.claim.json",
+      "bytes": 2787,
+      "sha256": "1da6d2363be77c4f9e1e4f00816a280c55645cb94db80a340159c453a1304f25"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.witness.json",
+      "bytes": 249407,
+      "sha256": "925f26a666ad06b8ca5759e7492d15828ce0d0e7b86bac4ec5f553a88c290fbf"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "517ffc0516f684183227711dbc89e2bd26aa085d6a90f76b6bb68ec15205eb01"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.witness.json",
+      "bytes": 499154,
+      "sha256": "dde9f785c03dcbaf4c59f99033bb84382bd831c0a9d24c1df40a59e2aaaefe9e"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.claim.json",
+      "bytes": 2791,
+      "sha256": "f072c6f4abf849bd8f7873a8c375293254916169ac1cfcb9941087f9296001ea"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.witness.json",
+      "bytes": 545940,
+      "sha256": "fa5a45ea440d6f5d705aaca63ab45b6dbc32622b98f148af6675f7f8a648ee33"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "6bafe2a8951f98d58389e4aef2bc690dc309b59ed480a4424d38a43d2cbde7db"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.witness.json",
+      "bytes": 1133541,
+      "sha256": "1e934ffe73487f6af36ff2f8fca9fe968597d6d84430f46749e07c7f9af4ef0c"
+    }
+  ]
+}
