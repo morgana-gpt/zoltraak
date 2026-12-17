@@ -57,14 +57,26 @@ execution proof API. Verifier-only builds can select
 `--no-default-features --features bitz`. A build without BitZ rejects
 programs requiring it.
 
-All calls share one power-of-two domain and one seed sampled after
-the WHIR commitment and out-of-domain sampling. A 1,023-call batch
-therefore proves one 1,024-instance statement with one zero instance.
+All calls share one power-of-two domain. The RCS backend requires two complete,
+independently seeded reductions after the WHIR commitment and out-of-domain
+sampling. Both seeds are drawn before either subproof. Both binary queries are
+authenticated in the shared opening. The verifier fixes two checks; it does not
+accept a proof-selected count. Its native marker is `Mul256-2check-v1`, rejecting
+older one-check RCS proofs. The individual BitZ subproof remains v2.
+
+A single random-prime reduction has an extra bad-prime and prime-field protocol
+error and does not inherit a125-bit claim from the binary backend. The actual
+shape gives104–122-bit primes. See the explicit
+[soundness accounting](../IRs/Concrete-bitz-soundness.md), including prime sampling,
+two complete reductions and the still-additive common opening/PCS budget.
+
+A 1,023-call batch proves one 1,024-instance statement with one zero instance,
+using both complete reductions.
 Only live instances enter the commitment. The verifier restricts the
 terminal evaluation to its compact storage tiles by fixing high instance
 coordinates. Each tile receives the corresponding equality weight and
-the absent suffix contributes zero. One shared mixing challenge batches
-this evaluation into the existing WHIR opening.
+the absent suffix contributes zero. Independent mixing challenges batch both terminal evaluations into the existing
+shared WHIR opening.
 
 The v2 multiplication transcript uses column order [lane, high instance]
 so whole inactive groups form a suffix. One group spans 2^(k-6)

@@ -1,5 +1,5 @@
-//! A post-commitment BitZ transcript reduces full integer products to one
-//! binary functional, then authenticates it in the shared WHIR opening.
+//! Two fixed, independently seeded complete BitZ reductions authenticate the
+//! same committed products; both queries enter the shared WHIR opening.
 use super::{
     protocol::{Scalar, Transcript},
     shape::{self, Shape},
@@ -12,6 +12,10 @@ use crate::{
 };
 use std::ops::ControlFlow::{Break, Continue};
 use zoltraak_bitz::mul;
+
+pub(super) const CHECKS: usize = 2;
+// Native proof format marker. The verifier never reads a selectable check count.
+pub(super) const VERSION_TAG: E = E::new(0x322d3635326c754d, 0x31762d6b63656863);
 
 pub(super) fn seed(a: E, b: E) -> [u8; 32] {
     [a.c0, a.c1, b.c0, b.c1]
@@ -69,39 +73,45 @@ pub(super) fn verify(
     transcript: &mut ProofTranscript,
     live: usize,
     recursive: bool,
-) -> Verification<Option<sumcheck::EvaluationClaim<E>>> {
+) -> Verification<Vec<sumcheck::EvaluationClaim<E>>> {
     if live == 0 {
-        return Continue(None);
+        return Continue(vec![]);
     }
     require_predicate(!recursive)?;
-    let seed = seed(transcript.sample(), transcript.sample());
+    require_predicate(Transcript::next_scalar(transcript)? == VERSION_TAG)?;
+    // Both independent seeds are fixed before either proof is read.
+    let seeds: Vec<_> = (0..CHECKS).map(|_| seed(transcript.sample(), transcript.sample())).collect();
+    let mut claims = Vec::with_capacity(CHECKS);
     let bits = live.next_power_of_two().ilog2() as usize;
     let (messages, hints) = mul::lengths(bits);
-    let proof = mul::Proof {
-        narg_string: read(transcript, messages)?,
-        hints: read(transcript, hints)?,
-    };
-    let Some(query) = mul::verify(&seed, bits, &proof) else {
-        return Break(());
-    };
-    let mut terminal = sumcheck::verify(
-        transcript,
-        E::new(query.value.c0, query.value.c1),
-        query.row.len().ilog2() as usize,
-        2,
-    )?;
-    let value = Transcript::next_scalar(transcript)?;
-    let weight = crate::transcript::eq_kernel(&terminal.point)
-        .into_iter()
-        .zip(query.row)
-        .map(|(e, x)| e * E::new(x.c0, x.c1))
-        .sum::<E>();
-    require_predicate(terminal.value == weight * value)?;
-    terminal
-        .point
-        .extend(query.column_point.into_iter().map(|x| E::new(x.c0, x.c1)));
-    Continue(Some(sumcheck::EvaluationClaim {
-        point: terminal.point,
-        value,
-    }))
+    for seed in seeds {
+        let proof = mul::Proof {
+            narg_string: read(transcript, messages)?,
+            hints: read(transcript, hints)?,
+        };
+        let Some(query) = mul::verify(&seed, bits, &proof) else {
+            return Break(());
+        };
+        let mut terminal = sumcheck::verify(
+            transcript,
+            E::new(query.value.c0, query.value.c1),
+            query.row.len().ilog2() as usize,
+            2,
+        )?;
+        let value = Transcript::next_scalar(transcript)?;
+        let weight = crate::transcript::eq_kernel(&terminal.point)
+            .into_iter()
+            .zip(query.row)
+            .map(|(e, x)| e * E::new(x.c0, x.c1))
+            .sum::<E>();
+        require_predicate(terminal.value == weight * value)?;
+        terminal
+            .point
+            .extend(query.column_point.into_iter().map(|x| E::new(x.c0, x.c1)));
+        claims.push(sumcheck::EvaluationClaim {
+            point: terminal.point,
+            value,
+        });
+    }
+    Continue(claims)
 }
