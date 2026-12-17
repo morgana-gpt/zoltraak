@@ -1,0 +1,22 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  "-C",
+  "target-cpu=native",
+  "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue.rs",
+  "-o",
+  "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue",
+  "-L",
+  "dependency=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps",
+  "--extern",
+  "rcs=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/librcs-d3bc8beee088ba22.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+  "--extern",
+  "tracing=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+  "--extern",
+  "parallel=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+  "--extern",
+  "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+]

@@ -1,0 +1,29 @@
+{
+  "scope": "Repository-only text normalization. Original measured/audited HDD files are untouched; original checksums retained in each HDD-SHA256SUMS. Numeric CSV contents and audit conclusions unchanged.",
+  "changes": [
+    {
+      "path": "analysis/row-lengths.csv",
+      "original_sha256": "6c0673a471d06d32a5267877bc58507b8599f364a79afe80276b0172fa3c7b40",
+      "published_sha256": "d38cd9d7a90a4515a75220c19b339e183b8694c0efab727cf84556b3482fc1f1",
+      "change": "CSV CRLF to LF"
+    },
+    {
+      "path": "analysis/active-components.csv",
+      "original_sha256": "9e84268eefcadeb793cf4b1706f7594a3d2e5a6b4a7cadb1787ae1bb15f8ba06",
+      "published_sha256": "67c091e2d238e0150054befbc922b42665b7084300aa3ae1de9248e27e22d228",
+      "change": "CSV CRLF to LF"
+    },
+    {
+      "path": "analysis/instance-rounds.csv",
+      "original_sha256": "f5fce6ad8c0f402b5eef2b34ea41c538eb393efab016097603d268e4fc9fc87c",
+      "published_sha256": "bc9f794d4fcb9992148ff72ba715adac0d0cfc754babdbe1eaa109e2f6dfb9be",
+      "change": "CSV CRLF to LF"
+    },
+    {
+      "path": "independent-audit/audit.py",
+      "original_sha256": "0b009b88f29c02f7ff40ccdab511758757cfde85d8216538fe3dbe2b5a03cdf6",
+      "published_sha256": "c19c03a75b7003f03f12bfbdd76dba8a5d82e441e404d19cd8b835e8cfe2f7bc",
+      "change": "remove blank EOF lines"
+    }
+  ]
+}
