@@ -18,13 +18,24 @@ fn weights(widths: [usize; 4]) -> Vec<Weight> {
         .collect()
 }
 
-fn dense_rows() -> Vec<Row> {
-    let lengths = [1, 2, 3, 5, 7, 8, 9, 17, 31, 32, 33, 63, 64, 65, 129, 257];
+fn rows_per_component() -> usize {
+    parallel::num_threads()
+        .saturating_mul(64)
+        .saturating_add(512)
+        .max(3072)
+        .div_ceil(6)
+        .next_power_of_two()
+}
+
+fn dense_rows(max_length: usize) -> Vec<Row> {
+    let lengths = [
+        1, 2, 3, 5, 7, 8, 9, 17, 31, 32, 33, 63, 64, 65, 129, 257, 513, 1025,
+    ];
     let mut seed = 41;
     let mut rows = vec![];
     for component in [0, 2, 7, 16, 31, 127] {
-        for row in 0..512 {
-            let length = lengths[(row + component) % lengths.len()];
+        for row in 0..rows_per_component() {
+            let length = lengths[(row + component) % lengths.len()].min(max_length);
             rows.push(Row {
                 index: row << 7 | component,
                 values: (0..length)
@@ -36,8 +47,8 @@ fn dense_rows() -> Vec<Row> {
     rows
 }
 
-fn boolean_rows() -> Vec<BooleanRow> {
-    dense_rows()
+fn boolean_rows(max_length: usize) -> Vec<BooleanRow> {
+    dense_rows(max_length)
         .into_iter()
         .map(|row| BooleanRow {
             index: row.index,
@@ -190,11 +201,48 @@ fn assert_state(a: &Cubic, b: &Cubic) {
     }
 }
 
-fn compare(mut candidate: Cubic, mut reference: Cubic, corners: bool) {
+#[derive(Default)]
+struct Coverage {
+    dense_planned: bool,
+    dense_fallback: bool,
+    boolean_planned: bool,
+    boolean_fallback: bool,
+}
+
+impl Coverage {
+    fn include(&mut self, other: Self) {
+        self.dense_planned |= other.dense_planned;
+        self.dense_fallback |= other.dense_fallback;
+        self.boolean_planned |= other.boolean_planned;
+        self.boolean_fallback |= other.boolean_fallback;
+    }
+}
+
+fn compare(mut candidate: Cubic, mut reference: Cubic, corners: bool) -> Coverage {
     let mut round = 0;
     let mut seed = 577;
+    let mut coverage = Coverage::default();
     for width in candidate.widths {
         for _ in 0..width {
+            if candidate.axis == 0 {
+                if let Some(rows) = &candidate.boolean {
+                    // The initial specialized Boolean method deliberately
+                    // bypasses scheduling. Observe the generic production path.
+                    if !rows.challenges.is_empty() {
+                        let planned = candidate
+                            .instance_plan(rows.rows.len(), |i| rows.length(&rows.rows[i]))
+                            .is_some();
+                        coverage.boolean_planned |= planned;
+                        coverage.boolean_fallback |= !planned;
+                    }
+                } else {
+                    let planned = candidate
+                        .instance_plan(candidate.rows.len(), |i| candidate.rows[i].values.len())
+                        .is_some();
+                    coverage.dense_planned |= planned;
+                    coverage.dense_fallback |= !planned;
+                }
+            }
             let expected = direct_message(&reference);
             assert_eq!(candidate.message(), expected);
             assert_eq!(unweighted_message(&reference), expected);
@@ -242,40 +290,79 @@ fn compare(mut candidate: Cubic, mut reference: Cubic, corners: bool) {
         assert_state(&candidate, &reference);
     }
     assert_eq!(candidate.value(), reference.value());
+    coverage
 }
 
 #[test]
 fn ordered_ranges_preserve_arbitrary_field_coefficients_and_all_axis_states() {
-    let widths = [9, 7, 9, 0];
-    assert!(ranges::plan(dense_rows().len(), 4, |_| 1).is_some());
-    for corners in [false, true] {
-        compare(
-            Cubic::new(widths, dense_rows(), weights(widths), F128::new(19, 23)),
-            Cubic::new(widths, dense_rows(), weights(widths), F128::new(19, 23)),
-            corners,
-        );
-        let input = boolean_rows();
-        let dense = input
-            .iter()
-            .map(|row| Row {
-                index: row.index,
-                values: (0..row.length)
-                    .map(|i| {
-                        std::array::from_fn(|operand| {
-                            F128::from(F64(row.bits[operand].get(i / 64).copied().unwrap_or(0)
-                                >> (i % 64)
-                                & 1))
+    let mut coverage = Coverage::default();
+    for instance_bits in [8, 12] {
+        let widths = [instance_bits, 7, rows_per_component().ilog2() as usize, 0];
+        let max_length = 1 << instance_bits;
+        for corners in [false, true] {
+            coverage.include(compare(
+                Cubic::new(
+                    widths,
+                    dense_rows(max_length),
+                    weights(widths),
+                    F128::new(19, 23),
+                ),
+                Cubic::new(
+                    widths,
+                    dense_rows(max_length),
+                    weights(widths),
+                    F128::new(19, 23),
+                ),
+                corners,
+            ));
+            let input = boolean_rows(max_length);
+            let dense = input
+                .iter()
+                .map(|row| Row {
+                    index: row.index,
+                    values: (0..row.length)
+                        .map(|i| {
+                            std::array::from_fn(|operand| {
+                                F128::from(F64(row.bits[operand].get(i / 64).copied().unwrap_or(0)
+                                    >> (i % 64)
+                                    & 1))
+                            })
                         })
-                    })
-                    .collect(),
-            })
-            .collect();
-        compare(
-            Cubic::from_boolean_rows(widths, input, weights(widths)),
-            Cubic::new(widths, dense, weights(widths), F128::ONE),
-            corners,
+                        .collect(),
+                })
+                .collect();
+            coverage.include(compare(
+                Cubic::from_boolean_rows(widths, input, weights(widths)),
+                Cubic::new(widths, dense, weights(widths), F128::ONE),
+                corners,
+            ));
+        }
+    }
+    // The coefficient/state comparisons above must actually exercise both
+    // schedules in both representations, rather than only testing a predicate.
+    assert!(coverage.dense_fallback && coverage.boolean_fallback);
+    if parallel::num_threads() > 1 {
+        assert!(coverage.dense_planned && coverage.boolean_planned);
+    }
+    // A sequential backend intentionally never selects the production range
+    // planner. The forced-range coefficient oracle above still runs there.
+}
+
+#[test]
+fn empty_and_short_weight_domains_never_scan_row_costs() {
+    for bits in [0, 1, 7, 8] {
+        let widths = [bits, 0, 0, 0];
+        let c = Cubic::new(widths, vec![], weights(widths), F128::ONE);
+        assert!(
+            c.instance_plan(usize::MAX, |_| panic!("unnecessary row scan"))
+                .is_none()
         );
     }
+    let c = Cubic::new([12, 0, 0, 0], vec![], vec![], F128::ONE);
+    assert!(
+        c.instance_plan(usize::MAX, |_| panic!("empty weights must fall back"))
+            .is_none()
+    );
 }
 
 #[test]

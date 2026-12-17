@@ -122,6 +122,21 @@ impl Cubic {
         }
         v
     }
+    /// A cheap scheduling heuristic before either O(rows) partition scan.
+    /// Production weights cover the current instance domain and halve with
+    /// every bind. Empty weights and short domains retain the old schedule.
+    fn instance_plan(
+        &self,
+        rows: usize,
+        weight: impl Fn(usize) -> usize,
+    ) -> Option<Vec<Range<usize>>> {
+        if self.axis != 0
+            || self.weights.iter().map(|w| w.axes[0].len()).max().unwrap_or(0) <= 256
+        {
+            return None;
+        }
+        ranges::plan(rows, parallel::num_threads(), weight)
+    }
     pub fn message(&self) -> [F128; 4] {
         if let Some(rows) = &self.boolean {
             return self.boolean_message(rows);
@@ -129,13 +144,7 @@ impl Cubic {
         if let Some(rows) = &self.components {
             return self.component_message(rows);
         }
-        let ranges = (self.axis == 0)
-            .then(|| {
-                ranges::plan(self.rows.len(), parallel::num_threads(), |i| {
-                    self.rows[i].values.len()
-                })
-            })
-            .flatten();
+        let ranges = self.instance_plan(self.rows.len(), |i| self.rows[i].values.len());
         self.dense_message(ranges.as_deref())
     }
     fn dense_message(&self, ranges: Option<&[Range<usize>]>) -> [F128; 4] {
@@ -238,7 +247,7 @@ impl Cubic {
     }
     /// Retain the original field-valued path for later rounds and as an oracle.
     fn boolean_message_generic(&self, rows: &BooleanRows) -> [F128; 4] {
-        let ranges = ranges::plan(rows.rows.len(), parallel::num_threads(), |i| {
+        let ranges = self.instance_plan(rows.rows.len(), |i| {
             rows.length(&rows.rows[i])
         });
         self.boolean_message_with_ranges(rows, ranges.as_deref())
@@ -362,13 +371,7 @@ impl Cubic {
                 }
             });
         } else {
-            let ranges = (self.axis == 0)
-                .then(|| {
-                    ranges::plan(self.rows.len(), parallel::num_threads(), |i| {
-                        self.rows[i].values.len()
-                    })
-                })
-                .flatten();
+            let ranges = self.instance_plan(self.rows.len(), |i| self.rows[i].values.len());
             let bind_rows = |rows: &mut [Row]| {
                 for row in rows {
                     let n = row.values.len().div_ceil(2);
