@@ -12,9 +12,9 @@ fn outer_proof_checks_the_child_opening() {
 
 fn check_corrupted_opening(app: AggregateProgram) {
     let app = app
-        .with_signature_witness(
-            |host, args| zoltraak_witness::xmss_1_layer::witness_verify_signature(host, args),
-        )
+        .with_signature_witness(|host, args| {
+            zoltraak_witness::xmss_1_layer::witness_verify_signature(host, args)
+        })
         .with_recursive_witness(zoltraak_witness::recursive::PROGRAM_ID, |id, host, args| {
             zoltraak_witness::recursive::run(id, host, args)
         })
@@ -63,12 +63,9 @@ fn outer_proof_binds_rs64_interpolated_claim() {
     use crate::description::WordSource::{Constant, Witness};
     use zoltraak_witness::{recursive_rs64, xmss_1_layer};
 
-    let (app, source) = AggregateProgram::build_with_leaves(
-        xmss::program().unwrap(),
-        ENTRY,
-        BooleanBackend::Rs64,
-    )
-    .unwrap();
+    let (app, source) =
+        AggregateProgram::build_with_leaves(xmss::program().unwrap(), ENTRY, BooleanBackend::Rs64)
+            .unwrap();
     let app = app
         .with_signature_witness(|host, args| xmss_1_layer::witness_verify_signature(host, args))
         .with_recursive_witness(recursive_rs64::PROGRAM_ID, |id, host, args| {
@@ -89,11 +86,18 @@ fn outer_proof_binds_rs64_interpolated_claim() {
         .right
         .iter()
         .find_map(|tuple| match tuple.as_slice() {
-            [Constant(common::PARAMETERS), _, Constant(2), Constant(8), Witness(i), _] => Some(*i),
+            [
+                Constant(common::PARAMETERS),
+                _,
+                Constant(2),
+                Constant(8),
+                Witness(i),
+                _,
+            ] => Some(*i),
             _ => None,
         })
         .expect("RS64 message claim in the recursive gate");
     prepared.execution_frames[gate][0][word as usize] ^= 1;
     let damaged = app.prove_prepared(&pairs, prepared).unwrap();
-    assert!(app.verify(&pairs, &damaged).is_err());
+    assert!(!app.verify(&pairs, &damaged));
 }

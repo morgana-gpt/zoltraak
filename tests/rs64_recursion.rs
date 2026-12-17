@@ -29,27 +29,42 @@ fn rs64_verifies_direct_and_recursive_children_under_one_key() {
     let left = app.prove_direct(&pairs[..2], &signatures[..2]).unwrap();
     let right = app.prove_direct(&pairs[3..], &signatures[3..]).unwrap();
     let neutral = app.verifier.empty_matrix_pair().unwrap();
-    assert_eq!(app.verify(&pairs[..2], &left).unwrap(), neutral);
-    assert_eq!(app.verify(&pairs[3..], &right).unwrap(), neutral);
-    assert!(default.verify(&pairs[..2], &left).is_err());
+    assert_eq!(
+        app.verified_output(&pairs[..2], &left)
+            .continue_value()
+            .unwrap(),
+        neutral
+    );
+    assert_eq!(
+        app.verified_output(&pairs[3..], &right)
+            .continue_value()
+            .unwrap(),
+        neutral
+    );
+    assert!(!default.verify(&pairs[..2], &left));
 
     let mixed = [Segment::Child(&left), Segment::Singleton(&signatures[2])];
     assert!(default.prepare_children(&pairs[..3], &mixed).is_err());
     let parent = app.prove(&pairs[..3], &mixed).unwrap();
-    assert_ne!(app.verify(&pairs[..3], &parent).unwrap(), neutral);
+    assert_ne!(
+        app.verified_output(&pairs[..3], &parent)
+            .continue_value()
+            .unwrap(),
+        neutral
+    );
 
     // The next level checks the mixed proof itself, including its carried claims.
     let children = [Segment::Child(&parent), Segment::Child(&right)];
     let root = app.prove(&pairs, &children).unwrap();
-    app.verify(&pairs, &root).unwrap();
+    assert!(app.verify(&pairs, &root));
     let mut wrong = pairs.clone();
     wrong.swap(2, 3);
-    assert!(app.verify(&wrong, &root).is_err());
+    assert!(!app.verify(&wrong, &root));
     assert!(app.prepare_children(&wrong, &children).is_err());
 
     let mut corrupted = parent;
     corrupted.proof[0] ^= 1;
-    assert!(app.verify(&pairs[..3], &corrupted).is_err());
+    assert!(!app.verify(&pairs[..3], &corrupted));
     let children = [Segment::Child(&corrupted), Segment::Child(&right)];
     assert!(app.prepare_children(&pairs, &children).is_err());
 }

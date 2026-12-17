@@ -241,11 +241,17 @@ fn gate(l: Layout, boolean: BooleanBackend) -> Definition {
             crate::transcript::ZERO
         })
     };
+    // Keccak has eleven wire coordinates even while the fixed-point
+    // construction starts from leaves with a narrower common row domain.
     for j in 0..11 {
         let (m, r) = shared.round(
             &mut b,
             [
-                one.clone(),
+                Expr::lit(if j < l.a {
+                    ONE
+                } else {
+                    crate::transcript::ZERO
+                }),
                 active(j),
                 zero.clone(),
                 one.clone(),
@@ -254,7 +260,9 @@ fn gate(l: Layout, boolean: BooleanBackend) -> Definition {
         );
         tape.extend(m);
         tape.push(r.clone());
-        rows.push(r);
+        if j < l.a {
+            rows.push(r);
+        }
     }
     tape.extend((0..3).map(|_| shared.cur.read(&mut b)));
     tape.push(shared.cur.sample(&mut b, 0));
@@ -295,7 +303,11 @@ fn gate(l: Layout, boolean: BooleanBackend) -> Definition {
     // RS64 fixes the first seven pack weights. Disabled coordinates
     // are constrained to zero by Cursor::io, selecting the live prefix
     // when the child has fewer than 128 packs.
-    let fixed = if boolean == BooleanBackend::Rs64 { rs64::INNER } else { 0 };
+    let fixed = if boolean == BooleanBackend::Rs64 {
+        rs64::INNER
+    } else {
+        0
+    };
     let p = [&rows[..], &high[fixed..], &z[..]].concat();
     let qh = [&q[..l.a], &q[l.a + low_bits + fixed..]].concat();
     let mut beq = b.eq(&p, &qh);
@@ -303,9 +315,12 @@ fn gate(l: Layout, boolean: BooleanBackend) -> Definition {
         // inner[i + 8*j] = u^i y^j, so the multilinear extension
         // factors into one affine term for each bit of the index.
         let weights = rs64::inner();
-        let weight = b.product(high[..fixed].iter().enumerate().map(|(i, x)| {
-            x.clone().scale(ONE + weights[1 << i]).plus_one()
-        }));
+        let weight = b.product(
+            high[..fixed]
+                .iter()
+                .enumerate()
+                .map(|(i, x)| x.clone().scale(ONE + weights[1 << i]).plus_one()),
+        );
         beq = b.mul(beq, weight);
     }
     let abc = (0..3).map(|_| shared.cur.read(&mut b)).collect::<Vec<_>>();
