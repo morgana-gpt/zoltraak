@@ -15,6 +15,7 @@ leanvm-comparison = ["bench", "dep:leanvm_aggregation", "dep:leanvm_experimental
 profile-verifier = ["dep:tracing"]
 
 [dependencies]
+num-bigint = "=0.4.8"
 zoltraak-bitz = { path = "bitz", optional = true }
 zoltraak-dsl-macros = { path = "dsl-macros" }
 zoltraak-witness-runtime = { path = "witness-runtime", features = ["keccak"] }
