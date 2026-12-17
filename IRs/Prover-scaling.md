@@ -27,8 +27,36 @@ preserve every sample and the proof parity checks. Key setup is a separate
 18.997 seconds; the first cold proof takes 1.030 seconds. The remaining warm
 fixed cost includes approximately 190 milliseconds of matrix evaluation and
 an 80-millisecond inclusive Local span. Larger native workloads and known
-component baselines are the next measurements. Further circuit/program
+component baselines are being measured. Further circuit/program
 optimization is shelved while this prover work proceeds.
+
+## Native scaling beyond the small-workload floors
+
+The same key and native proving path were measured further, using three
+rotated warm samples after one cold warm-up per process:
+
+| Copies | Median prove time | Sample range | PCS log | Keccak blocks |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 0.422 s | 0.410–0.465 s | 17 | 1 |
+| 16 | 0.490 s | 0.482–0.490 s | 18 | 2 |
+| 32 | 0.653 s | 0.651–0.656 s | 19 | 3 |
+| 64 | 0.983 s | 0.971–0.989 s | 20 | 5 |
+| 256 | 3.119 s | 3.106–3.173 s | 22 | 17 |
+| 512 | 6.023 s | 4.346–6.041 s | 23 | 34 |
+
+All twenty further proofs verify; changed public statements reject. Both
+warm-up proofs match the original one-copy proof, and each size produces
+identical proof bytes across its three rounds. Large repeats validate the
+base equations once and check exact source-frame cloning, schema address
+changes and streaming integer tuple balance; proofs verify each full size.
+
+The fixed matrix span remains near 190 milliseconds. The paired Keccak
+prefix is about 28/41 milliseconds at 256/512 copies. Most large-case time
+is in the common quadratic layer; at 512 copies that span varies from
+3.923 to about 5.6 seconds. The timing spread is retained, and its cause is
+not established. Peak memory is 9.43 GiB. The
+[complete report and raw records](https://github.com/morgana-gpt/zoltraak/blob/6e03f3b7485d422afe57f40790512abf7af03d24/IRs/Concrete-workload-scaling.md#L224-L259)
+include every sample, geometry, count and proof hash.
 
 ## Portable build measurements
 
