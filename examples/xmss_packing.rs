@@ -197,6 +197,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let selected = selection(population, budget);
     assert_eq!(frames[keccak].len(), population);
     assert_eq!(frames[short].len(), budget);
+    let component_frame_words: Vec<_> = frames
+        .iter()
+        .map(|rows| rows.first().map_or(0, Vec::len))
+        .collect();
+    let dense_live_words: usize = frames
+        .iter()
+        .zip(&component_frame_words)
+        .map(|(rows, width)| rows.len() * width)
+        .sum::<usize>()
+        + 25 * population;
     let mut before = frames[keccak].clone();
     before.sort();
     let start = Instant::now();
@@ -228,6 +238,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    assert_eq!(
+        words.len(),
+        dense_live_words - if sparse { 13 * selected } else { 0 }
+    );
     let negative_frames = negative.then(|| frames.clone());
     drop(frames);
     let stack_log = usize::from(header.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
@@ -242,6 +256,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "protocol_version":rcs::PROTOCOL_VERSION,"security_bits":leanvm_verifier::SECURITY_BITS,
         "log_inv_rate":statement.log_inv_rate,"threads":threads,
         "profile":model.verifier.program().profile,"component_counts":statement.counts,
+        "component_frame_words":component_frame_words,"dense_live_words":dense_live_words,
         "keccak_instances":population,"public_sparse_budget":budget,
         "selected_sparse_instances":if sparse {selected} else {0},
         "input_words":input_words,"output_words":25*population,"midpoint_words":25*population,
