@@ -21,6 +21,8 @@ boundary. The [matrix-graph integration](Concrete-vspark-integration.md) records
 the current backend, its binding checks and controlled cold/warm measurements.
 The [component-population report](Concrete-load-balance.md) separates visit
 distribution, hypothetical batch occupancy and actual commitment packing.
+The [program optimization snapshot](Concrete-finalization-pass.md) records
+the refreshed catalogue, composed executions and measured backend proofs.
 
 ## Abstract specifications
 

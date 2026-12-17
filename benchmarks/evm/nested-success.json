@@ -1,0 +1,5296 @@
+{
+  "claim": {
+    "admission": {
+      "run": 1900,
+      "generation": 190,
+      "initial_clock": 10,
+      "kind": "call",
+      "caller": [
+        456,
+        0,
+        0
+      ],
+      "target": [
+        777,
+        0,
+        0
+      ],
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "gas": 1000000,
+      "input": {
+        "owner": 21900,
+        "offset": 31,
+        "bytes": [
+          110,
+          101,
+          115,
+          116,
+          101,
+          100
+        ]
+      },
+      "environment": {
+        "gas_price": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "coinbase": [
+          12,
+          0,
+          0
+        ],
+        "timestamp": [
+          123,
+          0,
+          0,
+          0
+        ],
+        "block_number": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "previous_randao": [
+          44,
+          0,
+          0,
+          0
+        ],
+        "gas_limit": [
+          30000000,
+          0,
+          0,
+          0
+        ],
+        "chain_id": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "base_fee": [
+          7,
+          0,
+          0,
+          0
+        ],
+        "blob_base_fee": [
+          8,
+          0,
+          0,
+          0
+        ],
+        "block_hashes": [
+          {
+            "number": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "hash": [
+              66,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "blob_hashes": [
+          [
+            99,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "warm_accounts": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          0
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          14,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          16,
+          0,
+          0
+        ],
+        [
+          17,
+          0,
+          0
+        ],
+        [
+          256,
+          0,
+          0
+        ],
+        [
+          456,
+          0,
+          0
+        ],
+        [
+          777,
+          0,
+          0
+        ]
+      ],
+      "warm_slots": []
+    },
+    "old_root": [
+      8487686226822836973,
+      17320404950278021331,
+      2933408799319056194,
+      16119394642863741266
+    ],
+    "new_root": [
+      3240863137480532997,
+      13831505129703394766,
+      14035501260351346527,
+      8863695498640190938
+    ],
+    "initial_next_owner": 11900,
+    "final_next_owner": 11915,
+    "expected": {
+      "summary": {
+        "status": 0,
+        "unused_gas": 985251,
+        "refund_bits": 0,
+        "output_size": 2,
+        "output_hash": [
+          2931957238073908224,
+          9387744132215371270,
+          4214778251623607716,
+          6190884085849558862
+        ],
+        "log_count": 1
+      },
+      "events": [
+        {
+          "index": 0,
+          "address": [
+            888,
+            0,
+            0
+          ],
+          "topic_count": 0,
+          "topics": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "data_length": 1,
+          "data_hash": [
+            4082633558923915384,
+            14490379769200395609,
+            1411955595752966891,
+            5084504330883048825
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "replacement_key": "nested:success:0:root_message_begin",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_message_begin",
+        "inputs": [
+          1900,
+          190,
+          10,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          11900,
+          1048576,
+          1024,
+          1000000,
+          100,
+          1000000,
+          2,
+          1073741824
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:1:root_catalogue_request",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_catalogue_request",
+        "inputs": [
+          0,
+          1900,
+          11900,
+          10,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          11901,
+          26,
+          309413763262915458,
+          1997059747329266515,
+          1866323969725230323,
+          12084221252280437984
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:2:code_load_direct",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_direct",
+        "inputs": [
+          1900,
+          10,
+          10,
+          26,
+          0,
+          0,
+          0,
+          11901
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:directscan11901_0",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_direct_first",
+        "inputs": [
+          1900,
+          10,
+          10,
+          11901,
+          26,
+          0,
+          26,
+          0,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:4:code_scan_done",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_done",
+        "inputs": [
+          1900,
+          10,
+          11,
+          11901,
+          26,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": null,
+      "operation": {
+        "kind": "hash",
+        "job": {
+          "run": 1900,
+          "ticket": 11,
+          "clock": 11,
+          "source_namespace": 5,
+          "source_owner": 11901,
+          "source_address": 0,
+          "byte_count": 26,
+          "memory": [
+            {
+              "namespace": 5,
+              "owner": 11901,
+              "index": 0,
+              "timestamp": 0,
+              "value": [
+                68398419340689408,
+                5832548551231537760,
+                6918480120103698627,
+                6917916057344696320
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:6:code_load_hash_complete",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_hash_complete",
+        "inputs": [
+          1900,
+          10,
+          11901,
+          26,
+          11,
+          12,
+          309413763262915458,
+          1997059747329266515,
+          1866323969725230323,
+          12084221252280437984,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:7:root_catalogue_join",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_catalogue_join",
+        "inputs": [
+          1,
+          1900,
+          11900,
+          10,
+          2,
+          11901,
+          26,
+          309413763262915458,
+          1997059747329266515,
+          1866323969725230323,
+          12084221252280437984,
+          12
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:8:root_catalogue_request",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_catalogue_request",
+        "inputs": [
+          0,
+          1900,
+          11900,
+          12,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          11902,
+          20,
+          3129239509855085758,
+          14356164431407442950,
+          14164639506334933047,
+          942800835268285496
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:9:code_load_direct",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_direct",
+        "inputs": [
+          1900,
+          12,
+          12,
+          20,
+          0,
+          0,
+          0,
+          11902
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:directscan11902_0",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_direct_first",
+        "inputs": [
+          1900,
+          12,
+          12,
+          11902,
+          20,
+          0,
+          20,
+          0,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:11:code_scan_done",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_done",
+        "inputs": [
+          1900,
+          12,
+          13,
+          11902,
+          20,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": null,
+      "operation": {
+        "kind": "hash",
+        "job": {
+          "run": 1900,
+          "ticket": 13,
+          "clock": 13,
+          "source_namespace": 5,
+          "source_owner": 11902,
+          "source_address": 0,
+          "byte_count": 20,
+          "memory": [
+            {
+              "namespace": 5,
+              "owner": 11902,
+              "index": 0,
+              "timestamp": 0,
+              "value": [
+                0,
+                99080235479203840,
+                23467982088872032,
+                6920167887044914016
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:13:code_load_hash_complete",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_hash_complete",
+        "inputs": [
+          1900,
+          12,
+          11902,
+          20,
+          13,
+          14,
+          3129239509855085758,
+          14356164431407442950,
+          14164639506334933047,
+          942800835268285496,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:14:root_catalogue_join",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_catalogue_join",
+        "inputs": [
+          1,
+          1900,
+          11900,
+          12,
+          1,
+          11902,
+          20,
+          3129239509855085758,
+          14356164431407442950,
+          14164639506334933047,
+          942800835268285496,
+          14
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:15:root_catalogue_finish",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_catalogue_finish",
+        "inputs": [
+          10,
+          1900,
+          190,
+          11900,
+          10,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          14
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:16:root_call_resolve",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_call_resolve",
+        "inputs": [
+          0,
+          1900,
+          190,
+          11900,
+          14,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          11901,
+          26,
+          1,
+          100,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:17:root_call_zero_plain",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_call_zero_plain",
+        "inputs": [
+          2,
+          1900,
+          190,
+          11900,
+          15,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          777,
+          0,
+          0,
+          11901,
+          26,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:18:root_frame_call",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_frame_call",
+        "inputs": [
+          7,
+          1900,
+          190,
+          11900,
+          15,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          777,
+          0,
+          0,
+          11901,
+          26,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:19:root_launch_code",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_launch_code",
+        "inputs": [
+          8,
+          1900,
+          190,
+          11900,
+          16,
+          0,
+          456,
+          0,
+          0,
+          777,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1000000,
+          21900,
+          31,
+          6,
+          777,
+          0,
+          0,
+          11901,
+          26,
+          0,
+          0,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          11
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:20:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          17,
+          1,
+          1000000,
+          0,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:21:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          18,
+          3,
+          999997,
+          1,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          17,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:22:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          19,
+          5,
+          999994,
+          2,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          18,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:23:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          20,
+          7,
+          999991,
+          3,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          19,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:24:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          21,
+          9,
+          999988,
+          4,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:25:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          22,
+          11,
+          999985,
+          5,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          21,
+          0,
+          0,
+          0,
+          0,
+          97
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:26:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          23,
+          14,
+          999982,
+          6,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          22,
+          0,
+          0,
+          0,
+          0,
+          98
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:27:opcode_family_call_value_variant_2",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_value_variant_2",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          24,
+          18,
+          999979,
+          7,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          50000,
+          0,
+          0,
+          0,
+          888,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          777,
+          0,
+          816043786240,
+          0,
+          23,
+          22,
+          21,
+          20,
+          19,
+          18,
+          17,
+          15,
+          23,
+          0,
+          0,
+          241,
+          999976,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:28:call_resolve_target",
+      "operation": {
+        "kind": "kernel",
+        "component": "call_resolve_target",
+        "inputs": [
+          1900,
+          24,
+          25,
+          241,
+          11900,
+          11901,
+          19,
+          999976,
+          1,
+          26,
+          1,
+          96,
+          777,
+          0,
+          816043786240,
+          0,
+          888,
+          0,
+          0,
+          50000,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          10,
+          0,
+          0,
+          0,
+          1,
+          11902,
+          20,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:29:call_entry_transfer",
+      "operation": {
+        "kind": "kernel",
+        "component": "helper_CALL_0xF1_entry_transfer",
+        "inputs": [
+          1900,
+          24,
+          26,
+          241,
+          11900,
+          11901,
+          19,
+          988376,
+          1,
+          26,
+          1,
+          96,
+          777,
+          0,
+          816043786240,
+          0,
+          888,
+          0,
+          0,
+          50000,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          11902,
+          20,
+          0,
+          0,
+          0,
+          0,
+          1,
+          11902,
+          20,
+          1,
+          0,
+          0,
+          100,
+          0,
+          0,
+          0,
+          0,
+          456,
+          0,
+          0,
+          0,
+          15,
+          0,
+          0,
+          0,
+          0,
+          15,
+          11903,
+          1048576,
+          1024,
+          1000000,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          13,
+          0,
+          1,
+          10,
+          0,
+          0,
+          0,
+          25,
+          25,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:30:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          27,
+          1,
+          52300,
+          0,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          26,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:31:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          28,
+          3,
+          52297,
+          1,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          27,
+          0,
+          0,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:32:opcode_85_variant_2",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_SSTORE_0x55_variant_2",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          29,
+          5,
+          52294,
+          2,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          7,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0,
+          888,
+          0,
+          816043786240,
+          0,
+          5,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          28,
+          27,
+          26,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          26,
+          28,
+          0,
+          0,
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:33:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          30,
+          6,
+          47294,
+          0,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0,
+          29,
+          0,
+          29,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:34:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          31,
+          8,
+          47291,
+          1,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          30,
+          0,
+          29,
+          0,
+          0,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:35:opcode_83_variant_2",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_MSTORE8_0x53_variant_2",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          32,
+          10,
+          47288,
+          2,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          171,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          31,
+          30,
+          0,
+          0,
+          31,
+          0,
+          0,
+          47282
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:36:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          33,
+          11,
+          47282,
+          0,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          171,
+          0,
+          0,
+          0,
+          32,
+          0,
+          32,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:37:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          34,
+          13,
+          47279,
+          1,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          33,
+          0,
+          32,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:38:opcode_family_log_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          35,
+          15,
+          47276,
+          2,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          888,
+          0,
+          816043786240,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          34,
+          33,
+          29,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          34,
+          0,
+          0,
+          5,
+          11904,
+          0,
+          1,
+          160,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": null,
+      "operation": {
+        "kind": "copy",
+        "job": {
+          "run": 1900,
+          "token": 35,
+          "clock": 36,
+          "source_namespace": 0,
+          "source_owner": 11903,
+          "source_address": 0,
+          "target_owner": 11904,
+          "target_address": 0,
+          "byte_count": 1,
+          "valid_bytes": 1,
+          "memory": [
+            {
+              "namespace": 5,
+              "owner": 11901,
+              "index": 0,
+              "timestamp": 24,
+              "value": [
+                68398419340689408,
+                5832548551231537760,
+                6918480120103698627,
+                6917916057344696320
+              ]
+            },
+            {
+              "namespace": 5,
+              "owner": 11902,
+              "index": 0,
+              "timestamp": 35,
+              "value": [
+                0,
+                99080235479203840,
+                23467982088872032,
+                6920167887044914016
+              ]
+            },
+            {
+              "namespace": 2,
+              "owner": 21900,
+              "index": 0,
+              "timestamp": 0,
+              "value": [
+                110,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "namespace": 2,
+              "owner": 21900,
+              "index": 1,
+              "timestamp": 0,
+              "value": [
+                0,
+                0,
+                0,
+                7310314598970687488
+              ]
+            },
+            {
+              "namespace": 0,
+              "owner": 11903,
+              "index": 0,
+              "timestamp": 32,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:40:copy_resume",
+      "operation": {
+        "kind": "kernel",
+        "component": "copy_resume",
+        "inputs": [
+          1900,
+          35,
+          96,
+          11903,
+          11902,
+          16,
+          46893,
+          0,
+          20,
+          1,
+          37
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:41:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          37,
+          16,
+          46893,
+          0,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          35,
+          0,
+          35,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:42:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          38,
+          18,
+          46890,
+          1,
+          20,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          37,
+          0,
+          35,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:43:opcode_243_variant_2",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_RETURN_0xF3_variant_2",
+        "inputs": [
+          1900,
+          11903,
+          11902,
+          39,
+          20,
+          46887,
+          2,
+          20,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          38,
+          37,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:44:frame_call_return_success",
+      "operation": {
+        "kind": "kernel",
+        "component": "frame_call_return_success",
+        "inputs": [
+          1900,
+          11903,
+          40,
+          0,
+          46887,
+          11903,
+          0,
+          1,
+          11900,
+          11901,
+          26,
+          19,
+          938376,
+          1,
+          1,
+          96,
+          0,
+          1,
+          1,
+          24,
+          25,
+          25,
+          26,
+          0,
+          0,
+          29,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": null,
+      "operation": {
+        "kind": "copy",
+        "job": {
+          "run": 1900,
+          "token": 40,
+          "clock": 41,
+          "source_namespace": 0,
+          "source_owner": 11903,
+          "source_address": 0,
+          "target_owner": 11900,
+          "target_address": 0,
+          "byte_count": 1,
+          "valid_bytes": 1,
+          "memory": [
+            {
+              "namespace": 5,
+              "owner": 11901,
+              "index": 0,
+              "timestamp": 24,
+              "value": [
+                68398419340689408,
+                5832548551231537760,
+                6918480120103698627,
+                6917916057344696320
+              ]
+            },
+            {
+              "namespace": 5,
+              "owner": 11902,
+              "index": 0,
+              "timestamp": 38,
+              "value": [
+                0,
+                99080235479203840,
+                23467982088872032,
+                6920167887044914016
+              ]
+            },
+            {
+              "namespace": 2,
+              "owner": 21900,
+              "index": 0,
+              "timestamp": 0,
+              "value": [
+                110,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "namespace": 2,
+              "owner": 21900,
+              "index": 1,
+              "timestamp": 0,
+              "value": [
+                0,
+                0,
+                0,
+                7310314598970687488
+              ]
+            },
+            {
+              "namespace": 0,
+              "owner": 11903,
+              "index": 0,
+              "timestamp": 36,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            },
+            {
+              "namespace": 0,
+              "owner": 11904,
+              "index": 0,
+              "timestamp": 36,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:46:copy_resume",
+      "operation": {
+        "kind": "kernel",
+        "component": "copy_resume",
+        "inputs": [
+          1900,
+          40,
+          96,
+          11900,
+          11901,
+          19,
+          985263,
+          1,
+          26,
+          1,
+          42
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:47:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          42,
+          19,
+          985263,
+          1,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          24,
+          0,
+          24,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:48:opcode_83_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_MSTORE8_0x53_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          43,
+          21,
+          985260,
+          2,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          12321848580485677056,
+          0,
+          0,
+          0,
+          0,
+          42,
+          40,
+          41,
+          0,
+          42,
+          0,
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:49:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          44,
+          22,
+          985257,
+          0,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          43,
+          0,
+          43,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:50:opcode_family_push_variant_1",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          45,
+          24,
+          985254,
+          1,
+          26,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          44,
+          0,
+          43,
+          0,
+          1,
+          96
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:51:opcode_243_variant_2",
+      "operation": {
+        "kind": "kernel",
+        "component": "opcode_RETURN_0xF3_variant_2",
+        "inputs": [
+          1900,
+          11900,
+          11901,
+          46,
+          26,
+          985251,
+          2,
+          26,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          45,
+          44,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:52:root_halt_adapter",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_halt_adapter",
+        "inputs": [
+          1900,
+          11900,
+          47,
+          0,
+          985251,
+          11900,
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:53:root_settle_success",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_settle_success",
+        "inputs": [
+          1900,
+          11900,
+          47,
+          0,
+          985251,
+          0,
+          11900,
+          0,
+          2,
+          0,
+          40,
+          6
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:public",
+      "operation": {
+        "kind": "root_public",
+        "job": {
+          "settled": {
+            "run": 1900,
+            "frame": 11900,
+            "clock": 48,
+            "status": 0,
+            "unused_gas": 985251,
+            "output_namespace": 0,
+            "output_owner": 11900,
+            "output_offset": 0,
+            "output_size": 2,
+            "refund_bits": 0
+          },
+          "log_count": {
+            "timestamp": 35,
+            "count": 1
+          },
+          "metadata": [
+            {
+              "index": 0,
+              "timestamp": 35,
+              "address": [
+                888,
+                0,
+                0
+              ],
+              "snapshot_owner": 11904,
+              "data_length": 1,
+              "topic_count": 0,
+              "topics": [
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            }
+          ],
+          "memory": [
+            {
+              "namespace": 0,
+              "owner": 11903,
+              "index": 0,
+              "timestamp": 41,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            },
+            {
+              "namespace": 0,
+              "owner": 11904,
+              "index": 0,
+              "timestamp": 36,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            },
+            {
+              "namespace": 0,
+              "owner": 11900,
+              "index": 0,
+              "timestamp": 43,
+              "value": [
+                0,
+                0,
+                0,
+                12322130055462387712
+              ]
+            }
+          ],
+          "expected": {
+            "summary": {
+              "status": 0,
+              "unused_gas": 985251,
+              "refund_bits": 0,
+              "output_size": 2,
+              "output_hash": [
+                2931957238073908224,
+                9387744132215371270,
+                4214778251623607716,
+                6190884085849558862
+              ],
+              "log_count": 1
+            },
+            "events": [
+              {
+                "index": 0,
+                "address": [
+                  888,
+                  0,
+                  0
+                ],
+                "topic_count": 0,
+                "topics": [
+                  [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                ],
+                "data_length": 1,
+                "data_hash": [
+                  4082633558923915384,
+                  14490379769200395609,
+                  1411955595752966891,
+                  5084504330883048825
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:accounts",
+      "operation": {
+        "kind": "trie_accounts",
+        "job": {
+          "run": 1900,
+          "scope_owner": [
+            0,
+            0,
+            0
+          ],
+          "generation": 190,
+          "next_owner": 11905,
+          "old_root": [
+            8487686226822836973,
+            17320404950278021331,
+            2933408799319056194,
+            16119394642863741266
+          ],
+          "new_root": [
+            3240863137480532997,
+            13831505129703394766,
+            14035501260351346527,
+            8863695498640190938
+          ],
+          "nodes": [
+            {
+              "digest": [
+                16642579868164091038,
+                22068675834775056,
+                4103740859423843894,
+                3002664556916125078
+              ],
+              "bytes": [
+                227,
+                161,
+                32,
+                166,
+                108,
+                201,
+                40,
+                181,
+                237,
+                184,
+                42,
+                249,
+                189,
+                73,
+                146,
+                41,
+                84,
+                21,
+                90,
+                183,
+                176,
+                148,
+                38,
+                148,
+                190,
+                164,
+                206,
+                68,
+                102,
+                29,
+                154,
+                135,
+                54,
+                198,
+                136,
+                5
+              ]
+            },
+            {
+              "digest": [
+                15386342895449693166,
+                4475583456581690392,
+                18245946406564393907,
+                1029260195041714540
+              ],
+              "bytes": [
+                227,
+                161,
+                32,
+                166,
+                108,
+                201,
+                40,
+                181,
+                237,
+                184,
+                42,
+                249,
+                189,
+                73,
+                146,
+                41,
+                84,
+                21,
+                90,
+                183,
+                176,
+                148,
+                38,
+                148,
+                190,
+                164,
+                206,
+                68,
+                102,
+                29,
+                154,
+                135,
+                54,
+                198,
+                136,
+                9
+              ]
+            },
+            {
+              "digest": [
+                10603801265814846669,
+                12842577382228346877,
+                651026967781254482,
+                14115532877984787133
+              ],
+              "bytes": [
+                248,
+                108,
+                161,
+                32,
+                52,
+                112,
+                98,
+                57,
+                93,
+                93,
+                8,
+                109,
+                244,
+                198,
+                242,
+                40,
+                246,
+                123,
+                252,
+                81,
+                182,
+                160,
+                19,
+                238,
+                104,
+                25,
+                207,
+                244,
+                90,
+                142,
+                29,
+                126,
+                179,
+                15,
+                189,
+                121,
+                184,
+                72,
+                248,
+                70,
+                1,
+                130,
+                3,
+                232,
+                160,
+                86,
+                232,
+                31,
+                23,
+                27,
+                204,
+                85,
+                166,
+                255,
+                131,
+                69,
+                230,
+                146,
+                192,
+                248,
+                110,
+                91,
+                72,
+                224,
+                27,
+                153,
+                108,
+                173,
+                192,
+                1,
+                98,
+                47,
+                181,
+                227,
+                99,
+                180,
+                33,
+                160,
+                197,
+                210,
+                70,
+                1,
+                134,
+                247,
+                35,
+                60,
+                146,
+                126,
+                125,
+                178,
+                220,
+                199,
+                3,
+                192,
+                229,
+                0,
+                182,
+                83,
+                202,
+                130,
+                39,
+                59,
+                123,
+                250,
+                216,
+                4,
+                93,
+                133,
+                164,
+                112
+              ]
+            },
+            {
+              "digest": [
+                755645425675381446,
+                8745336518167067977,
+                5265402978738919756,
+                3226310483883833245
+              ],
+              "bytes": [
+                248,
+                107,
+                160,
+                52,
+                112,
+                98,
+                57,
+                93,
+                93,
+                8,
+                109,
+                244,
+                198,
+                242,
+                40,
+                246,
+                123,
+                252,
+                81,
+                182,
+                160,
+                19,
+                238,
+                104,
+                25,
+                207,
+                244,
+                90,
+                142,
+                29,
+                126,
+                179,
+                15,
+                189,
+                121,
+                184,
+                72,
+                248,
+                70,
+                1,
+                130,
+                3,
+                232,
+                160,
+                86,
+                232,
+                31,
+                23,
+                27,
+                204,
+                85,
+                166,
+                255,
+                131,
+                69,
+                230,
+                146,
+                192,
+                248,
+                110,
+                91,
+                72,
+                224,
+                27,
+                153,
+                108,
+                173,
+                192,
+                1,
+                98,
+                47,
+                181,
+                227,
+                99,
+                180,
+                33,
+                160,
+                197,
+                210,
+                70,
+                1,
+                134,
+                247,
+                35,
+                60,
+                146,
+                126,
+                125,
+                178,
+                220,
+                199,
+                3,
+                192,
+                229,
+                0,
+                182,
+                83,
+                202,
+                130,
+                39,
+                59,
+                123,
+                250,
+                216,
+                4,
+                93,
+                133,
+                164,
+                112
+              ]
+            },
+            {
+              "digest": [
+                8973376965099664096,
+                12334335585834882452,
+                1551315062376971041,
+                17232488975283742504
+              ],
+              "bytes": [
+                248,
+                105,
+                160,
+                59,
+                59,
+                243,
+                19,
+                135,
+                67,
+                189,
+                222,
+                80,
+                115,
+                76,
+                22,
+                129,
+                178,
+                138,
+                57,
+                246,
+                28,
+                213,
+                89,
+                240,
+                232,
+                88,
+                124,
+                77,
+                182,
+                76,
+                54,
+                209,
+                211,
+                223,
+                216,
+                184,
+                70,
+                248,
+                68,
+                1,
+                100,
+                160,
+                86,
+                232,
+                31,
+                23,
+                27,
+                204,
+                85,
+                166,
+                255,
+                131,
+                69,
+                230,
+                146,
+                192,
+                248,
+                110,
+                91,
+                72,
+                224,
+                27,
+                153,
+                108,
+                173,
+                192,
+                1,
+                98,
+                47,
+                181,
+                227,
+                99,
+                180,
+                33,
+                160,
+                167,
+                179,
+                199,
+                52,
+                57,
+                102,
+                204,
+                224,
+                25,
+                230,
+                131,
+                195,
+                35,
+                68,
+                236,
+                243,
+                27,
+                182,
+                251,
+                66,
+                98,
+                202,
+                211,
+                83,
+                4,
+                75,
+                66,
+                45,
+                167,
+                231,
+                35,
+                130
+              ]
+            },
+            {
+              "digest": [
+                7092368046387140520,
+                10867955204267615847,
+                3556823873065067633,
+                13608858823425432535
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                160,
+                239,
+                38,
+                25,
+                107,
+                223,
+                159,
+                103,
+                40,
+                21,
+                135,
+                96,
+                212,
+                123,
+                177,
+                59,
+                33,
+                171,
+                44,
+                92,
+                221,
+                126,
+                37,
+                213,
+                148,
+                124,
+                135,
+                214,
+                206,
+                136,
+                112,
+                50,
+                224,
+                160,
+                44,
+                198,
+                40,
+                74,
+                151,
+                3,
+                183,
+                157,
+                73,
+                18,
+                120,
+                28,
+                163,
+                4,
+                89,
+                76,
+                121,
+                93,
+                173,
+                58,
+                126,
+                153,
+                125,
+                73,
+                10,
+                124,
+                151,
+                130,
+                213,
+                135,
+                170,
+                198,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                16516643147820399368,
+                93870924893074506,
+                12541373108458214815,
+                10475378409099001494
+              ],
+              "bytes": [
+                248,
+                107,
+                160,
+                32,
+                112,
+                98,
+                57,
+                93,
+                93,
+                8,
+                109,
+                244,
+                198,
+                242,
+                40,
+                246,
+                123,
+                252,
+                81,
+                182,
+                160,
+                19,
+                238,
+                104,
+                25,
+                207,
+                244,
+                90,
+                142,
+                29,
+                126,
+                179,
+                15,
+                189,
+                121,
+                184,
+                72,
+                248,
+                70,
+                1,
+                130,
+                3,
+                232,
+                160,
+                86,
+                232,
+                31,
+                23,
+                27,
+                204,
+                85,
+                166,
+                255,
+                131,
+                69,
+                230,
+                146,
+                192,
+                248,
+                110,
+                91,
+                72,
+                224,
+                27,
+                153,
+                108,
+                173,
+                192,
+                1,
+                98,
+                47,
+                181,
+                227,
+                99,
+                180,
+                33,
+                160,
+                197,
+                210,
+                70,
+                1,
+                134,
+                247,
+                35,
+                60,
+                146,
+                126,
+                125,
+                178,
+                220,
+                199,
+                3,
+                192,
+                229,
+                0,
+                182,
+                83,
+                202,
+                130,
+                39,
+                59,
+                123,
+                250,
+                216,
+                4,
+                93,
+                133,
+                164,
+                112
+              ]
+            },
+            {
+              "digest": [
+                1011554599056697931,
+                5347175121928961594,
+                17556523401669584980,
+                16393107286313866709
+              ],
+              "bytes": [
+                248,
+                105,
+                160,
+                32,
+                206,
+                174,
+                108,
+                138,
+                179,
+                148,
+                143,
+                31,
+                213,
+                148,
+                152,
+                152,
+                101,
+                159,
+                25,
+                179,
+                203,
+                247,
+                57,
+                135,
+                230,
+                248,
+                63,
+                86,
+                249,
+                95,
+                150,
+                217,
+                37,
+                70,
+                190,
+                184,
+                70,
+                248,
+                68,
+                1,
+                10,
+                160,
+                41,
+                171,
+                155,
+                129,
+                118,
+                164,
+                45,
+                150,
+                56,
+                243,
+                106,
+                145,
+                176,
+                54,
+                230,
+                54,
+                0,
+                78,
+                103,
+                87,
+                255,
+                203,
+                134,
+                16,
+                230,
+                246,
+                82,
+                54,
+                195,
+                252,
+                236,
+                158,
+                160,
+                13,
+                21,
+                128,
+                93,
+                80,
+                27,
+                148,
+                56,
+                196,
+                146,
+                232,
+                149,
+                98,
+                142,
+                224,
+                55,
+                199,
+                59,
+                87,
+                124,
+                247,
+                35,
+                108,
+                6,
+                43,
+                109,
+                74,
+                193,
+                58,
+                7,
+                164,
+                190
+              ]
+            },
+            {
+              "digest": [
+                8669903873818289841,
+                9372309655513060972,
+                15702232840438963218,
+                11186868530650724708
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                128,
+                128,
+                160,
+                145,
+                96,
+                5,
+                41,
+                130,
+                36,
+                126,
+                150,
+                174,
+                11,
+                232,
+                101,
+                37,
+                73,
+                213,
+                159,
+                1,
+                77,
+                127,
+                27,
+                220,
+                253,
+                52,
+                74,
+                229,
+                54,
+                231,
+                111,
+                27,
+                185,
+                123,
+                8,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                160,
+                227,
+                128,
+                4,
+                56,
+                245,
+                155,
+                21,
+                213,
+                243,
+                165,
+                77,
+                3,
+                239,
+                89,
+                40,
+                84,
+                74,
+                52,
+                251,
+                113,
+                94,
+                97,
+                190,
+                58,
+                14,
+                9,
+                195,
+                140,
+                99,
+                175,
+                234,
+                75,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                8487686226822836973,
+                17320404950278021331,
+                2933408799319056194,
+                16119394642863741266
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                160,
+                239,
+                38,
+                25,
+                107,
+                223,
+                159,
+                103,
+                40,
+                21,
+                135,
+                96,
+                212,
+                123,
+                177,
+                59,
+                33,
+                171,
+                44,
+                92,
+                221,
+                126,
+                37,
+                213,
+                148,
+                124,
+                135,
+                214,
+                206,
+                136,
+                112,
+                50,
+                224,
+                160,
+                155,
+                63,
+                189,
+                168,
+                118,
+                110,
+                185,
+                100,
+                217,
+                233,
+                137,
+                147,
+                10,
+                214,
+                92,
+                18,
+                130,
+                17,
+                33,
+                249,
+                157,
+                209,
+                214,
+                108,
+                120,
+                81,
+                175,
+                163,
+                91,
+                184,
+                230,
+                177,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                1716881641892545244,
+                2533116643974662339,
+                1737974451449987992,
+                14141686211804235396
+              ],
+              "bytes": [
+                248,
+                105,
+                160,
+                59,
+                59,
+                243,
+                19,
+                135,
+                67,
+                189,
+                222,
+                80,
+                115,
+                76,
+                22,
+                129,
+                178,
+                138,
+                57,
+                246,
+                28,
+                213,
+                89,
+                240,
+                232,
+                88,
+                124,
+                77,
+                182,
+                76,
+                54,
+                209,
+                211,
+                223,
+                216,
+                184,
+                70,
+                248,
+                68,
+                1,
+                97,
+                160,
+                86,
+                232,
+                31,
+                23,
+                27,
+                204,
+                85,
+                166,
+                255,
+                131,
+                69,
+                230,
+                146,
+                192,
+                248,
+                110,
+                91,
+                72,
+                224,
+                27,
+                153,
+                108,
+                173,
+                192,
+                1,
+                98,
+                47,
+                181,
+                227,
+                99,
+                180,
+                33,
+                160,
+                167,
+                179,
+                199,
+                52,
+                57,
+                102,
+                204,
+                224,
+                25,
+                230,
+                131,
+                195,
+                35,
+                68,
+                236,
+                243,
+                27,
+                182,
+                251,
+                66,
+                98,
+                202,
+                211,
+                83,
+                4,
+                75,
+                66,
+                45,
+                167,
+                231,
+                35,
+                130
+              ]
+            },
+            {
+              "digest": [
+                9231130205863620026,
+                17833838959018353394,
+                14300659857567733689,
+                12651527328557960124
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                160,
+                196,
+                65,
+                92,
+                175,
+                11,
+                161,
+                134,
+                132,
+                24,
+                30,
+                134,
+                142,
+                47,
+                97,
+                131,
+                152,
+                35,
+                39,
+                112,
+                42,
+                170,
+                189,
+                72,
+                195,
+                23,
+                211,
+                150,
+                193,
+                194,
+                101,
+                2,
+                220,
+                160,
+                155,
+                63,
+                189,
+                168,
+                118,
+                110,
+                185,
+                100,
+                217,
+                233,
+                137,
+                147,
+                10,
+                214,
+                92,
+                18,
+                130,
+                17,
+                33,
+                249,
+                157,
+                209,
+                214,
+                108,
+                120,
+                81,
+                175,
+                163,
+                91,
+                184,
+                230,
+                177,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                7858915154228768556,
+                3395018920553391983,
+                17218247885183452790,
+                2766623466405849526
+              ],
+              "bytes": [
+                248,
+                105,
+                160,
+                32,
+                206,
+                174,
+                108,
+                138,
+                179,
+                148,
+                143,
+                31,
+                213,
+                148,
+                152,
+                152,
+                101,
+                159,
+                25,
+                179,
+                203,
+                247,
+                57,
+                135,
+                230,
+                248,
+                63,
+                86,
+                249,
+                95,
+                150,
+                217,
+                37,
+                70,
+                190,
+                184,
+                70,
+                248,
+                68,
+                1,
+                13,
+                160,
+                14,
+                72,
+                170,
+                177,
+                178,
+                233,
+                33,
+                108,
+                253,
+                54,
+                159,
+                149,
+                234,
+                21,
+                243,
+                179,
+                62,
+                28,
+                119,
+                112,
+                236,
+                42,
+                164,
+                24,
+                213,
+                135,
+                69,
+                87,
+                211,
+                162,
+                91,
+                238,
+                160,
+                13,
+                21,
+                128,
+                93,
+                80,
+                27,
+                148,
+                56,
+                196,
+                146,
+                232,
+                149,
+                98,
+                142,
+                224,
+                55,
+                199,
+                59,
+                87,
+                124,
+                247,
+                35,
+                108,
+                6,
+                43,
+                109,
+                74,
+                193,
+                58,
+                7,
+                164,
+                190
+              ]
+            },
+            {
+              "digest": [
+                9085211004850643408,
+                13411037604903719907,
+                17002141589520000210,
+                13115879113129606858
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                128,
+                128,
+                160,
+                145,
+                96,
+                5,
+                41,
+                130,
+                36,
+                126,
+                150,
+                174,
+                11,
+                232,
+                101,
+                37,
+                73,
+                213,
+                159,
+                1,
+                77,
+                127,
+                27,
+                220,
+                253,
+                52,
+                74,
+                229,
+                54,
+                231,
+                111,
+                27,
+                185,
+                123,
+                8,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                160,
+                38,
+                101,
+                5,
+                98,
+                110,
+                97,
+                105,
+                182,
+                238,
+                243,
+                129,
+                57,
+                178,
+                251,
+                6,
+                118,
+                47,
+                29,
+                135,
+                184,
+                125,
+                80,
+                167,
+                111,
+                109,
+                16,
+                121,
+                177,
+                199,
+                189,
+                111,
+                44,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                3240863137480532997,
+                13831505129703394766,
+                14035501260351346527,
+                8863695498640190938
+              ],
+              "bytes": [
+                248,
+                81,
+                128,
+                128,
+                160,
+                196,
+                65,
+                92,
+                175,
+                11,
+                161,
+                134,
+                132,
+                24,
+                30,
+                134,
+                142,
+                47,
+                97,
+                131,
+                152,
+                35,
+                39,
+                112,
+                42,
+                170,
+                189,
+                72,
+                195,
+                23,
+                211,
+                150,
+                193,
+                194,
+                101,
+                2,
+                220,
+                160,
+                182,
+                4,
+                246,
+                143,
+                255,
+                14,
+                62,
+                202,
+                235,
+                243,
+                189,
+                177,
+                200,
+                60,
+                36,
+                210,
+                186,
+                29,
+                147,
+                165,
+                157,
+                177,
+                19,
+                227,
+                126,
+                21,
+                39,
+                69,
+                253,
+                151,
+                161,
+                208,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128,
+                128
+              ]
+            },
+            {
+              "digest": [
+                99694600006120481,
+                6577753664917384640,
+                18411636558227634286,
+                6262289465969759654
+              ],
+              "bytes": [
+                128
+              ]
+            }
+          ],
+          "accounts": [
+            {
+              "address": [
+                777,
+                0,
+                0
+              ],
+              "fields": {
+                "balance": {
+                  "timestamp": 26,
+                  "value": [
+                    97,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "metadata": {
+                  "timestamp": 14,
+                  "value": [
+                    1,
+                    11901,
+                    26,
+                    1
+                  ]
+                }
+              },
+              "lifecycle": [
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                }
+              ],
+              "initial_code": {
+                "handle": 11901,
+                "size": 26
+              },
+              "slots": []
+            },
+            {
+              "address": [
+                888,
+                0,
+                0
+              ],
+              "fields": {
+                "balance": {
+                  "timestamp": 26,
+                  "value": [
+                    13,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "metadata": {
+                  "timestamp": 25,
+                  "value": [
+                    1,
+                    11902,
+                    20,
+                    1
+                  ]
+                }
+              },
+              "lifecycle": [
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                },
+                {
+                  "timestamp": 0,
+                  "value": 0
+                }
+              ],
+              "initial_code": {
+                "handle": 11902,
+                "size": 20
+              },
+              "slots": [
+                {
+                  "current_value": [
+                    9,
+                    0,
+                    0,
+                    0
+                  ],
+                  "original_value": [
+                    5,
+                    0,
+                    0,
+                    0
+                  ],
+                  "current_timestamp": 29,
+                  "original_timestamp": 29,
+                  "slot": [
+                    7,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            }
+          ],
+          "manifests": [
+            {
+              "handle": 11901,
+              "size": 26,
+              "timestamp": 0,
+              "digest": [
+                309413763262915458,
+                1997059747329266515,
+                1866323969725230323,
+                12084221252280437984
+              ]
+            },
+            {
+              "handle": 11902,
+              "size": 20,
+              "timestamp": 0,
+              "digest": [
+                3129239509855085758,
+                14356164431407442950,
+                14164639506334933047,
+                942800835268285496
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:6:code_load_hash_complete",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_hash_complete",
+        "inputs": [
+          1900,
+          10,
+          11901,
+          26,
+          11,
+          12,
+          309413763262915458,
+          1997059747329266515,
+          1866323969725230323,
+          12084221252280437984,
+          2
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:13:code_load_hash_complete",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_load_hash_complete",
+        "inputs": [
+          1900,
+          12,
+          11902,
+          20,
+          13,
+          14,
+          3129239509855085758,
+          14356164431407442950,
+          14164639506334933047,
+          942800835268285496,
+          2
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:58:root_state_selected",
+      "operation": {
+        "kind": "kernel",
+        "component": "root_state_selected",
+        "inputs": [
+          1900,
+          190,
+          8487686226822836973,
+          17320404950278021331,
+          2933408799319056194,
+          16119394642863741266,
+          3240863137480532997,
+          13831505129703394766,
+          14035501260351346527,
+          8863695498640190938,
+          2,
+          5599746985014058968,
+          17734284014948735100,
+          5797060804904913465,
+          3115350832456121822,
+          6267145457955587774,
+          12955720579526621247,
+          2293902968327872281,
+          4525746456760652943
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:auxiliary",
+      "operation": {
+        "kind": "root_auxiliary",
+        "job": {
+          "admission": {
+            "run": 1900,
+            "generation": 190,
+            "initial_clock": 10,
+            "kind": "call",
+            "caller": [
+              456,
+              0,
+              0
+            ],
+            "target": [
+              777,
+              0,
+              0
+            ],
+            "value": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "gas": 1000000,
+            "input": {
+              "owner": 21900,
+              "offset": 31,
+              "bytes": [
+                110,
+                101,
+                115,
+                116,
+                101,
+                100
+              ]
+            },
+            "environment": {
+              "gas_price": [
+                1,
+                0,
+                0,
+                0
+              ],
+              "coinbase": [
+                12,
+                0,
+                0
+              ],
+              "timestamp": [
+                123,
+                0,
+                0,
+                0
+              ],
+              "block_number": [
+                2,
+                0,
+                0,
+                0
+              ],
+              "previous_randao": [
+                44,
+                0,
+                0,
+                0
+              ],
+              "gas_limit": [
+                30000000,
+                0,
+                0,
+                0
+              ],
+              "chain_id": [
+                1,
+                0,
+                0,
+                0
+              ],
+              "base_fee": [
+                7,
+                0,
+                0,
+                0
+              ],
+              "blob_base_fee": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "block_hashes": [
+                {
+                  "number": [
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  "hash": [
+                    66,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ],
+              "blob_hashes": [
+                [
+                  99,
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            },
+            "warm_accounts": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                5,
+                0,
+                0
+              ],
+              [
+                6,
+                0,
+                0
+              ],
+              [
+                7,
+                0,
+                0
+              ],
+              [
+                8,
+                0,
+                0
+              ],
+              [
+                9,
+                0,
+                0
+              ],
+              [
+                10,
+                0,
+                0
+              ],
+              [
+                11,
+                0,
+                0
+              ],
+              [
+                12,
+                0,
+                0
+              ],
+              [
+                13,
+                0,
+                0
+              ],
+              [
+                14,
+                0,
+                0
+              ],
+              [
+                15,
+                0,
+                0
+              ],
+              [
+                16,
+                0,
+                0
+              ],
+              [
+                17,
+                0,
+                0
+              ],
+              [
+                256,
+                0,
+                0
+              ],
+              [
+                456,
+                0,
+                0
+              ],
+              [
+                777,
+                0,
+                0
+              ]
+            ],
+            "warm_slots": []
+          },
+          "state": [
+            {
+              "namespace": 14,
+              "owner": [
+                777,
+                0,
+                0
+              ],
+              "key": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "timestamp": 14,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "namespace": 14,
+              "owner": [
+                888,
+                0,
+                0
+              ],
+              "key": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "timestamp": 25,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "namespace": 13,
+              "owner": [
+                888,
+                0,
+                0
+              ],
+              "key": [
+                7,
+                0,
+                0,
+                0
+              ],
+              "timestamp": 29,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "input_timestamps": [
+            {
+              "index": 0,
+              "timestamp": 0
+            },
+            {
+              "index": 1,
+              "timestamp": 0
+            }
+          ],
+          "history_timestamps": [],
+          "environment_timestamps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:directscan11901_0",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_direct_first",
+        "inputs": [
+          1900,
+          10,
+          10,
+          11901,
+          26,
+          0,
+          26,
+          0,
+          68398419340689408,
+          5832548551231537760,
+          6918480120103698627,
+          6917916057344696320,
+          45,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:directscan11902_0",
+      "operation": {
+        "kind": "kernel",
+        "component": "code_scan_direct_first",
+        "inputs": [
+          1900,
+          12,
+          12,
+          11902,
+          20,
+          0,
+          20,
+          0,
+          0,
+          99080235479203840,
+          23467982088872032,
+          6920167887044914016,
+          38,
+          0,
+          25,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:63:declare_anchor_0",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 0,
+          "owner": 11900,
+          "limit": 1048576,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 48,
+              "value": [
+                0,
+                0,
+                0,
+                12322130055462387712
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:65:declare_anchor_3",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 3,
+          "owner": 11900,
+          "limit": 1024,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 46,
+              "value": [
+                2,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 1,
+              "timestamp": 46,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 2,
+              "timestamp": 24,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 3,
+              "timestamp": 24,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 4,
+              "timestamp": 24,
+              "value": [
+                3,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 5,
+              "timestamp": 24,
+              "value": [
+                888,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 6,
+              "timestamp": 24,
+              "value": [
+                50000,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:68:declare_anchor_4",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 4,
+          "owner": 11900,
+          "limit": 261,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 48,
+              "timestamp": 15,
+              "value": [
+                777,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 51,
+              "timestamp": 15,
+              "value": [
+                456,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 52,
+              "timestamp": 15,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 54,
+              "timestamp": 15,
+              "value": [
+                6,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 61,
+              "timestamp": 40,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 256,
+              "timestamp": 15,
+              "value": [
+                21900,
+                31,
+                6,
+                2
+              ]
+            },
+            {
+              "index": 257,
+              "timestamp": 40,
+              "value": [
+                11903,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "index": 258,
+              "timestamp": 24,
+              "value": [
+                777,
+                0,
+                816043786240,
+                0
+              ]
+            },
+            {
+              "index": 259,
+              "timestamp": 47,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 260,
+              "timestamp": 26,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:70:declare_anchor_21",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 21,
+          "owner": 1900,
+          "limit": 1073741824,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 49,
+              "value": [
+                888,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 1,
+              "timestamp": 49,
+              "value": [
+                11904,
+                1,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 2,
+              "timestamp": 49,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 3,
+              "timestamp": 49,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 4,
+              "timestamp": 49,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 5,
+              "timestamp": 49,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:72:declare_anchor_0",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 0,
+          "owner": 11903,
+          "limit": 1048576,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 41,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:74:declare_anchor_3",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 3,
+          "owner": 11903,
+          "limit": 1024,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 39,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 1,
+              "timestamp": 39,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:77:declare_anchor_4",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 4,
+          "owner": 11903,
+          "limit": 275,
+          "final_clock": 1000000,
+          "words": [
+            {
+              "index": 48,
+              "timestamp": 26,
+              "value": [
+                888,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 51,
+              "timestamp": 26,
+              "value": [
+                777,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 52,
+              "timestamp": 26,
+              "value": [
+                3,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 54,
+              "timestamp": 26,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 61,
+              "timestamp": 26,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 256,
+              "timestamp": 26,
+              "value": [
+                11900,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 257,
+              "timestamp": 26,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 258,
+              "timestamp": 35,
+              "value": [
+                888,
+                0,
+                816043786240,
+                0
+              ]
+            },
+            {
+              "index": 259,
+              "timestamp": 40,
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 260,
+              "timestamp": 26,
+              "value": [
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "index": 272,
+              "timestamp": 40,
+              "value": [
+                11900,
+                11901,
+                26,
+                19
+              ]
+            },
+            {
+              "index": 273,
+              "timestamp": 40,
+              "value": [
+                938376,
+                1,
+                1,
+                96
+              ]
+            },
+            {
+              "index": 274,
+              "timestamp": 40,
+              "value": [
+                0,
+                1,
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:79:declare_anchor_0",
+      "operation": {
+        "kind": "scratch_declarations",
+        "job": {
+          "run": 1900,
+          "namespace": 0,
+          "owner": 11904,
+          "limit": 1,
+          "final_clock": 18446744073709551615,
+          "words": [
+            {
+              "index": 0,
+              "timestamp": 50,
+              "value": [
+                0,
+                0,
+                0,
+                12321848580485677056
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "replacement_key": "nested:success:80:declare_journal_6",
+      "operation": {
+        "kind": "kernel",
+        "component": "declare_journal_6",
+        "inputs": [
+          1900,
+          0,
+          100,
+          1000000,
+          0,
+          25,
+          888,
+          0,
+          60129542144,
+          190,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          26,
+          777,
+          0,
+          68719476736,
+          190,
+          0,
+          0,
+          0,
+          0,
+          100,
+          0,
+          0,
+          0,
+          2,
+          26,
+          888,
+          0,
+          68719476736,
+          190,
+          0,
+          0,
+          0,
+          0,
+          10,
+          0,
+          0,
+          0,
+          3,
+          29,
+          888,
+          0,
+          55834574848,
+          190,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          29,
+          888,
+          0,
+          47244640256,
+          190,
+          7,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          5,
+          35,
+          1900,
+          0,
+          73014444032,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "replacement_key": "nested:success:81:declare_journal_anchor",
+      "operation": {
+        "kind": "kernel",
+        "component": "declare_journal_anchor",
+        "inputs": [
+          1900,
+          6,
+          100,
+          1000000
+        ]
+      }
+    }
+  ]
+}
