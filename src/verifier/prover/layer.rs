@@ -276,11 +276,7 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], low: usize) -> Bus {
     let beta = ps.sample();
     let upper = s.slot_bits.saturating_sub(1);
     let width = s.program.words();
-    let maps = s
-        .key
-        .maps
-        .get()
-        .expect("scatter prepares all component maps");
+    let maps = s.key.maps.get_or_init(|| PreparedMaps::new(s.key));
     let mut pairs = Vec::new();
     for side in 0..2 {
         for (c, p) in parts.iter().enumerate().filter(|(_, p)| p.n != 0) {
@@ -317,7 +313,7 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], low: usize) -> Bus {
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
         let (c, channel, row, first, dst) = &mut job[0];
-        maps.fingerprints(*c, *channel, *row, &parts[*c], &gamma, beta, *first, dst);
+        maps.component(s.key, *c).fingerprints(*channel, *row, &parts[*c], &gamma, beta, *first, dst);
     });
     let jobs: Vec<_> = pairs
         .iter()
