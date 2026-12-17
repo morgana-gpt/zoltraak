@@ -1,8 +1,9 @@
 # RIPEMD-160 compression kernel
 
 This is the pure compression layer below the streaming RIPEMD-160 precompile
-driver. One concrete Rust DSL component transforms a five-word chaining state
-and one 64-byte block into the next state. It contains both parallel lines and
+driver. A public Rust DSL wrapper composes five fixed phase components to
+transform a five-word chaining state and one 64-byte block into the next state.
+The phase components contain both parallel lines; the wrapper applies
 feed-forward. The driver supplies byte parsing, padding, gas, source histories
 and final output placement; the kernel has no memory ports or resource cursor.
 
@@ -34,7 +35,7 @@ zero by construction. The kernel accepts arbitrary chaining states and does
 not hardwire the initial value into its arithmetic.
 
 `RIPEMD160_INITIAL_STATE` exposes the standard initialization
-(67452301, efcdab 89, 98badcfe, 10325476, c 3d 2e 1f 0), written in hexadecimal.
+(67452301, efcdab89, 98badcfe, 10325476, c3d2e1f0), written in hexadecimal.
 For a complete hash, the driver iterates compression from that state over
 properly padded blocks. Final digest bytes serialize h₀ through h₄ in
 little-endian order. The EVM precompile then prefixes twelve zero bytes to
@@ -78,44 +79,83 @@ Every hᵢ in this expression is from the original input state. The two lines
 are therefore combined across registers, rather than independently added
 back to their inputs.
 
-## Definition 5. Concrete component and costs
+## Definition 5. Phase component and call receipt
 
-`ripemd160_compress()` returns one `Definition`.
-`definitions()` returns the single named pair
-(`ripemd160_compress`, that definition). The ordinary pure-call receipt is
-(0, componentId, eleven inputs, three outputs), sixteen words in total.
-There are no child calls or additional resource interactions in this kernel.
+A **phase component** performs sixteen consecutive
+[line steps](#definition-3-one-parallel-line-step) on each of the two lines.
+There are five fixed phase components. Each fixes its Boolean functions,
+message indices, rotations and additive constants in its own matrix. They
+contain no variable shift, message-schedule RAM or per-step dispatch.
 
-The implementation uses sparse `wrapping_add32` result equations. It avoids
-adding zero round constants and does not initialize an addition fold with an
-unnecessary zero operand. It keeps all arithmetic at thirty-two bits while
-using 64-bit carriers for packing.
+The first phase takes the eleven public compression inputs and duplicates
+the five chaining words locally into both lines. It returns ten working
+words packed consecutively into five full 64-bit carriers. Phases 1 through
+4 take these five carriers followed by the eight message carriers, and return
+five carriers in the same layout. Every numeric working word is a 32-bit
+slice of an input carrier or a bounded 32-bit result. The carrier crossing
+from the left line's fifth word to the right line's first word uses both halves.
 
-| Quantity per compression invocation | Measured value |
-| --- | ---: |
-| Physical component IDs | 1 |
-| Inputs / outputs | 11 / 3 words |
-| Boolean rows | 23,904 |
-| Boolean affine terms, including constants | 226,282 |
-| Witness words | 693 |
-| Native arithmetic / distinguished permutation rows | 0 |
-| Longest pure receipt | 16 words |
+The **public wrapper** retains its initial chaining state, calls phases 0
+through 4 exactly once in order, and applies the
+[cross-line feed-forward](#definition-4-feed-forward). It keeps the historical
+`ripemd160_compress` component ID and eleven-input/three-output interface.
+The five internal component IDs append after the shared SHA helpers; no
+existing component ID changes.
 
-The row count is 618 modular additions at thirty-two rows each, 128
-nonlinear line steps at thirty-two products each, and thirty-two canonical
-input checks: 618·32 + 128·32 + 32 = 23,904. Affine phase logic, rotations,
-message selection and output packing add no Boolean-product rows. This
-count includes both complete eighty-step lines and cross-line feed-forward;
-it excludes driver padding, byte loading, gas and RAM declarations. The
-kernel does not change the library's existing larger bus bound.
+A **call receipt** is `[0, componentId, arguments…, results…]`. The first
+phase's receipt has eighteen words; later phase receipts have twenty. The
+literal phase component ID selects the fixed constants, permutations and
+rotations. The complete state, message and results participate in the receipt.
+A different valid phase body with the same arity cannot satisfy that receipt.
+The wrapper alone checks the canonical upper half of the original third
+state carrier; the first phase slices its five numeric words from that
+already constrained public input.
 
-## Registration and refinement boundary
+## Definition 6. Compiled costs and layout choice
 
-Shared registration adds `pub mod ripemd` to the EVM module and extends the
-concrete circuit compiler's builtin list with `ripemd::definitions()`.
-The existing name/signature mechanism then exposes the 11-to-3 pure callee
-to DSL and Lean resource clients. No change to the existing SHA-256 module
-or its packed-word ABI is required.
+The implementation uses sparse `wrapping_add32` result equations, avoids
+adding zero round constants and keeps all arithmetic at thirty-two bits.
+
+| Component | Boolean rows | Boolean terms | Witness words | Port words per visit |
+| --- | ---: | ---: | ---: | ---: |
+| Public wrapper | 352 | 3,162 | 46 | 114 |
+| Phase 0 | 4,096 | 42,128 | 131 | 18 |
+| Phase 1 | 5,120 | 45,200 | 157 | 20 |
+| Phase 2 | 5,120 | 48,288 | 157 | 20 |
+| Phase 3 | 5,120 | 45,296 | 157 | 20 |
+| Phase 4 | 4,096 | 42,208 | 133 | 20 |
+| Total, one visit to each | 23,904 | 226,282 | 781 | 212 |
+
+The previous single component used the same 23,904 rows and 226,282 terms in
+one visit with 693 witness words. The phase representation has six IDs and
+six visits, with a maximum frame of 157 words. It adds 88 executed witness
+words and 196 internal port words per block: 2×18 + 4×2×20. Its public receipt
+remains sixteen words, so the family itself has 212 port words and its
+unchanged external caller contributes another sixteen.
+
+The arithmetic count remains 618 modular additions at thirty-two rows each,
+128 nonlinear line steps at thirty-two products each, and thirty-two
+canonical input checks: 618×32 + 128×32 + 32 = 23,904. Fixed rotations,
+message selection and packing add no Boolean-product rows.
+
+A genuinely shared variable-rotation step would require selecting rotations
+in addition to its arithmetic. Even using only four varying shift bits for
+RIPEMD's rotation range, a straightforward 32-bit barrel rotation adds
+128 Boolean rows per step, or 20,480 rows per complete compression. It would
+also create 160 step calls. The chosen five fixed phase IDs preserve the
+original executed arithmetic while reducing the largest rarely visited
+matrix and its frame. The phases themselves are each visited once per block;
+this choice reduces peak component size rather than increasing reuse within
+one compression. These alternative-step costs are analytic, not backend
+proof timings.
+
+## Definition 7. Implementation and refinement boundary
+
+The [Rust definitions](../src/programs/evm/ripemd.rs) contain the public wrapper
+and five phase matrices. The [EVM linker](../src/programs/evm/circuit.rs)
+appends the phase definitions. Existing Lean drivers and the
+[streaming coordinator](../src/programs/evm/hash_precompiles.rs) keep the
+public compression interface and collect all child frames.
 
 The refinement statement to prove is: for every canonical
 [compression input](#definition-1-compression-input), a valid concrete
@@ -124,13 +164,19 @@ the published algorithm; every such input admits a finite witness. Driver
 correctness additionally binds source bytes, padding, block order and digest
 serialization to these receipts. No formal proof connection is added here.
 
-Temporary executable checks use sixteen actual compression witnesses. They
-reproduce eight published digest vectors, including multi-block messages,
-and a patterned 64-byte message. Each individual compression is also compared
-against OpenSSL's independent `RIPEMD160_Transform`, including three arbitrary
-state/block pairs covering zero, all-one and mixed words. The full digests
-match the independent whole-message implementation. Actual matrix equations
-and the complete pure receipt are checked, a modified arithmetic-witness bit
-is rejected, and a noncanonical third input carrier is rejected. Working
-matrices, receipts and witness frames are exported as temporary artifacts;
-no test source or proof is added to the repository.
+The maintained [inspection command](../examples/hash_kernels.rs) evaluates
+actual matrices and complete receipt balance for independent RIPEMD digest
+values at lengths 0, 3, 55, 56, 64, 100 and 1016 bytes, covering 26 compression
+blocks. It also constructs locally valid child executions with changed
+state, message, returned result, or a different fixed phase body with
+different constants. Complete receipt matching rejects all four; a
+noncanonical original third carrier is rejected by the wrapper's actual
+matrix equations. Host expected hashes are independent comparison values,
+never witness or acceptance oracles. This validation does not generate a
+cryptographic proof.
+
+Run `cargo run --release --no-default-features --example hash_kernels` for
+both hash families. Supplying the current exported circuit JSON as its final
+argument additionally compiles the whole library, reports frame/row axes,
+and runs both actual streaming coordinators on `abc`, including their child
+call receipts and resource-boundary checks.

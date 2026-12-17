@@ -194,7 +194,8 @@ The 46 finite driver matrices sum to 25,607 Boolean rows, excluding compression,
 existing declarations and other Rust builtins. The shared
 [SHA compression family](Concrete-sha256-compression.md) has 4,096 static rows
 and 47,328 terms across three IDs, and executes 23,296 rows per block. RIPEMD
-compression is 23,904 rows and 226,282 terms. The largest
+[compression family](Concrete-ripemd160-compression.md) retains 23,904 rows
+and 226,282 terms across six IDs; its largest matrix has 5,120 rows. The largest
 new tuple is the 18-word SHA pure receipt, below the existing 52-word library
 bound. The changing global builtin count does not change these driver totals.
 
