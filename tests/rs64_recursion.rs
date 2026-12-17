@@ -28,7 +28,7 @@ fn rs64_verifies_direct_and_recursive_children_under_one_key() {
     let (pairs, signatures): (Vec<_>, Vec<_>) = fixture::batch_from(23, 5).into_iter().unzip();
     let left = app.prove_direct(&pairs[..2], &signatures[..2]).unwrap();
     let right = app.prove_direct(&pairs[3..], &signatures[3..]).unwrap();
-    let neutral = app.verifier.empty_matrix_pair().unwrap();
+    let neutral = app.verifier.empty_matrix_pair();
     assert_eq!(
         app.verified_output(&pairs[..2], &left)
             .continue_value()
