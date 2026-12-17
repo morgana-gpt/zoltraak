@@ -122,7 +122,7 @@ fn extend(t: &Tables, word: u64) -> [u8; 64] {
 }
 
 /// One constraint row of one component: its three operands, 64 instances a word.
-pub(super) struct Operands<'a> {
+pub(crate) struct Operands<'a> {
     pub component: usize,
     pub row: usize,
     pub words: [&'a [u64]; 3],
@@ -139,7 +139,7 @@ impl Operands<'_> {
 }
 
 /// The pack weights: fixed on the low `INNER` pack coordinates, `eq` above.
-pub(super) fn pack_weights(q_high: &[F128]) -> (Vec<F128>, Vec<F128>) {
+pub(crate) fn pack_weights(q_high: &[F128]) -> (Vec<F128>, Vec<F128>) {
     let m = INNER.min(q_high.len());
     let rest = eq_table(&q_high[m..]);
     let low: Vec<F128> = inner()[..1 << m].iter().map(|&w| native(w)).collect();
@@ -238,7 +238,7 @@ fn convert(t: &Tables, halves: [u64; 2]) -> F128 {
 /// packs is 64 word ANDs. Eight packs weighted by powers of `u` add as shifted
 /// polynomials and reduce once. The `c` term is linear, so its weighted bits
 /// are summed on S and extended once at the end.
-pub(super) fn message(
+pub(crate) fn message(
     rows: &[Operands],
     rest: &[F128],
     scale: impl Fn(&Operands) -> F128 + Sync,
@@ -317,7 +317,7 @@ pub(super) fn message(
 }
 
 /// Each pack's three operands at the instance weights `mu`.
-pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
+pub(crate) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     assert_eq!(mu.len(), 1 << LOW);
     let mut table = vec![F128::ZERO; 8 << 8];
     for k in 0..8 {
@@ -344,7 +344,7 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
 ///
 /// A word adds its weight to one bucket per byte, and the buckets are split
 /// into the 64 sums at the end, so no bit is visited.
-pub(super) fn normalize(rows: &[(F128, &[u64])], packs: &[F128]) -> Vec<F128> {
+pub(crate) fn normalize(rows: &[(F128, &[u64])], packs: &[F128]) -> Vec<F128> {
     let buckets = parallel::map_reduce_with_state(
         rows.len(),
         || (),

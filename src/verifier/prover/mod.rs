@@ -14,7 +14,7 @@ pub use pack::pack_frames;
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
 mod poly;
 mod prefix;
-mod rs64;
+pub(crate) mod rs64;
 mod tables;
 mod tiles;
 use super::{shape::Shape, tiling::LocalPoint, *};
@@ -26,6 +26,7 @@ use primitives::{
     transcript::ProverState,
 };
 use tables::Part;
+pub(crate) use cubic::local_round_part;
 pub(super) use tables::PreparedMaps;
 fn query(ps: &mut ProverState, n: usize) -> Vec<F128> {
     ps.grind(grinding_bits(n as u128));
