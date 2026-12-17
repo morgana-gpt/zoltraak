@@ -1,0 +1,40 @@
+{
+  "probes": [
+    {
+      "elapsed_ms": 76.121161,
+      "exact": true,
+      "mode": "SerialLevels",
+      "probe": 0
+    },
+    {
+      "elapsed_ms": 38.033576,
+      "exact": true,
+      "mode": "ParallelLevels",
+      "probe": 0
+    },
+    {
+      "elapsed_ms": 92.356207,
+      "exact": true,
+      "mode": "SerialLevels",
+      "probe": 1
+    },
+    {
+      "elapsed_ms": 38.654747,
+      "exact": true,
+      "mode": "ParallelLevels",
+      "probe": 1
+    }
+  ],
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "scope": "Value oracle only; not a proof timing.",
+  "setup_ms": 107.712659,
+  "statistics": {
+    "capacity_bytes": 14600176,
+    "closure_nodes": 646960,
+    "factor_descriptors": 715,
+    "factor_occurrences": 354154,
+    "levels": 29,
+    "roots": 2665,
+    "widest_level": 57093
+  }
+}

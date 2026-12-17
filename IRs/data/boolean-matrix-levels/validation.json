@@ -1,0 +1,13 @@
+{
+  "core_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+  "native_tool_build": "PASS",
+  "direct_graph_oracle": "PASS",
+  "view_and_clone_reload_oracle": "PASS",
+  "full_key_two_point_inactive_all_oracle": "PASS",
+  "features": "Native all-targets, generic no-prover, generic prover/no-BitZ PASS",
+  "scope": "Actual exact-value and compiler checks only. No child proof/proof-verification/timed-proof run. Full-key oracle elapsed values are not a proof benchmark.",
+  "reviewed_source_snapshot_matches": true,
+  "proof_runs": 0,
+  "serde_identity": "Program bytes and identity unchanged across mode switching, clone and reloaded graph. Reload cache/default reconstructed; clone retained graph-owned cache/mode.",
+  "probe_caller_delta": "Explicit key mutability/mode setter under setup tracing, mode parse/report metadata only. Same source/support/workload logic for all three modes in each executable."
+}

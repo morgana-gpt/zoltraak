@@ -1,0 +1,118 @@
+{
+  "native-build": {
+    "bytes": 4898,
+    "sha256": "aaecd23285b6fe0bfc9e8b5dccad76f299277148edd12f5e5b775390b2cae538",
+    "tail": [
+      "   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/witness-runtime)",
+      "   Compiling spongefish v0.7.4",
+      "   Compiling field v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "   Compiling circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/bitz)",
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `release` profile [optimized] target(s) in 36.29s"
+    ]
+  },
+  "level-tests": {
+    "bytes": 5220,
+    "sha256": "0002729eca7e0076cd4b34a9d37bdd0c21db9867459339707deaf234072cd7ca",
+    "tail": [
+      "   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/bitz)",
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `release` profile [optimized] target(s) in 3m 15s",
+      "     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)",
+      "",
+      "running 1 test",
+      "test recursive_tensor::tests::native_level_plan_matches_closure_values_and_reloaded_graph ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s",
+      ""
+    ]
+  },
+  "views-tests": {
+    "bytes": 440,
+    "sha256": "7f4b63d3128edb3079c5a4be930671ed67315c9a91c1fcaa323dfd2ae0a5e989",
+    "tail": [
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `release` profile [optimized] target(s) in 2m 45s",
+      "     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)",
+      "",
+      "running 1 test",
+      "test verifier::matrices::tests::fast_prover_contractions_match_portable_and_sparse_views ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.06s",
+      ""
+    ]
+  },
+  "full-key-values": {
+    "bytes": 1070,
+    "sha256": "bb734f39d949ae528b98c6678bc992d599ff5810c5cfe72b4330b2cd89a6fdea",
+    "tail": [
+      "    Finished `release` profile [optimized] target(s) in 0.10s",
+      "     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)",
+      "",
+      "running 1 test",
+      "{\"probes\":[{\"elapsed_ms\":76.121161,\"exact\":true,\"mode\":\"SerialLevels\",\"probe\":0},{\"elapsed_ms\":38.033576,\"exact\":true,\"mode\":\"ParallelLevels\",\"probe\":0},{\"elapsed_ms\":92.356207,\"exact\":true,\"mode\":\"SerialLevels\",\"probe\":1},{\"elapsed_ms\":38.654747,\"exact\":true,\"mode\":\"ParallelLevels\",\"probe\":1}],\"program_id\":\"Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])\",\"scope\":\"Value oracle only; not a proof timing.\",\"setup_ms\":107.712659,\"statistics\":{\"capacity_bytes\":14600176,\"closure_nodes\":646960,\"factor_descriptors\":715,\"factor_occurrences\":354154,\"levels\":29,\"roots\":2665,\"widest_level\":57093}}",
+      "test verifier::matrices::tests::boolean_levels_full_key_match_original_and_portable_off_cube ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 30.23s",
+      ""
+    ]
+  },
+  "native-all-targets": {
+    "bytes": 4929,
+    "sha256": "348be6842c9df09fc7db0a1bc4def34b170bd924d59bb91eaea57a8e7e9116c8",
+    "tail": [
+      "    Checking poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/witness-runtime)",
+      "    Checking experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking zoltraak-witness v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/.local/witness)",
+      "    Checking circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/bitz)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 33.31s"
+    ]
+  },
+  "generic-no-prover": {
+    "bytes": 1271,
+    "sha256": "cbc33b04492ac4c6a209eb9b8124c4f0ead759313d9a2b99e5e3cc25e984077c",
+    "tail": [
+      "   Compiling num-traits v0.2.19",
+      "   Compiling syn v2.0.119",
+      "   Compiling syn v3.0.10",
+      "    Checking num-integer v0.1.47",
+      "    Checking num-bigint v0.4.8",
+      "   Compiling serde_derive v1.0.229",
+      "   Compiling tracing-attributes v0.1.31",
+      "   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/dsl-macros)",
+      "    Checking tracing v0.1.44",
+      "    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/witness-runtime)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.25s"
+    ]
+  },
+  "generic-prover-no-bitz": {
+    "bytes": 967,
+    "sha256": "4ff8695220e4441784827a953aeea19f2058a4e2aa151161b5c1ac8c7f2da497",
+    "tail": [
+      "    Checking experimental_parallel v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking fiat_shamir_prover v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking lean_xmss v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_primitives v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.45s"
+    ]
+  }
+}

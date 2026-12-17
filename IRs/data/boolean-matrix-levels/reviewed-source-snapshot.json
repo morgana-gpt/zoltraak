@@ -1,0 +1,12 @@
+{
+  "worktree": "/home/codex/work/lean-agents/boolean-matrix-levels",
+  "branch": "evm-boolean-matrix-levels",
+  "base_head": "da8a07ff334acb69759afc43dd7074cff6cc283b",
+  "scope": "Static review only. Candidate is local/unpublished. No source edits, build, oracle, key setup, or proof run by reviewer.",
+  "files": {
+    "src/recursive_tensor.rs": "5d374fa7f3244bec8d8d9813245bc661a1320db002396f9ab4faf72f3e12c391",
+    "src/verifier/matrices.rs": "6c5ea872d7c777d357e34c2b5448ef3043129488ed34c4fef39bf510d4abec0d",
+    "src/verifier/mod.rs": "cda50d8afbd777292caaa19fe588111847d1eece2ee7779d615c49df46709eb7"
+  },
+  "production_diff_sha256": "a7195f482ea39e5f27f31a1830c7d22352de3e2a2924b1a588ed24bf26d93270"
+}
