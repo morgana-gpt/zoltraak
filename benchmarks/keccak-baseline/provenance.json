@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "backend_commit": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+  "donor_commit": "14dd27313b57f291d5480d2b0fdfbb2c55f55314",
+  "measured_executable_sha256": "aeb0a9b9ae6e9b658b44b51857ec17666ba256fe813a389db1fee909383805e6",
+  "measured_source_sha256": "4b16753e7b3e59e99f5939b1ccfafd30c476d59da0e3c4f0287775c65ba16fd2",
+  "measured_trace_subscriber_sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac",
+  "large_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/keccak-baseline",
+  "source_and_trace_copies_byte_identical": true,
+  "measured_raw_reports_byte_identical": true,
+  "committed_files": {
+    "build.sh": {
+      "bytes": 1714,
+      "sha256": "2a685d304c601c70b8e2e1725d80016a104bc72689caed747f1f98329a7bf7b3"
+    },
+    "independent-check-report.json": {
+      "bytes": 2777,
+      "sha256": "dc2838b8ee18a5e98debc4d4bde1619bcd74331a7d8668fe16bf1d8de485d22a"
+    },
+    "keccak_baseline.rs": {
+      "bytes": 13789,
+      "sha256": "4b16753e7b3e59e99f5939b1ccfafd30c476d59da0e3c4f0287775c65ba16fd2"
+    },
+    "measured-17-report.json": {
+      "bytes": 16978,
+      "sha256": "619db8fe27490bd3bfad8b87225b35c4e9844006e1dc7da6e04e5507f6925cc1"
+    },
+    "measured-6144-one-worker-report.json": {
+      "bytes": 17199,
+      "sha256": "3cf2ba4ff4d668cdda32d2e8e0e7a8f5fd3c1fb843791c97aa062cee5c792002"
+    },
+    "measured-6144-report.json": {
+      "bytes": 17111,
+      "sha256": "f847dcc457f60092282332fcf121d759b183ac2766b54311d7300158df764a72"
+    },
+    "native-build-manifest.json": {
+      "bytes": 3057,
+      "sha256": "996799a07fd1cdd0b692628f618a59d6e93606e7af7a050cc32b9bd8d6453c21"
+    },
+    "phase_profile.rs": {
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    "prepared-summary.json": {
+      "bytes": 9200,
+      "sha256": "eadd15750a62ac0161e253d444b0bdcc35c504e8abee22eb92ad1e9f505de0e5"
+    },
+    "spans.csv": {
+      "bytes": 4689,
+      "sha256": "cf3b136c17c96a21587c9ae0171f5da7d95be862675c7b2f7266e8614b979756"
+    },
+    "summary.csv": {
+      "bytes": 889,
+      "sha256": "44e8166484210edee1a1313cd14f8d297d94c5fb46f69cf68ba4ca08cd18e01d"
+    },
+    "summary.json": {
+      "bytes": 2709,
+      "sha256": "e2b86cb30ebc6ab3d3f37edf850d45594611a9904eee02637d20fd881e370673"
+    }
+  }
+}

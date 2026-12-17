@@ -1,0 +1,106 @@
+case,span,occurrences_per_proof,median_inclusive_ms
+measured-17,Basis,1,0.455301
+measured-17,Commit,2,0.802362
+measured-17,Final level,1,0.5135120000000001
+measured-17,Fold round,14,1.081813
+measured-17,Glue,2,0.00716
+measured-17,Induce,2,0.740942
+measured-17,Initial tiling,1,0.980963
+measured-17,Lanes,1,0.00754
+measured-17,Lift,1,0.05949
+measured-17,Local,12,1.373622
+measured-17,Merkle,3,0.00107
+measured-17,Mul256 reduction,1,0.00014000000000000001
+measured-17,NTT,3,1.457994
+measured-17,OOD,1,0.011781
+measured-17,Open,2,0.337212
+measured-17,Opening maps,1,0.02113
+measured-17,Power basis,12,0.437262
+measured-17,Product,12,4.136000000000001
+measured-17,Project,6,0.622542
+measured-17,Repeats,1,0.02665
+measured-17,Ring switch,1,0.15772
+measured-17,Skip,12,2.9777989999999996
+measured-17,Tables,12,1.045344
+measured-17,Tail,13,0.005611
+measured-17,Tail round,2,0.00208
+measured-17,Tiled PCS opening,1,8.399360999999999
+measured-17,Tiled commitment,1,0.696452
+measured-17,Tiled common quadratic layer,1,2.512916
+measured-17,Tiled packed Keccak base with R1CS,1,2.263636
+measured-17,Tiled paired Keccak rounds 11 through 1,1,11.868519
+measured-17,Tiled product preparation,1,0.15619
+measured-17,Tiled scatter and linear maps,1,0.10802999999999999
+measured-17,Tiled universal contraction,1,0.651102
+measured-17,Tiled upper product tree,1,0.0347
+measured-17,Transpose,12,0.324879
+measured-6144,Basis,1,1.5237939999999999
+measured-6144,Commit,3,1.903314
+measured-6144,Final level,1,1.716294
+measured-6144,Fold round,18,8.523210000000002
+measured-6144,Glue,3,0.042609999999999995
+measured-6144,Induce,3,0.971553
+measured-6144,Initial tiling,1,5.109752
+measured-6144,Lanes,1,0.21275
+measured-6144,Lift,1,0.141301
+measured-6144,Local,12,1.4368329999999998
+measured-6144,Merkle,4,0.004069
+measured-6144,Mul256 reduction,1,0.00019999999999999998
+measured-6144,NTT,5,5.420783
+measured-6144,OOD,1,0.105671
+measured-6144,Open,3,4.42012
+measured-6144,Opening maps,1,0.09582
+measured-6144,Power basis,12,0.668111
+measured-6144,Product,12,13.014024
+measured-6144,Project,6,7.570949000000001
+measured-6144,Repeats,1,0.03061
+measured-6144,Ring switch,1,0.12894999999999998
+measured-6144,Skip,12,10.728487
+measured-6144,Tables,12,6.018326
+measured-6144,Tail,13,5.001983
+measured-6144,Tail round,2,0.0024400000000000003
+measured-6144,Tiled PCS opening,1,25.975874
+measured-6144,Tiled commitment,1,3.505209
+measured-6144,Tiled common quadratic layer,1,6.895367
+measured-6144,Tiled packed Keccak base with R1CS,1,4.20913
+measured-6144,Tiled paired Keccak rounds 11 through 1,1,37.655603
+measured-6144,Tiled product preparation,1,1.2127430000000001
+measured-6144,Tiled scatter and linear maps,1,0.513931
+measured-6144,Tiled universal contraction,1,1.391284
+measured-6144,Tiled upper product tree,1,0.484752
+measured-6144,Transpose,12,0.36834900000000004
+measured-6144-one-worker,Basis,1,1.184453
+measured-6144-one-worker,Commit,3,14.053594999999998
+measured-6144-one-worker,Final level,1,19.536108
+measured-6144-one-worker,Fold round,18,23.514578000000004
+measured-6144-one-worker,Glue,3,0.0915
+measured-6144-one-worker,Induce,3,1.119424
+measured-6144-one-worker,Initial tiling,1,22.696356
+measured-6144-one-worker,Lanes,1,0.10987000000000001
+measured-6144-one-worker,Lift,1,0.25143099999999996
+measured-6144-one-worker,Local,12,1.371913
+measured-6144-one-worker,Merkle,4,0.00248
+measured-6144-one-worker,Mul256 reduction,1,0.00033999999999999997
+measured-6144-one-worker,NTT,5,52.745582
+measured-6144-one-worker,OOD,1,0.595901
+measured-6144-one-worker,Open,3,11.115217000000001
+measured-6144-one-worker,Opening maps,1,0.080931
+measured-6144-one-worker,Power basis,12,0.4418510000000001
+measured-6144-one-worker,Product,12,55.84639
+measured-6144-one-worker,Project,6,22.438176
+measured-6144-one-worker,Repeats,1,0.0095
+measured-6144-one-worker,Ring switch,1,0.213511
+measured-6144-one-worker,Skip,12,64.12915799999999
+measured-6144-one-worker,Tables,12,16.668361
+measured-6144-one-worker,Tail,13,5.0914340000000005
+measured-6144-one-worker,Tail round,2,0.00275
+measured-6144-one-worker,Tiled PCS opening,1,147.991857
+measured-6144-one-worker,Tiled commitment,1,38.497715
+measured-6144-one-worker,Tiled common quadratic layer,1,21.511243
+measured-6144-one-worker,Tiled packed Keccak base with R1CS,1,17.233591999999998
+measured-6144-one-worker,Tiled paired Keccak rounds 11 through 1,1,172.078707
+measured-6144-one-worker,Tiled product preparation,1,2.986578
+measured-6144-one-worker,Tiled scatter and linear maps,1,0.552441
+measured-6144-one-worker,Tiled universal contraction,1,3.7079489999999997
+measured-6144-one-worker,Tiled upper product tree,1,0.807762
+measured-6144-one-worker,Transpose,12,0.322963

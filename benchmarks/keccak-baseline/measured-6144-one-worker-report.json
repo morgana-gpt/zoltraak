@@ -1,0 +1,879 @@
+{
+  "preparation": {
+    "fixture_ms": 0.0,
+    "fixture_seed": 7738700813193379841,
+    "fixture_zero_first": true,
+    "independent_scalar_and_donor_outputs_agree": false,
+    "key_prepare_ms": 0.6552110000000001,
+    "layout": {
+      "backend_source": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+      "backend_threads": 1,
+      "block_occupancy": 1.0,
+      "cache_bytes": 31948800,
+      "component_bits": 2,
+      "counts": [
+        1,
+        6144,
+        6144
+      ],
+      "cpu_flags": "linked frozen native rlib; see native-build-manifest.json",
+      "header_domain_words": 1048576,
+      "header_word_bits": 20,
+      "input_bits": 13,
+      "instance_bits": 13,
+      "keccak_full_calls": 6144,
+      "lane_words": 16384,
+      "live_words": 774145,
+      "log_inv_rate": 1,
+      "output_bits": 6,
+      "paired_cache_blocks": 24,
+      "paired_cache_calls_per_block": 256,
+      "pcs_domain_words": 1048576,
+      "pcs_stack_log": 20,
+      "product_skip_available_tasks": 24,
+      "profile": {
+        "boolean": "Ordinary",
+        "chunk_bits": 8,
+        "x_max": 24,
+        "y_max": 24,
+        "z_max": 16
+      },
+      "program_id": [
+        77,
+        244,
+        155,
+        99,
+        84,
+        89,
+        0,
+        49,
+        74,
+        146,
+        194,
+        214,
+        175,
+        226,
+        88,
+        26,
+        46,
+        202,
+        109,
+        173,
+        26,
+        184,
+        231,
+        74,
+        168,
+        101,
+        138,
+        7,
+        243,
+        168,
+        141,
+        210
+      ],
+      "proof_written_lanes": null,
+      "rayon_threads": 48,
+      "source_components": 3,
+      "tiles": 27,
+      "tuple_words": 52,
+      "written_lanes": 48,
+      "written_words": 786432
+    },
+    "local_boundary_closed": true,
+    "max_rss_kib": 43616,
+    "packing_ms": 7.80666,
+    "prepare_ms": 85.664952
+  },
+  "samples": [
+    {
+      "accepted": true,
+      "changed_expected_output_rejected": true,
+      "layout": {
+        "backend_source": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+        "backend_threads": 1,
+        "block_occupancy": 1.0,
+        "cache_bytes": 31948800,
+        "component_bits": 2,
+        "counts": [
+          1,
+          6144,
+          6144
+        ],
+        "cpu_flags": "linked frozen native rlib; see native-build-manifest.json",
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "input_bits": 13,
+        "instance_bits": 13,
+        "keccak_full_calls": 6144,
+        "lane_words": 16384,
+        "live_words": 774145,
+        "log_inv_rate": 1,
+        "output_bits": 6,
+        "paired_cache_blocks": 24,
+        "paired_cache_calls_per_block": 256,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "product_skip_available_tasks": 24,
+        "profile": {
+          "boolean": "Ordinary",
+          "chunk_bits": 8,
+          "x_max": 24,
+          "y_max": 24,
+          "z_max": 16
+        },
+        "program_id": [
+          77,
+          244,
+          155,
+          99,
+          84,
+          89,
+          0,
+          49,
+          74,
+          146,
+          194,
+          214,
+          175,
+          226,
+          88,
+          26,
+          46,
+          202,
+          109,
+          173,
+          26,
+          184,
+          231,
+          74,
+          168,
+          101,
+          138,
+          7,
+          243,
+          168,
+          141,
+          210
+        ],
+        "proof_written_lanes": 48,
+        "rayon_threads": 48,
+        "source_components": 3,
+        "tiles": 27,
+        "tuple_words": 52,
+        "written_lanes": 48,
+        "written_words": 786432
+      },
+      "max_rss_kib": 80436,
+      "process_cpu_ms": 415.52694700000006,
+      "process_cpu_over_wall": 0.9999371704776973,
+      "proof_bytes": 216401,
+      "proof_keccak256": [
+        12,
+        159,
+        35,
+        92,
+        22,
+        46,
+        55,
+        39,
+        228,
+        105,
+        55,
+        186,
+        21,
+        2,
+        210,
+        221,
+        138,
+        216,
+        195,
+        105,
+        238,
+        212,
+        246,
+        32,
+        140,
+        121,
+        21,
+        230,
+        50,
+        162,
+        243,
+        245
+      ],
+      "prove_ms": 415.55305599999997,
+      "same_proof_as_previous": null,
+      "sample": 0,
+      "spans": {
+        "Basis": [
+          1,
+          1.187333
+        ],
+        "Commit": [
+          3,
+          14.044416
+        ],
+        "Final level": [
+          1,
+          19.528848
+        ],
+        "Fold round": [
+          18,
+          21.493664
+        ],
+        "Glue": [
+          3,
+          0.09116000000000002
+        ],
+        "Induce": [
+          3,
+          1.129723
+        ],
+        "Initial tiling": [
+          1,
+          21.563914
+        ],
+        "Lanes": [
+          1,
+          0.11212
+        ],
+        "Lift": [
+          1,
+          0.257161
+        ],
+        "Local": [
+          12,
+          1.3541910000000001
+        ],
+        "Merkle": [
+          4,
+          0.0030799999999999994
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00033999999999999997
+        ],
+        "NTT": [
+          5,
+          52.738882000000004
+        ],
+        "OOD": [
+          1,
+          0.592552
+        ],
+        "Open": [
+          3,
+          14.253245999999999
+        ],
+        "Opening maps": [
+          1,
+          0.080931
+        ],
+        "Power basis": [
+          12,
+          0.4323100000000001
+        ],
+        "Product": [
+          12,
+          57.020891
+        ],
+        "Project": [
+          6,
+          20.439030000000002
+        ],
+        "Repeats": [
+          1,
+          0.01028
+        ],
+        "Ring switch": [
+          1,
+          0.213511
+        ],
+        "Skip": [
+          12,
+          64.12915799999999
+        ],
+        "Tables": [
+          12,
+          16.744409000000005
+        ],
+        "Tail": [
+          13,
+          5.110124000000001
+        ],
+        "Tail round": [
+          2,
+          0.00272
+        ],
+        "Tiled PCS opening": [
+          1,
+          149.036589
+        ],
+        "Tiled commitment": [
+          1,
+          38.495475
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          18.549156
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          14.269155
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          172.907057
+        ],
+        "Tiled product preparation": [
+          1,
+          2.986578
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          0.748312
+        ],
+        "Tiled universal contraction": [
+          1,
+          3.688389
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.807762
+        ],
+        "Transpose": [
+          12,
+          0.32152
+        ]
+      },
+      "verify_ms": 32.309819
+    },
+    {
+      "accepted": true,
+      "changed_expected_output_rejected": true,
+      "layout": {
+        "backend_source": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+        "backend_threads": 1,
+        "block_occupancy": 1.0,
+        "cache_bytes": 31948800,
+        "component_bits": 2,
+        "counts": [
+          1,
+          6144,
+          6144
+        ],
+        "cpu_flags": "linked frozen native rlib; see native-build-manifest.json",
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "input_bits": 13,
+        "instance_bits": 13,
+        "keccak_full_calls": 6144,
+        "lane_words": 16384,
+        "live_words": 774145,
+        "log_inv_rate": 1,
+        "output_bits": 6,
+        "paired_cache_blocks": 24,
+        "paired_cache_calls_per_block": 256,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "product_skip_available_tasks": 24,
+        "profile": {
+          "boolean": "Ordinary",
+          "chunk_bits": 8,
+          "x_max": 24,
+          "y_max": 24,
+          "z_max": 16
+        },
+        "program_id": [
+          77,
+          244,
+          155,
+          99,
+          84,
+          89,
+          0,
+          49,
+          74,
+          146,
+          194,
+          214,
+          175,
+          226,
+          88,
+          26,
+          46,
+          202,
+          109,
+          173,
+          26,
+          184,
+          231,
+          74,
+          168,
+          101,
+          138,
+          7,
+          243,
+          168,
+          141,
+          210
+        ],
+        "proof_written_lanes": 48,
+        "rayon_threads": 48,
+        "source_components": 3,
+        "tiles": 27,
+        "tuple_words": 52,
+        "written_lanes": 48,
+        "written_words": 786432
+      },
+      "max_rss_kib": 80436,
+      "process_cpu_ms": 413.82241500000003,
+      "process_cpu_over_wall": 0.999828484824078,
+      "proof_bytes": 216401,
+      "proof_keccak256": [
+        12,
+        159,
+        35,
+        92,
+        22,
+        46,
+        55,
+        39,
+        228,
+        105,
+        55,
+        186,
+        21,
+        2,
+        210,
+        221,
+        138,
+        216,
+        195,
+        105,
+        238,
+        212,
+        246,
+        32,
+        140,
+        121,
+        21,
+        230,
+        50,
+        162,
+        243,
+        245
+      ],
+      "prove_ms": 413.89340400000003,
+      "same_proof_as_previous": true,
+      "sample": 1,
+      "spans": {
+        "Basis": [
+          1,
+          1.176862
+        ],
+        "Commit": [
+          3,
+          14.055795000000002
+        ],
+        "Final level": [
+          1,
+          19.536108
+        ],
+        "Fold round": [
+          18,
+          23.557669999999995
+        ],
+        "Glue": [
+          3,
+          0.0915
+        ],
+        "Induce": [
+          3,
+          1.0813139999999999
+        ],
+        "Initial tiling": [
+          1,
+          22.696356
+        ],
+        "Lanes": [
+          1,
+          0.10649
+        ],
+        "Lift": [
+          1,
+          0.25014
+        ],
+        "Local": [
+          12,
+          1.371954
+        ],
+        "Merkle": [
+          4,
+          0.00248
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00015
+        ],
+        "NTT": [
+          5,
+          52.76066
+        ],
+        "OOD": [
+          1,
+          0.6021209999999999
+        ],
+        "Open": [
+          3,
+          11.041687000000001
+        ],
+        "Opening maps": [
+          1,
+          0.08162
+        ],
+        "Power basis": [
+          12,
+          0.4418510000000001
+        ],
+        "Product": [
+          12,
+          52.587579999999996
+        ],
+        "Project": [
+          6,
+          22.504967
+        ],
+        "Repeats": [
+          1,
+          0.00948
+        ],
+        "Ring switch": [
+          1,
+          0.21392
+        ],
+        "Skip": [
+          12,
+          64.065196
+        ],
+        "Tables": [
+          12,
+          16.668361
+        ],
+        "Tail": [
+          13,
+          5.0914340000000005
+        ],
+        "Tail round": [
+          2,
+          0.00275
+        ],
+        "Tiled PCS opening": [
+          1,
+          147.789406
+        ],
+        "Tiled commitment": [
+          1,
+          38.522876
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          21.511243
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          17.233591999999998
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          168.61989699999998
+        ],
+        "Tiled product preparation": [
+          1,
+          2.933657
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          0.547531
+        ],
+        "Tiled universal contraction": [
+          1,
+          3.713029
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.682181
+        ],
+        "Transpose": [
+          12,
+          0.32905199999999996
+        ]
+      },
+      "verify_ms": 32.282329999999995
+    },
+    {
+      "accepted": true,
+      "changed_expected_output_rejected": true,
+      "layout": {
+        "backend_source": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+        "backend_threads": 1,
+        "block_occupancy": 1.0,
+        "cache_bytes": 31948800,
+        "component_bits": 2,
+        "counts": [
+          1,
+          6144,
+          6144
+        ],
+        "cpu_flags": "linked frozen native rlib; see native-build-manifest.json",
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "input_bits": 13,
+        "instance_bits": 13,
+        "keccak_full_calls": 6144,
+        "lane_words": 16384,
+        "live_words": 774145,
+        "log_inv_rate": 1,
+        "output_bits": 6,
+        "paired_cache_blocks": 24,
+        "paired_cache_calls_per_block": 256,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "product_skip_available_tasks": 24,
+        "profile": {
+          "boolean": "Ordinary",
+          "chunk_bits": 8,
+          "x_max": 24,
+          "y_max": 24,
+          "z_max": 16
+        },
+        "program_id": [
+          77,
+          244,
+          155,
+          99,
+          84,
+          89,
+          0,
+          49,
+          74,
+          146,
+          194,
+          214,
+          175,
+          226,
+          88,
+          26,
+          46,
+          202,
+          109,
+          173,
+          26,
+          184,
+          231,
+          74,
+          168,
+          101,
+          138,
+          7,
+          243,
+          168,
+          141,
+          210
+        ],
+        "proof_written_lanes": 48,
+        "rayon_threads": 48,
+        "source_components": 3,
+        "tiles": 27,
+        "tuple_words": 52,
+        "written_lanes": 48,
+        "written_words": 786432
+      },
+      "max_rss_kib": 80436,
+      "process_cpu_ms": 418.2975870000001,
+      "process_cpu_over_wall": 1.0000005044258276,
+      "proof_bytes": 216401,
+      "proof_keccak256": [
+        12,
+        159,
+        35,
+        92,
+        22,
+        46,
+        55,
+        39,
+        228,
+        105,
+        55,
+        186,
+        21,
+        2,
+        210,
+        221,
+        138,
+        216,
+        195,
+        105,
+        238,
+        212,
+        246,
+        32,
+        140,
+        121,
+        21,
+        230,
+        50,
+        162,
+        243,
+        245
+      ],
+      "prove_ms": 418.297376,
+      "same_proof_as_previous": true,
+      "sample": 2,
+      "spans": {
+        "Basis": [
+          1,
+          1.184453
+        ],
+        "Commit": [
+          3,
+          14.053594999999998
+        ],
+        "Final level": [
+          1,
+          19.539778000000002
+        ],
+        "Fold round": [
+          18,
+          23.514578000000004
+        ],
+        "Glue": [
+          3,
+          0.09204
+        ],
+        "Induce": [
+          3,
+          1.119424
+        ],
+        "Initial tiling": [
+          1,
+          22.862576999999998
+        ],
+        "Lanes": [
+          1,
+          0.10987000000000001
+        ],
+        "Lift": [
+          1,
+          0.25143099999999996
+        ],
+        "Local": [
+          12,
+          1.371913
+        ],
+        "Merkle": [
+          4,
+          0.00241
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00039999999999999996
+        ],
+        "NTT": [
+          5,
+          52.745582
+        ],
+        "OOD": [
+          1,
+          0.595901
+        ],
+        "Open": [
+          3,
+          11.115217000000001
+        ],
+        "Opening maps": [
+          1,
+          0.08092
+        ],
+        "Power basis": [
+          12,
+          0.44977100000000003
+        ],
+        "Product": [
+          12,
+          55.84639
+        ],
+        "Project": [
+          6,
+          22.438176
+        ],
+        "Repeats": [
+          1,
+          0.0095
+        ],
+        "Ring switch": [
+          1,
+          0.21341000000000002
+        ],
+        "Skip": [
+          12,
+          64.141836
+        ],
+        "Tables": [
+          12,
+          16.613863000000002
+        ],
+        "Tail": [
+          13,
+          5.074212999999999
+        ],
+        "Tail round": [
+          2,
+          0.00288
+        ],
+        "Tiled PCS opening": [
+          1,
+          147.991857
+        ],
+        "Tiled commitment": [
+          1,
+          38.497715
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          22.170815
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          17.743674000000002
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          172.078707
+        ],
+        "Tiled product preparation": [
+          1,
+          3.1066879999999997
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          0.552441
+        ],
+        "Tiled universal contraction": [
+          1,
+          3.7079489999999997
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.9040520000000001
+        ],
+        "Transpose": [
+          12,
+          0.322963
+        ]
+      },
+      "verify_ms": 32.30946
+    }
+  ]
+}

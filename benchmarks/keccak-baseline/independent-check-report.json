@@ -1,0 +1,58 @@
+{
+  "independent_python_permutations": 6144,
+  "reference": "coordinate theta/chi, triangular-number Rho/Pi cycle, standard RC; separate from Rust ROT table",
+  "all_expected_outputs_match": true,
+  "cases": [
+    {
+      "case": "measured-17",
+      "permutations": 17,
+      "samples": 3,
+      "claim_sha256": "cb13abff1405c4a1594057efe5f5ca70a3b5073d39df9e026ee9f3ac2fa3022c",
+      "backend_key_sha256": "b55c85819a5734620ad53836c1974314561e764caa67333c9e9b1697dc6cf82d",
+      "source_sha256": "74eccb7a7875aaf722e04ce9a301c7c6baa6eb68cad47170512f2d1262e09c13",
+      "proof_sha256": "e910872828e6006bb7968ad2e66a9fd6ea314b7c6ec3308d544ec9125c308209",
+      "proof_bytes": 82465,
+      "report_sha256": "619db8fe27490bd3bfad8b87225b35c4e9844006e1dc7da6e04e5507f6925cc1",
+      "all_recorded_proofs_and_changed_output_checks_pass": true,
+      "independent_backend_verify": true,
+      "independent_changed_output_rejected": true,
+      "median_full_ms": 26.036165,
+      "median_prefix_ms": 11.868519
+    },
+    {
+      "case": "measured-6144",
+      "permutations": 6144,
+      "samples": 3,
+      "claim_sha256": "1e61679df1db3f966c903eb2b53f8f304c0a62a1ab81ddf185faa2848665b104",
+      "backend_key_sha256": "b55c85819a5734620ad53836c1974314561e764caa67333c9e9b1697dc6cf82d",
+      "source_sha256": "74eccb7a7875aaf722e04ce9a301c7c6baa6eb68cad47170512f2d1262e09c13",
+      "proof_sha256": "8ee96eb7e97f920e5555309c03ae5f3795f1a9439cd981478925d4d432b974b6",
+      "proof_bytes": 216401,
+      "report_sha256": "f847dcc457f60092282332fcf121d759b183ac2766b54311d7300158df764a72",
+      "all_recorded_proofs_and_changed_output_checks_pass": true,
+      "independent_backend_verify": true,
+      "independent_changed_output_rejected": true,
+      "median_full_ms": 89.404901,
+      "median_prefix_ms": 37.655603
+    },
+    {
+      "case": "measured-6144-one-worker",
+      "permutations": 6144,
+      "samples": 3,
+      "claim_sha256": "1e61679df1db3f966c903eb2b53f8f304c0a62a1ab81ddf185faa2848665b104",
+      "backend_key_sha256": "b55c85819a5734620ad53836c1974314561e764caa67333c9e9b1697dc6cf82d",
+      "source_sha256": "74eccb7a7875aaf722e04ce9a301c7c6baa6eb68cad47170512f2d1262e09c13",
+      "proof_sha256": "8ee96eb7e97f920e5555309c03ae5f3795f1a9439cd981478925d4d432b974b6",
+      "proof_bytes": 216401,
+      "report_sha256": "3cf2ba4ff4d668cdda32d2e8e0e7a8f5fd3c1fb843791c97aa062cee5c792002",
+      "all_recorded_proofs_and_changed_output_checks_pass": true,
+      "independent_backend_verify": true,
+      "independent_changed_output_rejected": true,
+      "median_full_ms": 415.55305599999997,
+      "median_prefix_ms": 172.078707
+    }
+  ],
+  "fixed_key_across_cases": true,
+  "6144_one_and_24_worker_proof_bytes_identical": true,
+  "new_proofs_generated": 0
+}
