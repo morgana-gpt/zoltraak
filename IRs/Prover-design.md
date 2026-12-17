@@ -54,7 +54,8 @@ would be incorrect.
 | Ordinary Boolean instances | [Delayed field expansion](Prover-delayed-boolean-expansion.md), integrated | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
 | Initial Boolean message | [Six bit-plane projections](https://github.com/morgana-gpt/zoltraak/blob/3f4ad04bc21076919c0d81d26ad6e076bfe5aafd/IRs/Prover-boolean-first-message.md#L5-L37), integrated with the adjacent-product reduction | Exact four coefficients for arbitrary bits and unequal weight tails; keep the odd sibling’s weight, guards and later state. The [composed comparison](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L88) preserves 35 paired proofs across both panels. |
 | Adjacent source products | [Explicit eight-lane XOR reduction](https://github.com/morgana-gpt/zoltraak/blob/0875ad40dcae83a942dd0697ea0762fed63a175c/src/kernels/sumcheck.rs#L6-L68), integrated with the initial Boolean message | Exact original field dot products, tails and coefficients; native AVX2/VPCLMUL dispatch uses safe primitives and other targets retain the donor path. |
-| Row scheduling | [Incremental weighted-range comparison](https://github.com/morgana-gpt/zoltraak/blob/4800835aa329068550e2cb103e95a9169c4dc7e8/IRs/Prover-weighted-incremental-measured.md#L1-L136), held pending a short-domain cutoff | Preserve every row, index and arithmetic body; partition mutable rows into disjoint ordered slices. All 35 pairs match; larger medians improve, but one copy regresses by 8.3 ms. |
+| Row scheduling | [Guarded weighted ranges](https://github.com/morgana-gpt/zoltraak/blob/cb447066397fbfc8bdd61a02e1218785b1c27c50/IRs/Prover-weighted-cutoff-measured.md#L1-L125), integrated at `1bb3017` | Preserve every row/index/arithmetic body and disjoint mutable slices. Domains of at most 256 instances retain the old schedule before scanning rows; source-field and first Boolean arithmetic are unchanged. |
+| Boolean graph nodes | [Dependency-level evaluation](https://github.com/morgana-gpt/zoltraak/blob/0d84857ccf1c8c627f29011a49895315a8958ed6/IRs/Prover-boolean-matrix-levels.md#L1-L64), integrated API and EVM CLI configuration | Private graph-derived cache, fresh numerical values/factors, barrier before later levels, ordered roots. Generic verifier default remains selected roots; the EVM CLI explicitly selects parallel levels. All-root work can exceed a sparse selected closure. |
 | Matrix row-point groups | [Measured independent group jobs](https://github.com/morgana-gpt/zoltraak/blob/82dc57450da9b7114bc303129e52162f6be3a442/IRs/Prover-parallel-matrix-groups.md#L27-L104), held after mixed whole-proof results | Keep all selected roots and exact scales, with private graph scratch and ordered result/error collection; no nested donor-pool dispatch. Local matrix work saves 15–25 ms, but the largest whole proof regresses. |
 | Graph traversal | [Fixed topology experiment](https://github.com/morgana-gpt/zoltraak/blob/3f16f0c56b846ca5f7ad4828638fa37415d37289/IRs/Prover-fixed-root-topology.md#L64-L87), kept on its separate branch | Exact graph values and proof bytes, but mixed total timings; adoption is held. |
 
@@ -111,23 +112,40 @@ produce their exact previous proof bytes and verify against independent
 claims under the same current key. The native CLI build and all-target Rust
 check with BitZ also pass.
 
-## Integrated initial Boolean message and source reduction
+## Current integrated EVM proving path
 
-The latest [two-panel matched comparison](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L116)
-verifies 70 proofs and preserves all 35 pairs. At 1 / 64 / 512 copies,
-medians change 204.6 / 381.1 / 1,367.4 → 199.1 / 348.2 / 992.0 ms.
-In the separate matched-gas panel, original / 32-key SLOAD / 32-key SSTORE /
-4,096-key SLOAD / 4,096-key SSTORE change 1.235 / 2.223 / 1.949 / 4.070 /
-3.501 → 0.884 / 1.545 / 1.320 / 2.781 / 2.375 s. These are repeated closed
-workloads under one key, not transaction/block throughput. The report retains
-all ranges, setup costs, source/build differences and phase controls.
+Source `1bb30176777c0132a928adb5bb238407be60c51b` combines the first packed
+Boolean message, fixed-XOR source products, guarded weighted row scheduling
+and parallel Boolean matrix levels. The maintained EVM proof CLI selects the
+parallel matrix evaluator; the generic verifier retains its selected-root
+default and the proof relation/key/parameters are unchanged.
 
-The integrated source is byte-identical in both changed files to the measured
-composition. Main's native tool build and all-target check pass; its fresh
-[build manifest](data/boolean-fixed-xor-integrated-main-build.json) freezes
-separate binaries for the next incremental comparison. Historical frozen
-builds are preserved. Weighted row scheduling and matrix group concurrency
-remain separately measured candidates.
+The [combined summary](data/prover-final-integrated-summary.json) records 70
+accepted proofs, rejection of every changed public coordinate and 35 identical
+pairs. At 1 / 64 / 512 copies, fresh paired medians change 199.6 / 348.5 /
+1,012.9 → 134.0 / 261.8 / 804.2 ms. In the separate matched-gas panel:
+
+| Workload at about 7.55 million summed gas | Previous integrated path, seconds | Current combination, seconds |
+| --- | ---: | ---: |
+| Original | 0.912 | 0.747 |
+| Eight-distinct SLOAD, 32-key trie | 1.517 | 0.989 |
+| Eight-distinct SSTORE, 32-key trie | 1.344 | 0.853 |
+| Eight-distinct SLOAD, 4,096-key trie | 2.750 | 1.761 |
+| Eight-distinct SSTORE, 4,096-key trie | 2.348 | 1.468 |
+
+These are closed reset-workload repetitions under one fixed key, not
+transaction/block throughput. The [build record](data/prover-final-integrated-build.json)
+identifies the actual frozen executables. Its algorithm files exactly match
+the separately reviewed and measured candidates. Independent CLI verification
+uses the literal typed claim and reproduces the old one-copy proof bytes.
+
+Key preparation is a separate 20.25 s in the CLI smoke; its first proof is
+0.820 s, while the repeated proof table reports warm medians. The first call
+still compiles static row maps for all components; an isolated per-component
+preparation candidate targets that initialization without changing row maps.
+The structural Boolean level cache uses 14,600,176 bytes, built once per key.
+Historical runtime/harness files are preserved; build-time source paths that
+advance on main resolve through [pinned source snapshots](data/boolean-fixed-xor-integrated-main-source-snapshot.json).
 
 ## Authenticated storage controls
 
@@ -155,27 +173,23 @@ cache and scheduling effects remain hypotheses requiring measurement.
 
 ## Remaining fixed-cost target
 
-The actual universal-reduction profile still spends about 90 ms evaluating
-inactive components' matrices: roughly 21 ms discovering graph reachability
-and 61 ms evaluating the reachable nodes. These matrix values remain required
-by the current off-cube component product. A private immutable topology cache
-was tested on the current 998-component key: all nineteen paired proofs match,
-but timing changes are mixed (207 → 193 ms at one copy; 1.288 → 1.344 seconds
-at 512 copies). It remains isolated. The full comparison is linked above.
+The earlier path spent about 90 ms recovering required unvisited-component
+matrices on each proof. Parallel dependency levels reduce this to about
+35–36 ms on both original and storage controls. The full local-root plan
+adds work for visited components; it does not drop any off-cube contribution.
+Native/slot groups remain serial. The [node-level comparison](https://github.com/morgana-gpt/zoltraak/blob/0a14a1752cfd5759242c362e8455933e69051c96/IRs/Prover-boolean-matrix-levels-runtime.md#L23-L115)
+retains the selected, serial-plan and parallel-plan controls, setup/cache cost
+and verification-time differences.
 
-The experiment removes repeated discovery but exposes a compiler regression
-in an unchanged adjacent-product kernel: iterator reductions become calls
-inside its vector loop. Its source-fold span rises from about 10.5 to 16.2 ms.
-The follow-up [fixed-size XOR reduction measurement](https://github.com/morgana-gpt/zoltraak/blob/6b4ba0db5adc95582286f712178cd595af1e0621/IRs/Prover-adjacent-dot-fixed-xor.md#L28-L51)
-preserves all nineteen paired proofs and saves about 2 ms in source folds.
-Whole-proof results remain mixed: 1.296 → 1.360 seconds at 512 copies. Nine
-inspected cubic hot functions have identical normalized instructions, which
-does not establish the cause of that common-stage difference. Those standalone
-results did not justify adoption. The subsequent [combined Boolean/source-fold
-comparison](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L88)
-improves every measured median and preserves 35 proof pairs; those two source
-changes are integrated at `0875ad40dcae83a942dd0697ea0762fed63a175c`.
-The topology cache remains isolated.
+The [three-group experiment](https://github.com/morgana-gpt/zoltraak/blob/82dc57450da9b7114bc303129e52162f6be3a442/IRs/Prover-parallel-matrix-groups.md#L27-L104)
+and [full-root topology experiment](https://github.com/morgana-gpt/zoltraak/blob/3f16f0c56b846ca5f7ad4828638fa37415d37289/IRs/Prover-fixed-root-topology.md#L64-L87)
+remain isolated after mixed whole-proof results. They are different from the
+integrated node-level implementation.
+
+The outstanding one-time factor is eager static row-map compilation in the
+first proof (about 676 ms in the combined CLI smoke, versus about 13 ms for
+warm scatter/map application). A private lazy component-map candidate is being
+checked. This is prover startup, separate from EVM storage-access warmth.
 
 The [statement-active matrix review](Prover-statement-active-matrices-review.md)
 describes a separate, unimplemented protocol proposal. Its Boolean mask is
