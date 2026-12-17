@@ -200,6 +200,7 @@ fn fast_prover_full_key_contractions_match_portable_and_sparse() {
     let statement: crate::Statement = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_STATEMENT").unwrap()).unwrap()).unwrap();
     let key = Verifier::from_rcs(bridge.source(), Profile::default()).unwrap();
     assert_eq!(format!("{:?}", key.program_id()), "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])");
+    super::super::entries::assert_component_ranges(&key);
     let (_, mut q) = points(&key);
     let mut reports = Vec::new();
     for probe in 0..2 {

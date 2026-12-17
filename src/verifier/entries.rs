@@ -5,9 +5,65 @@ use crate::{
     recursive_tensor::{Contents, Description, NodeId},
 };
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 type Coordinate = [usize; 5];
 type Support = Vec<(Coordinate, E)>;
+
+/// One immutable normalized support and the component intervals derived from it.
+/// Neither field is serialized or accepted independently of the validated graph.
+pub(super) struct ProverSupport {
+    entries: Vec<Entry>,
+    components: Vec<Range<usize>>,
+}
+
+impl ProverSupport {
+    pub(super) fn new(entries: Vec<Entry>, component_count: usize) -> Self {
+        let _index_span = tracing::info_span!("Sparse component range indexing").entered();
+        let mut position = 0;
+        let components = (0..component_count)
+            .map(|component| {
+                let start = position;
+                while entries
+                    .get(position)
+                    .is_some_and(|entry| entry.component as usize == component)
+                {
+                    position += 1;
+                }
+                start..position
+            })
+            .collect();
+        assert_eq!(position, entries.len(), "validated support component order");
+        Self { entries, components }
+    }
+
+    pub(super) fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    pub(super) fn component(&self, component: usize) -> &[Entry] {
+        &self.entries[self.components[component].clone()]
+    }
+}
+
+#[cfg(test)]
+pub(super) fn assert_component_ranges(key: &super::Verifier) {
+    let support = key.prover_support();
+    let mut original: Vec<&[Entry]> = vec![&[]; key.program.components.len()];
+    for run in support.entries().chunk_by(|a, b| a.component == b.component) {
+        original[run[0].component as usize] = run;
+    }
+    for (component, expected) in original.into_iter().enumerate() {
+        let actual = support.component(component);
+        assert_eq!(actual.len(), expected.len());
+        assert!(actual.iter().zip(expected).all(|(a, b)| {
+            coordinate(a) == coordinate(b) && a.coefficient == b.coefficient
+        }));
+        if !actual.is_empty() {
+            assert_eq!(actual.as_ptr(), expected.as_ptr(), "same original slice");
+        }
+    }
+}
 
 fn coordinate(entry: &Entry) -> (u32, usize, u32, Option<u32>) {
     (entry.component, entry.channel as usize, entry.row, entry.column)
@@ -202,6 +258,21 @@ mod tests {
         let keccak_zero = DslProgram::compile_with_natives(
             0, vec![], vec![crate::programs::evm::hash::permutation()],
         ).unwrap().source;
+        let empty = ProverSupport::new(Vec::new(), 4);
+        assert!((0..4).all(|component| empty.component(component).is_empty()));
+        let gaps = ProverSupport::new(
+            [1, 3].map(|component| Entry {
+                component,
+                channel: CHANNELS[0],
+                row: 0,
+                column: None,
+                coefficient: [1, 0],
+            }).to_vec(),
+            5,
+        );
+        for component in 0..5 {
+            assert_eq!(gaps.component(component).len(), usize::from(component % 2 == 1));
+        }
         let support = |entries: &[Entry]| entries.iter()
             .map(|entry| (coordinate(entry), entry.coefficient)).collect::<Vec<_>>();
         for source in [mixed, keccak_zero] {
@@ -231,6 +302,9 @@ mod tests {
                     let loaded = Verifier::new(serde_json::from_slice(&encoded).unwrap());
                     assert!(loaded.entries.get().is_none());
                     assert_eq!(support(loaded.entry_slice()), support(cached.entry_slice()));
+                    for key in [&fallback, &cached, &loaded] {
+                        assert_component_ranges(key);
+                    }
                 }
             }
         }
