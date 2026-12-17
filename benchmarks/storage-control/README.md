@@ -60,3 +60,9 @@ shared-subtree reuse and old/new node hashes separately from total logical
 key count. Report SLOAD/SSTORE counts, distinct slots, repeated accesses and gas
 alongside the trie costs. No performance result is claimed until the generated
 storage fixtures have been checked and actual proofs measured.
+
+The [harness functional check](harness-functional-check.json) uses the existing
+nested success and rollback witnesses: one warm-up and both complete proofs
+verify, reject changed public data, and match their previous proof bytes under
+the current fixed key. This validates the new driver; it is not a measurement
+of the requested larger storage tries.
