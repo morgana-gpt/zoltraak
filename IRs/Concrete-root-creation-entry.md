@@ -1,5 +1,7 @@
 # Root CREATE message entry
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 ## Definition 1. Scope
 
 This family continues the [clean admitted message](Concrete-root-admission.md#definition-1-scope-and-prelude)
@@ -62,9 +64,10 @@ the separate rawHash 0 collision exception is retained faithfully.
 
 ## Definition 5. Birth and value transfer
 
-`root_create_birth_zero` takes 32 inputs: payload 27, actual current metadata 4
-and timestamp. `root_create_birth_value` takes 42: the same 32, sender balance 4,
-recipient balance 4 and their timestamps 2. Both bind old nonce 0 structurally
+`root_create_birth_zero` takes 33 inputs: payload 27, actual current metadata 4,
+its timestamp, and previous journal frontier at word 32. The value variant
+retains the 42-word prefix containing both balances and their timestamps, then
+appends previous frontier at word 42, for 43 inputs. Both bind old nonce 0 structurally
 in the metadata receive and undo record, then set nonce 1/existence 1. They
 preserve actual code handle/size/hash and storage of an existing target.
 Only absent authenticated state has canonical empty code fields initially.

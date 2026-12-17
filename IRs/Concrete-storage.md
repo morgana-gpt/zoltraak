@@ -1,5 +1,7 @@
 # Concrete storage components
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 The [concrete catalogue](Concrete.md) now has bounded components for TLOAD, TSTORE, SLOAD and SSTORE. A component consumes one execution-control tuple, authenticates its operands and context through explicit history records, charges gas immediately and emits the next execution-control tuple. Storage access and undo append happen inside that component. There is no separate KV read or KV write component.
@@ -54,11 +56,11 @@ SSTORE's pessimistic component authenticates context before claiming a static fa
 
 ## Undo trail
 
-The journal head is the token (21, run, top). Its owned channel includes every 64-bit top value a component can emit. An append at top j consumes zero-valued records for journal namespaces 8, 9 and 10, all owned by run at key j, at their actual previous timestamp. It replaces them with the undo header, slot key and prior KV value, advances their timestamp to the opcode clock and emits head j + 1. An active append checks counter overflow. Rollback clears popped triples at the rollback clock; the [zero-tail invariant](Concrete-journal-zero.md#zero-tail-invariant) therefore permits reuse with literal-zero values while retaining genuine, potentially nonzero timestamps. The legacy journal-value input slots are reserved and ignored.
+The journal head is the token (21, run, frontier, top). Every head receiver checks frontier ≤ its authenticated opcode clock and emits the next clock even when top is unchanged; see the [exact frontier ABI](Concrete-journal-frontier.md). Its owned channel includes every 64-bit top value a component can emit. An append at top j consumes zero-valued records for journal namespaces 8, 9 and 10, all owned by run at key j, at their actual previous timestamp. It replaces them with the undo header, slot key and prior KV value, advances their timestamp to the opcode clock and emits head j + 1. An active append checks counter overflow. Rollback clears popped triples at the rollback clock; the [zero-tail invariant](Concrete-journal-zero.md#zero-tail-invariant) therefore permits reuse with literal-zero values while retaining genuine, potentially nonzero timestamps. The legacy journal-value input slots are reserved and ignored.
 
 The undo header is the existing [rollback-component](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean) encoding: 160-bit owner, 32-bit namespace, 64-bit generation. TSTORE records namespace 12 and the prior transient value. A cold SLOAD/SSTORE records namespace 13 and prior value zero. A changed SSTORE records namespace 11 and its prior persistent value. The existing rollback visit restores these namespaces while preserving monotone resource timestamps.
 
-The frame manager initializes the head, saves its mark on child entry and preserves the shared head on successful return. To roll back a child, it consumes the current head into the existing channel flag 9 rollback cursor. After channel flag 8 reports the saved mark, it restores channel flag 21 at that mark before resuming the caller. The [CALL-return components](Concrete-frames.md#definition-7-parent-resumption) now implement this head/rollback bridge. Frame entry must still establish the saved mark and suspended-child token.
+The frame manager initializes the head, saves its mark on child entry and preserves the shared head on successful return. To roll back a child, it consumes the current head into the existing channel flag 9 rollback cursor. After channel flag 8 reports the saved mark, it restores channel flag 21 with that mark and the actual rollback completion clock before resuming the caller. The [CALL-return components](Concrete-frames.md#definition-7-parent-resumption) now implement this head/rollback bridge. Frame entry must still establish the saved mark and suspended-child token.
 
 ### Coupled journal declarations
 

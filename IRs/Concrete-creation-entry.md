@@ -1,5 +1,7 @@
 # Creator precheck and nonce admission
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 ## Definition 1. Creator precheck
@@ -161,8 +163,8 @@ The factory `creationPrecheckWorkers` provides three IDs. All input words are
 | 38 | Prior metadata timestamp. |
 
 The abort component has only the 27 payload carriers and no extra resource
-inputs. Admission has 53 carriers: word 39 is the trail head, words 40–51 are
-the prior three undo cells, and word 52 is their common timestamp. Soft failure
+inputs. Admission has 54 carriers: word 39 is the trail head, words 40–51 are
+three reserved old undo-value slots (ignored), word 52 is their common actual timestamp, and appended word 53 is the previous journal frontier. Soft failure
 has 49 carriers: words 39–42 are the old return descriptor, word 43 its
 timestamp, words 44–47 the old return size, and word 48 its timestamp.
 

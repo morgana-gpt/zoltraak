@@ -1,5 +1,7 @@
 # Creation target resolution and constructor launch
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 ## Definition 1. Resolved creation request
@@ -200,7 +202,7 @@ or roll back to childMark. Those consumers are separate from target entry.
 ## Component layout, cost and boundaries
 
 The factory `creationEntryWorkers` supplies five IDs: one collision body and
-plain/transfer bodies for empty/entered constructors. All use 155 physical
+plain/transfer bodies for empty/entered constructors. All use 156 physical
 64-bit input carriers; unused portions are pruned by compilation.
 
 | Physical words | Meaning |
@@ -218,6 +220,7 @@ plain/transfer bodies for empty/entered constructors. All use 155 physical
 | 146–148 | Child RAM word bound, stack bound and final declaration clock. |
 | 149–153 | First initcode word and timestamp. |
 | 154 | Unused former first-child-dispatch slot; pruned from the component witness. |
+| 155 | Previous journal frontier, checked against the authenticated stage clock. |
 
 The target's top address limb has 32 bits; existence/warmth/created values are
 Boolean. Child RAM bounds have 21 bits, stack bounds 11 bits and are at most 1024.

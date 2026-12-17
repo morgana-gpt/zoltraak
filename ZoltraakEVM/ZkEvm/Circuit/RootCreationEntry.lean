@@ -9,6 +9,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def rootCreateRecord (stage : RootEntryStage) (clock : PortWord) : Array PortWord :=
   (rootEntryRecord stage clock).set! 6 (constantWord 1)
 
@@ -93,7 +97,8 @@ def rootCreateBirth (transfers : Bool) : Except String NamedCircuit := do
     (if transfers then wordLimbs (undoHeader (rootEntryAddress 6) (scalarInput 2) 16) ++
       wordLimbs (rippleSubtract (callResolutionInputWord 32) amount) ++
       wordLimbs (rippleAdd (callResolutionInputWord 36) amount).1 else [])
-  let guards := [carry clock,timestampGuard (scalarInput 31) clock] ++
+  let previousJournalFrontier : BVExpr 64 := scalarInput (if transfers then 42 else 32)
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,timestampGuard (scalarInput 31) clock] ++
     (if transfers then [timestampGuard (scalarInput 40) clock,timestampGuard (scalarInput 41) clock,
       zeroExtend (.un .not (anyBit amount)) 63,
       zeroExtend (unsignedLess (callResolutionInputWord 32) amount) 63,
@@ -111,9 +116,9 @@ def rootCreateBirth (transfers : Bool) : Except String NamedCircuit := do
     (List.range 4).foldl (fun p i => p.set! (13+i) (constantWord 0)) incoming
   let outgoing := if transfers then outgoing else
     (List.range 4).foldl (fun p i => p.set! (13+i) (constantWord 0)) outgoing
-  let mut receives := #[incoming,#[constantWord 21,inputWord 1,constantWord 0],
+  let mut receives := #[incoming,#[constantWord 21,inputWord 1,inputWord (if transfers then 42 else 32),constantWord 0],
     metadata (inputWord 31) beforeM,created (constantWord 0) zero]
-  let mut sends := #[outgoing,#[constantWord 21,inputWord 1,constantWord (if transfers then 4 else 2)],
+  let mut sends := #[outgoing,#[constantWord 21,inputWord 1,outputWord 0,constantWord (if transfers then 4 else 2)],
     metadata (inputWord 4) #[constantWord 1,inputWord 28,inputWord 29,constantWord 1],
     created (inputWord 4) (key 1)]
   let (r0,s0) := rootFreshUndo (constantWord 0) (inputWord 4) 1 (laneOutputs 2 4) (key 2) beforeM
@@ -131,7 +136,7 @@ def rootCreateBirth (transfers : Bool) : Except String NamedCircuit := do
     sends := sends ++ s2 ++ s3
   return {
     name := if transfers then "root_create_birth_value" else "root_create_birth_zero"
-    circuit := ← lower (Array.replicate (if transfers then 42 else 32) 64) expression
+    circuit := ← lower (Array.replicate (if transfers then 43 else 33) 64) expression
     receives
     sends
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }

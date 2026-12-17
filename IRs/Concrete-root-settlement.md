@@ -11,11 +11,11 @@ authentication remain the enclosing program's work.
 
 An **admitted message** has one fresh root frame, an initially empty journal
 and one owned [root-frame token 72](Concrete-root-native.md#definition-1-root-authorization-and-result).
-Root admission must initialize the journal head `[21, run, 0]`. The root frame
+Root admission must initialize the journal head `[21, run, 0, 0]`. The root frame
 and token cannot be reassigned to a child. The existing root transport consumes
 that token exactly once and supplies execution result (channel flag 71).
 
-The **journal head** is `[21, run, top]`, where `top` is the next undo index.
+The **journal head** is `[21, run, frontier, top]`, where `top` is the next undo index. Settlement checks frontier ≤ the authenticated result clock; it never returns a head packet. See the [frontier protocol](Concrete-journal-frontier.md).
 Actual execution appends journal header/key/previous-value triples and owns
 their production. The [undo protocol](Concrete-storage.md) restores those
 entries in reverse order. A supplied private header cannot replace an owned
@@ -111,20 +111,20 @@ Result 71's nine fields without its flag are
 
 | Component | Scalar inputs | Additional fields |
 |---|---:|---|
-| `root_settle_success` |12| Result fields 0…8, refundBits 9, prior refund timestamp 10, journal top 11. Input 3 is unused because received status 0 is literal. |
-| `root_settle_failure` |10| Result fields 0…8, journal top 9. |
+| `root_settle_success` |13| Result fields 0…8, refundBits 9, prior refund timestamp 10, journal top 11, previous frontier 12. Input 3 is unused because received status 0 is literal. |
+| `root_settle_failure` |11| Result fields 0…8, journal top 9, previous frontier 10. |
 | `root_settle_after_rollback` |9| Saved-result fields without channel flag 87 at 0…7, completed rollback clock 8. |
 
 | Component | Boolean rows | Terms | Witness words | Sends | Receives |
 |---|---:|---:|---:|---:|---:|
-| `root_settle_success` |129|639|13|2|3|
-| `root_settle_failure` |1|3|10|2|2|
+| `root_settle_success` |194|1089|15|2|3|
+| `root_settle_failure` |66|453|12|2|2|
 | `root_settle_after_rollback` |0|0|9|1|2|
 
-The three definitions total 130 rows and 642 terms; their largest tuple has
+The three definitions total 260 rows and 1542 terms; their largest tuple has
 eleven words. The failure subprogram additionally uses one 64-row
 `revert_done` and n `revert_word` visits of 644 rows each for n entries. Thus its full
-rollback cost is 65+644n Boolean rows and n+3 visits, excluding root halt
+rollback cost is 130+644n Boolean rows and n+3 visits, excluding root halt
 transport and journal/resource declarations. Success uses one settlement
 visit. Reading output bytes and authenticating the state trie are separate
 costs.

@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 /-- Inputs 0–7 are hot control; variables 8–24 contain code, offset,
 length, context, four topics, six prior metadata cells and three reserved
 journal-value slots (ignored). Variables 25–44 are the timestamps, count, trail head,
@@ -79,7 +83,9 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     gated launchActive (scalarInput 38),gated launchActive (zeroExtend length 38),topicNumber,
     gated launchActive (zeroExtend payloadWords 42),gated launchActive (zeroExtend offset 38),
     gated launchActive (zeroExtend length 38),gated priceActive afterPrice] ++ wordLimbs undo ++ [sourceByte]
-  let mut guards := [carry (scalarInput 3),gated performed (carry (scalarInput 4)),
+  let previousJournalFrontier : BVExpr 64 := scalarInput 45
+  let currentJournalClock : BVExpr 64 := scalarInput 3
+  let mut guards := [journalFrontierGuard previousJournalFrontier currentJournalClock,carry (scalarInput 3),gated performed (carry (scalarInput 4)),
     zeroExtend (unsignedLess (.const 4 : BVExpr 3) topics) 63,
     gated baseActive (timestampGuard (scalarInput 27) (scalarInput 3)),
     gated lengthActive (timestampGuard (scalarInput 26) (scalarInput 3)),
@@ -107,7 +113,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 40)) 2) required) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 17 256 ++ Array.replicate 20 64) expression
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 17 256 ++ Array.replicate 20 64 ++ #[64]) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let code := laneInputs 8 4
   let contextValue := laneInputs 20 4
@@ -121,14 +127,14 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     memory 3 (inputWord 1) (outputWord 6) (inputWord 77) lengthValue,
     memory 4 (inputWord 1) (constantWord 0x102) (inputWord 78) contextValue,
     memory 5 (inputWord 2) (outputWord 11) (inputWord 85) code,
-    countPort (inputWord 86) countBefore,accountJournalHead (inputWord 88)]
+    countPort (inputWord 86) countBefore,accountJournalHead (inputWord 96) (inputWord 88)]
   let mut sends := #[
     memory 3 (inputWord 1) (outputWord 6) (choose 14 (inputWord 3) (inputWord 77)) lengthValue,
     memory 4 (inputWord 1) (constantWord 0x102) (choose 13 (inputWord 3) (inputWord 78)) contextValue,
     memory 5 (inputWord 2) (outputWord 11) (choose 17 (inputWord 3) (inputWord 85)) code,
     countPort (choose 16 (inputWord 3) (inputWord 86))
       #[outputWord 23,constantWord 0,constantWord 0,constantWord 0],
-    accountJournalHead (choose 16 (outputWord 24) (inputWord 88))]
+    accountJournalHead (outputWord 0) (choose 16 (outputWord 24) (inputWord 88))]
   if !empty then
     receives := receives.push (memory 3 (inputWord 1) (outputWord 5) (inputWord 76) (laneInputs 12 4))
     sends := sends.push (memory 3 (inputWord 1) (outputWord 5)

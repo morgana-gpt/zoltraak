@@ -1,5 +1,7 @@
 # Concrete CALL-family preparation and entry
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 CALL-family opcodes suspend the current frame and either start a child frame or
@@ -286,7 +288,7 @@ No generic permission or lifecycle service component is added.
 
 ## Definition 11. Witness layout
 
-All entered variants use 119 physical 64-bit input words:
+Entered variants use 120 physical 64-bit input words: the former 119-word prefix plus previous journal frontier at word 119. Empty plain completion without a child/head receive retains 119 words. The [frontier guard](Concrete-journal-frontier.md) authenticates even an unchanged-head checkpoint.
 
 | Words | Meaning |
 | --- | --- |
@@ -299,9 +301,10 @@ All entered variants use 119 physical 64-bit input words:
 | 63–68 | first raw code 256-bit word, timestamp, unused former child-dispatch slot |
 | 69 | current shared journal head |
 | 70–75 | recipient 256-bit balance, balance timestamp, metadata timestamp |
-| 76–111 | three prior triples of undo words |
+| 76–111 | reserved old undo-value triples; ignored |
 | 112–114 | common timestamps of those triples |
 | 115–118 | current key 2 bit/timestamp, key 3 bit/timestamp |
+| 119 | previous journal frontier on head-receiving variants |
 
 Zero-value touched variants reuse the first prior triple for their one
 possible append. Positive-wrap variants reuse the third triple; they retain

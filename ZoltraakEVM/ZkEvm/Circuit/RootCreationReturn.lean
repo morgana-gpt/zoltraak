@@ -9,6 +9,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 /-- Common physical inputs0…11: run,generation,frame,target3,haltClock,
 status,gas,outputOwner,outputOffset,outputSize. Entry owns the canonical
 target address and the raw halt producer owns its gas/output geometry. -/
@@ -96,7 +100,8 @@ def rootConstructorInstall : Except String NamedCircuit := do
   let target : BVExpr 160 := .extract 0 160 (creationReturnWord 3)
   let ordinary := [add64 clock (.const 1),second,add64 second (.const 1)] ++
     wordLimbs (undoHeader target (scalarInput 1) 16)
-  let guards := [carry clock,carry head,carry second,
+  let previousJournalFrontier : BVExpr 64 := scalarInput 54
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,carry head,carry second,
     timestampGuard (scalarInput 6) clock,
     timestampGuard (scalarInput 25) clock,timestampGuard (scalarInput 26) clock,
     timestampGuard (scalarInput 52) clock,timestampGuard (scalarInput 53) clock]
@@ -104,8 +109,8 @@ def rootConstructorInstall : Except String NamedCircuit := do
   let owner := laneInputs 3 3
   let mut receives := #[#[constantWord 93] ++ laneInputs 0 11,
     #[constantWord 40,inputWord 0,inputWord 6,inputWord 11,inputWord 12,inputWord 10] ++
-      laneInputs 13 4,storageJournalHead (inputWord 27)]
-  let mut sends := #[storageJournalHead (outputWord 2),
+      laneInputs 13 4,storageJournalHead (inputWord 54) (inputWord 27)]
+  let mut sends := #[storageJournalHead (outputWord 0) (outputWord 2),
     rootExecutionResult (inputWord 0) (inputWord 2) (outputWord 0) (constantWord 0)
       (inputWord 7) (constantWord 0) (inputWord 8) (inputWord 9) (inputWord 10)]
   for entry in [:2] do
@@ -124,7 +129,7 @@ def rootConstructorInstall : Except String NamedCircuit := do
       sends := sends.push (memory (8+cell) (inputWord 0) index (inputWord 11) undo[cell]!)
   return {
     name := "root_creation_install"
-    circuit := ← lower (Array.replicate 54 64) expression
+    circuit := ← lower (Array.replicate 55 64) expression
     receives
     sends
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }

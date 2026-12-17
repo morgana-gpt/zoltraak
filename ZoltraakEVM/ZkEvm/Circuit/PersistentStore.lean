@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 /-- Mode0 is the single pessimistic component; modes1/2 are warm/cold.
 Variables0–7 are control;8–13 code/key/new/context/current/original;
 14–19 reserved slots for two old undo triples (ignored);20–27 key/new/context/
@@ -14,6 +18,8 @@ current/original/warm/undo-warm/undo-store timestamps;28 refund64;
 29 refund timestamp;30 code timestamp;31 reserved legacy next dispatch;32 paid memory;
 33 trail top;34 the pessimistic warmth bit. -/
 def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
+  let previousJournalFrontier : BVExpr 64 := scalarInput 35
+  let currentJournalClock : BVExpr 64 := scalarInput 3
   let pessimistic := mode.val == 0
   let warm : BVExpr 1 := if pessimistic then .extract 0 1 (scalarInput 34)
     else .const (if mode.val = 1 then 1 else 0)
@@ -54,7 +60,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     storeIndex,headAfter,warmAfter,refundAfter,quote.1] ++
     wordLimbs (undoHeader storageContextOwner storageContextGeneration 13) ++
     wordLimbs (undoHeader storageContextOwner storageContextGeneration 11)
-  let guards := [carry (scalarInput 3),
+  let guards := [journalFrontierGuard previousJournalFrontier currentJournalClock,carry (scalarInput 3),
     (if pessimistic then borrow (scalarInput 3) (scalarConstant 1) else .const 0),
     gated performed (carry (scalarInput 4)),
     gated contextActive (timestampGuard (scalarInput 22) (scalarInput 3)),
@@ -72,7 +78,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     (if pessimistic then [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
       else [zeroExtend baseFailed 63,zeroExtend priceFailed 63,zeroExtend storageContextStatic 63])
   let ⟨_, expr⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 12 256 ++ Array.replicate 15 64) expr
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 12 256 ++ Array.replicate 15 64 ++ #[64]) expr
   let key := laneInputs 12 4
   let newValue := laneInputs 16 4
   let context := laneInputs 20 4
@@ -95,7 +101,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     memory 4 (inputWord 1) (constantWord 0x103) (inputWord 65)
       #[inputWord 64,constantWord 0,constantWord 0,constantWord 0],
     memory 5 (inputWord 2) (outputWord 6) (inputWord 66) code,
-    storageJournalHead (inputWord 69)]
+    storageJournalHead (inputWord 71) (inputWord 69)]
   let mut sends := #[
     control (if pessimistic then constantWord 65536 else outputWord 7)
       (outputWord 0) (choose 10 (outputWord 1) (inputWord 4))
@@ -111,7 +117,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     memory 4 (inputWord 1) (constantWord 0x103) (choose 10 (inputWord 3) (inputWord 65))
       #[choose 10 (outputWord 19) (inputWord 64),constantWord 0,constantWord 0,constantWord 0],
     memory 5 (inputWord 2) (outputWord 6) (choose 11 (inputWord 3) (inputWord 66)) code,
-    storageJournalHead (outputWord 17)]
+    storageJournalHead (outputWord 0) (outputWord 17)]
   let zero := #[constantWord 0,constantWord 0,constantWord 0,constantWord 0]
   for entry in (if mode.val = 1 then [1] else [0,1]) do
     let active := if entry = 0 then 12 else 13

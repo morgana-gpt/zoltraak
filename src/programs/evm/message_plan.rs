@@ -32,6 +32,9 @@ pub struct PlannedStep {
 pub enum Operation {
     Kernel {
         component: String,
+        /// Exact raw ABI, including the appended previous-frontier scalar for
+        /// journal-head receivers. Recipes supply advice; the component guard
+        /// and full typed permutation closure authenticate its chronology.
         inputs: Vec<u64>,
     },
     Copy {

@@ -10,11 +10,16 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
-/-- Flag 21 is the shared top of the undo trail. The frame manager
-initializes it, snapshots its index on call entry and restores the index
-returned by rollback before resuming a caller. -/
-def storageJournalHead (top : PortWord) : Array PortWord :=
-  #[constantWord 21,inputWord 0,top]
+/-- The frontier is the earliest clock of the next head observation.
+Every observing component binds its incoming frontier and advances it even
+when the head is unchanged. Rollback restores its completion clock. -/
+def storageJournalHead (frontier top : PortWord) : Array PortWord :=
+  #[constantWord 21,inputWord 0,frontier,top]
+
+/-- A head event at the authenticated current clock may follow skipped
+nonjournal events, and must not precede the previous head frontier. -/
+def journalFrontierGuard (previousFrontier currentClock : BVExpr 64) : BVExpr 64 :=
+  borrow currentClock previousFrontier
 
 def storageJournalDeclaration (cursor : PortWord) : Array PortWord :=
   #[constantWord 23,inputWord 0,cursor,inputWord 2,inputWord 3]

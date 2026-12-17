@@ -8,6 +8,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def creationReturnWord (first : Nat) : BVExpr 256 := callInputWord first
 
 def creationReturnByte (first offset : Nat) : BVExpr 8 :=
@@ -52,7 +56,8 @@ def creationReturnFailure (rejected : Bool) : Except String NamedCircuit := do
   let empty := BVExpr.un .not (anyBit length)
   let ordinary := [add64 clock (.const 1),gated (.un .not dispatchFault) (zeroExtend gas.1 32),
     zeroExtend prefixActive 63,.shiftRight (scalarInput 6) (.const (5 : BitVec 8))]
-  let guards := [carry clock,zeroExtend gas.2 63,
+  let previousJournalFrontier : BVExpr 64 := scalarInput (if rejected then 34 else 29)
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,zeroExtend gas.2 63,
     timestampGuard (scalarInput 17) clock,timestampGuard (scalarInput 18) clock,
     timestampGuard (scalarInput 19) clock,borrow (scalarInput 20) (scalarInput 16),
     gated empty (.bin (scalarInput 5) .or (scalarInput 6)),
@@ -71,7 +76,7 @@ def creationReturnFailure (rejected : Bool) : Except String NamedCircuit := do
     #[constantWord 16,inputWord 0,inputWord 1,inputWord 2,
       if rejected then constantWord 0 else inputWord 3,inputWord 4,inputWord 5,inputWord 6,inputWord 7],
     #[constantWord 25,inputWord 0,inputWord 1,constantWord 1],
-    storageJournalHead (inputWord 20),
+    storageJournalHead (inputWord (if rejected then 34 else 29)) (inputWord 20),
     memory 4 (inputWord 8) (constantWord 0x101) (inputWord 18) (laneInputs 21 4),
     memory 4 (inputWord 8) (constantWord 0x3d) (inputWord 19) (laneInputs 25 4)]
   let mut sends := #[
@@ -89,7 +94,7 @@ def creationReturnFailure (rejected : Bool) : Except String NamedCircuit := do
     sends := sends.push (record (.select 2 (inputWord 2) (inputWord 33)))
   return {
     name := if rejected then "creation_return_rejected" else "creation_return_failure"
-    circuit := ← lower (Array.replicate (if rejected then 34 else 29) 64) expression
+    circuit := ← lower (Array.replicate (if rejected then 35 else 30) 64) expression
     receives
     sends
     zeroInputs := if rejected then #[] else copyScalarBounds 3 2
@@ -102,7 +107,7 @@ def creationReturnAfterRollback : Except String NamedCircuit := do
     zeroOutputs := Array.range 64
     receives := #[#[constantWord 50] ++ laneInputs 0 12,
       #[constantWord 8,inputWord 0,inputWord 1,inputWord 12,inputWord 11]]
-    sends := #[storageJournalHead (inputWord 11),
+    sends := #[storageJournalHead (inputWord 12) (inputWord 11),
       #[constantWord 2,inputWord 3,inputWord 0,inputWord 12,inputWord 4,inputWord 5,
         inputWord 6,inputWord 7,inputWord 8,inputWord 9,inputWord 10]] }
 
@@ -173,10 +178,11 @@ def creationReturnSuccess (install : Bool) : Except String NamedCircuit := do
     zeroExtend (rippleSubtract (.extract 0 11 (scalarInput 9)) (.const 1)) 53,
     refund,second,add64 second (.const 1)] ++
     wordLimbs (undoHeader target generation 16)
+  let previousJournalFrontier : BVExpr 64 := scalarInput 77
   let guards := [carry clock,zeroExtend gas.2 63,zeroExtend overflow 63] ++
     (List.range 3).map (fun index => timestampGuard (scalarInput (24+index)) clock) ++
     [timestampGuard (scalarInput 28) clock,timestampGuard (scalarInput 30) clock] ++
-    (if install then [borrow clock (scalarInput 3),borrow head (scalarInput 12),
+    (if install then [journalFrontierGuard previousJournalFrontier clock,borrow clock (scalarInput 3),borrow head (scalarInput 12),
       carry head,carry second,timestampGuard (scalarInput 48) clock,
       timestampGuard (scalarInput 49) clock,timestampGuard (scalarInput 74) clock,
       timestampGuard (scalarInput 75) clock] else [
@@ -205,8 +211,8 @@ def creationReturnSuccess (install : Bool) : Except String NamedCircuit := do
   if install then
     receives := receives ++ #[#[constantWord 51] ++ laneInputs 0 19,
       #[constantWord 40,inputWord 0,inputWord 2,inputWord 76,inputWord 19,inputWord 18] ++ laneInputs 20 4,
-      storageJournalHead (inputWord 39)]
-    sends := sends.push (storageJournalHead (outputWord 6))
+      storageJournalHead (inputWord 77) (inputWord 39)]
+    sends := sends.push (storageJournalHead (outputWord 1) (outputWord 6))
     for entry in [:2] do
       let key := #[constantWord (entry+1),constantWord 0,constantWord 0,constantWord 0]
       let before := laneInputs (40+4*entry) 4
@@ -233,7 +239,7 @@ def creationReturnSuccess (install : Bool) : Except String NamedCircuit := do
       sends := sends.push (memory 4 (inputWord 1) (constantWord (0x110+cell)) (inputWord 3) saved[cell]!)
   return {
     name := if install then "creation_return_install" else "creation_return_empty_success"
-    circuit := ← lower (Array.replicate (if install then 77 else 45) 64) expression
+    circuit := ← lower (Array.replicate (if install then 78 else 45) 64) expression
     receives
     sends
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }

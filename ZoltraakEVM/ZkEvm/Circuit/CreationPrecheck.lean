@@ -8,6 +8,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def creationEntryWord (firstScalar : Nat) : BVExpr 256 :=
   .append (scalarInput (firstScalar + 3)) (.append (scalarInput (firstScalar + 2))
     (.append (scalarInput (firstScalar + 1)) (scalarInput firstScalar) rfl) rfl) rfl
@@ -52,12 +56,13 @@ def creationCreatorPrecheck (admit : Bool) : Except String NamedCircuit := do
       else gated (.un .not faultContinuation) (scalarInput 7)),
     zeroExtend (.extract 128 32 creator) 32,generation] ++
     (if admit then add64 (scalarInput 39) (.const 1) :: wordLimbs undo else [])
+  let previousJournalFrontier : BVExpr 64 := scalarInput 53
   let guards := [carry stageClock,zeroExtend (unsignedLess (.const 1024) parentDepth) 63,
     zeroExtend (if admit then failed else .un .not failed) 63,
     timestampGuard (scalarInput 28) stageClock,
     timestampGuard (scalarInput 33) stageClock,
     timestampGuard (scalarInput 38) stageClock] ++
-    (if admit then [carry (scalarInput 39),timestampGuard (scalarInput 52) stageClock]
+    (if admit then [journalFrontierGuard previousJournalFrontier stageClock,carry (scalarInput 39),timestampGuard (scalarInput 52) stageClock]
      else [timestampGuard (scalarInput 43) stageClock,timestampGuard (scalarInput 48) stageClock])
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let creatorOwner := #[inputWord 12,inputWord 13,outputWord 2]
@@ -72,8 +77,8 @@ def creationCreatorPrecheck (admit : Bool) : Except String NamedCircuit := do
     account 2 (inputWord 2) (if admit then #[outputWord 1,inputWord 35,inputWord 36,inputWord 37]
       else laneInputs 34 4)]
   if admit then
-    receives := receives.push (storageJournalHead (inputWord 39))
-    sends := sends ++ #[storageJournalHead (outputWord 4),
+    receives := receives.push (storageJournalHead (inputWord 53) (inputWord 39))
+    sends := sends ++ #[storageJournalHead (outputWord 0) (outputWord 4),
       ((#[constantWord 45] ++ laneInputs 0 26).set! 3 (outputWord 0)) ++ #[inputWord 34,inputWord 27]]
     let after := #[laneOutputs 5 4,
       #[constantWord 2,constantWord 0,constantWord 0,constantWord 0],laneInputs 34 4]
@@ -91,7 +96,7 @@ def creationCreatorPrecheck (admit : Bool) : Except String NamedCircuit := do
         inputWord 6,outputWord 1,inputWord 8,inputWord 9,inputWord 10]]
   return {
     name := if admit then "creation_creator_admit" else "creation_creator_soft_failure"
-    circuit := ← lower (Array.replicate (if admit then 53 else 49) 64) expression
+    circuit := ← lower (Array.replicate (if admit then 54 else 49) 64) expression
     receives
     sends
     zeroInputs := copyScalarBounds 27 11 ++ copyScalarBounds 37 1

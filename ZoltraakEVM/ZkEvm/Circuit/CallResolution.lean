@@ -9,6 +9,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 /-- Four adjacent scalar inputs, low limb first. -/
 def callResolutionInputWord (first : Nat) : BVExpr 256 :=
   .append (scalarInput (first + 3))
@@ -88,7 +92,8 @@ def callResolveTarget : Except String NamedCircuit := do
     [scalarChoice delegated (.extract 0 64 properties) (zeroExtend emptyTouch 63),
      gated delegated (.extract 64 64 properties),
      gated delegated (zeroExtend (.extract 128 32 properties) 32)] ++ wordLimbs header
-  let guards := [carry clock,
+  let previousJournalFrontier : BVExpr 64 := scalarInput 49
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,
     gated balanceActive (timestampGuard (scalarInput 40) clock),
     gated lookupActive (timestampGuard (scalarInput 41) clock),
     gated propertiesActive (timestampGuard (scalarInput 42) clock),
@@ -101,7 +106,7 @@ def callResolveTarget : Except String NamedCircuit := do
       (anyBit delegateAddress)) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 32 64 ++ Array.replicate 8 256 ++
-    Array.replicate 9 64) expression
+    Array.replicate 9 64 ++ #[64]) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let owner := #[inputWord 16,inputWord 17,outputWord 10]
   let account := fun key time value => kvPort (constantWord 16) owner (outputWord 9)
@@ -116,7 +121,7 @@ def callResolveTarget : Except String NamedCircuit := do
     warmth (inputWord 68) #[inputWord 71,constantWord 0,constantWord 0,constantWord 0],
     memory 4 (inputWord 4) (constantWord 0x101) (inputWord 69) (laneInputs 56 4),
     memory 4 (inputWord 4) (constantWord 0x3d) (inputWord 70) (laneInputs 60 4),
-    storageJournalHead (inputWord 72)]
+    storageJournalHead (inputWord 73) (inputWord 72)]
   let packet := callResolutionPacket (choose 3 (constantWord 31) (constantWord 29))
     (outputWord 0) (outputWord 1) (outputWord 2) ++
       #[outputWord 4,outputWord 5,outputWord 6] ++ laneOutputs 15 3 ++ laneInputs 36 4
@@ -130,7 +135,7 @@ def callResolveTarget : Except String NamedCircuit := do
       (chooseWords 11 (Array.replicate 4 (constantWord 0)) (laneInputs 56 4)),
     memory 4 (inputWord 4) (constantWord 0x3d) (choose 11 (inputWord 2) (inputWord 70))
       (chooseWords 11 (Array.replicate 4 (constantWord 0)) (laneInputs 60 4)),
-    storageJournalHead (choose 7 (outputWord 8) (inputWord 72))]
+    storageJournalHead (outputWord 0) (choose 7 (outputWord 8) (inputWord 72))]
   for cell in [:3] do
     let before := Array.replicate 4 (constantWord 0)
     let after := if cell == 0 then laneOutputs 18 4 else Array.replicate 4 (constantWord 0)
@@ -172,14 +177,15 @@ def callResolveDelegate : Except String NamedCircuit := do
     zeroExtend (.extract 128 32 address) 32,zeroExtend metadataActive 63,
     gated metadataActive (.extract 64 64 metadata),gated metadataActive (.extract 128 64 metadata),
     scalarChoice performed (scalarConstant 1) (zeroExtend warm 63)] ++ wordLimbs header
-  let guards := [carry clock,scalarInput 31,
+  let previousJournalFrontier : BVExpr 64 := scalarInput 51
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,scalarInput 31,
     gated metadataActive (timestampGuard (scalarInput 46) clock),
     gated journalActive (timestampGuard (scalarInput 47) clock),
     timestampGuard (scalarInput 48) clock,
     gated journalActive (carry (scalarInput 50))]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
   let circuit ← lower (Array.replicate 42 64 ++ Array.replicate 4 256 ++
-    Array.replicate 5 64) expression
+    Array.replicate 5 64 ++ #[64]) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let owner := #[inputWord 35,inputWord 36,outputWord 6]
   let account := fun time => kvPort (constantWord 16) owner (outputWord 5)
@@ -189,13 +195,13 @@ def callResolveDelegate : Except String NamedCircuit := do
   let mut receives := #[#[constantWord 31] ++ laneInputs 0 42,
     account (inputWord 58),
     warmth (inputWord 60) #[inputWord 61,constantWord 0,constantWord 0,constantWord 0],
-    storageJournalHead (inputWord 62)]
+    storageJournalHead (inputWord 63) (inputWord 62)]
   let packet := callResolutionPacket (constantWord 29) (outputWord 0) (outputWord 1) (outputWord 2) ++
     #[outputWord 8,outputWord 9,constantWord 0,constantWord 0,constantWord 0,constantWord 0] ++
       laneInputs 38 4
   let mut sends := #[packet,account (choose 7 (inputWord 2) (inputWord 58)),
     warmth (inputWord 2) #[outputWord 10,constantWord 0,constantWord 0,constantWord 0],
-    storageJournalHead (choose 3 (outputWord 4) (inputWord 62))]
+    storageJournalHead (outputWord 0) (choose 3 (outputWord 4) (inputWord 62))]
   for cell in [:3] do
     let before := Array.replicate 4 (constantWord 0)
     let after := if cell == 0 then laneOutputs 11 4 else Array.replicate 4 (constantWord 0)

@@ -86,7 +86,7 @@ def rootMessageBegin : Except String NamedCircuit := do
     name := "root_message_begin"
     circuit := ← lower (Array.replicate 26 64) expression
     receives := #[message,#[constantWord 27,inputWord 18]]
-    sends := #[pending,#[constantWord 27,outputWord 4],#[constantWord 21,inputWord 0,constantWord 0],
+    sends := #[pending,#[constantWord 27,outputWord 4],#[constantWord 21,inputWord 0,constantWord 0,constantWord 0],
       demand 0 (outputWord 5),demand 3 (outputWord 6),demand 4 (constantWord 0x105),
       #[constantWord 24,inputWord 0,inputWord 22,inputWord 23],
       #[constantWord 94,constantWord 0,inputWord 0,inputWord 18,inputWord 2,outputWord 9] ++

@@ -1,4 +1,5 @@
 import ZkEvm.Circuit.CopyOpcodes
+import ZkEvm.Circuit.StorageJournal
 
 /-! Account fields are declared KV records, separate from rollbackable
 account warmth. Reads and cold-touch journal writes are inline ports. -/
@@ -6,8 +7,12 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
-def accountJournalHead (top : PortWord) : Array PortWord :=
-  #[constantWord 21,inputWord 0,top]
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
+def accountJournalHead (frontier top : PortWord) : Array PortWord :=
+  storageJournalHead frontier top
 
 inductive AccountReadKind where
   | balance | codeSize | codeHash | selfBalance | pessimistic
@@ -29,6 +34,8 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
   let dynamic := kind == .pessimistic
   let exceptional := dynamic || selfPessimistic
   let journals := !self && (cold || dynamic)
+  let previousJournalFrontier : BVExpr 64 := scalarInput 32
+  let currentJournalClock : BVExpr 64 := scalarInput 3
   let context : BVExpr 256 := .var 10
   let address : BVExpr 160 := if self then .extract 0 160 context else .extract 0 160 (.var 9 : BVExpr 256)
   let generation : BVExpr 64 := .extract 160 64 context
@@ -87,14 +94,16 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
     gated hashActive (timestampGuard (scalarInput 22) (scalarInput 3)),
     gated codeIsActive (timestampGuard (scalarInput 24) (scalarInput 3))]
   if !self then guards := guards ++ [gated baseActive (timestampGuard (scalarInput 25) (scalarInput 3))]
-  if journals then guards := guards ++ [gated journalActive (carry (scalarInput 27)),
+  if journals then guards := guards ++ [journalFrontierGuard previousJournalFrontier currentJournalClock,
+    gated journalActive (carry (scalarInput 27)),
     gated journalActive (timestampGuard (scalarInput 23) (scalarInput 3))]
   if exceptional then guards := guards ++ [zeroExtend (.bin performed .and (opcodeDefined fetched)) 63]
   else guards := guards ++ [zeroExtend baseFailed 63,zeroExtend (scalarLess remainingGas price) 63]
   if dynamic then guards := guards ++ [
     zeroExtend (.un .not (byteMember familyByte [0x31,0x3b,0x3f])) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 10 256 ++ Array.replicate 14 64) expression
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 10 256 ++ Array.replicate 14 64 ++
+    (if journals then #[64] else #[])) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let owner := if self then #[inputWord 16,inputWord 17,outputWord 10]
     else #[inputWord 12,inputWord 13,outputWord 10]
@@ -135,8 +144,8 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
     sends := sends.push (warmth (choose 7 (inputWord 3) (inputWord 55))
       #[outputWord 14,constantWord 0,constantWord 0,constantWord 0])
   if journals then
-    receives := receives.push (accountJournalHead (inputWord 57))
-    sends := sends.push (accountJournalHead (choose 12 (outputWord 13) (inputWord 57)))
+    receives := receives.push (accountJournalHead (inputWord 62) (inputWord 57))
+    sends := sends.push (accountJournalHead (outputWord 0) (choose 12 (outputWord 13) (inputWord 57)))
     for cell in [:3] do
       let before := Array.replicate 4 (constantWord 0)
       let after := if cell == 0 then laneOutputs 22 4 else Array.replicate 4 (constantWord 0)
@@ -178,6 +187,8 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
   let grow := mode == .grow
   let pessimistic := mode == .pessimistic
   let journals := cold || pessimistic
+  let previousJournalFrontier : BVExpr 64 := scalarInput 34
+  let currentJournalClock : BVExpr 64 := scalarInput 3
   let variant := if empty then (if cold then 6 else 5) else
     if grow then (if cold then 4 else 3) else (if cold then 2 else 1)
   let address : BVExpr 160 := .extract 0 160 (.var 9 : BVExpr 256)
@@ -253,7 +264,8 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     gated destinationActive (timestampGuard (scalarInput 19) (scalarInput 3)),
     gated sourceActive (timestampGuard (scalarInput 20) (scalarInput 3)),
     gated sourceActive (timestampGuard (scalarInput 23) (scalarInput 3))]
-  if journals then guards := guards ++ [gated journalActive (carry (scalarInput 28)),
+  if journals then guards := guards ++ [journalFrontierGuard previousJournalFrontier currentJournalClock,
+    gated journalActive (carry (scalarInput 28)),
     gated journalActive (timestampGuard (scalarInput 24) (scalarInput 3))]
   if pessimistic then guards := guards ++ [borrow (scalarInput 3) (scalarConstant 1),
     zeroExtend (.bin performed .and (opcodeDefined fetched)) 63,
@@ -265,7 +277,8 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     if mode == .within then guards := guards ++ [zeroExtend
       (unsignedLess (zeroExtend (.extract 0 21 (scalarInput 30)) 2) required) 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 10 256 ++ Array.replicate 16 64) expression
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 10 256 ++ Array.replicate 16 64 ++
+    (if journals then #[64] else #[])) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let code := laneInputs 8 4
   let account := laneInputs 12 4
@@ -300,8 +313,8 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     receives := receives.push (metadataRecord (inputWord 53))
     sends := sends.push (metadataRecord (choose 15 (inputWord 3) (inputWord 53)))
   if journals then
-    receives := receives.push (accountJournalHead (inputWord 58))
-    sends := sends.push (accountJournalHead (choose 20 (outputWord 21) (inputWord 58)))
+    receives := receives.push (accountJournalHead (inputWord 64) (inputWord 58))
+    sends := sends.push (accountJournalHead (outputWord 0) (choose 20 (outputWord 21) (inputWord 58)))
     for cell in [:3] do
       let before := Array.replicate 4 (constantWord 0)
       let after := if cell == 0 then laneOutputs 29 4 else Array.replicate 4 (constantWord 0)

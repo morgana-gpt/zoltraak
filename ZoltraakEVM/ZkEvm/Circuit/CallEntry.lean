@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def callInputWord (first : Nat) : BVExpr 256 :=
   .append (scalarInput (first + 3)) (.append (scalarInput (first + 2))
     (.append (scalarInput (first + 1)) (scalarInput first) rfl) rfl) rfl
@@ -125,6 +129,9 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
   let codeIsActive := BVExpr.bin (.un .not native) .and (anyBit (scalarInput 33))
   let fetched := gated codeIsActive (instructionByte (callInputWord 63) (.const 0))
   let defined := opcodeDefined fetched
+  let observesJournalHead := !(emptyCode && !transfers && !touched)
+  let previousJournalFrontier : BVExpr 64 := scalarInput 119
+  let currentJournalClock : BVExpr 64 := scalarInput 2
   let top := scalarInput 69
   let indexSecond := add64 top (.const 1)
   let indexThird := add64 indexSecond (.const 1)
@@ -190,10 +197,13 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
     gated touchActive (carry top),
     gated touchActive (timestampGuard (scalarInput 112) (scalarInput 2)),
     gated ripemdTouch (timestampGuard (scalarInput 118) (scalarInput 2))] else [])
+  guards := guards ++ (if observesJournalHead then
+    [journalFrontierGuard previousJournalFrontier currentJournalClock] else [])
   let ordinary := ordinary ++ [zeroExtend ripemdTouch 63] ++
     (if wrapTouch then wordLimbs (undoHeader target callEntryGeneration 22) else [])
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 119 64) expression
+  let circuit ← lower (Array.replicate 119 64 ++
+    (if observesJournalHead then #[64] else #[])) expression
   let sender := #[inputWord 12,inputWord 13,outputWord 17]
   let recipient := laneInputs 16 3
   let zero := Array.replicate 4 (constantWord 0)
@@ -206,11 +216,11 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
   let nativeControl := #[constantWord 30,inputWord 0,inputWord 59,outputWord 0,
     inputWord 16,inputWord 17,inputWord 18,outputWord 2,constantWord 0,constantWord 0,constantWord 0]
   let mut receives := #[resolvedCallRecord false (some touched)] ++
-    (if emptyCode && !transfers && !touched then #[] else #[storageJournalHead (inputWord 69)]) ++ #[
+    (if emptyCode && !transfers && !touched then #[] else #[storageJournalHead (inputWord 119) (inputWord 69)]) ++ #[
     memory 4 (inputWord 4) (constantWord 0x104) (inputWord 43)
       #[inputWord 42,constantWord 0,constantWord 0,constantWord 0],
     senderBalance (inputWord 48) (laneInputs 44 4)]
-  let mut sends := (if emptyCode && !transfers && !touched then #[] else #[storageJournalHead (outputWord 15)]) ++ #[
+  let mut sends := (if emptyCode && !transfers && !touched then #[] else #[storageJournalHead (outputWord 0) (outputWord 15)]) ++ #[
     memory 4 (inputWord 4) (constantWord 0x104) (inputWord 2)
       #[inputWord 42,constantWord 0,constantWord 0,constantWord 0],
     senderBalance (.select 5 (inputWord 2) (inputWord 48))

@@ -8,6 +8,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 /-- The continuation fields already bound by a terminal record and the
 saved parent context. The copy ticket is the return-start clock. -/
 structure ParentResumption where
@@ -52,6 +56,7 @@ def ParentResumption.rollbackPending (parent : ParentResumption) (mark : PortWor
 28–39 the three previous256-bit parent metadata words. -/
 def frameReturnStart (success : Bool) : Except String NamedCircuit := do
   let clock := scalarInput 2
+  let previousJournalFrontier : BVExpr 64 := scalarInput 31
   let parentHeight : BVExpr 11 := .extract 0 11 (scalarInput 13)
   let gasSum := rippleAdd (.extract 0 32 (scalarInput 12)) (.extract 0 32 (scalarInput 4))
   let dispatchFault : BVExpr 1 := .extract 16 1 (scalarInput 15)
@@ -86,9 +91,11 @@ def frameReturnStart (success : Bool) : Except String NamedCircuit := do
     zeroExtend (.un .not (.bin (.extract 0 1 status) .xor exception)) 63,
     gated exception (.bin (.bin (scalarInput 4) .or (scalarInput 5)) .or
       (.bin (scalarInput 6) .or (scalarInput 7))),
-    borrow (scalarInput 27) (scalarInput 18)]
+    borrow (scalarInput 27) (scalarInput 18),
+    journalFrontierGuard previousJournalFrontier clock]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 28 64 ++ Array.replicate 3 256) expression
+  let circuit ← lower (Array.replicate 28 64 ++ Array.replicate 3 256 ++
+    (if success then #[] else #[64])) expression
   let parent : ParentResumption := {
     run := inputWord 0,childFrame := inputWord 1,copyTicket := inputWord 2,
     dispatch := inputWord 15,parentFrame := inputWord 8,codeOwner := inputWord 9,
@@ -128,7 +135,7 @@ def frameReturnStart (success : Bool) : Except String NamedCircuit := do
         #[if child then value else outputWord 4,constantWord 0,constantWord 0,constantWord 0])
     sends := sends ++ #[parent.copyCursor (outputWord 0),parent.copyContinuation]
   else
-    receives := receives.push (storageJournalHead (inputWord 27))
+    receives := receives.push (storageJournalHead (inputWord 40) (inputWord 27))
     sends := sends ++ #[
       #[constantWord 9,inputWord 0,outputWord 0,inputWord 27,inputWord 18,inputWord 1],
       parent.rollbackPending (inputWord 18)]
@@ -159,7 +166,7 @@ def frameReturnAfterRollback : Except String NamedCircuit := do
     zeroOutputs := Array.range 64
     receives := #[parent.rollbackPending (inputWord 15),
       #[constantWord 8,inputWord 0,inputWord 1,inputWord 16,inputWord 15]]
-    sends := #[storageJournalHead (inputWord 15),
+    sends := #[storageJournalHead (inputWord 16) (inputWord 15),
       parent.copyCursor (inputWord 16),parent.copyContinuation] }
 
 /-- Three added protocol workers; copy/rollback helpers are shared. -/

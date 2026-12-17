@@ -1,5 +1,7 @@
 # Root constructor completion
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 These five components finish an admitted CREATE message after its constructor
 halts. They check runtime-code rejection and deposit, run the existing code
 copy/scanner/hash services, and install the authenticated image. They emit a
@@ -129,7 +131,7 @@ empty view, ignoring the corresponding private hints. Runtime cases bind
 outputOwner directly to frame and append first RAM word 4/prior timestamp,
 for 17 inputs total.
 
-Install takes 54 scalars: private 93 without its flag (eleven fields), loader
+Install takes 55 scalars: the former 54-word prefix below, followed by previous journal frontier at word 54. The [frontier guard](Concrete-journal-frontier.md) uses loader completion clock 11. The retained prefix is private 93 without its flag (eleven fields), loader
 end clock, new handle, new four-limb digest, old four-limb digest, old metadata 4, two account
 timestamps, journal top, two old undo triples 12 each and two coupled undo
 timestamps. The actual source is `RootCreationReturn.lean`; the focused
@@ -141,7 +143,7 @@ export is `ExportRootCreationReturn.lean`.
 | `root_creation_empty_success` |12|8|0|0|
 | `root_creation_rejected` |17|25|600|3434|
 | `root_creation_load_runtime` |17|23|470|2976|
-| `root_creation_install` |54|62|517|2879|
+| `root_creation_install` |55|62|517|2879|
 
 The five definitions total 1,588 Boolean rows and 9,292 terms. The largest
 own message has 15 words. Runtime load+install costs 987 local rows, plus the

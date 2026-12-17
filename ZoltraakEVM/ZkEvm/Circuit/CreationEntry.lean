@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def creationEmptyCodeHash : Nat :=
   0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470
 
@@ -74,7 +78,8 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
     (if collision then .const 0 else hashActive),(if collision then .const 0 else createdActive),
     (if transfer then .const 1 else .const 0),(if transfer then .const 1 else .const 0)]
   let indices := #[scalarInput 44,childMark,hashIndex,createdIndex,senderIndex,recipientIndex]
-  let mut guards := [carry stageClock,
+  let previousJournalFrontier : BVExpr 64 := scalarInput 155
+  let mut guards := [journalFrontierGuard previousJournalFrontier stageClock,carry stageClock,
     timestampGuard (scalarInput 41) stageClock,timestampGuard (scalarInput 42) stageClock,
     timestampGuard (scalarInput 43) stageClock,
     zeroExtend (if collision then .un .not collides else collides) 63]
@@ -113,10 +118,10 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
     #[value,constantWord 0,constantWord 0,constantWord 0]
   let created := fun time value => kvPort (constantWord 22) targetOwner (outputWord 1) zeros time
     #[value,constantWord 0,constantWord 0,constantWord 0]
-  let mut receives := #[creationTargetPacket,storageJournalHead (inputWord 44),
+  let mut receives := #[creationTargetPacket,storageJournalHead (inputWord 155) (inputWord 44),
     account targetOwner 2 (inputWord 41) (laneInputs 32 4),
     account targetOwner 1 (inputWord 42) (laneInputs 36 4),warm (inputWord 43) (inputWord 40)]
-  let mut sends := #[storageJournalHead (outputWord 7),
+  let mut sends := #[storageJournalHead (outputWord 0) (outputWord 7),
     account targetOwner 2 (inputWord 2)
       (if collision then laneInputs 32 4 else #[constantWord 1,outputWord 60,outputWord 61,constantWord 1]),
     account targetOwner 1 (inputWord 2)
@@ -181,7 +186,7 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
   return {
     name := if collision then "creation_target_collision" else
       s!"creation_target_{if emptyInit then "empty" else "entered"}_{if transfer then "transfer" else "plain"}"
-    circuit := ← lower (Array.replicate 155 64) expression
+    circuit := ← lower (Array.replicate 156 64) expression
     receives
     sends
     zeroInputs := copyScalarBounds 31 32 ++ copyScalarBounds 35 1 ++ copyScalarBounds 40 1 ++
