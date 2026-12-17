@@ -1,4 +1,7 @@
 //! Rectangular dense ABC tables for cyclic Boolean AND constraints.
+#[cfg(feature = "audit-jemalloc")]
+#[global_allocator]
+static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;
 use rcs::description::{AffineBit, Layer, Relation, WordSource};
 use rcs::verifier::{BooleanBackend, Profile, pack_frames};
 use rcs::{Component, Program, Statement, Verifier};
@@ -96,13 +99,16 @@ fn rss_kib() -> Option<u64> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if !(2..=5).contains(&args.len()) {
-        return Err("ordinary|rmfe16 OUT [ROWS] [INSTANCES_CSV] [ROUNDS]".into());
+        return Err("ordinary|rmfe16|rs64 OUT [ROWS] [INSTANCES_CSV] [ROUNDS]".into());
     }
     let boolean = match args[0].as_str() {
         "ordinary" => BooleanBackend::Ordinary,
         "rmfe16" => BooleanBackend::Rmfe16,
+        "rs64" => BooleanBackend::Rs64,
         _ => return Err("unknown Boolean backend".into()),
     };
+    parallel::set_num_threads(24);
+    parallel::init();
     let rows: usize = args.get(2).map_or("8192", String::as_str).parse()?;
     let counts: Vec<usize> = args
         .get(3)
@@ -154,6 +160,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         packed.insert(instances, (statement(instances), header, words));
     }
     let mut schedule = vec![("warmup".to_string(), warmup_count)];
+    for &n in &counts {
+        schedule.push(("size-warmup".to_string(), n));
+    }
     for round in 0..rounds {
         for position in 0..counts.len() {
             schedule.push((
@@ -182,6 +191,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if boolean == BooleanBackend::Rmfe16 {
             assert!(phase_report.get("Common RMFE projection").is_some());
             assert!(phase_report.get("Common RMFE normalization").is_some());
+        } else if boolean == BooleanBackend::Rs64 {
+            assert!(phase_report.get("Common RS64 skip").is_some());
+            assert!(phase_report.get("Common RS64 normalization").is_some());
         } else if instances != warmup_count {
             assert!(phase_report.get("Packed Boolean capture").is_some());
         }
@@ -219,7 +231,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(!key.verify(&statement(warmup_count), &header, &proof));
     let (graph, _) = key.program().matrices.description();
     let result = json!({"scope":"Dense evaluated ABC tables, not dense coefficient matrices. Isolated cyclic AND constraints, no EVM/Keccak/resource-manager workload. Complete proofs provide actual verification; common-stage timing isolates the nonlinear reduction with its packing/projection/normalization.",
-        "backend":args[0],"rows":rows,"counts":counts,"rounds":rounds,"seed":SEED,"profile":profile,
+        "backend":args[0],"allocator":if cfg!(feature="audit-jemalloc"){"jemalloc"}else{"system"},"rows":rows,"counts":counts,"rounds":rounds,"seed":SEED,"profile":profile,
         "protocol_version":rcs::PROTOCOL_VERSION,"program_id":format!("{:?}",key.program_id()),
         "input_bits":key.program().input_bits,"output_bits":key.program().output_bits,"component_count":2,
         "matrix_nodes":graph.node_count(),"key_prepare_ms":key_prepare_ms,"preparation":preparation,

@@ -1,4 +1,7 @@
 //! Standalone, checked three-way nonlinear reduction experiments.
+#[cfg(feature = "audit-jemalloc")]
+#[global_allocator]
+static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;
 use rcs::{
     description::{AffineBit, Layer},
     verifier::axis_bench,
@@ -136,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::panic::set_hook(hook);
     // Basis-level exhaustive verification of the polynomial RMFE is done by the
     // dependency; here every run checks projected products and sumcheck identities.
-    let result = json!({"schema":3,"modes":modes,"counts":counts,"rounds":rounds,"backend_threads":parallel::num_threads(),"rayon_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),"order":"rs64 and rmfe16: high visits then rows then low normalization; ordinary-current: visits then rows; ordinary: rows then visits","protocol_scope":"isolated arithmetic kernels; fixed challenges; no Fiat-Shamir, commitment, hybrid verifier or EVM proof","fixtures":metadata,"invalid_product_rejections":rejected,"runs":runs});
+    let result = json!({"schema":3,"allocator":if cfg!(feature="audit-jemalloc"){"jemalloc"}else{"system"},"modes":modes,"counts":counts,"rounds":rounds,"backend_threads":parallel::num_threads(),"rayon_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),"order":"rs64 and rmfe16: high visits then rows then low normalization; ordinary-current: visits then rows; ordinary: rows then visits","protocol_scope":"isolated arithmetic kernels; fixed challenges; no Fiat-Shamir, commitment, hybrid verifier or EVM proof","fixtures":metadata,"invalid_product_rejections":rejected,"runs":runs});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&result)?)?;
     Ok(())
 }

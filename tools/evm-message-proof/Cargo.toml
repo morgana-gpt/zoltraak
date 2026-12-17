@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+audit-jemalloc = ["dep:allocator"]
+
 [dependencies]
 rcs = { path = "../..", features = ["bitz", "axis-bench"] }
 serde = { version = "1", features = ["derive"] }
@@ -11,6 +14,7 @@ serde_json = "1"
 rayon = "1"
 leanvm_verifier = { package = "verifier", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 tracing = "0.1"
+allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 
 [[bin]]
@@ -24,3 +28,7 @@ path = "../../benchmarks/dense-boolean/main.rs"
 [[bin]]
 name = "axis-rmfe-profile"
 path = "../../benchmarks/axis-rmfe/main.rs"
+
+[[bin]]
+name = "rs64-audit-mixer"
+path = "../../benchmarks/rs64-audit/mixer.rs"
