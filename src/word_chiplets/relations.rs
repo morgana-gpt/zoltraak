@@ -33,7 +33,9 @@ pub struct Add64Layout {
 /// next limb or to the requested Boolean carry output.
 pub fn add64_holds(a: u64, b: u64, sum: u64, next_carry_word: u64, layout: Add64Layout) -> bool {
     let carries = a ^ b ^ sum;
-    let outgoing = (a & b) ^ ((a ^ b) & carries);
+    // Majority(a,b,k) = ((a XOR k) AND (b XOR k)) XOR k.
+    // The equivalent Boolean quadratic needs one AND per bit, not two.
+    let outgoing = ((a ^ carries) & (b ^ carries)) ^ carries;
     if (outgoing & (u64::MAX >> 1)) != carries >> 1 {
         return false;
     }
