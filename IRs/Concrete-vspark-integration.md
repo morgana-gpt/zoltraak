@@ -87,7 +87,9 @@ for independent claim binding, rollback measurements and phase attribution.
 
 The current priority is the EVM program: word widths, component sharing and
 splitting, visit distribution, message traffic and remaining precompiles.
-Further prover caching and scheduling changes are optional follow-ups.
+The focused prover pass now removes
+[inactive source-fold work](Prover-inactive-components.md) and redundant cold
+sparse-support reconstruction. Broader scheduling changes remain follow-ups.
 [OPT-004](Concrete-optimization-backlog.md#opt-004-input-only-witness-replay-and-transposed-production)
 records input-only replay and direct transposed production as profiling
 candidates. These measurements start from saved witness frames and therefore

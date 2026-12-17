@@ -23,6 +23,8 @@ The [component-population report](Concrete-load-balance.md) separates visit
 distribution, hypothetical batch occupancy and actual commitment packing.
 The [program optimization snapshot](Concrete-finalization-pass.md) records
 the refreshed catalogue, composed executions and measured backend proofs.
+The [inactive-component prover note](Prover-inactive-components.md) explains
+the exact folding identity and its measured effect without changing proof bytes.
 
 ## Abstract specifications
 

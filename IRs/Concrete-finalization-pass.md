@@ -165,8 +165,8 @@ Both proofs verify with the unchanged public claims and the same build,
 profile and thread settings. These are one run each. Universal contraction
 still takes about 9.62 seconds and cold scatter/maps about 7.48 seconds.
 The reduced dimensions give a modest change in these measurements; they do
-not imply a proportional proving speedup. Further prover scheduling remains
-optional work, separate from program optimization.
+not imply a proportional proving speedup. The subsequent focused prover pass
+addresses redundant inactive work and cold support reconstruction.
 
 ## Gas and workload of the fourteen-second baseline
 
@@ -183,3 +183,13 @@ handling dominate the Boolean work. There is no heavy arithmetic or native
 precompile workload. The approximately 14.3 seconds excludes witness generation,
 source compilation and key setup; it is a warm proving measurement rather
 than a representative gas-throughput measurement.
+
+## Subsequent inactive-component fix
+
+The [folding identity and measurements](Prover-inactive-components.md) remove
+zero-visit source work while reconstructing every needed matrix value before
+component interpolation. The success/revert contraction times fall from about
+9.62 seconds to 1.42/1.37 seconds; cold proving falls to 12.95/12.86 seconds.
+Both proofs, keys, statements, headers and metadata remain byte-identical.
+Cold sparse-support reconstruction still costs about 7.45 seconds and is
+the next targeted prover fix. Program component definitions are unchanged.
