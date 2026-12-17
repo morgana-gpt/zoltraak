@@ -33,4 +33,18 @@ RAYON_NUM_THREADS=48 RCS_BOOLEAN_MATRIX_EVALUATION=parallel \
   SECOND_RESULT_DIRECTORY prove pruned 1,512,2048 3
 ```
 
-Generated circuit exports, witnesses, binaries and proofs remain on HDD outside Git. The measured report and numeric evidence will be linked here after the actual comparison.
+Generated circuit exports, witnesses, binaries and proofs remain on HDD outside Git. The [short result](result.json) and [all twenty timing samples](samples.csv) retain the numeric evidence.
+
+## Quick result
+
+Deleting unvisited components does not materially improve bulk proving in this fixture. The catalogue shrinks from 998 to 120 components and key preparation from 19.76 s to 1.87 s. Input/output axes remain 14/13 and tuple width 56; the component axis shrinks from 10 to 7 bits. Graph nodes shrink from 815,983 to 154,785. Packed sizes and PCS domains remain identical.
+
+| Copies | Full median ms [range] | Pruned median ms [range] | Median change |
+| ---: | ---: | ---: | ---: |
+| 1 | 132.8 [130.5–135.8] | 112.0 [109.7–114.3] | -15.7% |
+| 512 | 730.3 [721.5–854.2] | 722.9 [699.4–891.0] | -1.0% |
+| 2,048 | 2633.9 [2569.0–2691.3] | 2684.4 [2663.8–2755.4] | +1.9% |
+
+At 2,048 copies the common-reduction median remains 1.786 → 1.814 s. The roughly 35 ms inactive-matrix evaluation disappears, while the dominant visited-work cost remains. Other phase timings vary; three samples do not justify attributing the small bulk difference to pruning. The one-copy cold samples are 194.9 → 187.0 ms, separate from warm medians and key setup.
+
+All twenty proofs verify and reject the altered public tag. All ten full-arm proof bytes match the earlier final runtime. Within each arm/size the proof bytes are identical; projected public statements and reindexed packing headers match across arms. Original witness frames and local equations are unchanged; only five constant entry/Keccak ABI port occurrences are rebound. Raw artifacts, manifests and full profiles remain at the HDD path and hashes recorded in result.json. This was a sanity check; no production change or further optimization is adopted.

@@ -1,0 +1,119 @@
+{
+  "scope": "Quick diagnostic only. Same frozen prover executable/runtime; different program/key after deleting zero-count components. No production change.",
+  "driver_commit": "29953cd8c8f092d1ec8b1d86b70b95efd4ba810c",
+  "runtime_commit": "2a06296d689ffed7d0a67c21280786a73e9f8431",
+  "components": {
+    "full": 998,
+    "pruned": 120
+  },
+  "removed": 878,
+  "rows": [
+    {
+      "copies": 1,
+      "full": {
+        "median_ms": 132.833954,
+        "min_ms": 130.53362800000002,
+        "max_ms": 135.75722100000002,
+        "common_ms": 30.283942,
+        "inactive_matrix_ms": 35.469652999999994,
+        "packed_words": 15654,
+        "pcs_log": 16
+      },
+      "pruned": {
+        "median_ms": 111.994164,
+        "min_ms": 109.67636999999999,
+        "max_ms": 114.30775999999999,
+        "common_ms": 31.310024,
+        "inactive_matrix_ms": 0,
+        "packed_words": 15654,
+        "pcs_log": 16
+      },
+      "median_change_pct": -15.688601726031592
+    },
+    {
+      "copies": 512,
+      "full": {
+        "median_ms": 730.250434,
+        "min_ms": 721.466863,
+        "max_ms": 854.204147,
+        "common_ms": 407.494872,
+        "inactive_matrix_ms": 34.493071,
+        "packed_words": 8014337,
+        "pcs_log": 23
+      },
+      "pruned": {
+        "median_ms": 722.902376,
+        "min_ms": 699.4446210000001,
+        "max_ms": 890.982933,
+        "common_ms": 413.205955,
+        "inactive_matrix_ms": 0,
+        "packed_words": 8014337,
+        "pcs_log": 23
+      },
+      "median_change_pct": -1.006238087357303
+    },
+    {
+      "copies": 2048,
+      "full": {
+        "median_ms": 2633.916787,
+        "min_ms": 2568.974114,
+        "max_ms": 2691.312463,
+        "common_ms": 1786.4522869999998,
+        "inactive_matrix_ms": 34.926963,
+        "packed_words": 32057345,
+        "pcs_log": 25
+      },
+      "pruned": {
+        "median_ms": 2684.403766,
+        "min_ms": 2663.7795669999996,
+        "max_ms": 2755.423344,
+        "common_ms": 1813.9972520000001,
+        "inactive_matrix_ms": 0,
+        "packed_words": 32057345,
+        "pcs_log": 25
+      },
+      "median_change_pct": 1.9168023549257063
+    }
+  ],
+  "key_prepare_ms": {
+    "full": 19759.493261,
+    "pruned": 1870.052574
+  },
+  "matrix_nodes": {
+    "full": 815983,
+    "pruned": 154785
+  },
+  "dimensions": {
+    "full": {
+      "input_bits": 14,
+      "output_bits": 13,
+      "component_bits": 10,
+      "tuple_words": 56
+    },
+    "pruned": {
+      "input_bits": 14,
+      "output_bits": 13,
+      "component_bits": 7,
+      "tuple_words": 56
+    }
+  },
+  "checks": {
+    "accepted_proofs": 20,
+    "changed_public_tag_rejections": 20,
+    "all_full_proofs_match_prior_final_bytes": true,
+    "within_arm_same_size_proofs_identical": true,
+    "statements_equal_after_count_projection": true,
+    "headers_equal_after_component_remapping": true
+  },
+  "cold_single_samples_ms": {
+    "full": 194.914249,
+    "pruned": 186.997192
+  },
+  "hdd_artifacts": "/home/codex/work/evm-message-proof-artifacts/prune-unvisited",
+  "raw_report_sha256": {
+    "full": "ab85a03394ccc5bae3856c529aaaa5cf375b87a7949896efd8fa369404176a1f",
+    "pruned": "75197943fdca1fd7af98b145eed2a12aad7ef35eb0e01d754aa6f83a89510588"
+  },
+  "build_manifest_sha256": "e8d43ed2126175b469c5465c4446dbf7e82fc051b652f8c2abe0b8254c73c98a",
+  "root_manifest_sha256": "ab5b27840216047b0418c4d58f89c1b815bad6dcc01b65a1fb8e2fe732c03970"
+}
