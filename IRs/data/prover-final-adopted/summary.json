@@ -1,0 +1,197 @@
+{
+  "runtime_commit": "2a06296d689ffed7d0a67c21280786a73e9f8431",
+  "adopted_core": "f5a0db850380963e807107a6d73152caa1002ab4",
+  "scope": "Final adopted main source; fixed EVM program/key/profile/parameters, closed reset-workload repetition. Final CLI first use and separately measured substantial-work post-initialization scaling; not transaction/block throughput.",
+  "cli": {
+    "accepted": true,
+    "independent_claim_verification": true,
+    "same_previous_proof_bytes": true,
+    "proof_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+    "prove_ms": 197.104075,
+    "verify_ms": 224.645337,
+    "independent_verify_ms": 210.80126099999998,
+    "key_prepare_ms": 20132.985210000003,
+    "scatter_maps_ms": 58.445553,
+    "component_maps_prepared": 120,
+    "matrix_evaluation": "parallel"
+  },
+  "cli_other_costs": {
+    "compile_ms": 5309.6269569999995,
+    "prepare_ms": 20257.778726,
+    "key_prepare_ms": 20132.985210000003,
+    "max_rss_kib": 2710600
+  },
+  "large": {
+    "accepted_proofs": 13,
+    "changed_statement_rejections": 13,
+    "exact_previous_proof_pairs": 13,
+    "header_statement_pairs": 8,
+    "rows": [
+      {
+        "copies": 512,
+        "summed_execution_gas": 7551488,
+        "median_ms": 750.907302,
+        "min_ms": 742.056109,
+        "max_ms": 869.819384,
+        "pcs_log": 23,
+        "matrix_median_ms": 35.394742,
+        "matrix_min_ms": 35.122502,
+        "matrix_max_ms": 35.741063000000004,
+        "samples_ms": [
+          869.819384,
+          742.056109,
+          750.907302
+        ],
+        "ratio_to_512": 1.0
+      },
+      {
+        "copies": 1024,
+        "summed_execution_gas": 15102976,
+        "median_ms": 1346.41897,
+        "min_ms": 1312.908821,
+        "max_ms": 1446.1165199999998,
+        "pcs_log": 24,
+        "matrix_median_ms": 35.715913,
+        "matrix_min_ms": 35.418513,
+        "matrix_max_ms": 36.488355,
+        "samples_ms": [
+          1446.1165199999998,
+          1346.41897,
+          1312.908821
+        ],
+        "ratio_to_512": 1.7930561687359914
+      },
+      {
+        "copies": 1536,
+        "summed_execution_gas": 22654464,
+        "median_ms": 2064.317646,
+        "min_ms": 1962.7798699999998,
+        "max_ms": 2098.168524,
+        "pcs_log": 25,
+        "matrix_median_ms": 36.077024,
+        "matrix_min_ms": 35.939034,
+        "matrix_max_ms": 36.103524,
+        "samples_ms": [
+          2098.168524,
+          1962.7798699999998,
+          2064.317646
+        ],
+        "ratio_to_512": 2.7490978453689348
+      },
+      {
+        "copies": 2048,
+        "summed_execution_gas": 30205952,
+        "median_ms": 2711.981699,
+        "min_ms": 2705.523031,
+        "max_ms": 2721.751614,
+        "pcs_log": 25,
+        "matrix_median_ms": 36.400555000000004,
+        "matrix_min_ms": 35.876893,
+        "matrix_max_ms": 36.611385000000006,
+        "samples_ms": [
+          2705.523031,
+          2711.981699,
+          2721.751614
+        ],
+        "ratio_to_512": 3.6116065082557953
+      }
+    ],
+    "peak_process_rss_kib": 7918916,
+    "RLIMIT_AS_bytes": 25769803776,
+    "cold_warmup_ms": 203.616982,
+    "cold_warmup_maps_ms": 63.216096,
+    "matrix_ms_all_sample_range": [
+      35.122502,
+      36.611385000000006
+    ],
+    "comparisons": [
+      {
+        "path": "warmup-1x-proof.bin",
+        "bytes": 115105,
+        "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round1-512x-proof.bin",
+        "bytes": 284353,
+        "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round1-1024x-proof.bin",
+        "bytes": 307521,
+        "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round1-1536x-proof.bin",
+        "bytes": 290801,
+        "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round1-2048x-proof.bin",
+        "bytes": 319281,
+        "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round2-1024x-proof.bin",
+        "bytes": 307521,
+        "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round2-1536x-proof.bin",
+        "bytes": 290801,
+        "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round2-2048x-proof.bin",
+        "bytes": 319281,
+        "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round2-512x-proof.bin",
+        "bytes": 284353,
+        "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round3-1536x-proof.bin",
+        "bytes": 290801,
+        "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round3-2048x-proof.bin",
+        "bytes": 319281,
+        "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round3-512x-proof.bin",
+        "bytes": 284353,
+        "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+        "same_previous_integrated_proof": true
+      },
+      {
+        "path": "round3-1024x-proof.bin",
+        "bytes": 307521,
+        "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+        "same_previous_integrated_proof": true
+      }
+    ]
+  },
+  "source_checks": {
+    "two_core_files_exact_f5": true,
+    "seven_algorithm_files_exact_1bb": true,
+    "all_build_file_hashes_match": true,
+    "native_tool_build": true,
+    "native_all_targets_bitz": true
+  },
+  "prior_paired_lazy_report": "6c8fb6ec2c1207737275e40fee97bffbedb67d20",
+  "caveat": "Earlier lazy candidate paired warm effects mixed: original512+4.71%, allfive matchedgas medians decrease; panels separate, no universal warmgain or causeassigned."
+}
