@@ -1,0 +1,127 @@
+[
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+    "bytes": 25457434,
+    "sha256": "6f0d7b7d4999731fd0eb17fc366ce44f452a01f11ad6c5b29dfa06ba6fd08705"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "bytes": 2057770,
+    "sha256": "7623b14cb7ddd3d69c7d29da176d1b6d6a1385a23779f67b5afbe1285dfd733d"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor-native/release/deps/libtracing-c043eecb5da63947.rlib",
+    "bytes": 641226,
+    "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "bytes": 287166,
+    "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor-native/release/deps/libverifier-1df672ea22ae240d.rlib",
+    "bytes": 1571898,
+    "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/baseline-native",
+    "bytes": 9533816,
+    "sha256": "3e137fb113db481b88cf24a52d78584e2b95ada1ffd85ff204e1fd72f1a36ddd"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/storage-baseline-native",
+    "bytes": 9517688,
+    "sha256": "1cd3b4609f80e04eb20226cfd268c72729fedc4fb73b571b6b55340ef089d481"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/evm_workload_scaling.rs",
+    "bytes": 16124,
+    "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/storage_control.rs",
+    "bytes": 17474,
+    "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/support/profile.rs",
+    "bytes": 1994,
+    "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/support/rusage.rs",
+    "bytes": 3289,
+    "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/source-snapshot/src/verifier/prover/cubic.rs",
+    "bytes": 30244,
+    "sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/source-snapshot/src/kernels/sumcheck.rs",
+    "bytes": 6238,
+    "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+    "bytes": 25800642,
+    "sha256": "66799ebec6f0d48bf73d739f7f0de8a1915234ea87fdd080e6dc2200e7ffdd92"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "bytes": 2057770,
+    "sha256": "7623b14cb7ddd3d69c7d29da176d1b6d6a1385a23779f67b5afbe1285dfd733d"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libtracing-c043eecb5da63947.rlib",
+    "bytes": 641226,
+    "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "bytes": 287166,
+    "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libverifier-1df672ea22ae240d.rlib",
+    "bytes": 1571898,
+    "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/candidate-native",
+    "bytes": 9606856,
+    "sha256": "7cb305d523f5f0fa98766fa1d757e448c89e296180399629d29ee43ac324fcc0"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/storage-candidate-native",
+    "bytes": 9592680,
+    "sha256": "d6552f9f748c2a39291db2806b153e579b0e2cb9c291eb52f0f1f55c5fabdb0c"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/evm-message-proof",
+    "bytes": 5476592,
+    "sha256": "9faf24df1c753e0ff9c55aff4517b5a1bb914df18301755b38bb2e06e2ef8650"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/evm_workload_scaling.rs",
+    "bytes": 16804,
+    "sha256": "357397b19628633fa236a24da5ee18a27084f773487b1f10851466d50f4fe528"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/storage_control.rs",
+    "bytes": 18154,
+    "sha256": "6c6dfceb8e80f8d0a339c88a3d1355c2973694470d5b1d948ff83cdce8182518"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/support/profile.rs",
+    "bytes": 1994,
+    "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+  },
+  {
+    "path": "/home/codex/work/lean/.local/integrated-final-prover/support/rusage.rs",
+    "bytes": 3289,
+    "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+  }
+]

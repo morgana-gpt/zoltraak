@@ -1,0 +1,69 @@
+{
+  "all_32_accepted_and_changed_coordinate_rejected": true,
+  "paired_identical_proofs": [
+    {
+      "file": "warmup-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    },
+    {
+      "file": "round1-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round1-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round1-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round2-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    },
+    {
+      "file": "round2-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round2-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round2-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round2-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round3-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round3-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round3-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    }
+  ]
+}

@@ -1,0 +1,626 @@
+{
+  "result": "PASS",
+  "scope": "Saved JSON/hash/Git-source audit only. No build, key, oracle, proof generation or cryptographic re-verification.",
+  "paired_panel_unique_runs": 70,
+  "reported_accepted": 70,
+  "reported_changed_statement_rejected": 70,
+  "exact_comparisons": 35,
+  "additional_cli_proof_generation_runs": 1,
+  "additional_independent_claim_cli_verify_acceptance": true,
+  "all_within_case_proof_bytes_identical": true,
+  "boundaries_and_headers_exact_match_independently_audited_node_panel": true,
+  "cli_public_statement_independently_reconstructed": true,
+  "source_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+  "reviewed_source_payloads": [
+    {
+      "path": "src/recursive_tensor.rs",
+      "reviewed_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+      "final_sha256": "5d374fa7f3244bec8d8d9813245bc661a1320db002396f9ab4faf72f3e12c391",
+      "bytes": 47892
+    },
+    {
+      "path": "src/verifier/matrices.rs",
+      "reviewed_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+      "final_sha256": "6c5ea872d7c777d357e34c2b5448ef3043129488ed34c4fef39bf510d4abec0d",
+      "bytes": 30986
+    },
+    {
+      "path": "src/verifier/matrices/tests.rs",
+      "reviewed_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+      "final_sha256": "03536fe15b1db8074fc9176b6150c85891c744d9af688ac5765ce56521ca986d",
+      "bytes": 21836
+    },
+    {
+      "path": "src/verifier/mod.rs",
+      "reviewed_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+      "final_sha256": "cda50d8afbd777292caaa19fe588111847d1eece2ee7779d615c49df46709eb7",
+      "bytes": 8468
+    },
+    {
+      "path": "src/verifier/prover/cubic.rs",
+      "reviewed_commit": "72af8491aadb73ab1395bf9c7b0c84b1041508bc",
+      "final_sha256": "c0c6425123da82cd52022da4b4605cc8684cfa22e18ca25957894a9b62c978dd",
+      "bytes": 32198
+    },
+    {
+      "path": "src/verifier/prover/cubic/ranges.rs",
+      "reviewed_commit": "72af8491aadb73ab1395bf9c7b0c84b1041508bc",
+      "final_sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938",
+      "bytes": 5125
+    },
+    {
+      "path": "src/verifier/prover/cubic/scheduling_tests.rs",
+      "reviewed_commit": "72af8491aadb73ab1395bf9c7b0c84b1041508bc",
+      "final_sha256": "c7849a4357e43294b298d24ba3e168e7f58792238e3d212ccb1881f3864d055c",
+      "bytes": 13670
+    }
+  ],
+  "historical_source_resolution": [
+    {
+      "original_path": "/home/codex/work/lean/src/verifier/prover/cubic.rs",
+      "resolved_copy": {
+        "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/source-snapshot/src/verifier/prover/cubic.rs",
+        "bytes": 30244,
+        "sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9"
+      },
+      "pinned_git_blob": "feaa40922e59dbb55a42da23952898a896f1bf39",
+      "current_path_matches_old_hash": false
+    },
+    {
+      "original_path": "/home/codex/work/lean/src/kernels/sumcheck.rs",
+      "resolved_copy": {
+        "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/source-snapshot/src/kernels/sumcheck.rs",
+        "bytes": 6238,
+        "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+      },
+      "pinned_git_blob": "51ba0a1a632fd7a7950173e4ec61211be97301f4",
+      "current_path_matches_old_hash": true
+    }
+  ],
+  "fingerprint_equal_fields": {
+    "rustc": true,
+    "features": true,
+    "declared_features": true,
+    "target": true,
+    "profile": true,
+    "path": true,
+    "deps": true,
+    "local": true,
+    "rustflags": true,
+    "config": true,
+    "compile_kind": true
+  },
+  "different_dependency_fingerprints": [],
+  "setup": [
+    {
+      "panel": "original",
+      "arm": "baseline",
+      "compile_ms": 5267.324308,
+      "key_prepare_ms": 19814.87388,
+      "level_plan_ms": null,
+      "cold_warmup_ms": 894.944996,
+      "cold_scatter_maps_ms": 699.400661,
+      "plan_capacity_bytes": 0
+    },
+    {
+      "panel": "original",
+      "arm": "candidate",
+      "compile_ms": 5570.495384,
+      "key_prepare_ms": 20186.611308,
+      "level_plan_ms": 115.511244,
+      "cold_warmup_ms": 845.299045,
+      "cold_scatter_maps_ms": 708.0509539999999,
+      "plan_capacity_bytes": 14600176
+    },
+    {
+      "panel": "gas",
+      "arm": "baseline",
+      "compile_ms": 5258.278552,
+      "key_prepare_ms": 19342.733017,
+      "level_plan_ms": null,
+      "cold_warmup_ms": 2053.260285,
+      "cold_scatter_maps_ms": 978.309765,
+      "plan_capacity_bytes": 0
+    },
+    {
+      "panel": "gas",
+      "arm": "candidate",
+      "compile_ms": 5253.9693879999995,
+      "key_prepare_ms": 19753.549871,
+      "level_plan_ms": 99.747618,
+      "cold_warmup_ms": 1898.3467859999998,
+      "cold_scatter_maps_ms": 976.79912,
+      "plan_capacity_bytes": 14600176
+    }
+  ],
+  "summary": [
+    {
+      "panel": "original",
+      "label": 1,
+      "baseline_prove_median_ms": 199.594846,
+      "baseline_verify_median_ms": 188.350536,
+      "baseline_matrix_median_ms": 88.652574,
+      "baseline_common_median_ms": 31.333233000000003,
+      "baseline_source_fold_median_ms": 8.586122,
+      "candidate_prove_median_ms": 134.042123,
+      "candidate_verify_median_ms": 205.63821099999998,
+      "candidate_matrix_median_ms": 35.677014,
+      "candidate_common_median_ms": 32.185005000000004,
+      "candidate_source_fold_median_ms": 8.660883,
+      "prove_delta_ms": -65.55272299999999,
+      "prove_delta_percent": -32.842893648666646
+    },
+    {
+      "panel": "original",
+      "label": 2,
+      "baseline_prove_median_ms": 212.03986799999998,
+      "baseline_verify_median_ms": 193.806801,
+      "baseline_matrix_median_ms": 89.24787500000001,
+      "baseline_common_median_ms": 38.645331,
+      "baseline_source_fold_median_ms": 8.621203,
+      "candidate_prove_median_ms": 145.854984,
+      "candidate_verify_median_ms": 212.258689,
+      "candidate_matrix_median_ms": 35.786514,
+      "candidate_common_median_ms": 37.9409,
+      "candidate_source_fold_median_ms": 8.591781999999998,
+      "prove_delta_ms": -66.18488399999998,
+      "prove_delta_percent": -31.21341501684013
+    },
+    {
+      "panel": "original",
+      "label": 3,
+      "baseline_prove_median_ms": 220.800841,
+      "baseline_verify_median_ms": 191.032713,
+      "baseline_matrix_median_ms": 93.546116,
+      "baseline_common_median_ms": 44.165966,
+      "baseline_source_fold_median_ms": 8.654263,
+      "candidate_prove_median_ms": 150.684696,
+      "candidate_verify_median_ms": 212.17211899999998,
+      "candidate_matrix_median_ms": 36.951928,
+      "candidate_common_median_ms": 44.507458,
+      "candidate_source_fold_median_ms": 8.675253000000001,
+      "prove_delta_ms": -70.11614499999999,
+      "prove_delta_percent": -31.755379500569923
+    },
+    {
+      "panel": "original",
+      "label": 4,
+      "baseline_prove_median_ms": 218.53920499999998,
+      "baseline_verify_median_ms": 191.088163,
+      "baseline_matrix_median_ms": 87.36836000000001,
+      "baseline_common_median_ms": 49.810192,
+      "baseline_source_fold_median_ms": 8.580803,
+      "candidate_prove_median_ms": 154.285986,
+      "candidate_verify_median_ms": 214.718425,
+      "candidate_matrix_median_ms": 36.211766,
+      "candidate_common_median_ms": 48.393898,
+      "candidate_source_fold_median_ms": 8.732453,
+      "prove_delta_ms": -64.25321899999997,
+      "prove_delta_percent": -29.401232149627333
+    },
+    {
+      "panel": "original",
+      "label": 64,
+      "baseline_prove_median_ms": 348.478448,
+      "baseline_verify_median_ms": 202.909004,
+      "baseline_matrix_median_ms": 95.401251,
+      "baseline_common_median_ms": 143.555828,
+      "baseline_source_fold_median_ms": 8.836233,
+      "candidate_prove_median_ms": 261.829439,
+      "candidate_verify_median_ms": 212.024948,
+      "candidate_matrix_median_ms": 35.310023,
+      "candidate_common_median_ms": 124.684598,
+      "candidate_source_fold_median_ms": 8.845713,
+      "prove_delta_ms": -86.64900900000004,
+      "prove_delta_percent": -24.86495491967986
+    },
+    {
+      "panel": "original",
+      "label": 512,
+      "baseline_prove_median_ms": 1012.881656,
+      "baseline_verify_median_ms": 270.632913,
+      "baseline_matrix_median_ms": 87.92515200000001,
+      "baseline_common_median_ms": 632.512585,
+      "baseline_source_fold_median_ms": 8.636293,
+      "candidate_prove_median_ms": 804.170716,
+      "candidate_verify_median_ms": 266.04859,
+      "candidate_matrix_median_ms": 35.316742999999995,
+      "candidate_common_median_ms": 476.519845,
+      "candidate_source_fold_median_ms": 8.720803,
+      "prove_delta_ms": -208.71094000000005,
+      "prove_delta_percent": -20.60565898924721
+    },
+    {
+      "panel": "gas",
+      "label": "original_x512",
+      "baseline_prove_median_ms": 912.455562,
+      "baseline_verify_median_ms": 259.00316200000003,
+      "baseline_matrix_median_ms": 87.01026900000001,
+      "baseline_common_median_ms": 533.224394,
+      "baseline_source_fold_median_ms": 8.664123,
+      "candidate_prove_median_ms": 746.9625239999999,
+      "candidate_verify_median_ms": 266.43491,
+      "candidate_matrix_median_ms": 35.034371,
+      "candidate_common_median_ms": 413.894042,
+      "candidate_source_fold_median_ms": 8.614162,
+      "prove_delta_ms": -165.49303800000007,
+      "prove_delta_percent": -18.1371066046502
+    },
+    {
+      "panel": "gas",
+      "label": "storage_32_sload_x448",
+      "baseline_prove_median_ms": 1517.275384,
+      "baseline_verify_median_ms": 248.289614,
+      "baseline_matrix_median_ms": 87.682661,
+      "baseline_common_median_ms": 1049.965544,
+      "baseline_source_fold_median_ms": 7.965051000000001,
+      "candidate_prove_median_ms": 989.0759820000001,
+      "candidate_verify_median_ms": 244.690413,
+      "candidate_matrix_median_ms": 35.383151,
+      "candidate_common_median_ms": 572.571903,
+      "candidate_source_fold_median_ms": 7.81447,
+      "prove_delta_ms": -528.199402,
+      "prove_delta_percent": -34.81236218355467
+    },
+    {
+      "panel": "gas",
+      "label": "storage_32_sstore_x188",
+      "baseline_prove_median_ms": 1343.803107,
+      "baseline_verify_median_ms": 218.119174,
+      "baseline_matrix_median_ms": 87.31848000000001,
+      "baseline_common_median_ms": 921.821306,
+      "baseline_source_fold_median_ms": 8.638461999999999,
+      "candidate_prove_median_ms": 852.7426780000001,
+      "candidate_verify_median_ms": 216.32050999999998,
+      "candidate_matrix_median_ms": 34.74445,
+      "candidate_common_median_ms": 503.684545,
+      "candidate_source_fold_median_ms": 8.567642000000001,
+      "prove_delta_ms": -491.0604289999999,
+      "prove_delta_percent": -36.54258770812619
+    },
+    {
+      "panel": "gas",
+      "label": "storage_4096_sload_x448",
+      "baseline_prove_median_ms": 2749.579277,
+      "baseline_verify_median_ms": 249.839768,
+      "baseline_matrix_median_ms": 89.488395,
+      "baseline_common_median_ms": 2057.967697,
+      "baseline_source_fold_median_ms": 8.046911,
+      "candidate_prove_median_ms": 1761.0075709999999,
+      "candidate_verify_median_ms": 245.67201599999999,
+      "candidate_matrix_median_ms": 35.917953000000004,
+      "candidate_common_median_ms": 1117.865405,
+      "candidate_source_fold_median_ms": 8.022271,
+      "prove_delta_ms": -988.571706,
+      "prove_delta_percent": -35.953562578439524
+    },
+    {
+      "panel": "gas",
+      "label": "storage_4096_sstore_x188",
+      "baseline_prove_median_ms": 2347.84734,
+      "baseline_verify_median_ms": 221.20352200000002,
+      "baseline_matrix_median_ms": 89.16661500000001,
+      "baseline_common_median_ms": 1694.7380010000002,
+      "baseline_source_fold_median_ms": 8.866254,
+      "candidate_prove_median_ms": 1467.5066809999998,
+      "candidate_verify_median_ms": 220.423211,
+      "candidate_matrix_median_ms": 36.473515,
+      "candidate_common_median_ms": 881.155432,
+      "candidate_source_fold_median_ms": 8.672951999999999,
+      "prove_delta_ms": -880.340659,
+      "prove_delta_percent": -37.49565161251071
+    }
+  ],
+  "cli": {
+    "compile_ms": 5269.542161,
+    "key_prepare_ms": 20249.936155,
+    "prepare_ms": 20372.635768,
+    "prove_ms": 820.095599,
+    "verify_ms": 200.466138,
+    "packed_words": 15654,
+    "proof_bytes": 115105,
+    "matrix_evaluation": "parallel",
+    "matrix_plan": {
+      "capacity_bytes": 14600176,
+      "closure_nodes": 646960,
+      "factor_descriptors": 715,
+      "factor_occurrences": 354154,
+      "levels": 29,
+      "roots": 2665,
+      "widest_level": 57093
+    },
+    "build": {
+      "backend_threads": 24,
+      "debug": "false",
+      "encoded_rustflags": "-C\u001ftarget-cpu=native",
+      "opt_level": "3",
+      "profile": "release",
+      "rayon_num_threads_env": "48",
+      "rayon_threads": 48,
+      "target": "x86_64-unknown-linux-gnu",
+      "target_features": "adx,aes,avx,avx2,bmi1,bmi2,cmpxchg16b,f16c,fma,fxsr,lzcnt,movbe,pclmulqdq,popcnt,rdrand,rdseed,sha,sse,sse2,sse3,sse4.1,sse4.2,sse4a,ssse3,vaes,vpclmulqdq,xsave,xsavec,xsaveopt,xsaves"
+    },
+    "phase_profile": {
+      "Basis": [
+        1,
+        0.901572
+      ],
+      "Boolean matrix factor preparation": [
+        1,
+        0.03362
+      ],
+      "Boolean matrix level evaluation": [
+        1,
+        12.815234
+      ],
+      "Boolean matrix level nodes": [
+        29,
+        7.560378999999999
+      ],
+      "Boolean matrix level plan construction": [
+        1,
+        115.457004
+      ],
+      "Boolean matrix level scatter": [
+        29,
+        3.731402
+      ],
+      "Commit": [
+        2,
+        0.791362
+      ],
+      "Contraction active matrices": [
+        1,
+        1.480894
+      ],
+      "Contraction active projections": [
+        1,
+        1.962895
+      ],
+      "Contraction component product": [
+        1,
+        0.02644
+      ],
+      "Contraction inactive matrices": [
+        1,
+        38.338111
+      ],
+      "Contraction row weights": [
+        1,
+        0.277861
+      ],
+      "Contraction source folds": [
+        1,
+        10.353517
+      ],
+      "Contraction support ranges": [
+        1,
+        0.00043
+      ],
+      "Final level": [
+        1,
+        1.547025
+      ],
+      "Fold round": [
+        14,
+        1.2086420000000002
+      ],
+      "Glue": [
+        2,
+        0.00815
+      ],
+      "Graph node evaluation": [
+        1,
+        14.001577
+      ],
+      "Graph reachability": [
+        1,
+        4.069541
+      ],
+      "Graph root validation": [
+        3,
+        1.1306230000000002
+      ],
+      "Graph values allocation": [
+        2,
+        2.293266
+      ],
+      "Inactive graph point conversion": [
+        2,
+        0.0015500000000000002
+      ],
+      "Inactive matrix aggregation": [
+        3,
+        5.193843
+      ],
+      "Inactive matrix root selection": [
+        3,
+        0.149991
+      ],
+      "Induce": [
+        2,
+        0.820872
+      ],
+      "Initial tiling": [
+        1,
+        2.582867
+      ],
+      "Lanes": [
+        1,
+        0.007679999999999999
+      ],
+      "Lift": [
+        1,
+        0.05959
+      ],
+      "Local": [
+        12,
+        21.441364999999998
+      ],
+      "Matrix graph compilation": [
+        1,
+        17681.198884
+      ],
+      "Matrix graph validation and identity": [
+        1,
+        1182.1650319999999
+      ],
+      "Merkle": [
+        3,
+        0.002099
+      ],
+      "Mul256 reduction": [
+        1,
+        0.00195
+      ],
+      "NTT": [
+        3,
+        2.055365
+      ],
+      "OOD": [
+        1,
+        0.01293
+      ],
+      "Open": [
+        2,
+        0.673312
+      ],
+      "Opening maps": [
+        1,
+        0.02378
+      ],
+      "Power basis": [
+        12,
+        0.429321
+      ],
+      "Product": [
+        12,
+        3.7026009999999996
+      ],
+      "Project": [
+        6,
+        0.787494
+      ],
+      "Repeats": [
+        1,
+        0.012140000000000001
+      ],
+      "Ring switch": [
+        1,
+        0.185021
+      ],
+      "Skip": [
+        12,
+        3.12915
+      ],
+      "Sparse component range indexing": [
+        1,
+        18.738319999999998
+      ],
+      "Sparse support normalization": [
+        1,
+        772.6384929999999
+      ],
+      "Tables": [
+        12,
+        1.079342
+      ],
+      "Tail": [
+        13,
+        0.01075
+      ],
+      "Tail round": [
+        2,
+        0.0025800000000000003
+      ],
+      "Tiled PCS opening": [
+        1,
+        10.012716
+      ],
+      "Tiled commitment": [
+        1,
+        1.382683
+      ],
+      "Tiled common quadratic layer": [
+        1,
+        42.440112
+      ],
+      "Tiled packed Keccak base with R1CS": [
+        1,
+        23.067771
+      ],
+      "Tiled paired Keccak rounds 11 through 1": [
+        1,
+        10.886738
+      ],
+      "Tiled product preparation": [
+        1,
+        4.222691
+      ],
+      "Tiled scatter and linear maps": [
+        1,
+        675.9748599999999
+      ],
+      "Tiled universal contraction": [
+        1,
+        53.30283
+      ],
+      "Tiled upper product tree": [
+        1,
+        2.5958769999999998
+      ],
+      "Transpose": [
+        12,
+        0.322163
+      ]
+    }
+  },
+  "cli_separate_verify_ms": 190.880632,
+  "cli_files": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/claim.json",
+      "bytes": 3852,
+      "sha256": "ed9f5fb8dd1eb30c720c5653897c46695dc6f73d37bfbb5eb3665e343583fb79"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/header.json",
+      "bytes": 69302,
+      "sha256": "952cb3a791c3fe47e28a7cf5ec787bdf73da342ce31e413093d3e9c1c858f369"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/metadata.json",
+      "bytes": 6948,
+      "sha256": "235941eb223e958df0fb94edc44c9825efc5e0c22e055a331599f9db707c5c19"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/report.json",
+      "bytes": 24034,
+      "sha256": "14da84b83068f7a31bb15a3ba0dac09c2bfa251e63efa29176836fab4585c684"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli/statement.json",
+      "bytes": 25801,
+      "sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/cli-verify.stdout.json",
+      "bytes": 5784,
+      "sha256": "2b94b7828451d9f8abcf7672e214dea8227ced08bde78b92ccaf8ee8c055ff39"
+    }
+  ],
+  "caveats": [
+    "70 paired runs include four warmups; medians/ranges exclude warmups. The separate CLI generation is additional, not one of the70.",
+    "Acceptance and negative rejection are retained execution decisions, not independent crypto re-verification by this audit.",
+    "Negative checks flip tag89 to88; no separate semantic-root/output mutation is claimed.",
+    "Baseline historical source paths have legitimately evolved. Immutable snapshot copies and pinned Git blobs, not live paths, identify its build sources.",
+    "Baseline and final runtime fingerprint metadata match in every recorded field, including all dependency fingerprints; different source/library/executable hashes still identify different implementations. Caller activation/reporting differs explicitly.",
+    "Cold CLI/eager-map preparation remains distinct from warmed proof medians; compilation/key setup/packing/verification excluded.",
+    "Three samples per case; separate ordered processes, no causal stage additivity or confidence bounds.",
+    "Workload repetition is not a block, transaction batch or one larger EVM message."
+  ]
+}
