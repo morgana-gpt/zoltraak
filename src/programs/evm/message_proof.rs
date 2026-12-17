@@ -288,7 +288,11 @@ impl MessageProofBridge {
         })
     }
 
-    fn extend_frames(
+    /// Add the fixed typed boundary frames for a claim. This does not check
+    /// source frames; callers must validate them separately, as `prepare` does.
+    /// Exposing this operation lets fixed-key benchmarks reuse one source and
+    /// bridge across independently checked message witnesses.
+    pub fn extend_frames(
         &self,
         claim: &MessageClaim,
         mut frames: Vec<Vec<Vec<u64>>>,
