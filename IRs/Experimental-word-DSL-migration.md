@@ -59,3 +59,19 @@ The retained catalogue reports optimistic ADD/SUB as 37 witness words and 954 Bo
 Measure committed frame bytes, primary and secondary image bytes, peak resident memory, per-family visits/occupancy, image-map and tiling work, chiplet proving, commitment/opening, and complete proving separately. An addition chiplet reduces Boolean-row/image materialization; it does not automatically imply 64× fewer committed words. The existing backend can already keep some results affine and derive carries.
 
 Use matched pure arithmetic workloads first, then the retained full EVM workloads with identical public statements, gas and storage geometry. Actual complete proofs must verify, and changed sums, overflow bits, range boundaries, transform indices and public bindings must reject. Compare protocol stages under the same allocator, worker count and warm-up conditions; the previous RS64 audit demonstrates why this matters. A kernel-only improvement is not evidence of a complete EVM improvement.
+
+## First operation-preserving exports
+
+The initial working exporter covers the existing optimistic ADD and SUB bodies and the existing general `memory_grow` helper. The new implementation is currently unpublished. Its versioned JSON keeps component names, input/output word positions, zero pins and all resource/call port metadata. Source instruction tags are arithmetic operations rather than fixed chiplet IDs; final lowering into the reviewed chiplet registry remains separate work.
+
+| Exported component | Input words | Source instructions | Output words | Sends / receives |
+| --- | ---: | ---: | ---: | ---: |
+| ADD optimistic body | 25 | 22 | 22 | 4 / 4 |
+| SUB optimistic body | 25 | 22 | 22 | 4 / 4 |
+| General memory growth | 10 | 24 | 6, of which 2 returned | 0 / 0 |
+
+Constants and XOR are affine operands. A four-limb ADD/SUB is one source instruction with four explicit result words and no committed per-bit carries. Scalar width checks, comparisons, word slices, code-byte windows and narrow integer products remain visible. The source currently records memory's 21×22 product honestly; the midpoint lowering described in the multiplication-width inventory can map it into a 21×21 engine.
+
+The emitter assigns result slots in linear time, and the witness evaluator rejects forward references, wrong SSA result offsets, oversized input/constants, invalid width parameters and narrow-product operands outside their declared ranges. It also checks component zero pins. This evaluator supplies source witnesses; it is not a proof system or a replacement for proving each chiplet relation.
+
+Light validation compared all three exported ABIs against the current legacy Lean-generated descriptors, including every send/receive/call field and zero-pin array. Full output vectors matched on 84 boundary cases covering gas/stack/clock overflow, code-byte offsets and memory candidates. These finite comparisons are executable evidence only. The source/target equivalence theorem and integration into the experimental proving backend remain required.
