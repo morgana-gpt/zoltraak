@@ -1,0 +1,26 @@
+{
+  "source_commit": "6730f4baad82ac4a3a04a97134303b69c6c0a445",
+  "built_source_note": "The compiled source working tree was committed as this revision after the run; no executable source changed between compilation and commit.",
+  "artifacts": [
+    {
+      "name": "librcs-263a2de857d38033.rlib",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/arithmetic-whir/librcs-263a2de857d38033.rlib",
+      "sha256": "33802dc381e292ba5fe501ca58abe91dc2087347e7bf076b97eb3e84676187ee",
+      "bytes": 30842142
+    },
+    {
+      "name": "word-transport-proof",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/arithmetic-whir/word-transport-proof",
+      "sha256": "eee4e5ef97d4f83220ea33ae326c7326e58480e2bc217216625f76c21fbc36ca",
+      "bytes": 2552896
+    }
+  ],
+  "cargo_build": "CARGO_BUILD_JOBS=8 RUSTFLAGS=-C target-cpu=native cargo build --release --locked --manifest-path tools/evm-message-proof/Cargo.toml --features experimental-word-chiplets --bin word-transport-proof --message-format=json",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "lock_sha256": {
+    "Cargo.lock": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+    "tools/evm-message-proof/Cargo.lock": "0e0097002dcd1e3c8ffefc8ee22b840402862f8dc36e5a142b40a09555148f71"
+  }
+}
