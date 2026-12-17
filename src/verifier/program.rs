@@ -83,6 +83,12 @@ impl SparseProgram {
 
     /// Consume the sparse construction input. Only the graph and protocol shape form the key.
     pub fn compile(self) -> Result<Program> {
+        self.compile_ref()
+    }
+
+    /// The trusted prover constructor retains this same sparse input only
+    /// after its original ordering has produced the authoritative graph.
+    pub(super) fn compile_ref(&self) -> Result<Program> {
         self.validate()?;
         let shape = self.shape();
         let matrices = Matrices::compile(&shape, &self.tensor, &self.subcircuits)?;

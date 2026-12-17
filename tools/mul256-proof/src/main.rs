@@ -275,8 +275,7 @@ fn write_proof(
     output: &str,
     mut report: serde_json::Value,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let compiled = rcs::verifier::Program::from_rcs(&source, Profile::default())?;
-    let key = Verifier::new(compiled);
+    let key = Verifier::from_rcs(&source, Profile::default())?;
     let (header, packed) = pack_frames(key.program(), &frames, vec![])?;
     let packed_words = packed.len();
     let start = Instant::now();

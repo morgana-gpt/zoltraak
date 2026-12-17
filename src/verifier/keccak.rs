@@ -19,7 +19,7 @@ use crate::{
     },
 };
 
-#[cfg(test)]
+#[cfg(any(test, feature = "prover"))]
 use super::shape::{Channel, Entry};
 
 /// The instance-pack variables precede the local wire and component variables.
@@ -35,8 +35,9 @@ pub(super) const INPUT: usize = 1 << 11;
 pub(super) const OUTPUT: usize = 1 << 12;
 pub(super) const STATES: [usize; 3] = [OUTPUT, INPUT, MIDDLE];
 
-/// Expanded reference for differential tests of the fixed Keccak call port.
-#[cfg(test)]
+/// Canonical sparse support of the fixed Keccak call port. Also used by the
+/// trusted sparse-construction prover cache and graph-support parity checks.
+#[cfg(any(test, feature = "prover"))]
 pub(super) fn fixed_entries(id: usize) -> Vec<Entry> {
     let mut entries = Vec::with_capacity(1 + 2 * BITS);
     if id != 0 {

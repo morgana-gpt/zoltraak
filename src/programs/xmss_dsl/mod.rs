@@ -31,7 +31,7 @@ pub(super) fn prepare(program: &Program) -> crate::Result<crate::Verifier> {
         boolean: crate::verifier::BooleanBackend::Rmfe16,
         ..Default::default()
     };
-    Ok(crate::Verifier::new(crate::verifier::Program::from_rcs(program, profile)?))
+    crate::Verifier::from_rcs(program, profile)
 }
 
 pub struct XmssProgram {

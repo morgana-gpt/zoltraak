@@ -85,6 +85,39 @@ fn query<T: Transcript>(t: &mut T, n: usize) -> Verification<Vec<T::F>> {
     Continue(t.samples(n))
 }
 impl Verifier {
+    /// Compile an RCS key, retaining its validated construction support for
+    /// proving when enabled. Verification still uses only the authoritative graph.
+    pub fn from_rcs(source: &crate::Program, profile: Profile) -> crate::Result<Self> {
+        Self::from_sparse(SparseProgram::from_rcs(source, profile)?)
+    }
+
+    /// Consume one sparse construction input to build both the authoritative
+    /// graph and its private prover support cache. No external cache is accepted.
+    pub fn from_sparse(sparse: SparseProgram) -> crate::Result<Self> {
+        #[cfg(feature = "prover")]
+        let program = tracing::info_span!("Matrix graph compilation")
+            .in_scope(|| sparse.compile_ref())?;
+        #[cfg(not(feature = "prover"))]
+        let program = sparse.compile_ref()?;
+        #[cfg(not(feature = "prover"))]
+        drop(sparse);
+        #[cfg(feature = "prover")]
+        let key = tracing::info_span!("Matrix graph validation and identity")
+            .in_scope(|| Self::new(program));
+        #[cfg(not(feature = "prover"))]
+        let key = Self::new(program);
+        #[cfg(feature = "prover")]
+        {
+            // Compile first, without normalizing the graph construction input:
+            // canonical support is a cache and must not change graph identity.
+            let keccak = key.program.components.iter().position(|component| component.keccak);
+            let support = tracing::info_span!("Sparse support normalization")
+                .in_scope(|| entries::from_sparse(sparse.tensor, keccak));
+            key.entries.set(support).unwrap_or_else(|_| unreachable!("fresh sparse-support cache"));
+        }
+        Ok(key)
+    }
+
     pub fn new(program: Program) -> Self {
         program.validate().unwrap_or_else(|error| {
             crate::error::must_not_happen(crate::ErrorPath::Description, error)
