@@ -1,4 +1,11 @@
-# Proving the same component workload one to four times
+# Proving-time scaling of the fixed EVM component workload
+
+The latest matched cached-range run measures 215.5 ms at one copy and 1.355 s
+at 512 copies, with identical proof bytes to its baseline. The records below
+retain earlier builds and representation changes separately. All measurements
+repeat one closed workload under a fixed key; they do not measure transaction
+or block throughput. [Current prover design](Prover-design.md) tracks the
+integrated changes and the remaining fixed matrix-evaluation cost.
 
 ## Native CPU baseline
 
@@ -76,6 +83,32 @@ not per-workload memory values. The one-copy fallback remains dense. Previous
 large-case variation is retained in the baseline record, so these medians do
 not establish an asymptotic model. Matrix evaluation stays near 135 ms and
 remains an explicit fixed-cost target.
+
+## Cached support ranges
+
+The next matched comparison includes delayed Boolean expansion in both arms
+and changes only the private component index for normalized matrix support.
+One cold warm-up and three rotated rounds at each size give:
+
+| Copies | Baseline median | Indexed median | Indexed range |
+| ---: | ---: | ---: | ---: |
+| 1 | 235.492 ms | 215.502 ms | 212.750–217.436 ms |
+| 64 | 411.211 ms | 384.478 ms | 381.046–411.045 ms |
+| 512 | 1,444.360 ms | 1,354.963 ms | 1,354.256–1,397.967 ms |
+
+All ten paired proofs have identical bytes, verify and reject changed public
+statements under the same key. The repeated support scan falls from about
+18 ms to less than one microsecond; only that isolated saving is attributed
+to the index. Larger differences in whole-proof medians include variation in
+other work. The index costs 14,560 bytes and 18.008 ms once at key preparation.
+The [full matched report](Concrete-prover-component-ranges.md#actual-matched-proof-measurements)
+retains every sample, phase, build hash and proof parity check.
+
+Inactive matrix graph recovery remains near 90 ms and is the main known
+remaining fixed cost. This is required matrix work under the current protocol;
+equivalent evaluation plans are being investigated. A separate
+[statement-active protocol review](Prover-statement-active-matrices-review.md)
+is explicitly unimplemented and does not support a current speedup claim.
 
 ## Portable build measurements
 
