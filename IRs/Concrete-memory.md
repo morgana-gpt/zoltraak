@@ -107,15 +107,15 @@ These are local Boolean rows from the [cost catalogue](Concrete-costs.csv):
 
 | Access | Within paid memory | One-word growth | General growth |
 |---|---:|---:|---:|
-| Aligned MLOAD | 1,304 | 1,176 | 946 |
-| Unaligned MLOAD | 2,877 | 2,749 | 2,519 |
-| Aligned MSTORE | 1,378 | 1,250 | 1,020 |
-| Unaligned MSTORE | 3,185 | 3,057 | 2,827 |
-| MSTORE8 | 2,175 | 2,047 | 1,817 |
+| Aligned MLOAD | 1,039 | 987 | 757 |
+| Unaligned MLOAD | 2,612 | 2,560 | 2,330 |
+| Aligned MSTORE | 1,113 | 1,061 | 831 |
+| Unaligned MSTORE | 2,920 | 2,868 | 2,638 |
+| MSTORE8 | 1,910 | 1,858 | 1,628 |
 
-Add 354 rows for a `memory_grow_one` visit or 1,968 for `memory_grow`.
-Pessimistic bodies have 3,206 / 3,835 / 2,514 rows for MLOAD / MSTORE / MSTORE8,
-plus a 2,334-row `memory_quote` visit. Lower local growth rows therefore do not
+Add 270 rows for a `memory_grow_one` visit or 1,967 for `memory_grow`.
+Pessimistic bodies have 3,152 / 3,781 / 2,460 rows for MLOAD / MSTORE / MSTORE8,
+plus a 2,292-row `memory_quote` visit. Lower local growth rows therefore do not
 mean lower complete execution costs. General growth remains marked
 **probably needs improvement** in the
 [efficiency review](Concrete-efficiency.md#general-growth-row-attribution).
@@ -127,9 +127,11 @@ dispatch bytes or channel flags.
 
 ## Fixed-offset comparison and transport
 
-An unregistered measurement of fixed offsets 1, 16 and 31 gives 1,389 rows
+An earlier unregistered measurement, before execution padding and the current
+affine-folding pass, of fixed offsets 1, 16 and 31 gives 1,389 rows
 for within-memory MLOAD and 1,463 for MSTORE, versus 2,877 and 3,185 with the
-current variable-offset constructions. The fixed candidates use 45/51 witness
+then-current variable-offset constructions. The table above gives the current
+catalogue; this earlier fixed-offset experiment was not rerun for this snapshot. The fixed candidates use 45/51 witness
 words instead of 69/78. They retain the same accesses and visit counts.
 
 Full specialization would replace twelve successful MLOAD/MSTORE bodies by
