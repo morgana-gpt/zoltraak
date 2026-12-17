@@ -14,6 +14,8 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::PathBuf, time::Instant};
 #[path = "support/profile.rs"]
 mod phase_profile;
+#[path = "support/rusage.rs"]
+mod rusage;
 
 type Frames = Vec<Vec<Vec<u64>>>;
 const BASELINE_ID: &str = "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])";
@@ -345,9 +347,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let owned = words.clone(); // allocation/copy outside the proving timer
         let phases = phase_profile::Profile::default();
         let guard = tracing::subscriber::set_default(phases.clone());
+        let resources_before = rusage::read();
         let start = Instant::now();
         let proof = key.prove_owned(statement, header, owned)?;
         let prove_ms = start.elapsed().as_secs_f64() * 1000.;
+        let resource_usage = rusage::difference(resources_before, rusage::read());
         drop(guard);
         let start = Instant::now();
         assert!(key.verify(statement, header, &proof));
@@ -369,7 +373,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let item = json!({"round":round,"copies":copies,"accepted":true,"changed_statement_rejected":true,
             "prove_ms":prove_ms,"verify_ms":verify_ms,"pack_ms":pack_ms,"packed_words":words.len(),
             "tiles":header.tiles.len(),"pcs":pcs_layout(header,&proof),"proof_bytes":proof.len(),
-            "max_rss_kib":rss_kib(),"phase_profile":phases.report()});
+            "max_rss_kib":rss_kib(),"phase_profile":phases.report(),"rusage":resource_usage});
         eprintln!("{}", json!({"stage":"proved","result":item}));
         runs.push(item);
         std::fs::write(out.join("runs.json"), serde_json::to_vec_pretty(&runs)?)?;
@@ -381,6 +385,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "compile_ms":compile_ms,"key_prepare_ms":key_prepare_ms,"setup_phase_profile":setup_phases.report(),
         "protocol_version":rcs::PROTOCOL_VERSION,"profile":Profile::default(),"log_inv_rate":base.log_inv_rate,
         "backend_threads":parallel::num_threads(),"rayon_num_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),
+        "rusage_scope":"RUSAGE_SELF deltas across proving only, all process threads; packed clone and verification excluded. Null on unsupported hosts or syscall failure.",
         "multipliers":multipliers,"measured_rounds":rounds,
         "validation":validation,"runs":runs});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;

@@ -40,6 +40,13 @@ impl Cubic {
         v
     }
     pub fn message(&self) -> [F128; 4] {
+        let _span = match self.axis {
+            0 => tracing::info_span!("Cubic instance message"),
+            1 => tracing::info_span!("Cubic component message"),
+            2 => tracing::info_span!("Cubic row message"),
+            _ => tracing::info_span!("Cubic low-instance message"),
+        }
+        .entered();
         parallel::map_reduce_with_state(
             self.rows.len(),
             Vec::new,
@@ -70,6 +77,13 @@ impl Cubic {
         )
     }
     pub fn bind(&mut self, r: F128) {
+        let _span = match self.axis {
+            0 => tracing::info_span!("Cubic instance bind"),
+            1 => tracing::info_span!("Cubic component bind"),
+            2 => tracing::info_span!("Cubic row bind"),
+            _ => tracing::info_span!("Cubic low-instance bind"),
+        }
+        .entered();
         parallel::chunks_mut(&mut self.rows, 16, |_, rows| {
             for row in rows {
                 let n = row.values.len().div_ceil(2);
@@ -93,6 +107,12 @@ impl Cubic {
         if self.axis == 4 {
             return;
         }
+        let _span = match self.axis {
+            1 => tracing::info_span!("Cubic component regroup"),
+            2 => tracing::info_span!("Cubic row regroup"),
+            _ => tracing::info_span!("Cubic low-instance regroup"),
+        }
+        .entered();
         let b = self.widths[self.axis];
         let mut groups = BTreeMap::<usize, Vec<Abc>>::new();
         for row in self.rows.drain(..) {

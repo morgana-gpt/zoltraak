@@ -12,6 +12,12 @@ fn eq_axes(q: &LocalPoint, low: usize) -> [Vec<F128>; 4] {
     [&q.y[low..], q.z.as_slice(), q.a.as_slice(), &q.y[..low]].map(|v| eq_table(&native_point(v)))
 }
 fn gate_rows(parts: &[Part], start: usize, z: usize, a: usize, low: usize) -> Vec<Row> {
+    let _span = if start == 0 {
+        tracing::info_span!("Common native gate rows")
+    } else {
+        tracing::info_span!("Common Boolean gate rows")
+    }
+    .entered();
     let count = 1 << low;
     // Enumerate the original component/row/low-instance order before the
     // workers allocate each row's one owned ABC vector. Only this small job
@@ -381,6 +387,8 @@ impl Common {
         normalized: bool,
     ) -> F128 {
         use crate::verifier::keccak::LayerAxis;
+        let _span = matches!(axis, LayerAxis::Local)
+            .then(|| tracing::info_span!("Local common callback").entered());
         if matches!(axis, LayerAxis::Pack(0)) {
             return prefix::challenge(ps, axis, coeff, normalized);
         }

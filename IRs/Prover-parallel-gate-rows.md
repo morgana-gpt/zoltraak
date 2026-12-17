@@ -33,3 +33,24 @@ proof parity and measure it independently before considering combination.
 The delayed packed-Boolean path bypasses the ordinary dense constructor; an
 improvement on the old dense path alone does not establish incremental value
 on that newer representation.
+
+## Stage and process-resource instrumentation
+
+The separate profile candidate adds construction spans for native and Boolean
+gate rows, and message/bind/regroup spans for the instance, component and row
+axes. Local's common callback has its own span. These are inclusive nested
+times; adding all span totals would double-count work.
+
+The benchmark records per-proof `RUSAGE_SELF` deltas for user/system CPU time,
+minor/major page faults, and voluntary/involuntary context switches. Sampling
+surrounds the proving call; packed-buffer cloning and verification remain
+outside it. CPU counters include every thread in the process. Failed sampling
+or unsupported platforms emit null rather than fabricated zero counts.
+
+This benchmark-only helper uses the 64-bit Linux `getrusage` ABI and introduces
+no new dependency. A local C-header probe confirms its 144-byte structure and
+the six used field offsets. An actual helper invocation records process
+resource deltas, and a stage smoke run confirms both construction spans while
+retaining equality with the serial rows. No timed proof is part of these
+checks. The native benchmark executable is built with `target-cpu=native`
+through the same tool manifest as the retained baseline.
