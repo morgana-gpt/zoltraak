@@ -1,0 +1,63 @@
+# Proving the same component workload one to four times
+
+The remaining proving cost is largely fixed for this small workload. With both
+focused prover fixes and one reused key, four copies take only 14.3% longer
+than one copy. These measurements use the frozen 897-component program at
+`1ac228eb49650e33519ccf92cb1e97360b1fcf5e`, before subsequent program changes.
+
+## Measured scaling
+
+One cold warm-up precedes three rotated rounds. The table reports warm medians;
+source compilation, key preparation, witness assembly and packing are outside
+the proving timer. Every one of the thirteen proofs verifies; every changed
+public statement rejects. Other team builds, exports and proofs were paused.
+
+| Workload copies | Source visits | Keccak calls | Prove median | Range | Proof bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 445 | 17 | 5.060 s | 5.060–5.184 s | 114,529 |
+| 2 | 890 | 34 | 5.330 s | 5.311–5.423 s | 141,353 |
+| 3 | 1,335 | 51 | 5.614 s | 5.609–5.690 s | 174,465 |
+| 4 | 1,780 | 68 | 5.782 s | 5.778–5.878 s | 195,569 |
+
+The descriptive fit is t(N) ≈ 4.83 + 0.245N seconds over these four points.
+It must not be extrapolated past this size range. Key preparation takes
+19.372 seconds once; source compilation takes a further 5.077 seconds.
+Verification stays near 0.204–0.208 seconds. The cold warm-up takes 5.745 seconds.
+
+## Why the curve is nearly flat
+
+All four proofs retain the same minimum PCS domain of 65,536 words. Their
+header domains are 16,384 / 32,768 / 65,536 / 65,536 words, and actual written
+1,024-word lanes are 16 / 31 / 47 / 62. Thus increasing the useful workload
+fills more of the existing domain before increasing that domain.
+
+Universal contraction stays at 1.372 seconds from one to four copies, and the
+paired Keccak round stage stays at 1.359 seconds. The common quadratic layer
+grows from 2.137 to 2.709 seconds. These profiler spans include nested work and
+must not be added together. The next investigation is the fixed work in these
+stages and the reason for the minimum domain, with proof parameters preserved
+until any alternative is justified.
+
+## Exact workload and reproducibility
+
+The benchmark repeats a previously validated admitted-message component witness
+and all of its typed boundary records. Each copy uses distinct public-row
+addresses; one backend entry anchor remains. Every local equation and the full
+integer tuple multiset are checked at each size. False public records and
+duplicated public addresses reject.
+
+This is a closed PermCS workload-repetition measurement. Run/allocator origins
+repeat; transaction batching, one larger transaction and gas throughput are
+outside its scope. The original one-copy execution consumes 14,749 gas across
+25 EVM opcode steps, as described in the [workload snapshot](Concrete-finalization-pass.md#gas-and-workload-of-the-fourteen-second-baseline).
+
+The [CSV](Prover-scaling.csv) and [complete record](Prover-scaling.json) contain
+all times, validation counts, proof hashes, phase medians and build provenance.
+The isolated [harness and reproduction instructions](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/IRs/Concrete-workload-scaling.md#L1-L84)
+are published on the separate benchmark branch; its [construction](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/examples/evm_workload_scaling.rs#L34-L123)
+specifies the repeated frames and exact public boundary.
+The executable uses the retained Cargo release library with a small `rustc -O`
+harness; absolute timings should be compared within this run. Protocol fourteen,
+ordinary Boolean profile, inverse-rate log one, 24 backend threads and the
+existing Rayon defaults are unchanged. A cached 437 MB manifest hash scan took
+0.293 seconds during the first round; the medians use all three rotated rounds.

@@ -27,6 +27,8 @@ The [inactive-component prover note](Prover-inactive-components.md) explains
 the exact folding identity and its measured effect without changing proof bytes.
 The [combined prover measurements](Prover-overhead.md) include the support cache
 and report construction costs separately from proving.
+The [one-to-four-copy scaling study](Prover-scaling.md) measures the remaining
+fixed cost with one key and exact closed workload repetitions.
 The [32-bit hash packing](Concrete-packed-u32.md) and
 [static memory-pair cancellation](Concrete-static-memory-pairs.md) describe
 subsequent program changes; their individual measurements identify the earlier

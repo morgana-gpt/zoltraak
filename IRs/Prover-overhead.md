@@ -50,3 +50,8 @@ Keccak permutations. The [workload snapshot](Concrete-finalization-pass.md)
 explains its gas allowance, exact opcode mix and excluded transaction admission.
 This remains a small selected case. Larger workloads and varied active families
 are needed for a general throughput estimate.
+
+The subsequent [fixed-key scaling study](Prover-scaling.md) repeats this exact
+closed component workload one to four times. It finds a large remaining fixed
+cost within the unchanged minimum PCS domain; that experiment does not model
+transaction batching or a larger admitted transaction.
