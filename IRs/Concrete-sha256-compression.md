@@ -105,8 +105,14 @@ rows, eight visits and 316 internal port words; the chosen eight-round body
 uses 4,096 rows, twelve visits and 396 words, and reuses its round matrix eight
 times per block. These alternative-body numbers are analytic, not compiled
 backend timings. Actual proof timing remains to be measured. SHA sharing
-alone does not reduce the whole library's axes while monolithic RIPEMD still
-has the larger frame and row spans.
+alone leaves monolithic RIPEMD's larger frame and row spans. With the
+[five RIPEMD phases](Concrete-ripemd160-compression.md), whole-library
+inspection of the finalization export gives a maximum frame of 246 words
+(15,744 input positions) and a maximum output span of 8,616 rows. The input
+and output axes both have fourteen bits, down from sixteen and fifteen.
+Creation's transfer component sets the input maximum, and SELFDESTRUCT sets
+the output maximum. The tuple width remains 52; seven appended helper IDs
+increase this library from 890 to 897 components.
 
 ## Definition 6. Implementation and executable validation
 

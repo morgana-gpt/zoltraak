@@ -1,4 +1,4 @@
-//! RIPEMD-160 compression as one pure DSL component.
+//! RIPEMD-160 compression through five fixed dual-line phase components.
 //! Consecutive numeric u32 words share a u64 carrier, earlier word low.
 //! Parsing, Merkle–Damgård padding and final digest serialization are external.
 use crate::dsl::{Bit, Builder, Definition, Word};
@@ -49,7 +49,7 @@ fn choose32(builder: &mut Builder, selector: Word, yes: Word, no: Word) -> Word 
     builder.xor(no, selected)
 }
 
-/// Each nonlinear phase uses one Boolean product per bit; phase0 is affine.
+/// Each nonlinear phase uses one Boolean product per bit; phase 0 is affine.
 fn boolean_function(builder: &mut Builder, phase: usize, x: Word, y: Word, z: Word) -> Word {
     match phase {
         0 => {
@@ -108,18 +108,42 @@ fn sum3(builder: &mut Builder, first: Word, second: Word, third: Word) -> Word {
     builder.wrapping_add32(sum, third)
 }
 
-/// Eleven inputs: (h0|h1<<32,h2|h3<<32,h4), then eight paired message words.
-/// Input2 high32 is checked zero. The three outputs use the same state packing.
-/// Both80-step lines and cross-line feed-forward are inside this one component.
-pub fn ripemd160_compress() -> Definition {
-    let mut builder = Builder::new(11);
-    builder.assert_unsigned(builder.input(2), 32);
-    let initial = unpack32(&mut builder, 0, 5);
-    let message = unpack32(&mut builder, 3, 16);
-    let mut left: [Word; 5] = std::array::from_fn(|i| initial[i]);
-    let mut right = left;
-    for round in 0..80 {
-        let phase = round / 16;
+fn pack32(builder: &mut Builder, words: &[Word]) -> Vec<Word> {
+    words
+        .chunks(2)
+        .map(|pair| {
+            if let Some(&high) = pair.get(1) {
+                let high = builder.rotate_left(high, 32);
+                builder.xor(pair[0], high)
+            } else {
+                pair[0]
+            }
+        })
+        .collect()
+}
+
+/// Sixteen fixed steps of both RIPEMD lines. The first phase takes the initial
+/// five u32 words in three carriers, followed by eight message carriers; it
+/// duplicates that initial state into both lines. Other phases take ten working
+/// u32 words packed into five carriers, followed by the same eight message
+/// carriers. Every phase returns both five-word states packed into five u64s.
+/// Message positions, additive constants and rotations are fixed by the phase.
+fn phase(phase: usize) -> Definition {
+    assert!(phase < 5);
+    let mut builder = Builder::new(if phase == 0 { 11 } else { 13 });
+    let (mut left, mut right, message) = if phase == 0 {
+        let initial = unpack32(&mut builder, 0, 5);
+        let state: [Word; 5] = std::array::from_fn(|i| initial[i]);
+        (state, state, unpack32(&mut builder, 3, 16))
+    } else {
+        let states = unpack32(&mut builder, 0, 10);
+        (
+            std::array::from_fn(|i| states[i]),
+            std::array::from_fn(|i| states[i + 5]),
+            unpack32(&mut builder, 5, 16),
+        )
+    };
+    for round in phase * 16..phase * 16 + 16 {
         left = step(
             &mut builder,
             left,
@@ -137,6 +161,33 @@ pub fn ripemd160_compress() -> Definition {
             RIGHT_ROTATION[round],
         );
     }
+    let working: Vec<_> = left.into_iter().chain(right).collect();
+    let packed = pack32(&mut builder, &working);
+    builder.finish(&packed)
+}
+
+/// Original public eleven-input/three-output compression ABI. Input 2's high
+/// half is checked zero. The wrapper retains the five initial chaining words,
+/// calls all five fixed phases, then applies cross-line feed-forward.
+pub fn ripemd160_compress(first_phase_id: u32) -> Definition {
+    let mut builder = Builder::new(11);
+    builder.assert_unsigned(builder.input(2), 32);
+    let initial = unpack32(&mut builder, 0, 5);
+    let inputs: Vec<_> = (0..11).map(|i| builder.input(i)).collect();
+    let mut working = builder.call(Word::constant(first_phase_id.into()), &inputs, 5);
+    for phase in 1..5 {
+        let mut arguments = working;
+        arguments.extend((3..11).map(|i| builder.input(i)));
+        working = builder.call(
+            Word::constant(u64::from(first_phase_id) + phase),
+            &arguments,
+            5,
+        );
+    }
+    let states: Vec<_> = (0..10)
+        .map(|i| builder.slice(working[i / 2], 32 * (i % 2) as u8, 32))
+        .collect();
+    let (left, right) = states.split_at(5);
     let result = [
         sum3(&mut builder, initial[1], left[2], right[3]),
         sum3(&mut builder, initial[2], left[3], right[4]),
@@ -144,20 +195,24 @@ pub fn ripemd160_compress() -> Definition {
         sum3(&mut builder, initial[4], left[0], right[1]),
         sum3(&mut builder, initial[0], left[1], right[2]),
     ];
-    let packed: Vec<_> = result
-        .chunks(2)
-        .map(|pair| {
-            if let Some(&high) = pair.get(1) {
-                let high = builder.rotate_left(high, 32);
-                builder.xor(pair[0], high)
-            } else {
-                pair[0]
-            }
-        })
-        .collect();
+    let packed = pack32(&mut builder, &result);
     builder.finish(&packed)
 }
 
-pub fn definitions() -> Vec<(&'static str, Definition)> {
-    vec![("ripemd160_compress", ripemd160_compress())]
+pub fn definitions(first_phase_id: u32) -> Vec<(&'static str, Definition)> {
+    vec![("ripemd160_compress", ripemd160_compress(first_phase_id))]
+}
+
+pub fn internal_definitions() -> Vec<(&'static str, Definition)> {
+    [
+        "ripemd160_phase0",
+        "ripemd160_phase1",
+        "ripemd160_phase2",
+        "ripemd160_phase3",
+        "ripemd160_phase4",
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, name)| (name, phase(index)))
+    .collect()
 }
