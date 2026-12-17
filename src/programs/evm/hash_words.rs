@@ -75,14 +75,14 @@ const SHA256_K: [u32; 64] = [
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ];
 
-/// FIPS 180-4 compression, including the message schedule and feed-forward.
-/// Inputs are four packed state words followed by eight packed message words.
-/// The result is four packed state words. Each addition wraps modulo 2^32.
-pub fn sha256_compress() -> Definition {
-    let mut builder = Builder::new(12);
-    let initial = unpack32(&mut builder, 0, 8);
-    let mut schedule = unpack32(&mut builder, 4, 16);
-    for i in 16..64 {
+/// Compute the next sixteen schedule words from the preceding sixteen.
+/// Eight full-width carriers pack the sixteen input and sixteen output u32s.
+/// The recurrence uses newly computed words as soon as their indices enter
+/// the next window, so consecutive calls implement the complete SHA schedule.
+pub fn sha256_schedule16() -> Definition {
+    let mut builder = Builder::new(8);
+    let mut schedule = unpack32(&mut builder, 0, 16);
+    for i in 16..32 {
         let a = schedule[i - 15];
         let c = schedule[i - 2];
         let r0 = rotate32(&mut builder, a, 7);
@@ -96,8 +96,23 @@ pub fn sha256_compress() -> Definition {
         let next = sum32(&mut builder, &[schedule[i - 16], s0, schedule[i - 7], s1]);
         schedule.push(next);
     }
+    let output = pack32(&mut builder, &schedule[16..]);
+    builder.finish(&output)
+}
+
+/// Eight consecutive SHA rounds, shared by all eight positions in a block.
+/// Inputs: four packed state carriers, four packed schedule carriers and four
+/// packed constant carriers. Outputs: four packed state carriers. Every half
+/// is a u32 by construction (a slice of a full u64 input); all input and output
+/// bits enter the complete call receipt. The caller supplies literal SHA K
+/// values, rather than trusting a round-index or a private constant table.
+pub fn sha256_rounds8() -> Definition {
+    let mut builder = Builder::new(12);
+    let initial = unpack32(&mut builder, 0, 8);
+    let schedule = unpack32(&mut builder, 4, 8);
+    let constants = unpack32(&mut builder, 8, 8);
     let mut state: [Word; 8] = std::array::from_fn(|i| initial[i]);
-    for i in 0..64 {
+    for i in 0..8 {
         // FIPS working words a through h, in specification order.
         let [a, b, c, d, e, f, g, h] = state;
         let r0 = rotate32(&mut builder, e, 6);
@@ -107,13 +122,7 @@ pub fn sha256_compress() -> Definition {
         let choice = choose32(&mut builder, e, f, g);
         let t1 = sum32(
             &mut builder,
-            &[
-                h,
-                sigma1,
-                choice,
-                Word::constant(u64::from(SHA256_K[i])),
-                schedule[i],
-            ],
+            &[h, sigma1, choice, constants[i], schedule[i]],
         );
         let r0 = rotate32(&mut builder, a, 2);
         let r1 = rotate32(&mut builder, a, 13);
@@ -125,13 +134,58 @@ pub fn sha256_compress() -> Definition {
         let next_e = add32(&mut builder, d, t1);
         state = [next_a, a, b, c, next_e, e, f, g];
     }
+    let output = pack32(&mut builder, &state);
+    builder.finish(&output)
+}
+
+/// FIPS 180-4 compression, with the original twelve-input/four-output ABI.
+/// The wrapper composes three schedule16 calls and eight rounds8 calls, then
+/// applies the eight feed-forward additions. Its calls bind complete packed
+/// states, schedule windows and literal K blocks. It retains the initial
+/// state locally, rather than forwarding it through each internal call.
+pub fn sha256_compress(schedule_id: u32, rounds_id: u32) -> Definition {
+    let mut builder = Builder::new(12);
+    let mut state: Vec<_> = (0..4).map(|i| builder.input(i)).collect();
+    let mut schedule: Vec<_> = (4..12).map(|i| builder.input(i)).collect();
+    for block in 0..4 {
+        for half in 0..2 {
+            let first_round = block * 16 + half * 8;
+            let mut arguments = state;
+            arguments.extend_from_slice(&schedule[half * 4..half * 4 + 4]);
+            arguments.extend(
+                SHA256_K[first_round..first_round + 8]
+                    .chunks_exact(2)
+                    .map(|pair| Word::constant(u64::from(pair[0]) | (u64::from(pair[1]) << 32))),
+            );
+            state = builder.call(Word::constant(rounds_id.into()), &arguments, 4);
+        }
+        if block != 3 {
+            schedule = builder.call(Word::constant(schedule_id.into()), &schedule, 8);
+        }
+    }
+    let initial = unpack32(&mut builder, 0, 8);
+    let working: Vec<_> = (0..8)
+        .map(|i| builder.slice(state[i / 2], 32 * (i % 2) as u8, 32))
+        .collect();
     let output: Vec<_> = (0..8)
-        .map(|i| add32(&mut builder, initial[i], state[i]))
+        .map(|i| add32(&mut builder, initial[i], working[i]))
         .collect();
     let packed = pack32(&mut builder, &output);
     builder.finish(&packed)
 }
 
-pub fn definitions() -> Vec<(&'static str, Definition)> {
-    vec![("sha256_compress", sha256_compress())]
+/// The public wrapper keeps its historical registry position. The two shared
+/// kernels are appended after all historical components by the EVM linker.
+pub fn definitions(first_internal_id: u32) -> Vec<(&'static str, Definition)> {
+    vec![(
+        "sha256_compress",
+        sha256_compress(first_internal_id, first_internal_id + 1),
+    )]
+}
+
+pub fn internal_definitions() -> Vec<(&'static str, Definition)> {
+    vec![
+        ("sha256_schedule16", sha256_schedule16()),
+        ("sha256_rounds8", sha256_rounds8()),
+    ]
 }
