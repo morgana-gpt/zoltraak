@@ -47,6 +47,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(rounds > 0 && rounds <= 20);
     parallel::set_num_threads(24);
     parallel::init();
+    let modes_csv = std::env::var("AXIS_BENCH_MODES")
+        .unwrap_or_else(|_| "ordinary-current,ordinary,x,y,y-w".into());
+    let modes: Vec<&str> = modes_csv.split(',').collect();
+    assert!(!modes.is_empty());
     let mut fixtures: Vec<(String, Layer, Vec<Vec<u64>>)> = vec![];
     if a.len() == 5 {
         let t = Instant::now();
@@ -90,7 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let check = n * layer.left.len() <= 1_000_000;
             let mut expected = None;
             // One untimed warm-up per fixture/count/orientation.
-            for mode in ["ordinary-current", "ordinary", "x", "y", "y-w"] {
+            for &mode in &modes {
                 let r = axis_bench::run(layer, &frames, mode, check);
                 if let Some(v) = &expected {
                     assert_eq!(&r["terminal"], v);
@@ -99,9 +103,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             for round in 0..rounds {
-                for position in 0..5 {
-                    let mode =
-                        ["ordinary-current", "ordinary", "x", "y", "y-w"][(position + round) % 5];
+                for position in 0..modes.len() {
+                    let mode = modes[(position + round) % modes.len()];
                     let mut r = axis_bench::run(layer, &frames, mode, check);
                     assert_eq!(Some(&r["terminal"]), expected.as_ref());
                     r["fixture"] = json!(name);
@@ -121,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut rejected = 0;
-    for mode in ["ordinary-current", "ordinary", "x", "y", "y-w"] {
+    for &mode in &modes {
         let result =
             std::panic::catch_unwind(|| axis_bench::run(&bad_layer, &bad_frames, mode, false));
         assert!(
@@ -133,7 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::panic::set_hook(hook);
     // Basis-level exhaustive verification of the polynomial RMFE is done by the
     // dependency; here every run checks projected products and sumcheck identities.
-    let result = json!({"schema":1,"counts":counts,"rounds":rounds,"backend_threads":parallel::num_threads(),"rayon_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),"order":"row, high-instance, low-instance; packed-coordinate normalization last","protocol_scope":"isolated arithmetic kernels; fixed challenges; no Fiat-Shamir, commitment, hybrid verifier or EVM proof","fixtures":metadata,"invalid_product_rejections":rejected,"runs":runs});
+    let result = json!({"schema":3,"modes":modes,"counts":counts,"rounds":rounds,"backend_threads":parallel::num_threads(),"rayon_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),"order":"rs64 and rmfe16: high visits then rows then low normalization; ordinary-current: visits then rows; ordinary: rows then visits","protocol_scope":"isolated arithmetic kernels; fixed challenges; no Fiat-Shamir, commitment, hybrid verifier or EVM proof","fixtures":metadata,"invalid_product_rejections":rejected,"runs":runs});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&result)?)?;
     Ok(())
 }
