@@ -78,8 +78,10 @@ rollback component. The saved result keeps the complete REVERT output/gas;
 fault and REVERT share this physical body.
 
 For each remaining entry, `revert_word` decrements the trail, reads the
-actual immutable undo triple and restores the corresponding KV word at the
-current rollback clock, then advances that clock. `revert_done` requires
+actual owned undo triple, restores the corresponding KV word and clears the
+three journal values at the current rollback clock, then advances that clock.
+The cleared values retain that clock as their history timestamp, as specified
+by the [zero-tail invariant](Concrete-journal-zero.md#zero-tail-invariant). `revert_done` requires
 trail=mark=0 and emits
 
 `[8, run, frame, completedClock, 0]`.

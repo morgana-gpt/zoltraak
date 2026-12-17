@@ -81,10 +81,10 @@ def callEntrySoftFailure : Except String NamedCircuit := do
 59 fresh owner;60 RAM limit;61 stack limit;62 final clock;
 63–66 first raw code word;67 code timestamp;68 reserved legacy child dispatch;
 69 journal top;70–73 recipient balance;74 balance timestamp;75 metadata
- timestamp;76–111 nine prior undo words;112–114 their coupled timestamps;
+ timestamp;76–111 nine reserved undo-value words (ignored);112–114 their coupled timestamps;
 115 existing empty-deletion marker,116 its timestamp;117 sticky RIPEMD
 marker,118 its timestamp. Touched variants reuse
-the first prior undo triple for their one possible append. -/
+the first reserved undo-value triple for their one possible append. -/
 def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : Bool := false)
     (wrapTouch : Bool := false) : Except String NamedCircuit := do
   let opcode : BVExpr 8 := .extract 0 8 (scalarInput 3)
@@ -271,7 +271,7 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
         if entry = 0 then laneInputs 44 4 else if entry = 1 then laneInputs 70 4
           else if wrapTouch then zero else laneInputs 38 4]
       for cell in [:3] do
-        let before := laneInputs (76 + 12 * entry + 4 * cell) 4
+        let before := Array.replicate 4 (constantWord 0)
         receives := receives.push (memory (8 + cell) (inputWord 0) index (inputWord (112 + entry)) before)
         sends := sends.push (memory (8 + cell) (inputWord 0) index
           (.select active (inputWord 2) (inputWord (112 + entry))) (chooseWords active after[cell]! before))
@@ -290,7 +290,7 @@ def callEntryEntered (transfers : Bool) (emptyCode : Bool := false) (touched : B
     let after := #[laneOutputs 46 4,
       #[constantWord 2,constantWord 0,constantWord 0,constantWord 0],zero]
     for cell in [:3] do
-      let before := laneInputs (76 + 4 * cell) 4
+      let before := Array.replicate 4 (constantWord 0)
       receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 69) (inputWord 112) before)
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 69)
         (.select 14 (inputWord 2) (inputWord 112)) (chooseWords 14 after[cell]! before))
