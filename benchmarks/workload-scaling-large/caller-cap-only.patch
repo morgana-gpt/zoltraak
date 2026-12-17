@@ -1,0 +1,28 @@
+--- adapted-e16-base.rs
++++ evm_workload_scaling.rs
+@@ -39,7 +39,7 @@
+     anchor: usize,
+     copies: usize,
+ ) -> (Statement, Frames) {
+-    assert!((1..=512).contains(&copies));
++    assert!((1..=2048).contains(&copies));
+     assert_eq!(base.counts[anchor], 1);
+     assert_eq!(frames[anchor], vec![vec![0]]);
+     assert!(
+@@ -182,14 +182,14 @@
+         .map(str::parse::<usize>)
+         .collect::<Result<Vec<_>, _>>()?;
+     if multipliers.is_empty()
+-        || multipliers.iter().any(|n| !(1..=512).contains(n))
++        || multipliers.iter().any(|n| !(1..=2048).contains(n))
+         || multipliers
+             .iter()
+             .collect::<std::collections::BTreeSet<_>>()
+             .len()
+             != multipliers.len()
+     {
+-        return Err("multipliers must be distinct integers from 1 through 512".into());
++        return Err("multipliers must be distinct integers from 1 through 2048".into());
+     }
+     let rounds = args.get(6).map_or("3", String::as_str).parse::<usize>()?;
+     if !(1..=100).contains(&rounds) {
