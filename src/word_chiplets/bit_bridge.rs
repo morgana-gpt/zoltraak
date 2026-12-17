@@ -87,25 +87,57 @@ impl RingMap {
         point: Vec<E>,
         slices: &[E; WORD_BITS],
     ) -> Result<(E, WordFunctional), BridgeError> {
+        self.reduce_scaled(point, slices, E::ONE)
+    }
+
+    /// Reduce a slice claim already multiplied by `input_scale`.
+    /// For several ports combined before normalization, apply `target` once
+    /// to the combined slices and return one `word_functional` per port.
+    pub fn reduce_scaled(
+        &self,
+        point: Vec<E>,
+        slices: &[E; WORD_BITS],
+        input_scale: E,
+    ) -> Result<(E, WordFunctional), BridgeError> {
+        Ok((
+            self.target(slices),
+            self.word_functional(point, input_scale)?,
+        ))
+    }
+
+    /// q(u) = Phi(input_scale * eq(point,u)). In general this is different
+    /// from input_scale * Phi(eq(point,u)): Phi is only GF(2)-linear.
+    pub fn word_functional(
+        &self,
+        point: Vec<E>,
+        input_scale: E,
+    ) -> Result<WordFunctional, BridgeError> {
         if point.len() >= usize::BITS as usize {
             return Err(BridgeError::SuffixTooWide);
         }
-        Ok((
-            self.target(slices),
-            WordFunctional {
-                point,
-                map: self.clone(),
-            },
-        ))
+        let mut power = input_scale;
+        let coefficients = std::array::from_fn(|i| {
+            let c = self.coefficients[i] * power;
+            power = power.square();
+            c
+        });
+        Ok(WordFunctional {
+            point,
+            input_scale,
+            coefficients,
+            map: self.clone(),
+        })
     }
 }
 
-/// Public q(u) = Phi(eq(r,u)). Its MLE has 64 rank-one Frobenius terms:
-/// q(t) = sum_k c[k] product_j (1 + r[j]^(2^k) + t[j]).
+/// Public q(u) = Phi(alpha * eq(r,u)). Its MLE has 64 rank-one Frobenius terms:
+/// q(t) = sum_k c[k] alpha^(2^k) product_j (1 + r[j]^(2^k) + t[j]).
 /// This is a word functional; it is not an arbitrary bit-plane opening.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WordFunctional {
     point: Vec<E>,
+    input_scale: E,
+    coefficients: [E; WORD_BITS],
     map: RingMap,
 }
 
@@ -115,7 +147,11 @@ impl WordFunctional {
     }
 
     pub fn coefficients(&self) -> &[E; WORD_BITS] {
-        &self.map.coefficients
+        &self.coefficients
+    }
+
+    pub fn input_scale(&self) -> E {
+        self.input_scale
     }
 
     pub fn domain_size(&self) -> usize {
@@ -127,7 +163,9 @@ impl WordFunctional {
         if address >= self.domain_size() {
             return Err(BridgeError::PrefixOutsideDomain);
         }
-        Ok(self.map.apply(eq_index(&self.point, address)))
+        Ok(self
+            .map
+            .apply(self.input_scale * eq_index(&self.point, address)))
     }
 
     /// Materialize only a requested live prefix, for an initial implementation
@@ -138,7 +176,7 @@ impl WordFunctional {
         }
         let mut weights = eq_prefix(&self.point, live_words);
         for weight in &mut weights {
-            *weight = self.map.apply(*weight);
+            *weight = self.map.apply(self.input_scale * *weight);
         }
         Ok(weights)
     }
@@ -160,7 +198,7 @@ impl WordFunctional {
         }
         let mut frobenius = self.point.clone();
         let mut out = E::ZERO;
-        for &coefficient in &self.map.coefficients {
+        for &coefficient in &self.coefficients {
             let low: Vec<_> = frobenius
                 .iter()
                 .zip(point)
@@ -185,7 +223,10 @@ impl WordFunctional {
             .iter()
             .enumerate()
             .fold(E::ZERO, |sum, (address, &word)| {
-                sum + self.map.apply(eq_index(&self.point, address)) * K(word)
+                sum + self
+                    .map
+                    .apply(self.input_scale * eq_index(&self.point, address))
+                    * K(word)
             }))
     }
 }
