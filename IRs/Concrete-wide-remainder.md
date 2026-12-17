@@ -6,7 +6,7 @@ Let B = 2²⁵⁶. An n-digit integer is Σᵢ xᵢBⁱ, where every digit xᵢ 
 
 This family certifies N = Q·M + R and 0 ≤ R < M. In particular, acceptance implies M > 0. It implements neither a zero-modulus convention nor an exponentiation algorithm. A MODEXP driver must select its zero-modulus behavior separately and must populate Q and R as untrusted witness values before requesting certification.
 
-A component is one fixed matrix with its message ports. A visit is one execution of a component. This family contains six components. It makes no native multiplication call: it consumes one actual, fully qualified completion of the existing full product family.
+A component is one fixed matrix with its message ports. A visit is one execution of a component. This family contains seven components, including one rectangular begin that shares the five scan components. It makes no native multiplication call: it consumes one actual, fully qualified completion of the existing full product family.
 
 ## Bank ownership and lifetime
 
@@ -34,13 +34,13 @@ Flag 127 is the six-word scan cursor:
 
 `[127, run, frame, productStartClock, currentClock, packed]`.
 
-The packed word contains an addition carry at bit 0, a comparison carry at bit 1, six-bit n at bits 2–7, a six-bit digit index at bits 8–13, and the five three-bit bank IDs N/Q/M/R/P at bits 14–28. Bits 29–63 are zero. Receive ports reconstruct this canonical word, so discarded upper private input bits cannot change an externally supplied cursor. No identifier or clock is narrowed.
+The packed word contains an addition carry at bit 0, a comparison carry at bit 1, six-bit n at bits 2–7, a six-bit digit index at bits 8–13, and the five three-bit bank IDs N/Q/M/R/P at bits 14–28. Bits 29–34 contain the last numerator/product digit index and bit 35 selects the rectangular protocol. Bits 36–63 are zero. The ordinary begin seeds lastIndex = 2n − 1 and mode = 0; the rectangular begin seeds lastIndex = q + m − 1 and mode = 1. Neither field is free advice. Receive ports reconstruct this canonical word, so discarded upper private input bits cannot change an externally supplied cursor. No identifier or clock is narrowed.
 
 Flag 128 is the completion:
 
 `[128, run, frame, productStartClock, n, Nbank, Qbank, Mbank, Rbank, Pbank, finalClock]`.
 
-Its final clock is productEndClock + 2n. The largest new tuple has 11 words; the linked product's existing native receipt has 18. The library's maximum tuple bound of 52 words is unchanged.
+Its final clock is productEndClock + 2n. The shared physical completion port appends one zero word in ordinary mode, which is identical under the bus's existing trailing-zero padding. The coordinator retains the original 11-word completion JSON shape. The largest new tuple has 12 words; the linked product's existing native receipt has 18. The library's maximum tuple bound of 52 words is unchanged.
 
 ## Scan construction
 
@@ -78,23 +78,32 @@ The returned report contains the product request, certificate request and comple
 
 The small host-only bookkeeping extraction from the product coordinator changes no product matrix, ABI or arithmetic. It exposes actual endpoints and allows the certifier to resume them read-only.
 
+## Rectangular entry and the shared scan
+
+The rectangular product has q quotient digits and m modulus digits, independently in 1…32. Its certificate request is `[132, run, frame, productStartClock, q, m, Nbank, Qbank, Mbank, Rbank, Pbank]`. The additional begin consumes the complete genuine flag 131 product completion, including both lengths, all bank identities and its actual end clock.
+
+The same scan now reads R/M for m lower digits and N/P for all q + m digits. The final index is q + m − 1, canonically carried inside the existing packed word. The rectangular completion is `[133, run, frame, productStartClock, m, Nbank, Qbank, Mbank, Rbank, Pbank, finalClock, q]`, where finalClock = productEndClock + q + m. Its q field is reconstructed from the proven limits, not an independent private hint. Mode and both limits remain bound through every cursor receive and send. The ordinary 126/128 entry and completion retain their original meaning and packet fields.
+
+`wide_remainder::execute_rectangular` accepts a `RectRemainderJob` with the rectangular product job and the same numerator/remainder bank fields. It uses the same actual frame cache, read-only memory continuation, report structure and padded-boundary checker as the ordinary API. The separate rectangular product specification describes the asymmetric initial base-reduction application. Neither entry assumes unused high modulus words are zero: every represented modulus digit is included in its actual product and bound check.
+
 ## Measured cost
 
-The focused export contains exactly these six new components:
+The focused export contains these seven components; both entry modes use the same five scan components:
 
 | Component | Boolean rows | Boolean terms | Witness words |
 | --- | ---: | ---: | ---: |
-| begin | 26 | 105 | 11 |
+| ordinary begin | 29 | 122 | 11 |
 | lower | 847 | 5,367 | 35 |
-| upper carry 0 | 214 | 1,199 | 15 |
-| upper carry 1 | 469 | 2,473 | 19 |
-| finish carry 0 | 203 | 1,148 | 15 |
-| finish carry 1 | 459 | 2,424 | 19 |
-| Total static family | 2,218 | 12,716 | — |
+| upper carry 0 | 212 | 1,187 | 15 |
+| upper carry 1 | 467 | 2,461 | 19 |
+| finish carry 0 | 216 | 1,232 | 15 |
+| finish carry 1 | 472 | 2,508 | 19 |
+| rectangular begin | 51 | 230 | 12 |
+| Total static family | 2,294 | 13,107 | — |
 
-A certificate has 2n + 1 visits and no additional native product. Its Boolean row cost is 1,061n + 15, plus 255 for each incrementing nonfinal upper digit and 256 if the final digit increments. Hence its cost lies between 1,061n + 15 and 1,316n + 16.
+A certificate has 2n + 1 visits and no additional native product. Its Boolean row cost is 1,059n + 33, plus 255 for each incrementing nonfinal upper digit and 256 if the final digit increments. Hence its cost lies between 1,059n + 33 and 1,314n + 34.
 
-For distinct Q/M banks, the combined full product and certificate use n² native products and 2n² + 4n + 2 visits. Their Boolean cost lies between 732n² + 1,427n + 47 and 732n² + 1,682n + 48. At n = 32 this is 795,279…803,440 Boolean rows, 1,024 native products and 2,178 visits. These are program costs, not a prover benchmark. General modular multiplication and exponentiation still require an efficient driver and width selection.
+For distinct Q/M banks, the combined full product and certificate use n² native products and 2n² + 4n + 2 visits. Their Boolean cost lies between 732n² + 1,425n + 65 and 732n² + 1,680n + 66. At n = 32 this is 795,233…803,394 Boolean rows, 1,024 native products and 2,178 visits. These are program costs, not a prover benchmark. General modular multiplication and exponentiation still require an efficient driver and width selection.
 
 ## Actual execution evidence and remaining boundary
 

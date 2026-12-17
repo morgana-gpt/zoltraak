@@ -3,7 +3,8 @@
 //! completion once, and preserves the same actual RAM history throughout.
 use super::{
     copy::MemoryWord,
-    wide_products::{self, Coordinator, ProductJob},
+    wide_products::{self, Coordinator, ProductExecution, ProductJob},
+    wide_rect_products::{self, RectProductJob},
 };
 use crate::{Error, ErrorPath, Result, dsl::Program};
 use serde::{Deserialize, Serialize};
@@ -37,31 +38,45 @@ fn invalid(reason: &'static str) -> Error {
     Error::must_not_happen(ErrorPath::Witness, reason)
 }
 
-pub fn execute(
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RectRemainderJob {
+    pub product: RectProductJob,
+    pub numerator_bank: u64,
+    pub remainder_bank: u64,
+}
+
+fn certify(
     program: &Program,
     names: &[String],
-    job: RemainderJob,
+    memory: Vec<MemoryWord>,
+    product: ProductExecution,
+    numerator_bank: u64,
+    remainder_bank: u64,
+    rectangular: bool,
 ) -> Result<RemainderExecution> {
-    let run = job.product.run;
-    let frame = job.product.frame;
-    let start_clock = job.product.clock;
-    let digit_count = job.product.digits;
-    let numerator_bank = job.numerator_bank;
-    let quotient_bank = job.product.bank_a;
-    let modulus_bank = job.product.bank_b;
-    let remainder_bank = job.remainder_bank;
-    let product_bank = job.product.bank_out;
+    let product_request = product.report.request;
+    let product_completion = product.report.completion;
+    let run = product_completion[1];
+    let frame = product_completion[2];
+    let start_clock = product_completion[3];
+    let quotient_count = product_completion[4];
+    let modulus_count = if rectangular {
+        product_completion[5]
+    } else {
+        quotient_count
+    };
+    let bank_index = if rectangular { 6 } else { 5 };
+    let quotient_bank = product_completion[bank_index];
+    let modulus_bank = product_completion[bank_index + 1];
+    let product_bank = product_completion[bank_index + 2];
+    let product_end_clock = *product_completion.last().unwrap();
     let banks = [numerator_bank, modulus_bank, remainder_bank, product_bank];
     if banks.iter().any(|&bank| bank > 7) || banks.into_iter().collect::<BTreeSet<_>>().len() != 4 {
         return Err(invalid(
             "remainder scan requires four distinct bounded data banks",
         ));
     }
-    let memory = job.product.memory.clone();
-    let product = wide_products::execute(program, names, job.product)?;
-    let product_request = product.report.request;
-    let product_completion = product.report.completion;
-    let product_end_clock = product_completion[8];
     let mut machine = Coordinator::resume_readonly(
         program,
         names,
@@ -71,29 +86,39 @@ pub fn execute(
         product.report.final_memory,
         product.frames,
     )?;
-    let request = vec![
-        126,
+    let mut request = vec![
+        if rectangular { 132 } else { 126 },
         run,
         frame,
         start_clock,
-        digit_count,
+        modulus_count,
         numerator_bank,
         quotient_bank,
         modulus_bank,
         remainder_bank,
         product_bank,
     ];
+    if rectangular {
+        request.insert(4, quotient_count);
+    }
     let mut begin_inputs = request[1..].to_vec();
     begin_inputs.push(product_end_clock);
-    let mut cursor = machine.invoke("wide_remainder_begin", &begin_inputs)?;
-    for _ in 0..2 * digit_count {
+    let mut cursor = machine.invoke(
+        if rectangular {
+            "wide_remainder_rect_begin"
+        } else {
+            "wide_remainder_begin"
+        },
+        &begin_inputs,
+    )?;
+    for _ in 0..quotient_count + modulus_count {
         if cursor.len() != 6 || cursor[0] != 127 {
             return Err(invalid("remainder cursor shape"));
         }
         let packed = cursor[5];
         let digit_index = packed >> 8 & 63;
-        let lower = digit_index < digit_count;
-        let last = digit_index == 2 * digit_count - 1;
+        let lower = digit_index < modulus_count;
+        let last = digit_index == quotient_count + modulus_count - 1;
         let increment = packed & 1 != 0;
         let numerator = machine.word(64 * numerator_bank + digit_index);
         let product = machine.word(64 * product_bank + digit_index);
@@ -125,23 +150,25 @@ pub fn execute(
         cursor = machine.invoke(&component, &inputs)?;
     }
     let end_clock = product_end_clock
-        .checked_add(2 * digit_count)
+        .checked_add(quotient_count + modulus_count)
         .ok_or_else(|| invalid("remainder clock overflow"))?;
-    if cursor
-        != [
-            128,
-            run,
-            frame,
-            start_clock,
-            digit_count,
-            numerator_bank,
-            quotient_bank,
-            modulus_bank,
-            remainder_bank,
-            product_bank,
-            end_clock,
-        ]
-    {
+    let mut expected = vec![
+        if rectangular { 133 } else { 128 },
+        run,
+        frame,
+        start_clock,
+        modulus_count,
+        numerator_bank,
+        quotient_bank,
+        modulus_bank,
+        remainder_bank,
+        product_bank,
+        end_clock,
+    ];
+    if rectangular {
+        expected.push(quotient_count);
+    }
+    if cursor != expected {
         return Err(invalid("remainder full completion identity/clock mismatch"));
     }
     machine.close(
@@ -149,7 +176,7 @@ pub fn execute(
         &[cursor.clone()],
     )?;
     let (initial_memory, final_memory) = machine.endpoints();
-    let remainder_digits = (0..digit_count)
+    let remainder_digits = (0..modulus_count)
         .map(|index| machine.word(64 * remainder_bank + index).value)
         .collect();
     let component_visits = machine.visits();
@@ -165,6 +192,50 @@ pub fn execute(
             component_visits,
         },
     })
+}
+
+pub fn execute(
+    program: &Program,
+    names: &[String],
+    job: RemainderJob,
+) -> Result<RemainderExecution> {
+    let memory = job.product.memory.clone();
+    let product = wide_products::execute(program, names, job.product)?;
+    certify(
+        program,
+        names,
+        memory,
+        product,
+        job.numerator_bank,
+        job.remainder_bank,
+        false,
+    )
+}
+
+pub fn execute_rectangular(
+    program: &Program,
+    names: &[String],
+    job: RectRemainderJob,
+) -> Result<RemainderExecution> {
+    let memory = job.product.memory.clone();
+    let product = wide_rect_products::execute(program, names, job.product)?;
+    certify(
+        program,
+        names,
+        memory,
+        product,
+        job.numerator_bank,
+        job.remainder_bank,
+        true,
+    )
+}
+
+pub fn execute_rectangular_json(
+    program: &Program,
+    names: &[String],
+    json: &str,
+) -> Result<RemainderExecution> {
+    execute_rectangular(program, names, serde_json::from_str(json)?)
 }
 
 pub fn execute_json(program: &Program, names: &[String], json: &str) -> Result<RemainderExecution> {

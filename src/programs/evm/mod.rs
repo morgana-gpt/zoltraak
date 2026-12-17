@@ -32,3 +32,4 @@ mod trie_traversal;
 pub mod validate;
 pub mod wide_products;
 pub mod wide_remainder;
+pub mod wide_rect_products;
