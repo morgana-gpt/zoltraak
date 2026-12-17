@@ -428,15 +428,22 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     let mut builtins = super::integers::native_definitions(integer_id);
     let dsl = |(name, definition)| (name, LinkComponent::Dsl(definition));
     builtins.extend(super::modular_integers::definitions(integer_id + 1, integer_id + 3).into_iter().map(dsl));
-    builtins.extend(super::hash_words::definitions().into_iter().map(dsl));
-    builtins.extend(super::ripemd::definitions().into_iter().map(dsl));
-    builtins.extend(super::blake2::definitions().into_iter().map(dsl));
-    builtins.extend(super::division_buckets::native_definitions(integer_id + 3).into_iter().map(dsl));
+    let mut after_sha = Vec::new();
+    after_sha.extend(super::ripemd::definitions().into_iter().map(dsl));
+    after_sha.extend(super::blake2::definitions().into_iter().map(dsl));
+    after_sha.extend(super::division_buckets::native_definitions(integer_id + 3).into_iter().map(dsl));
     let permutation_id =
-        u32::try_from(circuits.len() + builtins.len() + super::trie_keys::NAMES.len() + 2)
+        u32::try_from(circuits.len() + builtins.len() + 1 + after_sha.len() + super::trie_keys::NAMES.len() + 2)
             .map_err(|_| invalid("component count"))?;
+    // Append shared hash kernels after Keccak, preserving every historical ID
+    // and the public compression call ABI. The wrapper binds their full receipts.
+    let first_sha_internal = permutation_id.checked_add(1)
+        .ok_or_else(|| invalid("component count"))?;
+    builtins.extend(super::hash_words::definitions(first_sha_internal).into_iter().map(dsl));
+    builtins.extend(after_sha);
     builtins.extend(super::trie_keys::definitions(permutation_id).into_iter().map(dsl));
-    for name in builtins.iter().map(|(name, _)| *name).chain([
+    let sha_internals: Vec<_> = super::hash_words::internal_definitions().into_iter().map(dsl).collect();
+    for name in builtins.iter().chain(&sha_internals).map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",
         "keccak_f",
@@ -471,6 +478,11 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
             callees.insert(*name, ((circuits.len() + index) as u32, arguments, returns));
         }
     }
+    for (index, (name, definition)) in sha_internals.iter().enumerate() {
+        if let Some((arguments, returns)) = definition.call_signature() {
+            callees.insert(*name, (first_sha_internal + index as u32, arguments, returns));
+        }
+    }
     callees.insert("keccak_f", (keccak_id, 25, 25));
     callees.insert("keccak_final", (final_id, 43, 4));
     let definitions: Result<Vec<_>> = circuits.iter().map(|c| c.compile(&callees).map(LinkComponent::Dsl)).collect();
@@ -485,9 +497,15 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     definitions.push(LinkComponent::Dsl(super::hash::full_block(target)));
     definitions.push(LinkComponent::Dsl(super::hash::final_block(target)));
     definitions.push(LinkComponent::Native(super::hash::permutation()));
+    let mut internal_names = Vec::new();
+    for (name, definition) in sha_internals {
+        internal_names.push(name.to_owned());
+        definitions.push(definition);
+    }
     let program = Program::link(entry, definitions)?;
     let mut names: Vec<_> = circuits.into_iter().map(|c| c.name).collect();
     names.extend(builtin_names);
     names.extend(["keccak_absorb136", "keccak_final", "keccak_f"].map(str::to_owned));
+    names.extend(internal_names);
     Ok((program, names))
 }

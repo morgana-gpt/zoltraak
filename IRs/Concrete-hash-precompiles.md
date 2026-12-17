@@ -191,8 +191,10 @@ The factory `nativeHashPrecompileWorkers` exports 46 new IDs:
 | SHA / RIPEMD output | 2 | 128 each. |
 
 The 46 finite driver matrices sum to 25,607 Boolean rows, excluding compression,
-existing declarations and other Rust builtins. SHA compression is 26,880 rows
-and 279,191 terms; RIPEMD compression is 23,904 rows and 226,282 terms. The largest
+existing declarations and other Rust builtins. The shared
+[SHA compression family](Concrete-sha256-compression.md) has 4,096 static rows
+and 47,328 terms across three IDs, and executes 23,296 rows per block. RIPEMD
+compression is 23,904 rows and 226,282 terms. The largest
 new tuple is the 18-word SHA pure receipt, below the existing 52-word library
 bound. The changing global builtin count does not change these driver totals.
 
