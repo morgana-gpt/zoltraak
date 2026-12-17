@@ -1,0 +1,9 @@
+{
+  "review_commit": "f5a0db850380963e807107a6d73152caa1002ab4",
+  "base_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+  "files": {
+    "src/verifier/prover/tables.rs": "f848fc214186215ef0a5eeedc1edddb0d74f2d40e511b7dd0006bfa45ad3639d",
+    "src/verifier/prover/layer.rs": "7fe7dff9e4f4f510c6b0936b035f5d372d081383d962d767c9cb96b52193723c"
+  },
+  "scope": "Read-only static source/math review; no source edits/builds/oracles/proofs/key setup."
+}

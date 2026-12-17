@@ -1,6 +1,6 @@
 # Lazy static linear maps by component
 
-This isolated prover-runtime candidate prepares each component's static linear maps on first access. Previously, the first scatter compiled maps for the entire key even though its jobs consumed only requested components. The private cache now holds one OnceLock per component. There is no public option, declared-program change, key/serialization change, verifier-equation change or protocol-parameter change. Actual cold/warm proof timings and byte parity remain pending the parent-controlled comparison.
+This isolated prover-runtime candidate prepares each component's static linear maps on first access. Previously, the first scatter compiled maps for the entire key even though its jobs consumed only requested components. The private cache now holds one OnceLock per component. There is no public option, declared-program change, key/serialization change, verifier-equation change or protocol-parameter change. The [actual cold/warm runtime report](Prover-lazy-component-maps-runtime.md) records 52 accepted proofs/changed-statement rejections and all 26 exact proof pairs, retaining mixed warm results. Main integration remains a parent decision/check.
 
 The source base is final integrated `1bb30176777c0132a928adb5bb238407be60c51b`; the candidate core is `f5a0db850380963e807107a6d73152caa1002ab4`. Only `tables.rs` and `layer.rs` change. Boolean level evaluation, guarded common-row scheduling, graph support normalization and all other prover kernels retain their final integrated source.
 
@@ -33,6 +33,8 @@ The [current full-key oracle](https://github.com/morgana-gpt/zoltraak/blob/f5a0d
 Native TOOL release build, final native all-target compilation, generic no-prover library compilation and generic prover-without-BitZ compilation passed. Runtime uses TOOL lock SHA256 `87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3`; root checks use distinct lock `c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b`. The first unit compile was paused/resumed to preserve the parent's quiet timing window. An added required worker-reload case was recompiled and observed explicitly; its coverage is not inferred from the earlier pass. Compilation elapsed times are not proving benchmarks.
 
 These are compiler/static-map/value checks. No proof, independent proof-verifier invocation or timed proof campaign was run by this child. Parent proof acceptance, changed-statement rejection and exact byte comparisons are still required before adoption.
+
+The independent [pinned source review](data/lazy-component-maps/independent-source-review.md), SHA256 `a5bec917994696de283550376a7d9f43a84e3552b48fe8a324ad6054f21f2747`, found no blocker. It confirms same-key cache authority, exact normalized order/fingerprint semantics, acyclic component-to-support initialization and no transitive pool dispatch. The reviewer ran no build, oracle or proof. Its pinned snapshot/manifest are retained alongside the review.
 
 ## Frozen comparison
 

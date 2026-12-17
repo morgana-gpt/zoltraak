@@ -1,0 +1,541 @@
+{
+  "utc": "2026-12-17T08:32:44.585948+00:00",
+  "baseline": {
+    "source_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+    "scope": "Final main combination: guarded weighted rows + first Boolean + fixed XOR + graph levels. EVM CLI defaults parallel; generic Verifier selected-root default remains. Same prototype caller sources; explicit parallel mode matches CLI behavior. No program/key/profile/proof parameter change.",
+    "native_flags": "-C target-cpu=native",
+    "link_commands": [
+      [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean/.local/integrated-final-prover/evm_workload_scaling.rs",
+        "-o",
+        "/home/codex/work/lean/.local/integrated-final-prover/candidate-native",
+        "-L",
+        "dependency=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ],
+      [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean/.local/integrated-final-prover/storage_control.rs",
+        "-o",
+        "/home/codex/work/lean/.local/integrated-final-prover/storage-candidate-native",
+        "-L",
+        "dependency=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ]
+    ],
+    "runtime_fingerprint": {
+      "rustc": 1625334936438085654,
+      "features": "[\"bitz\", \"default\", \"prover\"]",
+      "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+      "target": 9908790984817427467,
+      "profile": 2040997289075261528,
+      "path": 5790972910134182789,
+      "deps": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          12365601189097322599
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          5151624620109177102
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          1499496442736373509
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ],
+      "local": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-db3df8e7bed6ccad/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ],
+      "rustflags": [
+        "-C",
+        "target-cpu=native"
+      ],
+      "config": 9396254390672932401,
+      "compile_kind": 0
+    },
+    "files": [
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "bytes": 25800642,
+        "sha256": "66799ebec6f0d48bf73d739f7f0de8a1915234ea87fdd080e6dc2200e7ffdd92"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "bytes": 2057770,
+        "sha256": "7623b14cb7ddd3d69c7d29da176d1b6d6a1385a23779f67b5afbe1285dfd733d"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libtracing-c043eecb5da63947.rlib",
+        "bytes": 641226,
+        "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "bytes": 287166,
+        "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/deps/libverifier-1df672ea22ae240d.rlib",
+        "bytes": 1571898,
+        "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/candidate-native",
+        "bytes": 9606856,
+        "sha256": "7cb305d523f5f0fa98766fa1d757e448c89e296180399629d29ee43ac324fcc0"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/storage-candidate-native",
+        "bytes": 9592680,
+        "sha256": "d6552f9f748c2a39291db2806b153e579b0e2cb9c291eb52f0f1f55c5fabdb0c"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover-native/release/evm-message-proof",
+        "bytes": 5476592,
+        "sha256": "9faf24df1c753e0ff9c55aff4517b5a1bb914df18301755b38bb2e06e2ef8650"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/evm_workload_scaling.rs",
+        "bytes": 16804,
+        "sha256": "357397b19628633fa236a24da5ee18a27084f773487b1f10851466d50f4fe528"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/storage_control.rs",
+        "bytes": 18154,
+        "sha256": "6c6dfceb8e80f8d0a339c88a3d1355c2973694470d5b1d948ff83cdce8182518"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/support/profile.rs",
+        "bytes": 1994,
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/lean/.local/integrated-final-prover/support/rusage.rs",
+        "bytes": 3289,
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      }
+    ],
+    "checks": {
+      "native_tool_build": true,
+      "native_all_target_bitz": true
+    }
+  },
+  "candidate": {
+    "core_commit": "f5a0db850380963e807107a6d73152caa1002ab4",
+    "base_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+    "scope": "Private per-component static map materialization. No public config, program/key, arithmetic, proof/protocol/parameter changes. Final harness sources copied exactly.",
+    "runtime_flags": "-C target-cpu=native",
+    "comparison_env": {
+      "RAYON_NUM_THREADS": "48",
+      "RCS_BOOLEAN_MATRIX_EVALUATION": "parallel"
+    },
+    "cli_default": "ParallelLevels inherited unchanged from base",
+    "tool_lock": {
+      "path": "/home/codex/work/lean-agents/lazy-component-maps/tools/evm-message-proof/Cargo.lock",
+      "bytes": 30689,
+      "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+    },
+    "root_check_lock": {
+      "path": "/home/codex/work/lean-agents/lazy-component-maps/Cargo.lock",
+      "bytes": 35213,
+      "sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b"
+    },
+    "runtime_fingerprint": {
+      "rustc": 1625334936438085654,
+      "features": "[\"bitz\", \"default\", \"prover\"]",
+      "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+      "target": 9908790984817427467,
+      "profile": 2040997289075261528,
+      "path": 2473817260053730622,
+      "deps": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          11417966539900338151
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          6272312016230685372
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          17896514925609638472
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ],
+      "local": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-5fb4d97ba3689da7/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ],
+      "rustflags": [
+        "-C",
+        "target-cpu=native"
+      ],
+      "config": 9396254390672932401,
+      "compile_kind": 0
+    },
+    "runtime_library": {
+      "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/librcs-5fb4d97ba3689da7.rlib",
+      "bytes": 25704960,
+      "sha256": "7ef501868f72f5c16ed4adc2d95f0e1f636ca77e492439e799f01ef9f35e1fe6"
+    },
+    "cli": {
+      "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/evm-message-proof",
+      "bytes": 5463488,
+      "sha256": "b221fea30889ea8fcb8410e737d2a978203831a5918c85a51e5397cf3b8fc41d"
+    },
+    "harnesses": {
+      "original": {
+        "executable": {
+          "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/candidate-native",
+          "bytes": 9593392,
+          "sha256": "f6c6a178b733d93d93edf822d4b213284c5f596e99a06a4fd39f148a3e57996f"
+        },
+        "source": {
+          "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/evm_workload_scaling.rs",
+          "bytes": 16804,
+          "sha256": "357397b19628633fa236a24da5ee18a27084f773487b1f10851466d50f4fe528"
+        },
+        "support": [
+          {
+            "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/support/profile.rs",
+            "bytes": 1994,
+            "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+          },
+          {
+            "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/support/rusage.rs",
+            "bytes": 3289,
+            "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+          }
+        ],
+        "link_command": [
+          "rustc",
+          "--edition=2024",
+          "-O",
+          "-C",
+          "target-cpu=native",
+          "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/evm_workload_scaling.rs",
+          "-o",
+          "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/candidate-native",
+          "-L",
+          "dependency=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps",
+          "--extern",
+          "rcs=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/librcs-5fb4d97ba3689da7.rlib",
+          "--extern",
+          "serde_json=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+          "--extern",
+          "tracing=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+          "--extern",
+          "parallel=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "--extern",
+          "leanvm_verifier=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+        ]
+      },
+      "gas": {
+        "executable": {
+          "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/storage-candidate-native",
+          "bytes": 9579088,
+          "sha256": "3b756576a8e278db3715dcf25cec51c11ea90f79b9ff6c93a3432d76c2d30213"
+        },
+        "source": {
+          "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/storage_control.rs",
+          "bytes": 18154,
+          "sha256": "6c6dfceb8e80f8d0a339c88a3d1355c2973694470d5b1d948ff83cdce8182518"
+        },
+        "support": [
+          {
+            "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/support/profile.rs",
+            "bytes": 1994,
+            "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+          },
+          {
+            "path": "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/support/rusage.rs",
+            "bytes": 3289,
+            "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+          }
+        ],
+        "link_command": [
+          "rustc",
+          "--edition=2024",
+          "-O",
+          "-C",
+          "target-cpu=native",
+          "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/storage_control.rs",
+          "-o",
+          "/home/codex/work/lean-agents/lazy-component-maps/.local/lazy-maps/harness/storage-candidate-native",
+          "-L",
+          "dependency=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps",
+          "--extern",
+          "rcs=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/librcs-5fb4d97ba3689da7.rlib",
+          "--extern",
+          "serde_json=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+          "--extern",
+          "tracing=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+          "--extern",
+          "parallel=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "--extern",
+          "leanvm_verifier=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+        ]
+      }
+    },
+    "feature_checks": [
+      {
+        "label": "native-all-targets",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--all-targets"
+        ],
+        "rustflags": "-C target-cpu=native",
+        "elapsed_s": 34.91758026601747,
+        "returncode": 0
+      },
+      {
+        "label": "generic-no-prover",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--no-default-features",
+          "--lib"
+        ],
+        "rustflags": "",
+        "elapsed_s": 9.345092092989944,
+        "returncode": 0
+      },
+      {
+        "label": "generic-prover-no-bitz",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--no-default-features",
+          "--features",
+          "prover",
+          "--lib"
+        ],
+        "rustflags": "",
+        "elapsed_s": 8.5442109190044,
+        "returncode": 0
+      }
+    ],
+    "final_all_target_recheck": "PASS after required worker-reload test addition",
+    "full_key_static_oracle": {
+      "components": 998,
+      "exact_static_map_kinds_constants_columns_terms_and_weighted_basis": true,
+      "initial_prepared": 0,
+      "prepared_after_all_requests": 998,
+      "prepared_for_statement": 120,
+      "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+      "scope": "Static-map oracle only; no proof or benchmark run."
+    },
+    "checks": [
+      "Native TOOL build PASS",
+      "Native/all-target plus generic no-prover and generic prover/no-BitZ PASS",
+      "Actual changing-mask scatter and all-channel static maps/fingerprints match eager PASS",
+      "Existing independent affine fingerprint reference PASS",
+      "Fresh-reload first worker access with empty support/map caches PASS (marker observed)",
+      "Graph reload, serialization/program identity, field/bit/mixed/empty maps, missing prefixes and tails PASS",
+      "Current998 full-key all static maps, coefficients/order/weighted basis match eager PASS"
+    ],
+    "unchanged_source_bytes": {
+      "map_representation_compile_apply_prefix_sha256": "77cb37eb901dc0ed898a4047d0a46be9ca9ad75a855c42970d847fb37d862ba9",
+      "fingerprint_arithmetic_body_sha256": "fc9275ed96ce9107417cf2e6f51e49b704430ceea8e96a231a260985f4108cc1"
+    },
+    "proof_runs": 0
+  },
+  "baseline_manifest_sha256": "da6e723b684c9d058c2d58ebf618e9c2c01e35d1e5320a3b63cc81ed11e99388",
+  "candidate_manifest_sha256": "e9e9dc353b122e4bb4d3183950b2a89ec4496d1afa74fe9c052395195bfc6394",
+  "scope": "Lazy static component map preparation only; all code/key/profile/parameters and first-message/row/graph algorithms otherwise final1bb. Cold first proof and warm repeated proofs are reported separately.",
+  "env": {
+    "RAYON_NUM_THREADS": "48",
+    "RCS_BOOLEAN_MATRIX_EVALUATION": "parallel"
+  },
+  "original_copies": [
+    1,
+    64,
+    512
+  ],
+  "rounds": 3,
+  "verified_entries": 24
+}

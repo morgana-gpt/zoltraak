@@ -1,0 +1,62 @@
+{
+  "scope": "Independent saved-file audit only, no prover/verifier/build/oracle run by reporting child. Parent executed all paired proofs.",
+  "accepted_and_changed_statement_rejected": 52,
+  "exact_proof_pairs": 26,
+  "exact_boundary_file_pairs": 16,
+  "matching_runtime_fingerprint_fields": [
+    "rustc",
+    "features",
+    "profile",
+    "target",
+    "rustflags",
+    "config",
+    "compile_kind"
+  ],
+  "differing_dependency_fingerprint_names": [
+    "zoltraak_dsl_macros",
+    "zoltraak_witness_runtime",
+    "zoltraak_bitz"
+  ],
+  "files": {
+    "original-baseline.json": {
+      "bytes": 55010,
+      "sha256": "b0a69ba2e11844ea3bbb5f6c736a82497cf3f5e321974d8a07727ac3312a11d7"
+    },
+    "original-candidate.json": {
+      "bytes": 55291,
+      "sha256": "03c76df12b343b06aaba656fd609951de8192888199ea9bc901a7da52b8f3c7c"
+    },
+    "gas-baseline.json": {
+      "bytes": 602673,
+      "sha256": "61e6860c5cfc119947c6c0fc2994b164ae802d1af3b9ff8cd231819d358ab47d"
+    },
+    "gas-candidate.json": {
+      "bytes": 603230,
+      "sha256": "dac099f358b122bc90b2a1e9b92b960a237ffe4178df05d1c3dc7128dae9dd84"
+    },
+    "root-manifest.json": {
+      "bytes": 20047,
+      "sha256": "7117c3dd05f9a270dc00a788177af8cc52590be5694809417f19a611447a78a6"
+    },
+    "original-root-parity.json": {
+      "bytes": 1448,
+      "sha256": "c2b0ecbc13dceb6624eacb4395947ed394939362e742cd80e9be489aeb300b16"
+    },
+    "gas-root-parity.json": {
+      "bytes": 2527,
+      "sha256": "013f17d4967d3ac45844dc766faa5ecdc2cb207ecc370a30301874704f9c1fb2"
+    },
+    "original-audit.json": {
+      "bytes": 108883,
+      "sha256": "69f718aedd7a9733903acd8babadb626f1f92fbeb1d227833eadb0ec82226bf4"
+    },
+    "gas-audit.json": {
+      "bytes": 182450,
+      "sha256": "2ff65dfe5891b3ae62f091411fe0a9044d29626f2663422e9ec2ea42856f192f"
+    }
+  },
+  "same_source_harnesses": true,
+  "baseline": "1bb30176777c0132a928adb5bb238407be60c51b",
+  "candidate": "f5a0db850380963e807107a6d73152caa1002ab4",
+  "interpretation": "Cold first proof improves in both retained cases. Warm/post-initialization cohorts are mixed; no stable warm speedup or causal attribution claimed."
+}
