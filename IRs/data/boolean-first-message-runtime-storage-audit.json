@@ -1,0 +1,327 @@
+{
+  "result": "PASS",
+  "scope": "Read-only static/hash/JSON/claim/header audit. No proof, verifier, build, key setup or oracle.",
+  "measured_runs": 32,
+  "accepted_flags": 32,
+  "changed_statement_rejected_flags": 32,
+  "exact_pairs": 16,
+  "within_case_proof_bytes_identical": true,
+  "header_pairs_exact": 5,
+  "statement_pairs_exact": 5,
+  "typed_base_claims_and_repeated_statements_reconstructed": 10,
+  "conditional_header_replays": 10,
+  "single_anchor_and_count_multipliers": true,
+  "root_inputs_matching": 14,
+  "frozen_files_checked": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/build-manifest.json",
+      "bytes": 4089,
+      "sha256": "88dde1537ecad6b622c2ef94c732061077647d5fd5d1cb0a5ed9f8d6db20cb70"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/manifest.json",
+      "bytes": 3091,
+      "sha256": "b6c9cc5308872326401d5568cdc10df4423500ae01f329aa22ef46c9c513b0df"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/cases.json",
+      "bytes": 220287,
+      "sha256": "c82e4e0866ab9fab3a4c3e3d88147347ffde2c502285b24ffe2d38bce16396cc"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "bytes": 469616101,
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "bytes": 138486,
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.witness.json",
+      "bytes": 249407,
+      "sha256": "925f26a666ad06b8ca5759e7492d15828ce0d0e7b86bac4ec5f553a88c290fbf"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.claim.json",
+      "bytes": 2787,
+      "sha256": "1da6d2363be77c4f9e1e4f00816a280c55645cb94db80a340159c453a1304f25"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.witness.json",
+      "bytes": 499154,
+      "sha256": "dde9f785c03dcbaf4c59f99033bb84382bd831c0a9d24c1df40a59e2aaaefe9e"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "517ffc0516f684183227711dbc89e2bd26aa085d6a90f76b6bb68ec15205eb01"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.witness.json",
+      "bytes": 545940,
+      "sha256": "fa5a45ea440d6f5d705aaca63ab45b6dbc32622b98f148af6675f7f8a648ee33"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.claim.json",
+      "bytes": 2791,
+      "sha256": "f072c6f4abf849bd8f7873a8c375293254916169ac1cfcb9941087f9296001ea"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.witness.json",
+      "bytes": 1133541,
+      "sha256": "1e934ffe73487f6af36ff2f8fca9fe968597d6d84430f46749e07c7f9af4ef0c"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "6bafe2a8951f98d58389e4aef2bc690dc309b59ed480a4424d38a43d2cbde7db"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/storage-control-native",
+      "bytes": 9508704,
+      "sha256": "a2cc3c5eacb6ab0ea39a05f4bf8639364c575c51ac8d6861b5452cb7a58b50f1"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/librcs-d3bc8beee088ba22.rlib",
+      "bytes": 25606758,
+      "sha256": "f3c26e1fd081ac36f8e87c255a167bcd40e776945f60c358ec3ee958acda348c"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "bytes": 2057818,
+      "sha256": "e711982ed2662619d830bf05b1277b9c98a352041d08754ccac4553691892603"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "bytes": 641226,
+      "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "bytes": 287166,
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+      "bytes": 1571898,
+      "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/storage_control.rs",
+      "bytes": 17474,
+      "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/storage_control.rs",
+      "bytes": 17474,
+      "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/candidate-native",
+      "bytes": 9526576,
+      "sha256": "2c15e694306e8685c26a489115abc91b0ba3971a05197469226b6a8ebeb765e1"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+      "bytes": 25473232,
+      "sha256": "bbc907b52d73b74e0e717af4d6a022c259c1e5069d38024d1c5c531cd1b85c96"
+    }
+  ],
+  "baseline_core_source": "e86e4cf173207cf165eb6d4d465f48829bcce10d",
+  "candidate_core_source": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "code_delta_only": [
+    "src/verifier/prover/cubic.rs"
+  ],
+  "fingerprint_differing_fields": [
+    "path",
+    "deps",
+    "local"
+  ],
+  "dependency_fingerprint_equal": {
+    "serde_json": true,
+    "parallel": true,
+    "donor": true,
+    "zoltraak_dsl_macros": false,
+    "lean_xmss": true,
+    "keccak256": true,
+    "zoltraak_witness_runtime": false,
+    "serde": true,
+    "primitives": true,
+    "num_bigint": true,
+    "zoltraak_bitz": false,
+    "tracing": true,
+    "leanvm_verifier": true,
+    "pcs": true
+  },
+  "fingerprint_files": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/native-target/release/.fingerprint/rcs-d3bc8beee088ba22/lib-rcs.json",
+      "bytes": 1360,
+      "sha256": "016eab8897a1e6a7d957f6fe4f5e001b963b5d4d03d82d29e062891ea968e149"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/.fingerprint/rcs-b526753d9ac6566f/lib-rcs.json",
+      "bytes": 1358,
+      "sha256": "58eb8774ed24ea896cb39c732db1b886175a659a0456cca47b43636b5725cd44"
+    }
+  ],
+  "summary": [
+    {
+      "label": "original_x512",
+      "baseline_prove_median_ms": 1209.024228,
+      "candidate_prove_median_ms": 958.374554,
+      "prove_delta_percent": -20.731567506685234,
+      "baseline_common_median_ms": 847.793739,
+      "candidate_common_median_ms": 574.6687499999999,
+      "candidate_first_message_median_ms": 3.7941,
+      "baseline_source_fold_median_ms": 10.619197,
+      "candidate_source_fold_median_ms": 17.264913
+    },
+    {
+      "label": "storage_32_sload_x448",
+      "baseline_prove_median_ms": 2225.821027,
+      "candidate_prove_median_ms": 1587.043368,
+      "prove_delta_percent": -28.698518490543478,
+      "baseline_common_median_ms": 1767.262927,
+      "candidate_common_median_ms": 1100.695968,
+      "candidate_first_message_median_ms": 8.44575,
+      "baseline_source_fold_median_ms": 9.709665,
+      "candidate_source_fold_median_ms": 15.550139
+    },
+    {
+      "label": "storage_32_sstore_x188",
+      "baseline_prove_median_ms": 1920.387657,
+      "candidate_prove_median_ms": 1387.6600319999998,
+      "prove_delta_percent": -27.74062950561863,
+      "baseline_common_median_ms": 1515.983871,
+      "candidate_common_median_ms": 935.339147,
+      "candidate_first_message_median_ms": 8.639702000000002,
+      "baseline_source_fold_median_ms": 10.498785999999999,
+      "candidate_source_fold_median_ms": 17.186783000000002
+    },
+    {
+      "label": "storage_4096_sload_x448",
+      "baseline_prove_median_ms": 3958.6895680000002,
+      "candidate_prove_median_ms": 2803.413204,
+      "prove_delta_percent": -29.183302811583335,
+      "baseline_common_median_ms": 3310.781996,
+      "candidate_common_median_ms": 2080.0411040000004,
+      "candidate_first_message_median_ms": 14.732047,
+      "baseline_source_fold_median_ms": 9.804175,
+      "candidate_source_fold_median_ms": 15.514708
+    },
+    {
+      "label": "storage_4096_sstore_x188",
+      "baseline_prove_median_ms": 3433.00891,
+      "candidate_prove_median_ms": 2426.8801569999996,
+      "prove_delta_percent": -29.3074902913666,
+      "baseline_common_median_ms": 2814.143591,
+      "candidate_common_median_ms": 1738.586245,
+      "candidate_first_message_median_ms": 12.105279999999999,
+      "baseline_source_fold_median_ms": 10.660905999999999,
+      "candidate_source_fold_median_ms": 17.030392
+    }
+  ],
+  "proof_pairs": [
+    {
+      "file": "warmup-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    },
+    {
+      "file": "round1-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round1-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round1-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round2-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    },
+    {
+      "file": "round2-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round2-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round2-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round2-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-storage_32_sstore_x188-proof.bin",
+      "sha256": "ae3dbb66a19331e8c9488f4719cfaa3c391ea05e3745e2908e47200268d58499"
+    },
+    {
+      "file": "round3-storage_4096_sload_x448-proof.bin",
+      "sha256": "1f017efe5ca4a72f2df7ba65dbdbc05b6d2fed10d1f9deee8eae1ef528a7e540"
+    },
+    {
+      "file": "round3-storage_4096_sstore_x188-proof.bin",
+      "sha256": "8db3aa810266085acf84cf5acf3e754df112258db511fe0b764a80a9cbdd5854"
+    },
+    {
+      "file": "round3-original_x512-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-storage_32_sload_x448-proof.bin",
+      "sha256": "1d8e91d6c62a899cb9e0e45a989dd7921211c11f3c38bcda16b8d403ec004043"
+    }
+  ],
+  "recommendation": "ADOPTION_PENDING_COMBINED_SOURCE_KERNEL_COMPARISON",
+  "caveats": [
+    "Acceptance/negative results are saved flags, not reverified here. Negative changes tag89 to88, not semantic root/output.",
+    "Header replay is conditional on retained-header-inferred view partitions; no compiled shape/key was regenerated.",
+    "Repeated frame values are not serialized; cloning/address remapping is source-reviewed and supported by saved repetition checks.",
+    "Summed gas normalizes repeated closed workloads, not transactions or a block.",
+    "Three measured samples per case; ranges are descriptive. Phase spans overlap; RSS is high-water.",
+    "Fresh baseline matches candidate source except cubic; three local dependency fingerprints/path still differ. Source-fold codegen symptom persists; causality requires isolation."
+  ]
+}
