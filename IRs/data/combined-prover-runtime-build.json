@@ -1,0 +1,56 @@
+{
+  "combined_commit": "36d8b7d8911f7b3b689948bea8bf65c5bdc4fd69",
+  "base_commit": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+  "backend_commits": [
+    "7b125c4debe9aa1b7877a17f6c17b66266c436ce",
+    "43c0245fd46af5a81445cddb4f491d0ab0137763"
+  ],
+  "extended_harness_commit": "6e03f3b7485d422afe57f40790512abf7af03d24",
+  "harness_sha256": "f1946b4e8a6c97e5324e0a07d683008ffb99ff19e53027c27ba3f57f7b979c59",
+  "native_flags": "-C target-cpu=native",
+  "profile": {
+    "opt_level": "3",
+    "debuginfo": 0,
+    "debug_assertions": false,
+    "overflow_checks": false,
+    "test": false
+  },
+  "features": [
+    "bitz",
+    "default",
+    "prover"
+  ],
+  "executable": {
+    "path": "/home/codex/work/lean-agents/combined-prover-runtime/.local/combined-prover-runtime/evm-workload-scaling-extended",
+    "bytes": 9462680,
+    "sha256": "dcaa99315f35e0daeeec1ca4207c5a68c35ea998b3778864c7ff6ba016485ff0"
+  },
+  "rcs_rlib": {
+    "path": "/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/librcs-e473b1661473059b.rlib",
+    "bytes": 24890854,
+    "sha256": "686998f3bd8a592ee0266cc3aaf9b1f0d62f78b5119294c6111f430322ef5e66"
+  },
+  "link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    ".local/combined-prover-runtime/workload_scaling_extended.rs",
+    "-o",
+    ".local/combined-prover-runtime/evm-workload-scaling-extended",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/librcs-e473b1661473059b.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "actual_proofs_run_by_child": 0
+}
