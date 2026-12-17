@@ -9,6 +9,34 @@ use std::collections::BTreeMap;
 type Coordinate = [usize; 5];
 type Support = Vec<(Coordinate, E)>;
 
+fn coordinate(entry: &Entry) -> (u32, usize, u32, Option<u32>) {
+    (entry.component, entry.channel as usize, entry.row, entry.column)
+}
+
+/// Retain the support of the same sparse input that just compiled the graph.
+/// Sort and combine in place; no caller can inject this cache into a graph key.
+pub(super) fn from_sparse(mut entries: Vec<Entry>, keccak: Option<usize>) -> Vec<Entry> {
+    if let Some(component) = keccak {
+        entries.extend(super::keccak::fixed_entries(component));
+    }
+    entries.sort_unstable_by_key(coordinate);
+    let mut written = 0;
+    for read in 0..entries.len() {
+        let entry = entries[read];
+        if written != 0 && coordinate(&entries[written - 1]) == coordinate(&entry) {
+            // E has characteristic two in this public tower basis.
+            entries[written - 1].coefficient[0] ^= entry.coefficient[0];
+            entries[written - 1].coefficient[1] ^= entry.coefficient[1];
+        } else {
+            entries[written] = entry;
+            written += 1;
+        }
+    }
+    entries.truncate(written);
+    entries.retain(|entry| entry.coefficient != [0, 0]);
+    entries
+}
+
 struct Edge {
     child: NodeId,
     offset: Coordinate,
@@ -144,14 +172,7 @@ pub(super) fn expand(program: &Program) -> Vec<Entry> {
             }
         })
         .collect();
-    entries.sort_unstable_by_key(|entry| {
-        (
-            entry.component,
-            entry.channel as usize,
-            entry.row,
-            entry.column,
-        )
-    });
+    entries.sort_unstable_by_key(coordinate);
     entries
 }
 
@@ -162,6 +183,74 @@ mod tests {
         recursive_tensor::Patch,
         verifier::{Component, Matrices, Profile, ProgramShape, View},
     };
+
+    #[test]
+    fn sparse_constructor_preserves_graph_identity_and_exact_support() {
+        use crate::dsl::{Builder, Program as DslProgram, Subcircuit};
+        use crate::verifier::{BooleanBackend, SparseProgram, Verifier};
+        let mut builder = Builder::new(2);
+        let product = builder.mul64(builder.input(0), builder.input(1));
+        let bit = builder.and_bits(builder.input(0).bit(3), builder.input(1).bit(5));
+        let packed = builder.pack_bits(&[bit]);
+        let boxed = builder.subcircuit(&Subcircuit::mul64(), &[product, packed])[0];
+        let mut natives = vec![crate::programs::evm::hash::permutation()];
+        #[cfg(feature = "bitz")]
+        natives.push(crate::programs::mul256::definition());
+        let mixed = DslProgram::compile_with_natives(
+            0, vec![builder.finish(&[product, packed, boxed])], natives,
+        ).unwrap().source;
+        let keccak_zero = DslProgram::compile_with_natives(
+            0, vec![], vec![crate::programs::evm::hash::permutation()],
+        ).unwrap().source;
+        let support = |entries: &[Entry]| entries.iter()
+            .map(|entry| (coordinate(entry), entry.coefficient)).collect::<Vec<_>>();
+        for source in [mixed, keccak_zero] {
+            for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
+                for bits in [false, true] {
+                    let profile = Profile { boolean, ..Default::default() };
+                    let mut sparse = if bits {
+                        SparseProgram::from_rcs_bits(&source, profile)
+                    } else {
+                        SparseProgram::from_rcs(&source, profile)
+                    }.unwrap();
+                    if let Some(entry) = sparse.tensor.first().copied() {
+                        // Preserve the nontrivial original ordering, duplicates
+                        // and zero entries while compiling the graph.
+                        sparse.tensor.extend([entry, entry]);
+                        sparse.tensor.push(Entry { coefficient: [0, 0], ..entry });
+                        sparse.tensor.reverse();
+                    }
+                    let fallback = Verifier::new(sparse.clone().compile().unwrap());
+                    let cached = Verifier::from_sparse(sparse).unwrap();
+                    assert_eq!(fallback.program_id(), cached.program_id());
+                    let encoded = serde_json::to_vec(fallback.program()).unwrap();
+                    assert_eq!(encoded, serde_json::to_vec(cached.program()).unwrap());
+                    assert!(fallback.entries.get().is_none());
+                    assert!(cached.entries.get().is_some());
+                    assert_eq!(support(fallback.entry_slice()), support(cached.entry_slice()));
+                    let loaded = Verifier::new(serde_json::from_slice(&encoded).unwrap());
+                    assert!(loaded.entries.get().is_none());
+                    assert_eq!(support(loaded.entry_slice()), support(cached.entry_slice()));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sparse_constructor_validates_before_dropping_zero_entries() {
+        use crate::verifier::{SparseProgram, Verifier};
+        let source = crate::dsl::Program::compile_with_natives(
+            0, vec![], vec![crate::programs::evm::hash::permutation()],
+        ).unwrap().source;
+        let mut sparse = SparseProgram::from_rcs(&source, Profile::default()).unwrap();
+        sparse.tensor.push(Entry {
+            channel: super::super::Channel::Right, row: 0, column: None,
+            component: 0, coefficient: [0, 0],
+        });
+        // Keccak support is fixed. Even an otherwise removable user zero
+        // entry is invalid and must fail before any cache normalization.
+        assert!(Verifier::from_sparse(sparse).is_err());
+    }
 
     #[test]
     fn canceled_dense_children_do_not_expand_and_wide_indices_survive() {
