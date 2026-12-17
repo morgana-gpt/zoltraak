@@ -1,0 +1,137 @@
+{
+  "native-build": {
+    "bytes": 4888,
+    "sha256": "630380f4432e0d392c7d7a1b4d14c43359f3f3fd5c6becf9891100080e9b86a5",
+    "tail": [
+      "   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/witness-runtime)",
+      "   Compiling spongefish v0.7.4",
+      "   Compiling field v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/bitz)",
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `release` profile [optimized] target(s) in 34.89s"
+    ]
+  },
+  "native-all-targets": {
+    "bytes": 4919,
+    "sha256": "848abb006f1a5232f749cf039add4f3a5c7dd44737403e77c44b3afcc64058b9",
+    "tail": [
+      "    Checking poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/witness-runtime)",
+      "    Checking common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking zoltraak-witness v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/.local/witness)",
+      "    Checking circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "    Checking zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/bitz)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 34.84s"
+    ]
+  },
+  "native-all-targets-final": {
+    "bytes": 147,
+    "sha256": "feb0fff0c5f2e5bd407b27dec930dba5704b70c88a416c9f97a3536b08c26bef",
+    "tail": [
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.84s"
+    ]
+  },
+  "generic-no-prover": {
+    "bytes": 1265,
+    "sha256": "d2323fa64a38f0a27c95a4e8c3d8733b1cde1febac694c0001a40c031aaf300b",
+    "tail": [
+      "   Compiling num-traits v0.2.19",
+      "   Compiling syn v2.0.119",
+      "   Compiling syn v3.0.10",
+      "    Checking num-integer v0.1.47",
+      "    Checking num-bigint v0.4.8",
+      "   Compiling serde_derive v1.0.229",
+      "   Compiling tracing-attributes v0.1.31",
+      "   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/dsl-macros)",
+      "    Checking tracing v0.1.44",
+      "    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/witness-runtime)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.29s"
+    ]
+  },
+  "generic-prover-no-bitz": {
+    "bytes": 965,
+    "sha256": "6df7b583795d1d7213f48de3d97781fd9c110fad07c10255339f28379f03441c",
+    "tail": [
+      "    Checking experimental_parallel v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking fiat_shamir_prover v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking lean_xmss v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_primitives v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)",
+      "    Checking rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.49s"
+    ]
+  },
+  "lazy-map-tests": {
+    "bytes": 5421,
+    "sha256": "cc34e3006bec64a8e5047b45714ae2ab56f90e695816fb87b38fd30bfe76ad27",
+    "tail": [
+      "   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)",
+      "   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps/bitz)",
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `release` profile [optimized] target(s) in 6m 20s",
+      "     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)",
+      "",
+      "running 2 tests",
+      "test verifier::prover::tables::tests::lazy_maps_full_key_match_eager_normalized_support ... ignored, explicit current-key map equivalence; requires RCS_MATRIX_SOURCE and RCS_MATRIX_STATEMENT",
+      "test verifier::prover::tables::tests::lazy_maps_preserve_static_maps_scatter_fingerprints_and_changing_masks ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 69 filtered out; finished in 0.01s",
+      ""
+    ]
+  },
+  "lazy-map-final-tests": {
+    "bytes": 494,
+    "sha256": "517ae6ab6f632c92f1541fa5d75ed66ffbf7b42bb7849785cac76bd9eb695da7",
+    "tail": [
+      "   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)",
+      "    Finished `release` profile [optimized] target(s) in 2m 47s",
+      "     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)",
+      "",
+      "running 1 test",
+      "reloaded_worker_first_access passed",
+      "test verifier::prover::tables::tests::lazy_maps_preserve_static_maps_scatter_fingerprints_and_changing_masks ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.01s",
+      ""
+    ]
+  },
+  "fingerprint-oracle": {
+    "bytes": 202,
+    "sha256": "193d5e0f06d8c4b3a4ba15e5fc55eb4817e8d90c3853158e46ce30a11790d651",
+    "tail": [
+      "",
+      "running 1 test",
+      "test verifier::prover::tables::tests::streamed_fingerprints_match_the_affine_maps ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.00s",
+      ""
+    ]
+  },
+  "full-key-maps": {
+    "bytes": 618,
+    "sha256": "e09aa05900a8ddc6fe12372a5cf4b9a04257195ee9c0c98f28a241efbc1e86c6",
+    "tail": [
+      "",
+      "running 1 test",
+      "{\"components\":998,\"exact_static_map_kinds_constants_columns_terms_and_weighted_basis\":true,\"initial_prepared\":0,\"prepared_after_all_requests\":998,\"prepared_for_statement\":120,\"program_id\":\"Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])\",\"scope\":\"Static-map oracle only; no proof or benchmark run.\"}",
+      "test verifier::prover::tables::tests::lazy_maps_full_key_match_eager_normalized_support ... ok",
+      "",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 28.71s",
+      ""
+    ]
+  }
+}

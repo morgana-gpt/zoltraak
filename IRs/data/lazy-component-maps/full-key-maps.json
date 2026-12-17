@@ -1,0 +1,9 @@
+{
+  "components": 998,
+  "exact_static_map_kinds_constants_columns_terms_and_weighted_basis": true,
+  "initial_prepared": 0,
+  "prepared_after_all_requests": 998,
+  "prepared_for_statement": 120,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "scope": "Static-map oracle only; no proof or benchmark run."
+}

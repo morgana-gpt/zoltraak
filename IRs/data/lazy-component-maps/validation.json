@@ -1,0 +1,14 @@
+{
+  "core_commit": "f5a0db850380963e807107a6d73152caa1002ab4",
+  "native_tool": "PASS",
+  "native_all_targets_final": "PASS",
+  "generic_no_prover": "PASS",
+  "generic_prover_no_bitz": "PASS",
+  "static_eager_oracle": "PASS all 998 current-key components, exact kinds/constants/ordered columns and terms/weighted basis",
+  "changing_masks_scatter_fingerprints": "PASS bit/word/mixed/empty components, missing prefixes, odd tails, row offsets, channels 0-7",
+  "fresh_reload_worker_first_access": "PASS marker observed with initially empty support/cache; support fallback and fingerprints ran in pool workers without nested dispatch",
+  "serialization_identity": "PASS identical program bytes/identity and graph reload",
+  "exact_source_bytes": "Map representation/compiler/apply and fingerprint arithmetic body match base byte for byte",
+  "proof_runs": 0,
+  "scope": "Compiler/static-map/value checks only; no proof, independent proof verification or runtime timing campaign by child. The first unit build was SIGSTOP-paused during parent timing, then resumed. A necessary later worker-reload case was recompiled and observed, not inferred from the earlier pass."
+}
