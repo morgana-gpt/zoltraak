@@ -104,6 +104,6 @@ summary = dict(scope='model only; frozen protocol14 single-layer XMSS fixture fa
                sparse_budget_per_signature=budget_per_signature, minimum_stack_log=minimum_log,
                initial_folding_factor=folding_factor, checked_measured_files=checked,
                predicted_domain_reduction_intervals=intervals,
-               model_points=[point(n) for n in [1, 44, 45, 64, 1264, 1265, 1310, 1311, 1400]])
+               model_points=[point(n) for n in [1, 5, 44, 45, 64, 1264, 1265, 1310, 1311, 1400]])
 args.output.with_suffix('.json').write_text(json.dumps(summary, indent=2) + '\n')
 print(json.dumps(summary, indent=2))

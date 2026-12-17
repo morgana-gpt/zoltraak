@@ -220,6 +220,7 @@ They do not establish a statistically significant speedup.
 | Signatures | Selected sparse calls | Live words, dense → sparse | Written words, dense → sparse | Tiles | Proof bytes |
 |---|---:|---:|---:|---:|---:|
 | 1 | 68 | 13,272 → 12,388 | 13,312 → 13,312 | 100 → 102 | 105,369 → 105,881 |
+| 5 | 452 | 66,344 → 60,468 | 67,584 → 61,440 | 184 → 188 | 152,217 → 189,713 |
 | 44 | 304 | 583,796 → 579,844 | 589,824 → 589,824 | 179 → 182 | 199,073 → 199,809 |
 | 45 | 4,116 | 597,064 → 543,556 | 606,208 → 557,056 | 237 → 240 | 201,433 → 197,521 |
 | 64 | 4,352 | 849,156 → 792,580 | 851,968 → 802,816 | 100 → 102 | 228,513 → 222,785 |
@@ -227,19 +228,23 @@ They do not establish a statistically significant speedup.
 | Signatures | Prove seconds, dense / sparse | Verify ms, dense / sparse | Honest peak RSS MiB, dense / sparse |
 |---|---:|---:|---:|
 | 1 | 2.079 / 2.096 | 18.58 / 18.62 | 27.3 / 27.2 |
+| 5 | 2.619 / 2.626 | 19.07 / 18.86 | 30.7 / 30.9 |
 | 44 | 15.207 / 15.181 | 20.13 / 20.12 | 76.9 / 76.3 |
 | 45 | 15.303 / 15.207 | 20.27 / 20.20 | 75.9 / 76.9 |
 | 64 | 20.691 / 20.570 | 20.00 / 19.98 | 93.3 / 97.0 |
 
 The base PCS stack domain stays 2¹⁶ words for count 1 and 2²⁰ for 44/45/64,
-in both layouts. The inverse-rate parameter stays 1. Counts 1 and 44 save
-live words but write the same number of WHIR lanes and have larger proofs;
-45 and 64 write three fewer lanes and have smaller proofs. These samples show
-no substantial wall-time improvement. The separately supplied header is not
-included in proof bytes; its JSON size is reported as diagnostic data rather
+in both layouts. At count 5 it decreases from 2¹⁷ to 2¹⁶. The inverse-rate
+parameter stays 1. Counts 1 and 44 save live words but write the same number
+of WHIR lanes and have larger proofs; 45 and 64 write three fewer lanes and
+have smaller proofs. At count 5, written words decrease but the smaller
+domain changes the lane count from 33 to 60 and the proof grows by 37,496 bytes. Even this actual
+domain reduction gives no wall-time improvement in the reported sample.
+Together these samples show no substantial wall-time improvement. The
+separately supplied header is not included in proof bytes; its JSON size is reported as diagnostic data rather
 than a canonical wire encoding.
 
-All eight honest proofs were accepted by the **existing verifier**. Changing
+All ten honest proofs were accepted by the **existing verifier**. Changing
 a public claim word made each proof reject. A separate count-1 adversarial
 case moved an honest dense-input Keccak frame into a selected sparse block,
 removed its nonzero input columns, and retained every other component,
@@ -280,7 +285,7 @@ Build on this isolated branch, not the changing EVM/v-spark branch:
 ```sh
 cargo build --release --locked --features bench --example xmss_packing -j 2
 mkdir -p .local/airbender
-for n in 1 44 45 64; do
+for n in 1 5 44 45 64; do
   target/release/examples/xmss_packing --layout dense --count "$n" --threads 2 > ".local/airbender/dense-$n.json"
   target/release/examples/xmss_packing --layout sparse --count "$n" --threads 2 > ".local/airbender/sparse-$n.json"
 done
