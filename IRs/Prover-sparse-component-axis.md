@@ -62,10 +62,12 @@ coordinates with the original last-assignment semantics. All 4,932 coefficient
 comparisons pass; both sparse and dense paths are exercised. The complete
 library passes `cargo check --locked --lib`.
 
-These algebraic comparisons do not establish a measured proving speedup.
-Whole-proof verification and exact proof-byte comparison against the retained
-baseline are required before adopting the candidate. No timed proof was run
-as part of this source handoff.
+The subsequent [combined runtime comparison](Concrete-combined-prover-runtime.md)
+verified ten complete proofs at one, sixty-four and 512 copies; every proof
+is byte-identical to its retained native baseline. The source program, key,
+verifier equations and parameters are unchanged. The combined changes reduce
+the one-copy median from 340 to 239 milliseconds; that comparison attributes
+the individual matrix and Local spans separately.
 
 The large-workload common-layer cost is separate. The current `gate_rows`
 constructor expands each Boolean row/visit into three field elements before

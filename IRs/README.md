@@ -1,5 +1,9 @@
 # IR and implementation reference
 
+Current performance work is described in the [prover design](Prover-design.md),
+with [controlled scaling measurements](Prover-scaling.md). Further opcode,
+precompile and resource-program optimization is shelved during this work.
+
 For the current concrete EVM library, read:
 
 1. [Opcode implementation guide](Concrete-opcodes.md): abstraction level,

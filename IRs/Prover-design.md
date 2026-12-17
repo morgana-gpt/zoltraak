@@ -1,0 +1,80 @@
+# EVM prover design and performance work
+
+The active work concerns the prover's representations and execution. Opcode,
+precompile and resource-program optimization is shelved. The matrix key,
+verifier equations and proof parameters remain fixed in each comparison.
+
+## Components, instances and rows
+
+A **component** is a fixed local constraint system and fixed port layout. Its
+physical index is c. An **instance** is one witness frame for that component;
+the public count n(c) specifies how many frames occur. A **row** is one local
+quadratic equation. For row r and instance i, write its three evaluated linear
+forms as A(c,i,r), B(c,i,r) and C(c,i,r). The equation is A·B + C = 0 in the
+characteristic-two field. Native relations have their additional dedicated
+protocols; this equation describes the ordinary local matrices.
+
+The **ABC representation** stores those three evaluated values. Ordinary
+Boolean rows start with Boolean values, while instance folding makes general
+field values. The current dense construction expands each initial bit into a
+128-bit field element. At 512 workload copies it creates 150,292,992 triples:
+7.21 GB, or 6.72 GiB, before subsequent folds.
+
+A **matrix key** describes the fixed coefficients of every local matrix and
+port expression. The authoritative form is the recursive tensor graph. A
+private normalized-support cache is derived from that same checked key or
+its checked construction input; it has no separate public authority.
+
+## Prover flow
+
+1. Construct or load the fixed key and its derived caches. This is reusable
+   setup, measured separately from proving.
+2. Pack the component witnesses, including native relation checkpoints, and
+   commit them. Typed public boundary adapters bind the admitted message.
+3. Evaluate local rows and perform the instance, component and row reductions.
+   Keccak's final base layer interleaves with the common reductions; an inclusive
+   `Local` span therefore includes ordinary work as well as Keccak work.
+4. Fold source witnesses and evaluate the required matrix polynomials at fresh
+   off-cube challenges. Zero-count components have zero source contributions,
+   but their matrix values can remain necessary after interpolation.
+5. Open the committed witness at the resulting points through the PCS.
+
+The [inactive-source identity](Prover-inactive-components.md) explains why
+skipping zero-count source work is valid while dropping its matrix values
+would be incorrect.
+
+## Representation changes
+
+| Representation | Current change or candidate | Required invariant |
+| --- | --- | --- |
+| Matrix arithmetic | [Equivalent native field evaluation](Concrete-prover-scalar.md), integrated | Same field basis and coefficient values; public graph evaluation and identity remain unchanged. |
+| Component axis | [Sorted sparse sibling folds](Prover-sparse-component-axis.md), integrated | Retain original component indices and both equality weights, including an absent sibling's weight. |
+| Support lookup | [Private cached component ranges](https://github.com/morgana-gpt/zoltraak/blob/cfd4dcdf3b4f29ec1489934ccac53d4346fc6cd0/IRs/Concrete-prover-component-ranges.md#L7-L42), prototype | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
+| Large row construction | Ordered parallel jobs, candidate in progress | Same row/instance ordering and values; no extra full ABC copy. |
+| Ordinary Boolean instances | Delayed field expansion, prototype | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
+
+After d instance challenges, a folded Boolean value is a linear combination
+of its original 2ᵈ bits: v = Σₘ χₘ(r₀,…,r₍d−1₎)·bₘ. At d = 3, one byte
+identifies the original bits and a shared 256-entry field lookup table is
+4 KiB. The delayed-expansion prototype uses that representation through three
+binds, then materializes one eighth as many field triples. Activation depends
+on public dimensions and predicted memory, with a dense fallback.
+
+## Measurements and validation
+
+The [controlled scaling study](Prover-scaling.md) retains cold/warm separation,
+packing dimensions and every sample. The [combined runtime comparison](Concrete-combined-prover-runtime.md)
+finds 340 → 239 ms for one copy after the first two representation changes,
+with identical key and proof bytes. Large-case variance remains unresolved.
+
+The [standalone Keccak component baseline](https://github.com/morgana-gpt/zoltraak/blob/1ff21f8d527e47b45462b55ab5f4e73e7ce5f1ff/IRs/Concrete-keccak-proving-baseline.md#L1-L45)
+separates native work from the large EVM key and common reductions. Its paired
+prefix reaches approximately 163,000 full calls/s at 6,144 calls on this host;
+the complete proof includes public I/O and PCS and has different throughput.
+Further Keccak tuning is not the current target.
+
+Each candidate is checked against the existing dense/arithmetic oracle at
+independent challenges, followed by complete proofs and exact baseline byte
+comparisons. Proving remains untrusted: acceptance uses the unchanged key and
+verifier. These performance comparisons do not establish a new semantic EVM
+refinement theorem or transaction/block throughput claim.
