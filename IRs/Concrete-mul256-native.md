@@ -28,8 +28,11 @@ verifier hooks to the current structured execution transcript.
 
 All live native products share one padded power-of-two domain. A seed sampled
 after commitment and out-of-domain sampling selects the BitZ prime reduction.
-The terminal binary query is reduced to a point and mixed into the same WHIR
-opening as the execution witness and Keccak endpoints. Only live instances are
+Two independently seeded complete reductions are mandatory. Both terminal binary
+queries are reduced to points and mixed into the same WHIR opening as the
+execution witness and Keccak endpoints. The fixed native format marker is
+`Mul256-2check-v1`; older one-check proofs are rejected. See
+[the explicit soundness budget](Concrete-bitz-soundness.md). Only live instances are
 committed; zero-padding contributes no additional opening. The header checks
 the exact16-lane tile layout and coverage of every live native frame.
 
@@ -67,9 +70,10 @@ Keccak-f call, exercising both distinguished relations and their shared opening.
 These are small public correctness probes, rather than whole-message benchmarks.
 Caches and proof artifacts are retained on disk in `.local/bitz/validation/`.
 
-Actual committed batches1,3 and17 pass, including17→32 padding. Their proof
-sizes are60801,63097 and69489 bytes. A three-product/one-Keccak proof also passes
-at79937 bytes. The17 independent runtime cases pass through the native adapter.
+The initial one-check correctness probes passed batches1,3 and17, including
+17→32 padding, and three products together with Keccak. Those historical proof
+bytes are superseded by the mandatory two-check format; current measurements
+are recorded in the separate soundness handoff. The17 independent runtime cases pass through the native adapter.
 False low/high product limbs reject inside the BitZ prover; corrupted proof
 bytes, a changed public product and an incomplete native tile block reject in
 verification. The probes include zero, maximal and independent random factors.
