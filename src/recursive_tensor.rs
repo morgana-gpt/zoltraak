@@ -5,7 +5,7 @@
 //! extension is the child's evaluation on the low coordinates multiplied by
 //! the equality weight of `s` on the remaining coordinates.
 
-use crate::{E, Error, Result, transcript::eq_index};
+use crate::{E, Error, Result};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::{
     collections::{BTreeMap, HashMap, hash_map::DefaultHasher},
@@ -147,6 +147,34 @@ fn node_hash(node: &Node) -> u64 {
 
 fn invalid(detail: &str) -> Error {
     Error::description_must_not_happen(format!("recursive tensor {detail}"))
+}
+
+// Both implementations use K[y]/(y² + x y + 1), with
+// K = GF(2)[x]/(x⁶⁴ + x⁴ + x³ + x + 1), in the same (c0,c1) basis.
+// The verifier keeps its portable scalar; the prover can use compiled field kernels.
+trait RootScalar:
+    Copy + PartialEq + std::ops::Add<Output = Self> + std::ops::Mul<Output = Self> + std::iter::Sum
+{
+    const ZERO: Self;
+    const ONE: Self;
+    fn coefficient(value: E) -> Self;
+}
+
+impl RootScalar for E {
+    const ZERO: Self = E::ZERO;
+    const ONE: Self = E::ONE;
+    fn coefficient(value: E) -> Self {
+        value
+    }
+}
+
+#[cfg(feature = "prover")]
+impl RootScalar for primitives::field::F128 {
+    const ZERO: Self = primitives::field::F128::ZERO;
+    const ONE: Self = primitives::field::F128::ONE;
+    fn coefficient(value: E) -> Self {
+        Self::new(value.c0, value.c1)
+    }
 }
 
 impl Description {
@@ -441,6 +469,35 @@ impl Description {
     /// Evaluate several roots at common axis prefixes, sharing node values and
     /// suffix equality factors. Points must cover the largest root on each axis.
     pub fn evaluate_roots(&self, roots: &[NodeId], point: &[&[E]]) -> Result<Vec<E>> {
+        self.evaluate_roots_with(roots, point)
+    }
+
+    /// The identical compiled traversal using the prover's field arithmetic.
+    /// Limb conversion preserves the public field basis; graph/key data is untouched.
+    #[cfg(feature = "prover")]
+    pub(crate) fn evaluate_prover_roots(&self, roots: &[NodeId], point: &[&[E]]) -> Result<Vec<E>> {
+        use primitives::field::F128;
+        let points: Vec<Vec<_>> = point
+            .iter()
+            .map(|axis| {
+                axis.iter()
+                    .map(|value| F128::new(value.c0, value.c1))
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<_> = points.iter().map(Vec::as_slice).collect();
+        Ok(self
+            .evaluate_roots_with(roots, &refs)?
+            .into_iter()
+            .map(|value: F128| E::new(value.c0, value.c1))
+            .collect())
+    }
+
+    fn evaluate_roots_with<F: RootScalar>(
+        &self,
+        roots: &[NodeId],
+        point: &[&[F]],
+    ) -> Result<Vec<F>> {
         if point.len() != self.rank {
             return Err(invalid("evaluation point rank"));
         }
@@ -480,13 +537,13 @@ impl Description {
             }
         }
         let mut factors = HashMap::new();
-        let mut values = vec![E::ZERO; last + 1];
+        let mut values = vec![F::ZERO; last + 1];
         for id in 0..=last {
             if !reachable[id] {
                 continue;
             }
             values[id] = match &self.native[id] {
-                NativeNode::Constant(value) => *value,
+                NativeNode::Constant(value) => F::coefficient(*value),
                 NativeNode::Alias(child) => values[*child],
                 NativeNode::Split {
                     zero,
@@ -499,21 +556,28 @@ impl Description {
                     .map(|edge| {
                         let mut value = values[edge.child];
                         if edge.coefficient != E::ONE {
-                            value *= edge.coefficient;
+                            value = value * F::coefficient(edge.coefficient);
                         }
                         for factor in &edge.factors {
                             let weight = if factor.high == factor.low + 1 {
                                 let r = point[factor.axis][factor.low];
-                                if factor.block == 0 { E::ONE + r } else { r }
+                                if factor.block == 0 { F::ONE + r } else { r }
                             } else {
                                 *factors.entry(*factor).or_insert_with(|| {
-                                    eq_index(
-                                        &point[factor.axis][factor.low..factor.high],
-                                        factor.block,
-                                    )
+                                    point[factor.axis][factor.low..factor.high]
+                                        .iter()
+                                        .enumerate()
+                                        .fold(F::ONE, |value, (bit, &r)| {
+                                            value
+                                                * if factor.block >> bit & 1 == 0 {
+                                                    F::ONE + r
+                                                } else {
+                                                    r
+                                                }
+                                        })
                                 })
                             };
-                            value = if value == E::ONE {
+                            value = if value == F::ONE {
                                 weight
                             } else {
                                 value * weight
@@ -698,6 +762,22 @@ impl Description {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn fast_prover_scalar_preserves_the_full_field_basis() {
+        use primitives::field::F128;
+        let basis = |i| if i < 64 { E::new(1u64 << i, 0) } else { E::new(0, 1u64 << (i - 64)) };
+        let native = |value: E| F128::new(value.c0, value.c1);
+        for left in 0..128 {
+            for right in 0..128 {
+                let (a, b) = (basis(left), basis(right));
+                let expected = a * b;
+                let actual = native(a) * native(b);
+                assert_eq!([actual.c0, actual.c1], [expected.c0, expected.c1]);
+            }
+        }
+    }
 
     fn eq(point: &[E], index: usize) -> E {
         point
