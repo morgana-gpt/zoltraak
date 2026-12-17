@@ -399,6 +399,7 @@ struct Common {
 }
 impl Common {
     fn align(&mut self) {
+        let _span = tracing::info_span!("Common axis transitions").entered();
         while self.axis < self.schedule.axis().min(2) {
             self.nat.next();
             self.bit.next();
@@ -407,15 +408,15 @@ impl Common {
         }
     }
     fn round(&mut self, ps: &mut ProverState, k: Option<(&[F128], bool)>) -> F128 {
+        let _span = tracing::info_span!("Common reduction round").entered();
         let [n, b, p] = self.schedule.active();
-        for msg in [
-            n.then(|| self.nat.message()),
-            b.then(|| self.bit.message()),
-            p.then(|| self.bus.message()),
-        ]
-        .into_iter()
-        .flatten()
-        {
+        let messages = [
+            n.then(|| tracing::info_span!("Common native messages").in_scope(|| self.nat.message())),
+            b.then(|| tracing::info_span!("Common Boolean messages").in_scope(|| self.bit.message())),
+            p.then(|| tracing::info_span!("Common bus messages").in_scope(|| self.bus.message())),
+        ];
+        let transcript_span = tracing::info_span!("Common transcript").entered();
+        for msg in messages.into_iter().flatten() {
             ps.add_scalar(msg[0]);
             ps.add_scalars(&msg[2..]);
         }
@@ -425,14 +426,15 @@ impl Common {
             ps.grind(grinding_bits(3));
         }
         let r = ps.sample();
+        drop(transcript_span);
         if n {
-            self.nat.bind(r);
+            tracing::info_span!("Common native binds").in_scope(|| self.nat.bind(r));
         }
         if b {
-            self.bit.bind(r);
+            tracing::info_span!("Common Boolean binds").in_scope(|| self.bit.bind(r));
         }
         if p {
-            self.bus.bind(r);
+            tracing::info_span!("Common bus binds").in_scope(|| self.bus.bind(r));
         }
         self.schedule.push(r);
         self.align();
@@ -521,6 +523,7 @@ pub(super) fn prove(
     Vec<F128>,
     Option<[keccak::Opening; 2]>,
 ) {
+    let setup_span = tracing::info_span!("Common row and weight setup").entered();
     let mut random =
         || LocalPoint::from_rounds(scalars(&query(ps, s.a() + s.y() + s.z())), s.a(), s.y());
     let tau = random();
@@ -554,6 +557,7 @@ pub(super) fn prove(
             [ZERO; 16],
         )
     };
+    drop(setup_span);
     let bus = tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, low));
     let mut common = Common {
         schedule: quadratic::Schedule::new(s, low),
@@ -565,6 +569,7 @@ pub(super) fn prove(
     common.align();
     let endpoints = k.map(|k| {
         if low == 0 {
+            let _span = tracing::info_span!("Common before Keccak base").entered();
             for _ in 0..s.y().min(4) {
                 common.round(ps, None);
             }
@@ -575,9 +580,13 @@ pub(super) fn prove(
             })
         })
     });
-    while common.schedule.axis() < 3 {
-        common.round(ps, None);
+    {
+        let _span = tracing::info_span!("Common after Keccak base").entered();
+        while common.schedule.axis() < 3 {
+            common.round(ps, None);
+        }
     }
+    let _finalization_span = tracing::info_span!("Common finalization").entered();
     let Common {
         schedule,
         mut nat,
