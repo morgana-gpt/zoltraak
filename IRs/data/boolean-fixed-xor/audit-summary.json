@@ -1,0 +1,58 @@
+{
+  "scope": "Saved-result audits only, no new proofs, verification, builds or oracles by reporting child. Parent executed both serialized matched panels.",
+  "proofs_accepted_and_changed_statement_rejected": 70,
+  "exact_proof_pairs": 35,
+  "exact_boundary_file_pairs": 22,
+  "original_actual_results": 38,
+  "original_exact_pairs": 19,
+  "gas_actual_results": 32,
+  "gas_exact_pairs": 16,
+  "raw_files": {
+    "baseline-fingerprint.json": {
+      "bytes": 2448,
+      "sha256": "48f085d5eea3b68df215cd13617409e61f3e1b825dceaee562e2eb8d506d02cc"
+    },
+    "gas-audit.json": {
+      "bytes": 161335,
+      "sha256": "671604d0437ffac333eb38a28bc50e4f970234936ce2710523005554f604234f"
+    },
+    "gas-baseline-fingerprint.json": {
+      "bytes": 2450,
+      "sha256": "b731c4c67ba4d099fb68e79042ac9070fcbd74dc82a313d2d5e93d7e15cc8b2f"
+    },
+    "gas-baseline.json": {
+      "bytes": 595018,
+      "sha256": "c5f797ee9e98e8f31f67667a7780dd6b9f01117e96fbdae34bc5da41237ea061"
+    },
+    "gas-candidate.json": {
+      "bytes": 596429,
+      "sha256": "cf052a33793bc49bbc7dbd5cc312c81b6967c77c80103e90cb8b573b433b19aa"
+    },
+    "gas-root-parity.json": {
+      "bytes": 2515,
+      "sha256": "60f19aa48eacb2e7c2e5788cbb57eebc0144cfae5ad134561de0e256c752a608"
+    },
+    "original-audit.json": {
+      "bytes": 190234,
+      "sha256": "173f0a27537690aedc6f3a0cc6fe5b6e0e65ed04ad44ebe411702b233c71967d"
+    },
+    "original-baseline.json": {
+      "bytes": 94062,
+      "sha256": "5df45e061c62f4a70c9659b26176a1c97fc66e8646165771df5c98150fef7c41"
+    },
+    "original-candidate.json": {
+      "bytes": 94407,
+      "sha256": "b78e03a4db821319169c513decd1643dffc51b531b8d934fbbd016fae4bab6e1"
+    },
+    "original-root-parity.json": {
+      "bytes": 2633,
+      "sha256": "5f1bd96ad61649caa381f352a7da2497fe8dc9dac0d2374f4a129fc87cd8bf74"
+    },
+    "root-manifest.json": {
+      "bytes": 8731,
+      "sha256": "b01a7ffbb9c340baa6bc3ef06fb61b67750738cac10a633f41efbd4e6b072eef"
+    }
+  },
+  "timed_runtime_core": "a787a93144ee6c9e63f3708d10d7c472e5ebb2ae",
+  "main_integration_commit": "0875ad40dcae83a942dd0697ea0762fed63a175c"
+}
