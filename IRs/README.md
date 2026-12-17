@@ -34,8 +34,9 @@ catalogue used for comparison. The [MODEXP engine](Concrete-modexp-engine.md)
 connects admitted native requests to certified arithmetic and stable output.
 
 The [journal-head review](Concrete-journal-head.md) records the chronology and
-checkpoint invariant and the pending clock-frontier repair. Journal clearing
-remains conditional on that repair.
+checkpoint invariant. The [implemented frontier](Concrete-journal-frontier.md)
+and [journal clearing](Concrete-journal-zero.md) now close the retained messages;
+their resource/refinement theorems remain open.
 
 ## Abstract specifications
 
