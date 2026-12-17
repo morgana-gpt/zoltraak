@@ -341,28 +341,47 @@ impl Matrices {
         let (bit_low, bit_high) = operands.boolean.split_at(program.words());
         let (slots, slot_tail) = operands.slot.split_at(program.slots());
         let slot_scale = eq_index(slot_tail, 0);
+        // Row-point groups have different coordinates and independent value
+        // tables. Evaluate them concurrently without changing any selected root
+        // or coefficient. Ordered collection also retains the original error order.
+        // This root-level caller and its serial graph evaluator must remain outside
+        // other donor-pool dispatches: that pool does not support nested dispatch.
+        let dispatch = tracing::dispatcher::get_default(Clone::clone);
+        let parent = tracing::Span::current();
+        let points = [(native_low, native_high), (bit_low, bit_high), (&[][..], slots)];
+        let partials = parallel::map_collect(points.len(), |group| {
+            tracing::dispatcher::with_default(&dispatch, || parent.in_scope(|| -> Result<Vec<E>> {
+                let _group_span = match group {
+                    0 => tracing::info_span!("Inactive native matrix group"),
+                    1 => tracing::info_span!("Inactive Boolean matrix group"),
+                    _ => tracing::info_span!("Inactive slot matrix group"),
+                }.entered();
+                let (word, high) = points[group];
+                let root_span = tracing::info_span!("Inactive matrix root selection", group).entered();
+                let matrices: Vec<_> = groups[group].iter()
+                    .filter(|matrix| selected[matrix.component]).collect();
+                let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
+                drop(root_span);
+                let values = self.dag.evaluate_prover_roots(
+                    &roots, &[&[], word, high, source_point, &[]],
+                )?;
+                let _aggregation_span = tracing::info_span!("Inactive matrix aggregation", group).entered();
+                let mut sums = vec![E::ZERO; selected.len()];
+                for (matrix, value) in matrices.into_iter().zip(values) {
+                    let term = value * operands.scales[matrix.channel];
+                    sums[matrix.component] += if group == 2 {
+                        term * operands.gamma[matrix.word] * slot_scale
+                    } else {
+                        term
+                    };
+                }
+                Ok(sums)
+            }))
+        });
         let mut sums = vec![E::ZERO; selected.len()];
-        for (group, (word, high)) in [
-            (native_low, native_high),
-            (bit_low, bit_high),
-            (&[][..], slots),
-        ].into_iter().enumerate() {
-            let root_span = tracing::info_span!("Inactive matrix root selection", group).entered();
-            let matrices: Vec<_> = groups[group].iter()
-                .filter(|matrix| selected[matrix.component]).collect();
-            let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
-            drop(root_span);
-            let values = self.dag.evaluate_prover_roots(
-                &roots, &[&[], word, high, source_point, &[]],
-            )?;
-            let _aggregation_span = tracing::info_span!("Inactive matrix aggregation", group).entered();
-            for (matrix, value) in matrices.into_iter().zip(values) {
-                let term = value * operands.scales[matrix.channel];
-                sums[matrix.component] += if group == 2 {
-                    term * operands.gamma[matrix.word] * slot_scale
-                } else {
-                    term
-                };
+        for partial in partials {
+            for (sum, value) in sums.iter_mut().zip(partial?) {
+                *sum += value;
             }
         }
         Ok(sums)
