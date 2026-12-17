@@ -294,6 +294,79 @@ impl Matrices {
         }
         Ok(sum)
     }
+
+    /// Evaluate selected components' operand-weighted matrix polynomials at
+    /// the source point. Component interpolation weights are applied by the
+    /// caller. Shared roots are evaluated together for each row-point group.
+    #[cfg(feature = "prover")]
+    pub(super) fn source_contractions(
+        &self,
+        program: &ProgramShape,
+        operands: &super::tensor::Operands,
+        source_point: &[E],
+        selected: &[bool],
+    ) -> Result<Vec<E>> {
+        if selected.len() != program.components.len() {
+            return Err(matrix_error("component selection dimensions"));
+        }
+        let groups = self.prepared_groups()?;
+        let (native_low, native_high) = operands.native.split_at(program.words());
+        let (bit_low, bit_high) = operands.boolean.split_at(program.words());
+        let (slots, slot_tail) = operands.slot.split_at(program.slots());
+        let slot_scale = eq_index(slot_tail, 0);
+        let mut sums = vec![E::ZERO; selected.len()];
+        for (group, (word, high)) in [
+            (native_low, native_high),
+            (bit_low, bit_high),
+            (&[][..], slots),
+        ].into_iter().enumerate() {
+            let matrices: Vec<_> = groups[group].iter()
+                .filter(|matrix| selected[matrix.component]).collect();
+            let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
+            let values = self.dag.evaluate_roots(
+                &roots, &[&[], word, high, source_point, &[]],
+            )?;
+            for (matrix, value) in matrices.into_iter().zip(values) {
+                let term = value * operands.scales[matrix.channel];
+                sums[matrix.component] += if group == 2 {
+                    term * operands.gamma[matrix.word] * slot_scale
+                } else {
+                    term
+                };
+            }
+        }
+        Ok(sums)
+    }
+
+    pub(super) fn fresh_scalar<F: super::protocol::Scalar>(
+        &self,
+        program: &ProgramShape,
+        q: &TemplateClaim<F>,
+    ) -> Result<F> {
+        let groups = self.prepared_groups()?;
+        let words = program.words();
+        if q.operands.native.len() < words || q.operands.boolean.len() < words
+            || q.operands.slot.len() < program.slots() {
+            return Err(matrix_error("fresh operand dimensions"));
+        }
+        let (native_low, native_high) = q.operands.native.split_at(words);
+        let (bit_low, bit_high) = q.operands.boolean.split_at(words);
+        let (slots, tail) = q.operands.slot.split_at(program.slots());
+        let slot_scale = eq_index(tail, 0);
+        let components: Vec<_> = (0..program.components.len())
+            .map(|component| eq_index(&q.z0, component) * eq_index(&q.z, component)).collect();
+        let mut sum = F::ZERO;
+        for (group, (word, high)) in [(native_low, native_high), (bit_low, bit_high), (&[][..], slots)]
+            .into_iter().enumerate() {
+            let roots: Vec<_> = groups[group].iter().map(|matrix| matrix.root).collect();
+            let values = self.dag.evaluate_scalar_roots(&roots, &[&[], word, high, &q.u, &[]])?;
+            for (matrix, value) in groups[group].iter().zip(values) {
+                let term = value * components[matrix.component] * q.operands.scales[matrix.channel];
+                sum += if group == 2 { term * q.operands.gamma[matrix.word] * slot_scale } else { term };
+            }
+        }
+        Ok(sum)
+    }
 }
 
 // The fixed ABI is 25 input and 25 output words. Each word reconstruction

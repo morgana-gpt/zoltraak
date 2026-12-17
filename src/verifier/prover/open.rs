@@ -17,7 +17,7 @@ pub(super) fn universal(
     let maps = tables::InstanceProjection::new(y);
     let columns: Vec<_> = parts
         .iter()
-        .map(|p| p.projections(&eqy, &maps, p.input.len()))
+        .map(|p| if p.n == 0 { vec![] } else { p.projections(&eqy, &maps, p.input.len()) })
         .collect();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();
@@ -45,6 +45,9 @@ pub(super) fn universal(
         ranges[run[0].component as usize] = run;
     }
     let matrices = parallel::map_collect(parts.len(), |c| {
+        if parts[c].n == 0 {
+            return vec![];
+        }
         let mut m = vec![];
         for e in ranges[c] {
             let weight = rows[e.channel as usize][e.row as usize];
@@ -68,6 +71,11 @@ pub(super) fn universal(
         .zip(&columns)
         .zip(parts)
         .map(|((mut m, col), p)| {
+            if p.n == 0 {
+                // The projected source, including its affine coordinate,
+                // is identically zero when the authenticated count is zero.
+                return None;
+            }
             let mut f = vec![F128::ZERO; (col.len() * 2).max(2)];
             for (dst, &x) in f.iter_mut().step_by(2).zip(col) {
                 *dst = x;
@@ -76,13 +84,13 @@ pub(super) fn universal(
             let n = m.len().max(f.len());
             m.resize(n, F128::ZERO);
             f.resize(n, F128::ZERO);
-            (m, f)
+            Some((m, f))
         })
         .collect::<Vec<_>>();
     let mut u = vec![];
     for _ in 0..1 + s.x() {
         let mut msg = [F128::ZERO; 3];
-        for (m, f) in &mut pairs {
+        for (m, f) in pairs.iter_mut().flatten() {
             if m.len() % 2 != 0 {
                 m.push(F128::ZERO);
                 f.push(F128::ZERO);
@@ -94,7 +102,7 @@ pub(super) fn universal(
         ps.add_round_poly(&msg, false);
         let r = ps.sample();
         u.push(r);
-        for (m, f) in &mut pairs {
+        for (m, f) in pairs.iter_mut().flatten() {
             for v in [m, f] {
                 let n = v.len().div_ceil(2);
                 let mut dst = vec![F128::ZERO; n];
@@ -103,7 +111,24 @@ pub(super) fn universal(
             }
         }
     }
-    let (mut m, mut f): (Vec<_>, Vec<_>) = pairs.iter().map(|(m, f)| (m[0], f[0])).unzip();
+    let (mut m, mut f): (Vec<_>, Vec<_>) = pairs.iter().map(|pair| {
+        pair.as_ref().map_or((F128::ZERO, F128::ZERO), |(m, f)| (m[0], f[0]))
+    }).unzip();
+    let inactive: Vec<_> = parts.iter().map(|part| part.n == 0).collect();
+    if inactive.iter().any(|&selected| selected) {
+        // Keep every matrix value for the component-axis product. Inactive
+        // matrices can pair with active sources after interpolation off-cube.
+        let values = s.key.program.matrices.source_contractions(
+            s.program, ops, &scalars(&u), &inactive,
+        ).unwrap_or_else(|error| {
+            crate::error::must_not_happen(crate::ErrorPath::Proving, error)
+        });
+        for (component, value) in values.into_iter().enumerate() {
+            if inactive[component] {
+                m[component] = native(value) * eqz[component];
+            }
+        }
+    }
     m.resize(1 << s.z(), F128::ZERO);
     f.resize(m.len(), F128::ZERO);
     let (z, m, _) = poly::product(ps, m, f);
