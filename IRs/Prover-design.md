@@ -52,6 +52,7 @@ would be incorrect.
 | Support lookup | [Private cached component ranges](Concrete-prover-component-ranges.md), integrated | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
 | Large row construction | [Ordered parallel jobs](Prover-parallel-gate-rows.md), integrated in the dense fallback | Same row/instance ordering and values; no extra full ABC copy. The large ordinary Boolean path uses delayed expansion instead. |
 | Ordinary Boolean instances | [Delayed field expansion](Prover-delayed-boolean-expansion.md), integrated | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
+| Graph traversal | [Fixed topology experiment](https://github.com/morgana-gpt/zoltraak/blob/3f16f0c56b846ca5f7ad4828638fa37415d37289/IRs/Prover-fixed-root-topology.md#L64-L87), kept on its separate branch | Exact graph values and proof bytes, but mixed total timings; adoption is held. |
 
 After d instance challenges, a folded Boolean value is a linear combination
 of its original 2ᵈ bits: v = Σₘ χₘ(r₀,…,r₍d−1₎)·bₘ. At d = 3, one byte
@@ -111,9 +112,16 @@ check with BitZ also pass.
 The actual universal-reduction profile still spends about 90 ms evaluating
 inactive components' matrices: roughly 21 ms discovering graph reachability
 and 61 ms evaluating the reachable nodes. These matrix values remain required
-by the current off-cube component product. Equivalent graph evaluation plans
-are the next runtime candidate; any retained plan must derive from the checked
-immutable graph and remain correct as statement visit counts change.
+by the current off-cube component product. A private immutable topology cache
+was tested on the current 998-component key: all nineteen paired proofs match,
+but timing changes are mixed (207 → 193 ms at one copy; 1.288 → 1.344 seconds
+at 512 copies). It remains isolated. The full comparison is linked above.
+
+The experiment removes repeated discovery but exposes a compiler regression
+in an unchanged adjacent-product kernel: iterator reductions become calls
+inside its vector loop. Its source-fold span rises from about 10.5 to 16.2 ms.
+An explicit fixed-size reduction is the next isolated kernel experiment;
+neither that change nor the topology cache is included in main's measurements.
 
 The [statement-active matrix review](Prover-statement-active-matrices-review.md)
 describes a separate, unimplemented protocol proposal. Its Boolean mask is
