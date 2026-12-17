@@ -49,8 +49,8 @@ would be incorrect.
 | --- | --- | --- |
 | Matrix arithmetic | [Equivalent native field evaluation](Concrete-prover-scalar.md), integrated | Same field basis and coefficient values; public graph evaluation and identity remain unchanged. |
 | Component axis | [Sorted sparse sibling folds](Prover-sparse-component-axis.md), integrated | Retain original component indices and both equality weights, including an absent sibling's weight. |
-| Support lookup | [Private cached component ranges](https://github.com/morgana-gpt/zoltraak/blob/cfd4dcdf3b4f29ec1489934ccac53d4346fc6cd0/IRs/Concrete-prover-component-ranges.md#L7-L42), prototype | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
-| Large row construction | Ordered parallel jobs, candidate in progress | Same row/instance ordering and values; no extra full ABC copy. |
+| Support lookup | [Private cached component ranges](Concrete-prover-component-ranges.md), integrated | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
+| Large row construction | [Ordered parallel jobs](Prover-parallel-gate-rows.md), integrated in the dense fallback | Same row/instance ordering and values; no extra full ABC copy. The large ordinary Boolean path uses delayed expansion instead. |
 | Ordinary Boolean instances | [Delayed field expansion](Prover-delayed-boolean-expansion.md), integrated | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
 
 After d instance challenges, a folded Boolean value is a linear combination
@@ -70,6 +70,13 @@ The subsequent delayed-expansion run reduces the 512-copy median from 6.00
 to 1.43 seconds and process peak memory from 9.43 to 3.66 GiB. All ten proofs
 match the baseline bytes. The one-copy dense fallback remains near 240 ms.
 
+A further matched run with cached component ranges measures 235.5 → 215.5 ms
+at one copy and 1.444 → 1.355 seconds at 512 copies. All ten proof pairs are
+byte-identical. The isolated saving is approximately 18 ms from removing the
+repeated full-support scan; differences in other spans are retained as
+variation. The [complete range record](Concrete-prover-component-ranges.md#actual-matched-proof-measurements)
+reports every sample and the one-time index-construction cost.
+
 The [standalone Keccak component baseline](https://github.com/morgana-gpt/zoltraak/blob/1ff21f8d527e47b45462b55ab5f4e73e7ce5f1ff/IRs/Concrete-keccak-proving-baseline.md#L1-L45)
 separates native work from the large EVM key and common reductions. Its paired
 prefix reaches approximately 163,000 full calls/s at 6,144 calls on this host;
@@ -88,3 +95,20 @@ additionally verifies the existing success and rollback claims against the
 success-workload copies verify with the current key, including activation of
 the packed path at sixty-four copies. These are functional integration checks,
 not controlled timing measurements.
+
+## Remaining fixed-cost target
+
+The actual universal-reduction profile still spends about 90 ms evaluating
+inactive components' matrices: roughly 21 ms discovering graph reachability
+and 61 ms evaluating the reachable nodes. These matrix values remain required
+by the current off-cube component product. Equivalent graph evaluation plans
+are the next runtime candidate; any retained plan must derive from the checked
+immutable graph and remain correct as statement visit counts change.
+
+The [statement-active matrix review](Prover-statement-active-matrices-review.md)
+describes a separate, unimplemented protocol proposal. Its Boolean mask is
+derived from authenticated integer visit counts and then re-extended. It can
+avoid inactive matrix reconstruction, but requires revised terminal claims,
+recursive aggregation and version separation. The current generic accumulator
+can still require a full-key evaluation. No masked protocol or changed proof
+parameters are included in the measured runtime changes above.
