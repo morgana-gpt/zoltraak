@@ -1,0 +1,62 @@
+[
+  {
+    "name": "warmup-1x-proof.bin",
+    "bytes": 114529,
+    "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round1-1x-proof.bin",
+    "bytes": 114529,
+    "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round1-64x-proof.bin",
+    "bytes": 249761,
+    "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round1-512x-proof.bin",
+    "bytes": 285217,
+    "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round2-64x-proof.bin",
+    "bytes": 249761,
+    "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round2-512x-proof.bin",
+    "bytes": 285217,
+    "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round2-1x-proof.bin",
+    "bytes": 114529,
+    "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round3-512x-proof.bin",
+    "bytes": 285217,
+    "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round3-1x-proof.bin",
+    "bytes": 114529,
+    "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+    "identical_to_retained_native_baseline": true
+  },
+  {
+    "name": "round3-64x-proof.bin",
+    "bytes": 249761,
+    "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+    "identical_to_retained_native_baseline": true
+  }
+]

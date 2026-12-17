@@ -1,0 +1,42 @@
+{
+  "candidate_commit": "43c0245fd46af5a81445cddb4f491d0ab0137763",
+  "library_base_commit": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+  "harness_commit": "6e03f3b7485d422afe57f40790512abf7af03d24",
+  "build_command": "CARGO_TARGET_DIR=/home/codex/work/lean-agents/sparse-component-fold/.local/native-target RUSTFLAGS='-C target-cpu=native' cargo build --locked --release --manifest-path tools/evm-message-proof/Cargo.toml --bin evm-workload-scaling --message-format=json",
+  "link_command_file": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/candidate-link-command.json",
+  "profile": {
+    "opt_level": "3",
+    "debuginfo": 0,
+    "debug_assertions": false,
+    "overflow_checks": false,
+    "test": false
+  },
+  "features": [
+    "bitz",
+    "default",
+    "prover"
+  ],
+  "rlib": {
+    "path": "/home/codex/work/lean-agents/sparse-component-fold/.local/native-target/release/deps/librcs-05259b115ee655ba.rlib",
+    "bytes": 24795766,
+    "sha256": "b0a3da8289cb78f41712cad9c51aabe22abaf2a34a2a6bd6541d1a3d4153f60f"
+  },
+  "executable": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/evm-workload-scaling-sparse43c-native",
+    "bytes": 9420408,
+    "sha256": "910ce78c4c810dda7dff4c81260b1d06fa57239bba45c68e51f2a69a435590a7"
+  },
+  "harness": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/evm_workload_scaling.rs",
+    "bytes": 15754,
+    "sha256": "f1946b4e8a6c97e5324e0a07d683008ffb99ff19e53027c27ba3f57f7b979c59"
+  },
+  "cubic_source": {
+    "path": "/home/codex/work/lean-agents/sparse-component-fold/src/verifier/prover/cubic.rs",
+    "bytes": 10429,
+    "sha256": "7bcb4435a2f1023ecd7a9c35b28c390fbbce97886ede8d53f4eace5e157486f6"
+  },
+  "oracle_report": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/oracle-report.json",
+  "timed_proofs_run": 0,
+  "note": "Exact sparse43c library, no instrumentation. Dependencies rebuilt/checked under target-cpu=native using the same tool manifest as baseline. The initial root-manifest library build was stopped and is not used."
+}

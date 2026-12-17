@@ -62,10 +62,34 @@ coordinates with the original last-assignment semantics. All 4,932 coefficient
 comparisons pass; both sparse and dense paths are exercised. The complete
 library passes `cargo check --locked --lib`.
 
-These algebraic comparisons do not establish a measured proving speedup.
-Whole-proof verification and exact proof-byte comparison against the retained
-baseline are required before adopting the candidate. No timed proof was run
-as part of this source handoff.
+The parent subsequently ran ten actual native proofs: one warm-up and three
+rotated rounds at 1, 64 and 512 workload copies. Every proof verifies, every
+changed public statement rejects, and every proof is byte-identical to its
+retained native baseline. The measured source is commit
+`43c0245fd46af5a81445cddb4f491d0ab0137763`, without the optional profiling
+spans. Program identity, ordinary Boolean profile, protocol 14 and parameters
+are unchanged; all dependencies use `target-cpu=native`.
+
+| Copies | Median proving time | Full warm range | Median Local |
+| --- | ---: | ---: | ---: |
+| 1 | 300.141 ms | 299.578–301.984 ms | 23.473 ms |
+| 64 | 973.325 ms | 936.676–1,215.115 ms | 22.020 ms |
+| 512 | 6,133.155 ms | 6,126.168–6,158.811 ms | 22.682 ms |
+
+The retained one-copy dense baseline median is 340.393 ms, with Local at
+79.811 ms. The sparse component representation reduces the fixed Local cost
+in this comparison. Large-workload timings vary substantially between runs;
+the complete warm ranges above are retained, and no proportional-work speedup
+is claimed for this change.
+
+The [raw report](data/prover-sparse-component-report.json),
+[proof parity](data/prover-sparse-component-parity.json),
+[proof hashes](data/prover-sparse-component-proofs.json),
+[native build manifest](data/prover-sparse-component-build.json),
+[oracle evidence](data/prover-sparse-component-oracles.json) and
+[geometry](data/prover-sparse-component-geometry.json) preserve the actual
+samples and machine-local reproduction paths. The agent prepared the source,
+oracles and executable; the parent performed the serialized proof runs.
 
 The large-workload common-layer cost is separate. The current `gate_rows`
 constructor expands each Boolean row/visit into three field elements before

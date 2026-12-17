@@ -1,0 +1,26 @@
+{
+  "baseline_commit": "fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd",
+  "active_components": 120,
+  "distinct_boolean_component_rows": 80382,
+  "visited_boolean_rows_per_copy": 293541,
+  "component_axis_groups": 6386,
+  "dense_component_slots": 4471194,
+  "dense_expansion_ratio": 55.6243188773606,
+  "width_changes": [
+    {
+      "first_row": 0,
+      "width": 889
+    },
+    {
+      "first_row": 1666,
+      "width": 766
+    },
+    {
+      "first_row": 4026,
+      "width": 501
+    }
+  ],
+  "abc_bytes_per_copy": 14089968,
+  "abc_bytes_at_512": 7214063616,
+  "scope": "Read-only geometry derived from frozen component CSV and retained statement; no proof run."
+}

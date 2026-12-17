@@ -1,0 +1,22 @@
+{
+  "cases": 504,
+  "coefficient_comparisons": 4932,
+  "sparse_cases": 227,
+  "dense_cases": 161,
+  "accepted": true,
+  "timed_proofs": 0,
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/oracle.rs",
+      "sha256": "701a2437a1b69c2b1d886773b21a7b324551e40082530ba2f0bde512530b691b"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/dense-cubic.rs",
+      "sha256": "dd65d25ed857676492102d9c197edfd7c33f307bc571c8e6d6f595f5671c9f79"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/local-phase-analysis/oracle-build-command.json",
+      "sha256": "6b1bb8a93407c1dd6b0d0c99f56532dc6f18a582a29f0cb0dcec9e98f55992fb"
+    }
+  ]
+}
