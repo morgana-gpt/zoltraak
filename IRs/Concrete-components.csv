@@ -868,8 +868,8 @@ id,name,review_status,witness_words,boolean_rows,boolean_terms,native_rows,sends
 866,helper_ADDMOD_0x08_integer_256,review,56,2304,12025,0,1,1,18,36
 867,helper_MULMOD_0x09_integer_64,review,20,703,3383,0,3,1,6,24
 868,helper_MULMOD_0x09_integer_256,review,80,2815,13559,0,3,1,18,72
-869,sha256_compress,review,788,26880,279191,0,0,1,18,18
-870,ripemd160_compress,review,693,23904,226282,0,0,1,16,16
+869,sha256_compress,review,76,256,2504,0,11,1,18,216
+870,ripemd160_compress,review,46,352,3162,0,5,1,20,114
 871,native_blake2f_round_0,review,95,3170,43222,0,1,1,47,94
 872,native_blake2f_round_1,review,95,3170,43222,0,1,1,47,94
 873,native_blake2f_round_2,review,95,3170,43222,0,1,1,47,94
@@ -889,3 +889,10 @@ id,name,review_status,witness_words,boolean_rows,boolean_terms,native_rows,sends
 887,keccak_absorb136,review,68,0,0,0,2,1,52,123
 888,keccak_final,review,91,1666,13602,0,1,1,52,101
 889,keccak_f,review,50,0,0,0,0,1,52,52
+890,sha256_schedule16,review,56,1536,20480,0,0,1,18,18
+891,sha256_rounds8,review,76,2304,24344,0,0,1,18,18
+892,ripemd160_phase0,review,131,4096,42128,0,0,1,18,18
+893,ripemd160_phase1,review,157,5120,45200,0,0,1,20,20
+894,ripemd160_phase2,review,157,5120,48288,0,0,1,20,20
+895,ripemd160_phase3,review,157,5120,45296,0,0,1,20,20
+896,ripemd160_phase4,review,133,4096,42208,0,0,1,20,20

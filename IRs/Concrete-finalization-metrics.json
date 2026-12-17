@@ -1240,5 +1240,920 @@
         "wide_integer_products": 0
       }
     }
+  },
+  "hash_layout": {
+    "compiler_commit": "896f305c1633e459a9c174470b9fb3fb47a2d6a2",
+    "source_components": 897,
+    "review_components": 828,
+    "full_static": {
+      "boolean_rows": 945343,
+      "boolean_terms": 5454371,
+      "witness_words": 42664,
+      "port_words": 98552
+    },
+    "review_static": {
+      "boolean_rows": 908877,
+      "boolean_terms": 5181009,
+      "witness_words": 41649,
+      "port_words": 97606
+    },
+    "proofs": {
+      "success": {
+        "accepted": true,
+        "compile_ms": 4955.11868,
+        "prepare_ms": 18668.403227,
+        "prove_ms": 21154.530078,
+        "verify_ms": 211.573317,
+        "proof_bytes": 114529,
+        "max_rss_kib": 2732444,
+        "packed_words": 15770,
+        "tiles": 409,
+        "build": {
+          "backend_threads": 24,
+          "debug": "false",
+          "encoded_rustflags": "",
+          "opt_level": "3",
+          "profile": "release",
+          "rayon_num_threads_env": null,
+          "rayon_threads": 48,
+          "target": "x86_64-unknown-linux-gnu",
+          "target_features": "fxsr,sse,sse2"
+        },
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.125236
+          ],
+          "Commit": [
+            2,
+            13.948784999999999
+          ],
+          "Final level": [
+            1,
+            4.583602
+          ],
+          "Fold round": [
+            14,
+            27.084218
+          ],
+          "Glue": [
+            2,
+            0.217882
+          ],
+          "Induce": [
+            2,
+            27.51074
+          ],
+          "Initial tiling": [
+            1,
+            46.735929000000006
+          ],
+          "Lanes": [
+            1,
+            0.858122
+          ],
+          "Lift": [
+            1,
+            0.903012
+          ],
+          "Local": [
+            12,
+            2043.675274
+          ],
+          "Merkle": [
+            3,
+            0.0015899999999999998
+          ],
+          "Mul256 reduction": [
+            1,
+            0.00135
+          ],
+          "NTT": [
+            3,
+            32.273672
+          ],
+          "OOD": [
+            1,
+            1.016243
+          ],
+          "Open": [
+            2,
+            11.064027000000001
+          ],
+          "Opening maps": [
+            1,
+            0.02378
+          ],
+          "Power basis": [
+            12,
+            2.504738
+          ],
+          "Product": [
+            12,
+            146.648382
+          ],
+          "Project": [
+            6,
+            13.004562
+          ],
+          "Repeats": [
+            1,
+            0.039060000000000004
+          ],
+          "Ring switch": [
+            1,
+            3.186678
+          ],
+          "Skip": [
+            12,
+            867.0754430000001
+          ],
+          "Tables": [
+            12,
+            275.326149
+          ],
+          "Tail": [
+            13,
+            0.021709
+          ],
+          "Tail round": [
+            2,
+            0.0077800000000000005
+          ],
+          "Tiled PCS opening": [
+            1,
+            101.857299
+          ],
+          "Tiled commitment": [
+            1,
+            18.566807
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2524.2393829999996
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            2114.881422
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1359.101682
+          ],
+          "Tiled product preparation": [
+            1,
+            101.133617
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            7475.043417
+          ],
+          "Tiled universal contraction": [
+            1,
+            9615.689387
+          ],
+          "Tiled upper product tree": [
+            1,
+            96.178674
+          ],
+          "Transpose": [
+            12,
+            26.671779
+          ]
+        },
+        "layout": {
+          "component_bits": 10,
+          "input_axis_components": [
+            {
+              "id": 106,
+              "name": "declare_scratch_16",
+              "span": 9664,
+              "visits": 0
+            },
+            {
+              "id": 246,
+              "name": "declare_journal_7",
+              "span": 8320,
+              "visits": 0
+            },
+            {
+              "id": 247,
+              "name": "declare_journal_8",
+              "span": 9472,
+              "visits": 0
+            },
+            {
+              "id": 257,
+              "name": "opcode_SSTORE_0x55_variant_2",
+              "span": 8384,
+              "visits": 1
+            },
+            {
+              "id": 258,
+              "name": "opcode_SSTORE_0x55_pessimistic",
+              "span": 10112,
+              "visits": 0
+            },
+            {
+              "id": 282,
+              "name": "opcode_EXTCODECOPY_0x3C_pessimistic",
+              "span": 8512,
+              "visits": 0
+            },
+            {
+              "id": 286,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_1",
+              "span": 9024,
+              "visits": 1
+            },
+            {
+              "id": 287,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_2",
+              "span": 9088,
+              "visits": 0
+            },
+            {
+              "id": 289,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_pessimistic",
+              "span": 13120,
+              "visits": 0
+            },
+            {
+              "id": 290,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_1",
+              "span": 8704,
+              "visits": 0
+            },
+            {
+              "id": 291,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+              "span": 14912,
+              "visits": 0
+            },
+            {
+              "id": 292,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_3",
+              "span": 10304,
+              "visits": 0
+            },
+            {
+              "id": 293,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+              "span": 15040,
+              "visits": 0
+            },
+            {
+              "id": 301,
+              "name": "call_resolve_target",
+              "span": 8576,
+              "visits": 1
+            },
+            {
+              "id": 306,
+              "name": "helper_CALL_0xF1_entry_transfer",
+              "span": 12608,
+              "visits": 1
+            },
+            {
+              "id": 308,
+              "name": "helper_CALL_0xF1_entry_empty_transfer",
+              "span": 9280,
+              "visits": 0
+            },
+            {
+              "id": 309,
+              "name": "call_entry_plain_touched",
+              "span": 10112,
+              "visits": 0
+            },
+            {
+              "id": 311,
+              "name": "helper_CALL_0xF1_entry_transfer_wrap_touch",
+              "span": 12544,
+              "visits": 0
+            },
+            {
+              "id": 312,
+              "name": "helper_CALL_0xF1_entry_empty_transfer_wrap_touch",
+              "span": 9216,
+              "visits": 0
+            },
+            {
+              "id": 357,
+              "name": "keccak_slice_final_unaligned",
+              "span": 11200,
+              "visits": 0
+            },
+            {
+              "id": 390,
+              "name": "creation_target_empty_plain",
+              "span": 12288,
+              "visits": 0
+            },
+            {
+              "id": 391,
+              "name": "creation_target_empty_transfer",
+              "span": 15488,
+              "visits": 0
+            },
+            {
+              "id": 392,
+              "name": "creation_target_entered_plain",
+              "span": 12544,
+              "visits": 0
+            },
+            {
+              "id": 393,
+              "name": "creation_target_entered_transfer",
+              "span": 15744,
+              "visits": 0
+            },
+            {
+              "id": 765,
+              "name": "trie_account_value_distinct_leaf_leaf",
+              "span": 10240,
+              "visits": 2
+            },
+            {
+              "id": 892,
+              "name": "ripemd160_phase0",
+              "span": 8384,
+              "visits": 0
+            },
+            {
+              "id": 893,
+              "name": "ripemd160_phase1",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 894,
+              "name": "ripemd160_phase2",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 895,
+              "name": "ripemd160_phase3",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 896,
+              "name": "ripemd160_phase4",
+              "span": 8512,
+              "visits": 0
+            }
+          ],
+          "input_bits": 14,
+          "input_max_span": 15744,
+          "matrix_nodes": 799254,
+          "matrix_patches": 1197586,
+          "matrix_representation": "recursive_tensor",
+          "matrix_root": 799253,
+          "output_axis_components": [
+            {
+              "id": 291,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+              "span": 8556,
+              "visits": 0
+            },
+            {
+              "id": 293,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+              "span": 8616,
+              "visits": 0
+            }
+          ],
+          "output_bits": 14,
+          "output_max_span": 8616,
+          "recomputed_axes_match": true,
+          "tuple_bits": 6,
+          "tuple_max_components": [
+            {
+              "id": 898,
+              "name": "message_proof_initial_allocator",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 899,
+              "name": "message_proof_message_authorization",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 900,
+              "name": "message_proof_environment",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 901,
+              "name": "message_proof_state_roots",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 902,
+              "name": "message_proof_set_header",
+              "span": 56,
+              "visits": 3
+            },
+            {
+              "id": 903,
+              "name": "message_proof_warm_account",
+              "span": 56,
+              "visits": 20
+            },
+            {
+              "id": 904,
+              "name": "message_proof_warm_slot",
+              "span": 56,
+              "visits": 0
+            },
+            {
+              "id": 905,
+              "name": "message_proof_input_word",
+              "span": 56,
+              "visits": 2
+            },
+            {
+              "id": 906,
+              "name": "message_proof_history_word",
+              "span": 56,
+              "visits": 3
+            },
+            {
+              "id": 907,
+              "name": "message_proof_final_allocator",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 908,
+              "name": "message_proof_public_summary",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 909,
+              "name": "message_proof_public_event",
+              "span": 56,
+              "visits": 1
+            }
+          ],
+          "tuple_words": 56
+        }
+      },
+      "revert": {
+        "accepted": true,
+        "compile_ms": 4930.883105999999,
+        "prepare_ms": 18795.597346000002,
+        "prove_ms": 21103.726939,
+        "verify_ms": 203.813538,
+        "proof_bytes": 106609,
+        "max_rss_kib": 2728224,
+        "packed_words": 10270,
+        "tiles": 379,
+        "build": {
+          "backend_threads": 24,
+          "debug": "false",
+          "encoded_rustflags": "",
+          "opt_level": "3",
+          "profile": "release",
+          "rayon_num_threads_env": null,
+          "rayon_threads": 48,
+          "target": "x86_64-unknown-linux-gnu",
+          "target_features": "fxsr,sse,sse2"
+        },
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.141345
+          ],
+          "Commit": [
+            2,
+            13.958355
+          ],
+          "Final level": [
+            1,
+            2.007475
+          ],
+          "Fold round": [
+            14,
+            28.943994
+          ],
+          "Glue": [
+            2,
+            0.22647
+          ],
+          "Induce": [
+            2,
+            28.606903
+          ],
+          "Initial tiling": [
+            1,
+            41.296054999999996
+          ],
+          "Lanes": [
+            1,
+            0.859383
+          ],
+          "Lift": [
+            1,
+            0.903732
+          ],
+          "Local": [
+            12,
+            2093.300697
+          ],
+          "Merkle": [
+            3,
+            0.001701
+          ],
+          "Mul256 reduction": [
+            1,
+            0.0014500000000000001
+          ],
+          "NTT": [
+            3,
+            32.166012
+          ],
+          "OOD": [
+            1,
+            1.019303
+          ],
+          "Open": [
+            2,
+            16.312813
+          ],
+          "Opening maps": [
+            1,
+            0.02695
+          ],
+          "Power basis": [
+            12,
+            2.5135070000000006
+          ],
+          "Product": [
+            12,
+            146.978983
+          ],
+          "Project": [
+            6,
+            15.999580000000002
+          ],
+          "Repeats": [
+            1,
+            0.036789999999999996
+          ],
+          "Ring switch": [
+            1,
+            2.999538
+          ],
+          "Skip": [
+            12,
+            867.9403439999999
+          ],
+          "Tables": [
+            12,
+            275.81667999999996
+          ],
+          "Tail": [
+            13,
+            0.055209999999999995
+          ],
+          "Tail round": [
+            2,
+            0.009260000000000001
+          ],
+          "Tiled PCS opening": [
+            1,
+            109.09406700000001
+          ],
+          "Tiled commitment": [
+            1,
+            18.530658
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2464.1495400000003
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            2127.948496
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1360.677037
+          ],
+          "Tiled product preparation": [
+            1,
+            77.95997799999999
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            7476.446303000001
+          ],
+          "Tiled universal contraction": [
+            1,
+            9620.564859
+          ],
+          "Tiled upper product tree": [
+            1,
+            73.087935
+          ],
+          "Transpose": [
+            12,
+            26.616338
+          ]
+        },
+        "layout": {
+          "component_bits": 10,
+          "input_axis_components": [
+            {
+              "id": 106,
+              "name": "declare_scratch_16",
+              "span": 9664,
+              "visits": 0
+            },
+            {
+              "id": 246,
+              "name": "declare_journal_7",
+              "span": 8320,
+              "visits": 0
+            },
+            {
+              "id": 247,
+              "name": "declare_journal_8",
+              "span": 9472,
+              "visits": 0
+            },
+            {
+              "id": 257,
+              "name": "opcode_SSTORE_0x55_variant_2",
+              "span": 8384,
+              "visits": 1
+            },
+            {
+              "id": 258,
+              "name": "opcode_SSTORE_0x55_pessimistic",
+              "span": 10112,
+              "visits": 0
+            },
+            {
+              "id": 282,
+              "name": "opcode_EXTCODECOPY_0x3C_pessimistic",
+              "span": 8512,
+              "visits": 0
+            },
+            {
+              "id": 286,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_1",
+              "span": 9024,
+              "visits": 1
+            },
+            {
+              "id": 287,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_2",
+              "span": 9088,
+              "visits": 0
+            },
+            {
+              "id": 289,
+              "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_pessimistic",
+              "span": 13120,
+              "visits": 0
+            },
+            {
+              "id": 290,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_1",
+              "span": 8704,
+              "visits": 0
+            },
+            {
+              "id": 291,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+              "span": 14912,
+              "visits": 0
+            },
+            {
+              "id": 292,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_3",
+              "span": 10304,
+              "visits": 0
+            },
+            {
+              "id": 293,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+              "span": 15040,
+              "visits": 0
+            },
+            {
+              "id": 301,
+              "name": "call_resolve_target",
+              "span": 8576,
+              "visits": 1
+            },
+            {
+              "id": 306,
+              "name": "helper_CALL_0xF1_entry_transfer",
+              "span": 12608,
+              "visits": 1
+            },
+            {
+              "id": 308,
+              "name": "helper_CALL_0xF1_entry_empty_transfer",
+              "span": 9280,
+              "visits": 0
+            },
+            {
+              "id": 309,
+              "name": "call_entry_plain_touched",
+              "span": 10112,
+              "visits": 0
+            },
+            {
+              "id": 311,
+              "name": "helper_CALL_0xF1_entry_transfer_wrap_touch",
+              "span": 12544,
+              "visits": 0
+            },
+            {
+              "id": 312,
+              "name": "helper_CALL_0xF1_entry_empty_transfer_wrap_touch",
+              "span": 9216,
+              "visits": 0
+            },
+            {
+              "id": 357,
+              "name": "keccak_slice_final_unaligned",
+              "span": 11200,
+              "visits": 0
+            },
+            {
+              "id": 390,
+              "name": "creation_target_empty_plain",
+              "span": 12288,
+              "visits": 0
+            },
+            {
+              "id": 391,
+              "name": "creation_target_empty_transfer",
+              "span": 15488,
+              "visits": 0
+            },
+            {
+              "id": 392,
+              "name": "creation_target_entered_plain",
+              "span": 12544,
+              "visits": 0
+            },
+            {
+              "id": 393,
+              "name": "creation_target_entered_transfer",
+              "span": 15744,
+              "visits": 0
+            },
+            {
+              "id": 765,
+              "name": "trie_account_value_distinct_leaf_leaf",
+              "span": 10240,
+              "visits": 0
+            },
+            {
+              "id": 892,
+              "name": "ripemd160_phase0",
+              "span": 8384,
+              "visits": 0
+            },
+            {
+              "id": 893,
+              "name": "ripemd160_phase1",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 894,
+              "name": "ripemd160_phase2",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 895,
+              "name": "ripemd160_phase3",
+              "span": 10048,
+              "visits": 0
+            },
+            {
+              "id": 896,
+              "name": "ripemd160_phase4",
+              "span": 8512,
+              "visits": 0
+            }
+          ],
+          "input_bits": 14,
+          "input_max_span": 15744,
+          "matrix_nodes": 799254,
+          "matrix_patches": 1197586,
+          "matrix_representation": "recursive_tensor",
+          "matrix_root": 799253,
+          "output_axis_components": [
+            {
+              "id": 291,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+              "span": 8556,
+              "visits": 0
+            },
+            {
+              "id": 293,
+              "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+              "span": 8616,
+              "visits": 0
+            }
+          ],
+          "output_bits": 14,
+          "output_max_span": 8616,
+          "recomputed_axes_match": true,
+          "tuple_bits": 6,
+          "tuple_max_components": [
+            {
+              "id": 898,
+              "name": "message_proof_initial_allocator",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 899,
+              "name": "message_proof_message_authorization",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 900,
+              "name": "message_proof_environment",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 901,
+              "name": "message_proof_state_roots",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 902,
+              "name": "message_proof_set_header",
+              "span": 56,
+              "visits": 3
+            },
+            {
+              "id": 903,
+              "name": "message_proof_warm_account",
+              "span": 56,
+              "visits": 20
+            },
+            {
+              "id": 904,
+              "name": "message_proof_warm_slot",
+              "span": 56,
+              "visits": 0
+            },
+            {
+              "id": 905,
+              "name": "message_proof_input_word",
+              "span": 56,
+              "visits": 2
+            },
+            {
+              "id": 906,
+              "name": "message_proof_history_word",
+              "span": 56,
+              "visits": 3
+            },
+            {
+              "id": 907,
+              "name": "message_proof_final_allocator",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 908,
+              "name": "message_proof_public_summary",
+              "span": 56,
+              "visits": 1
+            },
+            {
+              "id": 909,
+              "name": "message_proof_public_event",
+              "span": 56,
+              "visits": 0
+            }
+          ],
+          "tuple_words": 56
+        }
+      }
+    }
   }
 }
