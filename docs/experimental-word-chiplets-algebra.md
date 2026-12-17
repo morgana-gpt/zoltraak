@@ -27,6 +27,8 @@ XOR, NOT, equality and concatenation with already established ranges use the K-l
 
 An Add64Chain row has four word views a, b, s and n. Define k = a XOR b XOR s and g = (a AND b) XOR ((a XOR b) AND k). The bits of k are incoming carries; the bits of g are outgoing carries. There is no independently supplied carry vector.
 
+The equivalent formula g = ((a XOR k) AND (b XOR k)) XOR k uses just one Boolean product per bit. This is the same derived-carry identity used by the existing [bounded-add checker](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/src/dsl/mod.rs#L645-L669). A chiplet implementation should use that single-product form.
+
 Every row requires low₆₃(g) = k >> 1. For a nonfinal limb it also requires bit₆₃(g) = bit₀(n), where n is the K-linear view a_next XOR b_next XOR s_next of the next limb's three words. Public layout data identifies the next limb. It cannot be chosen by the witness.
 
 On the first limb, bit₀(k) equals a public initial carry, normally 0. On the last limb, the public overflow policy either discards bit₆₃(g) for modular arithmetic or binds it to the actual Boolean result n. The latter policy also checks n ∈ {0,1}. Interior limbs do not need a separately committed carry word or carry bit.
