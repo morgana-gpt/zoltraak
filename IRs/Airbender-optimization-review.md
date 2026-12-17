@@ -9,11 +9,13 @@ EVM hash inputs.
 
 This review uses published source at **bfb602dac63107311ad14c56ac82208141ae709a**.
 The attachment targets an older checkout, 90d488d, and several of its source paths
-and materialization assumptions have changed. No Airbender benchmark was rerun,
-and its timings are not EVM performance estimates. Current optimization work
-on other branches is described as work in progress, not as published results.
-Attachment-specific experiments belong on **evm-airbender-review**, in a separate
-worktree. This review does not change a circuit, witness format or proof protocol.
+and materialization assumptions have changed. No Airbender implementation benchmark was rerun,
+and its timings are not EVM performance estimates. The original source review
+was followed by the [frozen protocol-14 XMSS experiment](#measured-frozen-protocol-14-xmss-comparison)
+below, on **evm-airbender-review** in a separate worktree. That experiment
+changes packing/header layout within the existing verifier; it changes no
+program relation or security parameter. It does not import the ongoing EVM
+finalization or the newly requested v-spark backend integration.
 
 ## What carries over
 
@@ -144,12 +146,12 @@ have different initialization and grouping rules.
 
 ## Sparse Keccak: promising, but the XMSS lane mask is not generic EVM
 
-The attachment's leading experiment is still worth a separate trial. The
+The attachment's leading experiment was tried separately below. The
 [aggregate implementation][sparse] already groups complete 50-word frames and
 uses sparse tile descriptors; [standalone XMSS solve][witness] still calls the
-dense packer. That source-path distinction remains real. The proposed 1,400
-signature threshold crossing is a projection for that workload, not a measured
-EVM saving or an expected speedup.
+dense packer. The source-path distinction motivated the trial. The attachment's proposed
+1,400-signature threshold is not supported by the current registry/count model
+below and is not an EVM performance estimate.
 
 For EVM hashing, derive a mask from the *sponge state supplied to the permutation*:
 
@@ -172,11 +174,127 @@ Reject it if nonzero lanes would be omitted, descriptors outweigh the saved
 work, or layout selection requires unsupported geometry. No sparse EVM proof
 or timing was produced in this review.
 
+## Measured frozen protocol-14 XMSS comparison
+
+### Definition 1. Keccak witness frame
+
+One Keccak-f invocation has a 25-lane input state and a 25-lane output state;
+each lane is a 64-bit word. Its **Keccak witness frame** is the complete
+50-word vector `(output[0..25], input[0..25])`. Packing additionally computes
+and commits all 25 lanes of the state after twelve rounds. The existing
+native proof checks both halves of the complete 24-round permutation.
+The component's full input/output call tuple is retained.
+
+### Definition 2. Sparse packing policy
+
+The current XMSS short-hash inputs keep lanes 0 through 10 and lane 16.
+Every omitted input lane, 11–15 and 17–24, is checked zero. For this fixture
+family, n signatures produce 100n Keccak frames and a public short-call budget
+of 92n, taken from the existing statement's component counts. These replace
+the attachment's older 186n/170n workload; those counts are not interchangeable.
+
+The existing verifier's geometry allows complete dyadic instance blocks
+corresponding to set bits in the Keccak population. Descending block sizes
+are selected when they fit the remaining public budget. The
+[checked general entry point](../src/verifier/prover/pack.rs) moves whole
+[Keccak witness frames](#definition-1-keccak-witness-frame) to those blocks,
+checks every omitted lane and invokes the ordinary **price-0** packer.
+All 25 output and 25 midpoint lanes remain committed for every invocation.
+The recursive price-192 wrapper remains separate and unchanged.
+
+### Measurements and binding
+
+The [harness](../examples/xmss_packing.rs) uses the unchanged single-layer XMSS
+program and upstream-derived valid signatures. Only the final Merkle sibling
+varies across these fixtures; component-count proportions are fixed for this
+family. Both layouts use the identical program ID, public statement, private
+fixtures, RMFE16 profile, protocol version 14, 125-bit security setting and
+log-inv-rate 1. The default XMSS solve path remains dense.
+
+Each table entry is **one full proof per layout/count**, in separate serial
+processes, with two worker threads, release thin LTO and LeanVM Jemalloc.
+The machine was an AMD EPYC 7443P; rustc was 1.98.1. These are frozen old-backend
+baseline measurements, separate from v-spark integration and EVM execution.
+They do not establish a statistically significant speedup.
+
+| Signatures | Selected sparse calls | Live words, dense → sparse | Written words, dense → sparse | Tiles | Proof bytes |
+|---|---:|---:|---:|---:|---:|
+| 1 | 68 | 13,272 → 12,388 | 13,312 → 13,312 | 100 → 102 | 105,369 → 105,881 |
+| 44 | 304 | 583,796 → 579,844 | 589,824 → 589,824 | 179 → 182 | 199,073 → 199,809 |
+| 45 | 4,116 | 597,064 → 543,556 | 606,208 → 557,056 | 237 → 240 | 201,433 → 197,521 |
+| 64 | 4,352 | 849,156 → 792,580 | 851,968 → 802,816 | 100 → 102 | 228,513 → 222,785 |
+
+| Signatures | Prove seconds, dense / sparse | Verify ms, dense / sparse | Honest peak RSS MiB, dense / sparse |
+|---|---:|---:|---:|
+| 1 | 2.079 / 2.096 | 18.58 / 18.62 | 27.3 / 27.2 |
+| 44 | 15.207 / 15.181 | 20.13 / 20.12 | 76.9 / 76.3 |
+| 45 | 15.303 / 15.207 | 20.27 / 20.20 | 75.9 / 76.9 |
+| 64 | 20.691 / 20.570 | 20.00 / 19.98 | 93.3 / 97.0 |
+
+The base PCS stack domain stays 2¹⁶ words for count 1 and 2²⁰ for 44/45/64,
+in both layouts. The inverse-rate parameter stays 1. Counts 1 and 44 save
+live words but write the same number of WHIR lanes and have larger proofs;
+45 and 64 write three fewer lanes and have smaller proofs. These samples show
+no substantial wall-time improvement. The separately supplied header is not
+included in proof bytes; its JSON size is reported as diagnostic data rather
+than a canonical wire encoding.
+
+All eight honest proofs were accepted by the **existing verifier**. Changing
+a public claim word made each proof reject. A separate count-1 adversarial
+case moved an honest dense-input Keccak frame into a selected sparse block,
+removed its nonzero input columns, and retained every other component,
+the full call tuples, all outputs and all midpoints. The unchanged prover
+produced a 105,697-byte proof; the existing verifier rejected it. The checked
+host entry point separately rejected an unsafe all-inputs-sparse policy.
+The verifier result is therefore distinct from the host's zero-lane check.
+
+The [CSV](Airbender-xmss-packing.csv) separates solve, pack, prove and verify
+timings and RSS snapshots. The [full measurement record](Airbender-xmss-packing.json)
+contains program/statement/fixture hashes, counts, all domain dimensions,
+proof hashes and negative-case results. No EVM first-block proof was added:
+EVM classifications need their own public budgets and input-state checks;
+these XMSS timings supply no generic EVM speed claim.
+
+### Public-count model; large counts were not proved
+
+The measured component widths give exactly **13268n + 4** dense live words
+for this fixed-fixture family. If s(n) is the selected dyadic population,
+sparse packing uses **13268n + 4 − 13s(n)**. The
+[count-model script](../scripts/model_xmss_packing.py) checks the formula and
+written-domain geometry against every measured layout before sweeping counts.
+It does not run a proof or predict timing.
+
+The current model predicts a 2²⁵ → 2²⁴ base PCS-domain reduction for counts
+1265–1310. At 1311, a new 131,072-instance block exceeds the 120,612-call sparse
+budget, so only 28 calls can be selected. At 1400, only 8,928 calls are
+selected: live words are 18,575,204 → 18,459,140, while both layouts retain a
+2²⁵ base domain and 18,874,368 written words (36 WHIR lanes). Thus the
+attachment's headline 1400 threshold does not transfer to this checkout.
+The domain-window result is a **model only**, not a measured speedup or a
+claim of halved total proving work. No 1265/1310/1311/1400 proof was run.
+
+### Reproduction
+
+Build on this isolated branch, not the changing EVM/v-spark branch:
+
+```sh
+cargo build --release --locked --features bench --example xmss_packing -j 2
+mkdir -p .local/airbender
+for n in 1 44 45 64; do
+  target/release/examples/xmss_packing --layout dense --count "$n" --threads 2 > ".local/airbender/dense-$n.json"
+  target/release/examples/xmss_packing --layout sparse --count "$n" --threads 2 > ".local/airbender/sparse-$n.json"
+done
+target/release/examples/xmss_packing --layout sparse --count 1 --threads 2 --negative > .local/airbender/sparse-1.json
+python3 scripts/model_xmss_packing.py
+```
+
 ## Decisions
 
 Keep the ongoing width, padding, declaration and product work as the main EVM
-pass. Add sparse *initial* Keccak packing as a measured experiment on the separate
-branch. Treat host streaming/midpoint reuse as secondary profiling work. Do not
+pass. The separate sparse-XMSS experiment above establishes existing-verifier
+compatibility without a general speedup result. An EVM initial-block experiment
+remains separate work after actual call classification and backend integration.
+Treat host streaming/midpoint reuse as secondary profiling work. Do not
 import prime-field LogUp, large byte-range tables, RISC-V exceptional arithmetic,
 or XMSS-specific WOTS specialization into the EVM implementation.
 
