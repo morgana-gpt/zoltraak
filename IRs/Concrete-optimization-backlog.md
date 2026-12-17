@@ -264,3 +264,27 @@ save allocation and transposition at the cost of recomputation.
 Compare end-to-end time, generation/packing time, live and written words, peak
 memory and buffer stalls. Keep the same public claim, key and proof parameters.
 Do not implement this storage/scheduling rewrite solely from proof-stage timing.
+
+## OPT-005. Remove fixed prover overhead before assessing workload performance
+
+**Status:** Included in the optimization scope after the review of the
+fourteen-second, 14,749-execution-gas benchmark. Keep program optimizations
+and focused prover fixes independently reviewable.
+
+The [inactive-source folding identity](Prover-inactive-components.md) is
+implemented. Authenticated zero-visit components contribute no source-round
+polynomial; their matrix values are reconstructed exactly for component
+interpolation. Both retained message proofs remain byte-identical. Contraction
+falls from about 9.62 seconds to 1.42/1.37 seconds in these samples.
+
+The separate sparse-support constructor/cache change is being measured. It
+must compile and validate the authoritative graph before normalizing the same
+consumed sparse input into a private prover cache. Graph-authored/deserialized
+keys retain graph expansion as their fallback. Keep graph/key construction,
+support preparation, cold/warm proving and witness generation visible as
+separate stages; moving work outside the prove timer is not its elimination.
+
+The [population report](Concrete-load-balance.md) and
+[workload snapshot](Concrete-finalization-pass.md) define the retained small
+cases. Larger workload measurements should report opcode/resource distribution
+and executed gas, rather than infer a gas rate from the admission allowance.
