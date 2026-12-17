@@ -298,7 +298,10 @@ fn terminal_original(abc: &AbcBits, a: &[F128], y: &[F128], scales: &[F128; 3]) 
 /// Same inputs for each orientation, deterministic challenge fixture, checked
 /// polynomial boundaries. No commitment, Fiat–Shamir or verifier acceptance claim.
 pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value {
-    assert!(matches!(mode, "ordinary" | "ordinary-current" | "x" | "y"));
+    assert!(matches!(
+        mode,
+        "ordinary" | "ordinary-current" | "x" | "y" | "y-w"
+    ));
     assert!(!frames.is_empty());
     let rows = layer.left.len();
     let n = frames.len();
@@ -362,9 +365,14 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
     };
     let low_weights: [F128; 16] = eq_table(axis_low).try_into().unwrap();
     let mut encode_w = None;
-    if mode == "y" {
+    let mut prepared_y = None;
+    let is_y = matches!(mode, "y" | "y-w");
+    if mode == "y-w" {
+        let front_start = Instant::now();
         let (encoded, encoding_ms, mapping_ms) = linear_encoded(layer, &input, n);
-        // This alternative front end is measured separately, outside the main path.
+        let front_maps_ms = ms(front_start);
+        // A directly measured encode-w-first path; original bit ABC is retained
+        // for this prototype's normalization, and its map cost is charged.
         // Compare the alternative with independently computed bit maps before the
         // reduction timer, then release it. Keep full checks for small fixtures.
         let sample_rows = if check { rows.min(128) } else { 4 };
@@ -381,14 +389,19 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
         let row_first = parallel::map_collect(n.div_ceil(16), |g| {
             encoded.iter().map(|row| row[g]).collect::<Vec<_>>()
         });
-        drop(row_first);
-        let layout_ms = ms(layout_start);
+        prepared_y = Some(row_first);
         drop(encoded);
-        encode_w = Some((encoding_ms, mapping_ms, layout_ms));
+        let layout_ms = ms(layout_start);
+        encode_w = Some((
+            encoding_ms,
+            mapping_ms,
+            layout_ms,
+            front_maps_ms + layout_ms,
+        ));
     }
     // The benchmark input is already evaluated ABC; adapting it to the
     // production-owned Part container is harness work, outside kernel timers.
-    let parts = if matches!(mode, "y" | "ordinary-current") {
+    let parts = if matches!(mode, "y" | "y-w" | "ordinary-current") {
         vec![part(&abc, n)]
     } else {
         vec![]
@@ -458,7 +471,11 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
             cube,
         )
     } else {
-        let encoded = encoded_abc(&abc, n, mode);
+        let encoded = if let Some(encoded) = prepared_y.take() {
+            encoded
+        } else {
+            encoded_abc(&abc, n, mode)
+        };
         timing.insert("abc_encoding_ms".into(), json!(ms(t)));
         let widths = if mode == "x" {
             [ab - 4, 0, yh, 4]
@@ -529,11 +546,7 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
             },
             vec![],
             random_y[4..].to_vec(),
-            if mode == "y" {
-                vec![]
-            } else {
-                random_y[..4].to_vec()
-            },
+            if is_y { vec![] } else { random_y[..4].to_vec() },
         ]
     };
     let mut messages = 0.;
@@ -587,7 +600,7 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
     let batch = dot(&values, &scales);
     let mut final_value = batch;
     if let Some(mu) = mu {
-        let low = if mode == "y" {
+        let low = if is_y {
             super::layer::original_low(&parts, &random_a, &[], &random_y[4..], &scales)
         } else {
             original_x(&abc, &random_a[4..], &random_y, &scales)
@@ -596,24 +609,19 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
             low,
             mu,
             batch,
-            if mode == "y" {
-                &random_y[..4]
-            } else {
-                &random_a[..4]
-            },
+            if is_y { &random_y[..4] } else { &random_a[..4] },
         )
         .0;
     }
     timing.insert("normalization_ms".into(), json!(ms(t)));
     let core_ms = ms(core_start);
-    // Alternative encode-w front end was outside core_start, so full-path totals
-    // can substitute its measured cost without timing an oracle as protocol work.
-    let from_abc_ms = core_ms;
-    let from_w_ms = timing["scatter_ms"].as_f64().unwrap() + linear_ms + core_ms;
-    let pushthrough = encode_w.as_ref().map(|(e, m, layout)| {
-        timing["scatter_ms"].as_f64().unwrap() + e + m + layout + linear_ms + core_ms
-            - timing["abc_encoding_ms"].as_f64().unwrap()
-    });
+    // Timed-stage sum excludes fixture/oracle work. The y-w variant charges
+    // witness encoding, encoded maps and layout in addition to its bit cache.
+    let from_abc_ms = if mode == "y-w" { None } else { Some(core_ms) };
+    let from_w_ms = timing["scatter_ms"].as_f64().unwrap()
+        + linear_ms
+        + core_ms
+        + encode_w.as_ref().map_or(0., |(_, _, _, total)| *total);
     let checked = if check {
         assert_eq!(
             final_value,
@@ -625,5 +633,5 @@ pub fn run(layer: &Layer, frames: &[Vec<u64>], mode: &str, check: bool) -> Value
         false
     };
     let _ = start;
-    json!({"mode":mode,"rows":rows,"instances":n,"row_instances":rows*n,"row_bits":ab,"instance_bits":yb,"main_rounds":rounds,"normalization_rounds":if mode.starts_with("ordinary"){0}else{4},"from_abc_ms":from_abc_ms,"from_w_ms":from_w_ms,"encode_w_first_including_bit_cache_ms":pushthrough,"encode_w_ms":encode_w.as_ref().map(|(e,_,_)|e),"encoded_linear_maps_ms":encode_w.as_ref().map(|(_,m,_)|m),"encoded_layout_ms":encode_w.as_ref().map(|(_,_,l)|l),"phase":timing,"independent_opening_checked":checked,"terminal":[final_value.c0,final_value.c1]})
+    json!({"mode":mode,"rows":rows,"instances":n,"row_instances":rows*n,"row_bits":ab,"instance_bits":yb,"main_rounds":rounds,"normalization_rounds":if mode.starts_with("ordinary"){0}else{4},"from_abc_ms":from_abc_ms,"from_w_ms":from_w_ms,"kernel_ms":core_ms,"encode_w_ms":encode_w.as_ref().map(|(e,_,_,_)|e),"encoded_linear_maps_ms":encode_w.as_ref().map(|(_,m,_,_)|m),"encoded_layout_ms":encode_w.as_ref().map(|(_,_,l,_)|l),"encoded_front_ms":encode_w.as_ref().map(|(_,_,_,t)|t),"phase":timing,"independent_opening_checked":checked,"terminal":[final_value.c0,final_value.c1]})
 }
