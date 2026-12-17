@@ -1,8 +1,29 @@
 # EVM prover design and performance work
 
-The active work concerns the prover's representations and execution. Opcode,
-precompile and resource-program optimization is shelved. The matrix key,
+This pass concerns the prover's representations and execution. Opcode,
+precompile and resource-program optimization remains shelved. The matrix key,
 verifier equations and proof parameters remain fixed in each comparison.
+
+## Current adopted runtime
+
+The [final adoption report](Prover-final-adopted-runtime.md) binds source
+`2a06296d689ffed7d0a67c21280786a73e9f8431` to the maintained CLI and frozen
+native scaling executable. The cold CLI proving phase is 197.1 ms after setup,
+with separate independent-claim verification and identical prior proof bytes.
+Key preparation
+is still a separate 20.13 s. Lazy maps prepare 120 of 998 components on first use.
+
+At 512 / 1,024 / 1,536 / 2,048 copies, final-build medians are 0.751 / 1.346 /
+2.064 / 2.712 s. All thirteen proofs verify, reject the changed public coordinate
+and match the earlier integrated proofs exactly. The fixed matrix span stays
+about 35–36 ms. This shows substantial-work scaling without the previous
+dominant per-proof constant in this workload; it is not block throughput or a
+universal scaling theorem. Peak cumulative process RSS is 7.55 GiB.
+
+The startup adoption has mixed paired warm effects: one original 512-copy
+cohort is +4.71%, while all five matched-gas medians improve in a separate
+cohort. Both remain in the report. The sections below retain earlier
+measurements with their own source/build scope.
 
 ## Components, instances and rows
 
@@ -16,8 +37,8 @@ protocols; this equation describes the ordinary local matrices.
 
 The **ABC representation** stores those three evaluated values. Ordinary
 Boolean rows start with Boolean values, while instance folding makes general
-field values. The current dense construction expands each initial bit into a
-128-bit field element. At 512 workload copies it creates 150,292,992 triples:
+field values. The earlier dense construction expanded each initial bit into a
+128-bit field element. At 512 workload copies it created 150,292,992 triples:
 7.21 GB, or 6.72 GiB, before subsequent folds.
 
 A **matrix key** describes the fixed coefficients of every local matrix and
@@ -49,6 +70,7 @@ would be incorrect.
 | --- | --- | --- |
 | Matrix arithmetic | [Equivalent native field evaluation](Concrete-prover-scalar.md), integrated | Same field basis and coefficient values; public graph evaluation and identity remain unchanged. |
 | Component axis | [Sorted sparse sibling folds](Prover-sparse-component-axis.md), integrated | Retain original component indices and both equality weights, including an absent sibling's weight. |
+| Static component maps | [Lazy preparation](https://github.com/morgana-gpt/zoltraak/blob/6c8fb6ec2c1207737275e40fee97bffbedb67d20/IRs/Prover-lazy-component-maps-runtime.md#L15-L110), integrated at `2a06296` | Same per-component channel rows, constants and ordered terms from the authoritative normalized support; only immutable coefficients cached. Later statements can activate previously unused components. |
 | Support lookup | [Private cached component ranges](Concrete-prover-component-ranges.md), integrated | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
 | Large row construction | [Ordered parallel jobs](Prover-parallel-gate-rows.md), integrated in the dense fallback | Same row/instance ordering and values; no extra full ABC copy. The large ordinary Boolean path uses delayed expansion instead. |
 | Ordinary Boolean instances | [Delayed field expansion](Prover-delayed-boolean-expansion.md), integrated | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
@@ -62,7 +84,7 @@ would be incorrect.
 After d instance challenges, a folded Boolean value is a linear combination
 of its original 2ᵈ bits: v = Σₘ χₘ(r₀,…,r₍d−1₎)·bₘ. At d = 3, one byte
 identifies the original bits and a shared 256-entry field lookup table is
-4 KiB. The delayed-expansion prototype uses that representation through three
+4 KiB. The delayed-expansion path uses that representation through three
 binds, then materializes one eighth as many field triples. Activation depends
 on public dimensions and predicted memory, with a dense fallback.
 
@@ -112,7 +134,7 @@ produce their exact previous proof bytes and verify against independent
 claims under the same current key. The native CLI build and all-target Rust
 check with BitZ also pass.
 
-## Current integrated EVM proving path
+## Integrated core before lazy startup
 
 Source `1bb30176777c0132a928adb5bb238407be60c51b` combines the first packed
 Boolean message, fixed-XOR source products, guarded weighted row scheduling
@@ -140,10 +162,11 @@ identifies the actual frozen executables. Its algorithm files exactly match
 the separately reviewed and measured candidates. Independent CLI verification
 uses the literal typed claim and reproduces the old one-copy proof bytes.
 
-Key preparation is a separate 20.25 s in the CLI smoke; its first proof is
-0.820 s, while the repeated proof table reports warm medians. The first call
-still compiles static row maps for all components; an isolated per-component
-preparation candidate targets that initialization without changing row maps.
+In that pre-lazy CLI smoke, key preparation is a separate 20.25 s and the
+first proof is 0.820 s, while the repeated proof table reports warm medians.
+Its first call eagerly compiled static row maps for all components. The
+adopted lazy preparation removes that all-component initialization; the
+[final adopted report](Prover-final-adopted-runtime.md) measures the rebuilt CLI.
 The structural Boolean level cache uses 14,600,176 bytes, built once per key.
 Historical runtime/harness files are preserved; build-time source paths that
 advance on main resolve through [pinned source snapshots](data/boolean-fixed-xor-integrated-main-source-snapshot.json).
@@ -172,7 +195,7 @@ in that report identifies more long-vector concentration and bus work. It
 rules out static-row fragmentation and simple padding as sufficient causes;
 cache and scheduling effects remain hypotheses requiring measurement.
 
-## Substantial-work scaling
+## Earlier substantial-work scaling before lazy startup
 
 The [audited integrated scaling run](https://github.com/morgana-gpt/zoltraak/blob/5a1731f52ec5ef2aad57487736e9b25460174a69/IRs/Prover-final-large-scaling-measured.md#L1-L42)
 measures 0.711 / 1.321 / 2.110 / 2.743 s at 512 / 1,024 / 1,536 / 2,048
@@ -182,7 +205,7 @@ matrix span stays about 35 ms; cumulative RSS peaks at 7.99 GiB under a
 24 GiB process ceiling. The report keeps complete ranges, PCS-domain steps,
 setup/cold separation and reset-workload limits.
 
-## Remaining fixed-cost target
+## Fixed-cost work and protocol boundary
 
 The earlier path spent about 90 ms recovering required unvisited-component
 matrices on each proof. Parallel dependency levels reduce this to about
@@ -197,10 +220,13 @@ and [full-root topology experiment](https://github.com/morgana-gpt/zoltraak/blob
 remain isolated after mixed whole-proof results. They are different from the
 integrated node-level implementation.
 
-The outstanding one-time factor is eager static row-map compilation in the
-first proof (about 676 ms in the combined CLI smoke, versus about 13 ms for
-warm scatter/map application). A private lazy component-map candidate is being
-checked. This is prover startup, separate from EVM storage-access warmth.
+Eager static row-map compilation was the final identified startup factor
+(about 676 ms in the pre-lazy CLI smoke). Per-component preparation is now
+integrated: the final CLI compiles 120 of 998 maps on first use, with a
+58.4 ms scatter/map span and a 197.1 ms first proof. This prover cache is
+separate from EVM storage-access warmth. The [paired startup report](https://github.com/morgana-gpt/zoltraak/blob/6c8fb6ec2c1207737275e40fee97bffbedb67d20/IRs/Prover-lazy-component-maps-runtime.md#L15-L110)
+retains cold samples and mixed warm results, including one 512-copy +4.71%
+median. No uniform warm speedup is claimed.
 
 The [statement-active matrix review](Prover-statement-active-matrices-review.md)
 describes a separate, unimplemented protocol proposal. Its Boolean mask is

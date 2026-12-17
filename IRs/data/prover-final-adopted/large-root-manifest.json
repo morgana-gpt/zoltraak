@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-17T08:45:18.482414+00:00",
+  "runtime_commit": "2a06296d689ffed7d0a67c21280786a73e9f8431",
+  "command": [
+    "/home/codex/work/lean/.local/integrated-lazy-prover/candidate-native",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+    "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/large",
+    "prove",
+    "512,1024,1536,2048",
+    "3"
+  ],
+  "env": {
+    "RAYON_NUM_THREADS": "48",
+    "RCS_BOOLEAN_MATRIX_EVALUATION": "parallel"
+  },
+  "limit": {
+    "RLIMIT_AS_bytes": 25769803776,
+    "minimum_MemAvailable_kib": 33554432,
+    "MemAvailable_kib_before": 55132264
+  },
+  "scope": "Final adopted lazy-map source. Same cap-only driver/program/key/profile/parameters. One cold 1x warmup then three rotated samples at each substantial size; repeated closed reset workloads, not block throughput.",
+  "exit_code": 0
+}
