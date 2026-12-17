@@ -13,8 +13,9 @@ carry the original code size on the hot path.
 
 ## OPT-001. Zero-padded execution code
 
-**Status:** Deferred to the next optimization pass. Do not implement during the
-current documentation/design review.
+**Status:** Implemented in the first optimization/finalization pass. The
+[execution-padding description](Concrete-execution-padding.md) records the
+declarations, fetch clients, invariants and measured costs.
 
 **Decision:** Move instruction-fetch EOF handling into code preparation. Use
 ordinary STOP bytes in a padded execution view, and remove repeated code-size
@@ -74,12 +75,19 @@ results and update the catalogue and affected descriptions when implemented.
 Preserve the existing shared handling of undefined original opcode bytes and
 the original gas/PC/stack semantics.
 
-### Current behavior
+### Implemented outcome
 
-This change is not implemented. The
-[inactive EOF-fetch example](Concrete-inactive-interactions.md) documents the
-current per-fetch bounds check and cancelling code-history pair. That mechanism
-remains useful for other conditional resource accesses after this optimization.
+Sequential instruction fetch and PUSH read the authenticated zero-padded view.
+Taken jumps retain original-length and JUMPDEST checks. The loader declares
+the extra words inline; handle-zero empty entry retains its direct STOP path.
+No component ID or resource channel was added. The isolated catalogue change
+removes 19,221 Boolean rows, 127,821 terms and 292 witness words, including the
+additional loader work. Actual padding histories and composed message closure
+checks pass; the complete current catalogue is being regenerated separately.
+
+The [inactive-interaction example](Concrete-inactive-interactions.md) now uses
+a genuine source failure. Cancelling history pairs remain in use for that and
+other conditional resource accesses; EOF no longer needs them.
 
 ## OPT-002. Hot-context size and encoding
 

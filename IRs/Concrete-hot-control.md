@@ -69,8 +69,9 @@ the compact map. Its gas remains in the same position, and zero-padding gives
 exactly the original native request. Recognizing only a literal tag-2 source
 would miss these producers and break child-entry matching.
 
-Exact duplicate Boolean equations and tautological zero equations are removed
-before selecting physical columns. Removing repeated copies of an identical
+For bodies without authored subcircuit blocks, exact duplicate Boolean equations
+and tautological zero equations are removed before selecting physical columns.
+Structured blocks retain their declared row intervals. Removing repeated copies of an identical
 equation preserves its solution set. This pass neither replaces integer
 addition by XOR nor performs general algebraic constraint elimination.
 

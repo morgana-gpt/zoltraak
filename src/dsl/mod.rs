@@ -515,6 +515,18 @@ impl Builder {
                 };
             }
         }
+        // Canonical affine forms also expose constants and equal operands
+        // hidden by different XOR trees. Boolean inputs satisfy x*x=x.
+        let left = self.checks.linear_bit(a);
+        let right = self.checks.linear_bit(b);
+        if left == right {
+            return a;
+        }
+        for (form, other) in [(&left, b), (&right, a)] {
+            if form.terms.is_empty() {
+                return if form.constant { other } else { Word::constant(0).bit(0) };
+            }
+        }
         let (word, index) = match self.bit_cursor {
             Some(p) => p,
             None => (Word::slot(self.reserve(1).start), 0),
