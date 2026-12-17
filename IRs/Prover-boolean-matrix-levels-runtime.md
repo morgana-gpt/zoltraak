@@ -1,8 +1,10 @@
 # Boolean matrix levels: same-binary proving results
 
-Within-level parallel evaluation reduced the retained workload's inactive-matrix span from about 90–95 ms to 36–37 ms. Whole-proof medians improved at every measured size, from 203.577 to 133.075 ms at one copy and from 968.763 to 927.332 ms at 512 copies. Serial evaluation of the same cached plan isolates a smaller local gain, but its 512-copy whole-proof median regressed to 993.322 ms. These are original-workload results; adoption remains pending varied storage and selection/activation controls.
+Within-level parallel evaluation reduced the retained workload's inactive-matrix span from about 90–95 ms to 36–37 ms. Whole-proof medians improved at every measured size, from 203.577 to 133.075 ms at one copy and from 968.763 to 927.332 ms at 512 copies. Serial evaluation of the same cached plan isolates a smaller local gain, but its 512-copy whole-proof median regressed to 993.322 ms. The separate matched-gas storage panel below also improves every parallel whole-proof median. Arbitrary selection/activation patterns and a universal default policy remain outside these results.
 
 All **57 distinct proof-generation runs** have reported acceptance and changed-statement rejection. The independent saved-file audit confirms **19 selected↔serial and 19 selected↔parallel exact proof comparisons**, with identical headers/statements across modes. The selected runs are shared controls in those 38 comparisons and are counted only once. This audit ran no verifier, proof, key setup, build or arithmetic oracle; cryptographic acceptance comes from the retained harness executions.
+
+The storage extension adds 32 distinct runs and 16 exact comparisons, for **89 runs and 54 comparisons across the two panels**. Their warmups, samples and control processes remain separate.
 
 ## Control, inputs and accounting
 
@@ -88,4 +90,26 @@ The [root manifest](data/boolean-matrix-levels-runtime/root-manifest.json), [fro
 
 As a separate historical reference, the [prior composition panel](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L68) measured one-/512-copy medians 199.136/991.998 ms, versus the new selected control's 203.577/968.763 ms. The [complete default-reference table](data/boolean-matrix-levels-runtime/default-reference.csv) keeps all six sizes. These are separate runs/builds, not another controlled arm: source path and local dependency fingerprints for `zoltraak_dsl_macros`, `zoltraak_witness_runtime` and `zoltraak_bitz` differ. These differences do not affect the stronger same-executable three-mode comparison, but prohibit treating the historical reference as strict bytecode isolation or attributing its small differences to the level evaluator.
 
-Full binary/proof/source artifacts stay on HDD under `/home/codex/work/evm-message-proof-artifacts/boolean-matrix-levels-runtime/`; generated binaries and proofs are not committed. This result supports testing the opt-in on varied storage and activation patterns. It does not resolve the complete-group work amplification for sparse selections, thin/deep keys or an automatic default policy.
+Full binary/proof/source artifacts stay on HDD under `/home/codex/work/evm-message-proof-artifacts/boolean-matrix-levels-runtime/`; generated binaries and proofs are not committed. These results do not resolve complete-group work amplification for arbitrary sparse selections, thin/deep keys or an automatic default policy.
+
+## Matched-gas storage extension
+
+This is a second panel using the same frozen core/library and key, with the generic-gas executable `89d31a0f68a80c01c9ea4d1177908d20e7886e4c594e361ec1fc52115ee31109` shared by selected and parallel modes. Serial mode is omitted here because the first panel already separates structural caching from scheduling. Its [separate manifest](data/boolean-matrix-levels-runtime/gas-root-manifest.json) refers to the original manifest by hash without modifying it.
+
+The existing five frozen cases compare approximately 7.55 million summed execution gas. Original work uses 512 copies at 14,749 gas each; SLOAD uses 448 copies at 16,853 gas; SSTORE uses 188 copies at 40,166 gas. Summed charges are respectively 7,551,488, 7,550,144 and 7,551,208 gas. Storage cases use eight distinct initially cold slots in logical tries with 32 or 4,096 populated keys; these are still reset-workload repetitions, not a single transaction with that gas budget. The [case table](data/boolean-matrix-levels-runtime/gas-cases.csv) preserves counts, rows, native calls and packing.
+
+There are 16 runs per mode: an original-case warmup plus three rotated rounds over five cases. All 32 saved proofs have reported acceptance/negative rejection; all 16 corresponding proofs are exact bytes, and all five statement/header families match. This count is additional to the first panel's 57 runs and 38 comparisons.
+
+| Case | Selected median [min, max] ms | Parallel median [min, max] ms | Change |
+| --- | ---: | ---: | ---: |
+| Original ×512 | 911.376 [906.062, 1029.038] | 883.418 [869.678, 915.681] | −3.07% |
+| 32-key SLOAD ×448 | 1,574.448 [1534.171, 1675.772] | 1,518.994 [1504.088, 1601.770] | −3.52% |
+| 32-key SSTORE ×188 | 1,356.324 [1317.159, 1381.496] | 1,287.106 [1281.085, 1304.015] | −5.10% |
+| 4,096-key SLOAD ×448 | 2,772.406 [2763.686, 2819.769] | 2,702.222 [2647.221, 2721.407] | −2.53% |
+| 4,096-key SSTORE ×188 | 2,411.415 [2403.635, 2413.366] | 2,323.292 [2293.389, 2335.618] | −3.65% |
+
+All inactive-matrix medians fall from 88.075–89.959 ms to 35.809–36.733 ms; parallel Boolean evaluator wall medians are 9.640–10.430 ms. Common-layer medians also vary: original 523.687→558.481 ms, 32-key SLOAD 1094.083→1097.328 ms, 32-key SSTORE 923.093→911.675 ms, 4,096-key SLOAD 2065.639→2040.944 ms and SSTORE 1748.050→1696.388 ms. These observations are not an additive or causal decomposition of whole-time differences. Full [ranges](data/boolean-matrix-levels-runtime/gas-ranges.csv) and [samples](data/boolean-matrix-levels-runtime/gas-runs.csv), including verification, retain the controls.
+
+Source preparation took selected/parallel 5,264.019/5,264.989 ms; key/setup took 19,418.788/19,624.240 ms. Parallel setup includes 109.765 ms of plan construction and retains the same 14,600,176-byte structural capacity. None of these setup times is in proving. Packing, witness checks, packed clone, verification and negative checks remain excluded.
+
+The [extension audit](data/boolean-matrix-levels-runtime/gas-audit.json) and [audit source](data/boolean-matrix-levels-runtime/gas_audit.py) check all 32 flags/file hashes, within-case repeated proof bytes, 16 cross-mode comparisons, root parity, all original input hashes, independent literal-claim packet/source-count reconstruction, exact repetition/singleton anchor, gas multiplication and saved header/PCS metadata. As before, cryptographic verification is not rerun and the negative changes tag 89→88. The [pure packet helpers](data/boolean-matrix-levels-runtime/audit_common.py) perform no module-level I/O or proof operations. [Raw selected](data/boolean-matrix-levels-runtime/gas-selected-report.json), [parallel](data/boolean-matrix-levels-runtime/gas-parallel-report.json), [parity](data/boolean-matrix-levels-runtime/gas-root-parity.json), [proof hashes](data/boolean-matrix-levels-runtime/gas-proof-files.csv) and [artifact hashes](data/boolean-matrix-levels-runtime/gas-files.csv) preserve the extension.

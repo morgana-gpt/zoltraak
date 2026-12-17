@@ -1,0 +1,285 @@
+{
+  "result": "PASS",
+  "scope": "Read-only saved JSON/hash audit. No key setup, compiler, oracle, proof generation or cryptographic re-verification.",
+  "unique_current_panel_runs": 32,
+  "accepted_flags": 32,
+  "changed_statement_rejected_flags": 32,
+  "exact_comparisons": 16,
+  "all_within_mode_proofs_identical": true,
+  "independent_claim_packet_and_frame_count_reconstruction": true,
+  "header_scope": "Count-derived widths, tile membership/alignment, PCS metadata and paired exact files, not fresh key-based full header validation.",
+  "original_manifest_unchanged": true,
+  "candidate_binary_unchanged": true,
+  "total_with_original_panel_runs": 89,
+  "total_primary_comparisons": 54,
+  "input_records": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "bytes": 138486,
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.claim.json",
+      "bytes": 2787,
+      "sha256": "1da6d2363be77c4f9e1e4f00816a280c55645cb94db80a340159c453a1304f25"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.witness.json",
+      "bytes": 249407,
+      "sha256": "925f26a666ad06b8ca5759e7492d15828ce0d0e7b86bac4ec5f553a88c290fbf"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "517ffc0516f684183227711dbc89e2bd26aa085d6a90f76b6bb68ec15205eb01"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.witness.json",
+      "bytes": 499154,
+      "sha256": "dde9f785c03dcbaf4c59f99033bb84382bd831c0a9d24c1df40a59e2aaaefe9e"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.claim.json",
+      "bytes": 2791,
+      "sha256": "f072c6f4abf849bd8f7873a8c375293254916169ac1cfcb9941087f9296001ea"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.witness.json",
+      "bytes": 545940,
+      "sha256": "fa5a45ea440d6f5d705aaca63ab45b6dbc32622b98f148af6675f7f8a648ee33"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.claim.json",
+      "bytes": 2789,
+      "sha256": "6bafe2a8951f98d58389e4aef2bc690dc309b59ed480a4424d38a43d2cbde7db"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.witness.json",
+      "bytes": 1133541,
+      "sha256": "1e934ffe73487f6af36ff2f8fca9fe968597d6d84430f46749e07c7f9af4ef0c"
+    }
+  ],
+  "cases": [
+    {
+      "label": "original_x512",
+      "copies": 512,
+      "base_execution_gas": 14749,
+      "summed_execution_gas": 7551488,
+      "public_rows": 17920,
+      "source_visits": 227840,
+      "boolean_rows": 150066176,
+      "boolean_terms": 927667200,
+      "keccak_calls": 8704,
+      "packed_words": 8014337
+    },
+    {
+      "label": "storage_32_sload_x448",
+      "copies": 448,
+      "base_execution_gas": 16853,
+      "summed_execution_gas": 7550144,
+      "public_rows": 13888,
+      "source_visits": 344960,
+      "boolean_rows": 184104256,
+      "boolean_terms": 975824640,
+      "keccak_calls": 15680,
+      "packed_words": 11269889
+    },
+    {
+      "label": "storage_32_sstore_x188",
+      "copies": 188,
+      "base_execution_gas": 40166,
+      "summed_execution_gas": 7551208,
+      "public_rows": 5828,
+      "source_visits": 285760,
+      "boolean_rows": 149229136,
+      "boolean_terms": 776804720,
+      "keccak_calls": 11092,
+      "packed_words": 9547393
+    },
+    {
+      "label": "storage_4096_sload_x448",
+      "copies": 448,
+      "base_execution_gas": 16853,
+      "summed_execution_gas": 7550144,
+      "public_rows": 13888,
+      "source_visits": 590016,
+      "boolean_rows": 309947904,
+      "boolean_terms": 1533793856,
+      "keccak_calls": 36736,
+      "packed_words": 20597697
+    },
+    {
+      "label": "storage_4096_sstore_x188",
+      "copies": 188,
+      "base_execution_gas": 40166,
+      "summed_execution_gas": 7551208,
+      "public_rows": 5828,
+      "source_visits": 513992,
+      "boolean_rows": 254679088,
+      "boolean_terms": 1244428400,
+      "keccak_calls": 28764,
+      "packed_words": 18145009
+    }
+  ],
+  "summary": [
+    {
+      "label": "original_x512",
+      "selected_prove_median_ms": 911.3761959999999,
+      "selected_verify_median_ms": 264.697086,
+      "selected_inactive_median_ms": 88.278949,
+      "selected_common_median_ms": 523.687496,
+      "selected_source_fold_median_ms": 8.702694000000001,
+      "selected_level_wall_median_ms": null,
+      "parallel_prove_median_ms": 883.4184899999999,
+      "parallel_verify_median_ms": 264.495296,
+      "parallel_inactive_median_ms": 35.809397,
+      "parallel_common_median_ms": 558.480991,
+      "parallel_source_fold_median_ms": 8.663603,
+      "parallel_level_wall_median_ms": 9.640126,
+      "prove_delta_ms": -27.95770600000003,
+      "prove_delta_percent": -3.0676361882947423
+    },
+    {
+      "label": "storage_32_sload_x448",
+      "selected_prove_median_ms": 1574.4475200000002,
+      "selected_verify_median_ms": 252.06184199999998,
+      "selected_inactive_median_ms": 89.958703,
+      "selected_common_median_ms": 1094.0831010000002,
+      "selected_source_fold_median_ms": 7.863871999999999,
+      "selected_level_wall_median_ms": null,
+      "parallel_prove_median_ms": 1518.99378,
+      "parallel_verify_median_ms": 253.54246600000002,
+      "parallel_inactive_median_ms": 36.499959,
+      "parallel_common_median_ms": 1097.327569,
+      "parallel_source_fold_median_ms": 7.947711,
+      "parallel_level_wall_median_ms": 9.867136,
+      "prove_delta_ms": -55.45374000000015,
+      "prove_delta_percent": -3.522107869305169
+    },
+    {
+      "label": "storage_32_sstore_x188",
+      "selected_prove_median_ms": 1356.32439,
+      "selected_verify_median_ms": 216.63749700000002,
+      "selected_inactive_median_ms": 88.075498,
+      "selected_common_median_ms": 923.0928779999999,
+      "selected_source_fold_median_ms": 8.637262999999999,
+      "selected_level_wall_median_ms": null,
+      "parallel_prove_median_ms": 1287.1062319999999,
+      "parallel_verify_median_ms": 214.59483100000003,
+      "parallel_inactive_median_ms": 36.732679999999995,
+      "parallel_common_median_ms": 911.674886,
+      "parallel_source_fold_median_ms": 8.624714,
+      "parallel_level_wall_median_ms": 10.429748,
+      "prove_delta_ms": -69.21815800000013,
+      "prove_delta_percent": -5.103363067886746
+    },
+    {
+      "label": "storage_4096_sload_x448",
+      "selected_prove_median_ms": 2772.40633,
+      "selected_verify_median_ms": 250.431468,
+      "selected_inactive_median_ms": 89.651092,
+      "selected_common_median_ms": 2065.6390189999997,
+      "selected_source_fold_median_ms": 7.956191,
+      "selected_level_wall_median_ms": null,
+      "parallel_prove_median_ms": 2702.221821,
+      "parallel_verify_median_ms": 256.333894,
+      "parallel_inactive_median_ms": 36.470668999999994,
+      "parallel_common_median_ms": 2040.943872,
+      "parallel_source_fold_median_ms": 8.081632,
+      "parallel_level_wall_median_ms": 10.345688,
+      "prove_delta_ms": -70.18450899999971,
+      "prove_delta_percent": -2.5315376119488087
+    },
+    {
+      "label": "storage_4096_sstore_x188",
+      "selected_prove_median_ms": 2411.414944,
+      "selected_verify_median_ms": 223.647875,
+      "selected_inactive_median_ms": 89.27327100000001,
+      "selected_common_median_ms": 1748.0503700000002,
+      "selected_source_fold_median_ms": 8.715853000000001,
+      "selected_level_wall_median_ms": null,
+      "parallel_prove_median_ms": 2323.2921659999997,
+      "parallel_verify_median_ms": 214.251179,
+      "parallel_inactive_median_ms": 36.369848000000005,
+      "parallel_common_median_ms": 1696.38761,
+      "parallel_source_fold_median_ms": 8.739104,
+      "parallel_level_wall_median_ms": 10.396268000000001,
+      "prove_delta_ms": -88.12277800000038,
+      "prove_delta_percent": -3.6544012559623695
+    }
+  ],
+  "setup": {
+    "selected": {
+      "compile_ms": 5264.019483,
+      "key_prepare_ms": 19418.78847,
+      "matrix_mode": "selected",
+      "matrix_plan": null,
+      "setup_phase_profile": {
+        "Matrix graph compilation": [
+          1,
+          17013.852503
+        ],
+        "Matrix graph validation and identity": [
+          1,
+          1177.2004339999999
+        ],
+        "Sparse component range indexing": [
+          1,
+          18.72042
+        ],
+        "Sparse support normalization": [
+          1,
+          774.363886
+        ]
+      }
+    },
+    "parallel": {
+      "compile_ms": 5264.989196,
+      "key_prepare_ms": 19624.240416,
+      "matrix_mode": "parallel",
+      "matrix_plan": {
+        "capacity_bytes": 14600176,
+        "closure_nodes": 646960,
+        "factor_descriptors": 715,
+        "factor_occurrences": 354154,
+        "levels": 29,
+        "roots": 2665,
+        "widest_level": 57093
+      },
+      "setup_phase_profile": {
+        "Boolean matrix level plan construction": [
+          1,
+          109.765147
+        ],
+        "Matrix graph compilation": [
+          1,
+          17115.495248
+        ],
+        "Matrix graph validation and identity": [
+          1,
+          1172.913664
+        ],
+        "Sparse component range indexing": [
+          1,
+          18.310219
+        ],
+        "Sparse support normalization": [
+          1,
+          776.4718710000001
+        ]
+      }
+    }
+  },
+  "caveats": [
+    "Acceptance/rejection are retained harness decisions, not independent cryptographic re-verification.",
+    "Negative check changes public tag89 to88, not a semantic storage root/output mutation.",
+    "Three measured rounds per case, one warmup per arm; modes are ordered separate processes.",
+    "Matched summed gas is repeated reset PermCS work, not a transaction batch/block or larger message.",
+    "Every gas case has a different activation mask from original, but arbitrary sparse/thin/deep-key performance is unresolved."
+  ]
+}

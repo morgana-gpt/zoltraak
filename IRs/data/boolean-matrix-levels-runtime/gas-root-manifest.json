@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-17T07:48:14.554208+00:00",
+  "parent_original_manifest_sha256": "28ec048b2320b89dc10099ef897ede7b075141a0e4753676f6c05dc3250e9543",
+  "candidate_manifest_sha256": "6f489297028b2a27542fea4f0ea90b3e83c52372fc72561944ecfc55d28566ef",
+  "modes": [
+    "selected",
+    "parallel"
+  ],
+  "cases_manifest": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-harness/cases.json",
+    "sha256": "c82e4e0866ab9fab3a4c3e3d88147347ffde2c502285b24ffe2d38bce16396cc"
+  },
+  "env": {
+    "RAYON_NUM_THREADS": "48"
+  },
+  "scope": "Same-binary selected-vs-parallel storage control. Serial cache-only mode was already separated in original panel."
+}
