@@ -1,0 +1,250 @@
+//! Fixed-key, complete admitted-message comparisons. No witness repetition.
+use rcs::{
+    Statement, Verifier,
+    programs::evm::{
+        circuit,
+        message_proof::MessageProofBridge,
+        message_witness::{self, MessageClaim, MessageWitness},
+        validate,
+    },
+    verifier::{Header, Profile, pack_frames},
+};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    time::Instant,
+};
+#[path = "support/profile.rs"]
+mod phase_profile;
+#[path = "support/rusage.rs"]
+mod rusage;
+
+struct Case {
+    label: String,
+    statement: Statement,
+    header: Option<Header>,
+    packed: Vec<u64>,
+    validation: Value,
+}
+
+fn required_string<'a>(value: &'a Value, key: &str) -> Result<&'a str, String> {
+    value[key]
+        .as_str()
+        .ok_or_else(|| format!("missing string {key}"))
+}
+
+fn file_path(base: &Path, value: &Value, key: &str) -> Result<PathBuf, String> {
+    Ok(base.join(required_string(value, key)?))
+}
+
+fn rss_kib() -> Option<u64> {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()?
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("VmHWM:")?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        })
+}
+
+fn pcs_layout(header: &Header, proof: &[u8]) -> Value {
+    let stack_log = usize::from(header.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
+    let lane_words = 1usize << (stack_log - leanvm_verifier::INITIAL_FOLDING_FACTOR);
+    let lanes = usize::from(*proof.last().expect("nonempty accepted proof"));
+    json!({"header_word_bits":header.word_bits,"header_domain_words":1usize<<header.word_bits,
+        "pcs_stack_log":stack_log,"pcs_domain_words":1usize<<stack_log,
+        "initial_folding_factor":leanvm_verifier::INITIAL_FOLDING_FACTOR,
+        "lane_words":lane_words,"written_lanes":lanes,"written_words":lanes*lane_words})
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    if !(4..=5).contains(&arguments.len()) {
+        return Err("SOURCE CASE_MANIFEST OUTPUT_DIR validate|prove [ROUNDS]".into());
+    }
+    let proving = match arguments[3].as_str() {
+        "validate" => false,
+        "prove" => true,
+        _ => return Err("mode must be validate or prove".into()),
+    };
+    let rounds: usize = arguments.get(4).map_or("3", String::as_str).parse()?;
+    if !(1..=100).contains(&rounds) {
+        return Err("rounds must be 1 through 100".into());
+    }
+    let output = PathBuf::from(&arguments[2]);
+    std::fs::create_dir_all(&output)?;
+    let manifest_path = PathBuf::from(&arguments[1]);
+    let base = manifest_path.parent().unwrap_or(Path::new("."));
+    let manifest: Value = serde_json::from_slice(&std::fs::read(&manifest_path)?)?;
+    let specifications = manifest["cases"].as_array().ok_or("missing cases array")?;
+    if specifications.is_empty() {
+        return Err("case list is empty".into());
+    }
+    let start = Instant::now();
+    let (program, names) = circuit::compile(&std::fs::read_to_string(&arguments[0])?, 0)?;
+    let compile_ms = start.elapsed().as_secs_f64() * 1000.;
+    if manifest["source_components"].as_u64() != Some(names.len() as u64) {
+        return Err("source component count differs from manifest".into());
+    }
+    // The public adapter depends only on the fixed source and schema. Reuse it
+    // across all cases, rather than modifying the key for each storage trie.
+    let bridge = MessageProofBridge::new(program.source.clone())?;
+    let setup_profile = phase_profile::Profile::default();
+    let start = Instant::now();
+    let key = if proving {
+        let guard = tracing::subscriber::set_default(setup_profile.clone());
+        let key = Verifier::from_rcs(bridge.source(), Profile::default())?;
+        drop(guard);
+        if format!("{:?}", key.program_id()) != required_string(&manifest, "program_id")? {
+            return Err("fixed program ID differs from manifest".into());
+        }
+        Some(key)
+    } else {
+        None
+    };
+    let key_prepare_ms = start.elapsed().as_secs_f64() * 1000.;
+    let mut labels = BTreeSet::new();
+    let mut cases = Vec::new();
+    for specification in specifications {
+        let label = required_string(specification, "label")?.to_owned();
+        if label.is_empty()
+            || !label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            || !labels.insert(label.clone())
+        {
+            return Err(
+                "case labels must be unique, nonempty and use letters/digits/underscore/hyphen"
+                    .into(),
+            );
+        }
+        let witness: MessageWitness =
+            serde_json::from_slice(&std::fs::read(file_path(base, specification, "witness")?)?)?;
+        let claim: MessageClaim =
+            serde_json::from_slice(&std::fs::read(file_path(base, specification, "claim")?)?)?;
+        if serde_json::to_value(&witness.claim)? != serde_json::to_value(&claim)? {
+            return Err(format!("case {label}: witness differs from independent claim").into());
+        }
+        // This checks actual local equations and the full integer tuple multiset,
+        // including the independently specified message roots and public output.
+        let start = Instant::now();
+        let validation = message_witness::validate(&program, &names, &claim, &witness.frames)?;
+        let validate_ms = start.elapsed().as_secs_f64() * 1000.;
+        let counts = witness
+            .frames
+            .iter()
+            .map(|frames| u32::try_from(frames.len()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let statement = bridge.statement(&claim, &counts)?;
+        let execution_gas = claim
+            .admission
+            .gas
+            .checked_sub(claim.expected.summary.unused_gas)
+            .ok_or("unused gas exceeds admission gas")?;
+        let mut record = json!({"label":label,"metadata":specification["metadata"],
+            "execution_gas":execution_gas,"admitted_gas":claim.admission.gas,
+            "unused_gas":claim.expected.summary.unused_gas,"validation":validation,
+            "validation_ms":validate_ms,"public_rows":statement.read_once.len(),
+            "source_components":names.len(),"all_components":bridge.source().components.len()});
+        let (header, packed) = if let Some(key) = &key {
+            let frames = bridge.extend_frames(&claim, witness.frames)?;
+            let start = Instant::now();
+            validate::local_frames(bridge.source(), &frames)?;
+            record["extended_validation_ms"] = json!(start.elapsed().as_secs_f64() * 1000.);
+            let start = Instant::now();
+            let (header, packed) = pack_frames(key.program(), &frames, vec![])?;
+            record["packing_ms"] = json!(start.elapsed().as_secs_f64() * 1000.);
+            record["packed_words"] = json!(packed.len());
+            (Some(header), packed)
+        } else {
+            (None, vec![])
+        };
+        eprintln!("{}", json!({"stage":"validated","case":record}));
+        cases.push(Case {
+            label,
+            statement,
+            header,
+            packed,
+            validation: record,
+        });
+    }
+    let validations: Vec<_> = cases.iter().map(|case| &case.validation).collect();
+    std::fs::write(
+        output.join("validation.json"),
+        serde_json::to_vec_pretty(&validations)?,
+    )?;
+    if !proving {
+        return Ok(());
+    }
+    let key = key.unwrap();
+    let mut schedule = vec![("warmup".to_owned(), 0)];
+    for round in 0..rounds {
+        for at in 0..cases.len() {
+            schedule.push((format!("round{}", round + 1), (at + round) % cases.len()));
+        }
+    }
+    let mut runs = Vec::new();
+    for (round, index) in schedule {
+        let case = &cases[index];
+        let header = case.header.as_ref().unwrap();
+        let packed = case.packed.clone(); // ownership/copy is outside proof timing
+        let profile = phase_profile::Profile::default();
+        let guard = tracing::subscriber::set_default(profile.clone());
+        let before = rusage::read();
+        let start = Instant::now();
+        let proof = key.prove_owned(&case.statement, header, packed)?;
+        let prove_ms = start.elapsed().as_secs_f64() * 1000.;
+        let resources = rusage::difference(before, rusage::read());
+        drop(guard);
+        let start = Instant::now();
+        if !key.verify(&case.statement, header, &proof) {
+            return Err("proof rejected".into());
+        }
+        let verify_ms = start.elapsed().as_secs_f64() * 1000.;
+        let mut changed = case.statement.clone();
+        let field = changed
+            .read_once
+            .get_mut(0)
+            .and_then(|row| row.get_mut(1))
+            .ok_or("missing public field for negative check")?;
+        *field ^= 1;
+        if key.verify(&changed, header, &proof) {
+            return Err("changed public statement accepted".into());
+        }
+        let prefix = format!("{round}-{}", case.label);
+        std::fs::write(output.join(format!("{prefix}-proof.bin")), &proof)?;
+        if round == "round1" {
+            std::fs::write(
+                output.join(format!("{}-statement.json", case.label)),
+                serde_json::to_vec_pretty(&case.statement)?,
+            )?;
+            std::fs::write(
+                output.join(format!("{}-header.json", case.label)),
+                serde_json::to_vec_pretty(header)?,
+            )?;
+        }
+        let run = json!({"label":case.label,"round":round,"prove_ms":prove_ms,
+            "verify_ms":verify_ms,"accepted":true,"changed_statement_rejected":true,
+            "proof_bytes":proof.len(),"pcs":pcs_layout(header,&proof),
+            "phase_profile":profile.report(),"rusage":resources,"max_rss_kib":rss_kib()});
+        eprintln!("{}", json!({"stage":"proved","run":run}));
+        runs.push(run);
+        std::fs::write(output.join("runs.json"), serde_json::to_vec_pretty(&runs)?)?;
+    }
+    let report = json!({"scope":"Complete admitted-message SLOAD/SSTORE controls; no witness repetition, signed transaction admission or full block integration.",
+        "compile_ms":compile_ms,"key_prepare_ms":key_prepare_ms,
+        "program_id":format!("{:?}",key.program_id()),"profile":Profile::default(),
+        "protocol_version":rcs::PROTOCOL_VERSION,"log_inv_rate":rcs::programs::evm::message_proof::LOG_INV_RATE,
+        "setup_phase_profile":setup_profile.report(),"manifest":manifest,
+        "validation":validations,"runs":runs,
+        "timing_scope":"Proving only; excludes source/key setup, witness construction/checking, packing, packed clone, verification and negative checks. Spans nest; RSS is cumulative process high-water mark."});
+    std::fs::write(
+        output.join("report.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    Ok(())
+}
