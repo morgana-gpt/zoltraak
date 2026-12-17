@@ -9,6 +9,57 @@ pub(super) struct Row {
     pub index: usize,
     pub values: Vec<Abc>,
 }
+/// Original Boolean columns, before any instance challenge is bound.
+pub(super) struct BooleanRow {
+    pub index: usize,
+    pub length: usize,
+    pub bits: [Vec<u64>; 3],
+}
+struct BooleanRows {
+    rows: Vec<BooleanRow>,
+    challenges: Vec<F128>,
+    lookup: Vec<F128>,
+}
+impl BooleanRows {
+    fn value(&self, row: &BooleanRow, instance: usize) -> Abc {
+        let block = 1usize << self.challenges.len();
+        let first = instance * block;
+        if first >= row.length {
+            return EMPTY;
+        }
+        let mask = (1u64 << block.min(row.length - first)) - 1;
+        std::array::from_fn(|operand| {
+            // Block widths are 1, 2, 4 or 8 bits, so no block straddles a word.
+            let word = row.bits[operand].get(first / 64).copied().unwrap_or(0);
+            self.lookup[((word >> (first % 64)) & mask) as usize]
+        })
+    }
+    fn length(&self, row: &BooleanRow) -> usize {
+        row.length.div_ceil(1 << self.challenges.len())
+    }
+    fn bind(&mut self, challenge: F128) {
+        self.challenges.push(challenge);
+        let weights = eq_table(&self.challenges);
+        self.lookup = vec![F128::ZERO; 1 << weights.len()];
+        for (bit, weight) in weights.into_iter().enumerate() {
+            let (low, high) = self.lookup[..2 << bit].split_at_mut(1 << bit);
+            for (previous, value) in low.iter().zip(high) {
+                *value = *previous + weight;
+            }
+        }
+    }
+    fn materialize(self) -> Vec<Row> {
+        parallel::map_collect(self.rows.len(), |index| {
+            let row = &self.rows[index];
+            Row {
+                index: row.index,
+                values: (0..self.length(row))
+                    .map(|instance| self.value(row, instance))
+                    .collect(),
+            }
+        })
+    }
+}
 pub(super) struct Weight {
     pub scale: F128,
     pub axes: [Vec<F128>; 4],
@@ -28,6 +79,7 @@ pub(super) struct Cubic {
     widths: [usize; 4],
     axis: usize,
     pub rows: Vec<Row>,
+    boolean: Option<BooleanRows>,
     components: Option<Vec<ComponentRow>>,
     weights: Vec<Weight>,
     kappa: F128,
@@ -38,10 +90,24 @@ impl Cubic {
             widths,
             axis: 0,
             rows,
+            boolean: None,
             components: None,
             weights,
             kappa,
         }
+    }
+    pub fn from_boolean_rows(
+        widths: [usize; 4],
+        rows: Vec<BooleanRow>,
+        weights: Vec<Weight>,
+    ) -> Self {
+        let mut result = Self::new(widths, vec![], weights, F128::ONE);
+        result.boolean = Some(BooleanRows {
+            rows,
+            challenges: vec![],
+            lookup: vec![F128::ZERO, F128::ONE],
+        });
+        result
     }
     fn tail(&self, w: &Weight, mut index: usize) -> F128 {
         let mut v = w.scale;
@@ -53,6 +119,9 @@ impl Cubic {
         v
     }
     pub fn message(&self) -> [F128; 4] {
+        if let Some(rows) = &self.boolean {
+            return self.boolean_message(rows);
+        }
         if let Some(rows) = &self.components {
             return self.component_message(rows);
         }
@@ -84,6 +153,41 @@ impl Cubic {
             },
             |a, b| std::array::from_fn(|j| a[j] + b[j]),
         )
+    }
+    fn boolean_message(&self, rows: &BooleanRows) -> [F128; 4] {
+        parallel::map_reduce_with_state(
+            rows.rows.len(),
+            Vec::new,
+            || [F128::ZERO; 4],
+            |buffer: &mut Vec<[F128; 4]>, out, index| {
+                let row = &rows.rows[index];
+                buffer.resize(rows.length(row).next_multiple_of(2), [F128::ZERO; 4]);
+                for (instance, value) in buffer.iter_mut().enumerate() {
+                    *value = [F128::ZERO; 4];
+                    value[1..].copy_from_slice(&rows.value(row, instance));
+                }
+                for weight in &self.weights {
+                    let scale = self.tail(weight, row.index);
+                    if scale == F128::ZERO {
+                        continue;
+                    }
+                    for (value, &coordinate) in buffer.iter_mut().zip(&weight.axes[self.axis]) {
+                        value[0] += scale * coordinate;
+                    }
+                }
+                let message = local_round_part(buffer, self.kappa);
+                for channel in 0..4 {
+                    out[channel] += message[channel];
+                }
+            },
+            |left, right| std::array::from_fn(|channel| left[channel] + right[channel]),
+        )
+    }
+    fn materialize_boolean(&mut self) {
+        if let Some(rows) = self.boolean.take() {
+            self.rows = tracing::info_span!("Packed Boolean materialization")
+                .in_scope(|| rows.materialize());
+        }
     }
     fn component_message(&self, rows: &[ComponentRow]) -> [F128; 4] {
         parallel::map_reduce_with_state(
@@ -133,7 +237,13 @@ impl Cubic {
         )
     }
     pub fn bind(&mut self, r: F128) {
-        if let Some(rows) = &mut self.components {
+        if let Some(rows) = &mut self.boolean {
+            debug_assert_eq!(self.axis, 0);
+            rows.bind(r);
+            if rows.challenges.len() == 3 {
+                self.materialize_boolean();
+            }
+        } else if let Some(rows) = &mut self.components {
             parallel::chunks_mut(rows, 16, |_, rows| {
                 for row in rows {
                     let mut read = 0;
@@ -174,6 +284,7 @@ impl Cubic {
         }
     }
     pub fn next(&mut self) {
+        self.materialize_boolean();
         for w in &mut self.weights {
             w.scale *= w.axes[self.axis][0];
         }
@@ -262,6 +373,9 @@ impl Cubic {
         }
     }
     pub fn value(&self) -> Abc {
+        if let Some(rows) = &self.boolean {
+            return rows.rows.first().map_or(EMPTY, |row| rows.value(row, 0));
+        }
         self.rows.first().map_or(EMPTY, |r| r.values[0])
     }
 }
@@ -281,4 +395,155 @@ pub(crate) fn local_round_part(tables: &[[F128; 4]], kappa: F128) -> [F128; 4] {
         h[3] += w.1 * p[2];
     }
     h
+}
+
+#[cfg(test)]
+mod boolean_tests {
+    use super::*;
+
+    fn weights(widths: [usize; 4]) -> Vec<Weight> {
+        let mut seed = 19u64;
+        [F128::ONE, F128::new(23, 31), F128::ZERO]
+            .into_iter()
+            .map(|scale| Weight {
+                scale,
+                axes: widths.map(|width| {
+                    let point: Vec<_> = (0..width)
+                        .map(|_| {
+                            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                            F128::new(seed, seed.rotate_left(17))
+                        })
+                        .collect();
+                    eq_table(&point)
+                }),
+            })
+            .collect()
+    }
+    fn inputs() -> Vec<BooleanRow> {
+        let mut rows = Vec::new();
+        for component in [0, 2, 6] {
+            for (row, length) in [1usize, 2, 3, 5, 7, 8, 9, 17, 31, 32, 33, 63, 64, 65, 129]
+                .into_iter()
+                .enumerate()
+            {
+                rows.push(BooleanRow {
+                    index: (row << 3) | component,
+                    length,
+                    bits: std::array::from_fn(|operand| {
+                        if (row + operand) % 7 == 0 {
+                            return vec![];
+                        }
+                        let mut words = vec![u64::MAX; length.div_ceil(64)];
+                        for bit in 0..length {
+                            let value =
+                                (bit * 17 + row * 7 + component * 11 + operand * 5) % 13 < 6;
+                            if !value {
+                                words[bit / 64] &= !(1 << (bit % 64));
+                            }
+                        }
+                        // Intentionally retain nonzero bits past the logical end.
+                        words
+                    }),
+                });
+            }
+        }
+        rows
+    }
+    fn dense(rows: &[BooleanRow]) -> Vec<Row> {
+        rows.iter()
+            .map(|row| Row {
+                index: row.index,
+                values: (0..row.length)
+                    .map(|instance| {
+                        std::array::from_fn(|operand| {
+                            F128::from(F64(row.bits[operand]
+                                .get(instance / 64)
+                                .copied()
+                                .unwrap_or(0)
+                                >> (instance % 64)
+                                & 1))
+                        })
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
+    #[test]
+    fn delayed_boolean_coefficients_and_terminals_match_dense() {
+        let widths = [8, 3, 4, 0];
+        for corner_challenges in [false, true] {
+            let rows = inputs();
+            let successor: usize = rows.iter().map(|row| row.length.div_ceil(8)).sum();
+            let mut reference = Cubic::new(widths, dense(&rows), weights(widths), F128::ONE);
+            let mut packed = Cubic::from_boolean_rows(widths, rows, weights(widths));
+            assert!(packed.rows.is_empty());
+            let mut round = 0u64;
+            for (axis, width) in widths.into_iter().enumerate() {
+                for bound in 0..width {
+                    assert_eq!(packed.message(), reference.message());
+                    let challenge = if corner_challenges && round % 3 < 2 {
+                        if round % 3 == 0 {
+                            F128::ZERO
+                        } else {
+                            F128::ONE
+                        }
+                    } else {
+                        F128::new(37 + 19 * round, 41 + 23 * round)
+                    };
+                    packed.bind(challenge);
+                    reference.bind(challenge);
+                    assert_eq!(packed.value(), reference.value());
+                    if axis == 0 && bound == 2 {
+                        assert!(packed.boolean.is_none());
+                        assert_eq!(
+                            packed
+                                .rows
+                                .iter()
+                                .map(|row| row.values.len())
+                                .sum::<usize>(),
+                            successor
+                        );
+                        for (actual, expected) in packed.rows.iter().zip(&reference.rows) {
+                            assert_eq!(actual.index, expected.index);
+                            assert_eq!(actual.values, expected.values);
+                        }
+                    }
+                    round += 1;
+                }
+                assert_eq!(packed.message(), reference.message());
+                packed.next();
+                reference.next();
+            }
+            assert_eq!(packed.value(), reference.value());
+        }
+    }
+    #[test]
+    fn delayed_boolean_short_axes_and_empty_rows_match_dense() {
+        for bits in 0..=2 {
+            let widths = [bits, 0, 0, 0];
+            for empty in [false, true] {
+                let rows = if empty {
+                    vec![]
+                } else {
+                    vec![BooleanRow {
+                        index: 0,
+                        length: 1,
+                        bits: [vec![1], vec![0], vec![1]],
+                    }]
+                };
+                let mut reference = Cubic::new(widths, dense(&rows), weights(widths), F128::ONE);
+                let mut packed = Cubic::from_boolean_rows(widths, rows, weights(widths));
+                for _ in 0..bits {
+                    assert_eq!(packed.message(), reference.message());
+                    let challenge = F128::new(51, 73);
+                    packed.bind(challenge);
+                    reference.bind(challenge);
+                }
+                packed.next();
+                reference.next();
+                assert_eq!(packed.value(), reference.value());
+                assert!(packed.boolean.is_none());
+            }
+        }
+    }
 }
