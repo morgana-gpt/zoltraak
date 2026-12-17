@@ -39,7 +39,6 @@
     "new_tests_passed": 3,
     "existing_boolean_matrix_validation_passed": true
   },
-  "actual_proofs_run": 0,
   "link_command": [
     "rustc",
     "--edition=2024",
@@ -61,5 +60,9 @@
     "parallel=/home/codex/work/lean-agents/packed-boolean-folds/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
     "--extern",
     "leanvm_verifier=/home/codex/work/lean-agents/packed-boolean-folds/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
-  ]
+  ],
+  "actual_proofs_run_at_build_handoff": 0,
+  "completed_actual_proofs": 10,
+  "no_prover_library_check": true,
+  "all_targets_default_features_check": true
 }
