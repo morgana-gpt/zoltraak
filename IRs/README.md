@@ -25,6 +25,12 @@ The [program optimization snapshot](Concrete-finalization-pass.md) records
 the refreshed catalogue, composed executions and measured backend proofs.
 The [inactive-component prover note](Prover-inactive-components.md) explains
 the exact folding identity and its measured effect without changing proof bytes.
+The [combined prover measurements](Prover-overhead.md) include the support cache
+and report construction costs separately from proving.
+
+The [journal-head review](Concrete-journal-head.md) records the chronology and
+checkpoint invariant and the pending clock-frontier repair. Journal clearing
+remains conditional on that repair.
 
 ## Abstract specifications
 
