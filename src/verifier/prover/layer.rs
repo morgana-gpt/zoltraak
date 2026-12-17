@@ -2,7 +2,7 @@
 //! then row challenges for as long as both have rows. The Keccak base joins
 //! on its high-instance and wire coordinates. RMFE normalizes low instances last.
 use super::*;
-use cubic::{Cubic, Row, Weight};
+use cubic::{BooleanRow, Cubic, Row, Weight};
 use donor::{__generic as basis, kernels};
 
 const ONE: F128 = F128::ONE;
@@ -31,6 +31,75 @@ fn gate_rows(parts: &[Part], start: usize, z: usize, a: usize, low: usize) -> Ve
         }
     }
     out
+}
+/// Predict before allocating: only original packed Boolean channels qualify.
+fn packed_boolean_qualifies(parts: &[Part], widths: [usize; 4]) -> bool {
+    let mut rows = 0u128;
+    let mut dense = 0u128;
+    let mut successor = 0u128;
+    for part in parts.iter().filter(|part| part.n != 0) {
+        let channels = &part.channels[3..6];
+        let width = channels.iter().map(Vec::len).max().unwrap();
+        rows += width as u128;
+        dense += width as u128 * part.n as u128 * std::mem::size_of::<cubic::Abc>() as u128;
+        successor +=
+            width as u128 * part.n.div_ceil(8) as u128 * std::mem::size_of::<cubic::Abc>() as u128;
+    }
+    // Small executions avoid even scanning the channel representations.
+    if widths[0] < 3 || dense < 64 << 20 {
+        return false;
+    }
+    let mut packed = 0u128;
+    let mut bits_only = true;
+    for part in parts.iter().filter(|part| part.n != 0) {
+        for value in part.channels[3..6].iter().flatten() {
+            match value {
+                tables::Values::Bits(words) => packed += words.len() as u128 * 8,
+                _ => bits_only = false,
+            }
+        }
+    }
+    let initial = dense + rows * std::mem::size_of::<Row>() as u128;
+    let transition = successor
+        + packed
+        + rows * (std::mem::size_of::<BooleanRow>() + std::mem::size_of::<Row>()) as u128;
+    bits_only && initial.saturating_sub(transition) >= 32 << 20
+}
+fn ordinary_boolean(parts: &[Part], widths: [usize; 4], weights: Vec<Weight>) -> Cubic {
+    if packed_boolean_qualifies(parts, widths) {
+        let captured = tracing::info_span!("Packed Boolean capture").in_scope(|| {
+            let jobs: Vec<_> = parts
+                .iter()
+                .enumerate()
+                .filter(|(_, part)| part.n != 0)
+                .flat_map(|(component, part)| {
+                    let width = part.channels[3..6].iter().map(Vec::len).max().unwrap();
+                    (0..width).map(move |row| (component, part, row))
+                })
+                .collect();
+            parallel::map_collect(jobs.len(), |index| {
+                let (component, part, row) = jobs[index];
+                BooleanRow {
+                    index: (row << widths[1]) | component,
+                    length: part.n,
+                    bits: std::array::from_fn(|operand| {
+                        match part.channels[3 + operand].get(row) {
+                            Some(tables::Values::Bits(words)) => words.clone(),
+                            None => vec![],
+                            _ => unreachable!("Boolean capture was checked before allocation"),
+                        }
+                    }),
+                }
+            })
+        });
+        return Cubic::from_boolean_rows(widths, captured, weights);
+    }
+    Cubic::new(
+        widths,
+        gate_rows(parts, 3, widths[1], widths[2], 0),
+        weights,
+        ONE,
+    )
 }
 struct PackedRow {
     component: usize,
@@ -470,14 +539,13 @@ pub(super) fn prove(
         tracing::info_span!("Common RMFE projection").in_scope(|| packed_boolean(ps, s, parts, &q))
     } else {
         (
-            Cubic::new(
+            ordinary_boolean(
+                parts,
                 [s.y(), s.z(), s.a(), 0],
-                gate_rows(parts, 3, s.z(), s.a(), 0),
                 vec![Weight {
                     scale: ONE,
                     axes: eq_axes(&q, 0),
                 }],
-                ONE,
             ),
             [ZERO; 16],
         )
@@ -573,4 +641,36 @@ pub(super) fn prove(
         z,
         endpoints,
     )
+}
+
+#[cfg(test)]
+mod boolean_capture_tests {
+    use super::*;
+    #[test]
+    fn capture_precedes_dense_allocation_only_when_public_savings_qualify() {
+        for count in [7usize, 1 << 20] {
+            let mut parts = vec![Part {
+                n: count,
+                input: vec![],
+                channels: std::array::from_fn(|channel| {
+                    if channel >= 3 {
+                        vec![tables::Values::Bits(vec![0; count.div_ceil(64)]); 2]
+                    } else {
+                        vec![]
+                    }
+                }),
+            }];
+            let reduction = ordinary_boolean(&parts, [20, 0, 1, 0], vec![]);
+            if count == 7 {
+                assert_eq!(reduction.rows.len(), 2);
+                assert!(reduction.rows.iter().all(|row| row.values.len() == count));
+            } else {
+                // A dense conversion here would allocate 96 MiB of ABC first.
+                assert!(reduction.rows.is_empty());
+                // Reject already-projected field values before dense allocation.
+                parts[0].channels[3][0] = tables::Values::Fields(vec![F128::new(3, 7)]);
+                assert!(!packed_boolean_qualifies(&parts, [20, 0, 1, 0]));
+            }
+        }
+    }
 }
