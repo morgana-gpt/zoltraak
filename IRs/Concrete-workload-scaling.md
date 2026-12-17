@@ -121,3 +121,55 @@ samples and phase timings. The [summary](data/workload-scaling-summary.json)
 contains the fit, geometry, disclosure, and hashes of all 13 proof artifacts.
 The proof files and independently derived statements/headers remain in the
 machine-local output directory listed in the input manifest.
+
+## Native CPU comparison
+
+The generic build above omitted the host's hardware carryless-multiply/vector
+paths. Rebuilding the same frozen source and all dependencies with
+`RUSTFLAGS='-C target-cpu=native'` gives the following medians. The host compiler
+cfg includes AVX2, PCLMULQDQ, VPCLMULQDQ and SSSE3; it excludes GFNI and AVX-512.
+The backend still has 24 configured workers. All 13 native proofs verify, all
+changed statements reject, and every proof is byte-identical to the matching
+generic proof. Program identity, statements, headers, parameters and security
+tables are unchanged.
+
+| Copies | Generic prove median | Native prove median | Native paired Keccak span | Native contraction span |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 5.060 s | 0.340 s | 10.733 ms | 189.908 ms |
+| 2 | 5.330 s | 0.352 s | 10.662 ms | 189.735 ms |
+| 3 | 5.614 s | 0.360 s | 10.644 ms | 193.282 ms |
+| 4 | 5.782 s | 0.366 s | 10.718 ms | 190.323 ms |
+
+Native source compilation took 4.919 s, key setup 18.997 s, and the separate
+cold N = 1 warm-up 1.030 s. These are excluded from the warm medians. This is a
+host-specific build comparison under the same small fixed-key workload, not an
+asymptotic throughput estimate. The native run's peak reported RSS was
+2,524,016 KiB.
+
+Three distinct sources of flat cost should be distinguished:
+
+* The PCS floor is an admitted protocol range: pinned LeanVM sets
+  [MIN_STACKED_LOG = 16](https://github.com/morgana-proofs/leanVM/blob/14dd27313b57f291d5480d2b0fdfbb2c55f55314/crates/verifier/src/layout.rs#L92-L94),
+  and the [WHIR tables and configuration checks](https://github.com/morgana-proofs/leanVM/blob/14dd27313b57f291d5480d2b0fdfbb2c55f55314/crates/verifier/src/whir.rs#L43-L67)
+  admit log sizes 16 through 30.
+* The paired Keccak cache separately uses
+  [one block per 256 calls, interleaving both halves](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/src/verifier/prover/chi/cache.rs#L18-L45).
+  Product and Skip dispatch one task per block, so these particular passes expose
+  only one block task at 17 through 68 calls. Configured workers do not imply
+  occupancy. The [physical first pass](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/src/verifier/prover/chi/mod.rs#L631-L640)
+  still reads 32 packs. Its [hardware-path selection](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/src/verifier/prover/chi/mod.rs#L39-L112)
+  is compile-time, not runtime CPU detection. Generic Skip/Tables/Product span
+  medians were 867/275/147 ms; native medians were 2.98/1.04/3.82 ms.
+* Inactive source folding is skipped, but matrix values are still reconstructed
+  [at fresh off-cube points from the authoritative graph](https://github.com/morgana-gpt/zoltraak/blob/fa9cb8ee331b2f234e8df3c3f40789b7c5ebc4fd/src/verifier/matrices.rs#L326-L365).
+  This work depends primarily on the fixed key and selected component set,
+  which are unchanged across these sizes. Dropping inactive matrix values would
+  change the required off-cube product and is not a valid shortcut.
+
+The [native build manifest](data/workload-scaling-native-build.json) records
+actual flags, compiler version, cfg, executable/library hashes, and profile.
+The [native raw report](data/workload-scaling-native-report.json) retains all
+samples. The [native summary](data/workload-scaling-native-summary.json)
+contains all 13 verified generic/native proof-hash comparisons. Larger
+workloads that cross the PCS and native-block floors remain a separate
+measurement; no such result is inferred here.
