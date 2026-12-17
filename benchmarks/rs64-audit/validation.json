@@ -1,0 +1,392 @@
+{
+  "matched_inputs": [
+    {
+      "cohort": "cyclic-and",
+      "instances": 18318,
+      "source_sha256": "63f309e89d4cf91d8ae2dac26544b3903b687efe3acedbe1fd11d3b867d9ff53",
+      "witness_checksum_noncryptographic": "d1451c4dc636f79a",
+      "matched_variants": [
+        "dense-system-rs64",
+        "dense-system-rmfe16",
+        "dense-system-ordinary",
+        "dense-jemalloc-rs64",
+        "dense-jemalloc-rmfe16",
+        "dense-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "cyclic-and",
+      "instances": 73274,
+      "source_sha256": "63f309e89d4cf91d8ae2dac26544b3903b687efe3acedbe1fd11d3b867d9ff53",
+      "witness_checksum_noncryptographic": "f852b2ec09972607",
+      "matched_variants": [
+        "dense-system-rs64",
+        "dense-system-rmfe16",
+        "dense-system-ordinary",
+        "dense-jemalloc-rs64",
+        "dense-jemalloc-rmfe16",
+        "dense-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-public",
+      "round": 1,
+      "witness_checksum_noncryptographic": "79461f58ab7f0fba",
+      "statement_sha256": "3eff9229695e2b188992b0393f94c37bed3bfa223371790ff22c0bdfc10849ae",
+      "matched_variants": [
+        "mixer-public-system-rs64",
+        "mixer-public-system-rmfe16",
+        "mixer-public-system-ordinary",
+        "mixer-public-jemalloc-rs64",
+        "mixer-public-jemalloc-rmfe16",
+        "mixer-public-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-public",
+      "round": 2,
+      "witness_checksum_noncryptographic": "35dc1379f5237ba7",
+      "statement_sha256": "5a5c71ba67d6719597194ced5ed831af3a732eec7166f95b0fe5cc8b1b4483e5",
+      "matched_variants": [
+        "mixer-public-system-rs64",
+        "mixer-public-system-rmfe16",
+        "mixer-public-system-ordinary",
+        "mixer-public-jemalloc-rs64",
+        "mixer-public-jemalloc-rmfe16",
+        "mixer-public-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-public",
+      "round": 3,
+      "witness_checksum_noncryptographic": "f46bc3a60706dfb6",
+      "statement_sha256": "ffe9f46f676cae04ca5d4deac07faa5bd32087fd130bdbdf8ab2078b17b35ea5",
+      "matched_variants": [
+        "mixer-public-system-rs64",
+        "mixer-public-system-rmfe16",
+        "mixer-public-system-ordinary",
+        "mixer-public-jemalloc-rs64",
+        "mixer-public-jemalloc-rmfe16",
+        "mixer-public-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-bare",
+      "round": 1,
+      "witness_checksum_noncryptographic": "79461f58ab7f0fba",
+      "statement_sha256": "9447c1240f076c771b711442c5d10e837844036e95d92b2c1aa490bc7f0185b4",
+      "matched_variants": [
+        "mixer-bare-system-rs64",
+        "mixer-bare-system-rmfe16",
+        "mixer-bare-system-ordinary",
+        "mixer-bare-jemalloc-rs64",
+        "mixer-bare-jemalloc-rmfe16",
+        "mixer-bare-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-bare",
+      "round": 2,
+      "witness_checksum_noncryptographic": "35dc1379f5237ba7",
+      "statement_sha256": "9447c1240f076c771b711442c5d10e837844036e95d92b2c1aa490bc7f0185b4",
+      "matched_variants": [
+        "mixer-bare-system-rs64",
+        "mixer-bare-system-rmfe16",
+        "mixer-bare-system-ordinary",
+        "mixer-bare-jemalloc-rs64",
+        "mixer-bare-jemalloc-rmfe16",
+        "mixer-bare-jemalloc-ordinary"
+      ]
+    },
+    {
+      "cohort": "mixer-bare",
+      "round": 3,
+      "witness_checksum_noncryptographic": "f46bc3a60706dfb6",
+      "statement_sha256": "9447c1240f076c771b711442c5d10e837844036e95d92b2c1aa490bc7f0185b4",
+      "matched_variants": [
+        "mixer-bare-system-rs64",
+        "mixer-bare-system-rmfe16",
+        "mixer-bare-system-ordinary",
+        "mixer-bare-jemalloc-rs64",
+        "mixer-bare-jemalloc-rmfe16",
+        "mixer-bare-jemalloc-ordinary"
+      ]
+    }
+  ],
+  "allocator_proof_identity": [
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 18318,
+      "round": 1,
+      "sha256": "2a805cb7b0563f1e87c10cb9fef9430346af221e36dec5310033d5a22c18cfd2",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 18318,
+      "round": 2,
+      "sha256": "2a805cb7b0563f1e87c10cb9fef9430346af221e36dec5310033d5a22c18cfd2",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 18318,
+      "round": 3,
+      "sha256": "2a805cb7b0563f1e87c10cb9fef9430346af221e36dec5310033d5a22c18cfd2",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 18318,
+      "round": 1,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 18318,
+      "round": 2,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 18318,
+      "round": 3,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 18318,
+      "round": 1,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 18318,
+      "round": 2,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 18318,
+      "round": 3,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 73274,
+      "round": 1,
+      "sha256": "598ccd8c33896ca7a2471a0bdd77524a59e76e69cb2e4b3c26d2ddc6dace12eb",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 73274,
+      "round": 2,
+      "sha256": "598ccd8c33896ca7a2471a0bdd77524a59e76e69cb2e4b3c26d2ddc6dace12eb",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rs64",
+      "instances": 73274,
+      "round": 3,
+      "sha256": "598ccd8c33896ca7a2471a0bdd77524a59e76e69cb2e4b3c26d2ddc6dace12eb",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 73274,
+      "round": 1,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 73274,
+      "round": 2,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "rmfe16",
+      "instances": 73274,
+      "round": 3,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 73274,
+      "round": 1,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 73274,
+      "round": 2,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "cyclic-and",
+      "backend": "ordinary",
+      "instances": 73274,
+      "round": 3,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rs64",
+      "round": 1,
+      "sha256": "c61596675157d4766c8a38702d772a7b45a621c296ef469a5255dd9e49ca5feb",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rmfe16",
+      "round": 1,
+      "sha256": "c5356e0330aecf81a887b94f8269329e6a2916734ec8ed3ebf5bb84508a83eeb",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "ordinary",
+      "round": 1,
+      "sha256": "211bff7e2aa8e740e806c1de9e06a0273d51d8638ed7f868a028d6667ea7c25a",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rs64",
+      "round": 2,
+      "sha256": "e8364719c18453de75c7f398ed5db36b4cc4fef6632021af6e31e5dceb2315df",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rmfe16",
+      "round": 2,
+      "sha256": "ec191323c4e5839aac67ad992eff10a1820322d3cf62a9157e5c975b30f91680",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "ordinary",
+      "round": 2,
+      "sha256": "6f6bdbd0ba1dd93d726d55c91833a7d55b25102a94707438b2be388565f2407a",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rs64",
+      "round": 3,
+      "sha256": "242c9c985da672bedd052adea3de08e53217f5aee72ca85b30a32cb0f642d4e7",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "rmfe16",
+      "round": 3,
+      "sha256": "111802aa86c40e38b349da36cf4a08dd0ddcd47c3bc2e9d22600bf8be7259847",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-public",
+      "backend": "ordinary",
+      "round": 3,
+      "sha256": "134b5e8127f19af8eb5d63432b97e352737c344eb5fd36821b7086c2d172a233",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rs64",
+      "round": 1,
+      "sha256": "d7977491a8941a31c534e1bcb613c8fb69438840559388cb35b04936cc299a8b",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rmfe16",
+      "round": 1,
+      "sha256": "87d32ba60943585b0955f16002b0fe193bd9dd26a06d9f6e2ce912f60fa5988a",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "ordinary",
+      "round": 1,
+      "sha256": "6f3eb7b523b62cd9651de1c886081687c8d1529ba907bcc3e766bee8d5672489",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rs64",
+      "round": 2,
+      "sha256": "e458e144719fbd1ca73fd706d7acc8df2852cd362863eba4afcf76b3aebb1363",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rmfe16",
+      "round": 2,
+      "sha256": "951a9b476b6f489478f4a71323cdce1973f563c4e6093e8b9442a33c5e44fe51",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "ordinary",
+      "round": 2,
+      "sha256": "5384ecbfa7fb9c8e9ab0407a7a0e14b333cf5a9e03a5a9fbd310897958849ec3",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rs64",
+      "round": 3,
+      "sha256": "c8dad9a023bd24e810b02aa233892f0f7a24d23bdd274c408c5fa4a97c35bd2a",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "rmfe16",
+      "round": 3,
+      "sha256": "70584a3c069f64868c7ddf404acb7785dc1ba9a4a582b3d132b5fd530597344a",
+      "identical_across_allocators": true
+    },
+    {
+      "cohort": "mixer-bare",
+      "backend": "ordinary",
+      "round": 3,
+      "sha256": "8cf2935508defd7b161be45430b3ee609c718e833734843cd07d78012e923b68",
+      "identical_across_allocators": true
+    }
+  ],
+  "timed_complete_verified_proofs": 72,
+  "successful_serial_processes": 28,
+  "top_level_stage_accounting_nonoverlapping": true,
+  "required_production_spans_observed": true
+}
