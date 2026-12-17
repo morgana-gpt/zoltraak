@@ -1,0 +1,16 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  "-C",
+  "target-cpu=native",
+  "/home/codex/work/lean-agents/storage-access-benchmark/benchmarks/evm/storage_fixture_runner.rs",
+  "-L",
+  "dependency=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps",
+  "--extern",
+  "rcs=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+  "-o",
+  "/home/codex/work/lean-agents/storage-access-benchmark/.local/storage-access-benchmark/fixture-runner"
+]

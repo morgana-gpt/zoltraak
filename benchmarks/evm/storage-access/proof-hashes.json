@@ -1,0 +1,273 @@
+{
+  "proof_count": 37,
+  "all_accepted": true,
+  "all_changed_statements_rejected": true,
+  "all_twelve_cases_have_three_identical_measured_proofs": true,
+  "warmup_matches_first_case": true,
+  "no_proofs_regenerated_by_auditor": true,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "protocol_version": 14,
+  "source_components": 985,
+  "account_trie_keys": 2,
+  "proofs": [
+    {
+      "label": "storage_32_sload_single",
+      "round": "warmup",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/warmup-storage_32_sload_single-proof.bin",
+      "bytes": 100689,
+      "sha256": "2c1dc3feeacbc033768b24366ea3a502fd705111856569a60aaf6e2d89888709"
+    },
+    {
+      "label": "storage_32_sload_single",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sload_single-proof.bin",
+      "bytes": 100689,
+      "sha256": "2c1dc3feeacbc033768b24366ea3a502fd705111856569a60aaf6e2d89888709"
+    },
+    {
+      "label": "storage_32_sload_repeat8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sload_repeat8-proof.bin",
+      "bytes": 101617,
+      "sha256": "499ddc95dfa90fe406e21b6a7325d4d6a999f2d59e8d1083877f984587c9f319"
+    },
+    {
+      "label": "storage_32_sload_distinct8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sload_distinct8-proof.bin",
+      "bytes": 131281,
+      "sha256": "37bbde384e6fe2723008c2b6903dd462902161292756877995ca954eafc49d7b"
+    },
+    {
+      "label": "storage_32_sstore_single",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sstore_single-proof.bin",
+      "bytes": 115857,
+      "sha256": "15c384510bfdb028dae3a6c05b622db7ddb735287626d351725c4d4d17afed41"
+    },
+    {
+      "label": "storage_32_sstore_repeat8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sstore_repeat8-proof.bin",
+      "bytes": 116009,
+      "sha256": "62663b478c864878f29b54a5f5e35a781aa7cbb1b70504cacf3e7eb044da0d6b"
+    },
+    {
+      "label": "storage_32_sstore_distinct8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_32_sstore_distinct8-proof.bin",
+      "bytes": 176961,
+      "sha256": "0fbd6cb143f9c48cdaf336f3b53d9972ba4dbac87594b53b2d4096cbe369873c"
+    },
+    {
+      "label": "storage_4096_sload_single",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sload_single-proof.bin",
+      "bytes": 107825,
+      "sha256": "00c3f11d900ab142179575d23f9dc4839d1fc049e713f54b96950e58914ea8e7"
+    },
+    {
+      "label": "storage_4096_sload_repeat8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sload_repeat8-proof.bin",
+      "bytes": 109897,
+      "sha256": "ea3385a5a555eb64e11b1b3d31beff274456251d2d6ae39338c103e3ff94b9cc"
+    },
+    {
+      "label": "storage_4096_sload_distinct8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sload_distinct8-proof.bin",
+      "bytes": 170641,
+      "sha256": "6e5951ca8f3dceb478186e49d8aa35ae5a98fe68068da43600043f0394549e87"
+    },
+    {
+      "label": "storage_4096_sstore_single",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sstore_single-proof.bin",
+      "bytes": 131873,
+      "sha256": "ddc24e64f11cd97a0ace80a87766f7c439be5fb2c5af0b57ee8f6265445fbd49"
+    },
+    {
+      "label": "storage_4096_sstore_repeat8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sstore_repeat8-proof.bin",
+      "bytes": 133809,
+      "sha256": "0ae8abb540a8b5c8dd517e820d49458908b5872a20ff1523427e1212321fbbac"
+    },
+    {
+      "label": "storage_4096_sstore_distinct8",
+      "round": "round1",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round1-storage_4096_sstore_distinct8-proof.bin",
+      "bytes": 182433,
+      "sha256": "efedc1486496462c17a50e0a0231f0277c9c17b74411d98a5a6f9aa74cbfdd32"
+    },
+    {
+      "label": "storage_32_sload_repeat8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sload_repeat8-proof.bin",
+      "bytes": 101617,
+      "sha256": "499ddc95dfa90fe406e21b6a7325d4d6a999f2d59e8d1083877f984587c9f319"
+    },
+    {
+      "label": "storage_32_sload_distinct8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sload_distinct8-proof.bin",
+      "bytes": 131281,
+      "sha256": "37bbde384e6fe2723008c2b6903dd462902161292756877995ca954eafc49d7b"
+    },
+    {
+      "label": "storage_32_sstore_single",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sstore_single-proof.bin",
+      "bytes": 115857,
+      "sha256": "15c384510bfdb028dae3a6c05b622db7ddb735287626d351725c4d4d17afed41"
+    },
+    {
+      "label": "storage_32_sstore_repeat8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sstore_repeat8-proof.bin",
+      "bytes": 116009,
+      "sha256": "62663b478c864878f29b54a5f5e35a781aa7cbb1b70504cacf3e7eb044da0d6b"
+    },
+    {
+      "label": "storage_32_sstore_distinct8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sstore_distinct8-proof.bin",
+      "bytes": 176961,
+      "sha256": "0fbd6cb143f9c48cdaf336f3b53d9972ba4dbac87594b53b2d4096cbe369873c"
+    },
+    {
+      "label": "storage_4096_sload_single",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sload_single-proof.bin",
+      "bytes": 107825,
+      "sha256": "00c3f11d900ab142179575d23f9dc4839d1fc049e713f54b96950e58914ea8e7"
+    },
+    {
+      "label": "storage_4096_sload_repeat8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sload_repeat8-proof.bin",
+      "bytes": 109897,
+      "sha256": "ea3385a5a555eb64e11b1b3d31beff274456251d2d6ae39338c103e3ff94b9cc"
+    },
+    {
+      "label": "storage_4096_sload_distinct8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sload_distinct8-proof.bin",
+      "bytes": 170641,
+      "sha256": "6e5951ca8f3dceb478186e49d8aa35ae5a98fe68068da43600043f0394549e87"
+    },
+    {
+      "label": "storage_4096_sstore_single",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sstore_single-proof.bin",
+      "bytes": 131873,
+      "sha256": "ddc24e64f11cd97a0ace80a87766f7c439be5fb2c5af0b57ee8f6265445fbd49"
+    },
+    {
+      "label": "storage_4096_sstore_repeat8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sstore_repeat8-proof.bin",
+      "bytes": 133809,
+      "sha256": "0ae8abb540a8b5c8dd517e820d49458908b5872a20ff1523427e1212321fbbac"
+    },
+    {
+      "label": "storage_4096_sstore_distinct8",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_4096_sstore_distinct8-proof.bin",
+      "bytes": 182433,
+      "sha256": "efedc1486496462c17a50e0a0231f0277c9c17b74411d98a5a6f9aa74cbfdd32"
+    },
+    {
+      "label": "storage_32_sload_single",
+      "round": "round2",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round2-storage_32_sload_single-proof.bin",
+      "bytes": 100689,
+      "sha256": "2c1dc3feeacbc033768b24366ea3a502fd705111856569a60aaf6e2d89888709"
+    },
+    {
+      "label": "storage_32_sload_distinct8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sload_distinct8-proof.bin",
+      "bytes": 131281,
+      "sha256": "37bbde384e6fe2723008c2b6903dd462902161292756877995ca954eafc49d7b"
+    },
+    {
+      "label": "storage_32_sstore_single",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sstore_single-proof.bin",
+      "bytes": 115857,
+      "sha256": "15c384510bfdb028dae3a6c05b622db7ddb735287626d351725c4d4d17afed41"
+    },
+    {
+      "label": "storage_32_sstore_repeat8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sstore_repeat8-proof.bin",
+      "bytes": 116009,
+      "sha256": "62663b478c864878f29b54a5f5e35a781aa7cbb1b70504cacf3e7eb044da0d6b"
+    },
+    {
+      "label": "storage_32_sstore_distinct8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sstore_distinct8-proof.bin",
+      "bytes": 176961,
+      "sha256": "0fbd6cb143f9c48cdaf336f3b53d9972ba4dbac87594b53b2d4096cbe369873c"
+    },
+    {
+      "label": "storage_4096_sload_single",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sload_single-proof.bin",
+      "bytes": 107825,
+      "sha256": "00c3f11d900ab142179575d23f9dc4839d1fc049e713f54b96950e58914ea8e7"
+    },
+    {
+      "label": "storage_4096_sload_repeat8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sload_repeat8-proof.bin",
+      "bytes": 109897,
+      "sha256": "ea3385a5a555eb64e11b1b3d31beff274456251d2d6ae39338c103e3ff94b9cc"
+    },
+    {
+      "label": "storage_4096_sload_distinct8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sload_distinct8-proof.bin",
+      "bytes": 170641,
+      "sha256": "6e5951ca8f3dceb478186e49d8aa35ae5a98fe68068da43600043f0394549e87"
+    },
+    {
+      "label": "storage_4096_sstore_single",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sstore_single-proof.bin",
+      "bytes": 131873,
+      "sha256": "ddc24e64f11cd97a0ace80a87766f7c439be5fb2c5af0b57ee8f6265445fbd49"
+    },
+    {
+      "label": "storage_4096_sstore_repeat8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sstore_repeat8-proof.bin",
+      "bytes": 133809,
+      "sha256": "0ae8abb540a8b5c8dd517e820d49458908b5872a20ff1523427e1212321fbbac"
+    },
+    {
+      "label": "storage_4096_sstore_distinct8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_4096_sstore_distinct8-proof.bin",
+      "bytes": 182433,
+      "sha256": "efedc1486496462c17a50e0a0231f0277c9c17b74411d98a5a6f9aa74cbfdd32"
+    },
+    {
+      "label": "storage_32_sload_single",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sload_single-proof.bin",
+      "bytes": 100689,
+      "sha256": "2c1dc3feeacbc033768b24366ea3a502fd705111856569a60aaf6e2d89888709"
+    },
+    {
+      "label": "storage_32_sload_repeat8",
+      "round": "round3",
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-access-measured/round3-storage_32_sload_repeat8-proof.bin",
+      "bytes": 101617,
+      "sha256": "499ddc95dfa90fe406e21b6a7325d4d6a999f2d59e8d1083877f984587c9f319"
+    }
+  ]
+}
