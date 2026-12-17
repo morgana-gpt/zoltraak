@@ -2,7 +2,7 @@
 //!
 //! Coefficients use the polynomial basis of K = GF(2^64). The word `1 << j`
 //! denotes the coefficient X^j, not the integer 2^j in a prime field.
-use crate::{E, Error, ErrorPath, K, Result};
+use crate::{E, Error, ErrorPath, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -54,7 +54,7 @@ impl AffineWord {
         }
     }
 
-    fn validate(&self, witness_words: u32) -> Result<()> {
+    pub(super) fn validate(&self, witness_words: u32) -> Result<()> {
         let mut previous = None;
         for term in &self.terms {
             if term.column >= witness_words {
@@ -70,7 +70,7 @@ impl AffineWord {
 
     pub(super) fn evaluate_validated(&self, witness: &[u64]) -> u64 {
         self.terms.iter().fold(self.constant, |value, term| {
-            value ^ (K(term.coefficient) * K(witness[term.column as usize])).0
+            value ^ multiply_words(term.coefficient, witness[term.column as usize])
         })
     }
 }
@@ -100,7 +100,7 @@ impl MatrixPullback {
             .iter()
             .zip(witness)
             .fold(self.constant, |sum, (&weight, &word)| {
-                sum + weight * K(word)
+                sum + multiply_extension_word(weight, word)
             }))
     }
 }
@@ -141,12 +141,53 @@ impl ComponentMatrix {
             words: vec![E::ZERO; self.witness_words as usize],
         };
         for (row, &weight) in self.rows.iter().zip(row_weights) {
-            out.constant += weight * K(row.constant);
+            out.constant += multiply_extension_word(weight, row.constant);
             for term in &row.terms {
-                out.words[term.column as usize] += weight * K(term.coefficient);
+                out.words[term.column as usize] +=
+                    multiply_extension_word(weight, term.coefficient);
             }
         }
         Ok(out)
+    }
+}
+
+/// Use the prover's machine-word field kernels on hot affine-map paths.
+#[inline]
+pub(super) fn multiply_words(left: u64, right: u64) -> u64 {
+    match left {
+        0 => 0,
+        1 => right,
+        _ => {
+            #[cfg(feature = "prover")]
+            {
+                use primitives::field::F64;
+                (F64(left) * F64(right)).0
+            }
+            #[cfg(not(feature = "prover"))]
+            {
+                (crate::K(left) * crate::K(right)).0
+            }
+        }
+    }
+}
+
+#[inline]
+pub(super) fn multiply_extension_word(value: E, word: u64) -> E {
+    match word {
+        0 => E::ZERO,
+        1 => value,
+        _ => {
+            #[cfg(feature = "prover")]
+            {
+                use primitives::field::{F64, F128};
+                let value = F128::new(value.c0, value.c1).mul_base(F64(word));
+                E::new(value.c0, value.c1)
+            }
+            #[cfg(not(feature = "prover"))]
+            {
+                value * crate::K(word)
+            }
+        }
     }
 }
 
@@ -157,6 +198,7 @@ fn invalid(detail: &'static str) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::K;
 
     #[test]
     fn field_affine_adjoint_preserves_extension_challenges() {
