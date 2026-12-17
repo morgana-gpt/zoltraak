@@ -17,6 +17,7 @@ mod native_products;
 pub mod message_witness;
 pub mod modular_integers;
 pub mod modexp;
+pub mod modexp_engine;
 pub mod node_hash;
 pub mod ripemd;
 pub mod root_auxiliary;
