@@ -110,7 +110,10 @@ fn rejected(detail: &'static str) -> Error {
 
 /// Verify the complete RS64 arithmetic reduction and return its word-opening
 /// obligation. The session owning `t` must discharge that obligation to W.
-pub fn verify(t: &mut leanvm_verifier::Transcript<'_>, instances: usize) -> Result<WordClaim> {
+pub fn verify(
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+    instances: usize,
+) -> Result<WordClaim> {
     let high_bits = parameters(instances)?;
     if instances == 0 {
         return Ok(WordClaim::empty());
@@ -456,7 +459,7 @@ mod tests {
             let mut ps = ProverState::new(iv.words(), public.words());
             let expected = prove(&mut ps, ports).unwrap();
             let proof = ps.into_proof();
-            let mut t = leanvm_verifier::Transcript::new(&proof, iv, public, true);
+            let mut t = leanvm_verifier::transcript::Transcript::new(&proof, iv, public, true);
             let claim = verify(&mut t, count).unwrap();
             t.finish().unwrap();
             assert_eq!(claim, expected);
@@ -476,7 +479,7 @@ mod tests {
                 let mut ps = ProverState::new(iv.words(), public.words());
                 prove(&mut ps, [&a, &b, &wrong]).unwrap();
                 let proof = ps.into_proof();
-                let mut t = leanvm_verifier::Transcript::new(&proof, iv, public, true);
+                let mut t = leanvm_verifier::transcript::Transcript::new(&proof, iv, public, true);
                 assert!(
                     verify(&mut t, count).is_err(),
                     "corrupt final partial-pack product must reject"
