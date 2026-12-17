@@ -1,0 +1,128 @@
+{
+  "baseline_commit": "1ac228eb49650e33519ccf92cb1e97360b1fcf5e",
+  "scope": "Closed PermCS workload repetitions; repeated run/allocator origins, one root anchor, unique public addresses; not a transaction batch.",
+  "baseline_program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+  "inputs": [
+    {
+      "path": "/home/codex/work/lean-agents/closed-workload-scaling/examples/evm_workload_scaling.rs",
+      "bytes": 12194,
+      "sha256": "e6a04e688425ddf7e14c8c087821a214e4fa6245f7b7e6818159ba067de35ed7"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/closed-workload-scaling/.local/closed-workload-scaling/evm-workload-scaling",
+      "bytes": 9130072,
+      "sha256": "dc5ae8f871005dbc8649027c91f1e7ef4a5f1e80e14c18af755707f31f337ae3"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/finalization-circuits.json",
+      "bytes": 437709518,
+      "sha256": "b1e4ad4a4fcabfe2e32dfbff1244701a81350314cd45573ea0bf89c6abf96da4"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/sparse-support-cache/.local/sparse-support-cache/success-witness.json",
+      "bytes": 154415,
+      "sha256": "589d940003ff82fff93c62d06451f9f1ffcfd40389a4fcca5fcde90874524127"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    },
+    {
+      "path": "/home/codex/work/lean/tools/evm-message-proof/target/release/deps/librcs-ee676d69d9ae1bf1.rlib",
+      "bytes": 23689796,
+      "sha256": "fddcfb1f7a5bcb276554dd0babf24658b1fb31aa2c80de71976d5b3b577e862a"
+    }
+  ],
+  "link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "examples/evm_workload_scaling.rs",
+    "-o",
+    ".local/closed-workload-scaling/evm-workload-scaling",
+    "-L",
+    "dependency=/home/codex/work/lean/tools/evm-message-proof/target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/librcs-ee676d69d9ae1bf1.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libserde_json-7d2af6097c9dd39a.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libtracing-cd24e208858706a6.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libexperimental_parallel-4d90b6f4583e6e20.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libverifier-c27c2b5b66f7950f.rlib"
+  ],
+  "validation": [
+    {
+      "adapter_visits": 36,
+      "anchor_visits": 1,
+      "boolean_rows": 293541,
+      "boolean_terms": 1813697,
+      "changed_public_row_rejected": true,
+      "copies": 1,
+      "duplicate_public_addresses_rejected": false,
+      "frame_words": 15345,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 17,
+      "local_equations": true,
+      "port_words": 34138,
+      "public_rows": 35,
+      "source_visits": 445,
+      "total_visits": 481
+    },
+    {
+      "adapter_visits": 71,
+      "anchor_visits": 1,
+      "boolean_rows": 587082,
+      "boolean_terms": 3627394,
+      "changed_public_row_rejected": true,
+      "copies": 2,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 30689,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 34,
+      "local_equations": true,
+      "port_words": 68274,
+      "public_rows": 70,
+      "source_visits": 890,
+      "total_visits": 961
+    },
+    {
+      "adapter_visits": 106,
+      "anchor_visits": 1,
+      "boolean_rows": 880623,
+      "boolean_terms": 5441091,
+      "changed_public_row_rejected": true,
+      "copies": 3,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 46033,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 51,
+      "local_equations": true,
+      "port_words": 102410,
+      "public_rows": 105,
+      "source_visits": 1335,
+      "total_visits": 1441
+    },
+    {
+      "adapter_visits": 141,
+      "anchor_visits": 1,
+      "boolean_rows": 1174164,
+      "boolean_terms": 7254788,
+      "changed_public_row_rejected": true,
+      "copies": 4,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 61377,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 68,
+      "local_equations": true,
+      "port_words": 136546,
+      "public_rows": 140,
+      "source_visits": 1780,
+      "total_visits": 1921
+    }
+  ],
+  "measurement_status": "Parent owns serial timing; no proof executed by child."
+}
