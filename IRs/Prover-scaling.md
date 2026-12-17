@@ -1,14 +1,46 @@
 # Proving-time scaling of the fixed EVM component workload
 
-The latest integrated Boolean-message/source-reduction comparison measures
-199.1 ms at one copy and 992.0 ms at 512 copies. Every paired proof has the
-same bytes as its baseline. The records below retain earlier builds and
-representation changes separately. All measurements repeat closed workloads
-under a fixed key; they do not measure transaction or block throughput.
-[Current prover design](Prover-design.md) tracks integrated changes and the
-remaining fixed matrix-evaluation cost.
+The current integrated combination measures 134.0 ms at one copy and 804.2 ms
+at 512 copies in its fresh original panel. All paired proof bytes match.
+Measurements repeat closed workloads under a fixed key; they are not
+transaction/block throughput. Historical builds below remain separate.
+[Current prover design](Prover-design.md) describes the integrated source,
+first-proof initialization and remaining fixed work.
 
-## Integrated Boolean first message and source reduction
+## Current guarded scheduling and parallel matrix evaluation
+
+Source `1bb30176777c0132a928adb5bb238407be60c51b` adds guarded weighted ranges
+and explicit parallel Boolean matrix evaluation in the EVM CLI. Generic
+verifier selection and the key/proof relation/parameters are unchanged.
+The [complete summary](data/prover-final-integrated-summary.json) and
+[build manifest](data/prover-final-integrated-build.json) bind both panels:
+
+| Copies | Previous integrated median, ms | Current combination median, ms |
+| ---: | ---: | ---: |
+| 1 | 199.595 | 134.042 |
+| 2 | 212.040 | 145.855 |
+| 3 | 220.801 | 150.685 |
+| 4 | 218.539 | 154.286 |
+| 64 | 348.478 | 261.829 |
+| 512 | 1,012.882 | 804.171 |
+
+All 38 original-panel proofs and 32 storage-panel proofs pass their changed-
+coordinate negative checks and preserve all 35 pairs exactly. The separate
+matched-gas panel measures original / 32-key SLOAD / 32-key SSTORE /
+4,096-key SLOAD / 4,096-key SSTORE at 0.912 / 1.517 / 1.344 / 2.750 / 2.348 →
+0.747 / 0.989 / 0.853 / 1.761 / 1.468 s. All sample ranges stay in the summary.
+Each base storage workload touches eight distinct cold slots; repetitions
+reset warmth/private state and the account world remains two accounts.
+
+The required fixed matrix span falls to 35–36 ms. Key setup and first-proof
+initialization are excluded from warm proof medians and reported separately:
+the maintained CLI smoke has 20.25 s key setup and a first proof of 0.820 s,
+then passes a separate independent-claim verification process. Static row-map
+preparation on that first call is the next isolated candidate. The larger
+512/1,024/1,536/2,048-copy scaling run is recorded separately rather than pooled
+with this paired comparison.
+
+## Earlier integrated Boolean first message and source reduction
 
 Both changes are integrated at `0875ad40dcae83a942dd0697ea0762fed63a175c`.
 The [complete paired report](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L116)
