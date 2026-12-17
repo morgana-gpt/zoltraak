@@ -1,0 +1,80 @@
+{
+  "packed_admitted_cases": 138,
+  "packed_canonical_cases": 352,
+  "packed_changed_result_rejections": 1932,
+  "packed_components": [
+    {
+      "addCarry64": 11,
+      "and64": 4,
+      "image_words": 62,
+      "name": "opcode_ADD_0x01_variant_1",
+      "pendingWindow": 1,
+      "words": 36
+    },
+    {
+      "addCarry64": 11,
+      "and64": 4,
+      "image_words": 62,
+      "name": "opcode_SUB_0x03_variant_1",
+      "pendingWindow": 1,
+      "words": 36
+    }
+  ],
+  "scope": "Bespoke packed-hot compiler/witness front-end; native relation diagnostics only. Dynamic Window remains pending local Boolean proof. No execution-proof or formal component-equivalence claim.",
+  "supporting_lean": "Total finite-frame/port projection obligations and canonical packing/injectivity/charged-pop lemmas compile under Lean4.36; no packed component LoweringWitness instance is asserted.",
+  "baseline_original_artifacts": "The original151case legacy-cases.json is preserved with its recorded SHA256. The expanded375case corpus is separate.",
+  "files": [
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/src/programs/evm/word_circuit/packed.rs",
+      "sha256": "871974db099dab89c603f8fbcb961c1ff70c8e7d4bfbde527c672aeb01c03be4",
+      "bytes": 23837
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/src/programs/evm/word_circuit.rs",
+      "sha256": "8964f0c41e0c4db3e620274ee531e4163d53f60610d6e78d6380b9f04485cc52",
+      "bytes": 47350
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/ZoltraakEVM/ZkEvm/Experimental/WordIR.lean",
+      "sha256": "93097813fa2b5ab01c946e6a03aa1d89dd85ac6a725e7c17c1c57f5ffdb7da33",
+      "bytes": 9764
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/ZoltraakEVM/ZkEvm/Experimental/PackedControl.lean",
+      "sha256": "d0b84afd52a98a911e2bb81d9b9ac7328474996fc312536d617135e18363e5ec",
+      "bytes": 1936
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/.local/validate-packed-importer.rs",
+      "sha256": "4a3febbee21afe518f31bc131f597fbe2d3912d34d195ee87bf9ca8db824a3a8",
+      "bytes": 8514
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/.local/validate-packed-importer",
+      "sha256": "cfe33b2ec4526029f36921c3481910db31e104a5b0c1b87eafe584116a35296b",
+      "bytes": 5812744
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/.local/legacy-cases-375.json",
+      "sha256": "19c58a741b8d61f927f4c07adcf2d68e8b0df69b32d78dea40fbf78433e40f3f",
+      "bytes": 3084090
+    }
+  ],
+  "linked_rlibs": [
+    {
+      "crate": "serde",
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+      "sha256": "eee1d5c449fbba67ef8b94979248f44c94575169c40f94bb61575ac976b1b9f7"
+    },
+    {
+      "crate": "serde_json",
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "sha256": "835df0aeb362be99fa3dff84fcba05d0e806f89de33b346e85d67876d390709e"
+    },
+    {
+      "crate": "rcs",
+      "path": "/home/codex/work/lean-agents/word-netlist-importer/.local/frozen-core/librcs-263a2de857d38033.rlib",
+      "sha256": "837862393dfa2c8d92c79b2e862bf2805c2731f940e568f3b4eca9a7b1541aac"
+    }
+  ]
+}

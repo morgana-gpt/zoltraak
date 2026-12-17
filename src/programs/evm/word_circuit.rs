@@ -13,6 +13,9 @@ use crate::{Error, ErrorPath, ErrorType, K, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "word_circuit/packed.rs"]
+pub mod packed;
+
 const MAX_WORDS: usize = 1 << 20;
 const MAX_INSTRUCTIONS: usize = 1 << 20;
 const MAX_VECTOR_WORDS: usize = 64;
@@ -1226,15 +1229,19 @@ impl CompiledComponent {
         &self,
         mut bind: impl FnMut(&SignatureDescriptor) -> Result<ChipletId>,
     ) -> Result<ComponentImages> {
+        if let Some(call) = self
+            .chiplets
+            .iter()
+            .find(|call| call.signature.pending_proof_lowering())
+        {
+            return Err(invalid(format!(
+                "unsupported word proof lowering: {:?}",
+                call.signature
+            )));
+        }
         let mut rows = Vec::new();
         let mut invocations = Vec::new();
         for call in &self.chiplets {
-            if call.signature.pending_proof_lowering() {
-                return Err(invalid(format!(
-                    "unsupported word proof lowering: {:?}",
-                    call.signature
-                )));
-            }
             let chiplet = bind(&call.signature)?;
             let first = rows.len();
             rows.extend(call.ports.iter().cloned());
@@ -1257,21 +1264,30 @@ impl CompiledComponent {
     /// Include this public description when authenticating the program. ADD
     /// carry policies must not be dropped when binding the fixed family ID.
     pub fn public_description(&self) -> serde_json::Value {
-        use serde_json::json;
-        let calls: Vec<_> = self.chiplets.iter().map(|call| {
-            let descriptor = match call.signature {
-                SignatureDescriptor::FieldMul64 => json!({"family":"fieldMul64"}),
-                SignatureDescriptor::And64 => json!({"family":"and64"}),
-                SignatureDescriptor::NarrowMul21 => json!({"family":"narrowMul21"}),
-                SignatureDescriptor::AddCarry64(layout) => json!({"family":"addCarry64",
-                    "initialCarry":layout.initial_carry,"exit":match layout.exit {
-                        AddExit::Continue=>"continue", AddExit::Modular=>"modular", AddExit::BindBoolean=>"bindBoolean"}}),
-                SignatureDescriptor::PendingWindow { words, width } => json!({"pending":"window","words":words,"width":width}),
-                SignatureDescriptor::PendingIntegerProduct { left_bits, right_bits } =>
-                    json!({"pending":"integerProduct","leftBits":left_bits,"rightBits":right_bits}),
-            };
-            json!({"signature":descriptor,"ports":call.ports})
-        }).collect();
-        json!({"source":self.source,"witnessWords":self.witness_words,"chipletCalls":calls})
+        serde_json::json!({"source":self.source,"witnessWords":self.witness_words,
+            "chipletCalls":self.chiplets.iter().map(call_description).collect::<Vec<_>>(),
+            "sends":self.sends,"receives":self.receives,
+            "calls":self.calls.iter().map(|call| serde_json::json!({"callee":call.callee,
+                "arguments":call.arguments,"results":call.results})).collect::<Vec<_>>()})
     }
+}
+
+fn call_description(call: &ChipletCall) -> serde_json::Value {
+    use serde_json::json;
+    let descriptor = match call.signature {
+        SignatureDescriptor::FieldMul64 => json!({"family":"fieldMul64"}),
+        SignatureDescriptor::And64 => json!({"family":"and64"}),
+        SignatureDescriptor::NarrowMul21 => json!({"family":"narrowMul21"}),
+        SignatureDescriptor::AddCarry64(layout) => json!({"family":"addCarry64",
+            "initialCarry":layout.initial_carry,"exit":match layout.exit {
+                AddExit::Continue=>"continue", AddExit::Modular=>"modular", AddExit::BindBoolean=>"bindBoolean"}}),
+        SignatureDescriptor::PendingWindow { words, width } => {
+            json!({"pending":"window","words":words,"width":width})
+        }
+        SignatureDescriptor::PendingIntegerProduct {
+            left_bits,
+            right_bits,
+        } => json!({"pending":"integerProduct","leftBits":left_bits,"rightBits":right_bits}),
+    };
+    json!({"signature":descriptor,"ports":call.ports})
 }
