@@ -83,7 +83,7 @@ def modexpEngineBegin (empty : Bool) : Except String NamedCircuit := do
     [zeroExtend (.un .not (anyBit modulusLength)) 63,
       gated (anyBit valid) (zeroExtend (.extract 64 1 endpoint) 63)]
   let sends := if empty then #[#[constantWord 16,inputWord 0,inputWord 1,outputWord 0,
-      constantWord 1,outputWord 1,constantWord 0,constantWord 0,constantWord 0]] else
+      constantWord 0,outputWord 1,constantWord 0,constantWord 0,constantWord 0]] else
     #[#[constantWord 134,inputWord 0,inputWord 1,outputWord 5,constantWord 0],
       #[constantWord 135,inputWord 0,inputWord 1,inputWord 2] ++ laneInputs 4 4 ++ #[outputWord 6],
       #[constantWord 17,inputWord 0,inputWord 2,outputWord 0,inputWord 4,inputWord 5,
@@ -355,7 +355,7 @@ def modexpOutputComplete : Except String NamedCircuit := do
     [zeroExtend (.un .not (anyBit length)) 63,timestampGuard (scalarInput 2) (scalarInput 3)]
     #[#[constantWord 134,inputWord 0,inputWord 1,outputWord 2,inputWord 2],
       #[constantWord 140] ++ laneInputs 0 4 ++ #[outputWord 3]]
-    #[#[constantWord 16,inputWord 0,inputWord 1,inputWord 3,constantWord 1,outputWord 0,
+    #[#[constantWord 16,inputWord 0,inputWord 1,inputWord 3,constantWord 0,outputWord 0,
       inputWord 1,outputWord 4,outputWord 1]]
 
 
