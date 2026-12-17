@@ -1,0 +1,85 @@
+{
+  "native_flags": "-C target-cpu=native",
+  "native_all_targets": {
+    "command": [
+      "cargo",
+      "check",
+      "--release",
+      "--all-targets"
+    ],
+    "exit_code": 0
+  },
+  "native_cubic_oracles": {
+    "command": [
+      "cargo",
+      "test",
+      "--release",
+      "--lib",
+      "verifier::prover::cubic",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "passed": 6,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 56,
+    "names": [
+      "delayed_boolean_coefficients_and_terminals_match_dense",
+      "delayed_boolean_short_axes_and_empty_rows_match_dense",
+      "fast_path_and_safe_mutable_ranges_preserve_every_position",
+      "partitions_cover_order_and_bound_indivisible_work",
+      "empty_and_zero_length_dense_rows_match_reference_without_padding_growth",
+      "ordered_ranges_preserve_arbitrary_field_coefficients_and_all_axis_states"
+    ]
+  },
+  "proof_runs": 0,
+  "key_setups": 0,
+  "simulation_outputs_reproduced_byte_for_byte": 7,
+  "notes": [
+    "The final oracle compilation was suspended with SIGSTOP during the parent quiet proof window and resumed afterward.",
+    "Tests compare actual polynomial coefficients and state; no proof is generated."
+  ],
+  "feature_checks": [
+    {
+      "name": "no-default-library",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--no-default-features",
+        "--lib"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "prover-no-bitz",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--no-default-features",
+        "--features",
+        "prover",
+        "--lib"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "source_base": "ecb11f24ccb36fc489688fc2ec6dd53a151a58bd",
+  "source_files": [
+    {
+      "path": "src/verifier/prover/cubic.rs",
+      "sha256": "2c56878834f52e4816e787adc007bc398b98ff12a14d5c08dba419892f38c96e"
+    },
+    {
+      "path": "src/verifier/prover/cubic/ranges.rs",
+      "sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938"
+    },
+    {
+      "path": "src/verifier/prover/cubic/scheduling_tests.rs",
+      "sha256": "014207b92031d8208635df8b528a217adc15587a3eb4a71613667a634b78228e"
+    }
+  ]
+}

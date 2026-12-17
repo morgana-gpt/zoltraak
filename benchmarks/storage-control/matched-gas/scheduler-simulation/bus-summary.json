@@ -1,0 +1,72 @@
+[
+  {
+    "case": "original_x512",
+    "side": "send",
+    "summed_ratio": 0.99984403025813,
+    "smallest_per_round_ratio": 0.8947368421052632,
+    "largest_per_round_ratio": 1.0204081632653061
+  },
+  {
+    "case": "original_x512",
+    "side": "receive",
+    "summed_ratio": 0.9596497705575189,
+    "smallest_per_round_ratio": 0.9333333333333333,
+    "largest_per_round_ratio": 1.105263157894737
+  },
+  {
+    "case": "storage_32_sload_x448",
+    "side": "send",
+    "summed_ratio": 0.9184767452669415,
+    "smallest_per_round_ratio": 0.8461538461538461,
+    "largest_per_round_ratio": 1.0
+  },
+  {
+    "case": "storage_32_sload_x448",
+    "side": "receive",
+    "summed_ratio": 0.9894600232874053,
+    "smallest_per_round_ratio": 0.9,
+    "largest_per_round_ratio": 1.0649350649350648
+  },
+  {
+    "case": "storage_32_sstore_x188",
+    "side": "send",
+    "summed_ratio": 0.9957155879671832,
+    "smallest_per_round_ratio": 0.9166666666666666,
+    "largest_per_round_ratio": 1.0384615384615385
+  },
+  {
+    "case": "storage_32_sstore_x188",
+    "side": "receive",
+    "summed_ratio": 0.9843774839222487,
+    "smallest_per_round_ratio": 0.8571428571428571,
+    "largest_per_round_ratio": 1.121212121212121
+  },
+  {
+    "case": "storage_4096_sload_x448",
+    "side": "send",
+    "summed_ratio": 1.037126465246822,
+    "smallest_per_round_ratio": 0.9090909090909091,
+    "largest_per_round_ratio": 1.0555555555555556
+  },
+  {
+    "case": "storage_4096_sload_x448",
+    "side": "receive",
+    "summed_ratio": 0.959638307113213,
+    "smallest_per_round_ratio": 0.8666666666666667,
+    "largest_per_round_ratio": 1.0384615384615385
+  },
+  {
+    "case": "storage_4096_sstore_x188",
+    "side": "send",
+    "summed_ratio": 1.0180704700013288,
+    "smallest_per_round_ratio": 0.9090909090909091,
+    "largest_per_round_ratio": 1.0465116279069768
+  },
+  {
+    "case": "storage_4096_sstore_x188",
+    "side": "receive",
+    "summed_ratio": 1.0160534858556192,
+    "smallest_per_round_ratio": 0.9166666666666666,
+    "largest_per_round_ratio": 1.064516129032258
+  }
+]

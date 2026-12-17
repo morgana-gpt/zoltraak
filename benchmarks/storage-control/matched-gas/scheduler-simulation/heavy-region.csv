@@ -1,0 +1,11 @@
+case,round,region_first_row,region_last_row_exclusive,region_rows,old_claims_touching_region_in_fresh_counter_model,new_ranges_touching_region
+original_x512,0,49547,50284,737,3,16
+original_x512,3,49547,50284,737,3,16
+storage_32_sload_x448,0,29093,29830,737,3,31
+storage_32_sload_x448,3,29093,29830,737,3,31
+storage_32_sstore_x188,0,38135,38872,737,4,32
+storage_32_sstore_x188,3,38135,38872,737,4,32
+storage_4096_sload_x448,0,30327,31064,737,4,35
+storage_4096_sload_x448,3,30327,31064,737,4,35
+storage_4096_sstore_x188,0,39369,40106,737,3,36
+storage_4096_sstore_x188,3,39369,40106,737,3,36
