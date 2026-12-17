@@ -1,0 +1,129 @@
+{
+  "accepted_proofs": 20,
+  "changed_statements_rejected": 20,
+  "paired_proofs": 10,
+  "all_paired_bytes_identical": true,
+  "all_retained_native_baseline_bytes_identical": true,
+  "statements_and_headers_identical": true,
+  "matched_metadata_fields": [
+    "all_components",
+    "backend_threads",
+    "input_bits",
+    "output_bits",
+    "profile",
+    "program_id",
+    "protocol_version",
+    "log_inv_rate",
+    "source_components",
+    "source_width",
+    "tuple_words",
+    "multipliers",
+    "measured_rounds",
+    "validation",
+    "rusage_scope"
+  ],
+  "profiles_and_executable_manifests_verified": true,
+  "proofs": [
+    {
+      "name": "warmup-1x-proof.bin",
+      "copies": 1,
+      "round": "warmup",
+      "bytes": 114529,
+      "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native/warmup-1x-proof.bin"
+    },
+    {
+      "name": "round1-1x-proof.bin",
+      "copies": 1,
+      "round": "round1",
+      "bytes": 114529,
+      "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native/round1-1x-proof.bin"
+    },
+    {
+      "name": "round1-64x-proof.bin",
+      "copies": 64,
+      "round": "round1",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-extended/round1-64x-proof.bin"
+    },
+    {
+      "name": "round1-512x-proof.bin",
+      "copies": 512,
+      "round": "round1",
+      "bytes": 285217,
+      "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-large/round1-512x-proof.bin"
+    },
+    {
+      "name": "round2-64x-proof.bin",
+      "copies": 64,
+      "round": "round2",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-extended/round2-64x-proof.bin"
+    },
+    {
+      "name": "round2-512x-proof.bin",
+      "copies": 512,
+      "round": "round2",
+      "bytes": 285217,
+      "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-large/round2-512x-proof.bin"
+    },
+    {
+      "name": "round2-1x-proof.bin",
+      "copies": 1,
+      "round": "round2",
+      "bytes": 114529,
+      "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native/round2-1x-proof.bin"
+    },
+    {
+      "name": "round3-512x-proof.bin",
+      "copies": 512,
+      "round": "round3",
+      "bytes": 285217,
+      "sha256": "85bcf4b53a87f81124e96b6cfe2a2cdcdd387f2b110b4f6c9f0677dd177dc6d8",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-large/round3-512x-proof.bin"
+    },
+    {
+      "name": "round3-1x-proof.bin",
+      "copies": 1,
+      "round": "round3",
+      "bytes": 114529,
+      "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native/round3-1x-proof.bin"
+    },
+    {
+      "name": "round3-64x-proof.bin",
+      "copies": 64,
+      "round": "round3",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18",
+      "serial_parallel_identical": true,
+      "retained_native_baseline_identical": true,
+      "baseline_path": "/home/codex/work/evm-message-proof-artifacts/workload-scaling-native-extended/round3-64x-proof.bin"
+    }
+  ],
+  "timed_proofs_run_by_auditing_agent": 0
+}
