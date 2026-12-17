@@ -56,11 +56,11 @@ pub(crate) trait Transcript {
     fn next_scalar(&mut self) -> Verification<Self::F>;
     #[cfg(feature = "bitz")]
     fn mul256(&mut self, live: usize, _recursive: bool)
-        -> Verification<Option<super::sumcheck::EvaluationClaim<Self::F>>> {
+        -> Verification<Vec<super::sumcheck::EvaluationClaim<Self::F>>> {
         if live != 0 {
             std::ops::ControlFlow::Break(())
         } else {
-            Continue(None)
+            Continue(vec![])
         }
     }
     fn sample(&mut self) -> Self::F;

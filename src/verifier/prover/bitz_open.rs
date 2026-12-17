@@ -31,9 +31,9 @@ fn project(words: &[u64], column: &[F128]) -> Vec<F128> {
     rows
 }
 
-pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Option<Vec<E>>> {
+pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Vec<Vec<E>>> {
     let Some((id, live)) = bitz::batch(s) else {
-        return Ok(None);
+        return Ok(vec![]);
     };
     let words: &[u64] = primitives::cast_slice(stack);
     let blocks = s
@@ -57,26 +57,34 @@ pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Op
         crate::ErrorType::ProofRejected,
         "Mul256 layout",
     ))?;
-    let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
-    let mut ws = Workspace::default();
-    let (proof, q) = tracing::info_span!("Mul256 to binary")
-        .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
-        .ok_or(crate::Error::new(
-            crate::ErrorPath::Proving,
-            crate::ErrorType::ProofRejected,
-            "BitZ multiplication",
-        ))?;
-    for bytes in [&proof.narg_string, &proof.hints] {
-        for chunk in bytes.as_chunks::<16>().0 {
-            let [lo, hi] = chunk.as_chunks::<8>().0 else {
-                unreachable!()
-            };
-            ps.add_scalar(F128::new(u64::from_le_bytes(*lo), u64::from_le_bytes(*hi)));
+    ps.add_scalar(native(bitz::VERSION_TAG));
+    // Derive both seeds before either subproof, with a fixed verifier policy.
+    let seeds: Vec<_> = (0..bitz::CHECKS)
+        .map(|_| bitz::seed(scalar(ps.sample()), scalar(ps.sample())))
+        .collect();
+    let mut claims = Vec::with_capacity(bitz::CHECKS);
+    for seed in seeds {
+        let mut ws = Workspace::default();
+        let (proof, q) = tracing::info_span!("Mul256 to binary")
+            .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
+            .ok_or(crate::Error::new(
+                crate::ErrorPath::Proving,
+                crate::ErrorType::ProofRejected,
+                "BitZ multiplication",
+            ))?;
+        for bytes in [&proof.narg_string, &proof.hints] {
+            for chunk in bytes.as_chunks::<16>().0 {
+                let [lo, hi] = chunk.as_chunks::<8>().0 else {
+                    unreachable!()
+                };
+                ps.add_scalar(F128::new(u64::from_le_bytes(*lo), u64::from_le_bytes(*hi)));
+            }
         }
+        let projected = project(&block, &q.column);
+        let (mut point, _, value) = poly::product(ps, q.row, projected);
+        ps.add_scalar(value);
+        point.extend(q.column_point);
+        claims.push(scalars(&point));
     }
-    let projected = project(&block, &q.column);
-    let (mut point, _, value) = poly::product(ps, q.row, projected);
-    ps.add_scalar(value);
-    point.extend(q.column_point);
-    Ok(Some(scalars(&point)))
+    Ok(claims)
 }
