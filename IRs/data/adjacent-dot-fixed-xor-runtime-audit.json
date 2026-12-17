@@ -1,0 +1,286 @@
+{
+  "result": "PASS",
+  "recommendation": "HOLD_ADOPTION",
+  "scope": "Static artifact/hash/JSON/disassembly audit only; no proof, verifier, key setup, build or oracle invocation.",
+  "runs_per_arm": 19,
+  "total_accepted_flags": 38,
+  "total_changed_statement_rejected_flags": 38,
+  "paired_exact_proof_bytes": 19,
+  "within_arm_measured_rounds_identical": true,
+  "warmups_match_measured": true,
+  "paired_header_files_exact": 6,
+  "paired_statement_files_exact": 6,
+  "validation_exact": true,
+  "static_metadata_matched": [
+    "all_components",
+    "backend_threads",
+    "baseline_commit",
+    "input_bits",
+    "log_inv_rate",
+    "measured_rounds",
+    "multipliers",
+    "output_bits",
+    "profile",
+    "program_id",
+    "protocol_version",
+    "rayon_num_threads_env",
+    "rusage_scope",
+    "scope",
+    "source_components",
+    "source_width",
+    "tuple_words",
+    "validation"
+  ],
+  "build_manifest_entries_match": 13,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "baseline_harness_commit_field_is_historical": true,
+  "fingerprint_equal_fields": {
+    "rustc": true,
+    "features": true,
+    "declared_features": true,
+    "target": true,
+    "profile": true,
+    "path": false,
+    "deps": false,
+    "local": false,
+    "rustflags": true,
+    "config": true,
+    "compile_kind": true
+  },
+  "differing_local_dependency_fingerprints": [
+    "zoltraak_dsl_macros",
+    "zoltraak_witness_runtime",
+    "zoltraak_bitz"
+  ],
+  "fingerprint_files": [
+    {
+      "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/.fingerprint/rcs-db3df8e7bed6ccad/lib-rcs.json",
+      "bytes": 1358,
+      "sha256": "e9a97d17955a4c7db23d76b20bf3554fd9b2021e993397106a83119c04dca73a"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/.fingerprint/rcs-39363d8f9cf38a0a/lib-rcs.json",
+      "bytes": 1360,
+      "sha256": "8cdb2e9748a05729827baa82bea820b0dcd061ad9b3e41f240e6b38d71305f0b"
+    }
+  ],
+  "static_hot_functions_normalized_equal": 9,
+  "summary": [
+    {
+      "copies": 1,
+      "baseline_prove_median_ms": 206.55855,
+      "candidate_prove_median_ms": 197.24006899999998,
+      "prove_delta_ms": -9.31848100000002,
+      "prove_delta_percent": -4.51130248542121,
+      "baseline_source_fold_median_ms": 10.690097000000002,
+      "candidate_source_fold_median_ms": 8.630751,
+      "source_fold_delta_ms": -2.0593460000000015,
+      "baseline_common_median_ms": 33.458814000000004,
+      "candidate_common_median_ms": 31.528140000000004
+    },
+    {
+      "copies": 2,
+      "baseline_prove_median_ms": 215.34630199999998,
+      "candidate_prove_median_ms": 222.600832,
+      "prove_delta_ms": 7.254530000000017,
+      "prove_delta_percent": 3.3687738923884547,
+      "baseline_source_fold_median_ms": 10.630867,
+      "candidate_source_fold_median_ms": 8.615901000000001,
+      "source_fold_delta_ms": -2.0149659999999994,
+      "baseline_common_median_ms": 38.800158,
+      "candidate_common_median_ms": 39.402350000000006
+    },
+    {
+      "copies": 3,
+      "baseline_prove_median_ms": 214.15173900000002,
+      "candidate_prove_median_ms": 219.795796,
+      "prove_delta_ms": 5.644056999999975,
+      "prove_delta_percent": 2.63554105437358,
+      "baseline_source_fold_median_ms": 10.578586,
+      "candidate_source_fold_median_ms": 8.576702000000001,
+      "source_fold_delta_ms": -2.0018839999999987,
+      "baseline_common_median_ms": 43.181139,
+      "candidate_common_median_ms": 45.095064
+    },
+    {
+      "copies": 4,
+      "baseline_prove_median_ms": 218.134289,
+      "candidate_prove_median_ms": 213.83165000000002,
+      "prove_delta_ms": -4.302638999999971,
+      "prove_delta_percent": -1.9724725625323236,
+      "baseline_source_fold_median_ms": 10.651066,
+      "candidate_source_fold_median_ms": 8.679341,
+      "source_fold_delta_ms": -1.9717249999999993,
+      "baseline_common_median_ms": 49.671916,
+      "candidate_common_median_ms": 48.000242
+    },
+    {
+      "copies": 64,
+      "baseline_prove_median_ms": 380.552818,
+      "candidate_prove_median_ms": 381.364394,
+      "prove_delta_ms": 0.8115760000000023,
+      "prove_delta_percent": 0.21326238083461124,
+      "baseline_source_fold_median_ms": 10.448896,
+      "candidate_source_fold_median_ms": 8.917523000000001,
+      "source_fold_delta_ms": -1.5313729999999985,
+      "baseline_common_median_ms": 186.360809,
+      "candidate_common_median_ms": 185.86175
+    },
+    {
+      "copies": 512,
+      "baseline_prove_median_ms": 1296.220473,
+      "candidate_prove_median_ms": 1359.958807,
+      "prove_delta_ms": 63.738333999999895,
+      "prove_delta_percent": 4.917244815033861,
+      "baseline_source_fold_median_ms": 10.718016,
+      "candidate_source_fold_median_ms": 8.588513,
+      "source_fold_delta_ms": -2.1295029999999997,
+      "baseline_common_median_ms": 925.71269,
+      "candidate_common_median_ms": 979.5662560000001
+    }
+  ],
+  "proof_pairs": [
+    {
+      "copies": 1,
+      "round": "warmup",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round1",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round1",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round1",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round1",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round1",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round1",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round2",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round2",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round2",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round2",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round2",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round2",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 3,
+      "round": "round3",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 4,
+      "round": "round3",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 64,
+      "round": "round3",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 512,
+      "round": "round3",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 1,
+      "round": "round3",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "exact_proof_bytes": true
+    },
+    {
+      "copies": 2,
+      "round": "round3",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e",
+      "exact_proof_bytes": true
+    }
+  ],
+  "caveats": [
+    "Cryptographic results are retained harness flags; this audit does not reverify proofs.",
+    "Negative proof check changes first public packet tag89 to88, not an independently mutated semantic output/root claim.",
+    "Only three measured samples per size; exclude warmup; ranges are descriptive, not confidence bounds.",
+    "Source-fold median improvements do not establish end-to-end gain; 512x candidate is slower in these samples. Common-stage cause remains unisolated.",
+    "Disassembly normalization hides relocation targets; equality does not rule out layout/caller/cache effects.",
+    "Runtime dependency fingerprints differ for three local crates and source path; core donor/field/PCS fingerprints match. No causal attribution is made.",
+    "Scope is repeated closed PermCS work, not one large EVM message, a transaction batch or a block."
+  ]
+}
