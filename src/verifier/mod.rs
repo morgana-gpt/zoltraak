@@ -74,7 +74,7 @@ pub struct Verifier {
     program: Program,
     id: Digest,
     #[cfg(feature = "prover")]
-    entries: std::sync::OnceLock<Vec<Entry>>,
+    entries: std::sync::OnceLock<entries::ProverSupport>,
     #[cfg(feature = "prover")]
     maps: std::sync::OnceLock<prover::PreparedMaps>,
     #[cfg(feature = "prover")]
@@ -113,6 +113,7 @@ impl Verifier {
             let keccak = key.program.components.iter().position(|component| component.keccak);
             let support = tracing::info_span!("Sparse support normalization")
                 .in_scope(|| entries::from_sparse(sparse.tensor, keccak));
+            let support = entries::ProverSupport::new(support, key.program.components.len());
             key.entries.set(support).unwrap_or_else(|_| unreachable!("fresh sparse-support cache"));
         }
         Ok(key)
@@ -137,8 +138,14 @@ impl Verifier {
         }
     }
     #[cfg(feature = "prover")]
+    fn prover_support(&self) -> &entries::ProverSupport {
+        self.entries.get_or_init(|| {
+            entries::ProverSupport::new(entries::expand(&self.program), self.program.components.len())
+        })
+    }
+    #[cfg(feature = "prover")]
     fn entry_slice(&self) -> &[Entry] {
-        self.entries.get_or_init(|| entries::expand(&self.program))
+        self.prover_support().entries()
     }
     #[cfg(feature = "prover")]
     fn entries(&self) -> impl Iterator<Item = &Entry> {

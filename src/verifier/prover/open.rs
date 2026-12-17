@@ -41,14 +41,7 @@ pub(super) fn universal(
     });
     drop(row_span);
     let range_span = tracing::info_span!("Contraction support ranges").entered();
-    let mut ranges: Vec<&[Entry]> = vec![&[]; parts.len()];
-    for run in s
-        .key
-        .entry_slice()
-        .chunk_by(|a, b| a.component == b.component)
-    {
-        ranges[run[0].component as usize] = run;
-    }
+    let support = s.key.prover_support();
     drop(range_span);
     let matrix_span = tracing::info_span!("Contraction active matrices").entered();
     let matrices = parallel::map_collect(parts.len(), |c| {
@@ -56,7 +49,7 @@ pub(super) fn universal(
             return vec![];
         }
         let mut m = vec![];
-        for e in ranges[c] {
+        for e in support.component(c) {
             let weight = rows[e.channel as usize][e.row as usize];
             let j = e.column.map_or(1, |x| 2 * x as usize);
             if m.len() <= j {
