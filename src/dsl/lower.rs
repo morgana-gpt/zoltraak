@@ -36,6 +36,25 @@ fn direct_word(e: &FieldAffine) -> Option<WordSource> {
         _ => None,
     }
 }
+
+/// Identical RAM-history records contribute one occurrence to each side of
+/// the permutation argument. Cancel only complete nine-word tag-1 pairs.
+/// Other protocols, including the journal head and call receipts, stay intact.
+fn cancel_static_memory_pairs(ports: &mut [Vec<Tuple>; 2]) {
+    let [sends, receives] = ports;
+    sends.retain(|tuple| {
+        if tuple.len() != 9 || !matches!(tuple.first(), Some(Constant(1))) {
+            return true;
+        }
+        if let Some(index) = receives.iter().position(|other| other == tuple) {
+            receives.remove(index);
+            false
+        } else {
+            true
+        }
+    });
+}
+
 impl Checks {
     fn bit_source(&self, w: Word) -> WordSource {
         match w.0 {
@@ -194,6 +213,7 @@ impl Definition {
                 })
                 .collect::<Vec<_>>()
         });
+        cancel_static_memory_pairs(&mut ports);
         let mut bits = bit_columns(&checks.boolean).collect::<BTreeSet<_>>();
         let mut words = BTreeSet::new();
         let mut include = |p: &Projection| {
