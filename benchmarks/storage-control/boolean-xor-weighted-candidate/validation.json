@@ -1,0 +1,59 @@
+{
+  "base": "0875ad40dcae83a942dd0697ea0762fed63a175c",
+  "native_flags": "-C target-cpu=native",
+  "cubic_composition_oracles": {
+    "command": [
+      "cargo",
+      "test",
+      "--release",
+      "--locked",
+      "--lib",
+      "verifier::prover::cubic",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "passed": 9,
+    "measured": 0,
+    "environment_overrides": {
+      "CARGO_PROFILE_RELEASE_LTO": "off",
+      "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"
+    }
+  },
+  "checks": [
+    {
+      "name": "native-fixed-xor-composition",
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--locked",
+        "--lib",
+        "kernels::sumcheck",
+        "--",
+        "--test-threads=1"
+      ],
+      "environment_overrides": {
+        "CARGO_PROFILE_RELEASE_LTO": "off",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"
+      },
+      "exit_code": 0
+    },
+    {
+      "name": "native-all-targets",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--locked",
+        "--all-targets"
+      ],
+      "environment_overrides": {},
+      "exit_code": 0
+    }
+  ],
+  "benchmark_profile_note": "Validation uses a separate target; the actual benchmark build uses the unchanged baseline tool profile without validation overrides.",
+  "proof_runs": 0,
+  "key_setups": 0,
+  "tool_lock_sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+}

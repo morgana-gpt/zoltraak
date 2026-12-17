@@ -1,0 +1,40 @@
+{
+  "base": "0875ad40dcae83a942dd0697ea0762fed63a175c",
+  "weighted_source": "07ccb449c2b67c5894cd87c797675828b1be97ee",
+  "checks": [
+    {
+      "name": "boolean_dispatch_and_first_message",
+      "byte_identical": true,
+      "sha256": "26acc9d33743cd8c185a114ff94a949f648a08113cea265658f8c8c3f8667bd1"
+    },
+    {
+      "name": "boolean_bit_helpers",
+      "byte_identical": true,
+      "sha256": "a13c494fef7a216aecdb7ae90971f8e5a4fb144b35cf5306e1e2a1986f3b8b93"
+    },
+    {
+      "name": "complete_fixed_xor_kernel_file",
+      "byte_identical": true,
+      "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+    },
+    {
+      "name": "ranges.rs",
+      "same_as_weighted07": true,
+      "sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938"
+    },
+    {
+      "name": "scheduling_tests.rs",
+      "same_as_weighted07": true,
+      "sha256": "014207b92031d8208635df8b528a217adc15587a3eb4a71613667a634b78228e"
+    }
+  ],
+  "production_delta": [
+    "src/verifier/prover/cubic.rs",
+    "src/verifier/prover/cubic/ranges.rs"
+  ],
+  "test_delta": [
+    "src/verifier/prover/cubic/scheduling_tests.rs"
+  ],
+  "no_matrix_or_topology_change": true,
+  "no_proof_runs": true
+}

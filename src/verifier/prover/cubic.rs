@@ -3,6 +3,10 @@
 //! and call counts do not multiply one another.
 use super::*;
 use std::collections::BTreeMap;
+use std::ops::Range;
+mod ranges;
+#[cfg(test)]
+mod scheduling_tests;
 pub(super) type Abc = [F128; 3];
 const EMPTY: Abc = [F128::ZERO; 3];
 pub(super) struct Row {
@@ -125,30 +129,42 @@ impl Cubic {
         if let Some(rows) = &self.components {
             return self.component_message(rows);
         }
+        let ranges = (self.axis == 0)
+            .then(|| {
+                ranges::plan(self.rows.len(), parallel::num_threads(), |i| {
+                    self.rows[i].values.len()
+                })
+            })
+            .flatten();
+        self.dense_message(ranges.as_deref())
+    }
+    fn dense_message(&self, ranges: Option<&[Range<usize>]>) -> [F128; 4] {
         parallel::map_reduce_with_state(
-            self.rows.len(),
+            ranges.map_or(self.rows.len(), <[Range<usize>]>::len),
             Vec::new,
             || [F128::ZERO; 4],
             |buffer: &mut Vec<[F128; 4]>, out, i| {
-                let row = &self.rows[i];
-                let n = row.values.len().next_multiple_of(2);
-                buffer.resize(n, [F128::ZERO; 4]);
-                for (j, q) in buffer.iter_mut().enumerate() {
-                    *q = [F128::ZERO; 4];
-                    q[1..].copy_from_slice(row.values.get(j).unwrap_or(&EMPTY));
-                }
-                for w in &self.weights {
-                    let v = self.tail(w, row.index);
-                    if v == F128::ZERO {
-                        continue;
+                let range = ranges.map_or(i..i + 1, |ranges| ranges[i].clone());
+                for row in &self.rows[range] {
+                    let n = row.values.len().next_multiple_of(2);
+                    buffer.resize(n, [F128::ZERO; 4]);
+                    for (j, q) in buffer.iter_mut().enumerate() {
+                        *q = [F128::ZERO; 4];
+                        q[1..].copy_from_slice(row.values.get(j).unwrap_or(&EMPTY));
                     }
-                    for (q, &x) in buffer.iter_mut().zip(&w.axes[self.axis]) {
-                        q[0] += v * x;
+                    for w in &self.weights {
+                        let v = self.tail(w, row.index);
+                        if v == F128::ZERO {
+                            continue;
+                        }
+                        for (q, &x) in buffer.iter_mut().zip(&w.axes[self.axis]) {
+                            q[0] += v * x;
+                        }
                     }
-                }
-                let msg = local_round_part(buffer, self.kappa);
-                for j in 0..4 {
-                    out[j] += msg[j];
+                    let msg = local_round_part(buffer, self.kappa);
+                    for j in 0..4 {
+                        out[j] += msg[j];
+                    }
                 }
             },
             |a, b| std::array::from_fn(|j| a[j] + b[j]),
@@ -222,29 +238,41 @@ impl Cubic {
     }
     /// Retain the original field-valued path for later rounds and as an oracle.
     fn boolean_message_generic(&self, rows: &BooleanRows) -> [F128; 4] {
+        let ranges = ranges::plan(rows.rows.len(), parallel::num_threads(), |i| {
+            rows.length(&rows.rows[i])
+        });
+        self.boolean_message_with_ranges(rows, ranges.as_deref())
+    }
+    fn boolean_message_with_ranges(
+        &self,
+        rows: &BooleanRows,
+        ranges: Option<&[Range<usize>]>,
+    ) -> [F128; 4] {
         parallel::map_reduce_with_state(
-            rows.rows.len(),
+            ranges.map_or(rows.rows.len(), <[Range<usize>]>::len),
             Vec::new,
             || [F128::ZERO; 4],
             |buffer: &mut Vec<[F128; 4]>, out, index| {
-                let row = &rows.rows[index];
-                buffer.resize(rows.length(row).next_multiple_of(2), [F128::ZERO; 4]);
-                for (instance, value) in buffer.iter_mut().enumerate() {
-                    *value = [F128::ZERO; 4];
-                    value[1..].copy_from_slice(&rows.value(row, instance));
-                }
-                for weight in &self.weights {
-                    let scale = self.tail(weight, row.index);
-                    if scale == F128::ZERO {
-                        continue;
+                let range = ranges.map_or(index..index + 1, |ranges| ranges[index].clone());
+                for row in &rows.rows[range] {
+                    buffer.resize(rows.length(row).next_multiple_of(2), [F128::ZERO; 4]);
+                    for (instance, value) in buffer.iter_mut().enumerate() {
+                        *value = [F128::ZERO; 4];
+                        value[1..].copy_from_slice(&rows.value(row, instance));
                     }
-                    for (value, &coordinate) in buffer.iter_mut().zip(&weight.axes[self.axis]) {
-                        value[0] += scale * coordinate;
+                    for weight in &self.weights {
+                        let scale = self.tail(weight, row.index);
+                        if scale == F128::ZERO {
+                            continue;
+                        }
+                        for (value, &coordinate) in buffer.iter_mut().zip(&weight.axes[self.axis]) {
+                            value[0] += scale * coordinate;
+                        }
                     }
-                }
-                let message = local_round_part(buffer, self.kappa);
-                for channel in 0..4 {
-                    out[channel] += message[channel];
+                    let message = local_round_part(buffer, self.kappa);
+                    for channel in 0..4 {
+                        out[channel] += message[channel];
+                    }
                 }
             },
             |left, right| std::array::from_fn(|channel| left[channel] + right[channel]),
@@ -334,7 +362,14 @@ impl Cubic {
                 }
             });
         } else {
-            parallel::chunks_mut(&mut self.rows, 16, |_, rows| {
+            let ranges = (self.axis == 0)
+                .then(|| {
+                    ranges::plan(self.rows.len(), parallel::num_threads(), |i| {
+                        self.rows[i].values.len()
+                    })
+                })
+                .flatten();
+            let bind_rows = |rows: &mut [Row]| {
                 for row in rows {
                     let n = row.values.len().div_ceil(2);
                     for i in 0..n {
@@ -344,7 +379,12 @@ impl Cubic {
                     }
                     row.values.truncate(n);
                 }
-            });
+            };
+            if let Some(ranges) = ranges {
+                ranges::for_each_mut(&mut self.rows, &ranges, bind_rows);
+            } else {
+                parallel::chunks_mut(&mut self.rows, 16, |_, rows| bind_rows(rows));
+            }
         }
         for w in &mut self.weights {
             poly::fold(&mut w.axes[self.axis], r);
