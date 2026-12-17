@@ -162,6 +162,17 @@ fn both_decisions_agree_with_sparse_entries_off_cube() {
     fresh.value = sparse_fresh(&key, &tensor, &fresh);
     assert!(key.decide_fresh(&fresh));
     assert_eq!(key.program.matrices.fresh_scalar(&key.program, &fresh).unwrap(), fresh.value);
+    #[cfg(feature = "prover")]
+    for component in 0..key.program.components.len() {
+        let selected: Vec<_> = (0..key.program.components.len()).map(|i| i == component).collect();
+        let values = key.program.matrices.source_contractions(
+            &key.program, &fresh.operands, &fresh.u, &selected,
+        ).unwrap();
+        fresh.z0 = (0..key.program.z()).map(|bit| E::new(((component >> bit) & 1) as u64, 0)).collect();
+        fresh.z = fresh.z0.clone();
+        assert_eq!(values[component], sparse_fresh(&key, &tensor, &fresh));
+        assert!(values.iter().enumerate().all(|(i, &value)| selected[i] || value == E::ZERO));
+    }
     assert!(key.decide_accumulator(&crate::verifier::Accumulator {
         program_id: key.program_id(),
         value: sparse_point(&key, &tensor, &point),
