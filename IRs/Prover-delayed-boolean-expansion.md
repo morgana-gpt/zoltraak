@@ -71,5 +71,52 @@ The existing Boolean matrix-validation regression also passes.
 
 The [build and oracle record](data/delayed-boolean-build.json) includes exact
 native settings, executable/library hashes and the unchanged extended-harness
-source hash. Actual proof verification, byte parity, proving time and peak RSS
-remain pending. Those measurements must precede an integration assessment.
+source hash. The no-prover library check and default-feature all-target check
+also pass.
+
+## Actual proof and memory comparison
+
+All ten actual proofs verified and all ten changed statements rejected. Every
+proof is byte-identical to the retained combined-backend baseline at the same
+workload size. Program identity, headers and proof parameters are unchanged.
+The packed capture/materialization spans appear at 64 and 512 copies and are
+absent at one copy, which retains the dense fallback.
+
+| Copies | Combined baseline samples | Packed samples | Baseline median | Packed median |
+| --- | --- | --- | ---: | ---: |
+| 1 | 244.868 / 238.932 / 239.471 ms | 247.149 / 242.909 / 235.656 ms | 239.471 ms | 242.909 ms |
+| 64 | 921.533 / 830.491 / 512.517 ms | 455.108 / 418.221 / 412.843 ms | 830.491 ms | 418.221 ms |
+| 512 | 6116.527 / 6004.131 / 2244.935 ms | 1502.260 / 1426.315 / 1402.167 ms | 6004.131 ms | 1426.315 ms |
+
+Every sample is retained. The baseline has substantial large-case variance;
+these medians do not establish stable asymptotics. No small-workload improvement
+is claimed. Peak reported process RSS falls from 9,882,272 KiB to 3,842,060 KiB
+(approximately 9.43 GiB to 3.66 GiB). These are whole-process peaks across the
+same three workload sizes, including setup, rather than per-size memory usage.
+
+Source compilation took 4.897 s, key setup 19.159 s, and the separate one-copy
+cold warm-up 0.895 s. They are excluded from the warm table. The experiment
+remains a closed PermCS repetition workload with repeated allocator/run
+origins, not an EVM transaction batch.
+
+At 512 copies, median capture/materialization spans are 3.00/65.56 ms. The
+aggregate Local span increases from approximately 22 ms to 62 ms. Materialization
+occurs on the third initial common bind, before entering the base Keccak Local
+span; materialization is not nested in Local. Local does contain common-layer
+callbacks and therefore includes remaining RCS folding alongside Keccak work.
+The increase is left unattributed. Span totals can overlap other enclosing
+phases and should not be added indiscriminately.
+
+There are no extra zero or tail rows after materialization: the old dense bind
+only truncates lengths, and the new row indices, lengths and values exactly
+match it after three binds. Later sparse filtering is shared unchanged. The
+old vectors retain their original larger allocation capacity after truncation;
+the new vectors allocate the shorter length. A matched diagnostic would be
+needed to assign any later cache/allocation timing effects.
+
+The [complete proof report](data/delayed-boolean-proof-report.json),
+[parent parity record](data/delayed-boolean-baseline-parity.json), and
+[summary with independently rechecked proof hashes](data/delayed-boolean-proof-summary.json)
+retain all samples, counts, active-path spans, geometry and exact comparisons.
+The validated implementation is unchanged from
+`b48944aa9f467d0ac216bd669f00fab28718c30a`.
