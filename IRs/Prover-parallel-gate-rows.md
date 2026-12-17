@@ -28,8 +28,10 @@ instance counts and low-instance strides up to 16. All 96,235 ordered rows and
 [oracle evidence](data/prover-parallel-gate-rows-oracle.json) records source
 hashes and reproduction paths.
 
-No timed proof has been run for this candidate. The parent must validate exact
-proof parity and measure it independently before considering combination.
+The matched dense-backend measurement is complete: all twenty actual proofs
+verify and all ten paired files match each other and the retained baseline.
+The [full report](Prover-gate-rows-matched.md) preserves all samples, stage
+tradeoffs, resource counters and provenance.
 The delayed packed-Boolean path bypasses the ordinary dense constructor; an
 improvement on the old dense path alone does not establish incremental value
 on that newer representation.
