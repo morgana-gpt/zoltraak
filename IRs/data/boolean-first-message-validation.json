@@ -1,0 +1,57 @@
+{
+  "core_commit": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "math_review_sha256": "2f5b71f21c1672411ff4859d51ddd0f957a3db3ae1dfa1ab57495b35e7a7988f",
+  "reviewed_baseline_source_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+  "oracle_command": "RUSTFLAGS=\"-C target-cpu=native\" cargo test --locked --lib boolean_tests -- --nocapture",
+  "oracle_profile": "Root-workspace native debug test profile (root Cargo.lock); runtime binary built separately with TOOL native release profile and tool lock.",
+  "oracle_output": "running 5 tests\ntest verifier::prover::cubic::boolean_tests::first_boolean_message_falls_back_outside_original_state ... ok\ntest verifier::prover::cubic::boolean_tests::delayed_boolean_short_axes_and_empty_rows_match_dense ... ok\ntest verifier::prover::cubic::boolean_tests::first_boolean_message_masks_dirty_words_and_keeps_odd_weight ... ok\ntest verifier::prover::cubic::boolean_tests::first_boolean_message_matches_all_bit_pairs_with_arbitrary_weights ... ok\ntest verifier::prover::cubic::boolean_tests::delayed_boolean_coefficients_and_terminals_match_dense ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.04s\n\n",
+  "tests_passed": 5,
+  "coverage": {
+    "bit_pairs": "All 64 Boolean tuples at lengths 1 and 2 with arbitrary F128 coordinates, weights of lengths 0/1/2/3 and unequal independent row tails; generic packed and dense coefficient references.",
+    "word_boundaries": [
+      0,
+      1,
+      2,
+      3,
+      31,
+      32,
+      33,
+      63,
+      64,
+      65,
+      66,
+      127,
+      128,
+      129
+    ],
+    "padding": "Dirty final words, extra words, missing operands, missing words, constant-one columns and explicit odd last source with actual nonzero beta.",
+    "state_guards": [
+      "kappa != ONE",
+      "noncanonical initial lookup",
+      "after first bind",
+      "nonzero axis"
+    ],
+    "future_messages": "All coefficients, values after every bind, materialized rows after three binds and final terminals across every axis; equality-table and arbitrary weights, generic field and zero/one challenges.",
+    "empty": "Short axes and empty row sets, plus zero-length-row message contributions."
+  },
+  "checks": [
+    {
+      "command": "RUSTFLAGS=\"-C target-cpu=native\" cargo build --release --locked --manifest-path tools/evm-message-proof/Cargo.toml",
+      "passed": true
+    },
+    {
+      "command": "RUSTFLAGS=\"-C target-cpu=native\" cargo check --locked --no-default-features --lib",
+      "passed": true
+    },
+    {
+      "command": "RUSTFLAGS=\"-C target-cpu=native\" cargo check --locked --all-targets",
+      "passed": true
+    },
+    {
+      "command": "RUSTFLAGS=\"\" cargo check --locked --lib",
+      "passed": true
+    }
+  ],
+  "child_proofs_run": 0,
+  "original_workload_parent_result": "Parent reports 38 actual proofs verified/changed-coordinate rejected and 19 paired byte strings identical; runtime audit/publication assigned independently to self_wrap. Varied storage distribution remains pending."
+}

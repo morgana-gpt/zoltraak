@@ -1,0 +1,223 @@
+{
+  "base_commit": "48c7bb2fbe5d742167ed18fde2a4fbbe1333ba2a",
+  "core_commit": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "scope": "Only the initial original-Boolean Cubic message changes. No topology/fixed-XOR/program/protocol/parameter/dependency change. No child proof run.",
+  "tool_lock_sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3",
+  "root_test_lock_sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+  "runtime_build_env": {
+    "CARGO_TARGET_DIR": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target",
+    "RUSTFLAGS": "-C target-cpu=native"
+  },
+  "runtime_build_command": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml"
+  ],
+  "runtime_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 6613641242087922829,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        772494899671241988
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        14068418901687836495
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        15961111858936741994
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-b526753d9ac6566f/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "runtime_link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/evm_workload_scaling.rs",
+    "-o",
+    "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/candidate-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "files": [
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/candidate-native",
+      "bytes": 9542680,
+      "sha256": "4009962d55ed282407b82564d08ee10ddb9fe11e9a9f6b64d020bde187a56a9c"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+      "bytes": 25473232,
+      "sha256": "bbc907b52d73b74e0e717af4d6a022c259c1e5069d38024d1c5c531cd1b85c96"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/boolean-first-message/src/verifier/prover/cubic.rs",
+      "bytes": 30244,
+      "sha256": "ffbb1d92195f20e709a7a3adc02609b2173d12fdc69823d292faf2fdd757eae9"
+    }
+  ],
+  "matched_baseline_executable": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+    "bytes": 9522792,
+    "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+  },
+  "matched_baseline_library": {
+    "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+    "bytes": 25580280,
+    "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11"
+  },
+  "matched_harness_sources": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    }
+  ],
+  "program_id_assertion": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "harness_scope": "Same frozen current 985-source/998-component harness (e16-derived), 445 source visits/17 Keccak/35 public rows per copy. Prove-mode key assertion retained; child ran no proofs.",
+  "oracle_command": "RUSTFLAGS=\"-C target-cpu=native\" cargo test --locked --lib boolean_tests -- --nocapture",
+  "oracle_profile": "Root-workspace native debug test profile, distinct from TOOL runtime release profile.",
+  "oracle_tests_passed": 5,
+  "checks_passed": [
+    "native TOOL release build",
+    "native Boolean coefficient/state oracles",
+    "native no-default-features library check",
+    "native all-target check",
+    "generic default-feature library check"
+  ],
+  "math_review_sha256": "2f5b71f21c1672411ff4859d51ddd0f957a3db3ae1dfa1ab57495b35e7a7988f",
+  "reviewed_baseline_cubic_sha256": "1a6efe274f788b29c8c6745ca1b2e894687dc6ac493cb09ebbf6376359bdcc55",
+  "proof_runs_by_child": 0
+}
