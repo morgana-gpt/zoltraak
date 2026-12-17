@@ -2,9 +2,10 @@
 
 A single random-prime reduction does not inherit the binary backend's security
 budget. This note accounts for the extra integer-fingerprinting error and the
-fixed two-reduction policy. It is a protocol accounting argument under the
-usual post-commitment challenge/Fiat–Shamir assumptions, not an independent audit
-or a complete bound for the surrounding WHIR, hash and recursion protocols.
+fixed two-reduction policy. Its repeated-error bounds are interactive/private-
+randomness bounds. They do not establish concrete125-bit Fiat–Shamir random-
+oracle security. This is not an independent audit or a complete bound for the
+surrounding WHIR, hash and recursion protocols.
 
 ## Definition 1. Shape and actual prime distribution
 
@@ -61,7 +62,9 @@ grinding, as follows from the actual
 
 Thus one complete reduction has the conservative added error
 ε₁<2¹⁰⁻ᴾ+(4b+2)·2¹⁻ᴾ+(s+3R+3k)·2⁻¹²⁸+2⁻¹⁴⁴+2⁻¹⁴⁷⁷,
-before errors of the common commitment/opening and Fiat–Shamir query losses.
+for private independent verifier challenges, before errors of the common
+commitment/opening. Applying it to an adaptive Fiat–Shamir prover requires
+separate random-oracle/grinding accounting; see Definition4 below.
 
 |Live products|Padded b|P|−log₂ ε₁, conservative|
 |---|---:|---:|---:|
@@ -92,13 +95,43 @@ physical component IDs and source program format are unchanged. The underlying
 individual BitZ subproof remains its pinned v2 format. Active recursive/symbolic
 verification remains explicitly unsupported.
 
-Under independent reduction challenges for the fixed committed witness, both
-false checks must pass, so their private-reduction error is bounded by ε₁²,
-less than2⁻¹⁸⁷ at the largest supported shape. Repeating only prime sampling while
-leaving an unauthenticated or singly checked binary claim would not justify this
-bound. The common linear batching/opening and WHIR errors remain additive; they
-are not squared. In particular the extra query-batching challenge costs at most
-2⁻¹²⁸. The surrounding backend must allocate that term within its common target:
-a base bound exactly2⁻¹²⁵ plus2⁻¹²⁸ is about2^(−124.83), not literally2⁻¹²⁵.
-Cryptographic commitment/collision and Fiat–Shamir/grinding assumptions also
-remain part of the final system budget.
+For a fixed committed witness in an interactive execution with independent private
+verifier randomness, both false checks must pass, so the private-reduction error
+is bounded by ε₁², less than2⁻¹⁸⁷ at the largest supported shape. The common
+linear batching/opening and WHIR errors remain additive; they are not squared.
+The additional common query-batching challenge costs at most2⁻¹²⁸. A hypothetical
+base bound exactly2⁻¹²⁵ plus2⁻¹²⁸ is about2^(−124.83), not literally2⁻¹²⁵.
+
+## Definition 4. Concrete Fiat–Shamir scope remains open
+
+The squared interactive bound must not be read as a squared computational work
+factor for two Fiat–Shamir proofs. Both post-commitment seeds are fixed before
+either subproof, so a prover cannot independently reselect the two fingerprint
+primes by changing one subproof's messages. This usefully couples the bad-prime
+choices. It does not couple every later challenge: each internal subtranscript
+absorbs its own chosen sumcheck messages and terminal claims before drawing its
+own field challenges.
+
+In particular the current prime-field outer sumcheck and terminalρ batching use
+direct Fq squeezes without an explicit proof-of-work/grinding boundary. See
+[the outer-sumcheck verifier](https://github.com/worldfnd/BitZ/blob/266d87fa36328be31482acafd64a14dde6c862d4/crates/spartan/src/sumcheck.rs#L63-L110),
+[terminal claim absorption](https://github.com/worldfnd/BitZ/blob/266d87fa36328be31482acafd64a14dde6c862d4/crates/spartan/src/sumcheck.rs#L220-L240),
+and [ρ sampling](https://github.com/morgana-gpt/zoltraak/blob/c2cf93c8829de77b60182c1aa0b5a9424a9f6f7c/bitz/src/mul.rs#L220-L224).
+The surrounding125-bit binary-backend grinding policy is not applied to these
+prime-field messages. The separate `Bits100` setting described above concerns
+the binary GKR rounds and does not amplify the prime-field transcript.
+
+A prover may search for a favorable sumcheck/claim-batching challenge separately
+inside each subtranscript. Two successful searches can therefore cost the sum
+of their individual work factors, rather than their product. Even b=0 still has
+an independently grindable degree2ρ claim-batching check; adding another such
+subtranscript does not by itself turn a roughly q-scale search into q² work.
+The actual sampled prime widths remain104…122 bits. Consequently this code and
+the ε₁² interactive calculation alone do not establish concrete125-bit random-
+oracle security for native integer products or the full EVM proof.
+
+A concrete target requires a separately reviewed amplification/grinding/field
+choice and Fiat–Shamir security analysis, with common PCS/mixing/hash budgets
+included. No such protocol change or certification is implemented by this fix.
+The executable verification results establish compatibility and correct
+witness/receipt linkage; they are not empirical evidence of a125-bit bound.

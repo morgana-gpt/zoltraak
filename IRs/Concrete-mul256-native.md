@@ -32,7 +32,9 @@ Two independently seeded complete reductions are mandatory. Both terminal binary
 queries are reduced to points and mixed into the same WHIR opening as the
 execution witness and Keccak endpoints. The fixed native format marker is
 `Mul256-2check-v1`; older one-check proofs are rejected. See
-[the explicit soundness budget](Concrete-bitz-soundness.md). Only live instances are
+[the explicit soundness budget](Concrete-bitz-soundness.md). Its squared
+repetition bound is interactive/private-randomness only; concrete125-bit
+Fiat–Shamir random-oracle security is not established by the two-check code. Only live instances are
 committed; zero-padding contributes no additional opening. The header checks
 the exact16-lane tile layout and coverage of every live native frame.
 
