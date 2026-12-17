@@ -1,13 +1,38 @@
 # Proving-time scaling of the fixed EVM component workload
 
-The current integrated combination measures 134.0 ms at one copy and 804.2 ms
-at 512 copies in its fresh original panel. All paired proof bytes match.
-Measurements repeat closed workloads under a fixed key; they are not
-transaction/block throughput. Historical builds below remain separate.
-[Current prover design](Prover-design.md) describes the integrated source,
-first-proof initialization and remaining fixed work.
+The adopted source `2a06296d689ffed7d0a67c21280786a73e9f8431` is measured in
+the [final adoption report](Prover-final-adopted-runtime.md). Its maintained CLI
+runs the cold first proving phase in 197.1 ms after setup and passes a separate
+independent-claim verification with identical old proof bytes. Reusable key
+preparation remains 20.13 s. Prover-map cache warmth and EVM access warmth are separate concepts.
 
-## Current guarded scheduling and parallel matrix evaluation
+## Final adopted build
+
+One cold 1× invocation precedes three rotated post-initialization samples per
+size, all on the actual final source, with fixed key/profile/parameters:
+
+| Copies | Summed execution gas | Median seconds | Full range | Relative to 512 |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 7,551,488 | 0.751 | 0.742–0.870 | 1.000× |
+| 1,024 | 15,102,976 | 1.346 | 1.313–1.446 | 1.793× |
+| 1,536 | 22,654,464 | 2.064 | 1.963–2.098 | 2.749× |
+| 2,048 | 30,205,952 | 2.712 | 2.706–2.722 | 3.612× |
+
+All thirteen proofs verify, reject the changed public coordinate, and match the
+earlier integrated proof bytes. Required fixed matrix work stays about 35–36 ms;
+peak cumulative process RSS is 7.55 GiB under a 24 GiB address-space ceiling.
+These are closed reset-workload repetitions, not transaction/block throughput.
+The [raw summary](data/prover-final-adopted/summary.json) and final report retain
+all samples, memory scope, setup/cold separation and PCS-domain steps.
+
+The earlier lazy-map paired comparison has mixed warm effects, including a
++4.71% original 512-copy median and decreases in all five separate matched-gas
+medians. No uniform warm benefit is assigned to lazy preparation. The sections
+below preserve historical comparisons; their figures are not pooled with the
+final-source run above. [Prover design](Prover-design.md) explains the integrated
+representations and unchanged proof relation.
+
+## Guarded scheduling and parallel matrices before lazy startup
 
 Source `1bb30176777c0132a928adb5bb238407be60c51b` adds guarded weighted ranges
 and explicit parallel Boolean matrix evaluation in the EVM CLI. Generic
@@ -36,12 +61,13 @@ reset warmth/private state and the account world remains two accounts.
 The required fixed matrix span falls to 35–36 ms. Key setup and first-proof
 initialization are excluded from warm proof medians and reported separately:
 the maintained CLI smoke has 20.25 s key setup and a first proof of 0.820 s,
-then passes a separate independent-claim verification process. Static row-map
-preparation on that first call is the next isolated candidate. The larger
-512/1,024/1,536/2,048-copy scaling run is recorded separately rather than pooled
+then passes a separate independent-claim verification process. Eager all-component
+map preparation on that first call is replaced by the later lazy preparation
+reported above. The larger 512/1,024/1,536/2,048-copy scaling run is recorded
+separately rather than pooled
 with this paired comparison.
 
-## Larger workloads on the integrated build
+## Earlier larger-workload run before lazy startup
 
 The [audited larger-workload run](https://github.com/morgana-gpt/zoltraak/blob/5a1731f52ec5ef2aad57487736e9b25460174a69/IRs/Prover-final-large-scaling-measured.md#L1-L42)
 changes only the caller cap; source, key, profile and proof parameters are fixed.

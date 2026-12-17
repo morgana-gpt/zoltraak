@@ -1,0 +1,380 @@
+{
+  "result": "PASS",
+  "scope": "Read/hash/JSON/Git source audit only; no source edits, build, oracle, key setup, proof or cryptographic verification.",
+  "source_preflight": {
+    "scope": "Light read-only preflight during active timing; no library/executable/full-source hash scan, build/oracle/proof/key invocation.",
+    "source_commit": "2a06296d689ffed7d0a67c21280786a73e9f8431",
+    "reviewed_core": "f5a0db850380963e807107a6d73152caa1002ab4",
+    "source_comparisons": [
+      {
+        "path": "src/verifier/prover/tables.rs",
+        "reference_commit": "f5a0db850380963e807107a6d73152caa1002ab4",
+        "sha256": "f848fc214186215ef0a5eeedc1edddb0d74f2d40e511b7dd0006bfa45ad3639d",
+        "bytes": 41313,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/prover/layer.rs",
+        "reference_commit": "f5a0db850380963e807107a6d73152caa1002ab4",
+        "sha256": "7fe7dff9e4f4f510c6b0936b035f5d372d081383d962d767c9cb96b52193723c",
+        "bytes": 22358,
+        "exact": true
+      },
+      {
+        "path": "src/recursive_tensor.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "5d374fa7f3244bec8d8d9813245bc661a1320db002396f9ab4faf72f3e12c391",
+        "bytes": 47892,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/matrices.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "6c5ea872d7c777d357e34c2b5448ef3043129488ed34c4fef39bf510d4abec0d",
+        "bytes": 30986,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/matrices/tests.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "03536fe15b1db8074fc9176b6150c85891c744d9af688ac5765ce56521ca986d",
+        "bytes": 21836,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/mod.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "cda50d8afbd777292caaa19fe588111847d1eece2ee7779d615c49df46709eb7",
+        "bytes": 8468,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/prover/cubic.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "c0c6425123da82cd52022da4b4605cc8684cfa22e18ca25957894a9b62c978dd",
+        "bytes": 32198,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/prover/cubic/ranges.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938",
+        "bytes": 5125,
+        "exact": true
+      },
+      {
+        "path": "src/verifier/prover/cubic/scheduling_tests.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "c7849a4357e43294b298d24ba3e168e7f58792238e3d212ccb1881f3864d055c",
+        "bytes": 13670,
+        "exact": true
+      },
+      {
+        "path": "tools/evm-message-proof/src/main.rs",
+        "reference_commit": "1bb30176777c0132a928adb5bb238407be60c51b",
+        "sha256": "fda3379b67ecc7dc2c72f5e7a5b1f065ee687cc914c1e7aeda9426e741797c04",
+        "bytes": 12392,
+        "exact": true
+      }
+    ],
+    "cli_checks": {
+      "accepted": true,
+      "independent_claim_verification": true,
+      "same_previous_proof_bytes": true,
+      "proof_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "prove_ms": 197.104075,
+      "verify_ms": 224.645337,
+      "independent_verify_ms": 210.80126099999998,
+      "key_prepare_ms": 20132.985210000003,
+      "scatter_maps_ms": 58.445553,
+      "component_maps_prepared": 120,
+      "matrix_evaluation": "parallel"
+    },
+    "cli_public_statement_independently_reconstructed": true,
+    "cli_proof_header_statement_exact_old": true,
+    "build_manifest_matches_saved_root": true,
+    "remaining": "Wait for root large-ready signal; then saved large records/parity and frozen build rehash only."
+  },
+  "build_manifest_record": {
+    "path": "/home/codex/work/lean/.local/integrated-lazy-prover/manifest.json",
+    "bytes": 6612,
+    "sha256": "476bac48d07278a09a92099af6458d713ccc49b473e48da21dc4990f6cde3b96"
+  },
+  "frozen_build_records": [
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/deps/librcs-db3df8e7bed6ccad.rlib",
+      "bytes": 25687248,
+      "sha256": "f944b620a94d9a6a0c797ab48bbdad65b6b66be4fe012444eb56eac6b2eaf2a1"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "bytes": 2057770,
+      "sha256": "7623b14cb7ddd3d69c7d29da176d1b6d6a1385a23779f67b5afbe1285dfd733d"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/deps/libtracing-c043eecb5da63947.rlib",
+      "bytes": 641226,
+      "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "bytes": 287166,
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/deps/libverifier-1df672ea22ae240d.rlib",
+      "bytes": 1571898,
+      "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/candidate-native",
+      "bytes": 9591560,
+      "sha256": "4320240e128f588606106b01b414390ee46ff0771b2d94a4d1f817877c6ce86d"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover-native/release/evm-message-proof",
+      "bytes": 5461400,
+      "sha256": "df8ef07245d11fed5ee04bb6879e4f873cc536bc2aff468cdcfcbe1ce7713c29"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/evm_workload_scaling.rs",
+      "bytes": 16807,
+      "sha256": "5b3de9c6701a719ab3f85897dd2c5babbfa9c3aefdc0dbfdd09a5abcb050c9e1"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/source-snapshot/src/verifier/prover/tables.rs",
+      "bytes": 41313,
+      "sha256": "f848fc214186215ef0a5eeedc1edddb0d74f2d40e511b7dd0006bfa45ad3639d"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-lazy-prover/source-snapshot/src/verifier/prover/layer.rs",
+      "bytes": 22358,
+      "sha256": "7fe7dff9e4f4f510c6b0936b035f5d372d081383d962d767c9cb96b52193723c"
+    }
+  ],
+  "all_runtime_fingerprint_fields_equal_old_1bb": true,
+  "new_large_unique_runs": 13,
+  "new_large_accepted_flags": 13,
+  "new_large_changed_statement_rejected_flags": 13,
+  "old_new_exact_proof_comparisons": 13,
+  "exact_typed_header_families": 4,
+  "exact_typed_statement_families": 4,
+  "count_vectors_reconstructed": true,
+  "proof_pairs": [
+    {
+      "round": "warmup",
+      "copies": 1,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+      "bytes": 115105,
+      "exact": true
+    },
+    {
+      "round": "round1",
+      "copies": 512,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "bytes": 284353,
+      "exact": true
+    },
+    {
+      "round": "round1",
+      "copies": 1024,
+      "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+      "bytes": 307521,
+      "exact": true
+    },
+    {
+      "round": "round1",
+      "copies": 1536,
+      "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+      "bytes": 290801,
+      "exact": true
+    },
+    {
+      "round": "round1",
+      "copies": 2048,
+      "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+      "bytes": 319281,
+      "exact": true
+    },
+    {
+      "round": "round2",
+      "copies": 1024,
+      "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+      "bytes": 307521,
+      "exact": true
+    },
+    {
+      "round": "round2",
+      "copies": 1536,
+      "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+      "bytes": 290801,
+      "exact": true
+    },
+    {
+      "round": "round2",
+      "copies": 2048,
+      "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+      "bytes": 319281,
+      "exact": true
+    },
+    {
+      "round": "round2",
+      "copies": 512,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "bytes": 284353,
+      "exact": true
+    },
+    {
+      "round": "round3",
+      "copies": 1536,
+      "sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+      "bytes": 290801,
+      "exact": true
+    },
+    {
+      "round": "round3",
+      "copies": 2048,
+      "sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+      "bytes": 319281,
+      "exact": true
+    },
+    {
+      "round": "round3",
+      "copies": 512,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "bytes": 284353,
+      "exact": true
+    },
+    {
+      "round": "round3",
+      "copies": 1024,
+      "sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+      "bytes": 307521,
+      "exact": true
+    }
+  ],
+  "summary": [
+    {
+      "copies": 512,
+      "summed_execution_gas": 7551488,
+      "old_1bb_prove_ms_median": 711.3437729999999,
+      "old_1bb_min_ms": 706.207779,
+      "old_1bb_max_ms": 942.984643,
+      "old_1bb_verify_ms_median": 272.007064,
+      "old_1bb_matrix_ms_median": 34.670609999999996,
+      "adopted_2a_prove_ms_median": 750.907302,
+      "adopted_2a_min_ms": 742.056109,
+      "adopted_2a_max_ms": 869.819384,
+      "adopted_2a_verify_ms_median": 268.950913,
+      "adopted_2a_matrix_ms_median": 35.394742,
+      "prove_delta_percent": 5.561801551048373
+    },
+    {
+      "copies": 1024,
+      "summed_execution_gas": 15102976,
+      "old_1bb_prove_ms_median": 1321.1934119999999,
+      "old_1bb_min_ms": 1309.655282,
+      "old_1bb_max_ms": 1545.5696130000001,
+      "old_1bb_verify_ms_median": 341.80114499999996,
+      "old_1bb_matrix_ms_median": 35.587392,
+      "adopted_2a_prove_ms_median": 1346.41897,
+      "adopted_2a_min_ms": 1312.908821,
+      "adopted_2a_max_ms": 1446.1165199999998,
+      "adopted_2a_verify_ms_median": 348.479691,
+      "adopted_2a_matrix_ms_median": 35.715913,
+      "prove_delta_percent": 1.9093009222483248
+    },
+    {
+      "copies": 1536,
+      "summed_execution_gas": 22654464,
+      "old_1bb_prove_ms_median": 2109.950325,
+      "old_1bb_min_ms": 2031.9430120000002,
+      "old_1bb_max_ms": 2132.5781230000002,
+      "old_1bb_verify_ms_median": 432.61873,
+      "old_1bb_matrix_ms_median": 35.039651,
+      "adopted_2a_prove_ms_median": 2064.317646,
+      "adopted_2a_min_ms": 1962.7798699999998,
+      "adopted_2a_max_ms": 2098.168524,
+      "adopted_2a_verify_ms_median": 438.395106,
+      "adopted_2a_matrix_ms_median": 36.077024,
+      "prove_delta_percent": -2.1627371251026872
+    },
+    {
+      "copies": 2048,
+      "summed_execution_gas": 30205952,
+      "old_1bb_prove_ms_median": 2743.194645,
+      "old_1bb_min_ms": 2740.622868,
+      "old_1bb_max_ms": 2867.293536,
+      "old_1bb_verify_ms_median": 486.64123,
+      "old_1bb_matrix_ms_median": 35.684912,
+      "adopted_2a_prove_ms_median": 2711.981699,
+      "adopted_2a_min_ms": 2705.523031,
+      "adopted_2a_max_ms": 2721.751614,
+      "adopted_2a_verify_ms_median": 498.979734,
+      "adopted_2a_matrix_ms_median": 36.400555000000004,
+      "prove_delta_percent": -1.1378319820247396
+    }
+  ],
+  "cli_artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/claim.json",
+      "bytes": 3852,
+      "sha256": "ed9f5fb8dd1eb30c720c5653897c46695dc6f73d37bfbb5eb3665e343583fb79"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/header.json",
+      "bytes": 69302,
+      "sha256": "952cb3a791c3fe47e28a7cf5ec787bdf73da342ce31e413093d3e9c1c858f369"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/metadata.json",
+      "bytes": 6948,
+      "sha256": "235941eb223e958df0fb94edc44c9825efc5e0c22e055a331599f9db707c5c19"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/report.json",
+      "bytes": 24152,
+      "sha256": "f5d11b7991d9a4fc89deac87dbe3ca33a2d35d2bbe7f1956fd9344dcf53d40f0"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli/statement.json",
+      "bytes": 25801,
+      "sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli-checks.json",
+      "bytes": 429,
+      "sha256": "34de73f181c87609b8d82c2c995c108609c8a0126e589c7c36a803a89fbb1c86"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli-verify.stdout.json",
+      "bytes": 5791,
+      "sha256": "45f8d46db2a3c4cfe025b1f0102c43c92619881e15736d529ac3c814ed764d48"
+    }
+  ],
+  "caveats": [
+    "Acceptance/tamper rejection are retained execution decisions; this audit does not cryptographically reverify.",
+    "Negative check changes public tag89 to88, not a separate semantic root/output mutation.",
+    "Whole repeated large statement files match the old typed artifacts by SHA256; count vectors/PCS metadata are checked independently. No fresh key-based full header construction.",
+    "Three measured samples per size, exclude cold warmup; ranges are descriptive. Warm timing results are mixed; no cause or universal speedup claim.",
+    "Reset closed PermCS repetition is not a block, transaction batch or one larger EVM message.",
+    "Cold CLI197.104ms/maps58.446ms and120maps are distinct from ~20s key setup and verification.",
+    "Key/program/profile/parameters unchanged; source differs only by exactf5 map initialization, and historical artifacts stay frozen."
+  ],
+  "root_summary_matches": true
+}

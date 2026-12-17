@@ -1,0 +1,13 @@
+{
+  "accepted": true,
+  "independent_claim_verification": true,
+  "same_previous_proof_bytes": true,
+  "proof_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+  "prove_ms": 197.104075,
+  "verify_ms": 224.645337,
+  "independent_verify_ms": 210.80126099999998,
+  "key_prepare_ms": 20132.985210000003,
+  "scatter_maps_ms": 58.445553,
+  "component_maps_prepared": 120,
+  "matrix_evaluation": "parallel"
+}
