@@ -62,6 +62,8 @@ pub struct MessageWitnessReport {
     pub component_visits: BTreeMap<String, usize>,
     pub total_visits: usize,
     pub witness_words: usize,
+    /// Explicit words on both port sides, before backend zero-padding.
+    pub port_words: usize,
     pub boolean_rows: usize,
     pub boolean_terms: usize,
     pub native_rows: usize,
@@ -139,6 +141,7 @@ pub fn validate(
         component_visits: BTreeMap::new(),
         total_visits: 0,
         witness_words: 0,
+        port_words: 0,
         boolean_rows: 0,
         boolean_terms: 0,
         native_rows: 0,
@@ -153,6 +156,13 @@ pub fn validate(
         report.component_visits.insert(name.clone(), visits);
         report.total_visits += visits;
         report.witness_words += component.witness_words as usize * visits;
+        report.port_words += component
+            .left
+            .iter()
+            .chain(&component.right)
+            .map(Vec::len)
+            .sum::<usize>()
+            * visits;
         let constraints = match &component.relation {
             Relation::R1cs { constraints } => Some(constraints),
             Relation::MixedR1cs {

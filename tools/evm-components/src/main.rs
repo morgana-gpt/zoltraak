@@ -26,7 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let expand_opcodes = args[1] != "describe";
             let unused_helpers = catalogue::unused_pure_helpers(&json)?;
             println!(
-                "{},witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words",
+                "{},witness_words,boolean_rows,boolean_terms,native_rows,sends,receives,max_tuple_words,port_words",
                 if expand_opcodes {
                     "id,kind,name,opcode_mnemonic,opcode_hex,review_status"
                 } else {
@@ -69,8 +69,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .map(Vec::len)
                     .max()
                     .unwrap_or(0);
+                let port_words: usize = component
+                    .left
+                    .iter()
+                    .chain(&component.right)
+                    .map(Vec::len)
+                    .sum();
                 let costs = format!(
-                    "{},{boolean},{boolean_terms},{native},{},{},{tuple_words}",
+                    "{},{boolean},{boolean_terms},{native},{},{},{tuple_words},{port_words}",
                     component.witness_words,
                     component.left.len(),
                     component.right.len()

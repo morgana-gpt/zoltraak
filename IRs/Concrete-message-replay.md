@@ -9,8 +9,8 @@ for a witness. It is a recipe executor, not a general EVM interpreter or a
 signed-transaction admission implementation.
 
 Each plan step contains an `operation` and an optional `replacement_key`.
-Operations are `kernel`, `copy`, `hash`, `root_public`, `trie_accounts` and
-`root_auxiliary`. A kernel operation names the physical component and supplies
+Operations are `kernel`, `copy`, `scratch_declarations`, `hash`, `root_public`,
+`trie_accounts` and `root_auxiliary`. A kernel operation names the physical component and supplies
 its logical kernel inputs. Coordinator operations contain the same typed `job`
 accepted by their individual command-line entry points.
 
@@ -39,7 +39,9 @@ library implements EVM semantics.
 Build `tools/evm-components`, then invoke its `replay-message` command with the
 Lean circuit export, a plan path and an output witness path. Additional
 plan/witness path pairs reuse the same compiled table. The command writes each
-accepted typed witness and prints its visit, word and equation counts.
+accepted typed witness and prints its visit, witness-word, port-word and equation
+counts. Port words sum both tuple sides before backend zero-padding; they expose
+the transport term in the optimization objective separately from local rows.
 
 This command checks executable relations and complete message closure. It does
 not create a WHIR/RCS backend proof. Backend proving and final verification are
