@@ -1,0 +1,119 @@
+{
+  "scope": "correctness foundation, not a performance benchmark or complete EVM backend",
+  "source_commit": "1b8d3deb3a59b363b34b74a8842da2ff8c11db92",
+  "branch": "experimental-word-chiplets",
+  "features": [
+    "experimental-word-chiplets"
+  ],
+  "rustflags": "-C target-cpu=native",
+  "backend_workers": 4,
+  "cargo_artifacts": [
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-chiplets#rcs@0.1.0",
+      "manifest_path": "/home/codex/work/lean-agents/word-chiplets/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "rcs",
+        "src_path": "/home/codex/work/lean-agents/word-chiplets/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "axis-bench",
+        "bitz",
+        "default",
+        "prover",
+        "word-chiplets"
+      ],
+      "filenames": [
+        "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib",
+        "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-chiplets/tools/evm-message-proof#0.1.0",
+      "manifest_path": "/home/codex/work/lean-agents/word-chiplets/tools/evm-message-proof/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "word-transport-proof",
+        "src_path": "/home/codex/work/lean-agents/word-chiplets/tools/evm-message-proof/../../benchmarks/word-chiplets/transport.rs",
+        "edition": "2024",
+        "required-features": [
+          "experimental-word-chiplets"
+        ],
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "experimental-word-chiplets"
+      ],
+      "filenames": [
+        "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof"
+      ],
+      "executable": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof",
+      "fresh": false
+    }
+  ],
+  "runtime": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/first-field-and-proof/runtime/librcs-263a2de857d38033.rlib",
+      "sha256": "837862393dfa2c8d92c79b2e862bf2805c2731f940e568f3b4eca9a7b1541aac",
+      "bytes": 27913294
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/first-field-and-proof/runtime/word-transport-proof",
+      "sha256": "81200eb3a79e8eace1469836bd934fe5f0a2dc2c31a4c63905b6cfb574a11489",
+      "bytes": 2246264
+    }
+  ],
+  "evidence": [
+    {
+      "path": "proof-check.log",
+      "sha256": "fa56f1cf53c690cae6ed0a0824de7f3803ab6677b6a2ab2879096d0771e5b21c",
+      "bytes": 4022
+    },
+    {
+      "path": "word-arithmetic.json",
+      "sha256": "a83a2d3db54249fee1e8eea66252dc95afd8d5f6fb361d6b29e3a22de3b07239",
+      "bytes": 22527
+    },
+    {
+      "path": "word-export-check.log",
+      "sha256": "96051701e559fb57e1ffc08c4eaccf8d82804c06cbe5dae347872550b12f9199",
+      "bytes": 57
+    }
+  ],
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "captured_utc": "2026-12-17T22:51:03Z"
+}

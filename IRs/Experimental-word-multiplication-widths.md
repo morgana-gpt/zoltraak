@@ -27,7 +27,7 @@ Let C(w) = 3w + floor(w²/512), as in the [EVM memory semantics](https://github.
 - C(1,482,143) = 4,294,969,617 > 2³²−1.
 - Such a funded extent fits 21 bits and its square fits 41 bits.
 
-The proposed Lean lemmas `affordable_extent`, `affordable_square` and `candidate_square` in the new experimental memory-width module prove these conditional bounds. That module is currently unpublished. The whole-EVM invariant connecting paid memory to frame-initial gas remains a separate obligation; the numeric ceiling does not prove that invariant by itself.
+The proposed Lean lemmas `affordable_extent`, `affordable_square` and `candidate_square` in the new experimental memory-width module prove these conditional bounds. The [checked module](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/MemoryWidth.lean#L16-L58) is published on the experimental branch. The whole-EVM invariant connecting paid memory to frame-initial gas remains a separate obligation; the numeric ceiling does not prove that invariant by itself.
 
 Two individually funded extents can still have a 22-bit sum. Therefore the current difference-product formula cannot simply reinterpret n+o as a 21-bit operand. The midpoint identity avoids that problem with one 21×21 integer multiply, a shift, a canonical-bit select and addition. The new `midpoint_bound` and `product_through_midpoint` lemmas prove the required narrowing and identity without assuming affordability or ordered extents.
 

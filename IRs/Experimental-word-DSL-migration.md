@@ -1,6 +1,6 @@
 # Operation-preserving word DSL for the chiplet experiment
 
-This is a migration proposal for the experimental protocol. Chiplet family selection remains subject to the requested design review. The new generic Lean interface is currently unpublished in `ZkEvm.Experimental.WordIR`; it describes compiler obligations, not a completed protocol or EVM lowering.
+This is a migration proposal for the experimental protocol. Chiplet family selection remains subject to the requested design review. The [generic Lean interface](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/WordIR.lean#L1) is published in `ZkEvm.Experimental.WordIR`; it describes compiler obligations, not a completed protocol or EVM lowering.
 
 ## Definitions
 
@@ -26,10 +26,10 @@ The Rust DSL already has a typed component API and a staged word witness program
 | --- | --- | --- |
 | XOR, NOT | F64-affine image; NOT is XOR with the all-one word | No nonlinear result register is required solely for the affine expression. |
 | Field multiplication | Field-product chiplet | Product word; F64 multiplication semantics. |
-| AND; OR; select | Bitwise chiplet; OR = XOR plus AND, select = no XOR (mask AND difference) | Result word; a select flag must be canonical 0/1, distinct from its all-bit mask. |
+| AND; OR; select | Bitwise chiplet; OR = XOR plus AND; select(flag, yes, no) = no XOR (mask(flag) AND (yes XOR no)) | Result word; a select flag must be canonical 0/1, distinct from its all-bit mask. |
 | Modular addition | Add chiplet over 64-bit limbs | Result word per limb; derive internal carry vector from a XOR b XOR sum. Public chain boundaries bind carry propagation. |
 | SUB, LT, GT, signed comparisons | Reuse add chain, complement and carry-out view | SUB uses a + NOT b + 1. LT must bind the final carry/borrow bit; signed comparisons first flip the sign bit. |
-| Narrow unsigned multiplication | Narrow integer-product chiplet, initially operands at most 32 bits and product at most 64 bits | Product word and actual operand/result range checks. Local proof auxiliaries, if needed, are explicit committed words. |
+| Narrow unsigned multiplication | Narrow integer-product chiplet, initially 21-bit operands and full 42-bit product; the memory midpoint rewrite handles its 22-bit source factor | Product word and actual operand/result range checks. Local proof auxiliaries, if needed, are explicit committed words. |
 | Slice, split, join, fixed shifts, byte windows | Binary-linear word-transform chiplet | Result words, explicit offset/width and exact boundary semantics. This is GF2-linear, generally not F64-linear. |
 | Variable shift, rotate, sign extension | Bounded word-transform construction; share its implementation across opcode families | Explicit domain check and result; high EVM shift/index limbs retain their exceptional semantics. |
 | Zero test, equality, nonzero | Constrained flag plus inverse/bitwise construction selected by the protocol | The flag is canonical and both implications are checked; a guessed flag is insufficient. |

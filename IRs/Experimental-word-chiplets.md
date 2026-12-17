@@ -1,0 +1,86 @@
+# Experimental word chiplets: design and implementation map
+
+This experimental backend keeps committed component values and both transport layouts in 64-bit words. A fixed collection of chiplet protocols checks the nonlinear relations after public field-linear transport. The existing v14 backend remains available. The goal includes the complete EVM connection and matched complete-proof benchmarks; those are not finished by the first correctness milestone below.
+
+## Definition 1. Word and word register
+
+K = GF(2⁶⁴) uses the polynomial basis modulo X⁶⁴ + X⁴ + X³ + X + 1. One **word** is one element of K, encoded by one `u64`. Its bits also give its unsigned integer interpretation. Integer multiplication and K multiplication are different operations. E = GF(2¹²⁸) is the challenge field; an E element has two K coordinates.
+
+A **word register** is one committed word in a component frame. A checked width w means that its unsigned value is below 2ʷ. A width annotation requires a constraint. It is not a witness-generator promise.
+
+## Definition 2. Component and chiplet
+
+A **component** retains the execution program's existing input/output words and resource/call ports. A **chiplet instruction** is a local arithmetic relation invoked by that component. It does not create an opcode-dispatch component or another execution step.
+
+A **chiplet family** has a fixed word-port interface and a batch proof reducing its relation to authenticated functionals of those words. A native predicate is its semantics, not its proof. Public modes such as an addition chain's first/final-limb flags belong to the authenticated instruction description.
+
+The current proposed primitive families are:
+
+| Family | Word-level relation | Implementation status at the first milestone |
+| --- | --- | --- |
+| FieldMul64 | a · b = c in K | [RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/rs64_field.rs#L1-L30) and complete shared-commitment proofs work. |
+| And64 | c = a AND b, bitwise | [Boolean RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/and64.rs#L82-L125), local bit-to-word bridge and complete shared-commitment proofs work. |
+| AddCarry64 | Integer limb sum with public boundary/carry policy | Derived-carry semantics are specified; raw four-port proof and integration are in progress. |
+| NarrowMul21 | Bounded integer product, initially 21 × 21 → 42 bits | Width inventory and exact memory rewrite are established; dedicated batch proof remains to implement. |
+| Permutation | Equality of produced/consumed word tuples | Full E challenges are retained through paired K images; product-tree adapter remains to implement. |
+| Keccak | Existing permutation relation | Existing specialized protocol; adapter to the new transport remains to implement. |
+| BigMul256 | Existing full-width integer product relation | Existing specialized protocol; adapter to the new transport remains to implement. |
+
+Range, fixed shifts, slices and sign extension are initially DSL constructions over these families. They do not require a separate WordTransform proving family. Variable shifts can use checked bounded selector networks. A specialized transform protocol remains an optimization option if measurements justify it.
+
+## Definition 3. Public word transport
+
+Let W be the compact committed word table. Public component visit counts and the program key determine a primary layout T₁, an affine universal matrix M(γ), and a secondary layout T₂. The logical chiplet inputs are D = T₂(M(γ)(T₁W)). Ordinary image coefficients are in K. E-valued tuple-compression images are represented by two K rows; no challenge bits are discarded.
+
+Each secondary image belongs to one invocation port. Repeated logical values may have separate image rows, but routing must be a public bijection on the declared rows. Live counts and padding are public. Affine constants apply to live visits only. Transport padding is zero; a relation with a different neutral element must explicitly use its live-prefix mask or its declared neutral extension.
+
+The prover can fuse matrix application with secondary gathering. Public tiling does not require another full intermediate image copy. The [first implementation](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/tiling.rs#L251-L318) already does this for the initial layout.
+
+The next layout uses aligned dyadic rectangles in local-word and visit coordinates, with word-valued primary cells. The primary and secondary blocks are packed largest first with deterministic ties. This lets the verifier contract rank-one word functionals against public tiles without enumerating all visits. The initial correctness implementation still materializes its final weight vector and has a linear-time verifier; it is not the intended final performance implementation.
+
+## Definition 4. Proof transcript and word-opening obligation
+
+The proof binds the program, public counts and layout convention, commits W, and takes its OOD sample before drawing chiplet checking challenges. Opcode result words are already committed. A gamma-dependent permutation accumulator either reduces through a product-tree/GKR proof to the committed ports, or needs a separate commitment after gamma and before its own checking challenges.
+
+Each chiplet reduces to a linear functional on K-valued image words. Once all family claims are fixed, fresh E batching weights combine them. Transpose the result through T₂, M(γ) and T₁, move the known affine constant to the target, and authenticate the resulting word claim against W.
+
+The [shared session](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/word_opening.rs#L57-L100) enforces the initial commitment order. The [prototype composition](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/protocol.rs#L112-L179) runs FieldMul64 and And64 on that same transcript. Independently proving a chiplet and committing its inputs only afterwards is not this protocol.
+
+### Boolean chiplet boundary
+
+Raw bit-slice functionals are not K-linear. The [local bridge](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/bit_bridge.rs#L28-L110) first turns them into word functionals. For slices sᵢ = Σᵤ eq(r,u) bitᵢ(Dᵤ) and an additive map Φ, the identity is Σᵢ XⁱΦ(sᵢ) = Σᵤ Φ(eq(r,u))Dᵤ. Port scales stay inside Φ: generally Φ(αv) differs from αΦ(v).
+
+And64 packs the 64 bit positions within a word into RS64's low coordinates. Original words are already packed inputs; no global N × 64 bit transpose is needed. It sends and checks 64 slice evaluations directly, then performs the local bridge. FieldMul64 instead interpolates 64 K-valued invocations, uses random E weights on all high pack coordinates and performs six low-coordinate normalization rounds. The Boolean protocol's 128 fixed GF2-independent weights are invalid for general K-valued residuals.
+
+## Definition 5. Addition, shifts and narrow multiplication
+
+For an addition limb, define k = a XOR b XOR sum and g = ((a XOR k) AND (b XOR k)) XOR k. The low 63 bits of g equal k >> 1. On a nonfinal limb, bit 63 of g equals bit 0 of the next limb's a XOR b XOR sum; that next value is a K-linear view. The first incoming carry is public, and the final carry is discarded or bound to a Boolean result. No committed ripple-carry vector is needed. Subtraction uses a + NOT b + 1; unsigned comparison binds its final carry/borrow.
+
+For a fixed 0 ≤ h < 64, right shift r = a >> h is enforced by And64(a, highMask(h), Xʰ·r). Left shift r = a << h modulo 2⁶⁴ is enforced by And64(a, lowMask(64−h), X⁻ʰ·r). The actual shifted value satisfies the equation, and multiplication by a nonzero field coefficient is injective, so the result is unique. These are AND checks with field-linear image coefficients, not a claim that shifts themselves are K-linear. Empty/full-width cases are handled explicitly.
+
+Variable 64-bit shifts can use stages at distances 1, 2, 4, 8, 16 and 32 with canonical Boolean selectors. EVM shifts also check the high amount limbs, select the neighboring 64-bit limbs and preserve the amount ≥ 256 zero/sign behavior.
+
+The current memory difference product has factors d = n−o of 21 bits and n+o of 22 bits. Set m = floor((n+o)/2) and e = (n+o) mod 2. Then d(n+o) = 2dm + ed. The midpoint still fits 21 bits, and ed is a checked bit select. The [Lean bounds and identity](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/MemoryWidth.lean#L43-L58) justify one 21 × 21 multiply without assuming the candidate extent is affordable. The separate affordability lemmas retain their explicit gas hypothesis. See [the full multiplication inventory](Experimental-word-multiplication-widths.md).
+
+## Definition 6. Operation-preserving DSL and lowering witness
+
+The existing bitblasted exporter loses additions, widths and narrow integer products. The new [word netlist](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/WordNetlist.lean#L1) preserves source operations and SSA results. Actual [ADD/SUB](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/ArithmeticExport.lean#L33-L80) and [memory-growth](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/ArithmeticExport.lean#L82-L120) exports retain their legacy input/output and port ABI.
+
+The generic Lean word IR requires a lowering witness to bind exact committed input/result words and prove local soundness and completeness. Concrete backend lowerings and legacy equivalence proofs remain separate work. See [the migration inventory](Experimental-word-DSL-migration.md). Packed gas/height/memory fields need checked extraction and repacking; a host integer type does not establish a proof constraint.
+
+## Core claims to establish
+
+1. Exact transport: for every committed W and image functional λ, λ(D(W)) equals the transposed functional on W plus the known affine constant.
+2. Conditional proof composition: authenticated word-opening obligations and valid local chiplet reductions imply all declared component relations, with each reduction's error term accounted for. This includes the extra random-point linear checks used by addition boundary modes.
+3. Source lowering: each source word instruction has a sound and complete lowering preserving its widths, results and resource/call ports.
+4. Experimental execution: applying the source lowering and shared proof protocol to the EVM program preserves the existing admitted-message statement. Measure complete proving on matched workloads.
+
+The generic interfaces state these obligations; this milestone does not claim a completed formal soundness theorem or EVM equivalence theorem.
+
+## Evidence and remaining work
+
+At source commit `1b8d3deb3a59b363b34b74a8842da2ff8c11db92`, 27 complete FieldMul64/And64 proofs verify, including a mixed-family program, zero/ragged counts, public affine constants, nonunit field coefficients, multiple components and counts through 8,193. The harness rejects 130 invalid-product, matrix/count, routing, trailing-data and allocation-bound controls. Separate word-opening controls also reject changed targets, witness words and padding claims. [Recorded results](../benchmarks/word-chiplets/first-proof-result.json) and [actual Cargo artifact hashes](../benchmarks/word-chiplets/first-proof-manifest.json) retain this milestone. These are correctness runs, not a performance benchmark.
+
+The word exporter matches all full output vectors and legacy ABIs on 84 boundary cases. This executable evidence supplements the source inspection; it is not a legacy-equivalence theorem. The generic WordIR and memory-width modules were checked with Lean 4.36.
+
+Remaining implementation includes dyadic structured verifier contraction, full addition authentication, narrow integer multiplication, variable transforms, permutation/resource integration, accelerator adapters, and the full EVM lowering. After those paths are available, measure committed/image bytes, memory, visit occupancy, witness generation and complete proving under matched allocator/thread/warm-up settings. Kernel speedups alone do not establish an EVM improvement.

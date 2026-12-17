@@ -31,8 +31,8 @@ theorem affordable_square {words gas : Nat} (gas_bound : gas < 2 ^ 32)
   have maximum : 1482142 * 1482142 < 2 ^ 41 := by decide
   exact Nat.lt_of_le_of_lt square maximum
 
-/-- A precheck candidate only known to fit21bits still needs up to42result
-bits. The stronger41bit bound requires the affordability hypothesis above. -/
+/-- A precheck candidate only known to fit 21 bits still needs up to 42 result
+bits. The stronger 41-bit bound requires the affordability hypothesis above. -/
 theorem candidate_square {words : Nat} (bounded : words < 2 ^ 21) :
     words * words < 2 ^ 42 := by
   have limited : words ≤ 2097151 := by omega
@@ -40,12 +40,12 @@ theorem candidate_square {words : Nat} (bounded : words < 2 ^ 21) :
   have maximum : 2097151 * 2097151 < 2 ^ 42 := by decide
   exact Nat.lt_of_le_of_lt square maximum
 
-/-- The midpoint fits21bits even when one extent is an unaffordable candidate.
+/-- The midpoint fits 21 bits even when one extent is an unaffordable candidate.
 There is no affordability or order hypothesis in this narrowing rule. -/
 theorem midpoint_bound {old new : Nat} (old_bound : old < 2 ^ 21)
     (new_bound : new < 2 ^ 21) : (new + old) / 2 < 2 ^ 21 := by omega
 
-/-- Replace a22bit second factor by its21bit high part and one parity bit.
+/-- Replace a 22-bit second factor by its 21-bit high part and one parity bit.
 The parity product can be implemented as a canonical-bit word select. -/
 theorem product_through_midpoint (delta sum : Nat) :
     delta * sum = 2 * (delta * (sum / 2)) + delta * (sum % 2) := by
