@@ -131,6 +131,7 @@ fn pack32(builder: &mut Builder, words: &[Word]) -> Vec<Word> {
 fn phase(phase: usize) -> Definition {
     assert!(phase < 5);
     let mut builder = Builder::new(if phase == 0 { 11 } else { 13 });
+    builder.pack_wrapping_add32_results();
     let (mut left, mut right, message) = if phase == 0 {
         let initial = unpack32(&mut builder, 0, 5);
         let state: [Word; 5] = std::array::from_fn(|i| initial[i]);
@@ -171,6 +172,7 @@ fn phase(phase: usize) -> Definition {
 /// calls all five fixed phases, then applies cross-line feed-forward.
 pub fn ripemd160_compress(first_phase_id: u32) -> Definition {
     let mut builder = Builder::new(11);
+    builder.pack_wrapping_add32_results();
     builder.assert_unsigned(builder.input(2), 32);
     let initial = unpack32(&mut builder, 0, 5);
     let inputs: Vec<_> = (0..11).map(|i| builder.input(i)).collect();

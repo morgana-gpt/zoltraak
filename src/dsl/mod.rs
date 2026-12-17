@@ -166,12 +166,20 @@ impl Checks {
 }
 
 #[derive(Clone)]
+struct PendingU32Pair {
+    carrier: Word,
+    low_result: Word,
+}
+
+#[derive(Clone)]
 pub struct Builder {
     origin: &'static std::panic::Location<'static>,
     inputs: usize,
     code: Vec<Instruction>,
     checks: Checks,
     bit_cursor: Option<(Word, u8)>,
+    pack_add32_results: bool,
+    pending_u32_pair: Option<PendingU32Pair>,
     subcircuit_blocks: Vec<subcircuit::Block>,
 }
 
@@ -227,6 +235,8 @@ impl Builder {
             code: Vec::new(),
             checks: Checks::default(),
             bit_cursor: None,
+            pack_add32_results: false,
+            pending_u32_pair: None,
             subcircuit_blocks: Vec::new(),
         };
         b.reserve(input_words);
@@ -235,6 +245,47 @@ impl Builder {
     pub fn input(&self, index: usize) -> Word {
         assert!(index < self.inputs);
         Word::slot(index)
+    }
+    /// Store two materialized wrapping_add32 results in one physical carrier.
+    /// Logical recipe values and the public word ABI remain unchanged.
+    /// This opt-in mode is for ordinary components, not authored Subcircuit bodies.
+    pub fn pack_wrapping_add32_results(&mut self) {
+        self.pack_add32_results = true;
+    }
+    /// Finish an odd half before a native consumer, an inline box or the frame.
+    /// Each carrier has exactly one recipe write, after all of its halves exist.
+    fn flush_u32_pair(&mut self) {
+        if let Some(pending) = self.pending_u32_pair.take() {
+            self.code.push(Instruction::Word(
+                pending.carrier.register(),
+                WordOp::Xor(pending.low_result, Word::constant(0)),
+            ));
+        }
+    }
+    fn materialize_u32(&mut self, result: Word) {
+        let (carrier, first_bit) = if !self.pack_add32_results {
+            (result, 0)
+        } else if let Some(pending) = self.pending_u32_pair.take() {
+            // Both recipes return u32 values, so shifting the second result
+            // and XORing packs disjoint halves. The temporary stays virtual.
+            let high = self.word_op(WordOp::RotateLeft(result, 32));
+            self.code.push(Instruction::Word(
+                pending.carrier.register(),
+                WordOp::Xor(pending.low_result, high),
+            ));
+            (pending.carrier, 32)
+        } else {
+            let carrier = Word::slot(self.reserve(1).start);
+            self.pending_u32_pair = Some(PendingU32Pair {
+                carrier,
+                low_result: result,
+            });
+            (carrier, 0)
+        };
+        self.bit_view(
+            result,
+            (first_bit..first_bit + 32).map(|bit| carrier.raw().bit(bit)).collect(),
+        );
     }
     /// Represent bounded logical inputs by fields of one physical witness word.
     /// The caller must bind these canonical fields through its input protocol.
@@ -629,11 +680,11 @@ impl Builder {
         out
     }
     /// Addition modulo 2^32. Materialize the low result bits so repeated
-    /// additions retain sparse equations. The unused high bits never enter
-    /// a port or a constraint, and the final carry is discarded.
+    /// additions retain sparse equations. Logical high bits are zero; opted-in
+    /// builders share each carrier between two results. The final carry is discarded.
     pub fn wrapping_add32(&mut self, a: Word, b: Word) -> Word {
         let out = self.word_op(WordOp::Add32(a, b));
-        self.bit_view(out, (0..32).map(|i| out.raw().bit(i)).collect());
+        self.materialize_u32(out);
         let carry = |checks: &Checks, i| {
             checks.linear_bit(a.bit(i))
                 .xor(checks.linear_bit(b.bit(i)))
@@ -673,6 +724,7 @@ impl Builder {
         out
     }
     pub fn mul64(&mut self, a: Word, b: Word) -> Word {
+        self.flush_u32_pair();
         match (a.0, b.0) {
             (Source::Constant(0), _) | (_, Source::Constant(0)) => return Word::constant(0),
             (Source::Constant(1), _) => return b,
@@ -690,6 +742,7 @@ impl Builder {
             .push([a, b, result].map(|w| self.checks.native_word(w).0));
     }
     pub fn mul128(&mut self, a: [Word; 2], b: [Word; 2]) -> [Word; 2] {
+        self.flush_u32_pair();
         let zero = Word::constant(0);
         let one = [Word::constant(1), zero];
         if a == [zero; 2] || b == [zero; 2] {
@@ -794,7 +847,8 @@ impl Builder {
     pub fn finish_permutation(self, outputs: &[Word]) -> Definition {
         self.definition(outputs, false)
     }
-    fn definition(self, outputs: &[Word], callable: bool) -> Definition {
+    fn definition(mut self, outputs: &[Word], callable: bool) -> Definition {
+        self.flush_u32_pair();
         Definition {
             body: self,
             outputs: outputs.to_vec(),
@@ -807,5 +861,53 @@ impl Builder {
 impl Kernel {
     pub(crate) fn component_id(&self) -> u32 {
         self.id
+    }
+}
+
+#[cfg(test)]
+mod packed_u32_checks {
+    use super::*;
+
+    #[test]
+    fn packed_u32_native_instruction_uses_the_ready_first_half() {
+        let mut builder = Builder::new(2);
+        builder.pack_wrapping_add32_results();
+        let first = builder.wrapping_add32(builder.input(0), builder.input(1));
+        // Force an actual native Field instruction before a second u32 result.
+        let scaled = builder.linear_base(Expr::word(&first.raw()).scale(E::new(7, 0)));
+        let second = builder.wrapping_add32(first, builder.input(0));
+        let third = builder.wrapping_add32(second, builder.input(1));
+        let program = Program::compile(
+            0, vec![builder.finish(&[first, scaled, second, third])],
+        ).unwrap();
+        let arguments = [0xffff_ffff, 2];
+        let run = program.run(0, &arguments, |_, _, _, _| unreachable!()).unwrap();
+        assert_eq!(run.outputs, [1, 7, 0, 2]);
+        crate::programs::evm::validate::local_frames(&program.source, &run.frames).unwrap();
+    }
+
+    #[test]
+    fn packed_u32_parent_pool_stays_outside_aligned_boxes() {
+        let mut builder = Builder::new(2);
+        builder.pack_wrapping_add32_results();
+        let first = builder.wrapping_add32(builder.input(0), builder.input(1));
+        let boxed = builder.subcircuit(&Subcircuit::word_and(), &[first, builder.input(0)])[0];
+        let second = builder.wrapping_add32(boxed, first);
+        let program = Program::compile(
+            0, vec![builder.finish(&[first, boxed, second])],
+        ).unwrap();
+        let run = program.run(0, &[0xffff_ffff, 2], |_, _, _, _| unreachable!()).unwrap();
+        assert_eq!(run.outputs, [1, 1, 2]);
+        crate::programs::evm::validate::local_frames(&program.source, &run.frames).unwrap();
+        assert_eq!(program.source.components[0].subcircuits.len(), 1);
+    }
+
+    #[test]
+    #[should_panic(expected = "packed u32 result pool requires an ordinary component")]
+    fn packed_u32_authored_box_is_rejected() {
+        let mut builder = Builder::new(1);
+        builder.pack_wrapping_add32_results();
+        let result = builder.wrapping_add32(builder.input(0), Word::constant(1));
+        Subcircuit::new(builder.finish(&[result]));
     }
 }

@@ -118,18 +118,21 @@ adding zero round constants and keeps all arithmetic at thirty-two bits.
 
 | Component | Boolean rows | Boolean terms | Witness words | Port words per visit |
 | --- | ---: | ---: | ---: | ---: |
-| Public wrapper | 352 | 3,162 | 46 | 114 |
-| Phase 0 | 4,096 | 42,128 | 131 | 18 |
-| Phase 1 | 5,120 | 45,200 | 157 | 20 |
-| Phase 2 | 5,120 | 48,288 | 157 | 20 |
-| Phase 3 | 5,120 | 45,296 | 157 | 20 |
-| Phase 4 | 4,096 | 42,208 | 133 | 20 |
-| Total, one visit to each | 23,904 | 226,282 | 781 | 212 |
+| Public wrapper | 352 | 3,162 | 41 | 114 |
+| Phase 0 | 4,096 | 42,128 | 75 | 18 |
+| Phase 1 | 5,120 | 45,200 | 93 | 20 |
+| Phase 2 | 5,120 | 48,288 | 93 | 20 |
+| Phase 3 | 5,120 | 45,296 | 93 | 20 |
+| Phase 4 | 4,096 | 42,208 | 77 | 20 |
+| Total, one visit to each | 23,904 | 226,282 | 472 | 212 |
 
 The previous single component used the same 23,904 rows and 226,282 terms in
 one visit with 693 witness words. The phase representation has six IDs and
-six visits, with a maximum frame of 157 words. It adds 88 executed witness
-words and 196 internal port words per block: 2×18 + 4×2×20. Its public receipt
+six visits, with a maximum frame of 93 words. Before
+[packing arithmetic results](Concrete-packed-u32.md), its frames totaled
+781 witness words with a maximum of 157. Packing the 618 executed 32-bit
+addition results in pairs saves 309 words, yielding 472 per block: 221 fewer
+than the original monolith. The decomposition adds 196 internal port words: 2×18 + 4×2×20. Its public receipt
 remains sixteen words, so the family itself has 212 port words and its
 unchanged external caller contributes another sixteen.
 

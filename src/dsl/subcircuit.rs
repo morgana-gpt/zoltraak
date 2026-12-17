@@ -25,6 +25,10 @@ pub struct Subcircuit {
 impl Subcircuit {
     pub fn new(definition: Definition) -> Self {
         let Definition { body, outputs, .. } = definition;
+        assert!(
+            !body.pack_add32_results,
+            "packed u32 result pool requires an ordinary component"
+        );
         assert!(body.subcircuit_blocks.is_empty(), "nested subcircuits");
         assert!(
             body.checks.left.is_empty() && body.checks.right.is_empty(),
@@ -164,6 +168,7 @@ impl Builder {
     /// subsequent operations, including another instance of the same subcircuit.
     pub fn subcircuit(&mut self, circuit: &Subcircuit, args: &[Word]) -> Vec<Word> {
         assert_eq!(args.len(), circuit.input_words(), "subcircuit input arity");
+        self.flush_u32_pair();
         self.bit_cursor = None;
         let start = self.checks.bindings.len().next_multiple_of(circuit.words);
         self.reserve(start - self.checks.bindings.len());
