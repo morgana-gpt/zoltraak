@@ -224,7 +224,7 @@ impl AggregateProgram {
                         signature_witness: None,
                         #[cfg(feature = "prover")]
                         recursive_witness: None,
-                        verifier: Verifier::new(program.compile()?),
+                        verifier: Verifier::from_sparse(program)?,
                         partition,
                         recursive_kernels,
                         #[cfg(feature = "prover")]
