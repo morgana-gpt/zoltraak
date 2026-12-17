@@ -97,3 +97,48 @@ expansion, Keccak at zero and nonzero component IDs, optional native Mul256,
 duplicate cancellation and zero entries. Deserialized keys retain the
 fallback, and an invalid fixed-component zero entry rejects before
 normalization.
+
+## Definition 7. Controlled message trial
+
+One retained success message was proved in two separate processes, each with
+one verifier used for a cold proof and then a warm proof. Both processes
+used the same source, claim, frames, Ordinary profile, protocol 14, inverse
+rate 1, Rayon 48 threads and backend 24 threads. The program has 910
+components including the message boundary adapter, input/output axes 14/14,
+15,770 packed words, 409 tiles, 445 source visits, seventeen Keccak
+permutations and no native integer-product visits.
+
+| Measurement | Graph expansion fallback | Trusted sparse cache |
+| --- | ---: | ---: |
+| Key preparation | 18.233 s | 18.990 s |
+| Graph compilation within preparation | 16.951 s | 16.918 s |
+| Graph validation and ID within preparation | 1.282 s | 1.240 s |
+| Support normalization within preparation | — | 0.833 s |
+| Cold scatter and linear maps | 7.392 s | 0.458 s |
+| Warm scatter and linear maps | 11.4 ms | 10.3 ms |
+| Cold proof | 20.644 s | 14.020 s |
+| Warm proof | 13.226 s | 13.508 s |
+| Key preparation plus cold proof | 38.877 s | 33.010 s |
+| Peak process memory, KiB | 2,762,124 | 2,590,380 |
+
+All four actual proofs verify and have identical 114,529-byte contents, with
+SHA-256 `1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d`.
+The serialized statements and headers, program IDs and security parameters
+also match. Changed public data and a modified proof are rejected in both
+arms. The maintained verification-only command additionally verifies the
+cached proof using its independently reconstructed typed claim and graph key.
+
+The cache removes most of the first proof's repeated graph-support work;
+normalization remains a visible preparation cost. This single pair gives no
+warm-speed improvement: the measured warm cache proof is 0.281 seconds
+slower. Universal contraction remains about 9.54 seconds in both arms.
+The separate inactive-source-contraction change and packed u32 results are
+absent from this trial, based on source commit
+`896f305c1633e459a9c174470b9fb3fb47a2d6a2`.
+
+RCS frontend compilation took 4.93 seconds in the fallback process and is
+reported separately from the table's key preparation and proof times. A
+six-second single-process fixture-index scan occurred entirely between the
+two processes, as confirmed by their log timestamps. Setup and proof timing
+ran with the other agents' heavy work held. This is one retained message trial, not a general throughput
+measurement.
