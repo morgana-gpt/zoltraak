@@ -2,7 +2,7 @@
 //! A plan chooses conformations and supplies advice; it is not an EVM interpreter.
 //! Acceptance comes from the actual local relations and the complete typed claim.
 use super::{
-    copy, hash_slices, integers,
+    copy, declarations, hash_slices, integers,
     message_witness::{self, MessageClaim, MessageWitness, MessageWitnessReport},
     root_auxiliary, root_public, trie_accounts,
 };
@@ -36,6 +36,9 @@ pub enum Operation {
     },
     Copy {
         job: copy::CopyJob,
+    },
+    ScratchDeclarations {
+        job: declarations::ScratchDeclarationJob,
     },
     Hash {
         job: hash_slices::HashJob,
@@ -80,6 +83,9 @@ pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result
                         .frames
                 }
                 Operation::Copy { job } => copy::execute(program, names, job)?.frames,
+                Operation::ScratchDeclarations { job } => {
+                    declarations::execute(program, names, &job)?.frames
+                }
                 Operation::Hash { job } => hash_slices::execute(program, names, job)?.frames,
                 Operation::RootPublic { job } => root_public::execute(program, names, job)?.frames,
                 Operation::TrieAccounts { job } => {
