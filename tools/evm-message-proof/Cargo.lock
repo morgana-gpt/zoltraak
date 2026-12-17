@@ -918,6 +918,7 @@ dependencies = [
  "experimental_primitives",
  "keccak256",
  "lean_xmss",
+ "num-bigint 0.4.8",
  "serde",
  "serde_json",
  "tracing",

@@ -210,9 +210,13 @@ child identity takes a snapshot before the mutable parent resumes.
 The actual Lean registry is
 [`concreteComponentLibrary`](../ZoltraakEVM/ZkEvm/Circuit/Library.lean).
 The [cost table](Concrete-costs.csv) is generated from the compiled matrices.
-Current counts are 922 physical IDs and 1,069,202 Boolean rows, each body
-counted once. Actual execution costs depend on visit counts, native Keccak
-work and permutation transport; the catalogue sum is not a transaction cost.
+The [optimization snapshot](Concrete-finalization-pass.md) identifies the
+export and compiler used for each measured catalogue, counting each body once.
+Later changes include [packed hash intermediates](Concrete-packed-u32.md),
+[memory-pair cancellation](Concrete-static-memory-pairs.md) and the
+[MODEXP engine](Concrete-modexp-engine.md). Actual execution costs depend on
+visit counts, native arithmetic/Keccak work and permutation transport; the
+catalogue sum is not a transaction cost.
 
 ## Definition 7. Roadmap and completion criteria
 
@@ -220,6 +224,8 @@ work and permutation transport; the catalogue sum is not a transaction cost.
 |---|---|---|
 | Finite component/witness substrate | Implemented; overall proof connection open | Retain executable matrices and witnesses; avoid semantic interpreter predicates in the concrete table. |
 | Ordinary opcode, frame, byte and allowed precompile bodies | Bodies implemented; costs under review | All 149 declared opcode bytes and all four allowed precompile families have concrete implementations. Review the large full-width product and EXP costs before proof coupling. |
+| Remaining Osaka precompiles | In progress | MODEXP now has a complete native-request-to-halt engine with certified wide arithmetic; full public-message integration is being exercised. The other thirteen arithmetic-dependent precompile drivers remain open. |
+| Journal chronology | Repair in progress | Bind the rollback checkpoint and head transitions to authenticated execution clocks using the [head frontier](Concrete-journal-head.md); journal clearing waits for this repair. |
 | Paired trie traversal and resource binding | Implemented and composed | Account traversal delegates exact role 2 work to the shared storage engine; code manifests follow actual histories. Complete storage/native/CREATE/nested-CALL assemblies close the enclosing public boundary. |
 | Complete message boundary | Implemented for the literal admission interface | Setup consumes owned message/environment authorizations and completes the initial code catalogue. Root CALL/CREATE entry, constructor completion and settlement are implemented. Public paired-root and output/log gates are implemented. The maintained whole-message API accepts sixteen complete identity/storage/native/CREATE/nested-CALL witnesses with actual public roots/output/logs and no private endpoint assumptions. Cost review is next; commitment clients remain conditional on the selected public interface. |
 | Efficiency closure | Ready for review, before deep proof integration | Start with the [deferred design-review backlog](Concrete-optimization-backlog.md), including zero-padded execution code. Review full call-tree costs, large multipliers/general memory growth and hash tails; measure tuple traffic, witness size, component IDs and vector occupancy. |

@@ -41,6 +41,7 @@ import ZkEvm.Circuit.TrieLeaf
 import ZkEvm.Circuit.TrieSharedOpen
 import ZkEvm.Circuit.TrieSharedBranch
 import ZkEvm.Circuit.TrieTraversal
+import ZkEvm.Circuit.ModexpEngine
 
 /-! Link the concrete finite component libraries without duplicating their
 shared definitions. Named pure calls are resolved by the Rust compiler. -/
@@ -73,6 +74,9 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← rootCreationEntryWorkers) ++ (← rootPublicWorkers) ++
     (← rootTransientWarmthWorkers) ++ (← rootInputHistoryWorkers) ++
     (← divisionOpcodeWorkers) ++
-    (← modularOpcodeWorkers) ++ (← exponentiationWorkers)
+    (← modularOpcodeWorkers) ++ (← exponentiationWorkers) ++
+    (← modexpAdmissionComponents) ++ (← wideProductComponents) ++
+    (← wideRectProductComponents) ++ (← wideRemainderComponents) ++
+    (← modexpEngineComponents)
 
 end ZkEvm.Circuit
