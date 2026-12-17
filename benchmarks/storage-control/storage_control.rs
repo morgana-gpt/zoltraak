@@ -1,4 +1,4 @@
-//! Fixed-key, complete admitted-message comparisons. No witness repetition.
+//! Fixed-key admitted-message comparisons, with optional closed-workload repetition.
 use rcs::{
     Statement, Verifier,
     programs::evm::{
