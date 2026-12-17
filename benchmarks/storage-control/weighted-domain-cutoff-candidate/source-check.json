@@ -1,0 +1,43 @@
+{
+  "base": "e2e6400b92182ba04b5747b76905e917df036ecb",
+  "checks": [
+    {
+      "name": "first_boolean_dispatch_and_arithmetic",
+      "byte_identical": true,
+      "sha256": "26acc9d33743cd8c185a114ff94a949f648a08113cea265658f8c8c3f8667bd1"
+    },
+    {
+      "name": "dense_message_body",
+      "byte_identical": true,
+      "sha256": "745a527cec6d5b734eb9a84699c27d55dbd46636279a68feb2126adfedb17255"
+    },
+    {
+      "name": "generic_boolean_message_body",
+      "byte_identical": true,
+      "sha256": "0ac5464c7ac1e8b72bf8fca3fa75ec8d7459d26dbeed98e4ff92aff54081ffdd"
+    },
+    {
+      "name": "dense_in_place_arithmetic",
+      "byte_identical": true,
+      "sha256": "224efe63783d2e765f06285466d82e754c25f3e96013306e5933f1d2ef1302f4"
+    },
+    {
+      "name": "bit_mask_helpers",
+      "byte_identical": true,
+      "sha256": "a13c494fef7a216aecdb7ae90971f8e5a4fb144b35cf5306e1e2a1986f3b8b93"
+    },
+    {
+      "name": "src/verifier/prover/cubic/ranges.rs",
+      "byte_identical": true,
+      "sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938"
+    },
+    {
+      "name": "src/kernels/sumcheck.rs",
+      "byte_identical": true,
+      "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+    }
+  ],
+  "production_change": "Only the pre-scan scheduling gate and its three call sites.",
+  "no_matrix_topology_or_parameter_change": true,
+  "proof_runs": 0
+}

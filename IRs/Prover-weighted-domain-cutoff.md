@@ -53,9 +53,32 @@ those execution paths in addition to independent coefficient convolution and
 state comparisons. Separate checks ensure empty/short domains never evaluate
 the row-cost closure.
 
-Native checks and exact build provenance accompany the frozen arms when ready.
-The benchmark profile remains the current-main native tool profile, with all
-non-RCS libraries and unchanged harness sources matched against the existing
-baseline. Root will compare actual full proofs and timings against frozen e2
-before deciding whether to adopt the cutoff. No key setup or proof run is part
-of this agent's preparation.
+All ten native Cubic checks and both kernel checks pass, as do native all-target,
+no-default library and prover-without-BitZ checks. Correctness checks use a
+separate validation target with native CPU flags, LTO off and 16 codegen units;
+the benchmark binaries use the unchanged baseline native tool profile.
+
+The frozen source is published at
+`72af8491aadb73ab1395bf9c7b0c84b1041508bc`; the
+[gate](https://github.com/morgana-gpt/zoltraak/blob/72af8491aadb73ab1395bf9c7b0c84b1041508bc/src/verifier/prover/cubic.rs#L125-L139)
+precedes all three planner calls. Both exact harnesses are under
+`/home/codex/work/evm-message-proof-artifacts/weighted-domain-cutoff/`:
+
+- `candidate-native`, SHA256
+  `6cfd028a41f6c61e405ad2078e2f4771b6943d298e1c505555e4bbb0c8957414`.
+- `storage-candidate-native`, SHA256
+  `290a9ff870209d9edcba48ab45aeef1eccb50d98462e1e7ab2793c26068ceb5d`.
+
+The build manifest SHA256 is
+`45fa063166c9076a8b1abd6bfe834c47c9e1de57f14c3d83e16d593298674da7`.
+It records clean source, exact links, both baseline manifest hashes and the
+runtime fingerprint. All four non-RCS library hashes and unchanged harness
+sources match frozen e2 and the current-main Boolean+XOR baseline. Differences
+in local Cargo path/dependency metadata are retained. Arithmetic, first Boolean
+method, bit helpers, partitioner and fixed-XOR source bytes match e2 exactly.
+
+Published source checks, validation commands and build provenance are retained
+under `benchmarks/storage-control/weighted-domain-cutoff-candidate/`. Root will
+compare actual full proofs and timings against frozen e2 before adoption. The
+zero-proof/key-setup markers describe this preparation, before any later
+root-coordinated measurements. No frozen historical arm is overwritten.

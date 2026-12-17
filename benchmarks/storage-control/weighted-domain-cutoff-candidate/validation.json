@@ -1,0 +1,88 @@
+{
+  "source_base": "e2e6400b92182ba04b5747b76905e917df036ecb",
+  "source_commit": "72af8491aadb73ab1395bf9c7b0c84b1041508bc",
+  "native_flags": "-C target-cpu=native",
+  "cubic_oracles": {
+    "command": [
+      "cargo",
+      "test",
+      "--release",
+      "--locked",
+      "--lib",
+      "verifier::prover::cubic",
+      "--",
+      "--test-threads=1"
+    ],
+    "passed": 10,
+    "measured": 0,
+    "environment_overrides": {
+      "CARGO_PROFILE_RELEASE_LTO": "off",
+      "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"
+    },
+    "log_sha256": "970a7a9f0ccf87c315effa8da8aaf0da8f4ab260d9a7674a4d574e28d3ea38e7"
+  },
+  "checks": [
+    {
+      "name": "native-kernel-oracles",
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--locked",
+        "--lib",
+        "kernels::sumcheck",
+        "--",
+        "--test-threads=1"
+      ],
+      "environment_overrides": {
+        "CARGO_PROFILE_RELEASE_LTO": "off",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16"
+      },
+      "exit_code": 0
+    },
+    {
+      "name": "native-all-targets",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--locked",
+        "--all-targets"
+      ],
+      "environment_overrides": {},
+      "exit_code": 0
+    },
+    {
+      "name": "no-default-library",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--locked",
+        "--no-default-features",
+        "--lib"
+      ],
+      "environment_overrides": {},
+      "exit_code": 0
+    },
+    {
+      "name": "prover-no-bitz",
+      "command": [
+        "cargo",
+        "check",
+        "--release",
+        "--locked",
+        "--no-default-features",
+        "--features",
+        "prover",
+        "--lib"
+      ],
+      "environment_overrides": {},
+      "exit_code": 0
+    }
+  ],
+  "coverage_note": "Independent coefficient/state comparisons require both actually planned and fallback paths for dense and generic Boolean states on the native backend. Forced-range oracle also covers sequential backends.",
+  "benchmark_profile_note": "Validation target is separate; the two frozen timing executables use the unchanged baseline Cargo tool profile without validation overrides.",
+  "proof_runs": 0,
+  "key_setups": 0
+}
