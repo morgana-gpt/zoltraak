@@ -73,7 +73,7 @@ fn packed_boolean_qualifies(parts: &[Part], widths: [usize; 4]) -> bool {
         + rows * (std::mem::size_of::<BooleanRow>() + std::mem::size_of::<Row>()) as u128;
     bits_only && initial.saturating_sub(transition) >= 32 << 20
 }
-fn ordinary_boolean(parts: &[Part], widths: [usize; 4], weights: Vec<Weight>) -> Cubic {
+pub(super) fn ordinary_boolean(parts: &[Part], widths: [usize; 4], weights: Vec<Weight>) -> Cubic {
     if packed_boolean_qualifies(parts, widths) {
         let captured = tracing::info_span!("Packed Boolean capture").in_scope(|| {
             let jobs: Vec<_> = parts
@@ -461,7 +461,7 @@ impl Common {
         self.round(ps, Some((coeff, normalized)))
     }
 }
-fn original_low(
+pub(super) fn original_low(
     parts: &[Part],
     a: &[F128],
     z: &[F128],

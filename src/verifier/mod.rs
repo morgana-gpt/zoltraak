@@ -35,6 +35,8 @@ pub(crate) mod protocol;
 pub(crate) mod prover;
 #[cfg(feature = "prover")]
 pub use prover::pack_frames;
+#[cfg(feature = "axis-bench")]
+pub use prover::axis_bench;
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
