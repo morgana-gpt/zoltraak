@@ -8,6 +8,8 @@ K = GF(2⁶⁴) is the word field; E = GF(2¹²⁸) is the challenge field. Each
 
 Choose the public common word-address width n = max(6, ceil(log₂ N)) over participating tables, and h = n − 6. Write a word address as (ℓ,p), where ℓ consists of the six low **word-record** coordinates and p consists of the h higher record coordinates. Bind p first, then ℓ; each vector is little endian. This changes the ring terminal sumcheck's variable order, not its word values.
 
+This two-phase schedule describes a batch containing a native RS64 frontier. Ignore empty families. An entirely empty batch skips the common phase; a batch without a native frontier need not acquire six artificial word coordinates merely for this interface.
+
 The six coordinates inside Boolean And64's RS64 pack are **bits within one word**. They are not ℓ. Its local bit protocol must reach the word bridge before joining the proposed word-record schedule. [And64 makes this local reduction and binds its slices before sampling the map.](https://github.com/morgana-gpt/zoltraak/blob/8a69c0aa6366c11396f78e6e0c27a57a03fd5333/src/word_chiplets/and64.rs#L82-L97)
 
 Extend ordinary data ports by zero outside their actual N records. For the ring check, define its coefficient table on its original power-of-two cube and replicate that coefficient table along any newly added high coordinates. Its data table is still zero outside N. For FieldMul64, zero-extend its packed A/B/C tables and replicate its equality-weight table along newly added high coordinates. Both choices preserve the original sum on Boolean addresses. Do not silently identify two families' data, discard high zero selectors, or fill all families to the largest size in memory: the logical lift needs a sparse public-padding representation.
