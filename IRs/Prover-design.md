@@ -77,6 +77,12 @@ repeated full-support scan; differences in other spans are retained as
 variation. The [complete range record](Concrete-prover-component-ranges.md#actual-matched-proof-measurements)
 reports every sample and the one-time index-construction cost.
 
+The separate [matched dense-construction comparison](Prover-gate-rows-matched.md)
+measures 6.229 → 2.202 seconds at 512 copies after ordered parallel construction.
+All ten proof pairs match the original baseline. Both arms use the older dense
+backend, so this is not an incremental packed-path timing claim. The current
+prover retains that constructor for its general dense fallback.
+
 The [standalone Keccak component baseline](https://github.com/morgana-gpt/zoltraak/blob/1ff21f8d527e47b45462b55ab5f4e73e7ce5f1ff/IRs/Concrete-keccak-proving-baseline.md#L1-L45)
 separates native work from the large EVM key and common reductions. Its paired
 prefix reaches approximately 163,000 full calls/s at 6,144 calls on this host;
@@ -94,7 +100,11 @@ additionally verifies the existing success and rollback claims against the
 985-component source library and thirteen typed adapters. One and sixty-four
 success-workload copies verify with the current key, including activation of
 the packed path at sixty-four copies. These are functional integration checks,
-not controlled timing measurements.
+not controlled timing measurements. After integrating cached ranges and
+parallel dense-row construction, the success and rollback fixtures again
+produce their exact previous proof bytes and verify against independent
+claims under the same current key. The native CLI build and all-target Rust
+check with BitZ also pass.
 
 ## Remaining fixed-cost target
 

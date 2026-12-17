@@ -95,6 +95,9 @@ preserve machine-local inputs, artifacts, hashes and counters.
 
 The minimal implementation for review is the
 [constructor-only change](https://github.com/morgana-gpt/zoltraak/blob/eda7e373fb4cfa10cc1e31fcce4390c4a54f3b2a/src/verifier/prover/layer.rs#L14-L42).
-Profiling can be adopted separately. The current packed Boolean representation
-bypasses ordinary dense gate_rows, so the dense result does not justify
-blindly combining the candidates or replacing that representation.
+The current prover integrates that constructor in the dense fallback and keeps
+delayed expansion for large ordinary Boolean workloads. Its
+[current-library functional record](data/prover-current-library-integration.json)
+checks exact previous success and rollback proof bytes after the integration.
+These functional checks do not measure an incremental packed-path speedup;
+the large-case timing comparison above remains scoped to the fa9 dense backend.

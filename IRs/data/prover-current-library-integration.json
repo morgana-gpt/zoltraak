@@ -46,5 +46,37 @@
         "packed_capture_used": true
       }
     ]
+  },
+  "indexed_parallel_dense_integration": {
+    "source_commit": "e2801140530aeaf979251c57a074806ac17d1478",
+    "runtime_changes": [
+      "private component ranges",
+      "ordered parallel dense row construction"
+    ],
+    "cargo_check": "cargo check --locked --all-targets --features bitz passed",
+    "native_cli_build": "cargo build --locked --release --manifest-path tools/evm-message-proof/Cargo.toml passed with -C target-cpu=native",
+    "samples": [
+      {
+        "case": "success",
+        "source_components": 985,
+        "adapter_components": 13,
+        "proof_verified": true,
+        "independent_claim_verified": true,
+        "same_program_id": true,
+        "proof_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+        "byte_identical_to_previous_integration": true
+      },
+      {
+        "case": "revert",
+        "source_components": 985,
+        "adapter_components": 13,
+        "proof_verified": true,
+        "independent_claim_verified": true,
+        "same_program_id": true,
+        "proof_sha256": "68ed00254c45ef483f50ffb249c8e223dac43bbe81d9bbc7410d23ac36668088",
+        "byte_identical_to_previous_integration": true
+      }
+    ],
+    "scope": "Functional success/rollback and independent-claim verification; concurrent review/count work permitted, no timing comparison."
   }
 }
