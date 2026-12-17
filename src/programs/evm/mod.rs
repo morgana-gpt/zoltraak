@@ -9,6 +9,7 @@ pub mod copy;
 pub mod declarations;
 pub mod division_buckets;
 pub mod exponentiation;
+pub mod field_arithmetic;
 pub mod hash;
 pub mod hash_precompiles;
 pub mod hash_slices;

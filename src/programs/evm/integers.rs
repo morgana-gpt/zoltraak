@@ -130,6 +130,9 @@ fn divide_limbs(bits: usize, product_id: u32, advice_site: &'static str) -> Defi
 /// The 256-bit recipe uses four limbs and a fifth temporary remainder limb.
 pub fn witness_advice(site: &str, context: &[u64], count: usize) -> Result<Vec<u64>> {
     match (site, context, count) {
+        ("evm_field_mul256", context, count) => {
+            super::field_arithmetic::witness_advice(site, context, count)
+        }
         ("evm_addmod64" | "evm_addmod256" | "evm_mulmod64" | "evm_mulmod256", _, _) => {
             super::modular_integers::witness_advice(site, context, count)
         }

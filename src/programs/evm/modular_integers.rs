@@ -164,7 +164,7 @@ fn product256(a: &[u64], b: &[u64]) -> Result<[u64; 8]> {
 
 /// Restoring division with five remainder limbs. Before subtraction the
 /// remainder is at most257bits, and after subtraction it is below divisor.
-fn divide256(numerator: &[u64], numerator_bits: usize, divisor: &[u64]) -> (Vec<u64>, [u64; 4]) {
+pub(crate) fn divide256(numerator: &[u64], numerator_bits: usize, divisor: &[u64]) -> (Vec<u64>, [u64; 4]) {
     let mut quotient = vec![0u64; numerator.len()];
     let mut remainder = [0u64; 5];
     for bit in (0..numerator_bits).rev() {

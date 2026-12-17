@@ -444,9 +444,11 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     builtins.extend(super::ripemd::definitions(first_ripemd_internal).into_iter().map(dsl));
     builtins.extend(after_hash);
     builtins.extend(super::trie_keys::definitions(permutation_id).into_iter().map(dsl));
-    let mut hash_internals: Vec<_> = super::hash_words::internal_definitions().into_iter().map(dsl).collect();
-    hash_internals.extend(super::ripemd::internal_definitions().into_iter().map(dsl));
-    for name in builtins.iter().chain(&hash_internals).map(|(name, _)| *name).chain([
+    let mut trailing_helpers: Vec<_> = super::hash_words::internal_definitions().into_iter().map(dsl).collect();
+    trailing_helpers.extend(super::ripemd::internal_definitions().into_iter().map(dsl));
+    // Append shared pure arithmetic after hash internals, preserving all existing IDs.
+    trailing_helpers.extend(super::field_arithmetic::definitions(integer_id + 3).into_iter().map(dsl));
+    for name in builtins.iter().chain(&trailing_helpers).map(|(name, _)| *name).chain([
         "keccak_absorb136",
         "keccak_final",
         "keccak_f",
@@ -481,7 +483,7 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
             callees.insert(*name, ((circuits.len() + index) as u32, arguments, returns));
         }
     }
-    for (index, (name, definition)) in hash_internals.iter().enumerate() {
+    for (index, (name, definition)) in trailing_helpers.iter().enumerate() {
         if let Some((arguments, returns)) = definition.call_signature() {
             callees.insert(*name, (first_sha_internal + index as u32, arguments, returns));
         }
@@ -501,7 +503,7 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     definitions.push(LinkComponent::Dsl(super::hash::final_block(target)));
     definitions.push(LinkComponent::Native(super::hash::permutation()));
     let mut internal_names = Vec::new();
-    for (name, definition) in hash_internals {
+    for (name, definition) in trailing_helpers {
         internal_names.push(name.to_owned());
         definitions.push(definition);
     }
