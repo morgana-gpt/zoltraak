@@ -28,7 +28,8 @@ fn sum32(builder: &mut Builder, words: &[Word]) -> Word {
     words
         .iter()
         .copied()
-        .fold(Word::constant(0), |sum, x| add32(builder, sum, x))
+        .reduce(|sum, x| add32(builder, sum, x))
+        .unwrap_or(Word::constant(0))
 }
 
 fn xor(builder: &mut Builder, words: &[Word]) -> Word {
