@@ -10,6 +10,8 @@ pub mod programs;
 pub mod recursive_tensor;
 pub mod transcript;
 pub mod verifier;
+#[cfg(feature = "word-chiplets")]
+pub mod word_chiplets;
 
 pub use description::{Component, Program, Statement};
 pub use error::{Error, ErrorPath, ErrorType, Result};

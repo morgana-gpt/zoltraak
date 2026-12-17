@@ -5,7 +5,6 @@
 use super::matrix::ComponentMatrix;
 use crate::{E, Error, ErrorPath, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 pub const MAX_CHIPLETS: usize = 64;
 pub const MAX_PORTS: usize = 256;

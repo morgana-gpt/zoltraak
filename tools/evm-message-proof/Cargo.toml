@@ -6,6 +6,7 @@ publish = false
 
 [features]
 audit-jemalloc = ["dep:allocator"]
+experimental-word-chiplets = ["rcs/word-chiplets"]
 
 [dependencies]
 rcs = { path = "../..", features = ["bitz", "axis-bench"] }
@@ -32,3 +33,8 @@ path = "../../benchmarks/axis-rmfe/main.rs"
 [[bin]]
 name = "rs64-audit-mixer"
 path = "../../benchmarks/rs64-audit/mixer.rs"
+
+[[bin]]
+name = "word-transport-proof"
+path = "../../benchmarks/word-chiplets/transport.rs"
+required-features = ["experimental-word-chiplets"]
