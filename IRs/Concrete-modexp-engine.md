@@ -95,7 +95,9 @@ Only the nonzero head matrix changes from the baseline family; all other 32 matr
 
 The output family writes ceil(mLen/32) words into bank 5. Ordinary results read accumulator digits in reverse order. Words above the significant modulus width are written as literal zero, regardless of stale private-bank contents. Constant cases use literal zero/one outputs and perform no residue reads or arithmetic calls.
 
-The halt is `[16, run, frame, endClock, 1, gasAfter, frame, 10240 + padding, mLen]`, with padding = (32 − (mLen mod 32)) mod 32. The empty case has output owner/offset/size all zero. This binds partial-word alignment and the declared byte count, rather than returning a rounded word count.
+Halt status 0 means success, status 1 means REVERT and status 2 means exception. This precompile emits only success 0 or admission exception 2.
+
+The halt is `[16, run, frame, endClock, 0, gasAfter, frame, 10240 + padding, mLen]`, with padding = (32 − (mLen mod 32)) mod 32. The empty case has output owner/offset/size all zero. This binds partial-word alignment and the declared byte count, rather than returning a rounded word count.
 
 Explicit constant writes are an encoding and lifetime simplification. An untouched bank backed by owned genuine zero declarations would already be bound through its histories. Here each constant output word has one actual target history interaction; it advances the clock and adds one visit. A literal-one word uses 169 Boolean rows and a zero word uses 184; neither reads a residue. This cost is included in the execution measurements.
 
