@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-17T16:06:11.680065+00:00",
+  "source_commit": "2516fb3f177f2489fc9754c4ffbb218fb150894f",
+  "command": [
+    "/home/codex/work/evm-message-proof-artifacts/common-layer-profile-instrumented/profile-native",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+    "/home/codex/work/evm-message-proof-artifacts/common-layer-profile-instrumented/measured",
+    "prove",
+    "2048",
+    "3"
+  ],
+  "env": {
+    "RAYON_NUM_THREADS": "48",
+    "RCS_BOOLEAN_MATRIX_EVALUATION": "parallel"
+  },
+  "RLIMIT_AS_bytes": 25769803776,
+  "MemAvailable_kib_before": 55147884,
+  "minimum_MemAvailable_kib": 33554432,
+  "inputs": [
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    }
+  ],
+  "build_manifest_sha256": "103b7fdb76243d8498c107137aa26d8686730fdf458a21071714618ee6658b09",
+  "scope": "Same original full program/key and packed witnesses; instrumentation-only attribution, not a speedup comparison.",
+  "exit_code": 0
+}
