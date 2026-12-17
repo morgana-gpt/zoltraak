@@ -42,7 +42,7 @@ impl AndWordClaims {
     }
 }
 
-fn dimensions(count: usize) -> Result<(usize, usize)> {
+pub(crate) fn dimensions(count: usize) -> Result<(usize, usize)> {
     if count == 0 || count > MAX_WORDS {
         return Err(invalid("AND word count outside experimental limits"));
     }
@@ -85,8 +85,33 @@ pub fn read(
     count: usize,
     transcript: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<AndWordClaims> {
+    let frontier = read_arithmetic(count, E::new(LABEL, count as u64), transcript)?;
+    let scales: [E; 3] = transcript.samples(3).try_into().unwrap();
+    let slices: [E; 64] = transcript.next_scalars(64)?.try_into().unwrap();
+    // Direct normalization: all 64 slices are sent and checked at once. The
+    // later ring switch binds them, so six extra low-bit rounds are unnecessary.
+    if dot(&frontier.mu, &slices) != dot(&scales, &frontier.terminal) {
+        return Err(rejected("AND direct slice normalization mismatch"));
+    }
+    let map = bit_bridge::read_map(transcript)?;
+    claims(count, frontier.point, &slices, scales, map)
+}
+
+/// Conditional RS64 frontier before its caller-specific word normalization.
+/// Both AND and addition use this arithmetic reduction on packed bit words.
+pub(crate) struct ArithmeticClaim {
+    pub point: Vec<E>,
+    pub mu: [E; 64],
+    pub terminal: [E; 3],
+}
+
+pub(crate) fn read_arithmetic(
+    count: usize,
+    header: E,
+    transcript: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<ArithmeticClaim> {
     let (bits, fixed) = dimensions(count)?;
-    if transcript.next_scalar()? != E::new(LABEL, count as u64) {
+    if transcript.next_scalar()? != header {
         return Err(rejected("AND local protocol header mismatch"));
     }
     transcript.grind_check(grinding_bits((bits - fixed) as u128))?;
@@ -114,15 +139,11 @@ pub fn read(
     if value != weight * (terminal[0] * terminal[1] + terminal[2]) {
         return Err(rejected("AND RS64 terminal product mismatch"));
     }
-    let scales: [E; 3] = transcript.samples(3).try_into().unwrap();
-    let slices: [E; 64] = transcript.next_scalars(64)?.try_into().unwrap();
-    // Direct normalization: all 64 slices are sent and checked at once. The
-    // later ring switch binds them, so six extra low-bit rounds are unnecessary.
-    if dot(&mu, &slices) != dot(&scales, &terminal) {
-        return Err(rejected("AND direct slice normalization mismatch"));
-    }
-    let map = bit_bridge::read_map(transcript)?;
-    claims(count, point, &slices, scales, map)
+    Ok(ArithmeticClaim {
+        point,
+        mu,
+        terminal,
+    })
 }
 
 /// Write the local reduction into a shared transcript, then return the
@@ -132,6 +153,22 @@ pub fn prove(
     ports: [&[u64]; 3],
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<AndWordClaims> {
+    use crate::verifier::prover::{native, scalar};
+    let count = ports[0].len();
+    let frontier = prove_arithmetic(ports, E::new(LABEL, count as u64), transcript)?;
+    let scales = std::array::from_fn::<_, 3, _>(|_| scalar(transcript.sample()));
+    let slices = weighted_slices(&ports, &scales, &frontier.point)?;
+    transcript.add_scalars(&slices.map(native));
+    let map = bit_bridge::sample_map(transcript);
+    claims(count, frontier.point, &slices, scales, map)
+}
+
+#[cfg(feature = "prover")]
+pub(crate) fn prove_arithmetic(
+    ports: [&[u64]; 3],
+    header: E,
+    transcript: &mut primitives::transcript::ProverState,
+) -> Result<ArithmeticClaim> {
     use crate::verifier::prover::{local_round_part, native, rs64 as kernels, scalar};
     use primitives::field::F128;
     use primitives::multilinear::eq_table;
@@ -141,7 +178,7 @@ pub fn prove(
     if ports.iter().any(|p| p.len() != count) {
         return Err(invalid("AND input port length mismatch"));
     }
-    transcript.add_scalar(native(E::new(LABEL, count as u64)));
+    transcript.add_scalar(native(header));
     transcript.grind(grinding_bits((bits - fixed) as u128));
     let query: Vec<F128> = (0..bits - fixed).map(|_| transcript.sample()).collect();
     let rest = eq_table(&query);
@@ -215,27 +252,44 @@ pub fn prove(
     }
     let terminal: [F128; 3] = table[0][1..].try_into().unwrap();
     transcript.add_scalars(&terminal);
-    drop(table);
-    let scales = std::array::from_fn::<_, 3, _>(|_| transcript.sample());
+    Ok(ArithmeticClaim {
+        point: point.into_iter().map(scalar).collect(),
+        mu: mu.map(scalar),
+        terminal: terminal.map(scalar),
+    })
+}
+
+/// Fold original raw words with an optional port mixture. The grouping is
+/// merely a parallel schedule; it does not change their word-address point.
+#[cfg(feature = "prover")]
+pub(crate) fn weighted_slices(ports: &[&[u64]], scales: &[E], point: &[E]) -> Result<[E; 64]> {
+    use crate::verifier::prover::{native, rs64 as kernels, scalar};
+    use primitives::multilinear::eq_table;
+    if ports.is_empty() || ports.len() != scales.len() {
+        return Err(invalid("raw slice port count mismatch"));
+    }
+    let count = ports[0].len();
+    let (bits, fixed) = dimensions(count)?;
+    if point.len() != bits || ports.iter().any(|p| p.len() != count) {
+        return Err(invalid("raw slice geometry mismatch"));
+    }
+    let point: Vec<_> = point.iter().copied().map(native).collect();
     let low = eq_table(&point[..fixed]);
     let high = eq_table(&point[fixed..]);
-    let mut normalize_rows = Vec::with_capacity(3 * rows.len());
-    for port in 0..3 {
-        for (i, row) in rows.iter().enumerate() {
-            normalize_rows.push((scales[port] * high[i], row.words[port]));
+    let chunk = 1usize << fixed;
+    let mut rows = Vec::with_capacity(ports.len() * count.div_ceil(chunk));
+    for (&port, &scale) in ports.iter().zip(scales) {
+        for (i, words) in port.chunks(chunk).enumerate() {
+            rows.push((native(scale) * high[i], words));
         }
     }
-    let slices: [F128; 64] = tracing::info_span!("Word AND direct slice normalization")
-        .in_scope(|| kernels::normalize(&normalize_rows, &low))
-        .try_into()
-        .unwrap();
-    transcript.add_scalars(&slices);
-    let map = bit_bridge::sample_map(transcript);
-    claims(
-        count,
-        point.into_iter().map(scalar).collect(),
-        &slices.map(scalar),
-        scales.map(scalar),
-        map,
+    Ok(
+        tracing::info_span!("Word chiplet direct slice normalization")
+            .in_scope(|| kernels::normalize(&rows, &low))
+            .into_iter()
+            .map(scalar)
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap(),
     )
 }
