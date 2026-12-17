@@ -1,0 +1,243 @@
+{
+  "utc": "2026-12-17T06:48:24.334932+00:00",
+  "candidate_manifest": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/manifest.json",
+  "candidate_manifest_sha256": "c8dd36b8473cf41838e8a8969a1ee31642e1a6e4d1c8fcca26d77d8461410b2d",
+  "candidate": {
+    "core_commit": "bdc1a9bdc633fb58b6d489284f7b7582f0fad74e",
+    "base": "ecb11f24ccb36fc489688fc2ec6dd53a151a58bd",
+    "scope": "Only independent matrix row-point group scheduling; no Boolean-first-message/fixed-XOR/topology/weighted changes.",
+    "native_flags": "-C target-cpu=native",
+    "link_commands": [
+      [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/evm_workload_scaling.rs",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/candidate-native",
+        "-L",
+        "dependency=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/librcs-5ef14b994b08f519.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ],
+      [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/storage_control.rs",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/storage-candidate-native",
+        "-L",
+        "dependency=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/librcs-5ef14b994b08f519.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ]
+    ],
+    "runtime_fingerprint": {
+      "rustc": 1625334936438085654,
+      "features": "[\"bitz\", \"default\", \"prover\"]",
+      "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+      "target": 9908790984817427467,
+      "profile": 2040997289075261528,
+      "path": 13857623302642885231,
+      "deps": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          4025440780050193771
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          2920581637307584799
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          2012129892467665641
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ],
+      "local": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-5ef14b994b08f519/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ],
+      "rustflags": [
+        "-C",
+        "target-cpu=native"
+      ],
+      "config": 9396254390672932401,
+      "compile_kind": 0
+    },
+    "files": [
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/evm_workload_scaling.rs",
+        "bytes": 16124,
+        "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/storage_control.rs",
+        "bytes": 17474,
+        "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/support/profile.rs",
+        "bytes": 1994,
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/support/rusage.rs",
+        "bytes": 3289,
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/librcs-5ef14b994b08f519.rlib",
+        "bytes": 25453286,
+        "sha256": "6a22e316b1cf0e474dbc38c49df576294297344222a3c56af2076998506fe778"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "bytes": 2057786,
+        "sha256": "40670ecc962c9702c11e808dab23c5271942a0cbb24369315f532054ad967889"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "bytes": 641226,
+        "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "bytes": 287166,
+        "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+        "bytes": 1571898,
+        "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/candidate-native",
+        "bytes": 9547640,
+        "sha256": "8705100bd1304ab4a2d8cb2fb25c9800ebd5b73063f5b08af0449fd23d5ed7d4"
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-harness/storage-candidate-native",
+        "bytes": 9531616,
+        "sha256": "8532364c4bdffbbd66f6f9c40e34fc978a1291f75c04b934eab68abaae8a938a"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/src/verifier/matrices.rs",
+        "bytes": 28971,
+        "sha256": "e105097130fa943c6d0258047f29cbf5a8148420a38090cbe2c9d7019e4b97f6"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/Cargo.lock",
+        "bytes": 35213,
+        "sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b"
+      },
+      {
+        "path": "/home/codex/work/lean-agents/parallel-matrix-groups/tools/evm-message-proof/Cargo.lock",
+        "bytes": 30689,
+        "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+      }
+    ]
+  },
+  "env": {
+    "RAYON_NUM_THREADS": "48"
+  },
+  "baseline_e16": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94",
+  "baseline_gas": "a2cc3c5eacb6ab0ea39a05f4bf8639364c575c51ac8d6861b5452cb7a58b50f1",
+  "scope": "Sequential quiet-window proof pair on fixed source/key; no parallel timed proofs."
+}

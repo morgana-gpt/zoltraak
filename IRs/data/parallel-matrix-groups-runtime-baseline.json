@@ -1,0 +1,4569 @@
+{
+  "all_components": 998,
+  "backend_threads": 24,
+  "baseline_commit": "1ac228eb49650e33519ccf92cb1e97360b1fcf5e",
+  "compile_ms": 5242.701815,
+  "input_bits": 14,
+  "key_prepare_ms": 20167.129748,
+  "log_inv_rate": 1,
+  "measured_rounds": 3,
+  "multipliers": [
+    1,
+    2,
+    3,
+    4,
+    64,
+    512
+  ],
+  "output_bits": 13,
+  "profile": {
+    "boolean": "Ordinary",
+    "chunk_bits": 8,
+    "x_max": 24,
+    "y_max": 24,
+    "z_max": 16
+  },
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "protocol_version": 14,
+  "rayon_num_threads_env": "48",
+  "runs": [
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 1,
+      "max_rss_kib": 2708960,
+      "pack_ms": 3.035678,
+      "packed_words": 15654,
+      "pcs": {
+        "header_domain_words": 16384,
+        "header_word_bits": 14,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 16,
+        "written_words": 16384
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          0.866132
+        ],
+        "Commit": [
+          2,
+          0.7591320000000001
+        ],
+        "Contraction active matrices": [
+          1,
+          1.5600340000000001
+        ],
+        "Contraction active projections": [
+          1,
+          1.9549150000000002
+        ],
+        "Contraction component product": [
+          1,
+          0.03349
+        ],
+        "Contraction inactive matrices": [
+          1,
+          89.309958
+        ],
+        "Contraction row weights": [
+          1,
+          0.281121
+        ],
+        "Contraction source folds": [
+          1,
+          12.352051
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00035999999999999997
+        ],
+        "Final level": [
+          1,
+          1.546834
+        ],
+        "Fold round": [
+          14,
+          1.2100439999999997
+        ],
+        "Glue": [
+          2,
+          0.00793
+        ],
+        "Graph node evaluation": [
+          2,
+          58.230588
+        ],
+        "Graph reachability": [
+          2,
+          22.730027999999997
+        ],
+        "Graph root validation": [
+          3,
+          1.0513430000000001
+        ],
+        "Graph values allocation": [
+          2,
+          1.859205
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00207
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.228314
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11058000000000001
+        ],
+        "Induce": [
+          2,
+          0.7619619999999999
+        ],
+        "Initial tiling": [
+          1,
+          2.559507
+        ],
+        "Lanes": [
+          1,
+          0.007469999999999999
+        ],
+        "Lift": [
+          1,
+          0.05936
+        ],
+        "Local": [
+          12,
+          21.798846
+        ],
+        "Merkle": [
+          3,
+          0.00143
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00241
+        ],
+        "NTT": [
+          3,
+          1.963296
+        ],
+        "OOD": [
+          1,
+          0.013349999999999999
+        ],
+        "Open": [
+          2,
+          0.6858219999999999
+        ],
+        "Opening maps": [
+          1,
+          0.02338
+        ],
+        "Power basis": [
+          12,
+          0.48343200000000003
+        ],
+        "Product": [
+          12,
+          3.6225890000000005
+        ],
+        "Project": [
+          6,
+          0.787261
+        ],
+        "Repeats": [
+          1,
+          0.00541
+        ],
+        "Ring switch": [
+          1,
+          0.313851
+        ],
+        "Skip": [
+          12,
+          3.03602
+        ],
+        "Tables": [
+          12,
+          1.0451020000000002
+        ],
+        "Tail": [
+          13,
+          0.012899999999999998
+        ],
+        "Tail round": [
+          2,
+          0.00308
+        ],
+        "Tiled PCS opening": [
+          1,
+          10.260095999999999
+        ],
+        "Tiled commitment": [
+          1,
+          1.301764
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          43.652701
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          23.52259
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.731538
+        ],
+        "Tiled product preparation": [
+          1,
+          4.315341
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          697.9714799999999
+        ],
+        "Tiled universal contraction": [
+          1,
+          106.32740100000001
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.607847
+        ],
+        "Transpose": [
+          12,
+          0.32297000000000003
+        ]
+      },
+      "proof_bytes": 115105,
+      "prove_ms": 895.602005,
+      "round": "warmup",
+      "rusage": {
+        "involuntary_context_switches": 62,
+        "major_faults": 0,
+        "minor_faults": 54914,
+        "system_ms": 376.628,
+        "user_ms": 1466.226,
+        "voluntary_context_switches": 934
+      },
+      "tiles": 419,
+      "verify_ms": 188.019939
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 1,
+      "max_rss_kib": 2708960,
+      "pack_ms": 3.035678,
+      "packed_words": 15654,
+      "pcs": {
+        "header_domain_words": 16384,
+        "header_word_bits": 14,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 16,
+        "written_words": 16384
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          0.9021129999999999
+        ],
+        "Commit": [
+          2,
+          0.7635430000000001
+        ],
+        "Contraction active matrices": [
+          1,
+          1.248023
+        ],
+        "Contraction active projections": [
+          1,
+          2.018865
+        ],
+        "Contraction component product": [
+          1,
+          0.03417
+        ],
+        "Contraction inactive matrices": [
+          1,
+          92.875307
+        ],
+        "Contraction row weights": [
+          1,
+          0.267791
+        ],
+        "Contraction source folds": [
+          1,
+          10.650797
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00033
+        ],
+        "Final level": [
+          1,
+          1.549264
+        ],
+        "Fold round": [
+          14,
+          1.0957930000000002
+        ],
+        "Glue": [
+          2,
+          0.009079
+        ],
+        "Graph node evaluation": [
+          2,
+          62.892671
+        ],
+        "Graph reachability": [
+          2,
+          21.617395000000002
+        ],
+        "Graph root validation": [
+          3,
+          1.129834
+        ],
+        "Graph values allocation": [
+          2,
+          1.814174
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00169
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.204223
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11742
+        ],
+        "Induce": [
+          2,
+          0.7748729999999999
+        ],
+        "Initial tiling": [
+          1,
+          2.541887
+        ],
+        "Lanes": [
+          1,
+          0.0072
+        ],
+        "Lift": [
+          1,
+          0.05747
+        ],
+        "Local": [
+          12,
+          22.157946
+        ],
+        "Merkle": [
+          3,
+          0.001451
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00226
+        ],
+        "NTT": [
+          3,
+          1.844456
+        ],
+        "OOD": [
+          1,
+          0.014620000000000001
+        ],
+        "Open": [
+          2,
+          0.6197410000000001
+        ],
+        "Opening maps": [
+          1,
+          0.023200000000000002
+        ],
+        "Power basis": [
+          12,
+          0.412683
+        ],
+        "Product": [
+          12,
+          3.712599
+        ],
+        "Project": [
+          6,
+          0.664263
+        ],
+        "Repeats": [
+          1,
+          0.022779999999999998
+        ],
+        "Ring switch": [
+          1,
+          0.17476
+        ],
+        "Skip": [
+          12,
+          2.938578
+        ],
+        "Tables": [
+          12,
+          1.042982
+        ],
+        "Tail": [
+          13,
+          0.01383
+        ],
+        "Tail round": [
+          2,
+          0.0042499999999999994
+        ],
+        "Tiled PCS opening": [
+          1,
+          10.132416
+        ],
+        "Tiled commitment": [
+          1,
+          1.164923
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          36.513033
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          23.712711000000002
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.595627
+        ],
+        "Tiled product preparation": [
+          1,
+          3.767979
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.792466
+        ],
+        "Tiled universal contraction": [
+          1,
+          107.922275
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.354466
+        ],
+        "Transpose": [
+          12,
+          0.32282
+        ]
+      },
+      "proof_bytes": 115105,
+      "prove_ms": 207.314559,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 36,
+        "major_faults": 0,
+        "minor_faults": 1890,
+        "system_ms": 26.511,
+        "user_ms": 876.202,
+        "voluntary_context_switches": 908
+      },
+      "tiles": 419,
+      "verify_ms": 193.692024
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 2,
+      "max_rss_kib": 2708960,
+      "pack_ms": 0.400591,
+      "packed_words": 31307,
+      "pcs": {
+        "header_domain_words": 32768,
+        "header_word_bits": 15,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 31,
+        "written_words": 31744
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.112823
+        ],
+        "Commit": [
+          2,
+          0.733511
+        ],
+        "Contraction active matrices": [
+          1,
+          1.347584
+        ],
+        "Contraction active projections": [
+          1,
+          2.1958860000000002
+        ],
+        "Contraction component product": [
+          1,
+          0.033049999999999996
+        ],
+        "Contraction inactive matrices": [
+          1,
+          86.780791
+        ],
+        "Contraction row weights": [
+          1,
+          0.25877
+        ],
+        "Contraction source folds": [
+          1,
+          10.551117
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00023
+        ],
+        "Final level": [
+          1,
+          8.253692
+        ],
+        "Fold round": [
+          14,
+          1.3837340000000002
+        ],
+        "Glue": [
+          2,
+          0.00779
+        ],
+        "Graph node evaluation": [
+          2,
+          57.741308000000004
+        ],
+        "Graph reachability": [
+          2,
+          20.818153000000002
+        ],
+        "Graph root validation": [
+          3,
+          0.999112
+        ],
+        "Graph values allocation": [
+          2,
+          1.6934740000000001
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0018900000000000002
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.310523
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11496
+        ],
+        "Induce": [
+          2,
+          0.770391
+        ],
+        "Initial tiling": [
+          1,
+          2.919437
+        ],
+        "Lanes": [
+          1,
+          0.00764
+        ],
+        "Lift": [
+          1,
+          0.06468
+        ],
+        "Local": [
+          12,
+          25.618426
+        ],
+        "Merkle": [
+          3,
+          0.0015999999999999999
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00238
+        ],
+        "NTT": [
+          3,
+          2.257015
+        ],
+        "OOD": [
+          1,
+          0.018170000000000002
+        ],
+        "Open": [
+          2,
+          0.796402
+        ],
+        "Opening maps": [
+          1,
+          0.02195
+        ],
+        "Power basis": [
+          12,
+          0.4109090000000001
+        ],
+        "Product": [
+          12,
+          3.6706700000000003
+        ],
+        "Project": [
+          6,
+          0.8223320000000001
+        ],
+        "Repeats": [
+          1,
+          0.01205
+        ],
+        "Ring switch": [
+          1,
+          0.18821100000000002
+        ],
+        "Skip": [
+          12,
+          2.9279960000000003
+        ],
+        "Tables": [
+          12,
+          1.042994
+        ],
+        "Tail": [
+          13,
+          0.008662
+        ],
+        "Tail round": [
+          2,
+          0.0034200000000000003
+        ],
+        "Tiled PCS opening": [
+          1,
+          18.918919
+        ],
+        "Tiled commitment": [
+          1,
+          1.590724
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          49.826626999999995
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          28.626703
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.617927
+        ],
+        "Tiled product preparation": [
+          1,
+          4.314831
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.146004
+        ],
+        "Tiled universal contraction": [
+          1,
+          101.99641
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.929548
+        ],
+        "Transpose": [
+          12,
+          0.322701
+        ]
+      },
+      "proof_bytes": 143761,
+      "prove_ms": 227.75643100000002,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 65,
+        "major_faults": 0,
+        "minor_faults": 3093,
+        "system_ms": 62.964,
+        "user_ms": 1181.357,
+        "voluntary_context_switches": 1104
+      },
+      "tiles": 419,
+      "verify_ms": 187.723669
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 3,
+      "max_rss_kib": 2708960,
+      "pack_ms": 0.49901100000000004,
+      "packed_words": 46960,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 46,
+        "written_words": 47104
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.589534
+        ],
+        "Commit": [
+          2,
+          0.7308509999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          1.139653
+        ],
+        "Contraction active projections": [
+          1,
+          2.3158570000000003
+        ],
+        "Contraction component product": [
+          1,
+          0.032369
+        ],
+        "Contraction inactive matrices": [
+          1,
+          86.39873100000001
+        ],
+        "Contraction row weights": [
+          1,
+          0.27827
+        ],
+        "Contraction source folds": [
+          1,
+          10.879988
+        ],
+        "Contraction support ranges": [
+          1,
+          0.0003
+        ],
+        "Final level": [
+          1,
+          0.871582
+        ],
+        "Fold round": [
+          14,
+          1.851726
+        ],
+        "Glue": [
+          2,
+          0.00882
+        ],
+        "Graph node evaluation": [
+          2,
+          57.496568
+        ],
+        "Graph reachability": [
+          2,
+          20.796444
+        ],
+        "Graph root validation": [
+          3,
+          0.997922
+        ],
+        "Graph values allocation": [
+          2,
+          1.6024129999999999
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0018
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.294243000000001
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11531
+        ],
+        "Induce": [
+          2,
+          0.765983
+        ],
+        "Initial tiling": [
+          1,
+          4.18939
+        ],
+        "Lanes": [
+          1,
+          0.007679999999999999
+        ],
+        "Lift": [
+          1,
+          0.06948
+        ],
+        "Local": [
+          12,
+          27.48078
+        ],
+        "Merkle": [
+          3,
+          0.001119
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00284
+        ],
+        "NTT": [
+          3,
+          2.608496
+        ],
+        "OOD": [
+          1,
+          0.014610000000000001
+        ],
+        "Open": [
+          2,
+          1.014572
+        ],
+        "Opening maps": [
+          1,
+          0.02394
+        ],
+        "Power basis": [
+          12,
+          0.412121
+        ],
+        "Product": [
+          12,
+          3.738042
+        ],
+        "Project": [
+          6,
+          1.1255320000000002
+        ],
+        "Repeats": [
+          1,
+          0.01
+        ],
+        "Ring switch": [
+          1,
+          0.16703099999999999
+        ],
+        "Skip": [
+          12,
+          2.9269770000000004
+        ],
+        "Tables": [
+          12,
+          1.0386730000000002
+        ],
+        "Tail": [
+          13,
+          0.00725
+        ],
+        "Tail round": [
+          2,
+          0.0026500000000000004
+        ],
+        "Tiled PCS opening": [
+          1,
+          10.202116
+        ],
+        "Tiled commitment": [
+          1,
+          1.941005
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          55.395721
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          30.751497999999998
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.636016999999999
+        ],
+        "Tiled product preparation": [
+          1,
+          5.3863840000000005
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.601644
+        ],
+        "Tiled universal contraction": [
+          1,
+          101.892411
+        ],
+        "Tiled upper product tree": [
+          1,
+          3.552809
+        ],
+        "Transpose": [
+          12,
+          0.32237000000000005
+        ]
+      },
+      "proof_bytes": 168641,
+      "prove_ms": 224.67611300000002,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 46,
+        "major_faults": 0,
+        "minor_faults": 3084,
+        "system_ms": 65.937,
+        "user_ms": 1091.734,
+        "voluntary_context_switches": 1145
+      },
+      "tiles": 793,
+      "verify_ms": 188.715081
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 4,
+      "max_rss_kib": 2713884,
+      "pack_ms": 0.451131,
+      "packed_words": 62613,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 62,
+        "written_words": 63488
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.211203
+        ],
+        "Commit": [
+          2,
+          0.7902710000000001
+        ],
+        "Contraction active matrices": [
+          1,
+          1.185974
+        ],
+        "Contraction active projections": [
+          1,
+          2.1864559999999997
+        ],
+        "Contraction component product": [
+          1,
+          0.03052
+        ],
+        "Contraction inactive matrices": [
+          1,
+          88.821456
+        ],
+        "Contraction row weights": [
+          1,
+          0.266671
+        ],
+        "Contraction source folds": [
+          1,
+          10.563477
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00019999999999999998
+        ],
+        "Final level": [
+          1,
+          0.313461
+        ],
+        "Fold round": [
+          14,
+          1.9414040000000001
+        ],
+        "Glue": [
+          2,
+          0.007269
+        ],
+        "Graph node evaluation": [
+          2,
+          57.67218700000001
+        ],
+        "Graph reachability": [
+          2,
+          23.176499
+        ],
+        "Graph root validation": [
+          3,
+          1.001302
+        ],
+        "Graph values allocation": [
+          2,
+          1.553524
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00155
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.200564
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.12124
+        ],
+        "Induce": [
+          2,
+          0.7603620000000001
+        ],
+        "Initial tiling": [
+          1,
+          3.224719
+        ],
+        "Lanes": [
+          1,
+          0.0079
+        ],
+        "Lift": [
+          1,
+          0.05949
+        ],
+        "Local": [
+          12,
+          23.913598999999998
+        ],
+        "Merkle": [
+          3,
+          0.001629
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0022800000000000003
+        ],
+        "NTT": [
+          3,
+          2.722428
+        ],
+        "OOD": [
+          1,
+          0.019639999999999998
+        ],
+        "Open": [
+          2,
+          1.249124
+        ],
+        "Opening maps": [
+          1,
+          0.02395
+        ],
+        "Power basis": [
+          12,
+          0.404039
+        ],
+        "Product": [
+          12,
+          3.839769000000001
+        ],
+        "Project": [
+          6,
+          1.2187450000000002
+        ],
+        "Repeats": [
+          1,
+          0.00908
+        ],
+        "Ring switch": [
+          1,
+          0.16213
+        ],
+        "Skip": [
+          12,
+          2.9420469999999996
+        ],
+        "Tables": [
+          12,
+          1.046324
+        ],
+        "Tail": [
+          13,
+          0.008048999999999999
+        ],
+        "Tail round": [
+          2,
+          0.0025700000000000002
+        ],
+        "Tiled PCS opening": [
+          1,
+          13.782785
+        ],
+        "Tiled commitment": [
+          1,
+          2.006625
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          58.94456
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          28.780143000000002
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.839758
+        ],
+        "Tiled product preparation": [
+          1,
+          5.250623
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.037543000000001
+        ],
+        "Tiled universal contraction": [
+          1,
+          103.886025
+        ],
+        "Tiled upper product tree": [
+          1,
+          3.640369
+        ],
+        "Transpose": [
+          12,
+          0.33298999999999995
+        ]
+      },
+      "proof_bytes": 198401,
+      "prove_ms": 229.54459599999998,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 38,
+        "major_faults": 0,
+        "minor_faults": 2828,
+        "system_ms": 86.973,
+        "user_ms": 1217.686,
+        "voluntary_context_switches": 1205
+      },
+      "tiles": 419,
+      "verify_ms": 187.76875
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 64,
+      "max_rss_kib": 2798252,
+      "pack_ms": 3.634829,
+      "packed_words": 1001793,
+      "pcs": {
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "initial_folding_factor": 6,
+        "lane_words": 16384,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "written_lanes": 62,
+        "written_words": 1015808
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.578724
+        ],
+        "Commit": [
+          3,
+          2.078405
+        ],
+        "Contraction active matrices": [
+          1,
+          0.959833
+        ],
+        "Contraction active projections": [
+          1,
+          2.561477
+        ],
+        "Contraction component product": [
+          1,
+          0.03404
+        ],
+        "Contraction inactive matrices": [
+          1,
+          98.602142
+        ],
+        "Contraction row weights": [
+          1,
+          0.287201
+        ],
+        "Contraction source folds": [
+          1,
+          11.663349
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00025
+        ],
+        "Final level": [
+          1,
+          1.4115440000000001
+        ],
+        "Fold round": [
+          18,
+          7.1719979999999985
+        ],
+        "Glue": [
+          3,
+          0.043449
+        ],
+        "Graph node evaluation": [
+          2,
+          66.140609
+        ],
+        "Graph reachability": [
+          2,
+          24.149622
+        ],
+        "Graph root validation": [
+          3,
+          1.171972
+        ],
+        "Graph values allocation": [
+          2,
+          1.696785
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.002119
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.219124
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.123331
+        ],
+        "Induce": [
+          3,
+          0.9806119999999999
+        ],
+        "Initial tiling": [
+          1,
+          7.661879
+        ],
+        "Lanes": [
+          1,
+          0.23055
+        ],
+        "Lift": [
+          1,
+          0.127341
+        ],
+        "Local": [
+          12,
+          24.652621
+        ],
+        "Merkle": [
+          4,
+          0.00495
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00234
+        ],
+        "NTT": [
+          5,
+          7.643599
+        ],
+        "OOD": [
+          1,
+          0.14056
+        ],
+        "Open": [
+          3,
+          5.236294
+        ],
+        "Opening maps": [
+          1,
+          0.084061
+        ],
+        "Packed Boolean capture": [
+          1,
+          1.947715
+        ],
+        "Packed Boolean materialization": [
+          1,
+          41.594446
+        ],
+        "Power basis": [
+          12,
+          0.6736120000000001
+        ],
+        "Product": [
+          12,
+          8.170931000000001
+        ],
+        "Project": [
+          6,
+          6.105266
+        ],
+        "Repeats": [
+          1,
+          0.04558
+        ],
+        "Ring switch": [
+          1,
+          0.27930099999999997
+        ],
+        "Skip": [
+          12,
+          5.8987940000000005
+        ],
+        "Tables": [
+          12,
+          3.3283069999999997
+        ],
+        "Tail": [
+          13,
+          6.211547
+        ],
+        "Tail round": [
+          2,
+          0.00281
+        ],
+        "Tiled PCS opening": [
+          1,
+          21.911716000000002
+        ],
+        "Tiled commitment": [
+          1,
+          5.616414
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          205.27979399999998
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          41.969187
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          23.552010000000003
+        ],
+        "Tiled product preparation": [
+          1,
+          8.590642
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.013614
+        ],
+        "Tiled universal contraction": [
+          1,
+          114.961233
+        ],
+        "Tiled upper product tree": [
+          1,
+          6.382917
+        ],
+        "Transpose": [
+          12,
+          0.37949900000000003
+        ]
+      },
+      "proof_bytes": 250849,
+      "prove_ms": 416.90698399999997,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 54,
+        "major_faults": 0,
+        "minor_faults": 22306,
+        "system_ms": 514.549,
+        "user_ms": 3257.992,
+        "voluntary_context_switches": 2356
+      },
+      "tiles": 419,
+      "verify_ms": 205.644455
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 512,
+      "max_rss_kib": 3808288,
+      "pack_ms": 13.311893999999999,
+      "packed_words": 8014337,
+      "pcs": {
+        "header_domain_words": 8388608,
+        "header_word_bits": 23,
+        "initial_folding_factor": 6,
+        "lane_words": 131072,
+        "pcs_domain_words": 8388608,
+        "pcs_stack_log": 23,
+        "written_lanes": 62,
+        "written_words": 8126464
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.928715
+        ],
+        "Commit": [
+          3,
+          16.299830999999998
+        ],
+        "Contraction active matrices": [
+          1,
+          0.932732
+        ],
+        "Contraction active projections": [
+          1,
+          5.2534030000000005
+        ],
+        "Contraction component product": [
+          1,
+          0.03208
+        ],
+        "Contraction inactive matrices": [
+          1,
+          89.367028
+        ],
+        "Contraction row weights": [
+          1,
+          0.265441
+        ],
+        "Contraction source folds": [
+          1,
+          10.826958
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00027
+        ],
+        "Final level": [
+          1,
+          1.025103
+        ],
+        "Fold round": [
+          18,
+          43.20355000000001
+        ],
+        "Glue": [
+          3,
+          0.18670099999999998
+        ],
+        "Graph node evaluation": [
+          2,
+          58.220769
+        ],
+        "Graph reachability": [
+          2,
+          23.149397999999998
+        ],
+        "Graph root validation": [
+          3,
+          1.009314
+        ],
+        "Graph values allocation": [
+          2,
+          1.5380340000000001
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0014789999999999998
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.230403000000001
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.12473999999999999
+        ],
+        "Induce": [
+          3,
+          1.4231439999999997
+        ],
+        "Initial tiling": [
+          1,
+          65.496707
+        ],
+        "Lanes": [
+          1,
+          0.16052
+        ],
+        "Lift": [
+          1,
+          0.24587099999999998
+        ],
+        "Local": [
+          12,
+          50.971019000000005
+        ],
+        "Merkle": [
+          4,
+          0.008089
+        ],
+        "Mul256 reduction": [
+          1,
+          0.005
+        ],
+        "NTT": [
+          5,
+          53.338515
+        ],
+        "OOD": [
+          1,
+          1.462804
+        ],
+        "Open": [
+          3,
+          21.540904
+        ],
+        "Opening maps": [
+          1,
+          0.138921
+        ],
+        "Packed Boolean capture": [
+          1,
+          21.801236000000003
+        ],
+        "Packed Boolean materialization": [
+          1,
+          141.190971
+        ],
+        "Power basis": [
+          12,
+          0.663663
+        ],
+        "Product": [
+          12,
+          12.033721
+        ],
+        "Project": [
+          6,
+          29.369326
+        ],
+        "Repeats": [
+          1,
+          0.550051
+        ],
+        "Ring switch": [
+          1,
+          0.303541
+        ],
+        "Skip": [
+          12,
+          10.979834999999998
+        ],
+        "Tables": [
+          12,
+          4.46533
+        ],
+        "Tail": [
+          13,
+          21.772698
+        ],
+        "Tail round": [
+          5,
+          0.005169
+        ],
+        "Tiled PCS opening": [
+          1,
+          92.275426
+        ],
+        "Tiled commitment": [
+          1,
+          36.926125
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          1075.447614
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          135.149315
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          38.956289
+        ],
+        "Tiled product preparation": [
+          1,
+          25.828246
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          23.67581
+        ],
+        "Tiled universal contraction": [
+          1,
+          107.51944400000001
+        ],
+        "Tiled upper product tree": [
+          1,
+          13.504324
+        ],
+        "Transpose": [
+          12,
+          0.3618
+        ]
+      },
+      "proof_bytes": 284353,
+      "prove_ms": 1484.976608,
+      "round": "round1",
+      "rusage": {
+        "involuntary_context_switches": 56,
+        "major_faults": 0,
+        "minor_faults": 264577,
+        "system_ms": 3659.01,
+        "user_ms": 16007.245,
+        "voluntary_context_switches": 3554
+      },
+      "tiles": 419,
+      "verify_ms": 278.967452
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 2,
+      "max_rss_kib": 3808288,
+      "pack_ms": 0.400591,
+      "packed_words": 31307,
+      "pcs": {
+        "header_domain_words": 32768,
+        "header_word_bits": 15,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 31,
+        "written_words": 31744
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.105893
+        ],
+        "Commit": [
+          2,
+          0.790173
+        ],
+        "Contraction active matrices": [
+          1,
+          1.156173
+        ],
+        "Contraction active projections": [
+          1,
+          1.752564
+        ],
+        "Contraction component product": [
+          1,
+          0.032781
+        ],
+        "Contraction inactive matrices": [
+          1,
+          86.46070999999999
+        ],
+        "Contraction row weights": [
+          1,
+          0.280901
+        ],
+        "Contraction source folds": [
+          1,
+          10.459107000000001
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00023
+        ],
+        "Final level": [
+          1,
+          6.841277
+        ],
+        "Fold round": [
+          14,
+          1.3927540000000003
+        ],
+        "Glue": [
+          2,
+          0.00915
+        ],
+        "Graph node evaluation": [
+          2,
+          57.576097000000004
+        ],
+        "Graph reachability": [
+          2,
+          21.004424
+        ],
+        "Graph root validation": [
+          3,
+          0.994593
+        ],
+        "Graph values allocation": [
+          2,
+          1.433404
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0017009999999999998
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.230283999999999
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.124991
+        ],
+        "Induce": [
+          2,
+          0.8104220000000001
+        ],
+        "Initial tiling": [
+          1,
+          2.614837
+        ],
+        "Lanes": [
+          1,
+          0.02272
+        ],
+        "Lift": [
+          1,
+          0.060340000000000005
+        ],
+        "Local": [
+          12,
+          20.555833000000003
+        ],
+        "Merkle": [
+          3,
+          0.0017100000000000001
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0021100000000000003
+        ],
+        "NTT": [
+          3,
+          2.211636
+        ],
+        "OOD": [
+          1,
+          0.01484
+        ],
+        "Open": [
+          2,
+          0.8426419999999999
+        ],
+        "Opening maps": [
+          1,
+          0.022269999999999998
+        ],
+        "Power basis": [
+          12,
+          0.43881200000000004
+        ],
+        "Product": [
+          12,
+          3.7164580000000003
+        ],
+        "Project": [
+          6,
+          0.782012
+        ],
+        "Repeats": [
+          1,
+          0.0163
+        ],
+        "Ring switch": [
+          1,
+          0.18222
+        ],
+        "Skip": [
+          12,
+          3.2385180000000005
+        ],
+        "Tables": [
+          12,
+          1.1884830000000002
+        ],
+        "Tail": [
+          13,
+          0.011109
+        ],
+        "Tail round": [
+          2,
+          0.0031299999999999995
+        ],
+        "Tiled PCS opening": [
+          1,
+          16.217381
+        ],
+        "Tiled commitment": [
+          1,
+          1.4957239999999998
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          37.423675
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          22.896838
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          11.359799
+        ],
+        "Tiled product preparation": [
+          1,
+          4.203881
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          11.724029999999999
+        ],
+        "Tiled universal contraction": [
+          1,
+          100.97569800000001
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.899628
+        ],
+        "Transpose": [
+          12,
+          0.360899
+        ]
+      },
+      "proof_bytes": 143761,
+      "prove_ms": 194.692667,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 9,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 11.447,
+        "user_ms": 1063.249,
+        "voluntary_context_switches": 807
+      },
+      "tiles": 419,
+      "verify_ms": 191.193147
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 3,
+      "max_rss_kib": 3808288,
+      "pack_ms": 0.49901100000000004,
+      "packed_words": 46960,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 46,
+        "written_words": 47104
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.617764
+        ],
+        "Commit": [
+          2,
+          0.7566419999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          1.1356330000000001
+        ],
+        "Contraction active projections": [
+          1,
+          2.074506
+        ],
+        "Contraction component product": [
+          1,
+          0.032048999999999994
+        ],
+        "Contraction inactive matrices": [
+          1,
+          95.70859399999999
+        ],
+        "Contraction row weights": [
+          1,
+          0.27015999999999996
+        ],
+        "Contraction source folds": [
+          1,
+          10.652317
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00022
+        ],
+        "Final level": [
+          1,
+          0.632032
+        ],
+        "Fold round": [
+          14,
+          1.870283
+        ],
+        "Glue": [
+          2,
+          0.00796
+        ],
+        "Graph node evaluation": [
+          2,
+          65.883227
+        ],
+        "Graph reachability": [
+          2,
+          21.552495
+        ],
+        "Graph root validation": [
+          3,
+          1.142634
+        ],
+        "Graph values allocation": [
+          2,
+          1.6088040000000001
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00231
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.297843
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11987
+        ],
+        "Induce": [
+          2,
+          0.752562
+        ],
+        "Initial tiling": [
+          1,
+          4.338631
+        ],
+        "Lanes": [
+          1,
+          0.007700000000000001
+        ],
+        "Lift": [
+          1,
+          0.05854
+        ],
+        "Local": [
+          12,
+          23.59266
+        ],
+        "Merkle": [
+          3,
+          0.00267
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00221
+        ],
+        "NTT": [
+          3,
+          2.623997
+        ],
+        "OOD": [
+          1,
+          0.01721
+        ],
+        "Open": [
+          2,
+          0.960893
+        ],
+        "Opening maps": [
+          1,
+          0.02454
+        ],
+        "Power basis": [
+          12,
+          0.418032
+        ],
+        "Product": [
+          12,
+          3.667491
+        ],
+        "Project": [
+          6,
+          1.1517330000000001
+        ],
+        "Repeats": [
+          1,
+          0.009708999999999999
+        ],
+        "Ring switch": [
+          1,
+          0.16499
+        ],
+        "Skip": [
+          12,
+          3.02724
+        ],
+        "Tables": [
+          12,
+          1.060862
+        ],
+        "Tail": [
+          13,
+          0.008161
+        ],
+        "Tail round": [
+          2,
+          0.00366
+        ],
+        "Tiled PCS opening": [
+          1,
+          9.271424
+        ],
+        "Tiled commitment": [
+          1,
+          1.935825
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          44.926854
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          26.291227
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.792968
+        ],
+        "Tiled product preparation": [
+          1,
+          4.731113000000001
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.419291000000001
+        ],
+        "Tiled universal contraction": [
+          1,
+          110.732553
+        ],
+        "Tiled upper product tree": [
+          1,
+          3.456489
+        ],
+        "Transpose": [
+          12,
+          0.338383
+        ]
+      },
+      "proof_bytes": 168641,
+      "prove_ms": 222.897638,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 7,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 2.489,
+        "user_ms": 1089.607,
+        "voluntary_context_switches": 1020
+      },
+      "tiles": 793,
+      "verify_ms": 192.994143
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 4,
+      "max_rss_kib": 3808288,
+      "pack_ms": 0.451131,
+      "packed_words": 62613,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 62,
+        "written_words": 63488
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.547984
+        ],
+        "Commit": [
+          2,
+          0.7345119999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          1.084252
+        ],
+        "Contraction active projections": [
+          1,
+          2.166856
+        ],
+        "Contraction component product": [
+          1,
+          0.0315
+        ],
+        "Contraction inactive matrices": [
+          1,
+          95.057102
+        ],
+        "Contraction row weights": [
+          1,
+          0.27929000000000004
+        ],
+        "Contraction source folds": [
+          1,
+          10.642696
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00019999999999999998
+        ],
+        "Final level": [
+          1,
+          0.315381
+        ],
+        "Fold round": [
+          14,
+          1.842595
+        ],
+        "Glue": [
+          2,
+          0.0077599999999999995
+        ],
+        "Graph node evaluation": [
+          2,
+          64.567805
+        ],
+        "Graph reachability": [
+          2,
+          22.171236999999998
+        ],
+        "Graph root validation": [
+          3,
+          1.1362420000000002
+        ],
+        "Graph values allocation": [
+          2,
+          1.675114
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0019699999999999995
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.291824000000001
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.115072
+        ],
+        "Induce": [
+          2,
+          0.7502119999999999
+        ],
+        "Initial tiling": [
+          1,
+          3.266718
+        ],
+        "Lanes": [
+          1,
+          0.007710000000000001
+        ],
+        "Lift": [
+          1,
+          0.05928
+        ],
+        "Local": [
+          12,
+          22.740026999999998
+        ],
+        "Merkle": [
+          3,
+          0.0018
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00258
+        ],
+        "NTT": [
+          3,
+          2.662917
+        ],
+        "OOD": [
+          1,
+          0.01822
+        ],
+        "Open": [
+          2,
+          1.317203
+        ],
+        "Opening maps": [
+          1,
+          0.022351
+        ],
+        "Power basis": [
+          12,
+          0.42013
+        ],
+        "Product": [
+          12,
+          3.747022
+        ],
+        "Project": [
+          6,
+          1.088703
+        ],
+        "Repeats": [
+          1,
+          0.01328
+        ],
+        "Ring switch": [
+          1,
+          0.183291
+        ],
+        "Skip": [
+          12,
+          2.9886980000000003
+        ],
+        "Tables": [
+          12,
+          1.037792
+        ],
+        "Tail": [
+          13,
+          0.008029999999999999
+        ],
+        "Tail round": [
+          2,
+          0.00288
+        ],
+        "Tiled PCS opening": [
+          1,
+          12.920733
+        ],
+        "Tiled commitment": [
+          1,
+          1.9973949999999998
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          48.090962
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          26.618478
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.827038
+        ],
+        "Tiled product preparation": [
+          1,
+          5.120223
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.880453
+        ],
+        "Tiled universal contraction": [
+          1,
+          110.11154099999999
+        ],
+        "Tiled upper product tree": [
+          1,
+          3.675879
+        ],
+        "Transpose": [
+          12,
+          0.35287
+        ]
+      },
+      "proof_bytes": 198401,
+      "prove_ms": 222.809899,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 0,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 9.331,
+        "user_ms": 1233.763,
+        "voluntary_context_switches": 979
+      },
+      "tiles": 419,
+      "verify_ms": 195.88138999999998
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 64,
+      "max_rss_kib": 3808288,
+      "pack_ms": 3.634829,
+      "packed_words": 1001793,
+      "pcs": {
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "initial_folding_factor": 6,
+        "lane_words": 16384,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "written_lanes": 62,
+        "written_words": 1015808
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.636414
+        ],
+        "Commit": [
+          3,
+          2.042515
+        ],
+        "Contraction active matrices": [
+          1,
+          1.037262
+        ],
+        "Contraction active projections": [
+          1,
+          2.523577
+        ],
+        "Contraction component product": [
+          1,
+          0.030970000000000004
+        ],
+        "Contraction inactive matrices": [
+          1,
+          88.29860500000001
+        ],
+        "Contraction row weights": [
+          1,
+          0.27316999999999997
+        ],
+        "Contraction source folds": [
+          1,
+          10.565157000000001
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00033999999999999997
+        ],
+        "Final level": [
+          1,
+          1.2504840000000002
+        ],
+        "Fold round": [
+          18,
+          7.927109999999998
+        ],
+        "Glue": [
+          3,
+          0.048261000000000005
+        ],
+        "Graph node evaluation": [
+          2,
+          58.80532
+        ],
+        "Graph reachability": [
+          2,
+          21.425924
+        ],
+        "Graph root validation": [
+          3,
+          1.031442
+        ],
+        "Graph values allocation": [
+          2,
+          1.5075539999999998
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00149
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.299033
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11759
+        ],
+        "Induce": [
+          3,
+          0.975482
+        ],
+        "Initial tiling": [
+          1,
+          6.192525
+        ],
+        "Lanes": [
+          1,
+          0.09524
+        ],
+        "Lift": [
+          1,
+          0.109111
+        ],
+        "Local": [
+          12,
+          23.11529
+        ],
+        "Merkle": [
+          4,
+          0.004199
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0022
+        ],
+        "NTT": [
+          5,
+          6.414245
+        ],
+        "OOD": [
+          1,
+          0.16045
+        ],
+        "Open": [
+          3,
+          5.061702
+        ],
+        "Opening maps": [
+          1,
+          0.099011
+        ],
+        "Packed Boolean capture": [
+          1,
+          1.214324
+        ],
+        "Packed Boolean materialization": [
+          1,
+          21.833345
+        ],
+        "Power basis": [
+          12,
+          0.644503
+        ],
+        "Product": [
+          12,
+          7.320199000000001
+        ],
+        "Project": [
+          6,
+          6.850238
+        ],
+        "Repeats": [
+          1,
+          0.05113
+        ],
+        "Ring switch": [
+          1,
+          0.26593100000000003
+        ],
+        "Skip": [
+          12,
+          5.9428659999999995
+        ],
+        "Tables": [
+          12,
+          3.4580260000000003
+        ],
+        "Tail": [
+          13,
+          6.533129
+        ],
+        "Tail round": [
+          2,
+          0.0032199999999999998
+        ],
+        "Tiled PCS opening": [
+          1,
+          21.911926
+        ],
+        "Tiled commitment": [
+          1,
+          4.404221
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          172.29344899999998
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          42.330198
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          21.433695
+        ],
+        "Tiled product preparation": [
+          1,
+          8.580902
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.004914
+        ],
+        "Tiled universal contraction": [
+          1,
+          103.567065
+        ],
+        "Tiled upper product tree": [
+          1,
+          6.559856
+        ],
+        "Transpose": [
+          12,
+          0.34660100000000005
+        ]
+      },
+      "proof_bytes": 250849,
+      "prove_ms": 365.23091200000005,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 16,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 14.036,
+        "user_ms": 3296.945,
+        "voluntary_context_switches": 2293
+      },
+      "tiles": 419,
+      "verify_ms": 204.25829000000002
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 512,
+      "max_rss_kib": 3963280,
+      "pack_ms": 13.311893999999999,
+      "packed_words": 8014337,
+      "pcs": {
+        "header_domain_words": 8388608,
+        "header_word_bits": 23,
+        "initial_folding_factor": 6,
+        "lane_words": 131072,
+        "pcs_domain_words": 8388608,
+        "pcs_stack_log": 23,
+        "written_lanes": 62,
+        "written_words": 8126464
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.9026049999999999
+        ],
+        "Commit": [
+          3,
+          16.653501000000002
+        ],
+        "Contraction active matrices": [
+          1,
+          0.848452
+        ],
+        "Contraction active projections": [
+          1,
+          5.208304
+        ],
+        "Contraction component product": [
+          1,
+          0.03613
+        ],
+        "Contraction inactive matrices": [
+          1,
+          86.903512
+        ],
+        "Contraction row weights": [
+          1,
+          0.29492100000000004
+        ],
+        "Contraction source folds": [
+          1,
+          10.570777999999999
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00039000000000000005
+        ],
+        "Final level": [
+          1,
+          0.973543
+        ],
+        "Fold round": [
+          18,
+          43.53433999999999
+        ],
+        "Glue": [
+          3,
+          0.1646
+        ],
+        "Graph node evaluation": [
+          2,
+          58.251648
+        ],
+        "Graph reachability": [
+          2,
+          20.792383
+        ],
+        "Graph root validation": [
+          3,
+          0.9927630000000001
+        ],
+        "Graph values allocation": [
+          2,
+          1.4351340000000001
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0016090000000000002
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.221993
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.113822
+        ],
+        "Induce": [
+          3,
+          1.3964540000000003
+        ],
+        "Initial tiling": [
+          1,
+          60.800895000000004
+        ],
+        "Lanes": [
+          1,
+          0.181641
+        ],
+        "Lift": [
+          1,
+          0.34272
+        ],
+        "Local": [
+          12,
+          53.387678
+        ],
+        "Merkle": [
+          4,
+          0.007481000000000001
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0054199999999999995
+        ],
+        "NTT": [
+          5,
+          55.556652
+        ],
+        "OOD": [
+          1,
+          1.5037729999999998
+        ],
+        "Open": [
+          3,
+          22.271057
+        ],
+        "Opening maps": [
+          1,
+          0.08516
+        ],
+        "Packed Boolean capture": [
+          1,
+          6.8263869999999995
+        ],
+        "Packed Boolean materialization": [
+          1,
+          96.932367
+        ],
+        "Power basis": [
+          12,
+          0.669084
+        ],
+        "Product": [
+          12,
+          12.449851000000002
+        ],
+        "Project": [
+          6,
+          25.716525999999998
+        ],
+        "Repeats": [
+          1,
+          0.546281
+        ],
+        "Ring switch": [
+          1,
+          0.274351
+        ],
+        "Skip": [
+          12,
+          10.942407000000001
+        ],
+        "Tables": [
+          12,
+          4.4342429999999995
+        ],
+        "Tail": [
+          13,
+          21.419452999999997
+        ],
+        "Tail round": [
+          5,
+          0.00546
+        ],
+        "Tiled PCS opening": [
+          1,
+          96.909827
+        ],
+        "Tiled commitment": [
+          1,
+          38.814139999999995
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          951.8461080000001
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          134.147572
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          36.697404000000006
+        ],
+        "Tiled product preparation": [
+          1,
+          22.933719
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          15.94106
+        ],
+        "Tiled universal contraction": [
+          1,
+          104.708487
+        ],
+        "Tiled upper product tree": [
+          1,
+          13.453984
+        ],
+        "Transpose": [
+          12,
+          0.369601
+        ]
+      },
+      "proof_bytes": 284353,
+      "prove_ms": 1352.2827200000002,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 45,
+        "major_faults": 0,
+        "minor_faults": 182849,
+        "system_ms": 1433.919,
+        "user_ms": 16208.972,
+        "voluntary_context_switches": 3389
+      },
+      "tiles": 419,
+      "verify_ms": 267.970263
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 1,
+      "max_rss_kib": 3963280,
+      "pack_ms": 3.035678,
+      "packed_words": 15654,
+      "pcs": {
+        "header_domain_words": 16384,
+        "header_word_bits": 14,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 16,
+        "written_words": 16384
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          0.718011
+        ],
+        "Commit": [
+          2,
+          0.7588109999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          1.090573
+        ],
+        "Contraction active projections": [
+          1,
+          1.8689749999999998
+        ],
+        "Contraction component product": [
+          1,
+          0.03574
+        ],
+        "Contraction inactive matrices": [
+          1,
+          93.345998
+        ],
+        "Contraction row weights": [
+          1,
+          0.26825
+        ],
+        "Contraction source folds": [
+          1,
+          10.581937
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00039999999999999996
+        ],
+        "Final level": [
+          1,
+          1.4202730000000001
+        ],
+        "Fold round": [
+          14,
+          1.1013829999999998
+        ],
+        "Glue": [
+          2,
+          0.008779
+        ],
+        "Graph node evaluation": [
+          2,
+          63.48407100000001
+        ],
+        "Graph reachability": [
+          2,
+          21.555566
+        ],
+        "Graph root validation": [
+          3,
+          1.138633
+        ],
+        "Graph values allocation": [
+          2,
+          1.721075
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00235
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.208703
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.13396999999999998
+        ],
+        "Induce": [
+          2,
+          0.764042
+        ],
+        "Initial tiling": [
+          1,
+          2.663967
+        ],
+        "Lanes": [
+          1,
+          0.008209999999999999
+        ],
+        "Lift": [
+          1,
+          0.05793
+        ],
+        "Local": [
+          12,
+          19.380249
+        ],
+        "Merkle": [
+          3,
+          0.00176
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0022400000000000002
+        ],
+        "NTT": [
+          3,
+          1.8197939999999997
+        ],
+        "OOD": [
+          1,
+          0.014109
+        ],
+        "Open": [
+          2,
+          0.620582
+        ],
+        "Opening maps": [
+          1,
+          0.02355
+        ],
+        "Power basis": [
+          12,
+          0.40548
+        ],
+        "Product": [
+          12,
+          3.6768279999999995
+        ],
+        "Project": [
+          6,
+          0.680229
+        ],
+        "Repeats": [
+          1,
+          0.007700000000000001
+        ],
+        "Ring switch": [
+          1,
+          0.18840099999999999
+        ],
+        "Skip": [
+          12,
+          2.9740990000000003
+        ],
+        "Tables": [
+          12,
+          1.0356830000000001
+        ],
+        "Tail": [
+          13,
+          0.011231
+        ],
+        "Tail round": [
+          2,
+          0.003211
+        ],
+        "Tiled PCS opening": [
+          1,
+          8.793483
+        ],
+        "Tiled commitment": [
+          1,
+          1.134223
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          31.027769
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          20.717923
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.617647
+        ],
+        "Tiled product preparation": [
+          1,
+          3.4407389999999998
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.239301
+        ],
+        "Tiled universal contraction": [
+          1,
+          108.03109599999999
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.317126
+        ],
+        "Transpose": [
+          12,
+          0.321703
+        ]
+      },
+      "proof_bytes": 115105,
+      "prove_ms": 204.62164199999998,
+      "round": "round2",
+      "rusage": {
+        "involuntary_context_switches": 11,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 0.0,
+        "user_ms": 846.691,
+        "voluntary_context_switches": 753
+      },
+      "tiles": 419,
+      "verify_ms": 190.643046
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 3,
+      "max_rss_kib": 3963280,
+      "pack_ms": 0.49901100000000004,
+      "packed_words": 46960,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 46,
+        "written_words": 47104
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.198034
+        ],
+        "Commit": [
+          2,
+          0.744102
+        ],
+        "Contraction active matrices": [
+          1,
+          1.193753
+        ],
+        "Contraction active projections": [
+          1,
+          2.135315
+        ],
+        "Contraction component product": [
+          1,
+          0.03574
+        ],
+        "Contraction inactive matrices": [
+          1,
+          87.27225299999999
+        ],
+        "Contraction row weights": [
+          1,
+          0.312321
+        ],
+        "Contraction source folds": [
+          1,
+          10.546557
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00032
+        ],
+        "Final level": [
+          1,
+          0.600561
+        ],
+        "Fold round": [
+          14,
+          1.944127
+        ],
+        "Glue": [
+          2,
+          0.00866
+        ],
+        "Graph node evaluation": [
+          2,
+          58.430329
+        ],
+        "Graph reachability": [
+          2,
+          20.860233
+        ],
+        "Graph root validation": [
+          3,
+          1.011873
+        ],
+        "Graph values allocation": [
+          2,
+          1.535094
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.00241
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.229173
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.108161
+        ],
+        "Induce": [
+          2,
+          0.733772
+        ],
+        "Initial tiling": [
+          1,
+          4.483582
+        ],
+        "Lanes": [
+          1,
+          0.007940000000000001
+        ],
+        "Lift": [
+          1,
+          0.06045
+        ],
+        "Local": [
+          12,
+          25.132994000000004
+        ],
+        "Merkle": [
+          3,
+          0.00198
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00218
+        ],
+        "NTT": [
+          3,
+          2.581707
+        ],
+        "OOD": [
+          1,
+          0.018709999999999997
+        ],
+        "Open": [
+          2,
+          1.072102
+        ],
+        "Opening maps": [
+          1,
+          0.02245
+        ],
+        "Power basis": [
+          12,
+          0.42314999999999997
+        ],
+        "Product": [
+          12,
+          3.7741109999999995
+        ],
+        "Project": [
+          6,
+          1.197084
+        ],
+        "Repeats": [
+          1,
+          0.01507
+        ],
+        "Ring switch": [
+          1,
+          0.16665000000000002
+        ],
+        "Skip": [
+          12,
+          2.9503769999999996
+        ],
+        "Tables": [
+          12,
+          1.044923
+        ],
+        "Tail": [
+          13,
+          0.007969
+        ],
+        "Tail round": [
+          2,
+          0.00322
+        ],
+        "Tiled PCS opening": [
+          1,
+          8.738862
+        ],
+        "Tiled commitment": [
+          1,
+          1.907365
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          45.981507
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          27.819160999999998
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.756248
+        ],
+        "Tiled product preparation": [
+          1,
+          4.909062
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.046354
+        ],
+        "Tiled universal contraction": [
+          1,
+          102.336501
+        ],
+        "Tiled upper product tree": [
+          1,
+          3.553339
+        ],
+        "Transpose": [
+          12,
+          0.325863
+        ]
+      },
+      "proof_bytes": 168641,
+      "prove_ms": 215.3726,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 0,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 5.536,
+        "user_ms": 1069.795,
+        "voluntary_context_switches": 1020
+      },
+      "tiles": 793,
+      "verify_ms": 190.611866
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 4,
+      "max_rss_kib": 3963280,
+      "pack_ms": 0.451131,
+      "packed_words": 62613,
+      "pcs": {
+        "header_domain_words": 65536,
+        "header_word_bits": 16,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 62,
+        "written_words": 63488
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.538973
+        ],
+        "Commit": [
+          2,
+          0.798762
+        ],
+        "Contraction active matrices": [
+          1,
+          1.1009030000000002
+        ],
+        "Contraction active projections": [
+          1,
+          2.086756
+        ],
+        "Contraction component product": [
+          1,
+          0.0327
+        ],
+        "Contraction inactive matrices": [
+          1,
+          88.567586
+        ],
+        "Contraction row weights": [
+          1,
+          0.26380000000000003
+        ],
+        "Contraction source folds": [
+          1,
+          10.613707
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00029
+        ],
+        "Final level": [
+          1,
+          0.310281
+        ],
+        "Fold round": [
+          14,
+          2.0545150000000003
+        ],
+        "Glue": [
+          2,
+          0.00916
+        ],
+        "Graph node evaluation": [
+          2,
+          58.264489
+        ],
+        "Graph reachability": [
+          2,
+          22.252967
+        ],
+        "Graph root validation": [
+          3,
+          1.010403
+        ],
+        "Graph values allocation": [
+          2,
+          1.619094
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0015400000000000001
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.211903
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.11073000000000001
+        ],
+        "Induce": [
+          2,
+          0.7543010000000001
+        ],
+        "Initial tiling": [
+          1,
+          3.316458
+        ],
+        "Lanes": [
+          1,
+          0.00761
+        ],
+        "Lift": [
+          1,
+          0.06862
+        ],
+        "Local": [
+          12,
+          23.1833
+        ],
+        "Merkle": [
+          3,
+          0.00197
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00274
+        ],
+        "NTT": [
+          3,
+          2.6608870000000002
+        ],
+        "OOD": [
+          1,
+          0.018539999999999997
+        ],
+        "Open": [
+          2,
+          1.279914
+        ],
+        "Opening maps": [
+          1,
+          0.024311000000000003
+        ],
+        "Power basis": [
+          12,
+          0.415133
+        ],
+        "Product": [
+          12,
+          3.7117180000000003
+        ],
+        "Project": [
+          6,
+          1.347464
+        ],
+        "Repeats": [
+          1,
+          0.00921
+        ],
+        "Ring switch": [
+          1,
+          0.164661
+        ],
+        "Skip": [
+          12,
+          2.9431559999999997
+        ],
+        "Tables": [
+          12,
+          1.055232
+        ],
+        "Tail": [
+          13,
+          0.0086
+        ],
+        "Tail round": [
+          2,
+          0.0031000000000000003
+        ],
+        "Tiled PCS opening": [
+          1,
+          12.922932999999999
+        ],
+        "Tiled commitment": [
+          1,
+          1.9256449999999998
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          52.464294
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          27.069079
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.726417
+        ],
+        "Tiled product preparation": [
+          1,
+          8.379051
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          13.117963999999999
+        ],
+        "Tiled universal contraction": [
+          1,
+          103.495844
+        ],
+        "Tiled upper product tree": [
+          1,
+          7.000698
+        ],
+        "Transpose": [
+          12,
+          0.32617099999999993
+        ]
+      },
+      "proof_bytes": 198401,
+      "prove_ms": 222.538078,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 10,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 7.494,
+        "user_ms": 1216.849,
+        "voluntary_context_switches": 953
+      },
+      "tiles": 419,
+      "verify_ms": 187.63902900000002
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 64,
+      "max_rss_kib": 3963280,
+      "pack_ms": 3.634829,
+      "packed_words": 1001793,
+      "pcs": {
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "initial_folding_factor": 6,
+        "lane_words": 16384,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "written_lanes": 62,
+        "written_words": 1015808
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.5955240000000002
+        ],
+        "Commit": [
+          3,
+          2.076605
+        ],
+        "Contraction active matrices": [
+          1,
+          1.018092
+        ],
+        "Contraction active projections": [
+          1,
+          2.526646
+        ],
+        "Contraction component product": [
+          1,
+          0.028419999999999997
+        ],
+        "Contraction inactive matrices": [
+          1,
+          87.36100300000001
+        ],
+        "Contraction row weights": [
+          1,
+          0.27512000000000003
+        ],
+        "Contraction source folds": [
+          1,
+          10.486117
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00033999999999999997
+        ],
+        "Final level": [
+          1,
+          1.373054
+        ],
+        "Fold round": [
+          18,
+          7.717760999999998
+        ],
+        "Glue": [
+          3,
+          0.041011000000000006
+        ],
+        "Graph node evaluation": [
+          2,
+          57.963238
+        ],
+        "Graph reachability": [
+          2,
+          21.337063999999998
+        ],
+        "Graph root validation": [
+          3,
+          1.000893
+        ],
+        "Graph values allocation": [
+          2,
+          1.635274
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.001571
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.206353000000001
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.12359099999999999
+        ],
+        "Induce": [
+          3,
+          0.9836820000000001
+        ],
+        "Initial tiling": [
+          1,
+          6.457766
+        ],
+        "Lanes": [
+          1,
+          0.09943
+        ],
+        "Lift": [
+          1,
+          0.113041
+        ],
+        "Local": [
+          12,
+          22.703616999999998
+        ],
+        "Merkle": [
+          4,
+          0.0045000000000000005
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00268
+        ],
+        "NTT": [
+          5,
+          8.428751000000002
+        ],
+        "OOD": [
+          1,
+          0.15259099999999998
+        ],
+        "Open": [
+          3,
+          5.0520640000000006
+        ],
+        "Opening maps": [
+          1,
+          0.103341
+        ],
+        "Packed Boolean capture": [
+          1,
+          1.236694
+        ],
+        "Packed Boolean materialization": [
+          1,
+          22.845428000000002
+        ],
+        "Power basis": [
+          12,
+          0.641161
+        ],
+        "Product": [
+          12,
+          6.801879
+        ],
+        "Project": [
+          6,
+          6.590347000000001
+        ],
+        "Repeats": [
+          1,
+          0.04933
+        ],
+        "Ring switch": [
+          1,
+          0.26703099999999996
+        ],
+        "Skip": [
+          12,
+          5.718214
+        ],
+        "Tables": [
+          12,
+          3.274197
+        ],
+        "Tail": [
+          13,
+          6.371556999999999
+        ],
+        "Tail round": [
+          2,
+          0.00298
+        ],
+        "Tiled PCS opening": [
+          1,
+          22.051667000000002
+        ],
+        "Tiled commitment": [
+          1,
+          6.388807
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          181.323012
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          40.308563
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          20.826413
+        ],
+        "Tiled product preparation": [
+          1,
+          8.702741999999999
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.728902999999999
+        ],
+        "Tiled universal contraction": [
+          1,
+          102.51195200000001
+        ],
+        "Tiled upper product tree": [
+          1,
+          6.756847
+        ],
+        "Transpose": [
+          12,
+          0.365872
+        ]
+      },
+      "proof_bytes": 250849,
+      "prove_ms": 381.063872,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 5,
+        "major_faults": 0,
+        "minor_faults": 7672,
+        "system_ms": 74.744,
+        "user_ms": 3363.106,
+        "voluntary_context_switches": 2251
+      },
+      "tiles": 419,
+      "verify_ms": 202.562676
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 512,
+      "max_rss_kib": 3971268,
+      "pack_ms": 13.311893999999999,
+      "packed_words": 8014337,
+      "pcs": {
+        "header_domain_words": 8388608,
+        "header_word_bits": 23,
+        "initial_folding_factor": 6,
+        "lane_words": 131072,
+        "pcs_domain_words": 8388608,
+        "pcs_stack_log": 23,
+        "written_lanes": 62,
+        "written_words": 8126464
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.8793849999999999
+        ],
+        "Commit": [
+          3,
+          15.667209999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          0.872202
+        ],
+        "Contraction active projections": [
+          1,
+          5.477514
+        ],
+        "Contraction component product": [
+          1,
+          0.03324
+        ],
+        "Contraction inactive matrices": [
+          1,
+          87.464393
+        ],
+        "Contraction row weights": [
+          1,
+          0.28415
+        ],
+        "Contraction source folds": [
+          1,
+          10.729068
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00029
+        ],
+        "Final level": [
+          1,
+          0.9977020000000001
+        ],
+        "Fold round": [
+          18,
+          44.490242
+        ],
+        "Glue": [
+          3,
+          0.14649099999999998
+        ],
+        "Graph node evaluation": [
+          2,
+          59.088411
+        ],
+        "Graph reachability": [
+          2,
+          20.517523
+        ],
+        "Graph root validation": [
+          3,
+          0.988812
+        ],
+        "Graph values allocation": [
+          2,
+          1.429343
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0013800000000000002
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.227353
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.117491
+        ],
+        "Induce": [
+          3,
+          1.386565
+        ],
+        "Initial tiling": [
+          1,
+          66.440679
+        ],
+        "Lanes": [
+          1,
+          0.16621999999999998
+        ],
+        "Lift": [
+          1,
+          0.242591
+        ],
+        "Local": [
+          12,
+          72.357015
+        ],
+        "Merkle": [
+          4,
+          0.00851
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00785
+        ],
+        "NTT": [
+          5,
+          51.239211
+        ],
+        "OOD": [
+          1,
+          1.548694
+        ],
+        "Open": [
+          3,
+          22.814618000000003
+        ],
+        "Opening maps": [
+          1,
+          0.08749
+        ],
+        "Packed Boolean capture": [
+          1,
+          3.78545
+        ],
+        "Packed Boolean materialization": [
+          1,
+          90.69245099999999
+        ],
+        "Power basis": [
+          12,
+          0.6582340000000001
+        ],
+        "Product": [
+          12,
+          12.253659
+        ],
+        "Project": [
+          6,
+          29.700825
+        ],
+        "Repeats": [
+          1,
+          0.522401
+        ],
+        "Ring switch": [
+          1,
+          0.319261
+        ],
+        "Skip": [
+          12,
+          10.971977
+        ],
+        "Tables": [
+          12,
+          4.526192
+        ],
+        "Tail": [
+          13,
+          20.665314
+        ],
+        "Tail round": [
+          5,
+          0.005229
+        ],
+        "Tiled PCS opening": [
+          1,
+          93.79656899999999
+        ],
+        "Tiled commitment": [
+          1,
+          35.476760000000006
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          967.223198
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          152.649739
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          36.337813
+        ],
+        "Tiled product preparation": [
+          1,
+          21.696365
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          16.04297
+        ],
+        "Tiled universal contraction": [
+          1,
+          105.707749
+        ],
+        "Tiled upper product tree": [
+          1,
+          13.662105
+        ],
+        "Transpose": [
+          12,
+          0.372421
+        ]
+      },
+      "proof_bytes": 284353,
+      "prove_ms": 1367.370159,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 54,
+        "major_faults": 0,
+        "minor_faults": 157807,
+        "system_ms": 1255.515,
+        "user_ms": 15920.016,
+        "voluntary_context_switches": 3404
+      },
+      "tiles": 419,
+      "verify_ms": 268.808716
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 1,
+      "max_rss_kib": 3971268,
+      "pack_ms": 3.035678,
+      "packed_words": 15654,
+      "pcs": {
+        "header_domain_words": 16384,
+        "header_word_bits": 14,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 16,
+        "written_words": 16384
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          0.843742
+        ],
+        "Commit": [
+          2,
+          0.7853609999999999
+        ],
+        "Contraction active matrices": [
+          1,
+          0.9577519999999999
+        ],
+        "Contraction active projections": [
+          1,
+          1.948845
+        ],
+        "Contraction component product": [
+          1,
+          0.03194
+        ],
+        "Contraction inactive matrices": [
+          1,
+          93.004457
+        ],
+        "Contraction row weights": [
+          1,
+          0.272781
+        ],
+        "Contraction source folds": [
+          1,
+          10.710127
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00022
+        ],
+        "Final level": [
+          1,
+          1.264243
+        ],
+        "Fold round": [
+          14,
+          1.0773939999999997
+        ],
+        "Glue": [
+          2,
+          0.007170000000000001
+        ],
+        "Graph node evaluation": [
+          2,
+          62.909231
+        ],
+        "Graph reachability": [
+          2,
+          21.853426
+        ],
+        "Graph root validation": [
+          3,
+          1.147271
+        ],
+        "Graph values allocation": [
+          2,
+          1.642814
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0018090000000000003
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.2153529999999995
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.136803
+        ],
+        "Induce": [
+          2,
+          0.8061710000000001
+        ],
+        "Initial tiling": [
+          1,
+          2.298326
+        ],
+        "Lanes": [
+          1,
+          0.0074399999999999996
+        ],
+        "Lift": [
+          1,
+          0.058359999999999995
+        ],
+        "Local": [
+          12,
+          19.486718999999997
+        ],
+        "Merkle": [
+          3,
+          0.00199
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00238
+        ],
+        "NTT": [
+          3,
+          1.824794
+        ],
+        "OOD": [
+          1,
+          0.01621
+        ],
+        "Open": [
+          2,
+          0.653972
+        ],
+        "Opening maps": [
+          1,
+          0.02406
+        ],
+        "Power basis": [
+          12,
+          0.4093510000000001
+        ],
+        "Product": [
+          12,
+          3.6216779999999997
+        ],
+        "Project": [
+          6,
+          0.654232
+        ],
+        "Repeats": [
+          1,
+          0.0141
+        ],
+        "Ring switch": [
+          1,
+          0.17633100000000002
+        ],
+        "Skip": [
+          12,
+          2.9479079999999995
+        ],
+        "Tables": [
+          12,
+          1.047774
+        ],
+        "Tail": [
+          13,
+          0.010759000000000001
+        ],
+        "Tail round": [
+          2,
+          0.0035199999999999997
+        ],
+        "Tiled PCS opening": [
+          1,
+          8.473902
+        ],
+        "Tiled commitment": [
+          1,
+          1.1135920000000001
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          30.383207
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          20.775843
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.521177
+        ],
+        "Tiled product preparation": [
+          1,
+          3.418238
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.200161
+        ],
+        "Tiled universal contraction": [
+          1,
+          107.754835
+        ],
+        "Tiled upper product tree": [
+          1,
+          2.296446
+        ],
+        "Transpose": [
+          12,
+          0.323592
+        ]
+      },
+      "proof_bytes": 115105,
+      "prove_ms": 196.334601,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 0,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 0.0,
+        "user_ms": 813.965,
+        "voluntary_context_switches": 738
+      },
+      "tiles": 419,
+      "verify_ms": 196.556202
+    },
+    {
+      "accepted": true,
+      "changed_statement_rejected": true,
+      "copies": 2,
+      "max_rss_kib": 3971268,
+      "pack_ms": 0.400591,
+      "packed_words": 31307,
+      "pcs": {
+        "header_domain_words": 32768,
+        "header_word_bits": 15,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "written_lanes": 31,
+        "written_words": 31744
+      },
+      "phase_profile": {
+        "Basis": [
+          1,
+          1.125643
+        ],
+        "Commit": [
+          2,
+          0.793032
+        ],
+        "Contraction active matrices": [
+          1,
+          1.028763
+        ],
+        "Contraction active projections": [
+          1,
+          2.135685
+        ],
+        "Contraction component product": [
+          1,
+          0.036109999999999996
+        ],
+        "Contraction inactive matrices": [
+          1,
+          88.235046
+        ],
+        "Contraction row weights": [
+          1,
+          0.27929099999999996
+        ],
+        "Contraction source folds": [
+          1,
+          10.555387
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00019999999999999998
+        ],
+        "Final level": [
+          1,
+          5.833495
+        ],
+        "Fold round": [
+          14,
+          1.5157739999999997
+        ],
+        "Glue": [
+          2,
+          0.008579999999999999
+        ],
+        "Graph node evaluation": [
+          2,
+          59.24519000000001
+        ],
+        "Graph reachability": [
+          2,
+          20.904384
+        ],
+        "Graph root validation": [
+          3,
+          1.024203
+        ],
+        "Graph values allocation": [
+          2,
+          1.614204
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.002039
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          5.212104
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.13234100000000001
+        ],
+        "Induce": [
+          2,
+          0.729633
+        ],
+        "Initial tiling": [
+          1,
+          2.9490879999999997
+        ],
+        "Lanes": [
+          1,
+          0.00784
+        ],
+        "Lift": [
+          1,
+          0.067971
+        ],
+        "Local": [
+          12,
+          23.040031
+        ],
+        "Merkle": [
+          3,
+          0.00196
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00252
+        ],
+        "NTT": [
+          3,
+          2.229506
+        ],
+        "OOD": [
+          1,
+          0.015889999999999998
+        ],
+        "Open": [
+          2,
+          0.846931
+        ],
+        "Opening maps": [
+          1,
+          0.037079999999999995
+        ],
+        "Power basis": [
+          12,
+          0.41480999999999996
+        ],
+        "Product": [
+          12,
+          3.765961000000001
+        ],
+        "Project": [
+          6,
+          0.962562
+        ],
+        "Repeats": [
+          1,
+          0.022799999999999997
+        ],
+        "Ring switch": [
+          1,
+          0.17612
+        ],
+        "Skip": [
+          12,
+          2.955079
+        ],
+        "Tables": [
+          12,
+          1.052272
+        ],
+        "Tail": [
+          13,
+          0.009121
+        ],
+        "Tail round": [
+          2,
+          0.004869999999999999
+        ],
+        "Tiled PCS opening": [
+          1,
+          14.901188
+        ],
+        "Tiled commitment": [
+          1,
+          1.505034
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          42.579879
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          25.398715
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          10.709857
+        ],
+        "Tiled product preparation": [
+          1,
+          7.750489999999999
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          12.944993
+        ],
+        "Tiled universal contraction": [
+          1,
+          103.109323
+        ],
+        "Tiled upper product tree": [
+          1,
+          6.545416
+        ],
+        "Transpose": [
+          12,
+          0.331088
+        ]
+      },
+      "proof_bytes": 143761,
+      "prove_ms": 216.52391200000002,
+      "round": "round3",
+      "rusage": {
+        "involuntary_context_switches": 10,
+        "major_faults": 0,
+        "minor_faults": 0,
+        "system_ms": 8.865,
+        "user_ms": 1074.903,
+        "voluntary_context_switches": 866
+      },
+      "tiles": 419,
+      "verify_ms": 190.28003600000002
+    }
+  ],
+  "rusage_scope": "RUSAGE_SELF deltas across proving only, all process threads; packed clone and verification excluded. Null on unsupported hosts or syscall failure.",
+  "scope": "Fixed-key closed PermCS workload repetition; repeated run/allocator origins. This is not a block, transaction batch, or one larger EVM message.",
+  "setup_phase_profile": {
+    "Matrix graph compilation": [
+      1,
+      17713.571609
+    ],
+    "Matrix graph validation and identity": [
+      1,
+      1185.299334
+    ],
+    "Sparse component range indexing": [
+      1,
+      18.609357
+    ],
+    "Sparse support normalization": [
+      1,
+      776.778622
+    ]
+  },
+  "source_components": 985,
+  "source_width": 52,
+  "tuple_words": 56,
+  "validation": [
+    {
+      "adapter_visits": 36,
+      "anchor_visits": 1,
+      "boolean_rows": 293098,
+      "boolean_terms": 1811850,
+      "changed_public_row_rejected": true,
+      "copies": 1,
+      "duplicate_public_addresses_rejected": false,
+      "frame_words": 15229,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 17,
+      "local_equation_validation": "all_actual_frames",
+      "local_equations": true,
+      "native_keccak_blocks": 1,
+      "port_words": 34040,
+      "public_rows": 35,
+      "source_visits": 445,
+      "total_visits": 481
+    },
+    {
+      "adapter_visits": 71,
+      "anchor_visits": 1,
+      "boolean_rows": 586196,
+      "boolean_terms": 3623700,
+      "changed_public_row_rejected": true,
+      "copies": 2,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 30457,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 34,
+      "local_equation_validation": "all_actual_frames",
+      "local_equations": true,
+      "native_keccak_blocks": 1,
+      "port_words": 68078,
+      "public_rows": 70,
+      "source_visits": 890,
+      "total_visits": 961
+    },
+    {
+      "adapter_visits": 106,
+      "anchor_visits": 1,
+      "boolean_rows": 879294,
+      "boolean_terms": 5435550,
+      "changed_public_row_rejected": true,
+      "copies": 3,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 45685,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 51,
+      "local_equation_validation": "all_actual_frames",
+      "local_equations": true,
+      "native_keccak_blocks": 1,
+      "port_words": 102116,
+      "public_rows": 105,
+      "source_visits": 1335,
+      "total_visits": 1441
+    },
+    {
+      "adapter_visits": 141,
+      "anchor_visits": 1,
+      "boolean_rows": 1172392,
+      "boolean_terms": 7247400,
+      "changed_public_row_rejected": true,
+      "copies": 4,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 60913,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 68,
+      "local_equation_validation": "all_actual_frames",
+      "local_equations": true,
+      "native_keccak_blocks": 1,
+      "port_words": 136154,
+      "public_rows": 140,
+      "source_visits": 1780,
+      "total_visits": 1921
+    },
+    {
+      "adapter_visits": 2241,
+      "anchor_visits": 1,
+      "boolean_rows": 18758272,
+      "boolean_terms": 115958400,
+      "changed_public_row_rejected": true,
+      "copies": 64,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 974593,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 1088,
+      "local_equation_validation": "base_actual_equations_plus_exact_clone_invariant_and_zero_equation_adapters",
+      "local_equations": true,
+      "native_keccak_blocks": 5,
+      "port_words": 2178434,
+      "public_rows": 2240,
+      "source_visits": 28480,
+      "total_visits": 30721
+    },
+    {
+      "adapter_visits": 17921,
+      "anchor_visits": 1,
+      "boolean_rows": 150066176,
+      "boolean_terms": 927667200,
+      "changed_public_row_rejected": true,
+      "copies": 512,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 7796737,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 8704,
+      "local_equation_validation": "base_actual_equations_plus_exact_clone_invariant_and_zero_equation_adapters",
+      "local_equations": true,
+      "native_keccak_blocks": 34,
+      "port_words": 17427458,
+      "public_rows": 17920,
+      "source_visits": 227840,
+      "total_visits": 245761
+    }
+  ]
+}

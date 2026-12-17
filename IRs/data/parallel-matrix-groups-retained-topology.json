@@ -1,0 +1,143 @@
+{
+  "active_components": 120,
+  "components": 998,
+  "groups": [
+    {
+      "active": {
+        "aliases": 0,
+        "constants": 0,
+        "dependency_edges": 0,
+        "long_factor_accesses": 0,
+        "one_bit_factor_accesses": 0,
+        "reachable_nodes": 0,
+        "roots": 0,
+        "split_nodes": 0,
+        "sum_edges": 0,
+        "sum_nodes": 0,
+        "unique_long_factors": 0
+      },
+      "all": {
+        "aliases": 0,
+        "constants": 0,
+        "dependency_edges": 0,
+        "long_factor_accesses": 0,
+        "one_bit_factor_accesses": 0,
+        "reachable_nodes": 0,
+        "roots": 0,
+        "split_nodes": 0,
+        "sum_edges": 0,
+        "sum_nodes": 0,
+        "unique_long_factors": 0
+      },
+      "group": 0,
+      "inactive": {
+        "aliases": 0,
+        "constants": 0,
+        "dependency_edges": 0,
+        "long_factor_accesses": 0,
+        "one_bit_factor_accesses": 0,
+        "reachable_nodes": 0,
+        "roots": 0,
+        "split_nodes": 0,
+        "sum_edges": 0,
+        "sum_nodes": 0,
+        "unique_long_factors": 0
+      }
+    },
+    {
+      "active": {
+        "aliases": 843,
+        "constants": 1,
+        "dependency_edges": 165142,
+        "last_node": 638019,
+        "long_factor_accesses": 8816,
+        "one_bit_factor_accesses": 59073,
+        "reachable_nodes": 113973,
+        "roots": 271,
+        "split_nodes": 51170,
+        "sum_edges": 61959,
+        "sum_nodes": 61959,
+        "unique_long_factors": 365
+      },
+      "all": {
+        "aliases": 3093,
+        "constants": 1,
+        "dependency_edges": 959243,
+        "last_node": 646959,
+        "long_factor_accesses": 33774,
+        "one_bit_factor_accesses": 320380,
+        "reachable_nodes": 646960,
+        "roots": 2665,
+        "split_nodes": 312284,
+        "sum_edges": 331582,
+        "sum_nodes": 331582,
+        "unique_long_factors": 660
+      },
+      "group": 1,
+      "inactive": {
+        "aliases": 2793,
+        "constants": 1,
+        "dependency_edges": 859680,
+        "last_node": 646959,
+        "long_factor_accesses": 31122,
+        "one_bit_factor_accesses": 289757,
+        "reachable_nodes": 581275,
+        "roots": 2394,
+        "split_nodes": 278406,
+        "sum_edges": 300075,
+        "sum_nodes": 300075,
+        "unique_long_factors": 638
+      }
+    },
+    {
+      "active": {
+        "aliases": 485,
+        "constants": 380,
+        "dependency_edges": 56415,
+        "last_node": 815981,
+        "long_factor_accesses": 2155,
+        "one_bit_factor_accesses": 23546,
+        "reachable_nodes": 40814,
+        "roots": 3763,
+        "split_nodes": 15975,
+        "sum_edges": 23980,
+        "sum_nodes": 23974,
+        "unique_long_factors": 201
+      },
+      "all": {
+        "aliases": 1185,
+        "constants": 1053,
+        "dependency_edges": 233858,
+        "last_node": 815981,
+        "long_factor_accesses": 7187,
+        "one_bit_factor_accesses": 98433,
+        "reachable_nodes": 169023,
+        "roots": 34028,
+        "split_nodes": 65882,
+        "sum_edges": 100909,
+        "sum_nodes": 100903,
+        "unique_long_factors": 493
+      },
+      "group": 2,
+      "inactive": {
+        "aliases": 1171,
+        "constants": 1035,
+        "dependency_edges": 215660,
+        "last_node": 815768,
+        "long_factor_accesses": 6661,
+        "one_bit_factor_accesses": 90080,
+        "reachable_nodes": 155605,
+        "roots": 30265,
+        "split_nodes": 61090,
+        "sum_edges": 92309,
+        "sum_nodes": 92309,
+        "unique_long_factors": 408
+      }
+    }
+  ],
+  "nodes": 815983,
+  "patches": 1234072,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "scope": "Read-only closure counts on the frozen current-main key. Fixture was validated separately; no new numeric evaluation, oracle or proof.",
+  "setup_ms": 25266.69611
+}
