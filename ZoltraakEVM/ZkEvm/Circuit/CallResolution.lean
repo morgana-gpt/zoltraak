@@ -28,9 +28,9 @@ def callResolutionPacket (flag clock gas failed : PortWord) : Array PortWord :=
   (#[flag] ++ laneInputs 0 32).set! 3 clock |>.set! 8 gas |>.set! 32 failed
 
 /-- Input words0–31 are the prepared packet. Variables32–39 are balance,
-metadata, immutable code properties, three old undo cells and the parent's
+metadata, immutable code properties, three reserved undo-value slots (ignored) and the parent's
 old return descriptor/size. Scalars40–48 are their timestamps, warm bit and
-trail top. The common journal timestamp authenticates all three old cells. -/
+trail top. The common journal timestamp authenticates all three zero-valued cells. -/
 def callResolveTarget : Except String NamedCircuit := do
   let clock := scalarInput 2
   let incomingFailure : BVExpr 1 := .extract 0 1 (scalarInput 31)
@@ -132,7 +132,7 @@ def callResolveTarget : Except String NamedCircuit := do
       (chooseWords 11 (Array.replicate 4 (constantWord 0)) (laneInputs 60 4)),
     storageJournalHead (choose 7 (outputWord 8) (inputWord 72))]
   for cell in [:3] do
-    let before := laneInputs (44 + 4 * cell) 4
+    let before := Array.replicate 4 (constantWord 0)
     let after := if cell == 0 then laneOutputs 18 4 else Array.replicate 4 (constantWord 0)
     receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 72) (inputWord 67) before)
     sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 72)
@@ -149,7 +149,7 @@ def callResolveTarget : Except String NamedCircuit := do
     zeroOutputs := (Array.range (64 * guards.length)).map (· + 64 * ordinary.length) }
 
 /-- Input words0–41 are the 43-word delegated packet without its flag.
-Variables42–45 are selected metadata and three previous undo cells.
+Variables42–45 are selected metadata and three reserved undo-value slots (ignored).
 Scalars46–50 are metadata/journal/warmth timestamps, warm bit and trail top. -/
 def callResolveDelegate : Except String NamedCircuit := do
   let clock := scalarInput 2
@@ -197,7 +197,7 @@ def callResolveDelegate : Except String NamedCircuit := do
     warmth (inputWord 2) #[outputWord 10,constantWord 0,constantWord 0,constantWord 0],
     storageJournalHead (choose 3 (outputWord 4) (inputWord 62))]
   for cell in [:3] do
-    let before := laneInputs (46 + 4 * cell) 4
+    let before := Array.replicate 4 (constantWord 0)
     let after := if cell == 0 then laneOutputs 11 4 else Array.replicate 4 (constantWord 0)
     receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 62) (inputWord 59) before)
     sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 62)

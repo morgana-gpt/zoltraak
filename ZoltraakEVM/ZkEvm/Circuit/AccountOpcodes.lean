@@ -18,8 +18,8 @@ def AccountReadKind.byte : AccountReadKind → Nat
   | .selfBalance => 0x47 | .pessimistic => 0
 
 /-- Variables 0–7 are hot control. Variables 8–17 contain code,
-address operand, context, balance, metadata, raw hash, three prior
-journal cells, and the prior destination stack word. Scalars 18–31
+address operand, context, balance, metadata, raw hash, three reserved
+journal-value slots (ignored), and the prior destination stack word. Scalars 18–31
 contain timestamps, warmth, journal head, a reserved legacy next-dispatch
 input and paid memory. The pooled source selector contributes only its byte.
 The address operand is truncated to 160 bits, rather than range checked. -/
@@ -138,7 +138,7 @@ def accountReadOpcode (kind : AccountReadKind) (cold : Bool := false)
     receives := receives.push (accountJournalHead (inputWord 57))
     sends := sends.push (accountJournalHead (choose 12 (outputWord 13) (inputWord 57)))
     for cell in [:3] do
-      let before := laneInputs (32 + 4 * cell) 4
+      let before := Array.replicate 4 (constantWord 0)
       let after := if cell == 0 then laneOutputs 22 4 else Array.replicate 4 (constantWord 0)
       receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 57) (inputWord 53) before)
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 57)
@@ -169,7 +169,7 @@ def externalCopyWordPrice (length : BVExpr 26) : BVExpr 64 :=
   scalarSubtract (copyOpcodePrice length) (scalarConstant 3)
 
 /-- Variables 8–17 are code, account operand, destination, source,
-length, context, account metadata and the three prior journal cells.
+length, context, account metadata and three reserved journal-value slots (ignored).
 Scalars 18–33 are their timestamps, warmth, journal head, reserved legacy next dispatch,
 paid memory and the expected pure memory-quote result. -/
 def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
@@ -303,7 +303,7 @@ def externalCodeCopyOpcode (mode : CopyOpcodeMode) (cold : Bool := false) :
     receives := receives.push (accountJournalHead (inputWord 58))
     sends := sends.push (accountJournalHead (choose 20 (outputWord 21) (inputWord 58)))
     for cell in [:3] do
-      let before := laneInputs (36 + 4 * cell) 4
+      let before := Array.replicate 4 (constantWord 0)
       let after := if cell == 0 then laneOutputs 29 4 else Array.replicate 4 (constantWord 0)
       receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 58) (inputWord 54) before)
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 58)

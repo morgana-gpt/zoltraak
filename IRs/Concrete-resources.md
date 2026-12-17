@@ -262,6 +262,8 @@ The [raw full-block wrapper](../src/programs/evm/hash.rs) receives (64, ticket, 
 The rollback component admits exactly namespaces 11–14, 16, 17 and 22. Namespace 16 is for current account-field changes, 17 for the committed log count and 22 for transaction lifecycle bits. Immutable original storage 15 and read-only history 18/19 are excluded. Headers and previous values must come from the owned journal append protocols; a caller cannot supply a private header as an authenticated undo entry. [Log components](Concrete-log-opcodes.md) implement the namespace 17 append. CALL account writes and lifecycle producers are connected by their respective implementations.
 
 
+The [canonical journal representation](Concrete-journal-zero.md) keeps all declared slots at and above the logical head zero. Rollback restores the KV word and clears its popped triple without resetting timestamps; appends consume literal-zero values at actual prior timestamps. Execution head 21 and rollback cursor 9 own the same logical-head invariant in their respective phases. Existing raw journal-value hint slots remain reserved and are pruned from physical frames.
+
 ## Account lifecycle and transaction-end clearing
 
 KV namespace 22 has account-address owners and the context transaction

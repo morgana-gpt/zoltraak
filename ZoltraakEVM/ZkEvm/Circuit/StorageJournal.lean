@@ -2,7 +2,10 @@ import ZkEvm.Circuit.Integers
 
 /-! The three undo cells at one trail index are declared and visited
 together. Their common timestamp is an invariant of the owned append
-and rollback writers. No ordinary journal read/write service is added. -/
+and rollback writers. Initial values are zero; rollback clears popped
+triples without resetting their timestamps. Thus appends consume literal
+zero values at the owned logical head and retain genuine prior timestamps.
+No ordinary journal read/write service is added. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide

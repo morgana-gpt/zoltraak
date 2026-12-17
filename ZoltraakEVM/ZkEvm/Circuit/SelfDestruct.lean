@@ -12,7 +12,7 @@ inductive SelfDestructKind where
 
 /-- Variables 8–12 are beneficiary, context, sender balance, recipient
 balance and recipient metadata. Variables 13–27 hold five groups of three
-prior journal cells. Scalars 28–49 hold record timestamps, warmth and
+reserved journal-value slots (ignored). Scalars 28–49 hold record timestamps, warmth and
 lifecycle bits, five journal timestamps, trail head, paid memory and
 the rare beneficiary's touched and sticky timestamps and bits. -/
 def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit := do
@@ -174,7 +174,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
         constantWord 0,constantWord 0,constantWord 0]
       let cells := #[laneOutputs (28 + 4 * position) 4,key,beforeValue]
       for cell in [:3] do
-        let before := laneInputs (28 + 12 * entry + 4 * cell) 4
+        let before := Array.replicate 4 (constantWord 0)
         receives := receives.push (memory (8 + cell) (inputWord 0) (outputWord (19 + entry))
           (inputWord (99 + entry)) before)
         sends := sends.push (memory (8 + cell) (inputWord 0) (outputWord (19 + entry))

@@ -29,8 +29,8 @@ def creationSourceAbort : Except String NamedCircuit := do
 
 /-- Inputs0–26 are the prepared payload;27 depth;28 depth timestamp;
 29–32 creator balance;33 balance timestamp;34–37 creator metadata;
-38 metadata timestamp. Admission adds39 trail head,40–51 three old undo
-cells and52 their common timestamp. Soft failure instead adds39–42 prior
+38 metadata timestamp. Admission adds39 trail head,40–51 three reserved undo-value slots (ignored)
+and52 their common timestamp. Soft failure instead adds39–42 prior
 returndata descriptor,43 its timestamp,44–47 prior size and48 its timestamp. -/
 def creationCreatorPrecheck (admit : Bool) : Except String NamedCircuit := do
   let stageClock := scalarInput 2
@@ -79,7 +79,7 @@ def creationCreatorPrecheck (admit : Bool) : Except String NamedCircuit := do
       #[constantWord 2,constantWord 0,constantWord 0,constantWord 0],laneInputs 34 4]
     for cell in [:3] do
       receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 39)
-        (inputWord 52) (laneInputs (40 + 4 * cell) 4))
+        (inputWord 52) (Array.replicate 4 (constantWord 0)))
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 39) (inputWord 2) after[cell]!)
   else
     receives := receives ++ #[memory 4 (inputWord 4) (constantWord 0x101)

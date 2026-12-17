@@ -218,7 +218,7 @@ def creationReturnSuccess (install : Bool) : Except String NamedCircuit := do
       for cell in [:3] do
         let index := if entry = 0 then inputWord 39 else outputWord 5
         receives := receives.push (memory (8+cell) (inputWord 0) index (inputWord (74+entry))
-          (laneInputs (50+12*entry+4*cell) 4))
+          (Array.replicate 4 (constantWord 0)))
         sends := sends.push (memory (8+cell) (inputWord 0) index (inputWord 76) undo[cell]!)
   else
     receives := receives ++ #[

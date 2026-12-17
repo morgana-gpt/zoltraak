@@ -88,7 +88,7 @@ def rootConstructorRuntime (reject : Bool) : Except String NamedCircuit := do
 /-- Inputs0…10 are private93: run,generation,frame,target3,halt-clock
 ticket,postdeposit gas,outputOwner,offset,size.11 loader clock;12 handle;
 13…16 new digest;17…20 old digest;21…24 old metadata;25/26 account stamps;
-27 journal top;28…39/40…51 old undo triples;52/53 coupled undo stamps. -/
+27 journal top;28…39/40…51 reserved undo-value triples (ignored);52/53 coupled undo stamps. -/
 def rootConstructorInstall : Except String NamedCircuit := do
   let clock := scalarInput 11
   let head := scalarInput 27
@@ -120,7 +120,7 @@ def rootConstructorInstall : Except String NamedCircuit := do
     for cell in [:3] do
       let index := if entry = 0 then inputWord 27 else outputWord 1
       receives := receives.push (memory (8+cell) (inputWord 0) index (inputWord (52+entry))
-        (laneInputs (28+12*entry+4*cell) 4))
+        (Array.replicate 4 (constantWord 0)))
       sends := sends.push (memory (8+cell) (inputWord 0) index (inputWord 11) undo[cell]!)
   return {
     name := "root_creation_install"

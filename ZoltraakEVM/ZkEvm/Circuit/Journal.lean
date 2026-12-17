@@ -1,8 +1,11 @@
 import ZkEvm.Circuit.Declarations
 
 /-! Undo visits restore one word-valued KV entry. Writes to the journal
-are intended to be inlined into opcode workers. There is no KV read
-or KV write component in the registry. -/
+are intended to be inlined into opcode components. There is no KV read
+or KV write component in the registry. Popping restores the KV word and
+clears all three journal values at the same current clock. Together with
+zero initialization and append at the owned logical head, this preserves
+zero values at and above that head, including while flag 9 owns rollback. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -59,9 +62,9 @@ def revertWord : Except String NamedCircuit := do
       kvPort (outputWord 2) owner (outputWord 4) key (inputWord 24) current]
     sends := #[
       revertControl (outputWord 0) (outputWord 1),
-      record 8 (inputWord 1) h0,
-      record 9 (inputWord 1) key,
-      record 10 (inputWord 1) previous,
+      record 8 (inputWord 1) (Array.replicate 4 (constantWord 0)),
+      record 9 (inputWord 1) (Array.replicate 4 (constantWord 0)),
+      record 10 (inputWord 1) (Array.replicate 4 (constantWord 0)),
       kvPort (outputWord 2) owner (outputWord 4) key (inputWord 1) previous] }
 
 def revertDone : Except String NamedCircuit := do

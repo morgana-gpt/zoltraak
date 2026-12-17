@@ -54,7 +54,7 @@ SSTORE's pessimistic component authenticates context before claiming a static fa
 
 ## Undo trail
 
-The journal head is the token (21, run, top). Its owned channel includes every 64-bit top value a component can emit. An append at top j consumes the actual prior records for journal namespaces 8, 9 and 10, all owned by run at key j. It replaces them with the undo header, slot key and prior value, advances their timestamp to the opcode clock and emits head j + 1. An active append checks counter overflow. A rolled-back index may be reused, but its old records and timestamps are read rather than assumed zero.
+The journal head is the token (21, run, top). Its owned channel includes every 64-bit top value a component can emit. An append at top j consumes zero-valued records for journal namespaces 8, 9 and 10, all owned by run at key j, at their actual previous timestamp. It replaces them with the undo header, slot key and prior KV value, advances their timestamp to the opcode clock and emits head j + 1. An active append checks counter overflow. Rollback clears popped triples at the rollback clock; the [zero-tail invariant](Concrete-journal-zero.md#zero-tail-invariant) therefore permits reuse with literal-zero values while retaining genuine, potentially nonzero timestamps. The legacy journal-value input slots are reserved and ignored.
 
 The undo header is the existing [rollback-component](../ZoltraakEVM/ZkEvm/Circuit/Journal.lean) encoding: 160-bit owner, 32-bit namespace, 64-bit generation. TSTORE records namespace 12 and the prior transient value. A cold SLOAD/SSTORE records namespace 13 and prior value zero. A changed SSTORE records namespace 11 and its prior persistent value. The existing rollback visit restores these namespaces while preserving monotone resource timestamps.
 
@@ -62,7 +62,7 @@ The frame manager initializes the head, saves its mark on child entry and preser
 
 ### Coupled journal declarations
 
-An undo entry's three cells use one common timestamp. They begin at timestamp zero. Every append visits all three at one clock; every existing rollback visit also advances all three at one clock. Under those owned writers, equality of their timestamps is an inductive invariant. No other component may access namespaces 8–10 outside that coupled protocol. The existing generic rollback signature has three timestamp fields; on a compatible journal history their values coincide.
+An undo entry's three cells use one common timestamp. They begin at timestamp zero. Every append visits all three at one clock; every rollback visit clears and advances all three at one clock. Under those owned writers, equality of their timestamps is an inductive invariant. No other component may access namespaces 8–10 outside that coupled protocol. The existing generic rollback signature has three timestamp fields; on a compatible journal history their values coincide.
 
 The declaration cursor is (23, run, preceding key plus one, limit, final clock). Its demand is (24, run, limit, final clock). A declaration batch handles one through eight strictly increasing keys below limit. For each key it sends three zero-valued initial records and receives three independently supplied final values at one common timestamp bounded by final clock. One anchor closes the cursor chain. These nine components avoid twenty-seven namespace-by-namespace declaration variants and check key order only once per journal index. They permit sparse unused keys; every actual journal visit must still close against a declaration.
 
