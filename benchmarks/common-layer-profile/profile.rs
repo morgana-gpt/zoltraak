@@ -367,6 +367,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let prove_ms = start.elapsed().as_secs_f64() * 1000.;
         let resource_usage = rusage::difference(resources_before, rusage::read());
         drop(guard);
+        assert!(phases.report().get("Common before Keccak base").is_some(),
+            "profiling requires the instrumented RCS artifact, not a retained baseline library");
         let start = Instant::now();
         assert!(key.verify(statement, header, &proof));
         let verify_ms = start.elapsed().as_secs_f64() * 1000.;
