@@ -46,9 +46,12 @@ build fingerprints, proof hashes and independently audited boundary parity.
 Source folds improve from about 10.6 to 8.6 ms in the size panel. This recovers
 the standalone Boolean candidate’s source-fold regression. The required
 inactive-matrix evaluation remains near 0.1 s. Weighted row scheduling has a
-separate positive standalone comparison and is being measured incrementally
-on this integrated baseline before adoption. Matrix group concurrency stays
-isolated after mixed whole-proof results.
+separate positive standalone comparison. Its [incremental comparison](https://github.com/morgana-gpt/zoltraak/blob/4800835aa329068550e2cb103e95a9169c4dc7e8/IRs/Prover-weighted-incremental-measured.md#L1-L136)
+on this integrated baseline also preserves 35 proof pairs: storage medians
+improve about 30%, and the 512-copy original panel improves 1.014 → 0.885 s.
+One copy regresses 201.4 → 209.7 ms, so a short-domain planning cutoff is being
+measured before adoption. Matrix group concurrency stays isolated after mixed
+whole-proof results.
 
 ## Native CPU baseline
 
