@@ -12,7 +12,8 @@ first-proof initialization and remaining fixed work.
 Source `1bb30176777c0132a928adb5bb238407be60c51b` adds guarded weighted ranges
 and explicit parallel Boolean matrix evaluation in the EVM CLI. Generic
 verifier selection and the key/proof relation/parameters are unchanged.
-The [complete summary](data/prover-final-integrated-summary.json) and
+The [independently audited report](https://github.com/morgana-gpt/zoltraak/blob/be4e8b03ab637c5fa9d05473ab5e3059d94a106c/IRs/Prover-final-integrated-runtime.md#L17-L62),
+[summary](data/prover-final-integrated-summary.json) and
 [build manifest](data/prover-final-integrated-build.json) bind both panels:
 
 | Copies | Previous integrated median, ms | Current combination median, ms |
