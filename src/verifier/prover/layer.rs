@@ -13,24 +13,32 @@ fn eq_axes(q: &LocalPoint, low: usize) -> [Vec<F128>; 4] {
 }
 fn gate_rows(parts: &[Part], start: usize, z: usize, a: usize, low: usize) -> Vec<Row> {
     let count = 1 << low;
-    let mut out = Vec::new();
+    // Enumerate the original component/row/low-instance order before the
+    // workers allocate each row's one owned ABC vector. Only this small job
+    // list is additional storage; no ABC payload is copied.
+    let mut jobs = Vec::new();
     for (c, p) in parts.iter().enumerate() {
         let ch = &p.channels[start..start + 3];
         let width = ch.iter().map(Vec::len).max().unwrap();
         for j in 0..width {
             for l in 0..count.min(p.n) {
-                let values = (l..p.n)
-                    .step_by(count)
-                    .map(|y| std::array::from_fn(|i| ch[i].get(j).map_or(ZERO, |v| v.field(y))))
-                    .collect();
-                out.push(Row {
-                    index: ((l << a | j) << z) | c,
-                    values,
-                });
+                jobs.push((c, j, l));
             }
         }
     }
-    out
+    parallel::map_collect(jobs.len(), |job| {
+        let (c, j, l) = jobs[job];
+        let p = &parts[c];
+        let ch = &p.channels[start..start + 3];
+        let values = (l..p.n)
+            .step_by(count)
+            .map(|y| std::array::from_fn(|i| ch[i].get(j).map_or(ZERO, |v| v.field(y))))
+            .collect();
+        Row {
+            index: ((l << a | j) << z) | c,
+            values,
+        }
+    })
 }
 /// Predict before allocating: only original packed Boolean channels qualify.
 fn packed_boolean_qualifies(parts: &[Part], widths: [usize; 4]) -> bool {
