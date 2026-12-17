@@ -15,6 +15,7 @@ pub fn entry() -> Component {
         add: (0..64).map(AffineBit::wire).collect(),
     };
     Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::R1cs { constraints },
         left: vec![],
@@ -69,6 +70,7 @@ pub fn mixer(rounds: usize, bare: bool, extra_check: bool) -> Component {
         );
     }
     Component {
+        subcircuits: vec![],
         witness_words: next / 64,
         relation: Relation::R1cs { constraints },
         left: vec![],
