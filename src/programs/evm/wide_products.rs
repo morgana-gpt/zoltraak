@@ -1,4 +1,4 @@
-//! Full1…32-digit products in a native frame's private RAM. Actual Comba
+//! Full 1…32-digit products in a native frame's private RAM. Actual Comba
 //! components and native receipts establish the result; no host product oracle.
 use super::{copy::MemoryWord, validate};
 use crate::{
