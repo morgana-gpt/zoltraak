@@ -477,6 +477,7 @@ impl Description {
     #[cfg(feature = "prover")]
     pub(crate) fn evaluate_prover_roots(&self, roots: &[NodeId], point: &[&[E]]) -> Result<Vec<E>> {
         use primitives::field::F128;
+        let conversion_span = tracing::info_span!("Inactive graph point conversion").entered();
         let points: Vec<Vec<_>> = point
             .iter()
             .map(|axis| {
@@ -486,6 +487,7 @@ impl Description {
             })
             .collect();
         let refs: Vec<_> = points.iter().map(Vec::as_slice).collect();
+        drop(conversion_span);
         Ok(self
             .evaluate_roots_with(roots, &refs)?
             .into_iter()
@@ -498,6 +500,8 @@ impl Description {
         roots: &[NodeId],
         point: &[&[F]],
     ) -> Result<Vec<F>> {
+        #[cfg(feature = "prover")]
+        let validation_span = tracing::info_span!("Graph root validation").entered();
         if point.len() != self.rank {
             return Err(invalid("evaluation point rank"));
         }
@@ -514,6 +518,10 @@ impl Description {
         let Some(last) = roots.iter().map(|id| id.0).max() else {
             return Ok(Vec::new());
         };
+        #[cfg(feature = "prover")]
+        drop(validation_span);
+        #[cfg(feature = "prover")]
+        let reachability_span = tracing::info_span!("Graph reachability").entered();
         let mut reachable = vec![false; last + 1];
         for root in roots {
             reachable[root.0] = true;
@@ -536,8 +544,16 @@ impl Description {
                 }
             }
         }
+        #[cfg(feature = "prover")]
+        drop(reachability_span);
+        #[cfg(feature = "prover")]
+        let allocation_span = tracing::info_span!("Graph values allocation").entered();
         let mut factors = HashMap::new();
         let mut values = vec![F::ZERO; last + 1];
+        #[cfg(feature = "prover")]
+        drop(allocation_span);
+        #[cfg(feature = "prover")]
+        let evaluation_span = tracing::info_span!("Graph node evaluation").entered();
         for id in 0..=last {
             if !reachable[id] {
                 continue;
@@ -588,6 +604,8 @@ impl Description {
                     .sum(),
             };
         }
+        #[cfg(feature = "prover")]
+        drop(evaluation_span);
         Ok(roots.iter().map(|root| values[root.0]).collect())
     }
 

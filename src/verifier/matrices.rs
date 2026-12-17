@@ -347,12 +347,15 @@ impl Matrices {
             (bit_low, bit_high),
             (&[][..], slots),
         ].into_iter().enumerate() {
+            let root_span = tracing::info_span!("Inactive matrix root selection", group).entered();
             let matrices: Vec<_> = groups[group].iter()
                 .filter(|matrix| selected[matrix.component]).collect();
             let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
+            drop(root_span);
             let values = self.dag.evaluate_prover_roots(
                 &roots, &[&[], word, high, source_point, &[]],
             )?;
+            let _aggregation_span = tracing::info_span!("Inactive matrix aggregation", group).entered();
             for (matrix, value) in matrices.into_iter().zip(values) {
                 let term = value * operands.scales[matrix.channel];
                 sums[matrix.component] += if group == 2 {
