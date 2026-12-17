@@ -63,7 +63,7 @@ across code, frames, buffers and runs; it must not restart privately per run.
 
 Setup emits:
 
-- `[21, run, 0]`, the message's initially empty journal head;
+- `[21, run, 0, 0]`, the message's initially empty journal head;
 - existing scratch demands 5 for RAM (namespace 0), stack (namespace 3) and cold frame fields (namespace 4);
 - existing journal demand 24;
 - existing scratch demand 5 for shared LOG metadata 21, owner=run;

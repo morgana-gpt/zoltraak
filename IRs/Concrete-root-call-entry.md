@@ -1,5 +1,7 @@
 # Root CALL resolution, effects and launch
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 ## Definition 1. Admitted message
 
 This family continues the clean [message admission](Concrete-root-admission.md#definition-1-scope-and-prelude).
@@ -84,9 +86,9 @@ The five components are:
 | Component | Inputs | Effect |
 | --- | ---: | --- |
 | `root_call_zero_plain` | 27 | V=0, no owned touch candidate; no account write or clock tick |
-| `root_call_zero_touch` | 32 | metadata 4 and stamp; materialize an absent native E, journal T, set sticky R only at address 3 |
-| `root_call_value_distinct` | 42 | sender balance 4, recipient balance 4, recipient metadata 4, three stamps; debit/credit and materialize E when absent |
-| `root_call_value_wrap_touch` | 42 | same layout; a positive modulo 2²⁵⁶ recipient balance wraps to 0 with nonce/size 0 and E1, so journal T |
+| `root_call_zero_touch` | 33 | metadata 4 and stamp; materialize an absent native E, journal T, set sticky R only at address 3 |
+| `root_call_value_distinct` | 43 | sender balance 4, recipient balance 4, recipient metadata 4, three stamps; debit/credit and materialize E when absent |
+| `root_call_value_wrap_touch` | 43 | same layout; a positive modulo 2²⁵⁶ recipient balance wraps to 0 with nonce/size 0 and E1, so journal T |
 | `root_call_value_self` | 32 | balance 4 and stamp; authenticate funding, preserve the same account |
 
 Every positive case requires V>0 and actual sender balance ≥ V. Distinct

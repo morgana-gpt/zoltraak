@@ -6,6 +6,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 inductive SelfDestructKind where
   | selfBeneficiary | separateBeneficiary | zeroEmptyTouch | wrapEmptyTouch | pessimistic
   deriving DecidableEq
@@ -87,7 +91,9 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
     scalarChoice created (scalarConstant 1) (zeroExtend destroyed 63)] ++
     active.map (fun changed => zeroExtend changed 63) ++
     [if pessimistic then .const 0 else index] ++ indices ++ wordLimbs recipientAfter ++ headers
-  let mut guards := [carry (scalarInput 3),
+  let previousJournalFrontier : BVExpr 64 := scalarInput 50
+  let currentJournalClock : BVExpr 64 := scalarInput 3
+  let mut guards := [journalFrontierGuard previousJournalFrontier currentJournalClock,carry (scalarInput 3),
     gated contextActive (timestampGuard (scalarInput 29) (scalarInput 3)),
     gated readActive (timestampGuard (scalarInput 28) (scalarInput 3)),
     gated readActive (timestampGuard (scalarInput 30) (scalarInput 3)),
@@ -114,7 +120,7 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
   let stickySelector := ordinary.length
   let ordinary := ordinary ++ [zeroExtend stickyActive 63]
   let ⟨_, expression⟩ := packWords (ordinary ++ guards)
-  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 20 256 ++ Array.replicate 22 64) expression
+  let circuit ← lower (Array.replicate 8 64 ++ Array.replicate 20 256 ++ Array.replicate 22 64 ++ #[64]) expression
   let choose := fun selector yes no => PortWord.select selector yes no
   let zeros := Array.replicate 4 (constantWord 0)
   let senderOwner := #[inputWord 12,inputWord 13,outputWord 6]
@@ -152,10 +158,10 @@ def selfDestructOpcode (kind : SelfDestructKind) : Except String NamedCircuit :=
     let createdValue := #[inputWord 96,constantWord 0,constantWord 0,constantWord 0]
     let destroyedValue := #[inputWord 98,constantWord 0,constantWord 0,constantWord 0]
     receives := receives ++ #[lifecycle 0 (inputWord 95) createdValue,lifecycle 1 (inputWord 97) destroyedValue,
-      accountJournalHead (inputWord 104)]
+      accountJournalHead (inputWord 110) (inputWord 104)]
     sends := sends ++ #[lifecycle 0 (inputWord 3) createdValue,
       lifecycle 1 (choose 11 (inputWord 3) (inputWord 97)) #[outputWord 12,constantWord 0,constantWord 0,constantWord 0],
-      accountJournalHead (outputWord 18),frameHalt (outputWord 0) (constantWord 0) (outputWord 2)]
+      accountJournalHead (outputWord 0) (outputWord 18),frameHalt (outputWord 0) (constantWord 0) (outputWord 2)]
     if rareTouch then
       let touchPort := fun time value => kvPort (constantWord 22) beneficiaryOwner (outputWord 8)
         #[constantWord 2,constantWord 0,constantWord 0,constantWord 0] time value

@@ -7,6 +7,10 @@ set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
+/- Head-receiving components append one full64 previous-frontier scalar after
+   the documented input prefix; see Concrete-journal-frontier.md for exact slots.
+   The guard binds it to the existing authenticated operation clock. -/
+
 def rootEffectRecord (incoming : Bool) (clock : PortWord)
     (zeroValue : Bool := false) (sameTarget : Bool := false) (touched : Bool := false) : Array PortWord := Id.run do
   let mut packet := rootCallAdvance (if incoming then .callEffects else .frameInit) clock
@@ -60,7 +64,8 @@ def rootCallTransfer (wrapTouch : Bool) : Except String NamedCircuit := do
     add64 (.const 2) (zeroExtend thirdActive 63)] ++
     wordLimbs (rippleSubtract sender amount) ++ wordLimbs recipientAfter ++
     wordLimbs headerSender ++ wordLimbs headerTarget ++ wordLimbs headerThird
-  let guards := [carry clock,timestampGuard (scalarInput 39) clock,
+  let previousJournalFrontier : BVExpr 64 := scalarInput 42
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,timestampGuard (scalarInput 39) clock,
     timestampGuard (scalarInput 40) clock,timestampGuard (scalarInput 41) clock,
     zeroExtend (.un .not (anyBit amount)) 63,zeroExtend (unsignedLess sender amount) 63,
     zeroExtend (.un .not (anyBit (.bin (rootEntryAddress 6) .xor (rootEntryAddress 9)))) 63,
@@ -74,11 +79,11 @@ def rootCallTransfer (wrapTouch : Bool) : Except String NamedCircuit := do
   let targetBalance := account (laneInputs 9 3) 0
   let targetMetadata := account (laneInputs 9 3) 2
   let touch := fun stamp value => kvPort (constantWord 22) (laneInputs 9 3) (inputWord 2) (key 2) stamp value
-  let mut receives := #[rootEffectRecord true (inputWord 4),#[constantWord 21,inputWord 1,constantWord 0],
+  let mut receives := #[rootEffectRecord true (inputWord 4),#[constantWord 21,inputWord 1,inputWord 42,constantWord 0],
     senderBalance (inputWord 39) (laneInputs 27 4),targetBalance (inputWord 40) (laneInputs 31 4),
     targetMetadata (inputWord 41) (laneInputs 35 4)]
   let afterMetadata := #[inputWord 35,inputWord 36,inputWord 37,constantWord 1]
-  let mut sends := #[rootEffectRecord false (outputWord 0),#[constantWord 21,inputWord 1,outputWord 3],
+  let mut sends := #[rootEffectRecord false (outputWord 0),#[constantWord 21,inputWord 1,outputWord 0,outputWord 3],
     senderBalance (inputWord 4) (laneOutputs 4 4),targetBalance (inputWord 4) (laneOutputs 8 4),
     targetMetadata (inputWord 4) (if wrapTouch then laneInputs 35 4 else chooseWords 2 afterMetadata (laneInputs 35 4))]
   let (r0,s0) := rootFreshUndo (constantWord 0) (inputWord 4) 1 (laneOutputs 12 4) (key 0) (laneInputs 27 4)
@@ -92,7 +97,7 @@ def rootCallTransfer (wrapTouch : Bool) : Except String NamedCircuit := do
     sends := sends.push (touch (inputWord 4) (key 1))
   return {
     name := if wrapTouch then "root_call_value_wrap_touch" else "root_call_value_distinct"
-    circuit := ← lower (Array.replicate 42 64) expression
+    circuit := ← lower (Array.replicate 43 64) expression
     receives
     sends
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }
@@ -128,7 +133,8 @@ def rootCallZeroTouch : Except String NamedCircuit := do
     zeroExtend sticky 63,add64 (.const 1) (zeroExtend metadataActive 63)] ++
     wordLimbs (undoHeader (rootEntryAddress 9) (scalarInput 2) 16) ++
     wordLimbs (undoHeader (rootEntryAddress 9) (scalarInput 2) 22)
-  let guards := [carry clock,timestampGuard (scalarInput 31) clock]
+  let previousJournalFrontier : BVExpr 64 := scalarInput 32
+  let guards := [journalFrontierGuard previousJournalFrontier clock,carry clock,timestampGuard (scalarInput 31) clock]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
   let key := fun index => #[constantWord index,constantWord 0,constantWord 0,constantWord 0]
   let zero := Array.replicate 4 (constantWord 0)
@@ -138,12 +144,12 @@ def rootCallZeroTouch : Except String NamedCircuit := do
   let (r1,s1) := rootFreshUndo (outputWord 2) (inputWord 4) 1 (laneOutputs 9 4) (key 2) zero
   return {
     name := "root_call_zero_touch"
-    circuit := ← lower (Array.replicate 32 64) expression
+    circuit := ← lower (Array.replicate 33 64) expression
     receives := #[rootEffectRecord true (inputWord 4) true false true,
-      #[constantWord 21,inputWord 1,constantWord 0],metadata (inputWord 31) (laneInputs 27 4),
+      #[constantWord 21,inputWord 1,inputWord 32,constantWord 0],metadata (inputWord 31) (laneInputs 27 4),
       lifecycle 2 (constantWord 0) zero,lifecycle 3 (constantWord 0) zero] ++ r0 ++ r1
     sends := #[rootEffectRecord false (outputWord 0) true,
-      #[constantWord 21,inputWord 1,outputWord 4],
+      #[constantWord 21,inputWord 1,outputWord 0,outputWord 4],
       metadata (inputWord 4) (chooseWords 2 #[inputWord 27,inputWord 28,inputWord 29,constantWord 1] (laneInputs 27 4)),
       lifecycle 2 (inputWord 4) (key 1),
       lifecycle 3 (.select 3 (inputWord 4) (constantWord 0)) (chooseWords 3 (key 1) zero)] ++ s0 ++ s1

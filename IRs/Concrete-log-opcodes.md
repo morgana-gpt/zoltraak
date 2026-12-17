@@ -1,5 +1,7 @@
 # Log commands and private payload snapshots
 
+Current journal-head argument additions and costs are specified by the [frontier ABI](Concrete-journal-frontier.md). Earlier family cost tables below are retained measurement snapshots unless explicitly refreshed.
+
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
 A log command records the current context address, zero to four 256-bit topics, and a byte snapshot of the current frame's RAM. LOG0 through LOG4 share four finite PermCS component bodies. They use [execution control](Concrete-resources.md#execution-control), inline resource-history ports, and the existing [copy engine](Concrete-copy-opcodes.md#copy-handoff-and-completion). No resource read/write service component is added.
@@ -89,12 +91,13 @@ All physical input carriers are 64-bit words; unused fields are pruned during co
 | 20–23 | Authenticated context field 0x102 |
 | 24–39 | Four topic words |
 | 40–63 | Six prior metadata words |
-| 64–75 | Three prior journal words |
+| 64–75 | Reserved old journal-value hints; ignored |
 | 76–78 | Previous offset, length and context timestamps |
 | 79–82 | Previous topic timestamps |
 | 83–86 | Previous common metadata, common journal, instruction and count timestamps |
 | 87–92 | Committed count, journal head, allocator next owner, unused former next-dispatch slot, paid memory, source family byte |
 | 93–95 | Expected helper gas, paid extent and failure bit |
+| 96 | Previous journal frontier, checked against clock at word 3 |
 
 ## Refinement statement and composition boundary
 

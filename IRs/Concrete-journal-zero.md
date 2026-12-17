@@ -23,7 +23,8 @@ visited index, including an index that was subsequently popped.
 ## Logical head
 
 The **logical head** H is the next append index. During execution it is owned
-by `[21, run, H]`. During rollback, that token is withheld and the owned cursor
+by `[21, run, frontier, H]`. Its [clock frontier](Concrete-journal-frontier.md) authenticates
+the current head and checkpoint observations. During rollback, that token is withheld and the owned cursor
 `[9, run, clock, H, mark, frame]` carries the logical head. The completed
 rollback join restores the execution token at mark. Root settlement can retire
 head ownership instead of resuming execution.
@@ -77,6 +78,10 @@ actual timestamp of the pop.
 
 ## Observable simulation obligation
 
+This statement requires the [ordered head/timeline refinement](Concrete-journal-frontier.md#refinement-statement-and-argument).
+The former unversioned head interface did not establish that premise.
+
+
 Compare two auxiliary journal representations at the same logical head H:
 they agree on the live triples below H, KV state, other resources, control and
 clocks; their unused suffixes may differ. The new representation additionally
@@ -104,11 +109,12 @@ The five root fresh-append components in `RootCallEffects` and
 change. Coupled declarations, checkpoint/return joins and root settlement
 retain their interfaces.
 
-All raw input arities, names, IDs, calls, timestamp selectors and tuple shapes
-remain unchanged. The focused exporter is `ExportJournalZero.lean`; it selects
-exactly the 39 append components and rollback. Its Boolean circuits, guards and
-call descriptions must match the frozen full export byte-for-byte as JSON
-values; only journal port descriptors change.
+The zero-value specialization preserves raw input arities, names, IDs, calls,
+timestamp selectors and tuple shapes. The separate [frontier repair](Concrete-journal-frontier.md)
+appends one explicit scalar to head receivers and adds one head packet field. The focused exporter is `ExportJournalZero.lean`; it selects
+exactly the 39 append components and rollback. For the zero-value specialization alone, Boolean circuits, guards and call
+descriptions match the frozen export as JSON values; only journal ports change.
+The separate frontier export includes its new comparison guards and exact ABI additions.
 
 The maintained message-plan producer invokes kernels with their existing
 input vectors. It has no separate journal interpreter. Explicit plans and
