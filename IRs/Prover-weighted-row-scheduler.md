@@ -118,3 +118,28 @@ whether to adopt it. The source program and independent public claims remain
 those of the published matched-gas study. Model reproduction is simply
 `python3 simulate.py` and `python3 secondary.py` in the scheduler-simulation
 directory; both read the published sibling analysis table, not witness advice.
+
+## Frozen native comparison arm
+
+The executable was built from clean source commit
+`07ccb449c2b67c5894cd87c797675828b1be97ee`. The
+[range helper](https://github.com/morgana-gpt/zoltraak/blob/07ccb449c2b67c5894cd87c797675828b1be97ee/src/verifier/prover/cubic/ranges.rs#L1-L74),
+[message paths](https://github.com/morgana-gpt/zoltraak/blob/07ccb449c2b67c5894cd87c797675828b1be97ee/src/verifier/prover/cubic.rs#L125-L214),
+[dense bind](https://github.com/morgana-gpt/zoltraak/blob/07ccb449c2b67c5894cd87c797675828b1be97ee/src/verifier/prover/cubic.rs#L297-L324)
+and [independent coefficient oracle](https://github.com/morgana-gpt/zoltraak/blob/07ccb449c2b67c5894cd87c797675828b1be97ee/src/verifier/prover/cubic/scheduling_tests.rs#L97-L139)
+are fixed at that commit. Later provenance-only commits do not alter its binary.
+
+The retained executable is
+`/home/codex/work/evm-message-proof-artifacts/storage-weighted-range-simulation/storage-control-native`,
+SHA256 `889d00289d3a41d2050704be5adeb4c980b81d4db5f3dfc09127e2b6b9b173b8`.
+Its exact link command, library hashes, source hashes, empty tracked diff and
+zero proof-run count are in `build-manifest.json` beside the simulation data.
+The comparison record confirms that all three harness sources, native flags
+and the four non-RCS libraries match the frozen matched-gas baseline.
+
+Rebuild this arm using the unchanged storage-control build script from the
+source commit, with a fresh HDD artifact directory. Root can run the existing
+matched-gas cases under this arm, or link its other unchanged harness against
+the recorded RCS library. No proof, key setup or performance measurement was
+performed while preparing this candidate. Actual proof parity and performance
+remain the next decision point.

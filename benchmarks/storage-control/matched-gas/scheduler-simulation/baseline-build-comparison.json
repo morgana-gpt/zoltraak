@@ -1,0 +1,30 @@
+{
+  "baseline_source": "e86e4cf173207cf165eb6d4d465f48829bcce10d",
+  "candidate_source": "07ccb449c2b67c5894cd87c797675828b1be97ee",
+  "native_flags_match": true,
+  "same_harness_sources": [
+    {
+      "baseline_path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/storage_control.rs",
+      "candidate_path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/storage_control.rs",
+      "same_sha256": true
+    },
+    {
+      "baseline_path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/support/profile.rs",
+      "candidate_path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/support/profile.rs",
+      "same_sha256": true
+    },
+    {
+      "baseline_path": "/home/codex/work/lean-agents/storage-matched-gas-harness/benchmarks/storage-control/support/rusage.rs",
+      "candidate_path": "/home/codex/work/lean-agents/weighted-row-scheduler/benchmarks/storage-control/support/rusage.rs",
+      "same_sha256": true
+    }
+  ],
+  "same_non_rcs_libraries": {
+    "serde_json": true,
+    "tracing": true,
+    "parallel": true,
+    "leanvm_verifier": true
+  },
+  "proof_runs": 0,
+  "key_setups": 0
+}
