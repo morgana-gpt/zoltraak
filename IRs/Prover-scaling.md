@@ -1,5 +1,37 @@
 # Proving the same component workload one to four times
 
+## Native CPU baseline
+
+Rebuilding the entire dependency graph with `RUSTFLAGS='-C target-cpu=native'`
+changes the performance baseline substantially. All thirteen native proofs
+verify and are byte-identical to the portable proofs, with the same key,
+parameters, claims and frames. Three rotated warm samples give:
+
+| Workload copies | Portable build | Native CPU build |
+| ---: | ---: | ---: |
+| 1 | 5.060 s | 0.340 s |
+| 2 | 5.330 s | 0.352 s |
+| 3 | 5.614 s | 0.360 s |
+| 4 | 5.782 s | 0.366 s |
+
+The host is an AMD EPYC 7443P. Its native build selects AVX2/PCLMUL/VPCLMUL
+paths; the portable build excludes those compile-time paths. The paired Keccak
+prefix falls from 1.359 seconds to 10.7 milliseconds, and universal contraction
+from 1.372 seconds to 190 milliseconds. The 24 configured backend workers do
+not imply 24-way use in the former stage: Product/Skip expose one task per
+256 full permutations, interleaving their two halves into 512 lanes.
+
+The native [raw record and build manifest](Prover-scaling-native.json) and
+[published comparison](https://github.com/morgana-gpt/zoltraak/blob/ffcdd6bdf75486169eb2243375b67c4eb4090b2e/IRs/Concrete-workload-scaling.md#L125-L175)
+preserve every sample and the proof parity checks. Key setup is a separate
+18.997 seconds; the first cold proof takes 1.030 seconds. The remaining warm
+fixed cost includes approximately 190 milliseconds of matrix evaluation and
+an 80-millisecond inclusive Local span. Larger native workloads and known
+component baselines are the next measurements. Further circuit/program
+optimization is shelved while this prover work proceeds.
+
+## Portable build measurements
+
 The remaining proving cost is largely fixed for this small workload. With both
 focused prover fixes and one reused key, four copies take only 14.3% longer
 than one copy. These measurements use the frozen 897-component program at

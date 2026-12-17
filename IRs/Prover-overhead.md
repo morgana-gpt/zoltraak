@@ -4,6 +4,10 @@ The initial small nested-message measurements spent most proving time on
 matrix work independent of the message's active component count. Two focused
 changes remove that overhead while preserving the complete proof bytes.
 
+These tables use a portable x86 build. The subsequent
+[native CPU comparison](Prover-scaling.md#native-cpu-baseline) preserves the
+same key and proof bytes while removing much of the software arithmetic cost.
+
 The [inactive-source identity](Prover-inactive-components.md) skips zero-visit
 source projections and folding, then reconstructs their matrix values before
 component interpolation. The [sparse-support constructor](Concrete-sparse-support-cache.md)
