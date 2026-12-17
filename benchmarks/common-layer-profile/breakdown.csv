@@ -1,0 +1,10 @@
+category,ms,pct_of_common
+"Boolean sumcheck messages, including first packed message",979.0511519999998,55.059378611691045
+Packed ABC conversion to field tables,292.1609,16.43039546582589
+Regrouping rows when switching axes,204.541595,11.502905744953535
+Remaining Boolean table folds,155.12766199999993,8.723990220282623
+"Resource-bus preparation, including upper product tree",91.569256,5.149625047675612
+Resource-bus messages and folds,36.84550900000001,2.072098915390961
+Initial row/weight setup,10.519294,0.5915786829835528
+Keccak base/endpoint work outside ordinary callbacks,7.054652999999996,0.39673597207625977
+Native/transcript/dispatch and other,1.3032470000004934,0.07329133912053015
