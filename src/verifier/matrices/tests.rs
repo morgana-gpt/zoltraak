@@ -165,12 +165,15 @@ fn sparse_source_contractions(key: &Verifier, q: &TemplateClaim, selected: &[boo
 #[test]
 fn fast_prover_contractions_match_portable_and_sparse_views() {
     use crate::dsl::{Builder, Program as DslProgram, Subcircuit};
-    let mut builder = Builder::new(2);
-    let product = builder.mul64(builder.input(0), builder.input(1));
-    let bit = builder.and_bits(builder.input(0).bit(3), builder.input(1).bit(5));
-    let packed = builder.pack_bits(&[bit]);
-    let boxed = builder.subcircuit(&Subcircuit::mul64(), &[product, packed])[0];
-    let source = DslProgram::compile_with_natives(0, vec![builder.finish(&[product, packed, boxed])],
+    let definitions = (0..5).map(|_| {
+        let mut builder = Builder::new(2);
+        let product = builder.mul64(builder.input(0), builder.input(1));
+        let bit = builder.and_bits(builder.input(0).bit(3), builder.input(1).bit(5));
+        let packed = builder.pack_bits(&[bit]);
+        let boxed = builder.subcircuit(&Subcircuit::mul64(), &[product, packed])[0];
+        builder.finish(&[product, packed, boxed])
+    }).collect();
+    let source = DslProgram::compile_with_natives(0, definitions,
         vec![crate::programs::evm::hash::permutation()]).unwrap().source;
     for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
         for bits in [false, true] {
@@ -179,7 +182,13 @@ fn fast_prover_contractions_match_portable_and_sparse_views() {
                 else { SparseProgram::from_rcs(&source, profile) }.unwrap();
             let key = Verifier::from_sparse(sparse).unwrap();
             let (_, q) = points(&key);
-            for selected in [vec![true; key.program.components.len()], (0..key.program.components.len()).map(|i| i % 2 == 0).collect()] {
+            let n = key.program.components.len();
+            let selections = [vec![true; n], vec![false; n],
+                (0..n).map(|i| i == 0).collect(),
+                (0..n).map(|i| i % 3 == 0).collect(),
+                (0..n).map(|i| i != 1).collect(),
+                (0..n).map(|i| i % 2 == 0).collect(), vec![true; n]];
+            for selected in selections {
                 let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
                 assert_eq!(actual, portable_source_contractions(&key, &q, &selected));
                 assert_eq!(actual, sparse_source_contractions(&key, &q, &selected));
@@ -190,26 +199,44 @@ fn fast_prover_contractions_match_portable_and_sparse_views() {
 
 #[cfg(feature = "prover")]
 #[test]
-#[ignore = "explicit full EVM key off-cube validation; requires RCS_MATRIX_SOURCE and RCS_MATRIX_STATEMENT"]
+#[ignore = "explicit full EVM key off-cube validation; requires RCS_MATRIX_SOURCE and statement or typed witness/claim paths"]
 fn fast_prover_full_key_contractions_match_portable_and_sparse() {
     use std::time::Instant;
     let source = std::fs::read_to_string(std::env::var("RCS_MATRIX_SOURCE").unwrap()).unwrap();
     let (model, _) = crate::programs::evm::circuit::compile(&source, 0).unwrap();
     drop(source);
     let bridge = crate::programs::evm::message_proof::MessageProofBridge::new(model.source).unwrap();
-    let statement: crate::Statement = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_STATEMENT").unwrap()).unwrap()).unwrap();
+    let statement: crate::Statement = if let Ok(path) = std::env::var("RCS_MATRIX_STATEMENT") {
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    } else {
+        use crate::programs::evm::message_witness::{MessageClaim, MessageWitness};
+        let witness: MessageWitness = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_WITNESS").unwrap()).unwrap()).unwrap();
+        let claim: MessageClaim = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_CLAIM").unwrap()).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(&witness.claim).unwrap(), serde_json::to_value(&claim).unwrap());
+        let counts: Vec<_> = witness.frames.iter().map(|frames| u32::try_from(frames.len()).unwrap()).collect();
+        bridge.statement(&claim, &counts).unwrap()
+    };
+    let key_setup = Instant::now();
     let key = Verifier::from_rcs(bridge.source(), Profile::default()).unwrap();
-    assert_eq!(format!("{:?}", key.program_id()), "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])");
+    let key_setup_ms = key_setup.elapsed().as_secs_f64() * 1000.;
+    let expected_id = std::env::var("RCS_MATRIX_KEY_ID").unwrap_or_else(|_| "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])".into());
+    assert_eq!(format!("{:?}", key.program_id()), expected_id);
     super::super::entries::assert_component_ranges(&key);
     let (_, mut q) = points(&key);
     let mut reports = Vec::new();
-    for probe in 0..2 {
+    for probe in 0..4 {
         if probe != 0 {
             for point in [&mut q.u, &mut q.operands.native, &mut q.operands.boolean, &mut q.operands.slot, &mut q.operands.gamma] {
                 for value in point { *value = E::new(value.c0.rotate_left(7) ^ 91, value.c1.rotate_right(11) ^ 37); }
             }
         }
-        let selected: Vec<_> = statement.counts.iter().map(|&count| count == 0 || probe == 1).collect();
+        let first = key.entry_slice().first().unwrap().component as usize;
+        let selected: Vec<_> = statement.counts.iter().enumerate().map(|(component, &count)| match probe {
+            0 => count == 0,
+            1 => true,
+            2 => component == first,
+            _ => false,
+        }).collect();
         let start = Instant::now();
         let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
         let fast_ms = start.elapsed().as_secs_f64() * 1000.;
@@ -221,7 +248,8 @@ fn fast_prover_full_key_contractions_match_portable_and_sparse() {
         let sparse_ms = start.elapsed().as_secs_f64() * 1000.;
         reports.push(serde_json::json!({"probe":probe,"selected_components":selected.iter().filter(|&&v| v).count(),"fast_ms":fast_ms,"portable_ms":portable_ms,"sparse_ms":sparse_ms,"portable_equal":true,"sparse_equal":true}));
     }
-    let report = serde_json::json!({"program_id":format!("{:?}",key.program_id()),"components":key.program.components.len(),"nodes":key.tensor_description().0.node_count(),"patches":key.tensor_description().0.patch_count(),"probes":reports});
+    let topology_plan_bytes: usize = key.program.matrices.source_plans.get().unwrap().iter().map(|plan| plan.storage_bytes()).sum();
+    let report = serde_json::json!({"program_id":format!("{:?}",key.program_id()),"components":key.program.components.len(),"nodes":key.tensor_description().0.node_count(),"patches":key.tensor_description().0.patch_count(),"key_setup_ms":key_setup_ms,"topology_plan_bytes":topology_plan_bytes,"probes":reports});
     eprintln!("{report}");
     if let Ok(path) = std::env::var("RCS_FAST_SCALAR_REPORT") { std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap(); }
 }

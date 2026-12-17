@@ -27,6 +27,10 @@ pub struct Matrices {
     // All roots in one group use the same point for a fresh claim.
     #[serde(skip)]
     groups: OnceLock<[Vec<LocalMatrix>; 3]>,
+    // Fixed ALL-roots topologies, never statement-dependent or serialized.
+    #[cfg(feature = "prover")]
+    #[serde(skip)]
+    source_plans: OnceLock<[crate::recursive_tensor::RootEvaluationPlan; 3]>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -132,6 +136,8 @@ impl Matrices {
             dag,
             root,
             groups: OnceLock::new(),
+            #[cfg(feature = "prover")]
+            source_plans: OnceLock::new(),
         };
         matrices.validate(program)?;
         Ok(matrices)
@@ -264,6 +270,16 @@ impl Matrices {
                 return Err(matrix_error("fixed Mul256 matrix"));
             }
         }
+        #[cfg(feature = "prover")]
+        if self.source_plans.get().is_none() {
+            let _plan_span = tracing::info_span!("Prepare all-root graph plans").entered();
+            let prepare = |group: &[LocalMatrix]| {
+                let roots: Vec<_> = group.iter().map(|matrix| matrix.root).collect();
+                self.dag.prepare_root_evaluation(&roots)
+            };
+            let plans = [prepare(&groups[0])?, prepare(&groups[1])?, prepare(&groups[2])?];
+            let _ = self.source_plans.set(plans);
+        }
         let _ = self.groups.set(groups);
         Ok(())
     }
@@ -348,15 +364,29 @@ impl Matrices {
             (&[][..], slots),
         ].into_iter().enumerate() {
             let root_span = tracing::info_span!("Inactive matrix root selection", group).entered();
-            let matrices: Vec<_> = groups[group].iter()
-                .filter(|matrix| selected[matrix.component]).collect();
-            let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
+            let selection: Vec<_> = groups[group].iter().enumerate()
+                .filter_map(|(index, matrix)| selected[matrix.component].then_some(index))
+                .collect();
             drop(root_span);
-            let values = self.dag.evaluate_prover_roots(
-                &roots, &[&[], word, high, source_point, &[]],
-            )?;
+            if selection.is_empty() {
+                continue;
+            }
+            // Small selections retain exact dependency discovery; a fixed all-roots
+            // plan is worthwhile only when at least half the public group is needed.
+            let planned = selection.len() >= groups[group].len().div_ceil(2);
+            let point = [&[][..], word, high, source_point, &[][..]];
+            let values = if planned {
+                let plans = self.source_plans.get()
+                    .ok_or_else(|| matrix_error("matrix graph requires topology preparation"))?;
+                self.dag.evaluate_prover_plan(&plans[group], &point)?
+            } else {
+                let roots: Vec<_> = selection.iter().map(|&index| groups[group][index].root).collect();
+                self.dag.evaluate_prover_roots(&roots, &point)?
+            };
             let _aggregation_span = tracing::info_span!("Inactive matrix aggregation", group).entered();
-            for (matrix, value) in matrices.into_iter().zip(values) {
+            for (position, &index) in selection.iter().enumerate() {
+                let matrix = &groups[group][index];
+                let value = values[if planned { index } else { position }];
                 let term = value * operands.scales[matrix.channel];
                 sums[matrix.component] += if group == 2 {
                     term * operands.gamma[matrix.word] * slot_scale

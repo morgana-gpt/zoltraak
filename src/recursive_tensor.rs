@@ -96,6 +96,25 @@ enum NativeNode {
     Sum(Vec<NativePatch>),
 }
 
+/// A graph-derived topology only: no point or evaluated field values are cached.
+/// Construction and use stay inside the immutable authoritative matrix key.
+#[cfg(feature = "prover")]
+#[derive(Clone, Debug)]
+pub(crate) struct RootEvaluationPlan {
+    roots: Box<[NodeId]>,
+    order: Box<[usize]>,
+    last: Option<usize>,
+}
+
+#[cfg(all(test, feature = "prover"))]
+impl RootEvaluationPlan {
+    pub(crate) fn storage_bytes(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + std::mem::size_of_val(self.roots.as_ref())
+            + std::mem::size_of_val(self.order.as_ref())
+    }
+}
+
 /// A fixed-rank acyclic tensor description. Node contents are immutable, so a
 /// valid description stays valid when more tensors are appended.
 #[derive(Clone, Debug, Serialize)]
@@ -472,10 +491,40 @@ impl Description {
         self.evaluate_roots_with(roots, point)
     }
 
+    /// Prepare the exact ascending dependency closure of a fixed ordered root list.
+    /// No caller supplies a topology or coefficients; all data comes from this graph.
+    #[cfg(feature = "prover")]
+    pub(crate) fn prepare_root_evaluation(&self, roots: &[NodeId]) -> Result<RootEvaluationPlan> {
+        for &root in roots {
+            self.node(root)?;
+        }
+        let last = roots.iter().map(|root| root.0).max();
+        let order = match last {
+            None => Box::new([]) as Box<[usize]>,
+            Some(last) => self.reachable(roots, last)
+                .into_iter()
+                .enumerate()
+                .filter_map(|(id, selected)| selected.then_some(id))
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+        };
+        Ok(RootEvaluationPlan { roots: roots.into(), order, last })
+    }
+
     /// The identical compiled traversal using the prover's field arithmetic.
     /// Limb conversion preserves the public field basis; graph/key data is untouched.
     #[cfg(feature = "prover")]
     pub(crate) fn evaluate_prover_roots(&self, roots: &[NodeId], point: &[&[E]]) -> Result<Vec<E>> {
+        self.evaluate_prover(roots, point, None)
+    }
+
+    #[cfg(feature = "prover")]
+    pub(crate) fn evaluate_prover_plan(&self, plan: &RootEvaluationPlan, point: &[&[E]]) -> Result<Vec<E>> {
+        self.evaluate_prover(&plan.roots, point, Some(plan))
+    }
+
+    #[cfg(feature = "prover")]
+    fn evaluate_prover(&self, roots: &[NodeId], point: &[&[E]], plan: Option<&RootEvaluationPlan>) -> Result<Vec<E>> {
         use primitives::field::F128;
         let conversion_span = tracing::info_span!("Inactive graph point conversion").entered();
         let points: Vec<Vec<_>> = point
@@ -488,8 +537,17 @@ impl Description {
             .collect();
         let refs: Vec<_> = points.iter().map(Vec::as_slice).collect();
         drop(conversion_span);
-        Ok(self
-            .evaluate_roots_with(roots, &refs)?
+        let values = match plan {
+            None => self.evaluate_roots_with(roots, &refs)?,
+            Some(plan) => {
+                self.validate_root_point(roots, &refs)?;
+                match plan.last {
+                    None => Vec::new(),
+                    Some(last) => self.evaluate_nodes(roots, &refs, last, plan.order.iter().copied()),
+                }
+            }
+        };
+        Ok(values
             .into_iter()
             .map(|value: F128| E::new(value.c0, value.c1))
             .collect())
@@ -500,8 +558,21 @@ impl Description {
         roots: &[NodeId],
         point: &[&[F]],
     ) -> Result<Vec<F>> {
+        self.validate_root_point(roots, point)?;
+        let Some(last) = roots.iter().map(|id| id.0).max() else {
+            return Ok(Vec::new());
+        };
         #[cfg(feature = "prover")]
-        let validation_span = tracing::info_span!("Graph root validation").entered();
+        let reachability_span = tracing::info_span!("Graph reachability").entered();
+        let reachable = self.reachable(roots, last);
+        #[cfg(feature = "prover")]
+        drop(reachability_span);
+        Ok(self.evaluate_nodes(roots, point, last, (0..=last).filter(|&id| reachable[id])))
+    }
+
+    fn validate_root_point<F>(&self, roots: &[NodeId], point: &[&[F]]) -> Result<()> {
+        #[cfg(feature = "prover")]
+        let _validation_span = tracing::info_span!("Graph root validation").entered();
         if point.len() != self.rank {
             return Err(invalid("evaluation point rank"));
         }
@@ -515,13 +586,10 @@ impl Description {
                 return Err(invalid("evaluation point dimensions"));
             }
         }
-        let Some(last) = roots.iter().map(|id| id.0).max() else {
-            return Ok(Vec::new());
-        };
-        #[cfg(feature = "prover")]
-        drop(validation_span);
-        #[cfg(feature = "prover")]
-        let reachability_span = tracing::info_span!("Graph reachability").entered();
+        Ok(())
+    }
+
+    fn reachable(&self, roots: &[NodeId], last: usize) -> Vec<bool> {
         let mut reachable = vec![false; last + 1];
         for root in roots {
             reachable[root.0] = true;
@@ -544,8 +612,17 @@ impl Description {
                 }
             }
         }
-        #[cfg(feature = "prover")]
-        drop(reachability_span);
+        reachable
+    }
+
+    /// One arithmetic implementation for discovered and prepared node orders.
+    fn evaluate_nodes<F: RootScalar>(
+        &self,
+        roots: &[NodeId],
+        point: &[&[F]],
+        last: usize,
+        order: impl Iterator<Item = usize>,
+    ) -> Vec<F> {
         #[cfg(feature = "prover")]
         let allocation_span = tracing::info_span!("Graph values allocation").entered();
         let mut factors = HashMap::new();
@@ -554,10 +631,7 @@ impl Description {
         drop(allocation_span);
         #[cfg(feature = "prover")]
         let evaluation_span = tracing::info_span!("Graph node evaluation").entered();
-        for id in 0..=last {
-            if !reachable[id] {
-                continue;
-            }
+        for id in order {
             values[id] = match &self.native[id] {
                 NativeNode::Constant(value) => F::coefficient(*value),
                 NativeNode::Alias(child) => values[*child],
@@ -606,7 +680,7 @@ impl Description {
         }
         #[cfg(feature = "prover")]
         drop(evaluation_span);
-        Ok(roots.iter().map(|root| values[root.0]).collect())
+        roots.iter().map(|root| values[root.0]).collect()
     }
 
     /// Evaluate roots with caller-supplied suffix equality weights. The callback
@@ -780,6 +854,52 @@ impl Description {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn fixed_root_topology_preserves_shared_nodes_suffixes_and_dimensions() -> Result<()> {
+        let mut graph = Description::new(2);
+        let one = graph.scalar(E::ONE);
+        let value = graph.scalar(E::new(13, 29));
+        let alias = graph.tensor(vec![0, 0], vec![Patch::new(value, vec![0, 0])])?;
+        let split = graph.tensor(vec![1, 0], vec![
+            Patch::new(one, vec![0, 0]), Patch::new(value, vec![1, 0]),
+        ])?;
+        let same_child = graph.tensor(vec![1, 0], vec![
+            Patch::new(one, vec![0, 0]), Patch::new(one, vec![1, 0]),
+        ])?;
+        let long = graph.tensor(vec![4, 3], vec![
+            Patch::scaled(alias, vec![9, 3], E::new(7, 11)),
+            Patch::new(one, vec![5, 6]),
+            Patch::new(split, vec![2, 1]),
+        ])?;
+        let root = graph.tensor(vec![5, 3], vec![
+            Patch::new(long, vec![0, 0]), Patch::new(long, vec![1, 0]),
+        ])?;
+        for roots in [vec![], vec![one], vec![root], vec![long, alias], vec![root, split, long, same_child, root]] {
+            let plan = graph.prepare_root_evaluation(&roots)?;
+            assert_eq!(plan.roots.as_ref(), roots.as_slice());
+            assert!(plan.order.windows(2).all(|pair| pair[0] < pair[1]));
+            for seed in [0u64, 1, 73] {
+                let point: Vec<Vec<_>> = [7, 5].into_iter().map(|n| (0..n)
+                    .map(|i| if seed < 2 { E::new(seed, 0) } else { E::new(seed + 31 * i, seed.rotate_left(i as u32)) })
+                    .collect()).collect();
+                let point: Vec<_> = point.iter().map(Vec::as_slice).collect();
+                let actual = graph.evaluate_prover_plan(&plan, &point)?;
+                assert_eq!(actual, graph.evaluate_prover_roots(&roots, &point)?);
+                assert_eq!(actual, graph.evaluate_roots(&roots, &point)?);
+            }
+            assert!(graph.evaluate_prover_plan(&plan, &[&[]]).is_err());
+        }
+        let plan = graph.prepare_root_evaluation(&[root])?;
+        assert!(graph.evaluate_prover_plan(&plan, &[&[E::ZERO; 4], &[E::ZERO; 3]]).is_err());
+        assert!(graph.prepare_root_evaluation(&[NodeId(graph.nodes.len() + 1)]).is_err());
+        // Appending immutable definitions cannot change an existing plan's graph prefix.
+        graph.scalar(E::new(101, 173));
+        let point = [&[E::new(2, 3); 5][..], &[E::new(5, 7); 3][..]];
+        assert_eq!(graph.evaluate_prover_plan(&plan, &point)?, graph.evaluate_roots(&[root], &point)?);
+        Ok(())
+    }
 
     #[cfg(feature = "prover")]
     #[test]
