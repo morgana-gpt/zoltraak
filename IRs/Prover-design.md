@@ -172,6 +172,16 @@ in that report identifies more long-vector concentration and bus work. It
 rules out static-row fragmentation and simple padding as sufficient causes;
 cache and scheduling effects remain hypotheses requiring measurement.
 
+## Substantial-work scaling
+
+The [audited integrated scaling run](https://github.com/morgana-gpt/zoltraak/blob/5a1731f52ec5ef2aad57487736e9b25460174a69/IRs/Prover-final-large-scaling-measured.md#L1-L42)
+measures 0.711 / 1.321 / 2.110 / 2.743 s at 512 / 1,024 / 1,536 / 2,048
+copies: twice, three times and four times the useful workload take 1.857,
+2.966 and 3.856 times the proving time. All thirteen proofs pass. The fixed
+matrix span stays about 35 ms; cumulative RSS peaks at 7.99 GiB under a
+24 GiB process ceiling. The report keeps complete ranges, PCS-domain steps,
+setup/cold separation and reset-workload limits.
+
 ## Remaining fixed-cost target
 
 The earlier path spent about 90 ms recovering required unvisited-component

@@ -41,6 +41,33 @@ preparation on that first call is the next isolated candidate. The larger
 512/1,024/1,536/2,048-copy scaling run is recorded separately rather than pooled
 with this paired comparison.
 
+## Larger workloads on the integrated build
+
+The [audited larger-workload run](https://github.com/morgana-gpt/zoltraak/blob/5a1731f52ec5ef2aad57487736e9b25460174a69/IRs/Prover-final-large-scaling-measured.md#L1-L42)
+changes only the caller cap; source, key, profile and proof parameters are fixed.
+One cold warmup precedes three rotated warm samples per size:
+
+| Copies | Summed execution gas | Median seconds | Range | Relative to 512 | PCS log |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 7,551,488 | 0.711 | 0.706–0.943 | 1.000× | 23 |
+| 1,024 | 15,102,976 | 1.321 | 1.310–1.546 | 1.857× | 24 |
+| 1,536 | 22,654,464 | 2.110 | 2.032–2.133 | 2.966× | 25 |
+| 2,048 | 30,205,952 | 2.743 | 2.741–2.867 | 3.856× | 25 |
+
+All thirteen proofs pass their changed-coordinate checks, each size's measured
+proofs are identical, and 512 copies matches the earlier integrated proof bytes.
+Fixed matrix-evaluation medians are 34.7–35.7 ms (all samples 34.0–36.4 ms).
+The measured substantial-work curve is close to proportional; these four points
+are not a universal asymptotic guarantee. Domain steps and the 793-tile
+non-power-of-two case remain visible in the complete report.
+
+The process ran alone under a 24 GiB address-space ceiling after checking
+available host memory. Peak RSS is 7.99 GiB, a cumulative process high-water
+mark with all four packed workloads retained, not a per-case peak. This is
+closed reset-workload repetition and does not measure a transaction batch,
+block throughput or a mainnet-sized account trie. No samples are pooled with
+the earlier paired comparison.
+
 ## Earlier integrated Boolean first message and source reduction
 
 Both changes are integrated at `0875ad40dcae83a942dd0697ea0762fed63a175c`.
