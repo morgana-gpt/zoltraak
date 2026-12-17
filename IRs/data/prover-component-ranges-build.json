@@ -1,0 +1,189 @@
+{
+  "matched_baseline_source": "15c23dc59255852f377d26a36212b9ae2699761d",
+  "matched_candidate_source": "22d80cd1b954caa5c8866bcb1a2683e772f691b8",
+  "shared_packed_implementation": "b48944aa9f467d0ac216bd669f00fab28718c30a",
+  "shared_profiling_patch": "bb7416ccd52945ea5fb63ec21aa81ba11343915b",
+  "only_functional_difference": "cfd4dcdf3b4f29ec1489934ccac53d4346fc6cd0 component range cache",
+  "validation_reports_identical": true,
+  "full_key_components": 910,
+  "full_key_inactive_probe_components": 790,
+  "both_full_key_fast_portable_sparse_agree": true,
+  "candidate_full_key_slices_match_old_chunks": true,
+  "candidate_ordinary_rmfe_native_bit_cached_and_fallback_slices_match": true,
+  "actual_proofs_generated_by_agent": 0,
+  "native_flags": "-C target-cpu=native",
+  "measured_profile": {
+    "opt_level": "3",
+    "debuginfo": 0,
+    "debug_assertions": false,
+    "overflow_checks": false
+  },
+  "executables": {
+    "baseline": {
+      "source_commit": "15c23dc59255852f377d26a36212b9ae2699761d",
+      "packed_code_ancestor": "b48944aa9f467d0ac216bd669f00fab28718c30a",
+      "profiling_patch": "bb7416ccd52945ea5fb63ec21aa81ba11343915b",
+      "native_rustflags": "-C target-cpu=native",
+      "actual_proofs_run": 0,
+      "files": {
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-profile-baseline/librcs-frozen.rlib": {
+          "bytes": 25332680,
+          "sha256": "7c45b0c33baa6a21fe4feb9f4458654d8917d956e386b56a483b9292d965e3fb"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-profile-baseline/evm-workload-scaling-extended": {
+          "bytes": 9528768,
+          "sha256": "2d0a87e57ede548e2e5a55619717dbef5badb884624bda41cdc2b4cea81a6b71"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/workload_scaling_extended.rs": {
+          "bytes": 15754,
+          "sha256": "f1946b4e8a6c97e5324e0a07d683008ffb99ff19e53027c27ba3f57f7b979c59"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-profile-baseline/full-key-oracle.json": {
+          "bytes": 694,
+          "sha256": "ca163d7035d542606222c26f049296f528e427d0d49d1adc3541ebd83b02c370"
+        }
+      }
+    },
+    "candidate": {
+      "source_commit": "22d80cd1b954caa5c8866bcb1a2683e772f691b8",
+      "packed_code_ancestor": "b48944aa9f467d0ac216bd669f00fab28718c30a",
+      "profiling_patch": "bb7416ccd52945ea5fb63ec21aa81ba11343915b",
+      "range_patch": "cfd4dcdf3b4f29ec1489934ccac53d4346fc6cd0",
+      "native_rustflags": "-C target-cpu=native",
+      "actual_proofs_run": 0,
+      "files": {
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-ranges-candidate/librcs-frozen.rlib": {
+          "bytes": 25100164,
+          "sha256": "18b0b2bcc20a532b144f9287599c5ba589365050a3cdc7d5f5530a8b01682fa4"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-ranges-candidate/evm-workload-scaling-extended": {
+          "bytes": 9530072,
+          "sha256": "5b5b0b98d548e9e4da46573e2210c479f43b1291d2327b2075272e308377e51a"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/workload_scaling_extended.rs": {
+          "bytes": 15754,
+          "sha256": "f1946b4e8a6c97e5324e0a07d683008ffb99ff19e53027c27ba3f57f7b979c59"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-ranges-candidate/full-key-oracle.json": {
+          "bytes": 709,
+          "sha256": "d9b80dd9fd351ca4ee2b069fd8f7b4f7b6a78c750dcd90acfea2412d96e5a461"
+        },
+        "/home/codex/work/evm-message-proof-artifacts/component-ranges/packed-ranges-candidate/focused-check.log": {
+          "bytes": 213,
+          "sha256": "8d4122dfc0b8bc9aeb9c4502b44376450882976d638cb3f92c4d19ce3b784c9d"
+        }
+      }
+    }
+  },
+  "validation": [
+    {
+      "adapter_visits": 36,
+      "anchor_visits": 1,
+      "boolean_rows": 293541,
+      "boolean_terms": 1813697,
+      "changed_public_row_rejected": true,
+      "copies": 1,
+      "duplicate_public_addresses_rejected": false,
+      "frame_words": 15345,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 17,
+      "local_equation_validation": "all_actual_frames",
+      "local_equations": true,
+      "native_keccak_blocks": 1,
+      "port_words": 34138,
+      "public_rows": 35,
+      "source_visits": 445,
+      "total_visits": 481
+    },
+    {
+      "adapter_visits": 2241,
+      "anchor_visits": 1,
+      "boolean_rows": 18786624,
+      "boolean_terms": 116076608,
+      "changed_public_row_rejected": true,
+      "copies": 64,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 982017,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 1088,
+      "local_equation_validation": "base_actual_equations_plus_exact_clone_invariant_and_zero_equation_adapters",
+      "local_equations": true,
+      "native_keccak_blocks": 5,
+      "port_words": 2184706,
+      "public_rows": 2240,
+      "source_visits": 28480,
+      "total_visits": 30721
+    },
+    {
+      "adapter_visits": 17921,
+      "anchor_visits": 1,
+      "boolean_rows": 150292992,
+      "boolean_terms": 928612864,
+      "changed_public_row_rejected": true,
+      "copies": 512,
+      "duplicate_public_addresses_rejected": true,
+      "frame_words": 7856129,
+      "full_integer_multiset_balance": true,
+      "keccak_permutations": 8704,
+      "local_equation_validation": "base_actual_equations_plus_exact_clone_invariant_and_zero_equation_adapters",
+      "local_equations": true,
+      "native_keccak_blocks": 34,
+      "port_words": 17477634,
+      "public_rows": 17920,
+      "source_visits": 227840,
+      "total_visits": 245761
+    }
+  ],
+  "baseline_full_key": {
+    "components": 910,
+    "nodes": 799254,
+    "patches": 1197586,
+    "probes": [
+      {
+        "fast_ms": 90.038163,
+        "portable_equal": true,
+        "portable_ms": 159.501697,
+        "probe": 0,
+        "selected_components": 790,
+        "sparse_equal": true,
+        "sparse_ms": 1484.5676210000001
+      },
+      {
+        "fast_ms": 91.706818,
+        "portable_equal": true,
+        "portable_ms": 170.589434,
+        "probe": 1,
+        "selected_components": 910,
+        "sparse_equal": true,
+        "sparse_ms": 1636.618039
+      }
+    ],
+    "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])"
+  },
+  "candidate_full_key": {
+    "components": 910,
+    "nodes": 799254,
+    "patches": 1197586,
+    "probes": [
+      {
+        "fast_ms": 86.39682599999999,
+        "portable_equal": true,
+        "portable_ms": 157.28730199999998,
+        "probe": 0,
+        "selected_components": 790,
+        "sparse_equal": true,
+        "sparse_ms": 1482.21663
+      },
+      {
+        "fast_ms": 93.484594,
+        "portable_equal": true,
+        "portable_ms": 172.565681,
+        "probe": 1,
+        "selected_components": 910,
+        "sparse_equal": true,
+        "sparse_ms": 1637.8099989999998
+      }
+    ],
+    "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])"
+  }
+}
