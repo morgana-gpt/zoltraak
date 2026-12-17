@@ -3,7 +3,8 @@
 This harness compares independently specified admitted-message witnesses under
 one fixed EVM program and key. It validates every actual local equation and
 the complete integer tuple boundary before timing. It does not repeat a closed
-witness or replace state authentication with a host oracle.
+witness unless a case explicitly requests `copies` greater than one. It never
+replaces state authentication with a host oracle.
 
 The storage fixtures are prepared separately. Their case manifest has this
 shape; paths are relative to the manifest (absolute paths are also accepted):
@@ -15,6 +16,7 @@ shape; paths are relative to the manifest (absolute paths are also accepted):
   "cases": [
     {
       "label": "read-cold-small",
+      "copies": 1,
       "witness": "read-cold-small-witness.json",
       "claim": "read-cold-small-independent-claim.json",
       "metadata": {"logical_storage_keys": 32, "distinct_slots": 1}
@@ -66,3 +68,32 @@ nested success and rollback witnesses: one warm-up and both complete proofs
 verify, reject changed public data, and match their previous proof bytes under
 the current fixed key. This validates the new driver; it is not a measurement
 of the requested larger storage tries.
+
+## Comparing equal summed gas
+
+`copies` defaults to one and is bounded by 512. Larger values use the original
+scaling benchmark's closed-workload construction: clone every source frame,
+keep one backend entry anchor, repeat the independently specified public rows,
+and offset the public adapters' addresses. The driver checks every original
+equation, exact frame-clone/address invariants, equation-free public adapters,
+visit counts and the full integer tuple balance of each repeated workload.
+Packing and these checks stay outside the proving timer.
+
+Run and allocator origins repeat. This measures backend work and is not a
+transaction batch or one larger EVM message. Report the sum of the original
+execution gas values as `summed_execution_gas`; `execution_gas` remains the
+per-copy value. It does not include transaction admission or intrinsic gas.
+
+For the existing nested workload and the eight-distinct-slot controls, the
+following factors match summed execution gas within 0.02%:
+
+| Workload | Gas per copy | Copies | Summed gas |
+| --- | ---: | ---: | ---: |
+| Original nested workload | 14,749 | 512 | 7,551,488 |
+| SLOAD, either storage size | 16,853 | 448 | 7,550,144 |
+| SSTORE, either storage size | 40,166 | 188 | 7,551,208 |
+
+Compare all five cases in one process with one program/key/native build.
+These factors are workload definitions, not timing results. Small-proof
+milliseconds per gas are dominated by fixed costs and do not determine the
+ordering at this scale.
