@@ -16,3 +16,7 @@ parallel = { package = "experimental_parallel", git = "https://github.com/morgan
 [[bin]]
 name = "evm-common-layer-profile"
 path = "../../benchmarks/common-layer-profile/profile.rs"
+
+[[bin]]
+name = "dense-boolean-profile"
+path = "../../benchmarks/dense-boolean/main.rs"

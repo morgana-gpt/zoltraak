@@ -211,16 +211,18 @@ fn packed_boolean(
     parts: &[Part],
     q: &LocalPoint,
 ) -> (Cubic, [F128; 16]) {
-    let rows = embedded(parts);
+    let rows = tracing::info_span!("RMFE16 embedding").in_scope(|| embedded(parts));
     let mut axes = eq_axes(q, 4);
     axes[3] = vec![ONE];
     let weight = Weight { scale: ONE, axes };
-    ps.add_scalars(&rmfe_products(&rows, &weight));
+    let products = tracing::info_span!("RMFE16 product projection")
+        .in_scope(|| rmfe_products(&rows, &weight));
+    ps.add_scalars(&products);
     ps.grind(grinding_bits(crate::verifier::rmfe::PROJECTION_DEGREE));
     let xi = ps.sample();
     let mu = basis::mu_at(xi);
     let evaluate = basis::PolyEval::new(xi, 3);
-    let rows = parallel::map_collect(rows.len(), |i| {
+    let rows = tracing::info_span!("RMFE16 field table construction").in_scope(|| parallel::map_collect(rows.len(), |i| {
         let r = &rows[i];
         Row {
             index: r.row << s.z() | r.component,
@@ -230,7 +232,7 @@ fn packed_boolean(
                 .map(|v| v.map(|x| evaluate.eval(&[u64::from(x)])))
                 .collect(),
         }
-    });
+    }));
     (
         Cubic::new(
             [s.y() - 4, s.z(), s.a(), 0],
