@@ -144,8 +144,12 @@ at 512 copies). It remains isolated. The full comparison is linked above.
 The experiment removes repeated discovery but exposes a compiler regression
 in an unchanged adjacent-product kernel: iterator reductions become calls
 inside its vector loop. Its source-fold span rises from about 10.5 to 16.2 ms.
-An explicit fixed-size reduction is the next isolated kernel experiment;
-neither that change nor the topology cache is included in main's measurements.
+The follow-up [fixed-size XOR reduction measurement](https://github.com/morgana-gpt/zoltraak/blob/6b4ba0db5adc95582286f712178cd595af1e0621/IRs/Prover-adjacent-dot-fixed-xor.md#L28-L51)
+preserves all nineteen paired proofs and saves about 2 ms in source folds.
+Whole-proof results remain mixed: 1.296 → 1.360 seconds at 512 copies. Nine
+inspected cubic hot functions have identical normalized instructions, which
+does not establish the cause of that common-stage difference. Neither the
+kernel nor the topology cache is adopted.
 
 The [statement-active matrix review](Prover-statement-active-matrices-review.md)
 describes a separate, unimplemented protocol proposal. Its Boolean mask is
