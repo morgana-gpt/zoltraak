@@ -11,7 +11,7 @@ use rcs::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -26,6 +26,128 @@ struct Case {
     header: Option<Header>,
     packed: Vec<u64>,
     validation: Value,
+}
+
+type Frames = Vec<Vec<Vec<u64>>>;
+
+/// Same closed-workload repetition as the original EVM scaling benchmark:
+/// retain one entry anchor and give every public row a distinct address.
+fn repeat_closed(
+    statement: &Statement,
+    frames: &Frames,
+    anchor: usize,
+    copies: usize,
+) -> (Statement, Frames) {
+    assert!((1..=512).contains(&copies));
+    assert_eq!(statement.counts[anchor], 1);
+    assert_eq!(frames[anchor], vec![vec![0]]);
+    assert!(
+        statement.public_input.is_empty()
+            && statement.initial_ram.is_empty()
+            && statement.final_ram.is_empty()
+    );
+    let public_rows = statement.read_once.len();
+    let mut repeated = statement.clone();
+    repeated.counts = statement
+        .counts
+        .iter()
+        .enumerate()
+        .map(|(component, count)| {
+            if component == anchor {
+                1
+            } else {
+                count.checked_mul(copies as u32).unwrap()
+            }
+        })
+        .collect();
+    repeated.read_once = (0..copies)
+        .flat_map(|_| statement.read_once.iter().cloned())
+        .collect();
+    let repeated_frames = frames
+        .iter()
+        .enumerate()
+        .map(|(component, rows)| {
+            if component == anchor {
+                return rows.clone();
+            }
+            (0..copies)
+                .flat_map(|copy| {
+                    rows.iter().cloned().map(move |mut frame| {
+                        if component > anchor {
+                            frame[0] = frame[0].checked_add((copy * public_rows) as u64).unwrap();
+                        }
+                        frame
+                    })
+                })
+                .collect()
+        })
+        .collect();
+    (repeated, repeated_frames)
+}
+
+/// Repetition changes only addresses of adapters with no local equations.
+fn check_repetition(
+    base: &Frames,
+    repeated: &Frames,
+    anchor: usize,
+    copies: usize,
+    public_rows: usize,
+) {
+    assert_eq!(base.len(), repeated.len());
+    for (component, (original, actual)) in base.iter().zip(repeated).enumerate() {
+        if component == anchor {
+            assert_eq!(original, actual);
+            continue;
+        }
+        assert_eq!(actual.len(), original.len() * copies);
+        if original.is_empty() {
+            continue;
+        }
+        for (copy, rows) in actual.chunks_exact(original.len()).enumerate() {
+            for (before, after) in original.iter().zip(rows) {
+                if component < anchor {
+                    assert_eq!(before, after);
+                } else {
+                    assert_eq!(before.len(), after.len());
+                    assert_eq!(&before[1..], &after[1..]);
+                    assert_eq!(after[0], before[0] + (copy * public_rows) as u64);
+                }
+            }
+        }
+    }
+}
+
+fn integer_balance(source: &rcs::Program, statement: &Statement, frames: &Frames) -> bool {
+    let tuple_width = source
+        .components
+        .iter()
+        .flat_map(|component| component.left.iter().chain(&component.right))
+        .map(Vec::len)
+        .max()
+        .unwrap();
+    let mut balance = BTreeMap::<Vec<u64>, i64>::new();
+    let mut add = |mut tuple: Vec<u64>, count| {
+        assert!(tuple.len() <= tuple_width);
+        tuple.resize(tuple_width, 0);
+        *balance.entry(tuple).or_default() += count;
+    };
+    for (component, instances) in source.components.iter().zip(frames) {
+        for frame in instances {
+            for (ports, count) in [(&component.left, 1), (&component.right, -1)] {
+                for port in ports {
+                    add(
+                        port.iter().map(|word| word.evaluate(frame)).collect(),
+                        count,
+                    );
+                }
+            }
+        }
+    }
+    add(vec![0, u64::from(source.entry)], 1);
+    for (address, row) in statement.read_once.iter().enumerate() {
+        add([vec![2, address as u64], row.clone()].concat(), 1);
+    }
+    balance.values().all(|count| *count == 0)
 }
 
 fn required_string<'a>(value: &'a Value, key: &str) -> Result<&'a str, String> {
@@ -93,6 +215,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The public adapter depends only on the fixed source and schema. Reuse it
     // across all cases, rather than modifying the key for each storage trie.
     let bridge = MessageProofBridge::new(program.source.clone())?;
+    assert!(
+        bridge
+            .source()
+            .components
+            .iter()
+            .skip(bridge.original_components())
+            .all(|component| component
+                .local_r1cs()
+                .is_some_and(|rows| rows.left.is_empty())),
+        "repetition requires equation-free anchor and public adapters"
+    );
     let setup_profile = phase_profile::Profile::default();
     let start = Instant::now();
     let key = if proving {
@@ -111,6 +244,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cases = Vec::new();
     for specification in specifications {
         let label = required_string(specification, "label")?.to_owned();
+        let copies = specification
+            .get("copies")
+            .map_or(Some(1), Value::as_u64)
+            .ok_or("copies must be an integer")?;
+        if !(1..=512).contains(&copies) {
+            return Err("copies must be 1 through 512".into());
+        }
+        let copies = copies as usize;
         if label.is_empty()
             || !label
                 .bytes()
@@ -139,22 +280,62 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .map(|frames| u32::try_from(frames.len()))
             .collect::<Result<Vec<_>, _>>()?;
-        let statement = bridge.statement(&claim, &counts)?;
+        let base_statement = bridge.statement(&claim, &counts)?;
         let execution_gas = claim
             .admission
             .gas
             .checked_sub(claim.expected.summary.unused_gas)
             .ok_or("unused gas exceeds admission gas")?;
-        let mut record = json!({"label":label,"metadata":specification["metadata"],
+        let summed_gas = execution_gas
+            .checked_mul(copies as u64)
+            .ok_or("summed gas overflow")?;
+        let mut record = json!({"label":label,"copies":copies,"metadata":specification["metadata"],
             "execution_gas":execution_gas,"admitted_gas":claim.admission.gas,
+            "summed_execution_gas":summed_gas,
+            "total_source_visits":validation.total_visits*copies,
+            "total_boolean_rows":validation.boolean_rows*copies,
+            "total_boolean_terms":validation.boolean_terms*copies,
+            "total_keccak_permutations":validation.keccak_permutations*copies,
+            "total_source_port_words":validation.port_words*copies,
             "unused_gas":claim.expected.summary.unused_gas,"validation":validation,
-            "validation_ms":validate_ms,"public_rows":statement.read_once.len(),
+            "validation_ms":validate_ms,"public_rows":base_statement.read_once.len()*copies,
             "source_components":names.len(),"all_components":bridge.source().components.len()});
+        let base_frames = bridge.extend_frames(&claim, witness.frames)?;
+        let (statement, frames) = if copies == 1 {
+            (base_statement, base_frames)
+        } else {
+            let (statement, frames) = repeat_closed(
+                &base_statement,
+                &base_frames,
+                bridge.original_components(),
+                copies,
+            );
+            check_repetition(
+                &base_frames,
+                &frames,
+                bridge.original_components(),
+                copies,
+                base_statement.read_once.len(),
+            );
+            assert!(
+                statement
+                    .counts
+                    .iter()
+                    .zip(&frames)
+                    .all(|(count, rows)| *count as usize == rows.len())
+            );
+            assert!(integer_balance(bridge.source(), &statement, &frames));
+            record["repetition_validation"] = json!({"base_equations":true,
+                "exact_source_clone":true,"unique_public_addresses":true,
+                "single_entry_anchor":true,"full_integer_tuple_balance":true});
+            (statement, frames)
+        };
         let (header, packed) = if let Some(key) = &key {
-            let frames = bridge.extend_frames(&claim, witness.frames)?;
-            let start = Instant::now();
-            validate::local_frames(bridge.source(), &frames)?;
-            record["extended_validation_ms"] = json!(start.elapsed().as_secs_f64() * 1000.);
+            if copies == 1 {
+                let start = Instant::now();
+                validate::local_frames(bridge.source(), &frames)?;
+                record["extended_validation_ms"] = json!(start.elapsed().as_secs_f64() * 1000.);
+            }
             let start = Instant::now();
             let (header, packed) = pack_frames(key.program(), &frames, vec![])?;
             record["packing_ms"] = json!(start.elapsed().as_secs_f64() * 1000.);
@@ -235,7 +416,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         runs.push(run);
         std::fs::write(output.join("runs.json"), serde_json::to_vec_pretty(&runs)?)?;
     }
-    let report = json!({"scope":"Complete admitted-message SLOAD/SSTORE controls; no witness repetition, signed transaction admission or full block integration.",
+    let report = json!({"scope":"Complete admitted-message controls. copies>1 repeats closed PermCS workloads with repeated run/allocator origins and fresh public-row addresses; not one larger EVM message, a transaction batch, or a block. Signed transaction admission excluded.",
         "compile_ms":compile_ms,"key_prepare_ms":key_prepare_ms,
         "program_id":format!("{:?}",key.program_id()),"profile":Profile::default(),
         "protocol_version":rcs::PROTOCOL_VERSION,"log_inv_rate":rcs::programs::evm::message_proof::LOG_INV_RATE,
