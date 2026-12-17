@@ -1,0 +1,14 @@
+[package]
+name = "evm-message-proof"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rcs = { path = "../..", features = ["bitz"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1"
+leanvm_verifier = { package = "verifier", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+tracing = "0.1"
+parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }

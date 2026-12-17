@@ -18,6 +18,7 @@ mod integer_products;
 pub mod message_plan;
 mod native_products;
 pub mod message_witness;
+pub mod message_proof;
 pub mod modular_integers;
 pub mod modexp;
 pub mod node_hash;
