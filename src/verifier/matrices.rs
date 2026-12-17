@@ -277,7 +277,19 @@ impl Matrices {
                 let roots: Vec<_> = group.iter().map(|matrix| matrix.root).collect();
                 self.dag.prepare_root_evaluation(&roots)
             };
-            let plans = [prepare(&groups[0])?, prepare(&groups[1])?, prepare(&groups[2])?];
+            let native = {
+                let _span = tracing::info_span!("Prepare native graph plan").entered();
+                prepare(&groups[0])?
+            };
+            let boolean = {
+                let _span = tracing::info_span!("Prepare Boolean graph plan").entered();
+                prepare(&groups[1])?
+            };
+            let ports = {
+                let _span = tracing::info_span!("Prepare port graph plan").entered();
+                prepare(&groups[2])?
+            };
+            let plans = [native, boolean, ports];
             let _ = self.source_plans.set(plans);
         }
         let _ = self.groups.set(groups);
