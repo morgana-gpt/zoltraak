@@ -17,14 +17,14 @@ fn invalid(detail: &'static str) -> Error {
     Error::must_not_happen(ErrorPath::Statement, detail)
 }
 
-fn parameters(weights: &[E]) -> Result<(usize, usize, Digest)> {
-    if weights.is_empty() || weights.len() > MAX_WORDS {
+fn parameters(word_count: usize) -> Result<(usize, usize, Digest)> {
+    if word_count == 0 || word_count > MAX_WORDS {
         return Err(invalid("word-opening size outside experimental limits"));
     }
-    let log_words = weights.len().next_power_of_two().ilog2() as usize;
+    let log_words = word_count.next_power_of_two().ilog2() as usize;
     let stack_log = log_words.max(leanvm_verifier::MIN_STACKED_LOG);
     let lane_words = 1usize << (stack_log - leanvm_verifier::INITIAL_FOLDING_FACTOR);
-    let lanes = weights.len().div_ceil(lane_words);
+    let lanes = word_count.div_ceil(lane_words);
     Ok((stack_log, lanes, Digest(keccak256::hash(LABEL))))
 }
 
@@ -41,115 +41,238 @@ fn public_digest(domain: Digest, weights: &[E], target: E) -> Digest {
     Digest(keccak256::hash(&bytes))
 }
 
-/// Full checked proof of a public linear claim. The domain binds the caller's
-/// program/statement identity. False targets are rejected by the verifier.
+/// Bind the caller's program/layout/statement digest and compact word count.
+fn session_digest(domain: Digest, public_context: Digest, word_count: usize) -> Digest {
+    let mut bytes = Vec::with_capacity(72);
+    bytes.extend_from_slice(&domain.0);
+    bytes.extend_from_slice(&public_context.0);
+    bytes.extend_from_slice(&(word_count as u64).to_le_bytes());
+    Digest(keccak256::hash(&bytes))
+}
+
+/// Shared transcript whose primary witness commitment precedes chiplet checks.
+/// Gamma-independent opcode results must already be in `words`. The caller's
+/// public context must bind the program, layouts, counts and public statement.
+#[cfg(feature = "prover")]
+pub struct WordProverSession {
+    word_count: usize,
+    log_words: usize,
+    stack: Vec<primitives::field::F64>,
+    data: pcs::whir::ProverData,
+    ood: pcs::stack_open::StackClaim,
+    transcript: primitives::transcript::ProverState,
+}
+
+#[cfg(feature = "prover")]
+impl WordProverSession {
+    pub fn new(domain: Digest, public_context: Digest, words: &[u64]) -> Result<Self> {
+        use primitives::field::F64;
+        use primitives::transcript::ProverState;
+        let (log_words, lanes, iv) = parameters(words.len())?;
+        let written = lanes << (log_words - leanvm_verifier::INITIAL_FOLDING_FACTOR);
+        let mut stack: Vec<F64> = words.iter().copied().map(F64).collect();
+        stack.resize(written, F64::ZERO);
+        let (commitment, data) = pcs::whir::commit(&stack, log_words, 1);
+        let mut transcript = ProverState::new(
+            iv.words(),
+            session_digest(domain, public_context, words.len()).words(),
+        );
+        transcript.add_root(&commitment.root);
+        let ood = pcs::ood::ood_sample(&mut transcript, &stack, log_words);
+        Ok(Self {
+            word_count: words.len(),
+            log_words,
+            stack,
+            data,
+            ood,
+            transcript,
+        })
+    }
+
+    /// Append chiplet IOP stages after the base commitment and its OOD sample.
+    pub fn transcript_mut(&mut self) -> &mut primitives::transcript::ProverState {
+        &mut self.transcript
+    }
+
+    /// Discharge the final functional after chiplet claims have been bound and
+    /// freshly batched. The verifier must derive these weights itself from its
+    /// authenticated layout, matrix and synchronized chiplet transcript.
+    pub fn finish(mut self, weights: &[E], _target: E) -> Result<Vec<u8>> {
+        use primitives::field::F128;
+        if weights.len() != self.word_count {
+            return Err(invalid("word-opening witness length mismatch"));
+        }
+        let n = 1usize << self.log_words;
+        let mut a: Vec<F128> = weights
+            .iter()
+            .map(|x| F128::from_limbs([x.c0, x.c1]))
+            .collect();
+        a.resize(n, F128::ZERO);
+        let mut b: Vec<F128> = self.stack[..self.word_count]
+            .iter()
+            .copied()
+            .map(F128::from)
+            .collect();
+        b.resize(n, F128::ZERO);
+        let mut point = Vec::with_capacity(self.log_words);
+        while a.len() > 1 {
+            let message = crate::kernels::sumcheck::product_round(&a, &b);
+            self.transcript.add_round_poly(&message, false);
+            let r = self.transcript.sample();
+            point.push(r);
+            for table in [&mut a, &mut b] {
+                for i in 0..table.len() / 2 {
+                    table[i] = table[2 * i] + r * (table[2 * i] + table[2 * i + 1]);
+                }
+                table.truncate(table.len() / 2);
+            }
+        }
+        self.transcript.add_scalar(b[0]);
+        let point_claim = pcs::stack_open::StackClaim::Point {
+            offset: 0,
+            low_point: point,
+            value: b[0],
+        };
+        let config = leanvm_verifier::derive_config(self.log_words, 1)
+            .map_err(|_| invalid("unsupported word PCS configuration"))?;
+        pcs::stack_open::open_batch_mixed_whir_stacked(
+            &mut self.transcript,
+            self.log_words,
+            self.stack,
+            self.data,
+            &config,
+            &[point_claim, self.ood],
+            &pcs::stack_open::RingSwitchOpen {
+                offset: 0,
+                claims: vec![],
+            },
+        );
+        Ok(self.transcript.into_proof())
+    }
+}
+
+/// Native reader of the same shared transcript. Finishing verifies the final
+/// word functional, WHIR authentication and exhaustion of the proof bytes.
+pub struct WordVerifierSession<'proof> {
+    word_count: usize,
+    log_words: usize,
+    lanes: usize,
+    root: Digest,
+    ood: leanvm_verifier::StackClaim<'static>,
+    transcript: leanvm_verifier::transcript::Transcript<'proof>,
+}
+
+impl<'proof> WordVerifierSession<'proof> {
+    pub fn new(
+        domain: Digest,
+        public_context: Digest,
+        word_count: usize,
+        proof: &'proof [u8],
+    ) -> Option<Self> {
+        let (log_words, lanes, iv) = parameters(word_count).ok()?;
+        let mut transcript = leanvm_verifier::transcript::Transcript::new(
+            proof,
+            iv,
+            session_digest(domain, public_context, word_count),
+            true,
+        );
+        let root = Digest::from_halves(
+            transcript.next_scalar().ok()?,
+            transcript.next_scalar().ok()?,
+        );
+        let ood = leanvm_verifier::read_ood(
+            &mut transcript,
+            log_words,
+            leanvm_verifier::OOD_GRINDING_BITS,
+        )
+        .ok()?;
+        Some(Self {
+            word_count,
+            log_words,
+            lanes,
+            root,
+            ood,
+            transcript,
+        })
+    }
+
+    pub fn transcript_mut(&mut self) -> &mut leanvm_verifier::transcript::Transcript<'proof> {
+        &mut self.transcript
+    }
+
+    pub fn finish(self, weights: &[E], target: E) -> bool {
+        self.checked_finish(weights, target).is_some()
+    }
+
+    fn checked_finish(mut self, weights: &[E], target: E) -> Option<()> {
+        if weights.len() != self.word_count {
+            return None;
+        }
+        let mut claim = target;
+        let mut point = Vec::with_capacity(self.log_words);
+        for _ in 0..self.log_words {
+            let coefficients = self.transcript.sumcheck_round_poly(3, claim, None).ok()?;
+            let r = self.transcript.sample();
+            claim = crate::transcript::poly_eval(&coefficients, r);
+            point.push(r);
+        }
+        let word_value = self.transcript.next_scalar().ok()?;
+        let matrix_value: E = weights
+            .iter()
+            .enumerate()
+            .map(|(i, &w)| {
+                let eq = point.iter().enumerate().fold(E::ONE, |p, (b, &r)| {
+                    p * if i >> b & 1 == 1 { r } else { E::ONE + r }
+                });
+                w * eq
+            })
+            .sum();
+        if claim != matrix_value * word_value {
+            return None;
+        }
+        self.transcript
+            .grind_check(leanvm_verifier::BATCH_GRINDING_BITS)
+            .ok()?;
+        for _ in 0..PCS_RESERVED_MAP_SCALARS {
+            self.transcript.sample();
+        }
+        let evaluation: leanvm_verifier::StackClaim = (
+            Box::new(move |x| crate::transcript::eq_eval(&point, x)),
+            word_value,
+        );
+        leanvm_verifier::verify_stacked_opening(
+            &mut self.transcript,
+            self.root,
+            self.log_words,
+            self.lanes,
+            1,
+            &[evaluation, self.ood],
+        )
+        .ok()?;
+        self.transcript.finish().ok()?;
+        Some(())
+    }
+}
+
+/// A complete standalone proof of a public linear claim. The shared-session
+/// interface above is used when weights arise from earlier chiplet checks.
 #[cfg(feature = "prover")]
 pub fn prove(domain: Digest, weights: &[E], target: E, words: &[u64]) -> Result<Vec<u8>> {
-    use primitives::field::{F64, F128};
-    use primitives::transcript::ProverState;
-    let (log_words, lanes, iv) = parameters(weights)?;
-    if words.len() != weights.len() {
+    if weights.len() != words.len() {
         return Err(invalid("word-opening witness length mismatch"));
     }
-    let n = 1usize << log_words;
-    let written = lanes << (log_words - leanvm_verifier::INITIAL_FOLDING_FACTOR);
-    let mut stack: Vec<F64> = words.iter().copied().map(F64).collect();
-    stack.resize(written, F64::ZERO);
-    let (commitment, data) = pcs::whir::commit(&stack, log_words, 1);
-    let mut ps = ProverState::new(iv.words(), public_digest(domain, weights, target).words());
-    ps.add_root(&commitment.root);
-    let ood = pcs::ood::ood_sample(&mut ps, &stack, log_words);
-
-    let mut a: Vec<F128> = weights
-        .iter()
-        .map(|x| F128::from_limbs([x.c0, x.c1]))
-        .collect();
-    a.resize(n, F128::ZERO);
-    let mut b: Vec<F128> = words.iter().map(|&x| F128::from(F64(x))).collect();
-    b.resize(n, F128::ZERO);
-    let mut point = Vec::with_capacity(log_words);
-    while a.len() > 1 {
-        let message = crate::kernels::sumcheck::product_round(&a, &b);
-        ps.add_round_poly(&message, false);
-        let r = ps.sample();
-        point.push(r);
-        for table in [&mut a, &mut b] {
-            for i in 0..table.len() / 2 {
-                table[i] = table[2 * i] + r * (table[2 * i] + table[2 * i + 1]);
-            }
-            table.truncate(table.len() / 2);
-        }
-    }
-    ps.add_scalar(b[0]);
-    let point_claim = pcs::stack_open::StackClaim::Point {
-        offset: 0,
-        low_point: point,
-        value: b[0],
-    };
-    let config = leanvm_verifier::derive_config(log_words, 1)
-        .map_err(|_| invalid("unsupported word PCS configuration"))?;
-    pcs::stack_open::open_batch_mixed_whir_stacked(
-        &mut ps,
-        log_words,
-        stack,
-        data,
-        &config,
-        &[point_claim, ood],
-        &pcs::stack_open::RingSwitchOpen {
-            offset: 0,
-            claims: vec![],
-        },
-    );
-    Ok(ps.into_proof())
+    WordProverSession::new(domain, public_digest(domain, weights, target), words)?
+        .finish(weights, target)
 }
 
-/// Verify the complete word-functional proof, including OOD binding, terminal
-/// matrix functional evaluation, WHIR authentication and transcript exhaustion.
 pub fn verify(domain: Digest, weights: &[E], target: E, proof: &[u8]) -> bool {
-    checked(domain, weights, target, proof).is_some()
-}
-
-fn checked(domain: Digest, weights: &[E], target: E, proof: &[u8]) -> Option<()> {
-    let (log_words, lanes, iv) = parameters(weights).ok()?;
-    let mut t =
-        leanvm_verifier::transcript::Transcript::new(proof, iv, public_digest(domain, weights, target), true);
-    let root = Digest::from_halves(t.next_scalar().ok()?, t.next_scalar().ok()?);
-    let ood =
-        leanvm_verifier::read_ood(&mut t, log_words, leanvm_verifier::OOD_GRINDING_BITS).ok()?;
-    let mut claim = target;
-    let mut point = Vec::with_capacity(log_words);
-    for _ in 0..log_words {
-        let coefficients = t.sumcheck_round_poly(3, claim, None).ok()?;
-        let r = t.sample();
-        claim = crate::transcript::poly_eval(&coefficients, r);
-        point.push(r);
-    }
-    let word_value = t.next_scalar().ok()?;
-    // Missing compact positions have public zero coefficients. Evaluating only
-    // the live prefix avoids allocating a padded weight table in the verifier.
-    let matrix_value: E = weights
-        .iter()
-        .enumerate()
-        .map(|(i, &w)| {
-            let eq = point.iter().enumerate().fold(E::ONE, |p, (b, &r)| {
-                p * if i >> b & 1 == 1 { r } else { E::ONE + r }
-            });
-            w * eq
-        })
-        .sum();
-    if claim != matrix_value * word_value {
-        return None;
-    }
-    t.grind_check(leanvm_verifier::BATCH_GRINDING_BITS).ok()?;
-    for _ in 0..PCS_RESERVED_MAP_SCALARS {
-        t.sample();
-    }
-    let evaluation: leanvm_verifier::StackClaim = (
-        Box::new(move |x| crate::transcript::eq_eval(&point, x)),
-        word_value,
-    );
-    leanvm_verifier::verify_stacked_opening(&mut t, root, log_words, lanes, 1, &[evaluation, ood])
-        .ok()?;
-    t.finish().ok()?;
-    Some(())
+    let Some(session) = WordVerifierSession::new(
+        domain,
+        public_digest(domain, weights, target),
+        weights.len(),
+        proof,
+    ) else {
+        return false;
+    };
+    session.finish(weights, target)
 }
