@@ -1,0 +1,77 @@
+{
+  "code_commit": "378b6440f143cdc2bfe003a8228975b193d3159f",
+  "executed_oracle_command": [
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle-native",
+    "--nocapture"
+  ],
+  "oracle_link_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle.rs",
+    "-o",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps",
+    "--extern",
+    "primitives=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+    "--extern",
+    "pcs=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_pcs-36c8c2f0ca7cffdf.rlib"
+  ],
+  "exact_maintained_source": {
+    "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/src/kernels/sumcheck.rs",
+    "bytes": 6238,
+    "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+  },
+  "oracle_dependency_profile": "Uses the TOOL native release dependencies, importing the exact maintained kernel/test module with #[path]. No copied implementation or root dev-dependency arithmetic was executed.",
+  "oracles": [
+    {
+      "name": "sumcheck::tests::donor_adjacent_kernels_match_direct_pairs_and_odd_zero_padding",
+      "passed": true,
+      "lengths": [
+        0,
+        1,
+        2,
+        7,
+        8,
+        15,
+        16,
+        17,
+        63,
+        64,
+        65,
+        127,
+        128,
+        255,
+        256
+      ],
+      "includes": "Adjacent products versus donor/direct pairs and fold versus direct interpolation."
+    },
+    {
+      "name": "sumcheck::tests::adjacent_products_match_donor_for_full_field_basis_and_dense_limbs",
+      "passed": true,
+      "basis_products": 16384,
+      "vector_chunks": 2048,
+      "includes": "All 128 by 128 even-lane basis products, dense opposite lanes, donor and direct scalar outputs, high-limb odd tail ignored."
+    }
+  ],
+  "oracle_output": "\nrunning 2 tests\ntest sumcheck::tests::donor_adjacent_kernels_match_direct_pairs_and_odd_zero_padding ... ok\ntest sumcheck::tests::adjacent_products_match_donor_for_full_field_basis_and_dense_limbs ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+  "checks": [
+    {
+      "command": "RUSTFLAGS=\"\" cargo check --locked --lib",
+      "passed": true,
+      "profile": "generic default-feature compilation, donor dispatch branch selected"
+    },
+    {
+      "command": "RUSTFLAGS=\"-C target-cpu=native\" cargo check --locked --all-targets",
+      "passed": true
+    }
+  ],
+  "topology_changes": false,
+  "dependency_or_shared_git_cache_changes": false,
+  "proof_runs_by_child": 0,
+  "timing_claim": "None; runtime benefit and proof-byte parity await parent measurement."
+}

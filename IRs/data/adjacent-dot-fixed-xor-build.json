@@ -1,0 +1,294 @@
+{
+  "scope": "One isolated adjacent-dot kernel candidate from main; no topology plan, shared-cache/vendor edit, parameter/program change or child proof.",
+  "base_commit": "322d09d53314dad26fb4fab6538ed285270e78a4",
+  "candidate_code_commit": "378b6440f143cdc2bfe003a8228975b193d3159f",
+  "runtime_source_equivalent_baseline": "e2801140530aeaf979251c57a074806ac17d1478; git diff of src/manifests/locks/local dependencies against base322 is empty",
+  "tool_lock_sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3",
+  "root_check_lock_sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+  "runtime_build_env": {
+    "RUSTFLAGS": "-C target-cpu=native",
+    "CARGO_TARGET_DIR": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target"
+  },
+  "runtime_build_command": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml"
+  ],
+  "runtime_library_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 5716635118917512494,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        16799393002885187073
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        16210381296358344209
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        15394584236897511854
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-39363d8f9cf38a0a/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "native_cfg": [
+    "debug_assertions",
+    "panic=\"unwind\"",
+    "target_abi=\"\"",
+    "target_arch=\"x86_64\"",
+    "target_endian=\"little\"",
+    "target_env=\"gnu\"",
+    "target_family=\"unix\"",
+    "target_feature=\"adx\"",
+    "target_feature=\"aes\"",
+    "target_feature=\"avx\"",
+    "target_feature=\"avx2\"",
+    "target_feature=\"bmi1\"",
+    "target_feature=\"bmi2\"",
+    "target_feature=\"cmpxchg16b\"",
+    "target_feature=\"f16c\"",
+    "target_feature=\"fma\"",
+    "target_feature=\"fxsr\"",
+    "target_feature=\"lzcnt\"",
+    "target_feature=\"movbe\"",
+    "target_feature=\"pclmulqdq\"",
+    "target_feature=\"popcnt\"",
+    "target_feature=\"rdrand\"",
+    "target_feature=\"rdseed\"",
+    "target_feature=\"sha\"",
+    "target_feature=\"sse\"",
+    "target_feature=\"sse2\"",
+    "target_feature=\"sse3\"",
+    "target_feature=\"sse4.1\"",
+    "target_feature=\"sse4.2\"",
+    "target_feature=\"sse4a\"",
+    "target_feature=\"ssse3\"",
+    "target_feature=\"vaes\"",
+    "target_feature=\"vpclmulqdq\"",
+    "target_feature=\"xsave\"",
+    "target_feature=\"xsavec\"",
+    "target_feature=\"xsaveopt\"",
+    "target_feature=\"xsaves\"",
+    "target_has_atomic=\"16\"",
+    "target_has_atomic=\"32\"",
+    "target_has_atomic=\"64\"",
+    "target_has_atomic=\"8\"",
+    "target_has_atomic=\"ptr\"",
+    "target_has_atomic_primitive_alignment=\"16\"",
+    "target_has_atomic_primitive_alignment=\"32\"",
+    "target_has_atomic_primitive_alignment=\"64\"",
+    "target_has_atomic_primitive_alignment=\"8\"",
+    "target_has_atomic_primitive_alignment=\"ptr\"",
+    "target_os=\"linux\"",
+    "target_pointer_width=\"64\"",
+    "target_vendor=\"unknown\"",
+    "unix"
+  ],
+  "files": [
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/candidate-native",
+      "bytes": 9519608,
+      "sha256": "e1dbe7b3de73c50c8d6822ad8bc1b58fae963f0908d688dc874fdd4bc0b14f93"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle-native",
+      "bytes": 7171960,
+      "sha256": "67e7edf55e8b8d4ba58e0e85c83a8347848d1712152098443e4e6dc647b1686a"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle.rs",
+      "bytes": 133,
+      "sha256": "6753db264efe1f83400f637fe1459115daeb2918c602ab5c609ac5ee6e6d2d8a"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/librcs-39363d8f9cf38a0a.rlib",
+      "bytes": 25378546,
+      "sha256": "df5aaf0b2c2bea6960ade0afe30cc5d99371394ae4511637f1dd74876ff76b47"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/src/kernels/sumcheck.rs",
+      "bytes": 6238,
+      "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+    }
+  ],
+  "runtime_link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/evm_workload_scaling.rs",
+    "-o",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/candidate-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/librcs-39363d8f9cf38a0a.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "oracle_link_command": [
+    "rustc",
+    "--edition=2024",
+    "--test",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle.rs",
+    "-o",
+    "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps",
+    "--extern",
+    "primitives=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+    "--extern",
+    "pcs=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_pcs-36c8c2f0ca7cffdf.rlib"
+  ],
+  "oracle_driver_source": "// Compile the exact maintained implementation and its scoped field oracles.\n#[path = \"../../src/kernels/sumcheck.rs\"]\nmod sumcheck;\n",
+  "baseline_executable": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+    "bytes": 9522792,
+    "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+  },
+  "baseline_library": {
+    "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+    "bytes": 25580280,
+    "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11"
+  },
+  "harness_sources": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    }
+  ],
+  "harness_scope": "Identical frozen current 985-source/998-component harness; field-only change. Raw baseline_commit metadata in the harness is a historical marker, not runtime provenance.",
+  "asserted_program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "actual_proof_runs_by_child": 0,
+  "actual_key_assertion": "Retained unchanged in prove mode; no child proof/key-setup run here. Parent will verify/timestamp the frozen arm before adoption."
+}
