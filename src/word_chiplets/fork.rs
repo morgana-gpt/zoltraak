@@ -353,7 +353,21 @@ mod tests {
     fn make(execution: Execution) -> (Vec<u8>, Vec<Vec<u8>>, Vec<E>) {
         let (iv, public) = public();
         let mut parent = ProverState::new(iv.words(), public.words());
-        let output = prove_and_bind(&mut parent, &jobs(), execution, child_value).unwrap();
+        let drivers = execution.driver_count(jobs().len()).unwrap();
+        let barrier = std::sync::Barrier::new(drivers);
+        let output = prove_and_bind(&mut parent, &jobs(), execution, |index, child| {
+            // Force the first wave of drivers to overlap before any kernel
+            // dispatch. A single driver cannot masquerade as concurrent here.
+            if index < drivers {
+                barrier.wait();
+            }
+            child_value(index, child)
+        })
+        .unwrap();
+        eprintln!(
+            "fork check: drivers={drivers}, kernel_threads={}",
+            parallel::num_threads()
+        );
         let batch = parent.sample();
         parent.add_scalar(batch);
         (
