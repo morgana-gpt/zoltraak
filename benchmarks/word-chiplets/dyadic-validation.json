@@ -1,5 +1,5 @@
 {
-  "scope": "actual-source portable algebra checks; not native full-protocol or EVM performance validation",
+  "scope": "actual-source portable and native field-kernel algebra checks; not full-protocol or EVM performance validation",
   "source_commit": "7b46455c3f09093ab6d244d09018835f59c1b7ed",
   "frozen_rcs_source_commit": "1b8d3deb3a59b363b34b74a8842da2ff8c11db92",
   "frozen_rcs_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/first-field-and-proof/runtime/librcs-263a2de857d38033.rlib",
@@ -70,5 +70,43 @@
       "sha256": "56236b3d1b221844af03e1a4c071fa4672ec7edb2b120ed59f34313eb07149d1",
       "bytes": 7801320
     }
-  ]
+  ],
+  "native_check": {
+    "cfg": "feature=\"prover\"",
+    "checks_passed": 7,
+    "dependencies": [
+      {
+        "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "sha256": "c68bd360af63ef3345acdf2d9734e74e6b02aef532dee6204f332dd9e9812634",
+        "bytes": 1614882
+      },
+      {
+        "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d",
+        "bytes": 287166
+      },
+      {
+        "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+        "sha256": "eee1d5c449fbba67ef8b94979248f44c94575169c40f94bb61575ac976b1b9f7",
+        "bytes": 996196
+      }
+    ],
+    "artifacts": [
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/native-checks",
+        "sha256": "c5b635b8d2a6bc376a35015cd9bee17129440786140a0b043ac9dfb558e2c4e0",
+        "bytes": 7854272
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/native-build.log",
+        "sha256": "576103c78292c8f650f4795a569824994857062e4fab79f383384a4cae49993b",
+        "bytes": 667
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/native-check.log",
+        "sha256": "5961e8a151f17460dc558971f435170c7d5fa6ecdbe1972ac3b364423a8c8411",
+        "bytes": 837
+      }
+    ]
+  }
 }
