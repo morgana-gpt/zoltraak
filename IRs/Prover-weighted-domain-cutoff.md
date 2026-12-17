@@ -79,6 +79,7 @@ method, bit helpers, partitioner and fixed-XOR source bytes match e2 exactly.
 
 Published source checks, validation commands and build provenance are retained
 under `benchmarks/storage-control/weighted-domain-cutoff-candidate/`. Root will
-compare actual full proofs and timings against frozen e2 before adoption. The
+compare actual full proofs and timings with the frozen current-main Boolean+XOR
+baseline; e2 remains the source base and a separate historical comparison. The
 zero-proof/key-setup markers describe this preparation, before any later
 root-coordinated measurements. No frozen historical arm is overwritten.
