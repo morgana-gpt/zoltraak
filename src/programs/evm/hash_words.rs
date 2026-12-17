@@ -81,6 +81,7 @@ const SHA256_K: [u32; 64] = [
 /// the next window, so consecutive calls implement the complete SHA schedule.
 pub fn sha256_schedule16() -> Definition {
     let mut builder = Builder::new(8);
+    builder.pack_wrapping_add32_results();
     let mut schedule = unpack32(&mut builder, 0, 16);
     for i in 16..32 {
         let a = schedule[i - 15];
@@ -108,6 +109,7 @@ pub fn sha256_schedule16() -> Definition {
 /// values, rather than trusting a round-index or a private constant table.
 pub fn sha256_rounds8() -> Definition {
     let mut builder = Builder::new(12);
+    builder.pack_wrapping_add32_results();
     let initial = unpack32(&mut builder, 0, 8);
     let schedule = unpack32(&mut builder, 4, 8);
     let constants = unpack32(&mut builder, 8, 8);
@@ -145,6 +147,7 @@ pub fn sha256_rounds8() -> Definition {
 /// state locally, rather than forwarding it through each internal call.
 pub fn sha256_compress(schedule_id: u32, rounds_id: u32) -> Definition {
     let mut builder = Builder::new(12);
+    builder.pack_wrapping_add32_results();
     let mut state: Vec<_> = (0..4).map(|i| builder.input(i)).collect();
     let mut schedule: Vec<_> = (4..12).map(|i| builder.input(i)).collect();
     for block in 0..4 {

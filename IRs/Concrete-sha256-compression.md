@@ -1,6 +1,6 @@
 # SHA-256 compression components
 
-[Hash precompile driver](Concrete-hash-precompiles.md) · [Component catalogue](Concrete-components.csv)
+[Hash precompile driver](Concrete-hash-precompiles.md) · [Packed arithmetic results](Concrete-packed-u32.md) · [Component catalogue](Concrete-components.csv)
 
 ## Definition 1. Compression input and result
 
@@ -79,25 +79,29 @@ row's three affine forms; a witness word is one 64-bit physical carrier.
 | --- | ---: | ---: | ---: | ---: |
 | Original monolithic compression | 1 | 26,880 | 279,191 | 788 |
 | Monolithic compression with identity additions removed | 1 | 23,296 | 254,663 | 676 |
-| Shared wrapper, schedule and round group | 3 | 4,096 | 47,328 | 76 |
+| Shared family before result packing | 3 | 4,096 | 47,328 | 76 |
+| Shared family with packed arithmetic results | 3 | 4,096 | 47,328 | 72 |
 
 | Component | Rows | Terms | Witness words | Visits per block | Port words per visit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `sha256_compress` | 256 | 2,504 | 76 | 1 | 216 |
-| `sha256_schedule16` | 1,536 | 20,480 | 56 | 3 | 18 |
-| `sha256_rounds8` | 2,304 | 24,344 | 76 | 8 | 18 |
+| `sha256_compress` | 256 | 2,504 | 72 | 1 | 216 |
+| `sha256_schedule16` | 1,536 | 20,480 | 32 | 3 | 18 |
+| `sha256_rounds8` | 2,304 | 24,344 | 48 | 8 | 18 |
 
-One block executes 23,296 rows, 258,696 terms, 852 witness words and twelve
+One block executes 23,296 rows, 258,696 terms, 552 witness words and twelve
 component visits. Its internal receipts transfer 396 words counting both
 caller and callee: 3×2×18 for schedule and 8×2×18 for round groups. Adding the
 public wrapper's receiving receipt gives 414 port words within this family;
 the unchanged external caller contributes another eighteen.
 
-The smaller static matrices cost 4,033 additional executed terms and 176
-additional witness words compared with the identity-cleaned monolith. The
-round constants are now inputs to one shared matrix, so their terms cannot
-all specialize away. Relative to the original monolith, executed rows fall
-by 3,584 and terms by 20,495, while witness words increase by 64.
+The smaller static matrices cost 4,033 additional executed terms compared
+with the identity-cleaned monolith. The round constants are now inputs to
+one shared matrix, so their terms cannot all specialize away. Packing the
+600 executed 32-bit addition results in pairs reduces witness words from
+852 to 552 without changing rows, terms or ports. This is 124 fewer witness
+words than the identity-cleaned monolith, and 236 fewer than the original
+monolith. Relative to the original, executed rows fall by 3,584 and terms by
+20,495. The monolith figures above precede this result-packing change.
 
 For an eight-round versus sixteen-round shared body, the arithmetic count per
 block is unchanged. A sixteen-round body would use 6,400 static arithmetic
