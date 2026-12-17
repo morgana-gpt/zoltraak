@@ -51,7 +51,7 @@ would be incorrect.
 | Component axis | [Sorted sparse sibling folds](Prover-sparse-component-axis.md), integrated | Retain original component indices and both equality weights, including an absent sibling's weight. |
 | Support lookup | [Private cached component ranges](https://github.com/morgana-gpt/zoltraak/blob/cfd4dcdf3b4f29ec1489934ccac53d4346fc6cd0/IRs/Concrete-prover-component-ranges.md#L7-L42), prototype | Exact original normalized slices and order; graph-derived fallback; no injected cache. |
 | Large row construction | Ordered parallel jobs, candidate in progress | Same row/instance ordering and values; no extra full ABC copy. |
-| Ordinary Boolean instances | Delayed field expansion, prototype | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
+| Ordinary Boolean instances | [Delayed field expansion](Prover-delayed-boolean-expansion.md), integrated | Exact coefficient messages and bound values; zero padding and original indices preserved; field/RMFE paths retain the general representation. |
 
 After d instance challenges, a folded Boolean value is a linear combination
 of its original 2ᵈ bits: v = Σₘ χₘ(r₀,…,r₍d−1₎)·bₘ. At d = 3, one byte
@@ -66,6 +66,9 @@ The [controlled scaling study](Prover-scaling.md) retains cold/warm separation,
 packing dimensions and every sample. The [combined runtime comparison](Concrete-combined-prover-runtime.md)
 finds 340 → 239 ms for one copy after the first two representation changes,
 with identical key and proof bytes. Large-case variance remains unresolved.
+The subsequent delayed-expansion run reduces the 512-copy median from 6.00
+to 1.43 seconds and process peak memory from 9.43 to 3.66 GiB. All ten proofs
+match the baseline bytes. The one-copy dense fallback remains near 240 ms.
 
 The [standalone Keccak component baseline](https://github.com/morgana-gpt/zoltraak/blob/1ff21f8d527e47b45462b55ab5f4e73e7ce5f1ff/IRs/Concrete-keccak-proving-baseline.md#L1-L45)
 separates native work from the large EVM key and common reductions. Its paired

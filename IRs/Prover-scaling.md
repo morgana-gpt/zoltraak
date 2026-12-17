@@ -58,6 +58,25 @@ not established. Peak memory is 9.43 GiB. The
 [complete report and raw records](https://github.com/morgana-gpt/zoltraak/blob/6e03f3b7485d422afe57f40790512abf7af03d24/IRs/Concrete-workload-scaling.md#L224-L259)
 include every sample, geometry, count and proof hash.
 
+## Delayed Boolean expansion
+
+The [representation change and complete evidence](Prover-delayed-boolean-expansion.md)
+keep Boolean row values packed through three instance binds before allocating
+general field triples. On the same key and extended workload:
+
+| Copies | Previous two-fix median | Delayed expansion median | Delayed expansion range |
+| ---: | ---: | ---: | ---: |
+| 1 | 239.471 ms | 242.909 ms | 235.656–247.149 ms |
+| 64 | 830.491 ms | 418.221 ms | 412.843–455.108 ms |
+| 512 | 6,004.131 ms | 1,426.315 ms | 1,402.167–1,502.260 ms |
+
+All ten proofs verify and are byte-identical to their baseline. Peak process
+RSS falls from 9.43 to 3.66 GiB; these are whole-process high-water marks,
+not per-workload memory values. The one-copy fallback remains dense. Previous
+large-case variation is retained in the baseline record, so these medians do
+not establish an asymptotic model. Matrix evaluation stays near 135 ms and
+remains an explicit fixed-cost target.
+
 ## Portable build measurements
 
 The remaining proving cost is largely fixed for this small workload. With both
