@@ -27,6 +27,8 @@ mod native;
 mod opening;
 mod matrices;
 pub use matrices::Matrices;
+#[cfg(feature = "prover")]
+pub use matrices::{ExperimentalBooleanMatrixEvaluation, ExperimentalBooleanMatrixPlanStatistics};
 mod program;
 pub(crate) mod protocol;
 #[cfg(feature = "prover")]
@@ -150,6 +152,17 @@ impl Verifier {
     #[cfg(feature = "prover")]
     fn entries(&self) -> impl Iterator<Item = &Entry> {
         self.entry_slice().iter()
+    }
+    /// Explicit runtime experiment: prepare a private Boolean ALL-root level
+    /// plan. The program identity, serialization and verification are unchanged.
+    /// Parallel mode requires a nonnested caller; native and slot groups remain serial.
+    #[cfg(feature = "prover")]
+    pub fn set_experimental_boolean_matrix_evaluation(&mut self, mode: ExperimentalBooleanMatrixEvaluation) -> crate::Result<()> {
+        self.program.matrices.set_experimental_boolean_evaluation(mode)
+    }
+    #[cfg(feature = "prover")]
+    pub fn experimental_boolean_matrix_plan_statistics(&self) -> Option<ExperimentalBooleanMatrixPlanStatistics> {
+        self.program.matrices.experimental_boolean_plan_statistics()
     }
     pub fn program(&self) -> &Program {
         &self.program
