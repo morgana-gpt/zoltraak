@@ -1,0 +1,77 @@
+{
+  "scope": "native direct-source fork transcript/concurrency contract checks, not a full WordProgram proof or performance benchmark",
+  "source_commit": "4594e1bd6d3ac70007e73f193a5581cee63327f3",
+  "source": {
+    "path": "src/word_chiplets/fork.rs",
+    "sha256": "a9d14ffb27525bf87bbd1094577792830db3ccd61fdb0c09b8c3a9e883584cfa"
+  },
+  "flags": [
+    "--edition",
+    "2024",
+    "--test",
+    "-C",
+    "opt-level=2",
+    "-C",
+    "target-cpu=native",
+    "--cfg",
+    "feature=\"prover\""
+  ],
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "frozen_rcs_source_commit": "1b8d3deb3a59b363b34b74a8842da2ff8c11db92",
+  "frozen_manifest_sha256": "8a8fd1a518ca1d7910d21984cb0e710593b277c19fcba1dc66bdc42acf910907",
+  "libraries": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/first-field-and-proof/runtime/librcs-263a2de857d38033.rlib",
+      "sha256": "837862393dfa2c8d92c79b2e862bf2805c2731f940e568f3b4eca9a7b1541aac",
+      "bytes": 27913294
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+      "sha256": "c68bd360af63ef3345acdf2d9734e74e6b02aef532dee6204f332dd9e9812634",
+      "bytes": 1614882
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d",
+      "bytes": 287166
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+      "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9",
+      "bytes": 1571898
+    },
+    {
+      "path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libkeccak256-e5582fb0e55b3a9e.rlib",
+      "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a",
+      "bytes": 550664
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fork-source-check/harness.rs",
+      "sha256": "264eb6830426aad85612cbc6a61ffc13374882d2f5022f49d6ccbc688a1335dd",
+      "bytes": 158
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fork-source-check/checks",
+      "sha256": "19a82371949adb06c3b721d92d8b75b5a7374cb407812dc1af33294454d0d622",
+      "bytes": 7760896
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fork-source-check/build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fork-source-check/check.log",
+      "sha256": "66b53fd0c1251ba1d48df1ec67dd75444ca70accffed72ffc02a297e68b565fd",
+      "bytes": 429
+    }
+  ],
+  "checks_passed": 2,
+  "negative_controls": 6,
+  "effective_concurrent_drivers": 3,
+  "shared_kernel_threads": 24,
+  "sequential_and_parallel_identical_parent_and_child_proof_bytes": true,
+  "concurrent_callbacks_forced_to_overlap_before_native_kernel_dispatch": true
+}
