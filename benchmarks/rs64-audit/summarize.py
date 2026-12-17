@@ -118,7 +118,7 @@ for allocator in ['system', 'jemalloc']:
 stages = sorted({k for r in samples for k in r['stages']})
 basekeys = ['cohort', 'allocator', 'backend', 'instances', 'rows', 'round', 'prove_ms', 'verify_ms', 'proof_bytes', 'common_ms', 'residual_ms']
 with (DEST / 'samples.csv').open('w') as f:
-    writer = csv.DictWriter(f, fieldnames=basekeys + stages)
+    writer = csv.DictWriter(f, fieldnames=basekeys + stages, lineterminator='\n')
     writer.writeheader()
     for r in samples:
         writer.writerow({k: r[k] for k in basekeys} | r['stages'])
