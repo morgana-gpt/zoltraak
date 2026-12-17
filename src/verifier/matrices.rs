@@ -350,7 +350,7 @@ impl Matrices {
             let matrices: Vec<_> = groups[group].iter()
                 .filter(|matrix| selected[matrix.component]).collect();
             let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
-            let values = self.dag.evaluate_roots(
+            let values = self.dag.evaluate_prover_roots(
                 &roots, &[&[], word, high, source_point, &[]],
             )?;
             for (matrix, value) in matrices.into_iter().zip(values) {

@@ -116,6 +116,115 @@ fn points(key: &Verifier) -> (Vec<E>, TemplateClaim) {
     )
 }
 
+// The pre-change portable-E contraction, retained only as an arithmetic oracle.
+#[cfg(feature = "prover")]
+fn portable_source_contractions(key: &Verifier, q: &TemplateClaim, selected: &[bool]) -> Vec<E> {
+    let matrix = &key.program.matrices;
+    let groups = matrix.prepared_groups().unwrap();
+    let words = key.program.words();
+    let (native_low, native_high) = q.operands.native.split_at(words);
+    let (bit_low, bit_high) = q.operands.boolean.split_at(words);
+    let (slots, tail) = q.operands.slot.split_at(key.program.slots());
+    let slot_scale = eq_index(tail, 0);
+    let mut sums = vec![E::ZERO; selected.len()];
+    for (group, (low, high)) in [(native_low, native_high), (bit_low, bit_high), (&[][..], slots)].into_iter().enumerate() {
+        let matrices: Vec<_> = groups[group].iter().filter(|m| selected[m.component]).collect();
+        let roots: Vec<_> = matrices.iter().map(|m| m.root).collect();
+        let values = matrix.dag.evaluate_roots(&roots, &[&[], low, high, &q.u, &[]]).unwrap();
+        for (matrix, value) in matrices.into_iter().zip(values) {
+            let term = value * q.operands.scales[matrix.channel];
+            sums[matrix.component] += if group == 2 { term * q.operands.gamma[matrix.word] * slot_scale } else { term };
+        }
+    }
+    sums
+}
+
+#[cfg(feature = "prover")]
+fn sparse_source_contractions(key: &Verifier, q: &TemplateClaim, selected: &[bool]) -> Vec<E> {
+    let source = eq_kernel(&q.u);
+    let [native, boolean, slots] = [&q.operands.native, &q.operands.boolean, &q.operands.slot].map(|p| eq_kernel(p));
+    let mask = (1 << key.program.words()) - 1;
+    let mut sums = vec![E::ZERO; selected.len()];
+    for entry in key.entry_slice() {
+        if !selected[entry.component as usize] { continue; }
+        let channel = entry.channel as usize;
+        let row = entry.row as usize;
+        let weight = match channel {
+            0..=2 => native[row],
+            3..=5 => boolean[row],
+            _ => q.operands.gamma[row & mask] * slots[row >> key.program.words()],
+        };
+        let mut term = weight * source[entry.column.map_or(1, |x| 2 * x as usize)];
+        if entry.value() != E::ONE { term *= entry.value(); }
+        sums[entry.component as usize] += term * q.operands.scales[channel];
+    }
+    sums
+}
+
+#[cfg(feature = "prover")]
+#[test]
+fn fast_prover_contractions_match_portable_and_sparse_views() {
+    use crate::dsl::{Builder, Program as DslProgram, Subcircuit};
+    let mut builder = Builder::new(2);
+    let product = builder.mul64(builder.input(0), builder.input(1));
+    let bit = builder.and_bits(builder.input(0).bit(3), builder.input(1).bit(5));
+    let packed = builder.pack_bits(&[bit]);
+    let boxed = builder.subcircuit(&Subcircuit::mul64(), &[product, packed])[0];
+    let source = DslProgram::compile_with_natives(0, vec![builder.finish(&[product, packed, boxed])],
+        vec![crate::programs::evm::hash::permutation()]).unwrap().source;
+    for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
+        for bits in [false, true] {
+            let profile = Profile { boolean, ..Default::default() };
+            let sparse = if bits { SparseProgram::from_rcs_bits(&source, profile) }
+                else { SparseProgram::from_rcs(&source, profile) }.unwrap();
+            let key = Verifier::from_sparse(sparse).unwrap();
+            let (_, q) = points(&key);
+            for selected in [vec![true; key.program.components.len()], (0..key.program.components.len()).map(|i| i % 2 == 0).collect()] {
+                let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
+                assert_eq!(actual, portable_source_contractions(&key, &q, &selected));
+                assert_eq!(actual, sparse_source_contractions(&key, &q, &selected));
+            }
+        }
+    }
+}
+
+#[cfg(feature = "prover")]
+#[test]
+#[ignore = "explicit full EVM key off-cube validation; requires RCS_MATRIX_SOURCE and RCS_MATRIX_STATEMENT"]
+fn fast_prover_full_key_contractions_match_portable_and_sparse() {
+    use std::time::Instant;
+    let source = std::fs::read_to_string(std::env::var("RCS_MATRIX_SOURCE").unwrap()).unwrap();
+    let (model, _) = crate::programs::evm::circuit::compile(&source, 0).unwrap();
+    drop(source);
+    let bridge = crate::programs::evm::message_proof::MessageProofBridge::new(model.source).unwrap();
+    let statement: crate::Statement = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_STATEMENT").unwrap()).unwrap()).unwrap();
+    let key = Verifier::from_rcs(bridge.source(), Profile::default()).unwrap();
+    assert_eq!(format!("{:?}", key.program_id()), "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])");
+    let (_, mut q) = points(&key);
+    let mut reports = Vec::new();
+    for probe in 0..2 {
+        if probe != 0 {
+            for point in [&mut q.u, &mut q.operands.native, &mut q.operands.boolean, &mut q.operands.slot, &mut q.operands.gamma] {
+                for value in point { *value = E::new(value.c0.rotate_left(7) ^ 91, value.c1.rotate_right(11) ^ 37); }
+            }
+        }
+        let selected: Vec<_> = statement.counts.iter().map(|&count| count == 0 || probe == 1).collect();
+        let start = Instant::now();
+        let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
+        let fast_ms = start.elapsed().as_secs_f64() * 1000.;
+        let start = Instant::now();
+        assert_eq!(actual, portable_source_contractions(&key, &q, &selected));
+        let portable_ms = start.elapsed().as_secs_f64() * 1000.;
+        let start = Instant::now();
+        assert_eq!(actual, sparse_source_contractions(&key, &q, &selected));
+        let sparse_ms = start.elapsed().as_secs_f64() * 1000.;
+        reports.push(serde_json::json!({"probe":probe,"selected_components":selected.iter().filter(|&&v| v).count(),"fast_ms":fast_ms,"portable_ms":portable_ms,"sparse_ms":sparse_ms,"portable_equal":true,"sparse_equal":true}));
+    }
+    let report = serde_json::json!({"program_id":format!("{:?}",key.program_id()),"components":key.program.components.len(),"nodes":key.tensor_description().0.node_count(),"patches":key.tensor_description().0.patch_count(),"probes":reports});
+    eprintln!("{report}");
+    if let Ok(path) = std::env::var("RCS_FAST_SCALAR_REPORT") { std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap(); }
+}
+
 #[test]
 fn both_decisions_agree_with_sparse_entries_off_cube() {
     let mut tensor = vec![];
