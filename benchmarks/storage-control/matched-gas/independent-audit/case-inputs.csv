@@ -1,0 +1,11 @@
+path,bytes,sha256
+/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json,3853,e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8
+/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json,138486,a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.claim.json,2787,1da6d2363be77c4f9e1e4f00816a280c55645cb94db80a340159c453a1304f25
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sload_distinct8.witness.json,249407,925f26a666ad06b8ca5759e7492d15828ce0d0e7b86bac4ec5f553a88c290fbf
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.claim.json,2789,517ffc0516f684183227711dbc89e2bd26aa085d6a90f76b6bb68ec15205eb01
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_32_sstore_distinct8.witness.json,499154,dde9f785c03dcbaf4c59f99033bb84382bd831c0a9d24c1df40a59e2aaaefe9e
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.claim.json,2791,f072c6f4abf849bd8f7873a8c375293254916169ac1cfcb9941087f9296001ea
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sload_distinct8.witness.json,545940,fa5a45ea440d6f5d705aaca63ab45b6dbc32622b98f148af6675f7f8a648ee33
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.claim.json,2789,6bafe2a8951f98d58389e4aef2bc690dc309b59ed480a4424d38a43d2cbde7db
+/home/codex/work/evm-message-proof-artifacts/storage-access-controls/storage_4096_sstore_distinct8.witness.json,1133541,1e934ffe73487f6af36ff2f8fca9fe968597d6d84430f46749e07c7f9af4ef0c

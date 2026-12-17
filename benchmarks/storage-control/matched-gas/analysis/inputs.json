@@ -1,0 +1,72 @@
+[
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/report.json",
+    "bytes": 595519,
+    "sha256": "e27f103b6feb98e7808af7cfcd820c4dbd8c4036fc35a02be3f7d1f23ad6d16a"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue.rs",
+    "bytes": 2338,
+    "sha256": "ee2c6067f15018a3d203b2a9c512e54e783cca1c5c87a85bba4f201be1018c90"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue.json",
+    "bytes": 440121,
+    "sha256": "01be9bdd96feba102802de5ed140c480ce93498cb955c7990b2ceedfaf1d1ee7"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/analyze.py",
+    "bytes": 10218,
+    "sha256": "9e9e7a842de742c7eb33e9382e357e0a1aa4f48ce757afc84b3a962a82b9f92e"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/original_x512-statement.json",
+    "bytes": 9571583,
+    "sha256": "49cb26775ae4c935405f966ba3bd5a8a66165a3fff9b53e54515ec503c516299"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/original_x512-header.json",
+    "bytes": 70769,
+    "sha256": "23d1907151b61f07d5e58a43d1262ba5dd5695ff3b9a979d332959be22d44627"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_32_sload_x448-statement.json",
+    "bytes": 7394455,
+    "sha256": "732f2250c3ba549f3253cb7d6a51438f25ef846cf4b65a1f10686a2831e8de8a"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_32_sload_x448-header.json",
+    "bytes": 174185,
+    "sha256": "f472c163a2ea2244645dc9b594ed37f439e58727dd0f1eb9f8ea3db283e7835d"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_32_sstore_x188-statement.json",
+    "bytes": 3107696,
+    "sha256": "22e0a0a7ff9a41fd6fa1a9fc31c1b13c0eba07d671e9e164ae4b2eecf0d8f554"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_32_sstore_x188-header.json",
+    "bytes": 274989,
+    "sha256": "d308bae8a3b5856c45b7468150a9057bc73e2f647ddbda8d81a18a4a843e2088"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_4096_sload_x448-statement.json",
+    "bytes": 7396263,
+    "sha256": "575c1d33d7c61b7cf021c0b1704b6ed25db27c1c27190f574e45913bfc82901e"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_4096_sload_x448-header.json",
+    "bytes": 175564,
+    "sha256": "1ce8679b2a4becdbd76ccfc9361137917b11b5d6fac89c6c0c9794db6059ff98"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_4096_sstore_x188-statement.json",
+    "bytes": 3107708,
+    "sha256": "71358d8d606307bae98906a6864ab2ed61e1da0a248ed71ecfa1c1b15e7813fc"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-measured/storage_4096_sstore_x188-header.json",
+    "bytes": 310827,
+    "sha256": "5ae3cb9658e84a19787a6d8f897ac2c37197791283babd9b426eb88da5bd12f2"
+  }
+]
