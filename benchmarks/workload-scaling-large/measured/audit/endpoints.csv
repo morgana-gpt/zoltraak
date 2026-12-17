@@ -1,0 +1,9 @@
+copies,kind,path,bytes,sha256
+512,statement,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/512x-statement.json,9571583,49cb26775ae4c935405f966ba3bd5a8a66165a3fff9b53e54515ec503c516299
+512,header,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/512x-header.json,70769,23d1907151b61f07d5e58a43d1262ba5dd5695ff3b9a979d332959be22d44627
+1024,statement,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/1024x-statement.json,19135798,b0d63be62a2c0e63981bd7baf23ef15f0409d6b1b13fef82ba5a49e821191966
+1024,header,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/1024x-header.json,71087,8ee7acfa04f808a230a79bbaec72b661a471379d8213f2ad96832d85ca7dc8dd
+1536,statement,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/1536x-statement.json,28699960,24fc7feab66b32105d9156b41d825aeebc6124c3bc981702f3beff0a36e7fcf6
+1536,header,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/1536x-header.json,134734,3a364e3634602b3f74d511eb69554507a525f8998153084eca634a5c2843b1d9
+2048,statement,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/2048x-statement.json,38264124,ebffaf2578a3dbeb00090bb66eb11fa3d919c6c58e49ed3fab7da476d16ef14d
+2048,header,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/2048x-header.json,71334,44d2ebf072226f253d997476144ac3fec0aec340d5cb202266b2515d5a07a2b8

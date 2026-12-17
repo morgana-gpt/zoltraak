@@ -1,0 +1,168 @@
+{
+  "scope": "Saved-artifact audit only; no source compiler, key setup, packer, executor, prover or verifier invoked.",
+  "all_13_retained_acceptance_and_negative_flags_true": true,
+  "all_13_proof_sizes_match": true,
+  "three_byte_identical_measured_proofs_per_size": true,
+  "all_four_typed_statements_reconstructed": true,
+  "four_conditional_header_replays": true,
+  "partitions_agree_across_sizes": true,
+  "all_counts_rows_terms_ports_frames_keccak_pcs_match": true,
+  "prior_final_1bb_512_proofs_and_endpoints_equal": true,
+  "prior_final_1bb_warmup_proof_equal": true,
+  "all_recorded_build_files_unchanged": true,
+  "frozen_build_file_count": 22,
+  "exact_caller_cap_only_diff": true,
+  "negative_scope": "Only first public packet tag 89 to 88; not an independently mutated semantic root/output.",
+  "memory_scope": "Peak cumulative whole-process RSS with all four workloads prepacked; not per-case RSS or an address-space measurement.",
+  "peak_rss_kib": 8377564,
+  "limitations": [
+    "Retained acceptance is harness evidence; this audit does not re-verify cryptographically.",
+    "Header replay is conditional on saved-header-inferred local Boolean/native view partitions; no compiled key is regenerated.",
+    "Repeated raw frames are not saved. Exact clone/address invariants and full integer-balance checks are source-reviewed checker evidence.",
+    "Only three measured samples per size, one workload family, one host/build and one fixed key; no global asymptotic or transaction-throughput claim.",
+    "The legacy baseline_commit=1ac228 label is historical; manifests identify actual runtime 1bb3017."
+  ],
+  "inputs": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/root-manifest.json",
+      "bytes": 9616,
+      "sha256": "275665e37962e9faaf3d0f97eedcb34d3edbb47c71c00d08a4fc6ee6b005b8af"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/stdout.json",
+      "bytes": 72611,
+      "sha256": "c0492e0d4ce8d9207878fc41dd1270aa729a02429d220ecba2e6c83694e67130"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/stderr.jsonl",
+      "bytes": 37333,
+      "sha256": "8c2853ae8c4117f5c4c4d3d62cb054c701634b0c774f41b710a3e8e70ad8fa94"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/report.json",
+      "bytes": 72610,
+      "sha256": "4d351eefc928c474b99c3de13ccf3f060979ea5c2a6bf3329ebe64ec28c89024"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/runs.json",
+      "bytes": 61519,
+      "sha256": "1707d2515aa1d9b1ab23545e676174ad9f47c7089ad5a19f69a61402ad503f13"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/validation.json",
+      "bytes": 2500,
+      "sha256": "fffaf438a9d0cb7a05408fd61e3c60bd5d6d42bff5a725afeb12a0eafa899490"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "bytes": 138486,
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-analysis/catalogue.json",
+      "bytes": 440121,
+      "sha256": "01be9bdd96feba102802de5ed140c480ce93498cb955c7990b2ceedfaf1d1ee7"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/storage-matched-gas-independent-audit/audit.py",
+      "bytes": 21872,
+      "sha256": "0b009b88f29c02f7ff40ccdab511758757cfde85d8216538fe3dbe2b5a03cdf6"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/final-integrated-prover/original-candidate/report.json",
+      "bytes": 101576,
+      "sha256": "3d9906310231ad3f04ecfe99decfc2436b299ead02abf964157e2ea1c9ced66a"
+    }
+  ],
+  "cases": [
+    {
+      "copies": 512,
+      "summed_gas": 7551488,
+      "prove_median_ms": 711.3437729999999,
+      "prove_min_ms": 706.207779,
+      "prove_max_ms": 942.984643,
+      "proof_bytes": 284353,
+      "proof_sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d",
+      "instance_bits": 15,
+      "word_bits": 23,
+      "packed_words": 8014337,
+      "tiles": 419,
+      "keccak_permutations": 8704,
+      "keccak_blocks_256": 34,
+      "boolean_rows": 150066176,
+      "boolean_terms": 927667200,
+      "port_words": 17427458,
+      "source_visits": 227840,
+      "total_visits": 245761,
+      "ratio_to_512_median": 1.0
+    },
+    {
+      "copies": 1024,
+      "summed_gas": 15102976,
+      "prove_median_ms": 1321.1934119999999,
+      "prove_min_ms": 1309.655282,
+      "prove_max_ms": 1545.5696130000001,
+      "proof_bytes": 307521,
+      "proof_sha256": "cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1",
+      "instance_bits": 16,
+      "word_bits": 24,
+      "packed_words": 16028673,
+      "tiles": 419,
+      "keccak_permutations": 17408,
+      "keccak_blocks_256": 68,
+      "boolean_rows": 300132352,
+      "boolean_terms": 1855334400,
+      "port_words": 34854914,
+      "source_visits": 455680,
+      "total_visits": 491521,
+      "ratio_to_512_median": 1.857320556034445
+    },
+    {
+      "copies": 1536,
+      "summed_gas": 22654464,
+      "prove_median_ms": 2109.950325,
+      "prove_min_ms": 2031.9430120000002,
+      "prove_max_ms": 2132.5781230000002,
+      "proof_bytes": 290801,
+      "proof_sha256": "33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0",
+      "instance_bits": 17,
+      "word_bits": 25,
+      "packed_words": 24043009,
+      "tiles": 793,
+      "keccak_permutations": 26112,
+      "keccak_blocks_256": 102,
+      "boolean_rows": 450198528,
+      "boolean_terms": 2783001600,
+      "port_words": 52282370,
+      "source_visits": 683520,
+      "total_visits": 737281,
+      "ratio_to_512_median": 2.9661471781801905
+    },
+    {
+      "copies": 2048,
+      "summed_gas": 30205952,
+      "prove_median_ms": 2743.194645,
+      "prove_min_ms": 2740.622868,
+      "prove_max_ms": 2867.293536,
+      "proof_bytes": 319281,
+      "proof_sha256": "f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46",
+      "instance_bits": 17,
+      "word_bits": 25,
+      "packed_words": 32057345,
+      "tiles": 419,
+      "keccak_permutations": 34816,
+      "keccak_blocks_256": 136,
+      "boolean_rows": 600264704,
+      "boolean_terms": 3710668800,
+      "port_words": 69709826,
+      "source_visits": 911360,
+      "total_visits": 983041,
+      "ratio_to_512_median": 3.8563557440461356
+    }
+  ]
+}

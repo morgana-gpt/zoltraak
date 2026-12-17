@@ -1,0 +1,14 @@
+copies,round,path,bytes,sha256
+1,warmup,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/warmup-1x-proof.bin,115105,4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad
+512,round1,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round1-512x-proof.bin,284353,b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d
+1024,round1,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round1-1024x-proof.bin,307521,cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1
+1536,round1,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round1-1536x-proof.bin,290801,33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0
+2048,round1,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round1-2048x-proof.bin,319281,f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46
+1024,round2,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round2-1024x-proof.bin,307521,cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1
+1536,round2,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round2-1536x-proof.bin,290801,33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0
+2048,round2,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round2-2048x-proof.bin,319281,f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46
+512,round2,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round2-512x-proof.bin,284353,b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d
+1536,round3,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round3-1536x-proof.bin,290801,33d915abad35485f96f04524be25dccf25917351c46352bc2d6e9d699fc2c3b0
+2048,round3,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round3-2048x-proof.bin,319281,f2b8b8abe124178f7c4adb19bba20dd4f1bd171ca92122987c6ce9f4e1aa3b46
+512,round3,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round3-512x-proof.bin,284353,b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d
+1024,round3,/home/codex/work/evm-message-proof-artifacts/final-large-scaling/proofs/round3-1024x-proof.bin,307521,cd5b29084cfc131a918ca82a0e483fe0f9a6073cb8aa068bb0761f4df170e8f1
