@@ -124,5 +124,5 @@
       "total_visits": 1921
     }
   ],
-  "measurement_status": "Parent owns serial timing; no proof executed by child."
+  "measurement_status": "Completed by parent in one serial timing window: 13 actual accepted proofs, 13 changed-statement rejections; report and summary attached."
 }

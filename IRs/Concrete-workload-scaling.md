@@ -78,5 +78,46 @@ executable hash, and initial validation are recorded in
 [data/workload-scaling-inputs.json](data/workload-scaling-inputs.json). The
 initial executable was linked directly against the unchanged maintained release
 library from the baseline to avoid rebuilding it during the timing window.
-Timing results are pending; the construction/validation counts above are
-measured, not proof-time projections.
+The timing report and summary are recorded below. The harness was linked with
+`rustc -O` against the exact existing Cargo release library. Compare workload
+sizes within this executable; its absolute time need not match a different
+CLI executable.
+
+## Actual proof measurements
+
+All 13 proofs verified, including the cold warm-up, and all 13 changed public
+statements rejected. The table gives medians of the three rotated warm samples.
+Source compilation took 5.077 s; key setup took 19.372 s; the separate cold
+N = 1 warm-up took 5.745 s. None of those setup/warm-up times is included in the
+warm medians.
+
+| Copies | Median prove time | Packed words | Tiles | Header log | Written lanes | Written words | Proof bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 5.060 s | 15,770 | 409 | 14 | 16 | 16,384 | 114,529 |
+| 2 | 5.330 s | 31,539 | 409 | 15 | 31 | 31,744 | 141,353 |
+| 3 | 5.614 s | 47,308 | 773 | 16 | 47 | 48,128 | 174,465 |
+| 4 | 5.782 s | 63,077 | 409 | 16 | 62 | 63,488 | 195,569 |
+
+Every workload uses the same 65,536-word PCS domain (log 16), with 1,024 words
+per written lane. The N = 3 count needs more dyadic tiles than the adjacent
+powers of two. Peak process RSS was 2,510,636 KiB; this is a single-process
+high-water mark that includes setup, not separate per-workload memory usage.
+
+The four-times workload takes 1.143 times the one-times proving time. A
+least-squares fit to these four medians is T(N) = 4.834 s + 0.245 s times N.
+This is a description of this small, fixed-domain experiment; it is not an
+asymptotic cost model or a transaction-throughput claim. It gives direct
+evidence of substantial fixed overhead within the current PCS floor.
+
+The universal-contraction span has median 1.372 s at both endpoints; the paired
+Keccak-round span has median 1.359 s at both endpoints. These spans can nest
+inside other spans: do not add all tracing times. One cached source/manifest
+hashing command took 0.293 s during the first measured round. No other
+build/export/proof overlapped; the table retains all three samples per size
+without correcting or discarding them.
+
+The [complete report](data/workload-scaling-report.json) contains all raw
+samples and phase timings. The [summary](data/workload-scaling-summary.json)
+contains the fit, geometry, disclosure, and hashes of all 13 proof artifacts.
+The proof files and independently derived statements/headers remain in the
+machine-local output directory listed in the input manifest.
