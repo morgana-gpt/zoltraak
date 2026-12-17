@@ -1,0 +1,44 @@
+{
+  "reachable_nodes": {
+    "inactive": 736880,
+    "all": 815983,
+    "extra": 79103,
+    "extra_percent": 10.734855064596683
+  },
+  "dependency_edges": {
+    "inactive": 1075340,
+    "all": 1193101,
+    "extra": 117761,
+    "extra_percent": 10.951048040619703
+  },
+  "split_nodes": {
+    "inactive": 339496,
+    "all": 378166,
+    "extra": 38670,
+    "extra_percent": 11.390414025496609
+  },
+  "sum_edges": {
+    "inactive": 392384,
+    "all": 432491,
+    "extra": 40107,
+    "extra_percent": 10.22136478551623
+  },
+  "one_bit_factor_accesses": {
+    "inactive": 379837,
+    "all": 418813,
+    "extra": 38976,
+    "extra_percent": 10.261243638718721
+  },
+  "long_factor_accesses": {
+    "inactive": 37783,
+    "all": 40961,
+    "extra": 3178,
+    "extra_percent": 8.411190217822838
+  },
+  "roots": {
+    "inactive": 32659,
+    "all": 36693,
+    "extra": 4034,
+    "extra_percent": 12.351878502097424
+  }
+}

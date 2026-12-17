@@ -1,0 +1,98 @@
+{
+  "scope": "Paired current985/998-key harness, not old897/910. Initial old witness attempt rejected before any proof due obsolete source/runtime ABI; no failed-run timing is used.",
+  "harness_base": "e16ec9bde94c5254374f05747a09ed3016de7922",
+  "harness_changes": [
+    "source component assertion897 ->985",
+    "exact current program ID assertion"
+  ],
+  "baseline_code": "e2801140530aeaf979251c57a074806ac17d1478",
+  "candidate_code": "b314b8de98bda4b830c363be11c8f154f7547f3d",
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "harness_sources": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    }
+  ],
+  "arms": {
+    "baseline": {
+      "link_command": [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+        "-L",
+        "dependency=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ],
+      "executable": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+        "bytes": 9522792,
+        "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+      },
+      "library": {
+        "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+        "bytes": 25580280,
+        "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11"
+      }
+    },
+    "candidate": {
+      "link_command": [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/evm_workload_scaling.rs",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/candidate-native",
+        "-L",
+        "dependency=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps",
+        "--extern",
+        "rcs=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "parallel=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+      ],
+      "executable": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/candidate-native",
+        "bytes": 9534080,
+        "sha256": "95b49b5e1e2c5ff178bb994e317c95fab4642d306ca86ea0c5710e9f2bb17459"
+      },
+      "library": {
+        "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+        "bytes": 25378808,
+        "sha256": "4dfc1fa6ab9a41c87a698c1a95278a8875c3c7f5fcbd31e3bb0e29bf9e8947c1"
+      }
+    }
+  }
+}

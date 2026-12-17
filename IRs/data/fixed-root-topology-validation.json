@@ -1,0 +1,60 @@
+{
+  "scope": "Numerical oracles run at core fbe3ada; final b314b8d adds only named setup child spans. Final tool build and all-target check include those spans.",
+  "core_commit": "fbe3ada8f63ad94379f109fd9cfa6ba8b039dac9",
+  "runtime_commit": "b314b8de98bda4b830c363be11c8f154f7547f3d",
+  "checks": [
+    {
+      "name": "fixed_root_topology_preserves_shared_nodes_suffixes_and_dimensions",
+      "command": "cargo test --release --locked --lib fixed_root_topology_preserves_shared_nodes_suffixes_and_dimensions -- --nocapture",
+      "passed": true,
+      "cases": "Constants, aliases, split/shared children, repeated roots, multi-bit suffixes, empty/single/multiple roots, zero/one/off-cube points, wrong rank/short axes/invalid roots, immutable graph append."
+    },
+    {
+      "name": "fast_prover_contractions_match_portable_and_sparse_views",
+      "command": "cargo test --release --locked --lib fast_prover_contractions_match_portable_and_sparse_views -- --nocapture",
+      "passed": true,
+      "matrix_view_cases": 4,
+      "selection_cases_per_view": 7,
+      "cases": "ordinary/RMFE x native-word/bit views; mixed field/Boolean sources; all, empty, single, sparse, dense, alternating and repeated all selections."
+    },
+    {
+      "name": "authored_graph_and_round_trip_derive_the_same_fresh_directory",
+      "passed": true
+    },
+    {
+      "name": "fast_prover_full_key_contractions_match_portable_and_sparse",
+      "passed": true,
+      "program_components": 998,
+      "source_components": 985,
+      "off_cube_probes": 4,
+      "selected_component_counts": [
+        878,
+        998,
+        1,
+        0
+      ],
+      "portable_equal": true,
+      "sparse_equal": true,
+      "key_id_unchanged": true,
+      "report": "fixed-root-topology-full-key-oracle.json"
+    },
+    {
+      "command": "cargo check --locked --no-default-features --lib",
+      "passed": true,
+      "revision": "fbe3ada; successor setup tracing is cfg(prover) and excluded from this checked build"
+    },
+    {
+      "command": "cargo check --locked --all-targets",
+      "passed": true,
+      "revision": "b314b8de98bda4b830c363be11c8f154f7547f3d"
+    }
+  ],
+  "full_key_env": {
+    "RCS_MATRIX_SOURCE": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "RCS_MATRIX_WITNESS": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "RCS_MATRIX_CLAIM": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+    "RCS_MATRIX_KEY_ID": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])"
+  },
+  "root_check_lock_sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+  "proof_runs_by_child": 0
+}

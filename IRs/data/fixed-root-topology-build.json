@@ -1,0 +1,342 @@
+{
+  "scope": "Private fixed all-roots topology runtime candidate; no protocol/parameter/program change. Child ran no actual proof.",
+  "baseline_runtime_commit": "e2801140530aeaf979251c57a074806ac17d1478",
+  "candidate_runtime_commit": "b314b8de98bda4b830c363be11c8f154f7547f3d",
+  "core_oracle_commit": "fbe3ada8f63ad94379f109fd9cfa6ba8b039dac9",
+  "harness_commit": "e16ec9bde94c5254374f05747a09ed3016de7922",
+  "harness_program_scope": "Matched run uses CURRENT 985-source/998-component fixture with identical source-count/key assertion adaptation in both arms. Initial old 897/910 harness rejected before proof because current Rust helper ABI does not run that old fixture.",
+  "tool_lock_sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3",
+  "root_check_lock_sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b",
+  "build_env": {
+    "RUSTFLAGS": "-C target-cpu=native",
+    "CARGO_TARGET_DIR": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target"
+  },
+  "tool_build_command": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml"
+  ],
+  "library_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 3516113599319166143,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        4822423005224659792
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        12369768873663865272
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        3075896824210800864
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-4878af365f8f0b98/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "setup_link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare.rs",
+    "-o",
+    "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare-key",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "count_link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/evm-message-proof-artifacts/inactive-graph-plan-review/count.rs",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/inactive-graph-plan-review/count",
+    "-L",
+    "dependency=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "count_run_command": [
+    "/home/codex/work/evm-message-proof-artifacts/inactive-graph-plan-review/count",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+    "/home/codex/work/evm-message-proof-artifacts/inactive-graph-plan-review/counts.json"
+  ],
+  "current_fixture_fingerprints": [
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "bytes": 469616101,
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f"
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "bytes": 138486,
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "bytes": 3853,
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+    }
+  ],
+  "fixture_fingerprint_provenance": "Recorded by the prior current-main integration harness manifest; this quiet-window publication does not reread the large export. Exact current key was independently asserted in this candidate full-key oracle and final setup capture.",
+  "proof_runs_by_child": 0,
+  "superseded_baseline_handoff_manifest": {
+    "main_commit": "e2801140530aeaf979251c57a074806ac17d1478",
+    "harness_commit": "e16ec9bde94c5254374f05747a09ed3016de7922",
+    "native_flags": "-C target-cpu=native",
+    "link_command": [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/evm_workload_scaling.rs",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/evm-workload-scaling-latest-native",
+      "-L",
+      "dependency=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ],
+    "inputs": [
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/evm_workload_scaling.rs",
+        "sha256": "8fc073ba8a410e04d5fe687027214d4221d067fafe1e1a5a5c96f199773163d8",
+        "bytes": 16123
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/support/profile.rs",
+        "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac",
+        "bytes": 1994
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/support/rusage.rs",
+        "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794",
+        "bytes": 3289
+      },
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/evm-workload-scaling-latest-native",
+        "sha256": "4a247ae4ad847132dfdadf44ca094edce7722272903cb6af97fd64ea675c0c0b",
+        "bytes": 9522712
+      }
+    ],
+    "library": {
+      "path": "/home/codex/work/lean/.local/evm-prover-runtime-target/release/deps/librcs-db3df8e7bed6ccad.rlib",
+      "sha256": "be8a175b6d4555e5c1c01e7207702342e9326897a6a2ae077a9cd0f6136d6c11",
+      "bytes": 25580280
+    },
+    "proof_runs": 0
+  },
+  "superseded_candidate_handoff_files": [
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm_workload_scaling.rs",
+      "sha256": "8fc073ba8a410e04d5fe687027214d4221d067fafe1e1a5a5c96f199773163d8",
+      "bytes": 16123
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/support/profile.rs",
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac",
+      "bytes": 1994
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/support/rusage.rs",
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794",
+      "bytes": 3289
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm-workload-scaling-fixed-root-native",
+      "sha256": "907f31c3db2f1b17c1a509f426931029b94359b4be6ffd3ed50863ecf3afa2bd",
+      "bytes": 9534144
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare.rs",
+      "sha256": "771373e748f913e877fec6b1bbe669c9a5fc1b24fa07346cfd69de62ff929bbc",
+      "bytes": 1482
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare-key",
+      "sha256": "fe41a9478be25297496586db127b2eb61ee1e467e6a5cd5be95b1b07c8cc501b",
+      "bytes": 6055576
+    },
+    {
+      "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+      "sha256": "4dfc1fa6ab9a41c87a698c1a95278a8875c3c7f5fcbd31e3bb0e29bf9e8947c1",
+      "bytes": 25378808
+    }
+  ],
+  "superseded_candidate_link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm_workload_scaling.rs",
+    "-o",
+    "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm-workload-scaling-fixed-root-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "actual_matched_harness": {
+    "status": "Both identical current-fixture adapted arms frozen and all six requested closed workloads validated; actual paired proof run is pending.",
+    "source_components": 985,
+    "all_components": 998,
+    "source_visits_per_copy": 445,
+    "keccak_calls_per_copy": 17,
+    "public_rows_per_copy": 35,
+    "source_sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3",
+    "baseline_executable": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/baseline-native",
+      "bytes": 9522792,
+      "sha256": "8a4aecbed89f6c69c117494fb56d9e05de218fa92718c08e59f82b0e38cb3c94"
+    },
+    "candidate_executable": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/candidate-native",
+      "bytes": 9534080,
+      "sha256": "95b49b5e1e2c5ff178bb994e317c95fab4642d306ca86ea0c5710e9f2bb17459"
+    },
+    "manifest": "fixed-root-topology-matched-build.json",
+    "source": "fixed-root-topology-harness.rs",
+    "adaptation": "Only old source count 897 to 985 and exact key string, identically in both arms; profiler/rusage and validation retained.",
+    "parent_validation": "Both arms report byte-identical validated closure records at 1, 2, 3, 4, 64 and 512 copies before proofs."
+  },
+  "runtime_library": {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+    "bytes": 25378808,
+    "sha256": "4dfc1fa6ab9a41c87a698c1a95278a8875c3c7f5fcbd31e3bb0e29bf9e8947c1"
+  }
+}

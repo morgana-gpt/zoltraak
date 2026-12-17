@@ -1,0 +1,46 @@
+{
+  "components": 998,
+  "key_setup_ms": 19767.616294,
+  "nodes": 815983,
+  "patches": 1234072,
+  "probes": [
+    {
+      "fast_ms": 75.292484,
+      "portable_equal": true,
+      "portable_ms": 164.131853,
+      "probe": 0,
+      "selected_components": 878,
+      "sparse_equal": true,
+      "sparse_ms": 1561.186634
+    },
+    {
+      "fast_ms": 70.26168200000001,
+      "portable_equal": true,
+      "portable_ms": 183.405222,
+      "probe": 1,
+      "selected_components": 998,
+      "sparse_equal": true,
+      "sparse_ms": 1716.195314
+    },
+    {
+      "fast_ms": 3.69596,
+      "portable_equal": true,
+      "portable_ms": 2.563996,
+      "probe": 2,
+      "selected_components": 1,
+      "sparse_equal": true,
+      "sparse_ms": 23.06953
+    },
+    {
+      "fast_ms": 0.16494999999999999,
+      "portable_equal": true,
+      "portable_ms": 0.03409,
+      "probe": 3,
+      "selected_components": 0,
+      "sparse_equal": true,
+      "sparse_ms": 21.847275999999997
+    }
+  ],
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "topology_plan_bytes": 6821552
+}
