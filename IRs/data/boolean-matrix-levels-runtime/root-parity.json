@@ -1,0 +1,196 @@
+{
+  "unique_actual_proofs": 57,
+  "all_accepted_and_changed_coordinate_rejected": true,
+  "identical_comparisons": [
+    {
+      "mode": "serial",
+      "file": "warmup-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "serial",
+      "file": "round1-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "serial",
+      "file": "round2-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "serial",
+      "file": "round3-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "mode": "parallel",
+      "file": "warmup-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "parallel",
+      "file": "round1-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "parallel",
+      "file": "round2-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-3x-proof.bin",
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-4x-proof.bin",
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-64x-proof.bin",
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-512x-proof.bin",
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-1x-proof.bin",
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "mode": "parallel",
+      "file": "round3-2x-proof.bin",
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    }
+  ]
+}

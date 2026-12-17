@@ -1,0 +1,374 @@
+{
+  "utc": "2026-12-17T07:35:12.516602+00:00",
+  "candidate_manifest": {
+    "core_commit": "c4866c7a3340a58bc097fb5550394b446358d642",
+    "base_commit": "da8a07ff334acb69759afc43dd7074cff6cc283b",
+    "scope": "Explicit Boolean ALL-root serial/parallel level plan; default selected-root evaluator unchanged. Native/slot and outer groups serial. Same candidate binary per harness for all three modes. No child proof runs.",
+    "mode_env": "RCS_BOOLEAN_MATRIX_EVALUATION",
+    "modes": [
+      "selected",
+      "serial",
+      "parallel"
+    ],
+    "runtime_flags": "-C target-cpu=native",
+    "tool_lock": {
+      "path": "/home/codex/work/lean-agents/boolean-matrix-levels/tools/evm-message-proof/Cargo.lock",
+      "bytes": 30689,
+      "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+    },
+    "root_check_lock": {
+      "path": "/home/codex/work/lean-agents/boolean-matrix-levels/Cargo.lock",
+      "bytes": 35213,
+      "sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b"
+    },
+    "runtime_fingerprint": {
+      "rustc": 1625334936438085654,
+      "features": "[\"bitz\", \"default\", \"prover\"]",
+      "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+      "target": 9908790984817427467,
+      "profile": 2040997289075261528,
+      "path": 2360492527850276882,
+      "deps": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          4546324092462787426
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          2198746277816850876
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          772229153743161006
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ],
+      "local": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-2d663663877bfe98/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ],
+      "rustflags": [
+        "-C",
+        "target-cpu=native"
+      ],
+      "config": 9396254390672932401,
+      "compile_kind": 0
+    },
+    "runtime_library": {
+      "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/librcs-2d663663877bfe98.rlib",
+      "bytes": 25724450,
+      "sha256": "29c8abc620b90e0816e7ec9a1ca1d25dfe552d4690bcaa9ed73322f0508693b6"
+    },
+    "harnesses": {
+      "e16": {
+        "executable": {
+          "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/e16/candidate-native",
+          "bytes": 9557584,
+          "sha256": "23b0db79ed039701435d9ee1fc3fcd33d6a9a2564f1b8be389879391e177ea6e"
+        },
+        "source": {
+          "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/evm_workload_scaling.rs",
+          "bytes": 16804,
+          "sha256": "357397b19628633fa236a24da5ee18a27084f773487b1f10851466d50f4fe528"
+        },
+        "support": [
+          {
+            "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/profile.rs",
+            "bytes": 1994,
+            "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+          },
+          {
+            "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/rusage.rs",
+            "bytes": 3289,
+            "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+          }
+        ],
+        "link_command": [
+          "rustc",
+          "--edition=2024",
+          "-O",
+          "-C",
+          "target-cpu=native",
+          "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/evm_workload_scaling.rs",
+          "-o",
+          "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/e16/candidate-native",
+          "-L",
+          "dependency=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps",
+          "--extern",
+          "rcs=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/librcs-2d663663877bfe98.rlib",
+          "--extern",
+          "serde_json=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+          "--extern",
+          "tracing=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+          "--extern",
+          "parallel=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "--extern",
+          "leanvm_verifier=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+        ]
+      },
+      "matched_gas": {
+        "executable": {
+          "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/matched_gas/candidate-native",
+          "bytes": 9543240,
+          "sha256": "89d31a0f68a80c01c9ea4d1177908d20e7886e4c594e361ec1fc52115ee31109"
+        },
+        "source": {
+          "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/storage_control.rs",
+          "bytes": 18154,
+          "sha256": "6c6dfceb8e80f8d0a339c88a3d1355c2973694470d5b1d948ff83cdce8182518"
+        },
+        "support": [
+          {
+            "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/profile.rs",
+            "bytes": 1994,
+            "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+          },
+          {
+            "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/rusage.rs",
+            "bytes": 3289,
+            "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+          }
+        ],
+        "link_command": [
+          "rustc",
+          "--edition=2024",
+          "-O",
+          "-C",
+          "target-cpu=native",
+          "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/storage_control.rs",
+          "-o",
+          "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/matched_gas/candidate-native",
+          "-L",
+          "dependency=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps",
+          "--extern",
+          "rcs=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/librcs-2d663663877bfe98.rlib",
+          "--extern",
+          "serde_json=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+          "--extern",
+          "tracing=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+          "--extern",
+          "parallel=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "--extern",
+          "leanvm_verifier=/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+        ]
+      }
+    },
+    "feature_checks": [
+      {
+        "label": "native-all-targets",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--all-targets"
+        ],
+        "rustflags": "-C target-cpu=native",
+        "elapsed_s": 33.38934579701163,
+        "returncode": 0
+      },
+      {
+        "label": "generic-no-prover",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--no-default-features",
+          "--lib"
+        ],
+        "rustflags": "",
+        "elapsed_s": 9.337961755983997,
+        "returncode": 0
+      },
+      {
+        "label": "generic-prover-no-bitz",
+        "argv": [
+          "cargo",
+          "check",
+          "--locked",
+          "--no-default-features",
+          "--features",
+          "prover",
+          "--lib"
+        ],
+        "rustflags": "",
+        "elapsed_s": 8.509826111025177,
+        "returncode": 0
+      }
+    ],
+    "full_key_oracle": {
+      "probes": [
+        {
+          "elapsed_ms": 76.121161,
+          "exact": true,
+          "mode": "SerialLevels",
+          "probe": 0
+        },
+        {
+          "elapsed_ms": 38.033576,
+          "exact": true,
+          "mode": "ParallelLevels",
+          "probe": 0
+        },
+        {
+          "elapsed_ms": 92.356207,
+          "exact": true,
+          "mode": "SerialLevels",
+          "probe": 1
+        },
+        {
+          "elapsed_ms": 38.654747,
+          "exact": true,
+          "mode": "ParallelLevels",
+          "probe": 1
+        }
+      ],
+      "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+      "scope": "Value oracle only; not a proof timing.",
+      "setup_ms": 107.712659,
+      "statistics": {
+        "capacity_bytes": 14600176,
+        "closure_nodes": 646960,
+        "factor_descriptors": 715,
+        "factor_occurrences": 354154,
+        "levels": 29,
+        "roots": 2665,
+        "widest_level": 57093
+      }
+    },
+    "proof_runs": 0,
+    "checks": [
+      "Native TOOL release build PASS",
+      "Native all-targets compile PASS",
+      "Generic no-prover compile PASS",
+      "Generic prover/no-BitZ compile PASS",
+      "Native direct graph closure/levels/order/factor/point/empty/error/reload oracle PASS",
+      "Native native/bit/mixed/RMFE all/none/single/sparse/dense/changing selection/identity/serialization/clone/reload oracle PASS",
+      "Current998 full-key two off-cube points, inactive/all selections, default/serial/parallel, portable E and sparse oracle exact PASS"
+    ]
+  },
+  "manifest_path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/manifest.json",
+  "manifest_sha256": "6f489297028b2a27542fea4f0ea90b3e83c52372fc72561944ecfc55d28566ef",
+  "verified_manifest_entries": [
+    "/home/codex/work/lean-agents/boolean-matrix-levels/tools/evm-message-proof/Cargo.lock",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/Cargo.lock",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/librcs-2d663663877bfe98.rlib",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/e16/candidate-native",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/evm_workload_scaling.rs",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/profile.rs",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/rusage.rs",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/matched_gas/candidate-native",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/storage_control.rs",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/profile.rs",
+    "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/rusage.rs"
+  ],
+  "inputs": [
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f",
+      "bytes": 469616101
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a",
+      "bytes": 138486
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+      "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8",
+      "bytes": 3853
+    }
+  ],
+  "env": {
+    "RAYON_NUM_THREADS": "48"
+  },
+  "modes": [
+    "selected",
+    "serial",
+    "parallel"
+  ],
+  "copies": [
+    1,
+    2,
+    3,
+    4,
+    64,
+    512
+  ],
+  "rounds": 3,
+  "scope": "One frozen binary, three explicit caller modes; all mode plan construction remains in setup, no protocol/key/workload/parameters change. This is node-level Boolean work; outer groups remain serial."
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/tools/evm-message-proof/Cargo.lock",
+    "bytes": 30689,
+    "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/Cargo.lock",
+    "bytes": 35213,
+    "sha256": "c2c59ca0b3b3fe23e31f3325705e8aa35ac25b35c6973c108d1531f5ad76580b"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/native-target/release/deps/librcs-2d663663877bfe98.rlib",
+    "bytes": 25724450,
+    "sha256": "29c8abc620b90e0816e7ec9a1ca1d25dfe552d4690bcaa9ed73322f0508693b6"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/e16/candidate-native",
+    "bytes": 9557584,
+    "sha256": "23b0db79ed039701435d9ee1fc3fcd33d6a9a2564f1b8be389879391e177ea6e"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/evm_workload_scaling.rs",
+    "bytes": 16804,
+    "sha256": "357397b19628633fa236a24da5ee18a27084f773487b1f10851466d50f4fe528"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/profile.rs",
+    "bytes": 1994,
+    "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/support/rusage.rs",
+    "bytes": 3289,
+    "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/.local/matrix-levels/matched_gas/candidate-native",
+    "bytes": 9543240,
+    "sha256": "89d31a0f68a80c01c9ea4d1177908d20e7886e4c594e361ec1fc52115ee31109"
+  },
+  {
+    "path": "/home/codex/work/lean-agents/boolean-matrix-levels/benchmarks/prover-matrix-levels/storage_control.rs",
+    "bytes": 18154,
+    "sha256": "6c6dfceb8e80f8d0a339c88a3d1355c2973694470d5b1d948ff83cdce8182518"
+  },
+  {
+    "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "bytes": 469616101,
+    "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f"
+  },
+  {
+    "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "bytes": 138486,
+    "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a"
+  },
+  {
+    "path": "/home/codex/work/evm-message-proof-artifacts/independent-success-claim.json",
+    "bytes": 3853,
+    "sha256": "e683a0bcc3cc95c9f1a7c56d4b26032cdfd2053e3ab2b8bf44c87656a9774fa8"
+  }
+]
