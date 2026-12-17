@@ -7,7 +7,7 @@
 //! it does not itself certify any chiplet relation.
 use crate::{Digest, E, Error, ErrorPath, Result};
 
-const LABEL: &[u8] = b"ZoltraaK.experimental.word-linear-opening.v1";
+const LABEL: &[u8] = b"ZoltraaK.experimental.word-linear-opening.v2";
 const MAX_WORDS: usize = 1 << 24;
 // The pinned stacked PCS samples this compatibility map even with no rings.
 // These are transcript scalars, not bit coordinates or bit-slice openings.
@@ -102,7 +102,8 @@ impl WordProverSession {
         if weights.len() != self.word_count {
             return Err(invalid("word-opening witness length mismatch"));
         }
-        let n = 1usize << self.log_words;
+        let product_log = self.word_count.next_power_of_two().ilog2() as usize;
+        let n = 1usize << product_log;
         let mut a: Vec<F128> = weights
             .iter()
             .map(|x| F128::from_limbs([x.c0, x.c1]))
@@ -114,7 +115,7 @@ impl WordProverSession {
             .map(F128::from)
             .collect();
         b.resize(n, F128::ZERO);
-        let mut point = Vec::with_capacity(self.log_words);
+        let mut point = Vec::with_capacity(product_log);
         while a.len() > 1 {
             let message = crate::kernels::sumcheck::product_round(&a, &b);
             self.transcript.add_round_poly(&message, false);
@@ -201,32 +202,50 @@ impl<'proof> WordVerifierSession<'proof> {
     }
 
     pub fn finish(self, weights: &[E], target: E) -> bool {
-        self.checked_finish(weights, target).is_some()
+        if weights.len() != self.word_count {
+            return false;
+        }
+        self.finish_functional(
+            |point| {
+                Some(
+                    weights
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &w)| {
+                            let eq = point.iter().enumerate().fold(E::ONE, |p, (b, &r)| {
+                                p * if i >> b & 1 == 1 { r } else { E::ONE + r }
+                            });
+                            w * eq
+                        })
+                        .sum(),
+                )
+            },
+            target,
+        )
     }
 
-    fn checked_finish(mut self, weights: &[E], target: E) -> Option<()> {
-        if weights.len() != self.word_count {
-            return None;
-        }
+    /// The verifier evaluates the public coefficient MLE at one short compact
+    /// point. Structured matrix/tiling contraction need not materialize weights.
+    pub fn finish_functional(self, evaluate: impl FnMut(&[E]) -> Option<E>, target: E) -> bool {
+        self.checked_finish(evaluate, target).is_some()
+    }
+
+    fn checked_finish(
+        mut self,
+        mut evaluate: impl FnMut(&[E]) -> Option<E>,
+        target: E,
+    ) -> Option<()> {
+        let product_log = self.word_count.next_power_of_two().ilog2() as usize;
         let mut claim = target;
-        let mut point = Vec::with_capacity(self.log_words);
-        for _ in 0..self.log_words {
+        let mut point = Vec::with_capacity(product_log);
+        for _ in 0..product_log {
             let coefficients = self.transcript.sumcheck_round_poly(3, claim, None).ok()?;
             let r = self.transcript.sample();
             claim = crate::transcript::poly_eval(&coefficients, r);
             point.push(r);
         }
         let word_value = self.transcript.next_scalar().ok()?;
-        let matrix_value: E = weights
-            .iter()
-            .enumerate()
-            .map(|(i, &w)| {
-                let eq = point.iter().enumerate().fold(E::ONE, |p, (b, &r)| {
-                    p * if i >> b & 1 == 1 { r } else { E::ONE + r }
-                });
-                w * eq
-            })
-            .sum();
+        let matrix_value = evaluate(&point)?;
         if claim != matrix_value * word_value {
             return None;
         }
@@ -237,7 +256,10 @@ impl<'proof> WordVerifierSession<'proof> {
             self.transcript.sample();
         }
         let evaluation: leanvm_verifier::StackClaim = (
-            Box::new(move |x| crate::transcript::eq_eval(&point, x)),
+            Box::new(move |x| {
+                crate::transcript::eq_eval(&point, &x[..point.len()])
+                    * crate::transcript::eq_index(&x[point.len()..], 0)
+            }),
             word_value,
         );
         leanvm_verifier::verify_stacked_opening(
