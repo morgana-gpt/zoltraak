@@ -1,0 +1,301 @@
+//! Ring-switch a chiplet's Boolean slice claims to a K-word functional.
+//!
+//! If `s[i] = sum_u eq(r,u) bit_i(D[u])`, additivity of Phi over GF(2)
+//! gives `sum_i X^i Phi(s[i]) = sum_u Phi(eq(r,u)) D[u]`. The right side
+//! is K-linear in the word image D and can be pulled back through the public
+//! secondary tiling and universal K-linear matrix.
+//!
+//! The 64 slices must already be bound by the chiplet reduction and transcript
+//! before sampling Phi. This module does not prove a chiplet relation or
+//! authenticate the resulting word functional: those remain caller obligations.
+use crate::{E, K};
+
+pub const MAP_WIDTH: usize = 8;
+pub const MAP_CHALLENGES: usize = 2 * MAP_WIDTH;
+pub const WORD_BITS: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BridgeError {
+    SuffixTooWide,
+    PointWidthMismatch,
+    PrefixOutsideDomain,
+}
+
+/// The pinned two-stage additive map, including its 64 Frobenius coefficients.
+/// A constructor from explicit challenges is useful algebraically; in a proof,
+/// use Fiat-Shamir challenges sampled only after every slice claim is fixed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RingMap {
+    f: [E; MAP_WIDTH],
+    g: [E; MAP_WIDTH],
+    coefficients: [E; WORD_BITS],
+    // Phi is GF(2)-linear. A fixed 8 KiB table applies it with 32 nibble
+    // lookups and XORs, rather than 16 field products per image word.
+    nibbles: [[E; 16]; 32],
+}
+
+impl RingMap {
+    pub fn from_challenges(challenges: [E; MAP_CHALLENGES]) -> Self {
+        let f: [E; MAP_WIDTH] = challenges[..MAP_WIDTH].try_into().unwrap();
+        let g: [E; MAP_WIDTH] = challenges[MAP_WIDTH..].try_into().unwrap();
+        let coefficients = leanvm_verifier::ring_switch::ring_coefficients(&f, &g)
+            .try_into()
+            .unwrap();
+        let nibbles = std::array::from_fn(|position| {
+            let basis: [E; 4] = std::array::from_fn(|bit| {
+                let i = 4 * position + bit;
+                let value = if i < 64 {
+                    E::new(1u64 << i, 0)
+                } else {
+                    E::new(0, 1u64 << (i - 64))
+                };
+                apply_stages(value, &f, &g)
+            });
+            let mut table = [E::ZERO; 16];
+            for mask in 1usize..16 {
+                let bit = mask.trailing_zeros() as usize;
+                table[mask] = table[mask ^ (1 << bit)] + basis[bit];
+            }
+            table
+        });
+        Self {
+            f,
+            g,
+            coefficients,
+            nibbles,
+        }
+    }
+
+    /// Phi(v) = sum_p f[p] (sum_b g[b] v^(2^b))^(2^(8p)).
+    pub fn apply(&self, value: E) -> E {
+        let mut out = E::ZERO;
+        for (limb, word) in [value.c0, value.c1].into_iter().enumerate() {
+            for i in 0..16 {
+                out += self.nibbles[16 * limb + i][((word >> (4 * i)) & 15) as usize];
+            }
+        }
+        out
+    }
+
+    pub fn target(&self, slices: &[E; WORD_BITS]) -> E {
+        leanvm_verifier::ring_switch::ring_target(slices, &self.f, &self.g)
+    }
+
+    /// Algebraic reduction only. It neither reads nor verifies the slice claim.
+    pub fn reduce(
+        &self,
+        point: Vec<E>,
+        slices: &[E; WORD_BITS],
+    ) -> Result<(E, WordFunctional), BridgeError> {
+        if point.len() >= usize::BITS as usize {
+            return Err(BridgeError::SuffixTooWide);
+        }
+        Ok((
+            self.target(slices),
+            WordFunctional {
+                point,
+                map: self.clone(),
+            },
+        ))
+    }
+}
+
+/// Public q(u) = Phi(eq(r,u)). Its MLE has 64 rank-one Frobenius terms:
+/// q(t) = sum_k c[k] product_j (1 + r[j]^(2^k) + t[j]).
+/// This is a word functional; it is not an arbitrary bit-plane opening.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WordFunctional {
+    point: Vec<E>,
+    map: RingMap,
+}
+
+impl WordFunctional {
+    pub fn point(&self) -> &[E] {
+        &self.point
+    }
+
+    pub fn coefficients(&self) -> &[E; WORD_BITS] {
+        &self.map.coefficients
+    }
+
+    pub fn domain_size(&self) -> usize {
+        1usize << self.point.len()
+    }
+
+    /// Weight at one Boolean word address. Addresses outside the cube reject.
+    pub fn weight(&self, address: usize) -> Result<E, BridgeError> {
+        if address >= self.domain_size() {
+            return Err(BridgeError::PrefixOutsideDomain);
+        }
+        Ok(self.map.apply(eq_index(&self.point, address)))
+    }
+
+    /// Materialize only a requested live prefix, for an initial implementation
+    /// of the public matrix adjoint. There is no word-to-64-bit table here.
+    pub fn weights_prefix(&self, live_words: usize) -> Result<Vec<E>, BridgeError> {
+        if live_words > self.domain_size() {
+            return Err(BridgeError::PrefixOutsideDomain);
+        }
+        let mut weights = eq_prefix(&self.point, live_words);
+        for weight in &mut weights {
+            *weight = self.map.apply(*weight);
+        }
+        Ok(weights)
+    }
+
+    /// Evaluate the full public weight MLE without building its dense table.
+    pub fn mle_at(&self, point: &[E]) -> Result<E, BridgeError> {
+        self.prefix_mle_at(point, self.domain_size())
+    }
+
+    /// Evaluate the weight MLE after masking absent word positions to zero.
+    /// The prefix condition matters: the full-cube rank-one formula cannot
+    /// simply be used for a ragged vector whose missing coefficients are zero.
+    pub fn prefix_mle_at(&self, point: &[E], live_words: usize) -> Result<E, BridgeError> {
+        if point.len() != self.point.len() {
+            return Err(BridgeError::PointWidthMismatch);
+        }
+        if live_words > self.domain_size() {
+            return Err(BridgeError::PrefixOutsideDomain);
+        }
+        let mut frobenius = self.point.clone();
+        let mut out = E::ZERO;
+        for &coefficient in &self.map.coefficients {
+            let low: Vec<_> = frobenius
+                .iter()
+                .zip(point)
+                .map(|(&a, &b)| (E::ONE + a) * (E::ONE + b))
+                .collect();
+            let high: Vec<_> = frobenius.iter().zip(point).map(|(&a, &b)| a * b).collect();
+            out += coefficient * prefix_product(&low, &high, live_words);
+            for value in &mut frobenius {
+                *value = value.square();
+            }
+        }
+        Ok(out)
+    }
+
+    /// Reference word dot product, including implicit zero padding. Actual
+    /// authentication is performed by the caller's word commitment opening.
+    pub fn evaluate_words(&self, words: &[u64]) -> Result<E, BridgeError> {
+        if words.len() > self.domain_size() {
+            return Err(BridgeError::PrefixOutsideDomain);
+        }
+        Ok(words
+            .iter()
+            .enumerate()
+            .fold(E::ZERO, |sum, (address, &word)| {
+                sum + self.map.apply(eq_index(&self.point, address)) * K(word)
+            }))
+    }
+}
+
+fn apply_stages(value: E, f: &[E; MAP_WIDTH], g: &[E; MAP_WIDTH]) -> E {
+    let mut power = value;
+    let mut psi = E::ZERO;
+    for &g in g {
+        psi += g * power;
+        power = power.square();
+    }
+    let mut out = E::ZERO;
+    for &f in f {
+        out += f * psi;
+        for _ in 0..MAP_WIDTH {
+            psi = psi.square();
+        }
+    }
+    out
+}
+
+/// Tensor-expand just the live prefix, with linear work for a dense cube.
+fn eq_prefix(point: &[E], live_words: usize) -> Vec<E> {
+    if live_words == 0 {
+        return vec![];
+    }
+    let mut weights = Vec::with_capacity(live_words);
+    weights.push(E::ONE);
+    for &r in point {
+        let old = weights.len();
+        for i in 0..old {
+            let high = weights[i] * r;
+            weights[i] += high;
+            if old + i < live_words {
+                weights.push(high);
+            }
+        }
+    }
+    weights
+}
+
+fn eq_index(point: &[E], address: usize) -> E {
+    point.iter().enumerate().fold(E::ONE, |out, (i, &r)| {
+        out * if address >> i & 1 == 0 { E::ONE + r } else { r }
+    })
+}
+
+/// Sum_{u < bound} product_i (if u_i = 0 { low_i } else { high_i }).
+fn prefix_product(low: &[E], high: &[E], bound: usize) -> E {
+    debug_assert_eq!(low.len(), high.len());
+    if bound == 1usize << low.len() {
+        return low
+            .iter()
+            .zip(high)
+            .fold(E::ONE, |out, (&a, &b)| out * (a + b));
+    }
+    let mut less = E::ZERO;
+    let mut equal = E::ONE;
+    for i in (0..low.len()).rev() {
+        less *= low[i] + high[i];
+        if bound >> i & 1 != 0 {
+            less += equal * low[i];
+            equal *= high[i];
+        } else {
+            equal *= low[i];
+        }
+    }
+    less
+}
+
+/// Reference slice folding from words: 64 output scalars, not 64·N bit cells.
+/// A chiplet reduction must bind the equivalent slice claims itself.
+pub fn slice_claims(words: &[u64], point: &[E]) -> Result<[E; WORD_BITS], BridgeError> {
+    if point.len() >= usize::BITS as usize {
+        return Err(BridgeError::SuffixTooWide);
+    }
+    if words.len() > 1usize << point.len() {
+        return Err(BridgeError::PrefixOutsideDomain);
+    }
+    let mut slices = [E::ZERO; WORD_BITS];
+    for (address, &word) in words.iter().enumerate() {
+        let weight = eq_index(point, address);
+        let mut bits = word;
+        while bits != 0 {
+            slices[bits.trailing_zeros() as usize] += weight;
+            bits &= bits - 1;
+        }
+    }
+    Ok(slices)
+}
+
+/// The exact sampling sequence used by the pinned native ring-switch helper.
+/// It is written here to retain the structured coefficients, which that
+/// helper's opaque evaluator does not expose. All slice messages, including
+/// those of other chiplets sharing this map, must have been read first.
+pub fn read_map(
+    transcript: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<RingMap, leanvm_verifier::VerifierError> {
+    transcript.grind_check(leanvm_verifier::BATCH_GRINDING_BITS)?;
+    let challenges = std::array::from_fn(|_| transcript.sample());
+    Ok(RingMap::from_challenges(challenges))
+}
+
+/// Prover mirror of `read_map`; it consumes no slice data itself.
+#[cfg(feature = "prover")]
+pub fn sample_map(transcript: &mut primitives::transcript::ProverState) -> RingMap {
+    transcript.grind(leanvm_verifier::BATCH_GRINDING_BITS);
+    let challenges = std::array::from_fn(|_| {
+        let [a, b] = transcript.sample().to_limbs();
+        E::new(a, b)
+    });
+    RingMap::from_challenges(challenges)
+}

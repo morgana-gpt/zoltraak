@@ -15,7 +15,7 @@ The proposed first set is eight families:
 | FieldMul64 | c = a·b in K | c |
 | And64 | bit i of c equals bit i of a times bit i of b, for 0 ≤ i < 64 | c |
 | Add64Chain | The derived-carry relation below, with public chain boundaries | Sum words; comparison result when requested; no carry-vector witness |
-| NarrowMul32 | Integer c = a·b, with public operand widths at most 32 bits | c; any local auxiliary witness required by the selected proof must be accounted for |
+| NarrowMul | Integer c = a·b, with checked public operand widths | c; any local auxiliary witness required by the selected proof must be accounted for |
 | WordTransform64 | Checked ranges/splits, funnel shifts and sign extension as specified below | Actual extracted/recombined results; no freely selected transformation mode |
 | Permutation | Existing tuple/product relation over E, represented using two K words per E element | Existing product-tree boundary data |
 | BigMul | Existing checked wide integer multiplication relation | Existing wide-product outputs and auxiliaries |
@@ -47,7 +47,7 @@ These statements are specifications here, not new Lean proofs.
 
 ## Narrow multiplication
 
-NarrowMul32 accepts widths p,q ≤ 32 and requires a < 2ᵖ, b < 2ᑫ and integer c = a·b. Consequently c < 2^(p+q) ≤ 2⁶⁴. The memory-expansion product uses p = 21 and q = 22; its result occupies 43 bits. The 32-bit limit is a family shape, not permission to widen every operation to 32 bits internally.
+The native narrow-multiplication oracle accepts widths p,q ≤ 32 and requires a < 2ᵖ, b < 2ᑫ and integer c = a·b. Consequently c < 2^(p+q) ≤ 2⁶⁴. The initial memory-expansion proof profile needs p = 21 and q = 22; its result occupies 43 bits. Supporting 32-bit operands in the oracle does not select a 32-by-32 proof circuit or justify paying its cost for the narrower profile. Further narrowing depends on the operation inventory and an exact reformulation of the memory formula.
 
 Checking c = a·b using multiplication in K is incorrect. Integer multiplication carries and K multiplication is carryless followed by polynomial reduction. For example, K multiplication of 2⁶³ and 2 gives the element with binary value 27, while wrapping integer multiplication gives 0.
 
@@ -73,6 +73,18 @@ And64 and Add64 have binary-coordinate equations. They need an explicit local re
 
 Transcript tuple-compression coefficients are generally in E. To keep the universal map K-linear and retain the existing challenge field, write every E coefficient as two K coordinates and produce two word images per compressed tuple. Do not replace the challenge with a single K element silently. Multiplication in the quadratic extension can use three K multiplications and K-linear combinations, so it does not require a new arithmetic family.
 
+## Local Boolean-to-word opening bridge
+
+For a chiplet image D indexed by Boolean word addresses u, let s_i = Σ_u eq(r,u) bit_i(D_u), for i < 64. The chiplet must bind all 64 slice claims before the ring-switch map is sampled. Use the pinned two-stage GF(2)-linear map Φ, with its sixteen independent E challenges, and define T = Σ_i X^i Φ(s_i). Additivity gives the exact identity T = Σ_u Φ(eq(r,u)) D_u. Its right side is K-linear in the image words and can therefore be pulled back through the public secondary tiling and universal K-linear matrix.
+
+The public word functional has a compact expression. Write Φ(v) = Σ_(k<64) c_k v^(2^k). Its full-domain multilinear extension at t is q(t) = Σ_(k<64) c_k ∏_j (1 + r_j^(2^k) + t_j). This is a sum of 64 rank-one terms; it does not require a 64-times-larger execution table. When a live word vector is a strict prefix of its padded cube, a masked prefix functional must be used if absent coefficients are set to zero. The implementation includes that prefix evaluation explicitly.
+
+The new bridge module retains these coefficients, uses the pinned `ring_target` and `ring_coefficients`, and mirrors the pinned native ring-switch Fiat–Shamir sampling sequence so that the structured functional is available to the matrix adjoint. A fixed-size nibble table applies Φ to weight values without sixteen field multiplications for every image word. The reference slice-fold helper holds 64 E scalars and reads words directly; it does not allocate a 64·N Boolean table.
+
+This is an algebraic bridge, not a complete chiplet proof. The caller must establish the chiplet relation, bind the slice messages, use a fresh map after those messages and authenticate the resulting word functional. The existing ring-switch argument bounds a fixed nonzero slice discrepancy's escape probability by 2/|E|, before the commitment/opening factors. If multiple chiplets share a map, all of their slice messages must be fixed first. Their claims must be checked individually or combined with fresh independent batching challenges; deterministic aggregation can conceal opposite cross-chiplet discrepancies.
+
 ## Native predicate validation
 
 The new relation predicates were compiled against the frozen audited RCS library. An independent native-u128 carry computation checked 60,000 random additions of 1, 4 or 9 words with both initial carries. For every case the exact and modular relations accept, changing the initial or final carry rejects, and flipping a result bit rejects: 300,000 addition checks in total. Native geometry checks covered every width from 0 through 64, plus invalid widths and shifts. These are implementation sanity checks of the semantics oracles, not proof-system acceptance or a soundness proof.
+
+For the local bridge, 270 direct dense-sum comparisons check the structured full-domain and ragged-prefix functional evaluations on cubes with 0 through 8 word-address coordinates. Direct slice folding agrees with the resulting word dot product; changed slice and word values produce discrepancies, and invalid geometry rejects. A generated transcript also checks that the prover mirror, native adapter and pinned opaque `ring_switch` agree on the map, target, public weight MLE and next transcript item, with transcript exhaustion checked. These controls validate the bridge implementation; they do not replace the caller's word commitment proof.
