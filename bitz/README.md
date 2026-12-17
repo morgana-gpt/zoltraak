@@ -69,6 +69,10 @@ error and does not inherit a125-bit claim from the binary backend. The actual
 shape gives104–122-bit primes. See the explicit
 [soundness accounting](../IRs/Concrete-bitz-soundness.md), including prime sampling,
 two complete reductions and the still-additive common opening/PCS budget.
+The squared repetition bound there is interactive/private-randomness only. Two
+independent Fiat–Shamir subproofs do not automatically multiply concrete grinding
+work; prime-field sumcheck grinding is not implemented here, and concrete125-bit
+ROM security of the native relation remains unestablished.
 
 A 1,023-call batch proves one 1,024-instance statement with one zero instance,
 using both complete reductions.
