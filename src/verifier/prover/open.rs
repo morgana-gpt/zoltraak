@@ -12,6 +12,7 @@ pub(super) fn universal(
     y: &[F128],
     z0: &[F128],
 ) -> LocalPoint {
+    let projection_span = tracing::info_span!("Contraction active projections").entered();
     let eqy = eq_table(y);
     let eqz = eq_table(z0);
     let maps = tables::InstanceProjection::new(y);
@@ -19,6 +20,8 @@ pub(super) fn universal(
         .iter()
         .map(|p| if p.n == 0 { vec![] } else { p.projections(&eqy, &maps, p.input.len()) })
         .collect();
+    drop(projection_span);
+    let row_span = tracing::info_span!("Contraction row weights").entered();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();
     let mut tuple = vec![F128::ZERO; (1 << s.slot_bits) * stride];
@@ -36,6 +39,8 @@ pub(super) fn universal(
         let scale = native(ops.scales[ch]);
         weights.iter().map(|&v| v * scale).collect()
     });
+    drop(row_span);
+    let range_span = tracing::info_span!("Contraction support ranges").entered();
     let mut ranges: Vec<&[Entry]> = vec![&[]; parts.len()];
     for run in s
         .key
@@ -44,6 +49,8 @@ pub(super) fn universal(
     {
         ranges[run[0].component as usize] = run;
     }
+    drop(range_span);
+    let matrix_span = tracing::info_span!("Contraction active matrices").entered();
     let matrices = parallel::map_collect(parts.len(), |c| {
         if parts[c].n == 0 {
             return vec![];
@@ -66,6 +73,8 @@ pub(super) fn universal(
         }
         m
     });
+    drop(matrix_span);
+    let fold_span = tracing::info_span!("Contraction source folds").entered();
     let mut pairs = matrices
         .into_iter()
         .zip(&columns)
@@ -111,11 +120,13 @@ pub(super) fn universal(
             }
         }
     }
+    drop(fold_span);
     let (mut m, mut f): (Vec<_>, Vec<_>) = pairs.iter().map(|pair| {
         pair.as_ref().map_or((F128::ZERO, F128::ZERO), |(m, f)| (m[0], f[0]))
     }).unzip();
     let inactive: Vec<_> = parts.iter().map(|part| part.n == 0).collect();
     if inactive.iter().any(|&selected| selected) {
+        let _inactive_span = tracing::info_span!("Contraction inactive matrices").entered();
         // Keep every matrix value for the component-axis product. Inactive
         // matrices can pair with active sources after interpolation off-cube.
         let values = s.key.program.matrices.source_contractions(
@@ -131,7 +142,8 @@ pub(super) fn universal(
     }
     m.resize(1 << s.z(), F128::ZERO);
     f.resize(m.len(), F128::ZERO);
-    let (z, m, _) = poly::product(ps, m, f);
+    let (z, m, _) = tracing::info_span!("Contraction component product")
+        .in_scope(|| poly::product(ps, m, f));
     ps.add_scalar(m);
     let ex = eq_table(&u[1..]);
     let ez = eq_table(&z);
