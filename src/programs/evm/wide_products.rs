@@ -55,7 +55,7 @@ struct CachedProduct {
     arguments: Vec<u64>,
     execution: Execution,
 }
-struct Coordinator<'a> {
+pub(super) struct Coordinator<'a> {
     program: &'a Program,
     names: &'a [String],
     frame: u64,
@@ -66,8 +66,8 @@ struct Coordinator<'a> {
     frames: Vec<Vec<Vec<u64>>>,
     cached: Option<CachedProduct>,
 }
-impl Coordinator<'_> {
-    fn word(&self, index: u64) -> MemoryWord {
+impl<'a> Coordinator<'a> {
+    pub(super) fn word(&self, index: u64) -> MemoryWord {
         self.memory.get(&index).cloned().unwrap_or(MemoryWord {
             namespace: 0,
             owner: self.frame,
@@ -76,7 +76,7 @@ impl Coordinator<'_> {
             value: [0; 4],
         })
     }
-    fn invoke(&mut self, name: &str, inputs: &[u64]) -> Result<Vec<u64>> {
+    pub(super) fn invoke(&mut self, name: &str, inputs: &[u64]) -> Result<Vec<u64>> {
         let id = self
             .names
             .iter()
@@ -162,13 +162,109 @@ impl Coordinator<'_> {
         let mut controls: Vec<_> = messages
             .sends
             .into_iter()
-            .filter(|t| matches!(t.first(), Some(124 | 125)))
+            .filter(|t| matches!(t.first(), Some(124 | 125 | 127 | 128)))
             .collect();
         if controls.len() != 1 {
             return Err(invalid("wide-product continuation count"));
         }
         Ok(controls.remove(0))
     }
+    pub(super) fn resume_readonly(
+        program: &'a Program,
+        names: &'a [String],
+        frame: u64,
+        memory: Vec<MemoryWord>,
+        before: Vec<MemoryWord>,
+        after: Vec<MemoryWord>,
+        frames: Vec<Vec<Vec<u64>>>,
+    ) -> Result<Self> {
+        let mut current = BTreeMap::new();
+        for word in memory {
+            if word.namespace != 0
+                || word.owner != frame
+                || word.index >= 512
+                || current.insert(word.index, word).is_some()
+            {
+                return Err(invalid("invalid private integer workspace snapshot"));
+            }
+        }
+        for word in after {
+            current.insert(word.index, word);
+        }
+        Ok(Self {
+            program,
+            names,
+            frame,
+            output_start: 0,
+            output_end: 0,
+            memory: current,
+            before: before.into_iter().map(|word| (word.index, word)).collect(),
+            frames,
+            cached: None,
+        })
+    }
+
+    pub(super) fn endpoints(&self) -> (Vec<MemoryWord>, Vec<MemoryWord>) {
+        (
+            self.before.values().cloned().collect(),
+            self.before
+                .keys()
+                .map(|index| self.memory[index].clone())
+                .collect(),
+        )
+    }
+
+    pub(super) fn visits(&self) -> BTreeMap<String, usize> {
+        self.names
+            .iter()
+            .zip(&self.frames)
+            .filter(|(_, frames)| !frames.is_empty())
+            .map(|(name, frames)| (name.clone(), frames.len()))
+            .collect()
+    }
+
+    pub(super) fn into_frames(self) -> Vec<Vec<Vec<u64>>> {
+        self.frames
+    }
+
+    pub(super) fn close(
+        &self,
+        initial_controls: &[Vec<u64>],
+        final_controls: &[Vec<u64>],
+    ) -> Result<()> {
+        let messages = validate::word_messages(&self.program.source, &self.frames)?;
+        let (before, after) = self.endpoints();
+        let initial: Vec<_> = initial_controls
+            .iter()
+            .cloned()
+            .chain(before.iter().map(record))
+            .collect();
+        let final_: Vec<_> = final_controls
+            .iter()
+            .cloned()
+            .chain(after.iter().map(record))
+            .collect();
+        let mut delta = BTreeMap::<Vec<u64>, i64>::new();
+        for (rows, sign) in [
+            (messages.sends.as_slice(), 1),
+            (messages.receives.as_slice(), -1),
+            (initial.as_slice(), 1),
+            (final_.as_slice(), -1),
+        ] {
+            for row in rows {
+                let mut key = row.clone();
+                key.resize(64, 0);
+                *delta.entry(key).or_default() += sign;
+            }
+        }
+        if delta.values().any(|&count| count != 0) {
+            return Err(invalid(
+                "private integer request/RAM/native-receipt boundary does not close",
+            ));
+        }
+        Ok(())
+    }
+
     fn term(&mut self, cursor: &[u64]) -> Result<Vec<u64>> {
         let packed = cursor[13];
         let column = packed >> 12 & 63;
@@ -307,38 +403,9 @@ pub fn execute(program: &Program, names: &[String], job: ProductJob) -> Result<P
             "wide-product full completion identity/clock mismatch",
         ));
     }
-    validate::local_frames(&program.source, &machine.frames)?;
-    let initial_memory: Vec<_> = machine.before.values().cloned().collect();
-    let final_memory: Vec<_> = machine
-        .before
-        .keys()
-        .map(|k| machine.memory[k].clone())
-        .collect();
-    let messages = validate::word_messages(&program.source, &machine.frames)?;
-    let mut delta = BTreeMap::<Vec<u64>, i64>::new();
-    let initial: Vec<_> = std::iter::once(request.clone())
-        .chain(initial_memory.iter().map(record))
-        .collect();
-    let final_: Vec<_> = std::iter::once(cursor.clone())
-        .chain(final_memory.iter().map(record))
-        .collect();
-    for (rows, sign) in [
-        (messages.sends.as_slice(), 1),
-        (messages.receives.as_slice(), -1),
-        (initial.as_slice(), 1),
-        (final_.as_slice(), -1),
-    ] {
-        for row in rows {
-            let mut key = row.clone();
-            key.resize(64, 0);
-            *delta.entry(key).or_default() += sign;
-        }
-    }
-    if delta.values().any(|&n| n != 0) {
-        return Err(invalid(
-            "wide-product request/RAM/native-receipt boundary does not close",
-        ));
-    }
+    // Every invocation already checked its local matrices, including cached native frames.
+    let (initial_memory, final_memory) = machine.endpoints();
+    machine.close(&[request.clone()], &[cursor.clone()])?;
     let output_digits = (0..2 * job.digits)
         .map(|i| machine.memory[&(64 * job.bank_out + i)].value)
         .collect();
