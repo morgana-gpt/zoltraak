@@ -2,8 +2,9 @@ import Std
 
 /-! Operation-preserving word IR for the experimental chiplet backend.
 
-Every register is one committed 64-bit carrier. A smaller width is a checked
-property of that carrier, not a different packing of witness columns. The
+Every register denotes one logical 64-bit word. Physical carriers may contain
+packed fields; their total decoder is part of a lowering witness. A smaller
+logical width is a checked property, not a trusted witness annotation. The
 chiplet signature is a parameter: this file does not choose protocol families
 or assume their soundness. It also does not turn an integer shift into
 multiplication by a field coefficient.
@@ -73,8 +74,8 @@ structure Signature where
   relation : (operation : Operation) →
     Values (inputs operation) → Values (outputs operation) → Prop
 
-/-- References can only use existing registers. Results are new committed
-carriers appended to the register context; no hidden Boolean shadow frame exists. -/
+/-- References can only use existing registers. Results are new logical words
+appended to the register context; no hidden Boolean shadow frame exists. -/
 structure Instruction (signature : Signature) (context : Context) where
   operation : signature.Operation
   arguments : Fin (signature.inputs operation).size → Affine context
@@ -103,8 +104,8 @@ inductive Body (signature : Signature) : Context → Type where
   | step {context : Context} (instruction : Instruction signature context)
       (continuation : Body signature instruction.next) : Body signature context
 
-/-- All intermediate results are explicit in the trace and must be bound to
-the primary committed frame by a future compiler correctness theorem. -/
+/-- All intermediate results are explicit in the logical trace and must be
+decoded from the primary frame by a compiler correctness theorem. -/
 inductive Trace {signature : Signature} : {context : Context} → Body signature context → Type where
   | finish {context : Context} {results : List (Affine context)} : Trace (.finish results)
   | step {context : Context} {instruction : Instruction signature context}
@@ -126,8 +127,8 @@ def Body.Accepts {signature : Signature} {context : Context}
     (input : Values context) (answer : List Word) : Prop :=
   ∃ trace : Trace body, trace.Valid operations input answer
 
-/-- The additional committed words, excluding the component inputs. Affine
-expressions do not allocate extra trace words. -/
+/-- The additional logical words, excluding component inputs. This is not a
+requirement that every source register receive its own physical carrier. -/
 def Trace.auxiliaryWords {signature : Signature} :
     {context : Context} → {body : Body signature context} → Trace body → List Word
   | _, .finish _, .finish => []
@@ -139,18 +140,47 @@ def Body.auxiliaryWordCount {signature : Signature} :
   | _, .step instruction continuation =>
     (signature.outputs instruction.operation).size + continuation.auxiliaryWordCount
 
-/-- A compiler witness must relate the committed target frame to the exact
-word IR relation in both directions. A bare witness generator is insufficient. -/
+/-- Resource and callee observations at a component boundary. Each message
+includes its public channel/component tag in its word tuple. -/
+structure PortObservations where
+  sends : List (List Word)
+  receives : List (List Word)
+  calls : List (List Word)
+  returns : List Word
+
+/-- The admissible input domain and input boundary are explicit: a packed
+control codec must not silently claim completeness for noncanonical raw words.
+Both decoders are total functions of the actual physical committed carriers.
+The source trace, widths and encoded resource/call observations must all be
+bound; a host witness computation alone is insufficient. -/
 structure LoweringWitness {signature : Signature} {context : Context}
     (operations : FieldOperations) (body : Body signature context)
+    (admissibleInput : Values context → Prop)
+    (InputBoundary : Values context → Values context → Prop)
+    (sourcePorts : Values context → Trace body → List Word → PortObservations)
     (TargetWitness : Type) (targetAccepts : Values context → List Word → TargetWitness → Prop) where
-  committedFrame : TargetWitness → List Word
-  decode : TargetWitness → Trace body
-  binds_words : ∀ input answer witness, targetAccepts input answer witness →
-    committedFrame witness = List.ofFn input ++ (decode witness).auxiliaryWords
+  physicalWordCount : Nat
+  committedFrame : TargetWitness → Fin physicalWordCount → Word
+  decodeInputs : (Fin physicalWordCount → Word) → Values context
+  decodeTrace : (Fin physicalWordCount → Word) → Trace body
+  /-- Rejecting noncanonical source tuples is allowed; successful encodings
+  must be injective, including the existing11word-to9word hot-control codec. -/
+  encodePorts : PortObservations → Option PortObservations
+  physicalPorts : (Fin physicalWordCount → Word) → PortObservations
+  encoding_injective : ∀ first second encoded,
+    encodePorts first = some encoded → encodePorts second = some encoded → first = second
+  admits : ∀ input answer witness, targetAccepts input answer witness → admissibleInput input
+  binds_inputs : ∀ input answer witness, targetAccepts input answer witness →
+    InputBoundary input (decodeInputs (committedFrame witness))
+  binds_ports : ∀ input answer witness, targetAccepts input answer witness →
+    encodePorts (sourcePorts input (decodeTrace (committedFrame witness)) answer) =
+      some (physicalPorts (committedFrame witness))
+  decoded_valid : ∀ input answer witness, targetAccepts input answer witness →
+    (decodeTrace (committedFrame witness)).Valid operations
+      (decodeInputs (committedFrame witness)) answer
   sound : ∀ input answer witness, targetAccepts input answer witness →
-    (decode witness).Valid operations input answer
-  complete : ∀ input answer trace, trace.Valid operations input answer →
-    ∃ witness, targetAccepts input answer witness ∧ decode witness = trace
+    (decodeTrace (committedFrame witness)).Valid operations input answer
+  complete : ∀ input answer, admissibleInput input → body.Accepts operations input answer →
+    ∃ witness, targetAccepts input answer witness
 
 end ZkEvm.Experimental.WordIR
