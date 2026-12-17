@@ -36,49 +36,16 @@ pub(super) fn group_hash_inputs(
 ) -> crate::Result<Option<crate::verifier::prover::KeccakInputBlocks>> {
     let branches: usize = frames[LEFT..FORK].iter().map(Vec::len).sum();
     let short = frames[literal_id!(REGISTRY; components::sponge_short)].len();
-    let mut sparse = branches + short;
     let lanes: &'static [(usize, usize)] = if short == 0 {
         &[(0, 9), (16, 17)]
     } else {
         &[(0, 11), (16, 17)]
     };
-    let rows = &mut frames[partition::PERM];
-    let n = rows.len();
-    let mut selected = 0;
-    let mut blocks = n;
-    while blocks != 0 {
-        let size = 1 << blocks.ilog2();
-        blocks -= size;
-        if size <= sparse {
-            selected += size;
-            sparse -= size;
-        }
-    }
-    if selected == 0 {
-        return Ok(None);
-    }
-    let fits = |r: &[u64]| {
-        r.len() == 50
-            && r[25 + lanes[0].1..25 + 16]
-                .iter()
-                .chain(&r[25 + 17..])
-                .all(|&v| v == 0)
-    };
-    // The highest bit on which i and n differ is this block's free width.
-    let chosen = |i: usize| selected & (1 << (n ^ i).ilog2()) != 0;
-    let mut donors = (0..n).filter(|&i| !chosen(i));
-    for i in (0..n).filter(|&i| chosen(i)) {
-        if !fits(&rows[i]) {
-            let j = donors
-                .find(|&j| fits(&rows[j]))
-                .ok_or(crate::Error::must_not_happen(crate::ErrorPath::Aggregation, "missing sparse Keccak inputs"))?;
-            rows.swap(i, j);
-        }
-    }
-    Ok(Some(crate::verifier::prover::KeccakInputBlocks {
-        instances: selected,
+    crate::verifier::prover::group_keccak_input_rows(
+        &mut frames[partition::PERM],
+        branches + short,
         lanes,
-    }))
+    )
 }
 
 fn query(first: bool) -> Definition {

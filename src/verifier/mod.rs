@@ -26,7 +26,7 @@ pub(crate) mod protocol;
 #[cfg(feature = "prover")]
 pub(crate) mod prover;
 #[cfg(feature = "prover")]
-pub use prover::pack_frames;
+pub use prover::{pack_frames, pack_frames_sparse_keccak};
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;

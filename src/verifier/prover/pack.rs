@@ -11,6 +11,101 @@ pub fn pack_frames(
     pack(program, frames, times, 0, None)
 }
 
+/// Pack at the ordinary zero tile price, omitting only checked-zero Keccak
+/// input lanes. The public budget selects whole dyadic instance blocks;
+/// complete 50-word input/output frames move together to fill those blocks.
+/// Outputs and round-12 checkpoints always retain all 25 lanes.
+pub fn pack_frames_sparse_keccak(
+    program: &Program,
+    frames: &mut [Vec<Vec<u64>>],
+    times: Vec<u32>,
+    sparse_budget: usize,
+    lanes: &'static [(usize, usize)],
+) -> Result<(Header, Vec<u64>)> {
+    require_or_fail_packing(
+        frames.len() == program.components.len(),
+        "tiled frame component count",
+    )?;
+    let mut keccak_components = program
+        .components
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.keccak);
+    let (keccak_component, _) = keccak_components
+        .next()
+        .ok_or(crate::Error::must_not_happen(
+            crate::ErrorPath::Proving,
+            "missing Keccak component for sparse packing",
+        ))?;
+    require_or_fail_packing(
+        keccak_components.next().is_none(),
+        "multiple Keccak components",
+    )?;
+    let sparse_input =
+        group_keccak_input_rows(&mut frames[keccak_component], sparse_budget, lanes)?;
+    pack(program, frames, times, 0, sparse_input)
+}
+
+/// Header selection depends only on the public population and budget. Row
+/// contents affect their order, never the selected instance-block sizes.
+pub(crate) fn group_keccak_input_rows(
+    rows: &mut [Vec<u64>],
+    sparse_budget: usize,
+    lanes: &'static [(usize, usize)],
+) -> Result<Option<KeccakInputBlocks>> {
+    let mut previous = 0;
+    for &(lo, hi) in lanes {
+        require_or_fail_packing(
+            previous <= lo && lo < hi && hi <= 25,
+            "sparse Keccak lane ranges",
+        )?;
+        previous = hi;
+    }
+    let population = rows.len();
+    require_or_fail_packing(
+        sparse_budget <= population,
+        "sparse Keccak budget exceeds population",
+    )?;
+    require_or_fail_packing(
+        rows.iter().all(|row| row.len() == 50),
+        "sparse Keccak frame width",
+    )?;
+    let mut remaining_budget = sparse_budget;
+    let mut selected_instances = 0;
+    for (block_bits, _) in blocks(population as u64) {
+        let block_size = 1usize << block_bits;
+        if block_size <= remaining_budget {
+            selected_instances += block_size;
+            remaining_budget -= block_size;
+        }
+    }
+    if selected_instances == 0 {
+        return Ok(None);
+    }
+    let eligible_row = |row: &[u64]| {
+        (0..25).all(|lane| {
+            lanes.iter().any(|&(lo, hi)| lo <= lane && lane < hi) || row[25 + lane] == 0
+        })
+    };
+    let is_selected = |index: usize| selected_instances & (1 << (population ^ index).ilog2()) != 0;
+    let mut donor_indices = (0..population).filter(|&index| !is_selected(index));
+    for index in (0..population).filter(|&index| is_selected(index)) {
+        if !eligible_row(&rows[index]) {
+            let donor = donor_indices
+                .find(|&donor| eligible_row(&rows[donor]))
+                .ok_or(crate::Error::must_not_happen(
+                    crate::ErrorPath::Proving,
+                    "missing checked-zero sparse Keccak inputs",
+                ))?;
+            rows.swap(index, donor);
+        }
+    }
+    Ok(Some(KeccakInputBlocks {
+        instances: selected_instances,
+        lanes,
+    }))
+}
+
 pub(crate) struct KeccakInputBlocks {
     /// The selected set bits of the Keccak instance count.
     pub instances: usize,
