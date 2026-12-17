@@ -1,10 +1,10 @@
-# Program optimization snapshot
+# Program optimization snapshots
 
 This snapshot records compiler commit
 `9515ee3ea61619cbe1116f724e52070f347d6a35` and its complete Lean export.
 The source JSON SHA-256 is
 `b1e4ad4a4fcabfe2e32dfbff1244701a81350314cd45573ea0bf89c6abf96da4`.
-The [physical catalogue](Concrete-components.csv) has 890 IDs: 855 Lean
+The [890-ID physical catalogue](https://github.com/morgana-gpt/zoltraak/blob/896f305c1633e459a9c174470b9fb3fb47a2d6a2/IRs/Concrete-components.csv) has 890 IDs: 855 Lean
 definitions and 35 Rust/backend definitions. The review excludes 69 uncalled
 standalone helpers and expands shared opcode names into separate display rows.
 
@@ -121,10 +121,65 @@ from explicit component choices and advice. The versioned
 and executions. They are admitted-message recipes; general bytecode witness
 scheduling and signed transaction admission are separate integration work.
 
-SHA/RIPEMD shared kernels are under separate implementation review. MODEXP
+The later shared-kernel snapshot is recorded below. MODEXP
 admission, [full wide products](Concrete-wide-products.md) and modular
 certification are staged pieces of the remaining native precompiles; they
 are outside this 890-ID catalogue. The remaining fourteen precompile drivers
 are not complete. [Native-product security](Concrete-bitz-soundness.md) and
 active recursive/extracted verification retain their documented limitations.
 Full-block integration and EVM refinement are also outside this snapshot.
+
+
+## Shared hash-kernel snapshot
+
+Compiler `896f305c1633e459a9c174470b9fb3fb47a2d6a2` replaces the large SHA
+compression body with shared schedule/round kernels and divides RIPEMD into
+five fixed dual-line phases. [SHA details](Concrete-sha256-compression.md) and
+[RIPEMD details](Concrete-ripemd160-compression.md) define their exact call
+receipts, constants, bit widths and static/dynamic tradeoffs.
+
+The [current physical catalogue](Concrete-components.csv) has 897 IDs
+(855 Lean and 42 Rust/backend), of which 828 are in the review scope.
+It totals 945,343 Boolean rows and 5,454,371 terms; review totals are
+908,877 rows and 5,181,009 terms. This adds seven IDs and removes 22,784 rows
+and 231,863 terms relative to the first snapshot. Existing IDs and the public
+compression interfaces remain unchanged.
+
+Maximum source and output dimensions decrease from 16/15 bits to 14/14.
+The largest frame is now the creation transfer body at 246 words; the largest
+row span is SELFDESTRUCT at 8,616. Tuple width remains 52 words in the source
+and 56 after public proof transport. Neither hash family is visited by the
+retained nested messages, so their dynamic source work and packed layouts
+remain exactly those in the earlier table.
+
+| Cold proof measurement | Nested success | Nested revert |
+| --- | ---: | ---: |
+| Source compile | 4.955 s | 4.931 s |
+| Validation, key setup and packing | 18.668 s | 18.796 s |
+| Prove | 21.155 s | 21.104 s |
+| Verify | 0.212 s | 0.204 s |
+| Proof bytes | 114,529 | 106,609 |
+| Peak resident memory | 2,732,444 KiB | 2,728,224 KiB |
+
+Both proofs verify with the unchanged public claims and the same build,
+profile and thread settings. These are one run each. Universal contraction
+still takes about 9.62 seconds and cold scatter/maps about 7.48 seconds.
+The reduced dimensions give a modest change in these measurements; they do
+not imply a proportional proving speedup. Further prover scheduling remains
+optional work, separate from program optimization.
+
+## Gas and workload of the fourteen-second baseline
+
+The earlier approximately 14.3-second warm-prover measurement used the
+nested-success recipe: 1,000,000 execution gas supplied, 985,251 returned,
+14,749 consumed and zero refund. Signed-transaction admission and intrinsic
+transaction gas are outside this admitted-message interface.
+
+It executes 25 EVM opcode steps: eighteen PUSHes, one CALL, one SSTORE,
+two MSTORE8s, one LOG and two RETURNs. The full baseline has 428 source
+component visits and seventeen Keccak permutations, including state/code
+and public output authentication. Trie decoding/authentication and PUSH
+handling dominate the Boolean work. There is no heavy arithmetic or native
+precompile workload. The approximately 14.3 seconds excludes witness generation,
+source compilation and key setup; it is a warm proving measurement rather
+than a representative gas-throughput measurement.

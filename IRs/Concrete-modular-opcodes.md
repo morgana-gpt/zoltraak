@@ -2,12 +2,18 @@
 
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
+**Backend update:** Products now use the
+[native full-product implementation](Concrete-mul256-native.md#definition-4-scalar-arithmetic-linking).
+Its complete helper costs supersede the earlier Boolean-product comparisons.
+The arithmetic equations and opcode interfaces below remain the contract;
+the [catalogue](Concrete-costs.csv) gives current local opcode costs.
+
 ## Definition 1. Abstraction and result
 
 These are finite pure integer components and concrete EVM opcode components
 with ordinary resource ports. They continue the concrete matrix/recipe
-library below deterministic EVM semantics. They do not introduce a semantic
-integer oracle, a new native integer relation or a general compiler pass.
+library below deterministic EVM semantics. Full integer products are supplied
+by the shared native relation, with explicit call receipts.
 Formal refinement/proof coupling remains deferred for efficiency review.
 
 For unsigned n-bit a,b,m, n∈{64,256}, define ADDMOD(a,b,0)=MULMOD(a,b,0)=0.

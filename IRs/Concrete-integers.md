@@ -2,6 +2,13 @@
 
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
+**Backend status:** The active EVM linker now uses the
+[distinguished full product and width wrappers](Concrete-mul256-native.md#definition-4-scalar-arithmetic-linking).
+The recursive Boolean product construction and cost comparisons below describe
+the earlier backend. Their integer contracts remain useful; current helper costs
+and native-product counts are in that native-backend reference and the
+[physical catalogue](Concrete-components.csv).
+
 An integer kernel is an ordinary pure RCS component with explicit Boolean equations and an ordinary call receipt. Its operands use 64-bit limbs, low limb first. The backend's native binary-field multiplication is carryless and does not implement integer multiplication. A component is one definition; a visit executes that definition once. The costs below include all actual recursively called components.
 
 ## Integer product

@@ -2,6 +2,13 @@
 
 [Opcode guide](Concrete-opcodes.md) · [Terms and numeric labels](Concrete-opcodes.md#channel-flag-namespace-and-component-id) · [Implementation sources](Concrete.md#opcode-implementation-sources)
 
+The active product dependency is the
+[native full-product backend](Concrete-mul256-native.md#definition-4-scalar-arithmetic-linking).
+The opcode semantics and helper interfaces below are retained. Historical cost
+comparisons precede the current padding/compiler pass; use the
+[current catalogue](Concrete-costs.csv) for component rows and the native-backend
+reference for complete helper/native call counts.
+
 DIV (`0x04`), SDIV (`0x05`), MOD (`0x06`) and SMOD (`0x07`) consume two stack
 words, return a quotient or remainder, and charge 5 gas. This family has
 thirteen opcode components and four divisor-bucket helpers. Its conformations
