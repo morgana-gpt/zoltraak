@@ -81,3 +81,10 @@ independent challenges, followed by complete proofs and exact baseline byte
 comparisons. Proving remains untrusted: acceptance uses the unchanged key and
 verifier. These performance comparisons do not establish a new semantic EVM
 refinement theorem or transaction/block throughput claim.
+
+The [current-library integration record](data/prover-current-library-integration.json)
+additionally verifies the existing success and rollback claims against the
+985-component source library and thirteen typed adapters. One and sixty-four
+success-workload copies verify with the current key, including activation of
+the packed path at sixty-four copies. These are functional integration checks,
+not controlled timing measurements.
