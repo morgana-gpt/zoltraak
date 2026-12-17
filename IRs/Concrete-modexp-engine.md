@@ -53,7 +53,7 @@ Otherwise the initial quotient fits q = b − m + 1 digits. Actual Q/R advice wr
 
 For an ordinary modular operation A,C < M, the full numerator A·C has 2m digits and its quotient is < M. The equal-width full product and certificate therefore use m digits for Q/M/R and bind every numerator digit. The driver does not shrink this certificate and accidentally omit high numerator words. It writes all candidate quotient/remainder digits through actual RAM ports before requesting certification. CPU arbitrary-precision division provides untrusted advice only; a wrong candidate must still satisfy the full product, carry, strict remainder bound and resource histories.
 
-The exponent starts at its most significant one bit with the reduced base as accumulator. Each remaining bit performs a square and, exactly when that actual bit is one, a further multiplication by the reduced base. Exponent 1 therefore needs no square. Exponent-word loads process all 256 bits, including entirely zero middle words. The initial head handles its leading zeros separately. An exhausted word is structurally zero at the load/finish boundary.
+The exponent starts at its most significant one bit with the reduced base as accumulator. Each remaining bit performs a square and, exactly when that actual bit is one, a further multiplication by the reduced base. Exponent 1 therefore needs no square. Exponent-word loads process all 256 bits, including entirely zero middle words. The initial nonzero head uses a one-hot power of two and one exact full-product receipt to normalize its leading zeros. An exhausted word is structurally zero at the load/finish boundary.
 
 Residues alternate between banks 0 and 4. A completed certificate changes the accumulator bank identifier; there is no per-operation copy of the residue. Gas, input descriptors and declared lengths are suspended outside the limb/product loops. The pending exponent state is suspended once per modular operation and is not carried through every product term.
 
@@ -83,6 +83,14 @@ Advice writes advance one index toward max(q,m), with separate both/quotient-onl
 
 Every receive reconstructs packed metadata canonically. Padding bits cannot become independent public counters or flags. Product and certificate interfaces 123–133 remain fully qualified; no native product completion is guessed or reused twice.
 
+## Nonzero exponent-head normalization
+
+The head component takes eight-bit shift advice s and constructs the exact one-hot factor 2ˢ. A shared decoder splits each prefix indicator into its selected child and the XOR-complement child, requiring only one product per nonconstant split. The fixed named `integer_mul256_wide` call must return a zero high half and a low half whose MSB is structurally one. Thus 2²⁵⁵ ≤ Etop·2ˢ < 2²⁵⁶, which uniquely determines s = clz(Etop). The remaining count 255 − s is bitwise complement on eight bits, and dropping the leading one is fixed wiring.
+
+The source word, all four factor limbs and all eight actual product result limbs participate in the genuine receipt. Shift/aligned-word advice is not an oracle. The private aligned hint's top bit is discarded and replaced by literal one at the receipt. False shifts, a zero head, changed lower result bits or a false public bit count cannot close that receipt/boundary. Zero-valued exponents are handled earlier; zero *subsequent* words retain the separate unchanged 256-bit load case.
+
+Only the nonzero head matrix changes from the baseline family; all other 32 matrices remain identical. Hot packets, gas, output and execution/resource clocks are unchanged. The physical head inputs grow from 13 to 18: existing inputs plus shift at 13 and four aligned limbs at 14–17. The additional native frame has 16 words, so the complete local head frame storage changes from 91 words to 20 + 16 = 36. The focused exporter accepts an optional `head` selector for this single replacement definition.
+
 ## Stable output
 
 The output family writes ceil(mLen/32) words into bank 5. Ordinary results read accumulator digits in reverse order. Words above the significant modulus width are written as literal zero, regardless of stale private-bank contents. Constant cases use literal zero/one outputs and perform no residue reads or arithmetic calls.
@@ -95,22 +103,22 @@ Explicit constant writes are an encoding and lifetime simplification. An untouch
 
 The coordinator composes actual admission, copies, normalization, native numerator products, advice writes, Q·M products, certificates, output materialization and halt. Every subprogram request is matched against the exact emitted packet. It continues actual memory endpoints, validates local matrices and checks the complete padded message multiset. Its accepted boundary is only the incoming Native30 request plus actual initial memory histories, and the outgoing halt16 plus latest memory histories. No funded cursor, copy continuation, arithmetic request or private context escapes.
 
-The baseline driver family totals 11,922 Boolean rows / 67,864 terms. The largest new tuple has 12 words; existing native receipts have 18, preserving the library's 52-word maximum. The initial exponent head costs 5,235 rows / 34,054 terms / 91 witness words and is an explicit review item for a separate native normalization improvement. Copy fragments and the admission quote remain their existing independent costs.
+The driver family totals 7,071 Boolean rows / 35,459 terms. The largest new tuple has 12 words; existing native receipts have 18, preserving the library's 52-word maximum. The nonzero exponent head costs 384 rows / 1,649 terms / 20 witness words plus one native full product, replacing the baseline 5,235 rows / 34,054 terms / 91 witness words. It saves 4,851 Boolean rows and adds exactly one native product and one visit per nondegenerate invocation. Copy fragments and the admission quote remain their existing independent costs.
 
 Representative complete arithmetic/input executions, excluding later declarations:
 
 | Case | Boolean rows | Visits | Native full products |
 | --- | ---: | ---: | ---: |
-| 7¹³ mod 17, one-byte output | 57,881 | 129 | 12 |
-| 1,024-byte base and one-byte modulus | 151,791 | 296 | 39 |
-| 1,024-byte base/modulus, exponent 5 | 4,194,400 | 11,317 | 5,185 |
-| Full 8,192-bit exponent, one-byte modulus | 31,425,768 | 147,557 | 16,384 |
+| 7¹³ mod 17, one-byte output | 53,030 | 130 | 13 |
+| 1,024-byte base and one-byte modulus | 146,940 | 297 | 40 |
+| 1,024-byte base/modulus, exponent 5 | 4,189,549 | 11,318 | 5,186 |
+| Full 8,192-bit exponent, one-byte modulus | 31,420,917 | 147,558 | 16,385 |
 | Declared 1,024-byte base/exponent/modulus with X = 1 | 217,227 | 200 | 1 |
 
 The counts include the admission quote's native product. They are program costs, not prover benchmarks. Full simultaneous maximum-width operands and dense maximum-length exponent remain expensive and are not benchmarked here. Sparse residues currently pay the modulus-width product bound; zero-factor/product-width conformations remain useful program optimization work.
 
 Forty-four actual complete cases cover degeneracy order, all relevant partial-word output boundaries, unequal widths, leading zeros, 1,024-byte operands, nondegenerate 8,192-bit exponent execution, word loads with zero middle words, truncated input, full 64-bit source offsets/lengths, exact gas/OOG and cap-before-empty behavior. Independent integer exponentiation fixes the expected output/gas. Boundary mutations and omitted advice/native/multiply/output visits reject; a nonmonotone descriptor rejects an actual matrix check.
 
-Three further traces execute genuine root frame initialization and native launch, the complete precompile, the root halt adapter, scratch declarations for namespaces 0/4 and authoritative literal input declarations. Their only inputs are an owned frameInit91 capability, actual declaration demands and independently fixed literal101 words; the result71 is their only output. All private histories close, with 310 visits across those traces. This is still a subprogram boundary: public message/environment admission, account/state-root binding, transaction fees/refund caps and the whole-message backend proof are separate composition work.
+Three further traces execute genuine root frame initialization and native launch, the complete precompile, the root halt adapter, scratch declarations for namespaces 0/4 and authoritative literal input declarations. Their only inputs are an owned frameInit91 capability, actual declaration demands and independently fixed literal101 words; the result71 is their only output. All private histories close, with 312 visits across those traces. This is still a subprogram boundary: public message/environment admission, account/state-root binding, transaction fees/refund caps and the whole-message backend proof are separate composition work.
 
 No source test or theorem was added. The pinned `num-bigint = 0.4.8` dependency generates Q/R witness values and supplies no semantic acceptance oracle. Keccak remains distinguished; this engine adds no new cryptographic relation or Boolean multiplier backend.

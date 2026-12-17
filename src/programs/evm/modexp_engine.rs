@@ -586,6 +586,17 @@ pub fn execute(program: &Program, names: &[String], job: AdmissionJob) -> Result
                 let word = machine.word(0, frame, 64 + source_index)?;
                 args.extend(word.value);
                 args.push(word.timestamp);
+                if head {
+                    let bytes: Vec<_> = word.value.into_iter().flat_map(u64::to_le_bytes).collect();
+                    let value = BigUint::from_bytes_le(&bytes);
+                    if value.bits() == 0 {
+                        return Err(invalid("MODEXP significant exponent head is zero"));
+                    }
+                    let shift = 256 - value.bits();
+                    let aligned = Machine::digits(value << shift as usize, 1)?;
+                    args.push(shift);
+                    args.extend(aligned[0]);
+                }
                 name = if head {
                     "native_modexp_exponent_head"
                 } else {
