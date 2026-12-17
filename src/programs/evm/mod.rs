@@ -35,3 +35,4 @@ pub mod trie_storage;
 mod trie_traversal;
 pub mod validate;
 pub mod wide_products;
+pub mod wide_remainder;
