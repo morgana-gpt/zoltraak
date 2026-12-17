@@ -73,4 +73,3 @@ compilation about 4.95 seconds. This change specifically removes inactive
 source work; the separate sparse-support cache change addresses the remaining
 cold reconstruction. [Measurement data](Prover-inactive-components.json)
 records phase times and proof hashes.
-
