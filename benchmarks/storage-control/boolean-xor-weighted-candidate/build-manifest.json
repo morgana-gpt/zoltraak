@@ -1,0 +1,469 @@
+{
+  "source_commit": "e2e6400b92182ba04b5747b76905e917df036ecb",
+  "source_base": "0875ad40dcae83a942dd0697ea0762fed63a175c",
+  "tracked_changes": "",
+  "scope": "Incremental weighted scheduler on the current-main Boolean+fixed-XOR baseline; no matrix/topology change.",
+  "native_flags": "-C target-cpu=native",
+  "cargo_command": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml",
+    "--message-format=json"
+  ],
+  "cargo_environment": {
+    "RUSTFLAGS": "-C target-cpu=native",
+    "CARGO_TARGET_DIR": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target"
+  },
+  "tool_lock": {
+    "path": "/home/codex/work/lean-agents/weighted-boolean-xor/tools/evm-message-proof/Cargo.lock",
+    "bytes": 30689,
+    "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+  },
+  "link_commands": [
+    [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/evm_workload_scaling.rs",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/candidate-native",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/librcs-6e53e6d928092a9a.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ],
+    [
+      "rustc",
+      "--edition=2024",
+      "-O",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/storage_control.rs",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/storage-candidate-native",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/librcs-6e53e6d928092a9a.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "tracing=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+    ]
+  ],
+  "libraries": {
+    "rcs": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/librcs-6e53e6d928092a9a.rlib",
+      "bytes": 25512188,
+      "sha256": "90d66538ca1292110703e528729f04b1a9d9346bd2e63a57a3ff8c9bb7970d0e"
+    },
+    "serde_json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "bytes": 2057770,
+      "sha256": "7623b14cb7ddd3d69c7d29da176d1b6d6a1385a23779f67b5afbe1285dfd733d"
+    },
+    "tracing": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "bytes": 641226,
+      "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+    },
+    "parallel": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "bytes": 287166,
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+    },
+    "leanvm_verifier": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/native-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+      "bytes": 1571898,
+      "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+    }
+  },
+  "executables": {
+    "candidate-native": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/candidate-native",
+      "bytes": 9554288,
+      "sha256": "175dbcbe7840a7837e4b8e1bcd75f170257b65efbb95c93f86f0cb62811c3938"
+    },
+    "storage-candidate-native": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/weighted-boolean-xor/storage-candidate-native",
+      "bytes": 9538376,
+      "sha256": "bd820d57c605477c8da9f1cba42ae340853081399431420e652c5971e1d05e62"
+    }
+  },
+  "harness_sources": [
+    {
+      "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/evm_workload_scaling.rs",
+      "bytes": 16124,
+      "sha256": "6d64112b211a572e2884e8591161042d63737c078990dd5bf265cae6d5ce9ce3"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/storage_control.rs",
+      "bytes": 17474,
+      "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/support/profile.rs",
+      "bytes": 1994,
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac"
+    },
+    {
+      "path": "/home/codex/work/lean/.local/integrated-boolean-fixed-xor/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    }
+  ],
+  "non_rcs_libraries_match_baseline": {
+    "serde_json": true,
+    "tracing": true,
+    "parallel": true,
+    "leanvm_verifier": true
+  },
+  "runtime_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 15611100724361081424,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        6573895945221136759
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        1182953759454259024
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        10191742335925483443
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-6e53e6d928092a9a/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "runtime_fingerprint_differences_from_baseline": {
+    "deps": {
+      "baseline": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          12365601189097322599
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          5151624620109177102
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          1499496442736373509
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ],
+      "candidate": [
+        [
+          900744159771146660,
+          "serde_json",
+          false,
+          14854392349491828330
+        ],
+        [
+          7468039674055121836,
+          "parallel",
+          false,
+          3541017746803424070
+        ],
+        [
+          7769816822409702618,
+          "donor",
+          false,
+          9955636212235896447
+        ],
+        [
+          7987121342708859992,
+          "zoltraak_dsl_macros",
+          false,
+          6573895945221136759
+        ],
+        [
+          9114054529219090319,
+          "lean_xmss",
+          false,
+          13060135408047925253
+        ],
+        [
+          9124617783634378884,
+          "keccak256",
+          false,
+          14067400700365552154
+        ],
+        [
+          9282928772356834019,
+          "zoltraak_witness_runtime",
+          false,
+          1182953759454259024
+        ],
+        [
+          10906402600214287920,
+          "serde",
+          false,
+          4227044615261057942
+        ],
+        [
+          11026030165526600380,
+          "primitives",
+          false,
+          671916461542172511
+        ],
+        [
+          11509331996780215580,
+          "num_bigint",
+          false,
+          6497281429215467223
+        ],
+        [
+          13443826892833424005,
+          "zoltraak_bitz",
+          false,
+          10191742335925483443
+        ],
+        [
+          14409387672547185032,
+          "tracing",
+          false,
+          11118101982416510435
+        ],
+        [
+          15078392624054468186,
+          "leanvm_verifier",
+          false,
+          14511838277784855290
+        ],
+        [
+          16482598004507405341,
+          "pcs",
+          false,
+          11942287562384718460
+        ]
+      ]
+    },
+    "local": {
+      "baseline": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-db3df8e7bed6ccad/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "CheckDepInfo": {
+            "dep_info": "release/.fingerprint/rcs-6e53e6d928092a9a/dep-lib-rcs",
+            "checksum": false
+          }
+        }
+      ]
+    },
+    "path": {
+      "baseline": 5790972910134182789,
+      "candidate": 15611100724361081424
+    }
+  },
+  "source_files": [
+    {
+      "path": "/home/codex/work/lean-agents/weighted-boolean-xor/src/verifier/prover/cubic.rs",
+      "bytes": 31960,
+      "sha256": "25ab42f4d688301c3a56f4c29e5b6f63aacf9c30352ca99ec2f499df7dab28c5"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/weighted-boolean-xor/src/verifier/prover/cubic/ranges.rs",
+      "bytes": 5125,
+      "sha256": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/weighted-boolean-xor/src/verifier/prover/cubic/scheduling_tests.rs",
+      "bytes": 10388,
+      "sha256": "014207b92031d8208635df8b528a217adc15587a3eb4a71613667a634b78228e"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/weighted-boolean-xor/src/kernels/sumcheck.rs",
+      "bytes": 6238,
+      "sha256": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6"
+    }
+  ],
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "proof_runs": 0,
+  "key_setups": 0
+}
