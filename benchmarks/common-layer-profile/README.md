@@ -16,7 +16,7 @@ Build the explicit Cargo binary `evm-common-layer-profile` in `tools/evm-message
 
 ## Measured attribution
 
-The correctly linked instrumented run produced four actual accepted proofs (one cold 1×, then three 2,048×), rejected the altered public tag each time, and preserved every earlier full-program proof byte. Typed statements and headers also match. All diagnostic timer names are present, all spans close, and the sum of exclusive descendant times equals the common parent exactly. This is profiling, not a speedup comparison.
+The correctly linked instrumented run produced four actual accepted proofs (one cold 1×, then three 2,048×), rejected the altered public tag each time, and preserved every earlier full-program proof byte. Typed statements and headers also match. All diagnostic timer names are present, all spans close, and the sum of exclusive descendant times matches the common parent to recorded timing precision. This is profiling, not a speedup comparison.
 
 The representative sample is the one with median total proving time: 2,634.386 ms total and 1,778.173 ms common stage. Across the three large samples total proving is 2,602.297–2,853.664 ms and the common stage is 1,768.843–1,898.619 ms. Thus the figures below attribute a new comparable run, rather than pretending to recover exact subdivisions of the old 1,814.930 ms sample.
 
@@ -32,7 +32,7 @@ The representative sample is the one with median total proving time: 2,634.386 m
 | Keccak base/endpoint work outside ordinary callbacks | 7.055 | 0.40% |
 | Native/transcript/dispatch and other | 1.303 | 0.07% |
 
-The first four ordinary reduction rounds, before entering the Keccak base, take 1,244.214 ms. Within them Boolean message construction takes 852.636 ms, including 15.727 ms for the first packed message. The other three messages therefore take 836.909 ms. Boolean binds take 362.846 ms, including 292.161 ms conversion of the packed ABC tables; the remaining binds take 70.685 ms. Bus messages/binds add 28.109 ms, and native/transcript/dispatch work is small. This identifies the bulk of the formerly unnamed ~944 ms: ordinary sumcheck work before the base call, especially message construction.
+The first four ordinary reduction rounds, before entering the Keccak base, take 1,244.214 ms. Within them Boolean message construction takes 852.636 ms, including 15.727 ms for the first packed message. Excluding the nested first packed message leaves 836.909 ms in message construction and its wrappers, predominantly the other three messages. Boolean binds take 362.846 ms, including 292.161 ms conversion of the packed ABC tables; the remaining binds take 70.685 ms. Bus messages/binds add 28.109 ms, and native/transcript/dispatch work is small. This identifies the bulk of the formerly unnamed ~944 ms: ordinary sumcheck work before the base call, especially message construction.
 
 The Keccak-base parent is 431.793 ms in this sample: **424.738 ms of ordinary shared callbacks**, plus **7.055 ms outside those callbacks**, covering Keccak-base and endpoint work. Inside the shared callbacks are 126.414 ms Boolean messages, 84.442 ms Boolean binds and 204.541 ms axis transitions, plus small bus/native/transcript costs. Axis transitions regroup the reduced tables for their next coordinate, including sorting/moving entries and allocation/release of row buffers; the timer does not isolate allocation alone. After-base rounds take only 0.049 ms. The other eleven paired Keccak layers, outside the common-stage table, take 68.791 ms.
 
