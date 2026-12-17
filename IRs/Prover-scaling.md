@@ -1,11 +1,54 @@
 # Proving-time scaling of the fixed EVM component workload
 
-The latest matched cached-range run measures 215.5 ms at one copy and 1.355 s
-at 512 copies, with identical proof bytes to its baseline. The records below
-retain earlier builds and representation changes separately. All measurements
-repeat one closed workload under a fixed key; they do not measure transaction
-or block throughput. [Current prover design](Prover-design.md) tracks the
-integrated changes and the remaining fixed matrix-evaluation cost.
+The latest integrated Boolean-message/source-reduction comparison measures
+199.1 ms at one copy and 992.0 ms at 512 copies. Every paired proof has the
+same bytes as its baseline. The records below retain earlier builds and
+representation changes separately. All measurements repeat closed workloads
+under a fixed key; they do not measure transaction or block throughput.
+[Current prover design](Prover-design.md) tracks integrated changes and the
+remaining fixed matrix-evaluation cost.
+
+## Integrated Boolean first message and source reduction
+
+Both changes are integrated at `0875ad40dcae83a942dd0697ea0762fed63a175c`.
+The [complete paired report](https://github.com/morgana-gpt/zoltraak/blob/a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7/IRs/Prover-boolean-fixed-xor-runtime.md#L23-L116)
+uses the frozen composition build; main has identical changed source bytes and
+passes its own native build/all-target check. One warmup and three rotated
+samples per size give:
+
+| Copies | Baseline median, ms | Integrated representation median, ms |
+| ---: | ---: | ---: |
+| 1 | 204.622 | 199.136 |
+| 2 | 216.524 | 209.924 |
+| 3 | 222.898 | 216.363 |
+| 4 | 222.810 | 214.766 |
+| 64 | 381.064 | 348.161 |
+| 512 | 1,367.370 | 991.998 |
+
+All 38 proofs pass and all 19 pairs match exactly. A second panel uses the
+same fresh generic baseline for all matched-gas cases:
+
+| Workload at about 7.55 million summed gas | Baseline seconds | Integrated representation seconds |
+| --- | ---: | ---: |
+| Original, 512 copies | 1.235 | 0.884 |
+| Eight-distinct SLOAD, 32-key trie, 448 copies | 2.223 | 1.545 |
+| Eight-distinct SSTORE, 32-key trie, 188 copies | 1.949 | 1.320 |
+| Eight-distinct SLOAD, 4,096-key trie, 448 copies | 4.070 | 2.781 |
+| Eight-distinct SSTORE, 4,096-key trie, 188 copies | 3.501 | 2.375 |
+
+All 32 further proofs pass and all 16 pairs match. Trie sizes count populated
+storage keys; every base workload touches eight distinct cold slots. Each
+copy resets private state and warmth. These are not one larger EVM message
+or a transaction batch; the account world remains fixed at two accounts.
+The full report preserves every sample/range, matrix and common-stage controls,
+build fingerprints, proof hashes and independently audited boundary parity.
+
+Source folds improve from about 10.6 to 8.6 ms in the size panel. This recovers
+the standalone Boolean candidate’s source-fold regression. The required
+inactive-matrix evaluation remains near 0.1 s. Weighted row scheduling has a
+separate positive standalone comparison and is being measured incrementally
+on this integrated baseline before adoption. Matrix group concurrency stays
+isolated after mixed whole-proof results.
 
 ## Native CPU baseline
 
