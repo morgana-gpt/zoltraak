@@ -1,0 +1,2396 @@
+{
+  "review853_exclusion": {
+    "name_source": "/home/codex/work/lean/IRs/Concrete-components.csv",
+    "excluded_names": [
+      "charge64",
+      "copy_tail",
+      "copy_word_0",
+      "copy_word_1",
+      "copy_word_10",
+      "copy_word_11",
+      "copy_word_12",
+      "copy_word_13",
+      "copy_word_14",
+      "copy_word_15",
+      "copy_word_16",
+      "copy_word_17",
+      "copy_word_18",
+      "copy_word_19",
+      "copy_word_2",
+      "copy_word_20",
+      "copy_word_21",
+      "copy_word_22",
+      "copy_word_23",
+      "copy_word_24",
+      "copy_word_25",
+      "copy_word_26",
+      "copy_word_27",
+      "copy_word_28",
+      "copy_word_29",
+      "copy_word_3",
+      "copy_word_30",
+      "copy_word_31",
+      "copy_word_4",
+      "copy_word_5",
+      "copy_word_6",
+      "copy_word_7",
+      "copy_word_8",
+      "copy_word_9",
+      "frame_gas_admit",
+      "helper_ADD_0x01_word_256",
+      "helper_AND_0x16_word_256",
+      "helper_BYTE_0x1A_index_lt32",
+      "helper_CLZ_0x1E_word_256",
+      "helper_EQ_0x14_compare_256",
+      "helper_GT_0x11_compare_256",
+      "helper_ISZERO_0x15_word_256",
+      "helper_LT_0x10_compare_256",
+      "helper_NOT_0x19_word_256",
+      "helper_OR_0x17_word_256",
+      "helper_SAR_0x1D_shift_low_256",
+      "helper_SGT_0x13_compare_256",
+      "helper_SHL_0x1B_shift_low_256",
+      "helper_SHR_0x1C_shift_low_256",
+      "helper_SIGNEXTEND_0x0B_index_lt32",
+      "helper_SLT_0x12_compare_256",
+      "helper_SSTORE_0x55_pricing",
+      "helper_SUB_0x03_word_256",
+      "helper_XOR_0x18_word_256",
+      "masked_write256",
+      "memory_empty",
+      "memory_within",
+      "rlp_data_long1",
+      "rlp_data_long2",
+      "rlp_data_short",
+      "rlp_list_long1",
+      "rlp_list_long2",
+      "rlp_list_short",
+      "rlp_single",
+      "trie_account_encode",
+      "trie_compact_path_encode",
+      "trie_uint256_encode",
+      "trie_uint64_decode",
+      "trie_uint64_encode"
+    ],
+    "excluded_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      55,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      147,
+      148,
+      149,
+      153,
+      155,
+      157,
+      159,
+      161,
+      163,
+      166,
+      169,
+      269,
+      520,
+      522,
+      524,
+      525,
+      531
+    ],
+    "all_have_zero_visits_in_both": true,
+    "reporting_filter_only": true
+  },
+  "scope": "Two fixed tiny retained nested CALL success/revert messages, same baseline922 program/packed9 control, plus separately identified13 public-proof transport components. Not the current optimized catalogue.",
+  "compiler_commit": "6895c15af0f7586360859d79011917240b40f42b",
+  "source_sha256": "3340f0af861f154c250300acf79ea560394421dd5d67cc2578a62dee6022339a",
+  "family_definition": "Descriptive collections under explicit name-prefix rules in analyse.py; full exact membership is in components.csv/families.csv. Family aggregation does NOT make distinct IDs batch-compatible.",
+  "cases": {
+    "success": {
+      "review853": {
+        "physical_ids": 853,
+        "active_ids": 116,
+        "zero_ids": 737,
+        "singleton_ids": 48,
+        "rare_1_to_3_ids": 77,
+        "rare_1_to_7_ids": 106,
+        "visits": 428,
+        "active_mean": 3.689655172413793,
+        "active_median": 2.0,
+        "active_max": 64,
+        "count_bins": {
+          "0": {
+            "ids": 737,
+            "visits": 0
+          },
+          "1": {
+            "ids": 48,
+            "visits": 48
+          },
+          "2-3": {
+            "ids": 29,
+            "visits": 60
+          },
+          "4-7": {
+            "ids": 29,
+            "visits": 120
+          },
+          "8-15": {
+            "ids": 5,
+            "visits": 52
+          },
+          "16-31": {
+            "ids": 4,
+            "visits": 84
+          },
+          "32-63": {
+            "ids": 0,
+            "visits": 0
+          },
+          "64+": {
+            "ids": 1,
+            "visits": 64
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 428,
+            "top_shares": {
+              "1": 0.14953271028037382,
+              "5": 0.34579439252336447,
+              "10": 0.4672897196261682,
+              "20": 0.5700934579439252
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 64
+              },
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 29
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 17
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 14
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 529,
+                "name": "trie_node_header_long_list_1",
+                "visits": 8,
+                "work": 8
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 302968,
+            "top_shares": {
+              "1": 0.15684824799978875,
+              "5": 0.5339705843521428,
+              "10": 0.6459263024477833,
+              "20": 0.765905970267487
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 47168
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 25544
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 23324
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 18220
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 8052
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 521,
+                "name": "trie_compact_path_decode",
+                "visits": 6,
+                "work": 4962
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1889756,
+            "top_shares": {
+              "1": 0.20888410990625245,
+              "5": 0.5770268754273038,
+              "10": 0.7035802505720316,
+              "20": 0.8152629228323657
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 244748
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 190428
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 169664
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 90860
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 33016
+              }
+            ]
+          },
+          "port_words": {
+            "total": 31438,
+            "top_shares": {
+              "1": 0.08302054838094027,
+              "5": 0.25720465678478277,
+              "10": 0.3988803358992302,
+              "20": 0.5450410331446021
+            },
+            "top10": [
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 2610
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 1850
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 1414
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 960
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 954
+              },
+              {
+                "id": 652,
+                "name": "trie_leaf_decode_account_buffer_5",
+                "visits": 4,
+                "work": 928
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 884
+              },
+              {
+                "id": 385,
+                "name": "keccak_slice_final_aligned",
+                "visits": 4,
+                "work": 728
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 44222,
+            "active_once": 4485,
+            "inactive_once": 39737
+          },
+          "boolean_rows": {
+            "all_once": 1009952,
+            "active_once": 90953,
+            "inactive_once": 918999
+          },
+          "boolean_terms": {
+            "all_once": 5943629,
+            "active_once": 552695,
+            "inactive_once": 5390934
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 99980,
+            "active_once": 10833,
+            "inactive_once": 89147
+          },
+          "tuples": {
+            "all_once": 8363,
+            "active_once": 929,
+            "inactive_once": 7434
+          }
+        },
+        "native_keccak_visits": 17,
+        "native_mul256_visits": 0
+      },
+      "source922": {
+        "physical_ids": 922,
+        "active_ids": 116,
+        "zero_ids": 806,
+        "singleton_ids": 48,
+        "rare_1_to_3_ids": 77,
+        "rare_1_to_7_ids": 106,
+        "visits": 428,
+        "active_mean": 3.689655172413793,
+        "active_median": 2.0,
+        "active_max": 64,
+        "count_bins": {
+          "0": {
+            "ids": 806,
+            "visits": 0
+          },
+          "1": {
+            "ids": 48,
+            "visits": 48
+          },
+          "2-3": {
+            "ids": 29,
+            "visits": 60
+          },
+          "4-7": {
+            "ids": 29,
+            "visits": 120
+          },
+          "8-15": {
+            "ids": 5,
+            "visits": 52
+          },
+          "16-31": {
+            "ids": 4,
+            "visits": 84
+          },
+          "32-63": {
+            "ids": 0,
+            "visits": 0
+          },
+          "64+": {
+            "ids": 1,
+            "visits": 64
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 428,
+            "top_shares": {
+              "1": 0.14953271028037382,
+              "5": 0.34579439252336447,
+              "10": 0.4672897196261682,
+              "20": 0.5700934579439252
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 64
+              },
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 29
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 17
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 14
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 529,
+                "name": "trie_node_header_long_list_1",
+                "visits": 8,
+                "work": 8
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 302968,
+            "top_shares": {
+              "1": 0.15684824799978875,
+              "5": 0.5339705843521428,
+              "10": 0.6459263024477833,
+              "20": 0.765905970267487
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 47168
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 25544
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 23324
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 18220
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 8052
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 521,
+                "name": "trie_compact_path_decode",
+                "visits": 6,
+                "work": 4962
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1889756,
+            "top_shares": {
+              "1": 0.20888410990625245,
+              "5": 0.5770268754273038,
+              "10": 0.7035802505720316,
+              "20": 0.8152629228323657
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 244748
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 190428
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 169664
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 90860
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 33016
+              }
+            ]
+          },
+          "port_words": {
+            "total": 31438,
+            "top_shares": {
+              "1": 0.08302054838094027,
+              "5": 0.25720465678478277,
+              "10": 0.3988803358992302,
+              "20": 0.5450410331446021
+            },
+            "top10": [
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 2610
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 1850
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 1414
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 960
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 954
+              },
+              {
+                "id": 652,
+                "name": "trie_leaf_decode_account_buffer_5",
+                "visits": 4,
+                "work": 928
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 884
+              },
+              {
+                "id": 385,
+                "name": "keccak_slice_final_aligned",
+                "visits": 4,
+                "work": 728
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 45246,
+            "active_once": 4485,
+            "inactive_once": 40761
+          },
+          "boolean_rows": {
+            "all_once": 1047052,
+            "active_once": 90953,
+            "inactive_once": 956099
+          },
+          "boolean_terms": {
+            "all_once": 6223292,
+            "active_once": 552695,
+            "inactive_once": 5670597
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 100926,
+            "active_once": 10833,
+            "inactive_once": 90093
+          },
+          "tuples": {
+            "all_once": 8432,
+            "active_once": 929,
+            "inactive_once": 7503
+          }
+        },
+        "native_keccak_visits": 17,
+        "native_mul256_visits": 0
+      },
+      "proof935": {
+        "physical_ids": 935,
+        "active_ids": 128,
+        "zero_ids": 807,
+        "singleton_ids": 56,
+        "rare_1_to_3_ids": 88,
+        "rare_1_to_7_ids": 117,
+        "visits": 464,
+        "active_mean": 3.625,
+        "active_median": 2.0,
+        "active_max": 64,
+        "count_bins": {
+          "0": {
+            "ids": 807,
+            "visits": 0
+          },
+          "1": {
+            "ids": 56,
+            "visits": 56
+          },
+          "2-3": {
+            "ids": 32,
+            "visits": 68
+          },
+          "4-7": {
+            "ids": 29,
+            "visits": 120
+          },
+          "8-15": {
+            "ids": 5,
+            "visits": 52
+          },
+          "16-31": {
+            "ids": 5,
+            "visits": 104
+          },
+          "32-63": {
+            "ids": 0,
+            "visits": 0
+          },
+          "64+": {
+            "ids": 1,
+            "visits": 64
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 464,
+            "top_shares": {
+              "1": 0.13793103448275862,
+              "5": 0.3254310344827586,
+              "10": 0.45689655172413796,
+              "20": 0.5603448275862069
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 64
+              },
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 29
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 928,
+                "name": "message_proof_warm_account",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 17
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 14
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 10,
+                "work": 10
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 10
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 302968,
+            "top_shares": {
+              "1": 0.15684824799978875,
+              "5": 0.5339705843521428,
+              "10": 0.6459263024477833,
+              "20": 0.765905970267487
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 47168
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 25544
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 23324
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 18220
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 8052
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 521,
+                "name": "trie_compact_path_decode",
+                "visits": 6,
+                "work": 4962
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1889756,
+            "top_shares": {
+              "1": 0.20888410990625245,
+              "5": 0.5770268754273038,
+              "10": 0.7035802505720316,
+              "20": 0.8152629228323657
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 4,
+                "work": 244748
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 190428
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 169664
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 90860
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 33016
+              }
+            ]
+          },
+          "port_words": {
+            "total": 33828,
+            "top_shares": {
+              "1": 0.0771550195104647,
+              "5": 0.25050254227267355,
+              "10": 0.38938157739150997,
+              "20": 0.5350301525363604
+            },
+            "top10": [
+              {
+                "id": 696,
+                "name": "trie_branch_pair_skip",
+                "visits": 29,
+                "work": 2610
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 10,
+                "work": 1850
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 14,
+                "work": 1414
+              },
+              {
+                "id": 928,
+                "name": "message_proof_warm_account",
+                "visits": 20,
+                "work": 1360
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 64,
+                "work": 960
+              },
+              {
+                "id": 797,
+                "name": "trie_account_value_distinct_leaf_leaf",
+                "visits": 2,
+                "work": 954
+              },
+              {
+                "id": 652,
+                "name": "trie_leaf_decode_account_buffer_5",
+                "visits": 4,
+                "work": 928
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 17,
+                "work": 884
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 45405,
+            "active_once": 4634,
+            "inactive_once": 40771
+          },
+          "boolean_rows": {
+            "all_once": 1047052,
+            "active_once": 90953,
+            "inactive_once": 956099
+          },
+          "boolean_terms": {
+            "all_once": 6223292,
+            "active_once": 552695,
+            "inactive_once": 5670597
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 101769,
+            "active_once": 11608,
+            "inactive_once": 90161
+          },
+          "tuples": {
+            "all_once": 8457,
+            "active_once": 952,
+            "inactive_once": 7505
+          }
+        },
+        "native_keccak_visits": 17,
+        "native_mul256_visits": 0
+      },
+      "packing": {
+        "header_tiles": 445,
+        "header_instance_bits": 6,
+        "header_word_bits": 14,
+        "source_raw_frame_words": 15084,
+        "native_keccak_checkpoint_words": 425,
+        "proof_transport_words": 301,
+        "live_committed_words": 15810,
+        "header_domain_words": 16384,
+        "pcs_stack_log": 16,
+        "pcs_domain_words": 65536,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "written_lanes": 16,
+        "written_words": 16384,
+        "source_dyadic_instance_blocks": 132
+      }
+    },
+    "revert": {
+      "review853": {
+        "physical_ids": 853,
+        "active_ids": 116,
+        "zero_ids": 737,
+        "singleton_ids": 56,
+        "rare_1_to_3_ids": 105,
+        "rare_1_to_7_ids": 111,
+        "visits": 277,
+        "active_mean": 2.3879310344827585,
+        "active_median": 2.0,
+        "active_max": 32,
+        "count_bins": {
+          "0": {
+            "ids": 737,
+            "visits": 0
+          },
+          "1": {
+            "ids": 56,
+            "visits": 56
+          },
+          "2-3": {
+            "ids": 49,
+            "visits": 103
+          },
+          "4-7": {
+            "ids": 6,
+            "visits": 29
+          },
+          "8-15": {
+            "ids": 2,
+            "visits": 19
+          },
+          "16-31": {
+            "ids": 2,
+            "visits": 38
+          },
+          "32-63": {
+            "ids": 1,
+            "visits": 32
+          },
+          "64+": {
+            "ids": 0,
+            "visits": 0
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 277,
+            "top_shares": {
+              "1": 0.11552346570397112,
+              "5": 0.3212996389891697,
+              "10": 0.41155234657039713,
+              "20": 0.5090252707581228
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 32
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 11
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 8
+              },
+              {
+                "id": 121,
+                "name": "revert_word",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 680,
+                "name": "trie_shared_open_hash",
+                "visits": 5,
+                "work": 5
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 220754,
+            "top_shares": {
+              "1": 0.21526223760384863,
+              "5": 0.48819047446478886,
+              "10": 0.623436041929025,
+              "20": 0.7668581316759833
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 23584
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 13328
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 12772
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 9110
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 6128
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              },
+              {
+                "id": 271,
+                "name": "opcode_SSTORE_0x55_variant_2",
+                "visits": 1,
+                "work": 4279
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1423919,
+            "top_shares": {
+              "1": 0.27722082506097606,
+              "5": 0.5479300437735574,
+              "10": 0.696203927330136,
+              "20": 0.8223213539534201
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 122374
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 108816
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 84832
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 45430
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 29007
+              }
+            ]
+          },
+          "port_words": {
+            "total": 20156,
+            "top_shares": {
+              "1": 0.06152014288549315,
+              "5": 0.23571145068465965,
+              "10": 0.37160150823576105,
+              "20": 0.5353740821591586
+            },
+            "top10": [
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 925
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 808
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 806
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 641
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 572
+              },
+              {
+                "id": 385,
+                "name": "keccak_slice_final_aligned",
+                "visits": 3,
+                "work": 546
+              },
+              {
+                "id": 680,
+                "name": "trie_shared_open_hash",
+                "visits": 5,
+                "work": 500
+              },
+              {
+                "id": 121,
+                "name": "revert_word",
+                "visits": 5,
+                "work": 480
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 44222,
+            "active_once": 4316,
+            "inactive_once": 39906
+          },
+          "boolean_rows": {
+            "all_once": 1009952,
+            "active_once": 91333,
+            "inactive_once": 918619
+          },
+          "boolean_terms": {
+            "all_once": 5943629,
+            "active_once": 552321,
+            "inactive_once": 5391308
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 99980,
+            "active_once": 10349,
+            "inactive_once": 89631
+          },
+          "tuples": {
+            "all_once": 8363,
+            "active_once": 906,
+            "inactive_once": 7457
+          }
+        },
+        "native_keccak_visits": 11,
+        "native_mul256_visits": 0
+      },
+      "source922": {
+        "physical_ids": 922,
+        "active_ids": 116,
+        "zero_ids": 806,
+        "singleton_ids": 56,
+        "rare_1_to_3_ids": 105,
+        "rare_1_to_7_ids": 111,
+        "visits": 277,
+        "active_mean": 2.3879310344827585,
+        "active_median": 2.0,
+        "active_max": 32,
+        "count_bins": {
+          "0": {
+            "ids": 806,
+            "visits": 0
+          },
+          "1": {
+            "ids": 56,
+            "visits": 56
+          },
+          "2-3": {
+            "ids": 49,
+            "visits": 103
+          },
+          "4-7": {
+            "ids": 6,
+            "visits": 29
+          },
+          "8-15": {
+            "ids": 2,
+            "visits": 19
+          },
+          "16-31": {
+            "ids": 2,
+            "visits": 38
+          },
+          "32-63": {
+            "ids": 1,
+            "visits": 32
+          },
+          "64+": {
+            "ids": 0,
+            "visits": 0
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 277,
+            "top_shares": {
+              "1": 0.11552346570397112,
+              "5": 0.3212996389891697,
+              "10": 0.41155234657039713,
+              "20": 0.5090252707581228
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 32
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 11
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 8
+              },
+              {
+                "id": 121,
+                "name": "revert_word",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 680,
+                "name": "trie_shared_open_hash",
+                "visits": 5,
+                "work": 5
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 220754,
+            "top_shares": {
+              "1": 0.21526223760384863,
+              "5": 0.48819047446478886,
+              "10": 0.623436041929025,
+              "20": 0.7668581316759833
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 23584
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 13328
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 12772
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 9110
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 6128
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              },
+              {
+                "id": 271,
+                "name": "opcode_SSTORE_0x55_variant_2",
+                "visits": 1,
+                "work": 4279
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1423919,
+            "top_shares": {
+              "1": 0.27722082506097606,
+              "5": 0.5479300437735574,
+              "10": 0.696203927330136,
+              "20": 0.8223213539534201
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 122374
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 108816
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 84832
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 45430
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 29007
+              }
+            ]
+          },
+          "port_words": {
+            "total": 20156,
+            "top_shares": {
+              "1": 0.06152014288549315,
+              "5": 0.23571145068465965,
+              "10": 0.37160150823576105,
+              "20": 0.5353740821591586
+            },
+            "top10": [
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 925
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 808
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 806
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 641
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 572
+              },
+              {
+                "id": 385,
+                "name": "keccak_slice_final_aligned",
+                "visits": 3,
+                "work": 546
+              },
+              {
+                "id": 680,
+                "name": "trie_shared_open_hash",
+                "visits": 5,
+                "work": 500
+              },
+              {
+                "id": 121,
+                "name": "revert_word",
+                "visits": 5,
+                "work": 480
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 45246,
+            "active_once": 4316,
+            "inactive_once": 40930
+          },
+          "boolean_rows": {
+            "all_once": 1047052,
+            "active_once": 91333,
+            "inactive_once": 955719
+          },
+          "boolean_terms": {
+            "all_once": 6223292,
+            "active_once": 552321,
+            "inactive_once": 5670971
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 100926,
+            "active_once": 10349,
+            "inactive_once": 90577
+          },
+          "tuples": {
+            "all_once": 8432,
+            "active_once": 906,
+            "inactive_once": 7526
+          }
+        },
+        "native_keccak_visits": 11,
+        "native_mul256_visits": 0
+      },
+      "proof935": {
+        "physical_ids": 935,
+        "active_ids": 127,
+        "zero_ids": 808,
+        "singleton_ids": 63,
+        "rare_1_to_3_ids": 115,
+        "rare_1_to_7_ids": 121,
+        "visits": 312,
+        "active_mean": 2.456692913385827,
+        "active_median": 2,
+        "active_max": 32,
+        "count_bins": {
+          "0": {
+            "ids": 808,
+            "visits": 0
+          },
+          "1": {
+            "ids": 63,
+            "visits": 63
+          },
+          "2-3": {
+            "ids": 52,
+            "visits": 111
+          },
+          "4-7": {
+            "ids": 6,
+            "visits": 29
+          },
+          "8-15": {
+            "ids": 2,
+            "visits": 19
+          },
+          "16-31": {
+            "ids": 3,
+            "visits": 58
+          },
+          "32-63": {
+            "ids": 1,
+            "visits": 32
+          },
+          "64+": {
+            "ids": 0,
+            "visits": 0
+          }
+        },
+        "concentration": {
+          "visits": {
+            "total": 312,
+            "top_shares": {
+              "1": 0.10256410256410256,
+              "5": 0.32371794871794873,
+              "10": 0.41346153846153844,
+              "20": 0.5160256410256411
+            },
+            "top10": [
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 32
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 928,
+                "name": "message_proof_warm_account",
+                "visits": 20,
+                "work": 20
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 18
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 11
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 8
+              },
+              {
+                "id": 121,
+                "name": "revert_word",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 130,
+                "name": "node_hash_start",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 131,
+                "name": "declare_anchor_20",
+                "visits": 5,
+                "work": 5
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 5
+              }
+            ]
+          },
+          "boolean_rows": {
+            "total": 220754,
+            "top_shares": {
+              "1": 0.21526223760384863,
+              "5": 0.48819047446478886,
+              "10": 0.623436041929025,
+              "20": 0.7668581316759833
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 47520
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 23584
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 13328
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 12772
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 10566
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 9110
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 6128
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 5699
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 4640
+              },
+              {
+                "id": 271,
+                "name": "opcode_SSTORE_0x55_variant_2",
+                "visits": 1,
+                "work": 4279
+              }
+            ]
+          },
+          "boolean_terms": {
+            "total": 1423919,
+            "top_shares": {
+              "1": 0.27722082506097606,
+              "5": 0.5479300437735574,
+              "10": 0.696203927330136,
+              "20": 0.8223213539534201
+            },
+            "top10": [
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 394740
+              },
+              {
+                "id": 532,
+                "name": "trie_account_decode",
+                "visits": 2,
+                "work": 122374
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 108816
+              },
+              {
+                "id": 526,
+                "name": "trie_child_reference_decode",
+                "visits": 32,
+                "work": 84832
+              },
+              {
+                "id": 90,
+                "name": "copy_fragment_separate",
+                "visits": 2,
+                "work": 69446
+              },
+              {
+                "id": 395,
+                "name": "code_scan_direct_first",
+                "visits": 2,
+                "work": 68554
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 45430
+              },
+              {
+                "id": 150,
+                "name": "memory_grow",
+                "visits": 1,
+                "work": 34267
+              },
+              {
+                "id": 344,
+                "name": "declare_scratch_4_8",
+                "visits": 2,
+                "work": 33872
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 29007
+              }
+            ]
+          },
+          "port_words": {
+            "total": 22462,
+            "top_shares": {
+              "1": 0.060546701095182974,
+              "5": 0.23617665390437184,
+              "10": 0.37262932953432465,
+              "20": 0.5310747039444395
+            },
+            "top10": [
+              {
+                "id": 928,
+                "name": "message_proof_warm_account",
+                "visits": 20,
+                "work": 1360
+              },
+              {
+                "id": 846,
+                "name": "root_account_warmth_public",
+                "visits": 20,
+                "work": 1240
+              },
+              {
+                "id": 222,
+                "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_variant_1",
+                "visits": 18,
+                "work": 972
+              },
+              {
+                "id": 141,
+                "name": "node_hash_final_0",
+                "visits": 5,
+                "work": 925
+              },
+              {
+                "id": 920,
+                "name": "keccak_final",
+                "visits": 8,
+                "work": 808
+              },
+              {
+                "id": 798,
+                "name": "trie_account_value_shared_leaf_leaf",
+                "visits": 2,
+                "work": 806
+              },
+              {
+                "id": 329,
+                "name": "helper_CALL_0xF1_entry_transfer",
+                "visits": 1,
+                "work": 641
+              },
+              {
+                "id": 921,
+                "name": "keccak_f",
+                "visits": 11,
+                "work": 572
+              },
+              {
+                "id": 385,
+                "name": "keccak_slice_final_aligned",
+                "visits": 3,
+                "work": 546
+              },
+              {
+                "id": 680,
+                "name": "trie_shared_open_hash",
+                "visits": 5,
+                "work": 500
+              }
+            ]
+          }
+        },
+        "static": {
+          "witness_words": {
+            "all_once": 45405,
+            "active_once": 4437,
+            "inactive_once": 40968
+          },
+          "boolean_rows": {
+            "all_once": 1047052,
+            "active_once": 91333,
+            "inactive_once": 955719
+          },
+          "boolean_terms": {
+            "all_once": 6223292,
+            "active_once": 552321,
+            "inactive_once": 5670971
+          },
+          "native_rows": {
+            "all_once": 0,
+            "active_once": 0,
+            "inactive_once": 0
+          },
+          "port_words": {
+            "all_once": 101769,
+            "active_once": 11040,
+            "inactive_once": 90729
+          },
+          "tuples": {
+            "all_once": 8457,
+            "active_once": 927,
+            "inactive_once": 7530
+          }
+        },
+        "native_keccak_visits": 11,
+        "native_mul256_visits": 0
+      },
+      "packing": {
+        "header_tiles": 415,
+        "header_instance_bits": 5,
+        "header_word_bits": 14,
+        "source_raw_frame_words": 9764,
+        "native_keccak_checkpoint_words": 275,
+        "proof_transport_words": 273,
+        "live_committed_words": 10312,
+        "header_domain_words": 16384,
+        "pcs_stack_log": 16,
+        "pcs_domain_words": 65536,
+        "initial_folding_factor": 6,
+        "lane_words": 1024,
+        "written_lanes": 11,
+        "written_words": 11264,
+        "source_dyadic_instance_blocks": 130
+      }
+    }
+  },
+  "combined_source_ids": {
+    "active_union": 129,
+    "active_intersection": 103,
+    "zero_in_both": 793
+  },
+  "fixed_batch_definition": "For independent per-ID same-size batches B: slots=B*sum_i ceil(n_i/B), occupancy=sum_i n_i/slots. This is arithmetic occupancy only, not the actual backend packing algorithm, no scheduling/throughput prediction and no cross-message pooling. Cost-weighted occupancies weight every hypothetical padded slot by that ID's static rows/terms/port words.",
+  "packing_definition": "Actual Header tiles are dyadic column intervals crossed with set-bit instance blocks; one execution visit can appear in multiple column tiles. Packed words include25 extra Keccak checkpoint lanes per permutation and13 separately identified public transport components. PCS/header padding is not SIMD batch padding."
+}

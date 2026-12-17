@@ -1,0 +1,15 @@
+case,instance_block_size,source_component_blocks,represented_visits
+success,1,54,54
+success,2,35,70
+success,4,32,128
+success,8,6,48
+success,16,4,64
+success,32,0,0
+success,64,1,64
+revert,1,67,67
+revert,2,51,102
+revert,4,7,28
+revert,8,2,16
+revert,16,2,32
+revert,32,1,32
+revert,64,0,0
