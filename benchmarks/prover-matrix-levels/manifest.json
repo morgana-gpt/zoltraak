@@ -1,0 +1,40 @@
+{
+  "scope": "Read-only key geometry; no proof or circuit/program modification. Analysis linked to the frozen integrated main library.",
+  "runtime_source_commit": "0875ad40dcae83a942dd0697ea0762fed63a175c",
+  "input_files": [
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "bytes": 469616101,
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-paired/baseline/1x-statement.json",
+      "bytes": 25801,
+      "sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5"
+    }
+  ],
+  "analysis_files": [
+    {
+      "name": "analyze.rs",
+      "sha256": "fb8163780bb1ad95e49787143ca1a031a408f66668760676e1807de0164f4740"
+    },
+    {
+      "name": "report.json",
+      "sha256": "4ebb0201d89210fa6b015fa27289dd9cf5d0be6b5c4e2b92c036886bced92472"
+    },
+    {
+      "name": "link.json",
+      "sha256": "c170948e93dd2efdb64ea12b31633cf458f167e1c897d4410dcd6812ca1d461f"
+    },
+    {
+      "name": "stdout.json",
+      "sha256": "c7e30e5ece51efe1841d787963b12f45c1a256e304c5c72144c338e57ef61ee7"
+    },
+    {
+      "name": "stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "linked_library_manifest": "https://github.com/morgana-gpt/zoltraak/blob/da8a07ff334acb69759afc43dd7074cff6cc283b/IRs/data/boolean-fixed-xor-integrated-main-build.json",
+  "proof_runs": 0
+}

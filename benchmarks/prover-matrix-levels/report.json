@@ -1,0 +1,591 @@
+{
+  "active_components": 120,
+  "cases": [
+    {
+      "group": 0,
+      "levels": [],
+      "maximum_level": null,
+      "maximum_patches_in_one_node": 0,
+      "nonempty_levels": 0,
+      "reachable_nodes": 0,
+      "roots": 0,
+      "selection": "all",
+      "unique_authored_suffixes": 0
+    },
+    {
+      "group": 1,
+      "levels": [
+        {
+          "authored_patch_edges": 0,
+          "level": 0,
+          "nodes": 1
+        },
+        {
+          "authored_patch_edges": 11292,
+          "level": 1,
+          "nodes": 11291
+        },
+        {
+          "authored_patch_edges": 12304,
+          "level": 2,
+          "nodes": 6153
+        },
+        {
+          "authored_patch_edges": 11343,
+          "level": 3,
+          "nodes": 8458
+        },
+        {
+          "authored_patch_edges": 14545,
+          "level": 4,
+          "nodes": 11095
+        },
+        {
+          "authored_patch_edges": 27538,
+          "level": 5,
+          "nodes": 16667
+        },
+        {
+          "authored_patch_edges": 33050,
+          "level": 6,
+          "nodes": 23351
+        },
+        {
+          "authored_patch_edges": 48371,
+          "level": 7,
+          "nodes": 33109
+        },
+        {
+          "authored_patch_edges": 67392,
+          "level": 8,
+          "nodes": 40997
+        },
+        {
+          "authored_patch_edges": 72345,
+          "level": 9,
+          "nodes": 49825
+        },
+        {
+          "authored_patch_edges": 79502,
+          "level": 10,
+          "nodes": 57093
+        },
+        {
+          "authored_patch_edges": 88833,
+          "level": 11,
+          "nodes": 57075
+        },
+        {
+          "authored_patch_edges": 82444,
+          "level": 12,
+          "nodes": 52990
+        },
+        {
+          "authored_patch_edges": 71817,
+          "level": 13,
+          "nodes": 53073
+        },
+        {
+          "authored_patch_edges": 70569,
+          "level": 14,
+          "nodes": 46592
+        },
+        {
+          "authored_patch_edges": 54706,
+          "level": 15,
+          "nodes": 41139
+        },
+        {
+          "authored_patch_edges": 57761,
+          "level": 16,
+          "nodes": 32719
+        },
+        {
+          "authored_patch_edges": 39619,
+          "level": 17,
+          "nodes": 28031
+        },
+        {
+          "authored_patch_edges": 31330,
+          "level": 18,
+          "nodes": 18392
+        },
+        {
+          "authored_patch_edges": 18877,
+          "level": 19,
+          "nodes": 15588
+        },
+        {
+          "authored_patch_edges": 17317,
+          "level": 20,
+          "nodes": 10822
+        },
+        {
+          "authored_patch_edges": 13682,
+          "level": 21,
+          "nodes": 8691
+        },
+        {
+          "authored_patch_edges": 10915,
+          "level": 22,
+          "nodes": 6543
+        },
+        {
+          "authored_patch_edges": 8460,
+          "level": 23,
+          "nodes": 4949
+        },
+        {
+          "authored_patch_edges": 6532,
+          "level": 24,
+          "nodes": 3887
+        },
+        {
+          "authored_patch_edges": 4391,
+          "level": 25,
+          "nodes": 2645
+        },
+        {
+          "authored_patch_edges": 3382,
+          "level": 26,
+          "nodes": 2089
+        },
+        {
+          "authored_patch_edges": 2155,
+          "level": 27,
+          "nodes": 1853
+        },
+        {
+          "authored_patch_edges": 1864,
+          "level": 28,
+          "nodes": 1842
+        }
+      ],
+      "maximum_level": 28,
+      "maximum_patches_in_one_node": 2,
+      "nonempty_levels": 29,
+      "reachable_nodes": 646960,
+      "roots": 2665,
+      "selection": "all",
+      "unique_authored_suffixes": 716
+    },
+    {
+      "group": 2,
+      "levels": [
+        {
+          "authored_patch_edges": 0,
+          "level": 0,
+          "nodes": 1053
+        },
+        {
+          "authored_patch_edges": 8076,
+          "level": 1,
+          "nodes": 6399
+        },
+        {
+          "authored_patch_edges": 10554,
+          "level": 2,
+          "nodes": 6128
+        },
+        {
+          "authored_patch_edges": 12943,
+          "level": 3,
+          "nodes": 8358
+        },
+        {
+          "authored_patch_edges": 13374,
+          "level": 4,
+          "nodes": 8148
+        },
+        {
+          "authored_patch_edges": 17083,
+          "level": 5,
+          "nodes": 11476
+        },
+        {
+          "authored_patch_edges": 15827,
+          "level": 6,
+          "nodes": 9346
+        },
+        {
+          "authored_patch_edges": 14945,
+          "level": 7,
+          "nodes": 11246
+        },
+        {
+          "authored_patch_edges": 14383,
+          "level": 8,
+          "nodes": 8552
+        },
+        {
+          "authored_patch_edges": 9982,
+          "level": 9,
+          "nodes": 8503
+        },
+        {
+          "authored_patch_edges": 10498,
+          "level": 10,
+          "nodes": 6704
+        },
+        {
+          "authored_patch_edges": 8095,
+          "level": 11,
+          "nodes": 6379
+        },
+        {
+          "authored_patch_edges": 8746,
+          "level": 12,
+          "nodes": 6312
+        },
+        {
+          "authored_patch_edges": 9638,
+          "level": 13,
+          "nodes": 7300
+        },
+        {
+          "authored_patch_edges": 11564,
+          "level": 14,
+          "nodes": 8626
+        },
+        {
+          "authored_patch_edges": 13614,
+          "level": 15,
+          "nodes": 9834
+        },
+        {
+          "authored_patch_edges": 13831,
+          "level": 16,
+          "nodes": 9973
+        },
+        {
+          "authored_patch_edges": 13525,
+          "level": 17,
+          "nodes": 9893
+        },
+        {
+          "authored_patch_edges": 11745,
+          "level": 18,
+          "nodes": 9647
+        },
+        {
+          "authored_patch_edges": 10755,
+          "level": 19,
+          "nodes": 9716
+        },
+        {
+          "authored_patch_edges": 3671,
+          "level": 20,
+          "nodes": 3280
+        },
+        {
+          "authored_patch_edges": 2194,
+          "level": 21,
+          "nodes": 2150
+        }
+      ],
+      "maximum_level": 21,
+      "maximum_patches_in_one_node": 2,
+      "nonempty_levels": 22,
+      "reachable_nodes": 169023,
+      "roots": 34028,
+      "selection": "all",
+      "unique_authored_suffixes": 535
+    },
+    {
+      "group": 0,
+      "levels": [],
+      "maximum_level": null,
+      "maximum_patches_in_one_node": 0,
+      "nonempty_levels": 0,
+      "reachable_nodes": 0,
+      "roots": 0,
+      "selection": "inactive",
+      "unique_authored_suffixes": 0
+    },
+    {
+      "group": 1,
+      "levels": [
+        {
+          "authored_patch_edges": 0,
+          "level": 0,
+          "nodes": 1
+        },
+        {
+          "authored_patch_edges": 10408,
+          "level": 1,
+          "nodes": 10407
+        },
+        {
+          "authored_patch_edges": 11060,
+          "level": 2,
+          "nodes": 5531
+        },
+        {
+          "authored_patch_edges": 10075,
+          "level": 3,
+          "nodes": 7566
+        },
+        {
+          "authored_patch_edges": 13030,
+          "level": 4,
+          "nodes": 9987
+        },
+        {
+          "authored_patch_edges": 24742,
+          "level": 5,
+          "nodes": 14985
+        },
+        {
+          "authored_patch_edges": 29471,
+          "level": 6,
+          "nodes": 20968
+        },
+        {
+          "authored_patch_edges": 43183,
+          "level": 7,
+          "nodes": 29809
+        },
+        {
+          "authored_patch_edges": 60321,
+          "level": 8,
+          "nodes": 36689
+        },
+        {
+          "authored_patch_edges": 64305,
+          "level": 9,
+          "nodes": 44554
+        },
+        {
+          "authored_patch_edges": 70495,
+          "level": 10,
+          "nodes": 51119
+        },
+        {
+          "authored_patch_edges": 79284,
+          "level": 11,
+          "nodes": 50946
+        },
+        {
+          "authored_patch_edges": 73279,
+          "level": 12,
+          "nodes": 47229
+        },
+        {
+          "authored_patch_edges": 64337,
+          "level": 13,
+          "nodes": 47930
+        },
+        {
+          "authored_patch_edges": 64026,
+          "level": 14,
+          "nodes": 42104
+        },
+        {
+          "authored_patch_edges": 49378,
+          "level": 15,
+          "nodes": 37186
+        },
+        {
+          "authored_patch_edges": 52390,
+          "level": 16,
+          "nodes": 29668
+        },
+        {
+          "authored_patch_edges": 35866,
+          "level": 17,
+          "nodes": 25313
+        },
+        {
+          "authored_patch_edges": 28203,
+          "level": 18,
+          "nodes": 16517
+        },
+        {
+          "authored_patch_edges": 16978,
+          "level": 19,
+          "nodes": 14004
+        },
+        {
+          "authored_patch_edges": 15557,
+          "level": 20,
+          "nodes": 9695
+        },
+        {
+          "authored_patch_edges": 12326,
+          "level": 21,
+          "nodes": 7819
+        },
+        {
+          "authored_patch_edges": 9806,
+          "level": 22,
+          "nodes": 5873
+        },
+        {
+          "authored_patch_edges": 7600,
+          "level": 23,
+          "nodes": 4426
+        },
+        {
+          "authored_patch_edges": 5860,
+          "level": 24,
+          "nodes": 3464
+        },
+        {
+          "authored_patch_edges": 3913,
+          "level": 25,
+          "nodes": 2362
+        },
+        {
+          "authored_patch_edges": 3016,
+          "level": 26,
+          "nodes": 1850
+        },
+        {
+          "authored_patch_edges": 1914,
+          "level": 27,
+          "nodes": 1640
+        },
+        {
+          "authored_patch_edges": 1650,
+          "level": 28,
+          "nodes": 1633
+        }
+      ],
+      "maximum_level": 28,
+      "maximum_patches_in_one_node": 2,
+      "nonempty_levels": 29,
+      "reachable_nodes": 581275,
+      "roots": 2394,
+      "selection": "inactive",
+      "unique_authored_suffixes": 694
+    },
+    {
+      "group": 2,
+      "levels": [
+        {
+          "authored_patch_edges": 0,
+          "level": 0,
+          "nodes": 1035
+        },
+        {
+          "authored_patch_edges": 7617,
+          "level": 1,
+          "nodes": 6050
+        },
+        {
+          "authored_patch_edges": 10227,
+          "level": 2,
+          "nodes": 5909
+        },
+        {
+          "authored_patch_edges": 12536,
+          "level": 3,
+          "nodes": 8020
+        },
+        {
+          "authored_patch_edges": 12540,
+          "level": 4,
+          "nodes": 7659
+        },
+        {
+          "authored_patch_edges": 16314,
+          "level": 5,
+          "nodes": 10887
+        },
+        {
+          "authored_patch_edges": 14659,
+          "level": 6,
+          "nodes": 8647
+        },
+        {
+          "authored_patch_edges": 13745,
+          "level": 7,
+          "nodes": 10321
+        },
+        {
+          "authored_patch_edges": 12986,
+          "level": 8,
+          "nodes": 7712
+        },
+        {
+          "authored_patch_edges": 9043,
+          "level": 9,
+          "nodes": 7677
+        },
+        {
+          "authored_patch_edges": 9471,
+          "level": 10,
+          "nodes": 6060
+        },
+        {
+          "authored_patch_edges": 7338,
+          "level": 11,
+          "nodes": 5789
+        },
+        {
+          "authored_patch_edges": 7960,
+          "level": 12,
+          "nodes": 5755
+        },
+        {
+          "authored_patch_edges": 8795,
+          "level": 13,
+          "nodes": 6681
+        },
+        {
+          "authored_patch_edges": 10670,
+          "level": 14,
+          "nodes": 7924
+        },
+        {
+          "authored_patch_edges": 12434,
+          "level": 15,
+          "nodes": 8982
+        },
+        {
+          "authored_patch_edges": 12561,
+          "level": 16,
+          "nodes": 9065
+        },
+        {
+          "authored_patch_edges": 12253,
+          "level": 17,
+          "nodes": 8969
+        },
+        {
+          "authored_patch_edges": 10668,
+          "level": 18,
+          "nodes": 8752
+        },
+        {
+          "authored_patch_edges": 9789,
+          "level": 19,
+          "nodes": 8847
+        },
+        {
+          "authored_patch_edges": 3266,
+          "level": 20,
+          "nodes": 2934
+        },
+        {
+          "authored_patch_edges": 1959,
+          "level": 21,
+          "nodes": 1930
+        }
+      ],
+      "maximum_level": 21,
+      "maximum_patches_in_one_node": 2,
+      "nonempty_levels": 22,
+      "reachable_nodes": 155605,
+      "roots": 30265,
+      "selection": "inactive",
+      "unique_authored_suffixes": 450
+    }
+  ],
+  "components": 998,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "scope": "Read-only current-key dependency geometry from public immutable authored definitions. Native alias/split compilation preserves dependency levels and reachability; edge counts here are authored patches. No proofs or circuit/program change.",
+  "setup_ms": 25593.616971,
+  "source_components": 985,
+  "total_graph_nodes": 815983
+}
