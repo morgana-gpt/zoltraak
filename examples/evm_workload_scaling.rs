@@ -37,7 +37,7 @@ fn repeat_closed(
     anchor: usize,
     copies: usize,
 ) -> (Statement, Frames) {
-    assert!((1..=4).contains(&copies));
+    assert!((1..=512).contains(&copies));
     assert_eq!(base.counts[anchor], 1);
     assert_eq!(frames[anchor], vec![vec![0]]);
     assert!(
@@ -83,9 +83,41 @@ fn repeat_closed(
     (statement, result)
 }
 
+/// Source constraints were checked by prepare. Repetition changes only the
+/// schema adapters' address word, and these adapters have no local equations.
+fn check_clone_construction(
+    base: &Frames,
+    frames: &Frames,
+    anchor: usize,
+    copies: usize,
+    rows: usize,
+) {
+    assert_eq!(base.len(), frames.len());
+    for (id, (original, repeated)) in base.iter().zip(frames).enumerate() {
+        if id == anchor {
+            assert_eq!(original, repeated);
+            continue;
+        }
+        assert_eq!(repeated.len(), original.len() * copies);
+        if original.is_empty() {
+            continue;
+        }
+        for (copy, chunk) in repeated.chunks_exact(original.len()).enumerate() {
+            for (before, after) in original.iter().zip(chunk) {
+                if id < anchor {
+                    assert_eq!(before, after);
+                } else {
+                    assert_eq!(before.len(), after.len());
+                    assert_eq!(&before[1..], &after[1..]);
+                    assert_eq!(after[0], before[0] + (copy * rows) as u64);
+                }
+            }
+        }
+    }
+}
+
 /// Direct integer multiset equality, including the actual backend boundaries.
 fn balanced(source: &rcs::Program, statement: &Statement, frames: &Frames) -> rcs::Result<bool> {
-    let messages = validate::word_messages(source, frames)?;
     let width = source
         .components
         .iter()
@@ -99,11 +131,17 @@ fn balanced(source: &rcs::Program, statement: &Statement, frames: &Frames) -> rc
         tuple.resize(width, 0);
         *balance.entry(tuple).or_default() += count;
     };
-    for tuple in messages.sends {
-        add(tuple, 1);
-    }
-    for tuple in messages.receives {
-        add(tuple, -1);
+    for (component, instances) in source.components.iter().zip(frames) {
+        for frame in instances {
+            for (ports, delta) in [(&component.left, 1), (&component.right, -1)] {
+                for tuple in ports {
+                    add(
+                        tuple.iter().map(|word| word.evaluate(frame)).collect(),
+                        delta,
+                    );
+                }
+            }
+        }
     }
     add(vec![0, u64::from(source.entry)], 1);
     for (address, row) in statement.read_once.iter().enumerate() {
@@ -124,8 +162,36 @@ fn pcs_layout(header: &rcs::verifier::Header, proof: &[u8]) -> Value {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    if args.len() != 5 {
-        return Err("SOURCE WITNESS INDEPENDENT_CLAIM OUTPUT_DIR validate|prove".into());
+    if !(5..=7).contains(&args.len()) {
+        return Err(
+            "SOURCE WITNESS INDEPENDENT_CLAIM OUTPUT_DIR validate|prove [COPIES_CSV] [ROUNDS]"
+                .into(),
+        );
+    }
+    let proving = match args[4].as_str() {
+        "validate" => false,
+        "prove" => true,
+        _ => return Err("mode must be validate or prove".into()),
+    };
+    let multipliers = args
+        .get(5)
+        .map_or("1,2,3,4", String::as_str)
+        .split(',')
+        .map(str::parse::<usize>)
+        .collect::<Result<Vec<_>, _>>()?;
+    if multipliers.is_empty()
+        || multipliers.iter().any(|n| !(1..=512).contains(n))
+        || multipliers
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != multipliers.len()
+    {
+        return Err("multipliers must be distinct integers from 1 through 512".into());
+    }
+    let rounds = args.get(6).map_or("3", String::as_str).parse::<usize>()?;
+    if !(1..=100).contains(&rounds) {
+        return Err("rounds must be from 1 through 100".into());
     }
     let out = PathBuf::from(&args[3]);
     std::fs::create_dir_all(&out)?;
@@ -149,9 +215,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .bridge
         .statement(&independent_claim, source_counts)?;
     assert_eq!(base, prepared.statement);
-    let mut workloads = Vec::new();
+    assert!(
+        prepared
+            .bridge
+            .source()
+            .components
+            .iter()
+            .skip(anchor + 1)
+            .all(|component| {
+                component
+                    .local_r1cs()
+                    .is_some_and(|rows| rows.left.is_empty())
+            })
+    );
+    let setup_phases = phase_profile::Profile::default();
+    let start = Instant::now();
+    let key = if proving {
+        let guard = tracing::subscriber::set_default(setup_phases.clone());
+        let key = Verifier::from_rcs(prepared.bridge.source(), Profile::default())?;
+        drop(guard);
+        assert_eq!(
+            format!("{:?}", key.program_id()),
+            BASELINE_ID,
+            "frozen program/key changed"
+        );
+        Some(key)
+    } else {
+        None
+    };
+    let key_prepare_ms = start.elapsed().as_secs_f64() * 1000.;
+    let mut packed_workloads = BTreeMap::new();
     let mut validation = Vec::new();
-    for copies in 1..=4 {
+    for &copies in &multipliers {
         // The claim is independently typed and the adapter schema is fixed.
         let (statement, frames) = repeat_closed(&base, &prepared.frames, anchor, copies);
         assert!(
@@ -161,7 +256,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .zip(&frames)
                 .all(|(n, rows)| *n as usize == rows.len())
         );
-        validate::local_frames(prepared.bridge.source(), &frames)?;
+        check_clone_construction(
+            &prepared.frames,
+            &frames,
+            anchor,
+            copies,
+            base.read_once.len(),
+        );
+        if copies <= 4 {
+            validate::local_frames(prepared.bridge.source(), &frames)?;
+        }
         assert!(balanced(prepared.bridge.source(), &statement, &frames)?);
         let mut changed = statement.clone();
         changed.read_once[0][1] ^= 1;
@@ -188,61 +292,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .sum();
         let item = json!({"copies":copies,"source_visits":445*copies,"adapter_visits":35*copies+1,
             "total_visits":480*copies+1,"public_rows":35*copies,"anchor_visits":1,
-            "keccak_permutations":17*copies,"boolean_rows":prepared.validation.boolean_rows*copies,
+            "keccak_permutations":17*copies,"native_keccak_blocks":(17*copies).div_ceil(256),
+            "boolean_rows":prepared.validation.boolean_rows*copies,
             "boolean_terms":prepared.validation.boolean_terms*copies,"frame_words":total_words,"port_words":ports,
             "local_equations":true,"full_integer_multiset_balance":true,"changed_public_row_rejected":true,
+            "local_equation_validation":if copies<=4 {"all_actual_frames"} else {"base_actual_equations_plus_exact_clone_invariant_and_zero_equation_adapters"},
             "duplicate_public_addresses_rejected":copies>1});
         eprintln!("{}", json!({"stage":"validated","workload":item}));
         validation.push(item);
-        workloads.push((statement, frames));
+        if let Some(key) = &key {
+            let start = Instant::now();
+            let (header, words) = pack_frames(key.program(), &frames, vec![])?;
+            let pack_ms = start.elapsed().as_secs_f64() * 1000.;
+            packed_workloads.insert(copies, (statement, header, words, pack_ms));
+        }
+        // Large frame tables and audit temporaries are dropped before the next size.
     }
     std::fs::write(
         out.join("validation.json"),
         serde_json::to_vec_pretty(&validation)?,
     )?;
-    if args[4] == "validate" {
+    if !proving {
         return Ok(());
     }
-    if args[4] != "prove" {
-        return Err("mode must be validate or prove".into());
-    }
-    let setup_phases = phase_profile::Profile::default();
-    let guard = tracing::subscriber::set_default(setup_phases.clone());
-    let start = Instant::now();
-    let key = Verifier::from_rcs(prepared.bridge.source(), Profile::default())?;
-    let key_prepare_ms = start.elapsed().as_secs_f64() * 1000.;
-    drop(guard);
-    assert_eq!(
-        format!("{:?}", key.program_id()),
-        BASELINE_ID,
-        "frozen program/key changed"
-    );
-    let mut packed_workloads = Vec::new();
-    for (statement, frames) in workloads {
+    let key = key.unwrap();
+    if !packed_workloads.contains_key(&1) {
         let start = Instant::now();
-        let (header, words) = pack_frames(key.program(), &frames, vec![])?;
-        let pack_ms = start.elapsed().as_secs_f64() * 1000.;
-        packed_workloads.push((statement, header, words, pack_ms));
+        let (header, words) = pack_frames(key.program(), &prepared.frames, vec![])?;
+        packed_workloads.insert(
+            1,
+            (
+                base.clone(),
+                header,
+                words,
+                start.elapsed().as_secs_f64() * 1000.,
+            ),
+        );
     }
-    // One cold warm-up records cache initialization, then three rotated rounds.
-    let schedule = [
-        ("warmup", 1),
-        ("round1", 1),
-        ("round1", 2),
-        ("round1", 3),
-        ("round1", 4),
-        ("round2", 2),
-        ("round2", 3),
-        ("round2", 4),
-        ("round2", 1),
-        ("round3", 3),
-        ("round3", 4),
-        ("round3", 1),
-        ("round3", 2),
-    ];
+    // The cold warm-up always has one copy; measured sizes rotate each round.
+    let mut schedule = vec![("warmup".to_owned(), 1)];
+    for round in 0..rounds {
+        for at in 0..multipliers.len() {
+            schedule.push((
+                format!("round{}", round + 1),
+                multipliers[(at + round) % multipliers.len()],
+            ));
+        }
+    }
     let mut runs = Vec::new();
     for (round, copies) in schedule {
-        let (statement, header, words, pack_ms) = &packed_workloads[copies - 1];
+        let (statement, header, words, pack_ms) = &packed_workloads[&copies];
         let owned = words.clone(); // allocation/copy outside the proving timer
         let phases = phase_profile::Profile::default();
         let guard = tracing::subscriber::set_default(phases.clone());
@@ -282,6 +381,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "compile_ms":compile_ms,"key_prepare_ms":key_prepare_ms,"setup_phase_profile":setup_phases.report(),
         "protocol_version":rcs::PROTOCOL_VERSION,"profile":Profile::default(),"log_inv_rate":base.log_inv_rate,
         "backend_threads":parallel::num_threads(),"rayon_num_threads_env":std::env::var("RAYON_NUM_THREADS").ok(),
+        "multipliers":multipliers,"measured_rounds":rounds,
         "validation":validation,"runs":runs});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;
     println!("{}", serde_json::to_string_pretty(&report)?);

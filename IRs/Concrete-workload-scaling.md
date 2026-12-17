@@ -26,9 +26,10 @@ entry-anchor frame remains, because the backend supplies exactly one root call.
 Thus every source boundary closes within its own copy, and the adapter rows use
 distinct public addresses. Source counts and schema counts multiply by N;
 the anchor count remains one. Neither the program nor the key depends on N.
-The harness evaluates every actual local constraint, checks counts against
-frames, and checks integer equality of the complete tuple multisets including
-backend root/read-once boundaries. Changing a public row fails this balance at
+The original 1 through 4-copy run evaluates every actual local constraint,
+checks counts against frames, and checks integer equality of the complete tuple
+multisets including backend root/read-once boundaries. The larger-size
+validation method is stated below. Changing a public row fails this balance at
 every N. Reusing the original public addresses fails at N greater than one;
 the N = 1 negative-address check is inapplicable.
 
@@ -173,3 +174,49 @@ samples. The [native summary](data/workload-scaling-native-summary.json)
 contains all 13 verified generic/native proof-hash comparisons. Larger
 workloads that cross the PCS and native-block floors remain a separate
 measurement; no such result is inferred here.
+
+## Extending the workload sizes
+
+The optional arguments after the mode are a comma-separated list of distinct
+multipliers (1 through 512) and a measured-round count (1 through 100, default
+3). Defaults preserve the original 1/2/3/4 schedule. An N = 1 cold warm-up is
+always added; the measured sizes rotate one position each round.
+
+```sh
+# Run only when the serial proof slot is free.
+evm-workload-scaling SOURCE WITNESS INDEPENDENT_CLAIM OUTPUT_DIR prove 8,16,32,64 3
+# Prepare/check all larger boundaries without constructing a key or proving.
+evm-workload-scaling SOURCE WITNESS INDEPENDENT_CLAIM OUTPUT_DIR validate 8,16,32,64,256,512 3
+```
+
+The original message's actual local equations are validated first. Each large
+source frame is then checked byte-for-byte against its original, in copy order;
+only boundary-schema address words change, and those adapters are explicitly
+checked to have no local equations. This establishes local validity without
+re-evaluating hundreds of millions of identical equations. For 1 through 4
+copies the harness also retains the direct all-frame local-equation check.
+Every size still receives a full streaming integer multiset check over all
+actual source/adapter tuples and public boundaries, plus changed-row and
+duplicate-address negative checks. Every measured proof must actually verify.
+
+Frame tables are generated and packed one size at a time, then dropped. Only
+compact packed buffers are retained between measured rounds. Streaming tuple
+accumulation avoids materializing every tuple of a large repeated workload.
+At 512 copies one frame table is 7,856,129 words, approximately 60 MiB; the
+negative-address audit may temporarily hold one additional copy. Fixed-key
+setup and prover allocations remain separate costs.
+
+| Copies | Keccak calls | Paired-cache blocks | Source visits | Public rows |
+| --- | ---: | ---: | ---: | ---: |
+| 8 | 136 | 1 | 3,560 | 280 |
+| 16 | 272 | 2 | 7,120 | 560 |
+| 32 | 544 | 3 | 14,240 | 1,120 |
+| 64 | 1,088 | 5 | 28,480 | 2,240 |
+| 256 | 4,352 | 17 | 113,920 | 8,960 |
+| 512 | 8,704 | 34 | 227,840 | 17,920 |
+
+Validation-only checks passed at every listed size. Actual proof timings for
+these larger sizes are pending. The [extension validation/build record](data/workload-scaling-extension.json)
+records the method, artifact hashes and measured boundary counts. These are
+closed PermCS repetitions under the original key; repeated run/allocator
+origins still preclude interpreting them as an EVM transaction batch.
