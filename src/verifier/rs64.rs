@@ -70,6 +70,7 @@ pub fn bytes() -> &'static [u64; 256] {
 
 /// `prod (x + d)` over the bytes `d < n`, and the product of the nonzero ones.
 /// The second is the derivative of the first, a constant on a subspace.
+#[cfg(test)]
 fn vanishing(n: usize, x: E) -> (E, E) {
     let table = bytes();
     let mut value = ONE;

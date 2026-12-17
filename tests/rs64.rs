@@ -6,13 +6,13 @@ use rcs::verifier::{BooleanBackend, Profile, pack_frames};
 use rcs::{Program, Statement, Verifier};
 
 fn key(program: &Program, boolean: BooleanBackend) -> rcs::Result<Verifier> {
-    Verifier::new(rcs::verifier::Program::from_rcs(
+    Verifier::from_rcs(
         program,
         Profile {
             boolean,
             ..Default::default()
         },
-    )?)
+    )
 }
 
 struct Case {
@@ -61,7 +61,7 @@ fn case(counts: [usize; 2]) -> Case {
 fn accepts(key: &Verifier, case: &Case, frames: &[Vec<Vec<u64>>]) -> bool {
     let (header, words) = pack_frames(key.program(), frames, vec![]).unwrap();
     let proof = key.prove(&case.statement, &header, &words).unwrap();
-    key.verify(&case.statement, &header, &proof).is_ok()
+    key.verify(&case.statement, &header, &proof)
 }
 
 #[test]
@@ -157,15 +157,15 @@ fn a_changed_public_cell_is_rejected() {
     let key = key(&case.program, BooleanBackend::Rs64).unwrap();
     let (header, words) = pack_frames(key.program(), &case.frames, vec![]).unwrap();
     let proof = key.prove(&case.statement, &header, &words).unwrap();
-    key.verify(&case.statement, &header, &proof).unwrap();
+    assert!(key.verify(&case.statement, &header, &proof));
     let mut other = case.statement.clone();
     other.read_once[70][0] ^= 1;
-    assert!(key.verify(&other, &header, &proof).is_err());
+    assert!(!key.verify(&other, &header, &proof));
     // A proof made under one profile is not a proof under another.
     for backend in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
         let other = self::key(&case.program, backend).unwrap();
         assert_ne!(key.program_id(), other.program_id());
-        assert!(other.verify(&case.statement, &header, &proof).is_err());
+        assert!(!other.verify(&case.statement, &header, &proof));
     }
 }
 
@@ -203,7 +203,7 @@ fn keccak_packs_join_rs64_at_the_first_shared_instance_bit() {
         let key = key(&case.program, BooleanBackend::Rs64).unwrap();
         let (header, mut words) = pack_frames(key.program(), &case.frames, vec![]).unwrap();
         let proof = key.prove(&case.statement, &header, &words).unwrap();
-        key.verify(&case.statement, &header, &proof).unwrap();
+        assert!(key.verify(&case.statement, &header, &proof));
         // Corrupt a midpoint in the last block. For odd counts this is
         // the singleton tail. Both ends and the call bus still agree.
         let last_bits = n.trailing_zeros() as u8;
@@ -214,6 +214,6 @@ fn keccak_packs_join_rs64_at_the_first_shared_instance_bit() {
             .unwrap();
         words[tail.source_offset as usize / 64] ^= 1;
         let bad = key.prove(&case.statement, &header, &words).unwrap();
-        assert!(key.verify(&case.statement, &header, &bad).is_err(), "n={n}");
+        assert!(!key.verify(&case.statement, &header, &bad), "n={n}");
     }
 }

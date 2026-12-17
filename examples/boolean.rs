@@ -49,13 +49,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         entry: 0,
         components: vec![boolean::entry(), boolean::mixer(rounds, bare, false)],
     };
-    let key = Verifier::new(rcs::verifier::Program::from_rcs(
+    let key = Verifier::from_rcs(
         &program,
         Profile {
             boolean,
             ..Default::default()
         },
-    )?)?;
+    )?;
     // Every run proves a different input, so no run repeats another's proof of work.
     let cell =
         |run: usize, i: usize| ((i + 1 + run * count) as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
@@ -96,7 +96,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let prove_ms = start.elapsed().as_secs_f64() * 1000.;
         drop(guard);
         let start = Instant::now();
-        key.verify(&statement, &header, &proof)?;
+        if !key.verify(&statement, &header, &proof) {
+            return Err("generated proof rejected".into());
+        }
         let verify_ms = start.elapsed().as_secs_f64() * 1000.;
         if run == 0 {
             let stack = usize::from(header.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
