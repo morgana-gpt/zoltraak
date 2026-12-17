@@ -162,12 +162,18 @@ impl<'a> Coordinator<'a> {
         let mut controls: Vec<_> = messages
             .sends
             .into_iter()
-            .filter(|t| matches!(t.first(), Some(124 | 125 | 127 | 128)))
+            .filter(|t| matches!(t.first(), Some(124 | 125 | 127 | 128 | 130 | 131 | 133)))
             .collect();
         if controls.len() != 1 {
             return Err(invalid("wide-product continuation count"));
         }
-        Ok(controls.remove(0))
+        let mut control = controls.remove(0);
+        // The shared certifier port appends a literal zero in old mode.
+        // Keep the original external 11-word completion report unchanged.
+        if control.first() == Some(&128) && control.len() == 12 && control[11] == 0 {
+            control.pop();
+        }
+        Ok(control)
     }
     pub(super) fn resume_readonly(
         program: &'a Program,
@@ -265,6 +271,52 @@ impl<'a> Coordinator<'a> {
         Ok(())
     }
 
+    pub(super) fn start_product(
+        program: &'a Program,
+        names: &'a [String],
+        frame: u64,
+        memory: Vec<MemoryWord>,
+        output_start: u64,
+        output_end: u64,
+    ) -> Result<Self> {
+        if output_start >= output_end || output_end > 512 {
+            return Err(invalid("invalid private product output range"));
+        }
+        let mut machine = Self::resume_readonly(
+            program,
+            names,
+            frame,
+            memory,
+            vec![],
+            vec![],
+            vec![vec![]; names.len()],
+        )?;
+        machine.output_start = output_start;
+        machine.output_end = output_end;
+        Ok(machine)
+    }
+
+    pub(super) fn cache_product(&mut self, arguments: Vec<u64>) -> Result<Vec<u64>> {
+        if self.cached.is_some() {
+            return Err(invalid("previous native product was not consumed"));
+        }
+        let target = self
+            .names
+            .iter()
+            .position(|name| name == "integer_mul256_wide")
+            .ok_or_else(|| invalid("missing native full product"))? as u32;
+        let execution = self.program.run(target, &arguments, |_, _, _, _| {
+            Err(invalid("native full-product advice"))
+        })?;
+        let outputs = execution.outputs.clone();
+        self.cached = Some(CachedProduct {
+            target,
+            arguments,
+            execution,
+        });
+        Ok(outputs)
+    }
+
     fn term(&mut self, cursor: &[u64]) -> Result<Vec<u64>> {
         let packed = cursor[13];
         let column = packed >> 12 & 63;
@@ -278,24 +330,12 @@ impl<'a> Coordinator<'a> {
         let b = self.word(64 * bank_b + other);
         let mut arguments = a.value.to_vec();
         arguments.extend(b.value);
-        let target = self
-            .names
-            .iter()
-            .position(|n| n == "integer_mul256_wide")
-            .ok_or_else(|| invalid("missing native full product"))? as u32;
-        let execution = self.program.run(target, &arguments, |_, _, _, _| {
-            Err(invalid("native full-product advice"))
-        })?;
+        let outputs = self.cache_product(arguments)?;
         let mut inputs = cursor[1..].to_vec();
         inputs.extend(a.value);
         inputs.extend(b.value);
         inputs.extend([a.timestamp, b.timestamp]);
-        inputs.extend(&execution.outputs);
-        self.cached = Some(CachedProduct {
-            target,
-            arguments,
-            execution,
-        });
+        inputs.extend(outputs);
         self.invoke(
             if bank_a != bank_b {
                 "wide_product_term"
@@ -330,26 +370,14 @@ pub fn execute(program: &Program, names: &[String], job: ProductJob) -> Result<P
         job.bank_b,
         job.bank_out,
     ];
-    let mut machine = Coordinator {
+    let mut machine = Coordinator::start_product(
         program,
         names,
-        frame: job.frame,
-        output_start: 64 * job.bank_out,
-        output_end: 64 * job.bank_out + 2 * job.digits,
-        memory: BTreeMap::new(),
-        before: BTreeMap::new(),
-        frames: vec![vec![]; names.len()],
-        cached: None,
-    };
-    for word in job.memory {
-        if word.namespace != 0
-            || word.owner != job.frame
-            || word.index >= 512
-            || machine.memory.insert(word.index, word).is_some()
-        {
-            return Err(invalid("invalid or duplicate wide-product workspace input"));
-        }
-    }
+        job.frame,
+        job.memory,
+        64 * job.bank_out,
+        64 * job.bank_out + 2 * job.digits,
+    )?;
     let mut cursor = machine.invoke("wide_product_begin", &request[1..])?;
     let term_count = if job.bank_a == job.bank_b {
         job.digits * (job.digits + 1) / 2
