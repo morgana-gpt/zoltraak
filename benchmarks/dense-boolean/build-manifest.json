@@ -1,0 +1,225 @@
+{
+  "source_commit": "623a705e57f89c4cb72c0d3b8abfa6512d2be5aa",
+  "base_commit": "806658fbb07141e9d7d8f9d3a3d3601f85da7fdf",
+  "cargo_artifacts": [
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///home/codex/work/lean-agents/dense-boolean-benchmark#rcs@0.1.0",
+      "manifest_path": "/home/codex/work/lean-agents/dense-boolean-benchmark/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "rcs",
+        "src_path": "/home/codex/work/lean-agents/dense-boolean-benchmark/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "bitz",
+        "default",
+        "prover"
+      ],
+      "filenames": [
+        "/home/codex/work/lean-agents/dense-boolean-benchmark/.local/native-target/release/deps/librcs-ee06f80a03a52705.rlib",
+        "/home/codex/work/lean-agents/dense-boolean-benchmark/.local/native-target/release/deps/librcs-ee06f80a03a52705.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///home/codex/work/lean-agents/dense-boolean-benchmark/tools/evm-message-proof#0.1.0",
+      "manifest_path": "/home/codex/work/lean-agents/dense-boolean-benchmark/tools/evm-message-proof/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "dense-boolean-profile",
+        "src_path": "/home/codex/work/lean-agents/dense-boolean-benchmark/tools/evm-message-proof/../../benchmarks/dense-boolean/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/home/codex/work/lean-agents/dense-boolean-benchmark/.local/native-target/release/dense-boolean-profile"
+      ],
+      "executable": "/home/codex/work/lean-agents/dense-boolean-benchmark/.local/native-target/release/dense-boolean-profile",
+      "fresh": false
+    }
+  ],
+  "runtime_fingerprint": {
+    "rustc": 1625334936438085654,
+    "features": "[\"bitz\", \"default\", \"prover\"]",
+    "declared_features": "[\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\"]",
+    "target": 9908790984817427467,
+    "profile": 2040997289075261528,
+    "path": 10686462271223178621,
+    "deps": [
+      [
+        900744159771146660,
+        "serde_json",
+        false,
+        14854392349491828330
+      ],
+      [
+        7468039674055121836,
+        "parallel",
+        false,
+        3541017746803424070
+      ],
+      [
+        7769816822409702618,
+        "donor",
+        false,
+        9955636212235896447
+      ],
+      [
+        7987121342708859992,
+        "zoltraak_dsl_macros",
+        false,
+        6263986253632467964
+      ],
+      [
+        9114054529219090319,
+        "lean_xmss",
+        false,
+        13060135408047925253
+      ],
+      [
+        9124617783634378884,
+        "keccak256",
+        false,
+        14067400700365552154
+      ],
+      [
+        9282928772356834019,
+        "zoltraak_witness_runtime",
+        false,
+        18351418232799150537
+      ],
+      [
+        10906402600214287920,
+        "serde",
+        false,
+        4227044615261057942
+      ],
+      [
+        11026030165526600380,
+        "primitives",
+        false,
+        671916461542172511
+      ],
+      [
+        11509331996780215580,
+        "num_bigint",
+        false,
+        6497281429215467223
+      ],
+      [
+        13443826892833424005,
+        "zoltraak_bitz",
+        false,
+        10821284773810013252
+      ],
+      [
+        14409387672547185032,
+        "tracing",
+        false,
+        11118101982416510435
+      ],
+      [
+        15078392624054468186,
+        "leanvm_verifier",
+        false,
+        14511838277784855290
+      ],
+      [
+        16482598004507405341,
+        "pcs",
+        false,
+        11942287562384718460
+      ]
+    ],
+    "local": [
+      {
+        "CheckDepInfo": {
+          "dep_info": "release/.fingerprint/rcs-ee06f80a03a52705/dep-lib-rcs",
+          "checksum": false
+        }
+      }
+    ],
+    "rustflags": [
+      "-C",
+      "target-cpu=native"
+    ],
+    "config": 9396254390672932401,
+    "compile_kind": 0
+  },
+  "files": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/dense-boolean/dense-boolean-final-native",
+      "bytes": 4588864,
+      "sha256": "242a73e9d4c1930485db1272496859828d4ca841d6bc2945d63a82d44854b6e4"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/dense-boolean/runtime/librcs-ee06f80a03a52705.rlib",
+      "bytes": 25965302,
+      "sha256": "947f8a6e9eaa95382d123dfac99427454bae009a1ae21eee5c999ca39b652c98"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/benchmarks/dense-boolean/main.rs",
+      "bytes": 10305,
+      "sha256": "69f5c4e2dccebdd09495bb6ee5437f9582b3184a43f90b079d76f1055f2deaa7"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/benchmarks/dense-boolean/support/profile.rs",
+      "bytes": 3320,
+      "sha256": "bd50c948c52d1e16216134ef341c634b18ed5365ddebb52309b6ae20b6a76571"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/benchmarks/dense-boolean/support/rusage.rs",
+      "bytes": 3289,
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/src/verifier/prover/layer.rs",
+      "bytes": 23570,
+      "sha256": "41f41ba9752a03fecbf8a442b1cb805a05b5638a692612f38b20d480a399563c"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/tools/evm-message-proof/Cargo.toml",
+      "bytes": 725,
+      "sha256": "56e37221ca1e8cec437c37e290497c0973807b840822c2e885ab3a6ceb81cc6e"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/dense-boolean-benchmark/tools/evm-message-proof/Cargo.lock",
+      "bytes": 30689,
+      "sha256": "87aa6882442d4f6b84df1972aa49892587ff94b3d37b098463dc99775b0d5ef3"
+    }
+  ]
+}

@@ -1,0 +1,539 @@
+{
+  "source_commit": "623a705e57f89c4cb72c0d3b8abfa6512d2be5aa",
+  "scope": "Isolated rectangular cyclic-AND Boolean R1CS, same source and all-frame checksums across Ordinary/Rmfe16. Complete proof verification; primary metric is inclusive common stage, including profile-specific preparation/normalization. No EVM-speedup claim.",
+  "rows": [
+    {
+      "instances": 18318,
+      "row_instances": 150061056,
+      "evm_reference_copies": 512,
+      "ordinary": {
+        "common_median_ms": 325.320443,
+        "common_min_ms": 319.203188,
+        "common_max_ms": 455.601248,
+        "prove_median_ms": 442.766618,
+        "phase_medians_ms": {
+          "Common Boolean messages": 240.60732399999995,
+          "Common Boolean binds": 71.96715000000005,
+          "Common axis transitions": 8.505211000000001,
+          "Packed Boolean materialization": 35.111833000000004,
+          "Common row and weight setup": 2.633666,
+          "Common RMFE projection": 0,
+          "RMFE16 embedding": 0,
+          "RMFE16 product projection": 0,
+          "RMFE16 field table construction": 0,
+          "Common RMFE normalization": 0,
+          "Common finalization": 0.00812,
+          "Tiled commitment": 24.427648,
+          "Tiled PCS opening": 51.464441
+        },
+        "samples_common_ms": [
+          455.601248,
+          319.203188,
+          325.320443
+        ],
+        "common_ratio_to_first": 1.0,
+        "message_ratio_to_first": 1.0,
+        "bind_ratio_to_first": 1.0
+      },
+      "rmfe16": {
+        "common_median_ms": 106.384269,
+        "common_min_ms": 105.79527900000001,
+        "common_max_ms": 191.94407999999999,
+        "prove_median_ms": 245.593156,
+        "phase_medians_ms": {
+          "Common Boolean messages": 30.069691000000002,
+          "Common Boolean binds": 19.048835,
+          "Common axis transitions": 2.218724999999998,
+          "Packed Boolean materialization": 0,
+          "Common row and weight setup": 50.581708000000006,
+          "Common RMFE projection": 50.498048,
+          "RMFE16 embedding": 4.761911,
+          "RMFE16 product projection": 23.943976,
+          "RMFE16 field table construction": 21.196289,
+          "Common RMFE normalization": 3.854629,
+          "Common finalization": 3.879899,
+          "Tiled commitment": 24.523517000000002,
+          "Tiled PCS opening": 72.963052
+        },
+        "samples_common_ms": [
+          191.94407999999999,
+          106.384269,
+          105.79527900000001
+        ],
+        "common_ratio_to_first": 1.0,
+        "message_ratio_to_first": 1.0,
+        "bind_ratio_to_first": 1.0
+      },
+      "inclusive_common_speedup": 3.0579750752435024,
+      "area_ratio_to_first": 1.0
+    },
+    {
+      "instances": 36637,
+      "row_instances": 300130304,
+      "evm_reference_copies": 1024,
+      "ordinary": {
+        "common_median_ms": 839.463888,
+        "common_min_ms": 823.388291,
+        "common_max_ms": 839.837089,
+        "prove_median_ms": 1084.3580020000002,
+        "phase_medians_ms": {
+          "Common Boolean messages": 478.0049390000001,
+          "Common Boolean binds": 141.25412800000007,
+          "Common axis transitions": 210.10521999999995,
+          "Packed Boolean materialization": 69.981884,
+          "Common row and weight setup": 4.4560900000000006,
+          "Common RMFE projection": 0,
+          "RMFE16 embedding": 0,
+          "RMFE16 product projection": 0,
+          "RMFE16 field table construction": 0,
+          "Common RMFE normalization": 0,
+          "Common finalization": 0.00928,
+          "Tiled commitment": 43.478712,
+          "Tiled PCS opening": 150.708183
+        },
+        "samples_common_ms": [
+          839.463888,
+          839.837089,
+          823.388291
+        ],
+        "common_ratio_to_first": 2.580421569141906,
+        "message_ratio_to_first": 1.986659969669087,
+        "bind_ratio_to_first": 1.9627583974077059
+      },
+      "rmfe16": {
+        "common_median_ms": 263.790948,
+        "common_min_ms": 257.840424,
+        "common_max_ms": 324.615431,
+        "prove_median_ms": 515.396768,
+        "phase_medians_ms": {
+          "Common Boolean messages": 58.573226000000005,
+          "Common Boolean binds": 36.801044000000005,
+          "Common axis transitions": 67.688718,
+          "Packed Boolean materialization": 0,
+          "Common row and weight setup": 92.682637,
+          "Common RMFE projection": 92.574347,
+          "RMFE16 embedding": 7.770458,
+          "RMFE16 product projection": 43.196211,
+          "RMFE16 field table construction": 40.546575000000004,
+          "Common RMFE normalization": 7.318387,
+          "Common finalization": 7.345577,
+          "Tiled commitment": 45.865217,
+          "Tiled PCS opening": 138.466214
+        },
+        "samples_common_ms": [
+          324.615431,
+          263.790948,
+          257.840424
+        ],
+        "common_ratio_to_first": 2.479604837064773,
+        "message_ratio_to_first": 1.9479157933481923,
+        "bind_ratio_to_first": 1.931931480324125
+      },
+      "inclusive_common_speedup": 3.182307408061629,
+      "area_ratio_to_first": 2.000054591112567
+    },
+    {
+      "instances": 73274,
+      "row_instances": 600260608,
+      "evm_reference_copies": 2048,
+      "ordinary": {
+        "common_median_ms": 1545.4901940000002,
+        "common_min_ms": 1520.8961960000001,
+        "common_max_ms": 1588.6627349999999,
+        "prove_median_ms": 2044.900324,
+        "phase_medians_ms": {
+          "Common Boolean messages": 896.9494839999999,
+          "Common Boolean binds": 279.6216869999998,
+          "Common axis transitions": 350.20373099999995,
+          "Packed Boolean materialization": 140.52889,
+          "Common row and weight setup": 11.312797,
+          "Common RMFE projection": 0,
+          "RMFE16 embedding": 0,
+          "RMFE16 product projection": 0,
+          "RMFE16 field table construction": 0,
+          "Common RMFE normalization": 0,
+          "Common finalization": 0.00797,
+          "Tiled commitment": 69.806274,
+          "Tiled PCS opening": 253.195844
+        },
+        "samples_common_ms": [
+          1588.6627349999999,
+          1545.4901940000002,
+          1520.8961960000001
+        ],
+        "common_ratio_to_first": 4.750670384400037,
+        "message_ratio_to_first": 3.727856114637641,
+        "bind_ratio_to_first": 3.885407258728456
+      },
+      "rmfe16": {
+        "common_median_ms": 563.732671,
+        "common_min_ms": 553.1968969999999,
+        "common_max_ms": 620.186014,
+        "prove_median_ms": 1110.090133,
+        "phase_medians_ms": {
+          "Common Boolean messages": 115.16188799999996,
+          "Common Boolean binds": 70.50153800000004,
+          "Common axis transitions": 179.31515099999993,
+          "Packed Boolean materialization": 0,
+          "Common row and weight setup": 183.3565,
+          "Common RMFE projection": 183.247299,
+          "RMFE16 embedding": 16.035317,
+          "RMFE16 product projection": 85.420151,
+          "RMFE16 field table construction": 81.19264,
+          "Common RMFE normalization": 14.494254,
+          "Common finalization": 14.522014,
+          "Tiled commitment": 79.27612500000001,
+          "Tiled PCS opening": 255.88819
+        },
+        "samples_common_ms": [
+          620.186014,
+          553.1968969999999,
+          563.732671
+        ],
+        "common_ratio_to_first": 5.299022837671611,
+        "message_ratio_to_first": 3.829832770812309,
+        "bind_ratio_to_first": 3.701094476381366
+      },
+      "inclusive_common_speedup": 2.74153029175774,
+      "area_ratio_to_first": 4.000109182225134
+    }
+  ],
+  "checks": {
+    "actual_accepted_proofs": 20,
+    "incorrect_product_rejections": 2,
+    "same_source_bytes": true,
+    "same_all_frame_checksums": true,
+    "within_profile_same_size_proof_bytes_identical": true,
+    "exclusive_time_accounting_matches_parent": true
+  },
+  "source_json_sha256": "63f309e89d4cf91d8ae2dac26544b3903b687efe3acedbe1fd11d3b867d9ff53",
+  "profiles": {
+    "ordinary": {
+      "profile": {
+        "boolean": "Ordinary",
+        "chunk_bits": 8,
+        "x_max": 24,
+        "y_max": 24,
+        "z_max": 16
+      },
+      "program_id": "Digest([212, 125, 29, 143, 197, 232, 132, 50, 164, 87, 218, 139, 147, 178, 144, 232, 175, 243, 168, 149, 247, 159, 117, 251, 219, 136, 74, 118, 45, 190, 164, 59])",
+      "input_bits": 14,
+      "output_bits": 13,
+      "component_count": 2,
+      "matrix_nodes": 277,
+      "key_prepare_ms": 31.391004,
+      "backend_threads": 24,
+      "rayon_threads": 48
+    },
+    "rmfe16": {
+      "profile": {
+        "boolean": "Rmfe16",
+        "chunk_bits": 8,
+        "x_max": 24,
+        "y_max": 24,
+        "z_max": 16
+      },
+      "program_id": "Digest([148, 151, 182, 87, 84, 23, 56, 75, 89, 153, 7, 163, 82, 232, 4, 222, 236, 66, 139, 218, 55, 138, 151, 241, 167, 114, 22, 166, 138, 9, 2, 211])",
+      "input_bits": 14,
+      "output_bits": 13,
+      "component_count": 2,
+      "matrix_nodes": 277,
+      "key_prepare_ms": 31.586534,
+      "backend_threads": 24,
+      "rayon_threads": 48
+    }
+  },
+  "peak_rss_kib": {
+    "ordinary": 4882972,
+    "rmfe16": 3343048
+  },
+  "preparation": {
+    "ordinary": [
+      {
+        "generation_ms": 2.036695,
+        "header_instance_bits": 8,
+        "header_word_bits": 17,
+        "instances": 256,
+        "packed_words": 65537,
+        "packing_ms": 0.12228099999999999,
+        "row_instances": 2097152,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 12640910371389430848,
+          "last_output": 9738049031771507712
+        },
+        "tiles": 2,
+        "witness_checksum_noncryptographic": "2bd12f9c781e8e90"
+      },
+      {
+        "generation_ms": 17.117179999999998,
+        "header_instance_bits": 15,
+        "header_word_bits": 23,
+        "instances": 18318,
+        "packed_words": 4689409,
+        "packing_ms": 4.844111,
+        "row_instances": 150061056,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 80402097735332251,
+          "last_output": 3518437209993353
+        },
+        "tiles": 9,
+        "witness_checksum_noncryptographic": "d1451c4dc636f79a"
+      },
+      {
+        "generation_ms": 23.758004999999997,
+        "header_instance_bits": 16,
+        "header_word_bits": 24,
+        "instances": 36637,
+        "packed_words": 9379073,
+        "packing_ms": 8.650181,
+        "row_instances": 300130304,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 16254638197615736176,
+          "last_output": 6953558927931904048
+        },
+        "tiles": 10,
+        "witness_checksum_noncryptographic": "d02086f86f9c2d05"
+      },
+      {
+        "generation_ms": 44.691805,
+        "header_instance_bits": 17,
+        "header_word_bits": 25,
+        "instances": 73274,
+        "packed_words": 18758145,
+        "packing_ms": 15.963156999999999,
+        "row_instances": 600260608,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 62062017284602535,
+          "last_output": 21458073860208643
+        },
+        "tiles": 10,
+        "witness_checksum_noncryptographic": "f852b2ec09972607"
+      }
+    ],
+    "rmfe16": [
+      {
+        "generation_ms": 2.5015359999999998,
+        "header_instance_bits": 8,
+        "header_word_bits": 17,
+        "instances": 256,
+        "packed_words": 65537,
+        "packing_ms": 0.11762,
+        "row_instances": 2097152,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 12640910371389430848,
+          "last_output": 9738049031771507712
+        },
+        "tiles": 2,
+        "witness_checksum_noncryptographic": "2bd12f9c781e8e90"
+      },
+      {
+        "generation_ms": 18.246633000000003,
+        "header_instance_bits": 15,
+        "header_word_bits": 23,
+        "instances": 18318,
+        "packed_words": 4689409,
+        "packing_ms": 4.839531999999999,
+        "row_instances": 150061056,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 80402097735332251,
+          "last_output": 3518437209993353
+        },
+        "tiles": 9,
+        "witness_checksum_noncryptographic": "d1451c4dc636f79a"
+      },
+      {
+        "generation_ms": 26.244132,
+        "header_instance_bits": 16,
+        "header_word_bits": 24,
+        "instances": 36637,
+        "packed_words": 9379073,
+        "packing_ms": 8.276369,
+        "row_instances": 300130304,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 16254638197615736176,
+          "last_output": 6953558927931904048
+        },
+        "tiles": 10,
+        "witness_checksum_noncryptographic": "d02086f86f9c2d05"
+      },
+      {
+        "generation_ms": 47.247531,
+        "header_instance_bits": 17,
+        "header_word_bits": 25,
+        "instances": 73274,
+        "packed_words": 18758145,
+        "packing_ms": 16.460809,
+        "row_instances": 600260608,
+        "samples": {
+          "first_input": 15681709787465035279,
+          "first_output": 5224193104639034887,
+          "last_input": 62062017284602535,
+          "last_output": 21458073860208643
+        },
+        "tiles": 10,
+        "witness_checksum_noncryptographic": "f852b2ec09972607"
+      }
+    ]
+  },
+  "raw_report_sha256": {
+    "ordinary": "669c0578f142a336c8df4856ddf2bd7ab8c9ae0a430b6dacbe0ae0530bfb69ee",
+    "rmfe16": "76f8cb334922ce793d0affbcae50dbde607f012b106cf44c667b405b611904c0"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/dense-boolean",
+  "proofs": [
+    {
+      "backend": "ordinary",
+      "round": "warmup",
+      "instances": 256,
+      "bytes": 126137,
+      "sha256": "4238e9da7794796421faaf55b6552ae36af00b6d661b3dc2f6f522159062489f"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round1",
+      "instances": 18318,
+      "bytes": 203873,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round2",
+      "instances": 18318,
+      "bytes": 203873,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round3",
+      "instances": 18318,
+      "bytes": 203873,
+      "sha256": "27b67e5a59b4fbbbe67b98058f37e148371759ac16f99c398873a84ce9cc8524"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round1",
+      "instances": 36637,
+      "bytes": 228801,
+      "sha256": "27a5116972d87f5e75653facba072cfe6bf6da891d2079faa6ae1a544a6c5a0e"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round2",
+      "instances": 36637,
+      "bytes": 228801,
+      "sha256": "27a5116972d87f5e75653facba072cfe6bf6da891d2079faa6ae1a544a6c5a0e"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round3",
+      "instances": 36637,
+      "bytes": 228801,
+      "sha256": "27a5116972d87f5e75653facba072cfe6bf6da891d2079faa6ae1a544a6c5a0e"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round1",
+      "instances": 73274,
+      "bytes": 238993,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round2",
+      "instances": 73274,
+      "bytes": 238993,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482"
+    },
+    {
+      "backend": "ordinary",
+      "round": "round3",
+      "instances": 73274,
+      "bytes": 238993,
+      "sha256": "2ba009bc03ebfd95b3c7e3c5f08d7e1c42313d2c31aa17af46b5af74c27d3482"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "warmup",
+      "instances": 256,
+      "bytes": 127553,
+      "sha256": "38657e3bb657de4787cbeb21a1f5293acb54f7242463c58435f9a1ff7c75f194"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round1",
+      "instances": 18318,
+      "bytes": 206353,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round2",
+      "instances": 18318,
+      "bytes": 206353,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round3",
+      "instances": 18318,
+      "bytes": 206353,
+      "sha256": "11274f73bf970f2200573fe7cf2fce926fa76e3af52d4d98f76301a7e5ff11ce"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round1",
+      "instances": 36637,
+      "bytes": 229073,
+      "sha256": "f87e37ee091f37d1b2bb42865fb7defb43099f0c8e1c08180509b9db95f3e684"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round2",
+      "instances": 36637,
+      "bytes": 229073,
+      "sha256": "f87e37ee091f37d1b2bb42865fb7defb43099f0c8e1c08180509b9db95f3e684"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round3",
+      "instances": 36637,
+      "bytes": 229073,
+      "sha256": "f87e37ee091f37d1b2bb42865fb7defb43099f0c8e1c08180509b9db95f3e684"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round1",
+      "instances": 73274,
+      "bytes": 240097,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round2",
+      "instances": 73274,
+      "bytes": 240097,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1"
+    },
+    {
+      "backend": "rmfe16",
+      "round": "round3",
+      "instances": 73274,
+      "bytes": 240097,
+      "sha256": "1332480f5950fcfdebcda2ad72f74724c17df768b68bea03091484ca0149bdd1"
+    }
+  ]
+}

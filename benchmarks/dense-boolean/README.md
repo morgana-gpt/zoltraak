@@ -25,4 +25,26 @@ RAYON_NUM_THREADS=48 dense-boolean-profile ordinary ORDINARY_RESULTS
 RAYON_NUM_THREADS=48 dense-boolean-profile rmfe16 RMFE_RESULTS
 ```
 
-Measured results will be attached after both runs. Production remains unchanged.
+The [full numeric result](result.json), [all timing samples and proof hashes](samples.csv), [build](build-manifest.json) and [execution manifest](root-manifest.json) retain the evidence. Production remains unchanged.
+
+## Results
+
+All twenty timed/warm-up proofs verify. Both separate incorrect-product proofs reject. Source bytes and checksums over every generated frame match across profiles. Every profile/size produces identical proof bytes across its repetitions. Preflight runs are separate and not pooled into the following samples. Each table entry is a median of three rotated post-initialization samples; first large allocations remain in those samples.
+
+| Boolean row-instances | Ordinary common ms [range] | Rmfe16 common ms [range] | Speedup |
+| ---: | ---: | ---: | ---: |
+| 150,061,056 | 325.3 [319.2–455.6] | 106.4 [105.8–191.9] | 3.06× |
+| 300,130,304 | 839.5 [823.4–839.8] | 263.8 [257.8–324.6] | 3.18× |
+| 600,260,608 | 1545.5 [1520.9–1588.7] | 563.7 [553.2–620.2] | 2.74× |
+
+The arithmetic passes scale approximately with logical area. Message construction is 240.6 / 478.0 / 896.9 ms Ordinary and 30.1 / 58.6 / 115.2 ms Rmfe16: relative times 1 / 1.99 / 3.73 and 1 / 1.95 / 3.83 for almost exactly 1 / 2 / 4 work. Ordinary binds are 72.0 / 141.3 / 279.6 ms; Rmfe16 binds are 19.0 / 36.8 / 70.5 ms. The largest case's message construction is 7.79× faster with Rmfe16.
+
+Inclusive stage scaling is less smooth: Ordinary ratios are 1 / 2.58 / 4.75, and Rmfe16 ratios 1 / 2.48 / 5.30. The measured size effect is concentrated in the row-regrouping/buffer-release span: 8.5 / 210.1 / 350.2 ms Ordinary and 2.2 / 67.7 / 179.3 ms Rmfe16. That timer includes grouping, moving entries and releasing old buffers; this run does not separate allocator/syscall cost from those operations or establish the cause of the size effect. Kernel arithmetic does not show a large constant floor, but the stage total is not a clean proportional curve. All sample ranges are retained.
+
+At the largest case, Rmfe16 preparation is 183.2 ms: embedding 16.0 ms, product projection 85.4 ms and field-table construction 81.2 ms. Low-coordinate normalization is 14.5 ms, with the full finalization 14.5 ms as well. These costs are included in the 563.7 ms common-stage median, not excluded to obtain a kernel-only speedup. Ordinary's packed-ABC materialization is 140.5 ms inside its 279.6 ms binds. Phase medians are computed independently and need not add to the median parent.
+
+Complete-prover medians (also excluding generation/setup/packing/cloning/verification) are 442.8 / 1,084.4 / 2,044.9 ms Ordinary versus 245.6 / 515.4 / 1,110.1 ms Rmfe16. Those include commitment, matrix binding and PCS opening and are not the isolated nonlinear-round metric. Key preparation is about 31 ms in each mode. Peak cumulative process RSS is 4.66 GiB Ordinary and 3.19 GiB Rmfe16, across all retained packed workloads and samples; it is not a per-case allocation measurement.
+
+For context, the earlier full EVM profile at nearly the same 600M Boolean row-instances measured 979 ms Boolean messages and 1,778 ms common stage. The synthetic Ordinary control is of the same scale (897 / 1,545 ms). They have different layouts, matrices, bus traffic and separate builds/runs, so this is a qualitative reference, not a paired EVM speedup comparison. The experiment demonstrates the packed backend on this synthetic relation; it does not measure an EVM Rmfe16 integration or justify applying its speedup factor to EVM wholesale.
+
+No production optimization is adopted. The benchmark and additional timer scopes remain on the experiment branch.
