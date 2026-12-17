@@ -120,7 +120,8 @@ and parallel Boolean matrix levels. The maintained EVM proof CLI selects the
 parallel matrix evaluator; the generic verifier retains its selected-root
 default and the proof relation/key/parameters are unchanged.
 
-The [combined summary](data/prover-final-integrated-summary.json) records 70
+The [independently audited combined report](https://github.com/morgana-gpt/zoltraak/blob/be4e8b03ab637c5fa9d05473ab5e3059d94a106c/IRs/Prover-final-integrated-runtime.md#L17-L62) and
+[summary](data/prover-final-integrated-summary.json) record 70
 accepted proofs, rejection of every changed public coordinate and 35 identical
 pairs. At 1 / 64 / 512 copies, fresh paired medians change 199.6 / 348.5 /
 1,012.9 → 134.0 / 261.8 / 804.2 ms. In the separate matched-gas panel:
