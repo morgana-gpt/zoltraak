@@ -110,6 +110,32 @@ equivalent evaluation plans are being investigated. A separate
 [statement-active protocol review](Prover-statement-active-matrices-review.md)
 is explicitly unimplemented and does not support a current speedup claim.
 
+## Current-key storage controls at matched summed gas
+
+The [complete matched-gas record](../benchmarks/storage-control/matched-gas/README.md)
+uses one fresh native build and the current 985-source/998-component key for
+all five cases. Gas is matched within 0.018% using exact closed-workload
+repetition, the same method as the earlier scaling study:
+
+| Workload | Copies | Summed execution gas | Median seconds | Full range |
+| --- | ---: | ---: | ---: | ---: |
+| Original nested message | 512 | 7,551,488 | 1.242 | 1.221–1.416 |
+| Eight-distinct SLOAD, 32 keys | 448 | 7,550,144 | 2.197 | 2.195–2.398 |
+| Eight-distinct SSTORE, 32 keys | 188 | 7,551,208 | 1.973 | 1.913–2.056 |
+| Eight-distinct SLOAD, 4,096 keys | 448 | 7,550,144 | 4.049 | 4.048–4.356 |
+| Eight-distinct SSTORE, 4,096 keys | 188 | 7,551,208 | 3.455 | 3.448–3.583 |
+
+All sixteen proofs verify and reject the changed public coordinate; each
+case's three measured proofs are byte-identical. These are backend controls
+with reset state/run/allocator origins, not one larger EVM message or a block.
+Storage trie size varies; the two-account world stays fixed. The report
+retains setup/cold separation, dimensions, proof hashes and independent audit.
+
+The common quadratic stage is 0.867 / 1.751 / 1.549 / 3.378 / 2.841 s in
+table order. Matrix contraction stays near 0.1 s and the paired Keccak prefix
+is 36–63 ms. Larger packed domains and different component visit distributions
+also matter; gas and weighted Boolean row totals alone do not predict cost.
+
 ## Portable build measurements
 
 The remaining proving cost is largely fixed for this small workload. With both

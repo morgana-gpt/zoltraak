@@ -107,6 +107,30 @@ produce their exact previous proof bytes and verify against independent
 claims under the same current key. The native CLI build and all-target Rust
 check with BitZ also pass.
 
+## Authenticated storage controls
+
+The [storage control study](../benchmarks/evm/storage-access/README.md) includes
+twelve complete admitted-message fixtures: single, repeated and eight-distinct
+SLOAD/SSTORE accesses in canonical 32-key and 4,096-key storage tries. All
+thirty-seven proofs verify. The account trie has two fixed accounts; the
+reported growth concerns storage authentication. Actual opened views and
+hash blocks are counted independently of the full logical trie size.
+
+The [matched-gas comparison](../benchmarks/storage-control/matched-gas/README.md)
+then compares five workloads at about 7.55 million summed execution gas in
+one native build under one key. The original takes 1.242 s; 32-key SLOAD and
+SSTORE take 2.197 and 1.973 s; 4,096-key SLOAD and SSTORE take 4.049 and
+3.455 s. All sixteen proofs verify. This uses the original benchmark's closed
+repetition method, with reset state/run/allocator origins and distinct public
+row addresses; it is not a transaction batch or one larger EVM message.
+
+Small-proof milliseconds per gas therefore do not predict the bulk ordering.
+The bulk common quadratic stage dominates, while matrix work stays near 0.1 s
+and the paired Keccak prefix spans 36–63 ms. The exact per-component analysis
+in that report identifies more long-vector concentration and bus work. It
+rules out static-row fragmentation and simple padding as sufficient causes;
+cache and scheduling effects remain hypotheses requiring measurement.
+
 ## Remaining fixed-cost target
 
 The actual universal-reduction profile still spends about 90 ms evaluating
