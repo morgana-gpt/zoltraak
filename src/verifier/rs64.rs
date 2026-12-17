@@ -121,6 +121,17 @@ pub fn evaluate<F: Scalar>(values: &[F], z: F) -> F {
         .sum()
 }
 
+/// Interpolate all 128 values, for a nonzero-claim local GKR layer. Unlike
+/// `evaluate`, values on S are supplied rather than assumed to be zero.
+pub(crate) fn evaluate_all<F: Scalar>(values: &[F; 128], z: F) -> F {
+    lagrange(128, 0, z)
+        .into_iter()
+        .chain(lagrange(128, 64, z))
+        .zip(values)
+        .map(|(w, &v)| w * v)
+        .sum()
+}
+
 /// The weights of 128 consecutive packs: `u^i y^j` at index `i + 8 j`. They
 /// form a basis of E over GF(2), so a weighted sum of bits is zero only when
 /// every bit is.

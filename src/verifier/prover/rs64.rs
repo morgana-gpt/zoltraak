@@ -339,6 +339,80 @@ pub(crate) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     })
 }
 
+/// Values on L for arbitrary row and pack weights, as required by a local
+/// GKR layer's nonzero incoming claim. There is no fixed-basis combination of
+/// 128 packs here: incoming pack weights are arbitrary extension-field values.
+/// The existing extension tables and bit-sliced products are reused.
+pub(crate) fn message_weighted(
+    rows: &[Operands],
+    row_weights: &[F128],
+    pack_weights: &[F128],
+) -> Vec<F128> {
+    assert_eq!(rows.len(), row_weights.len());
+    let t = tables();
+    let mut product = parallel::map_reduce_with_state(
+        rows.len(),
+        || (),
+        || vec![F128::ZERO; MESSAGE],
+        |(), out, i| {
+            let row = &rows[i];
+            if row_weights[i] == F128::ZERO {
+                return;
+            }
+            assert!(pack_weights.len() >= row.packs());
+            for (pack, &pack_weight) in pack_weights.iter().enumerate().take(row.packs()) {
+                let (a, b) = (row.word(0, pack), row.word(1, pack));
+                if a == 0 || b == 0 || pack_weight == F128::ZERO {
+                    continue;
+                }
+                let (a, b) = (sliced(t, a), sliced(t, b));
+                let mut planes = [0u64; 15];
+                for x in 0..8 {
+                    for y in 0..8 {
+                        planes[x + y] ^= a[x] & b[y];
+                    }
+                }
+                // Reduce the AES polynomial, simultaneously at all 64 L nodes.
+                for k in (8..15).rev() {
+                    let high = planes[k];
+                    for offset in [0, 1, 3, 4] {
+                        planes[k - 8 + offset] ^= high;
+                    }
+                }
+                let scale = row_weights[i] * pack_weight;
+                for (bit, &plane) in planes[..8].iter().enumerate() {
+                    let value = scale.mul_base(F64(bytes()[1 << bit]));
+                    let mut active = plane;
+                    while active != 0 {
+                        out[active.trailing_zeros() as usize] += value;
+                        active &= active - 1;
+                    }
+                }
+            }
+        },
+        |mut a, b| {
+            for (a, b) in a.iter_mut().zip(b) {
+                *a += b;
+            }
+            a
+        },
+    );
+    // The linear operand is summed on S and extended once, rather than once
+    // per row and pack. This remains valid for arbitrary extension weights.
+    let linear: Vec<_> = rows
+        .iter()
+        .zip(row_weights)
+        .map(|(r, &w)| (w, r.words[2]))
+        .collect();
+    let on_s = normalize(&linear, pack_weights);
+    for (x, value) in product.iter_mut().enumerate() {
+        for (i, &coefficient) in on_s.iter().enumerate() {
+            *value += coefficient * t.unit[i * MESSAGE + x];
+        }
+    }
+    product
+}
+
 /// For each instance of a pack, the weighted sum of its operand bits over
 /// rows and packs: `scale(row) * packs[pack]` times the bit.
 ///

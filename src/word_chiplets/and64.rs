@@ -169,7 +169,7 @@ pub(crate) fn prove_arithmetic(
     header: E,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<ArithmeticClaim> {
-    use crate::verifier::prover::{local_round_part, native, rs64 as kernels, scalar};
+    use crate::verifier::prover::{native, rs64 as kernels, scalar};
     use primitives::field::F128;
     use primitives::multilinear::eq_table;
 
@@ -206,7 +206,7 @@ pub(crate) fn prove_arithmetic(
     let folded =
         tracing::info_span!("Word AND RS64 field fold").in_scope(|| kernels::fold(&rows, &mu));
     let low_weights: Vec<F128> = rs64::inner()[..chunk].iter().copied().map(native).collect();
-    let mut table = parallel::map_collect(1usize << bits, |i| {
+    let table = parallel::map_collect(1usize << bits, |i| {
         let [a, b, c] = if i < count {
             folded[i / chunk][i % chunk]
         } else {
@@ -215,9 +215,64 @@ pub(crate) fn prove_arithmetic(
         [low_weights[i % chunk] * rest[i / chunk], a, b, c]
     });
     drop(folded);
-    let mut point = Vec::with_capacity(bits);
+    let (point, terminal_row) = prove_products(table, transcript);
+    let terminal: [F128; 3] = terminal_row[1..].try_into().unwrap();
+    transcript.add_scalars(&terminal);
+    Ok(ArithmeticClaim {
+        point: point.into_iter().map(scalar).collect(),
+        mu: mu.map(scalar),
+        terminal: terminal.map(scalar),
+    })
+}
+
+/// Fold original raw words with an optional port mixture. The grouping is
+/// merely a parallel schedule; it does not change their word-address point.
+#[cfg(feature = "prover")]
+pub(crate) fn weighted_slices(ports: &[&[u64]], scales: &[E], point: &[E]) -> Result<[E; 64]> {
+    use crate::verifier::prover::{native, rs64 as kernels, scalar};
+    use primitives::multilinear::eq_table;
+    if ports.is_empty() || ports.len() != scales.len() {
+        return Err(invalid("raw slice port count mismatch"));
+    }
+    let count = ports[0].len();
+    let (bits, _) = dimensions(count)?;
+    if point.len() < bits || point.len() > 24 || ports.iter().any(|p| p.len() != count) {
+        return Err(invalid("raw slice geometry mismatch"));
+    }
+    let fixed = point.len().min(rs64::INNER);
+    let point: Vec<_> = point.iter().copied().map(native).collect();
+    let low = eq_table(&point[..fixed]);
+    let high = eq_table(&point[fixed..]);
+    let chunk = 1usize << fixed;
+    let mut rows = Vec::with_capacity(ports.len() * count.div_ceil(chunk));
+    for (&port, &scale) in ports.iter().zip(scales) {
+        for (i, words) in port.chunks(chunk).enumerate() {
+            rows.push((native(scale) * high[i], words));
+        }
+    }
+    Ok(
+        tracing::info_span!("Word chiplet direct slice normalization")
+            .in_scope(|| kernels::normalize(&rows, &low))
+            .into_iter()
+            .map(scalar)
+            .collect::<Vec<_>>()
+            .try_into()
+            .unwrap(),
+    )
+}
+
+/// Shared in-place cubic product reducer for dense local word chiplets.
+#[cfg(feature = "prover")]
+pub(crate) fn prove_products(
+    mut table: Vec<[primitives::field::F128; 4]>,
+    transcript: &mut primitives::transcript::ProverState,
+) -> (Vec<primitives::field::F128>, [primitives::field::F128; 4]) {
+    use crate::verifier::prover::local_round_part;
+    use primitives::field::F128;
+    assert!(table.len().is_power_of_two());
+    let mut point = Vec::with_capacity(table.len().ilog2() as usize);
     {
-        let _span = tracing::info_span!("Word AND high-coordinate sumcheck").entered();
+        let _span = tracing::info_span!("Word Boolean product sumcheck").entered();
         while table.len() > 1 {
             const CHUNK: usize = 4096;
             let polynomial = parallel::map_reduce(
@@ -250,46 +305,5 @@ pub(crate) fn prove_arithmetic(
             table.truncate(table.len() / 2);
         }
     }
-    let terminal: [F128; 3] = table[0][1..].try_into().unwrap();
-    transcript.add_scalars(&terminal);
-    Ok(ArithmeticClaim {
-        point: point.into_iter().map(scalar).collect(),
-        mu: mu.map(scalar),
-        terminal: terminal.map(scalar),
-    })
-}
-
-/// Fold original raw words with an optional port mixture. The grouping is
-/// merely a parallel schedule; it does not change their word-address point.
-#[cfg(feature = "prover")]
-pub(crate) fn weighted_slices(ports: &[&[u64]], scales: &[E], point: &[E]) -> Result<[E; 64]> {
-    use crate::verifier::prover::{native, rs64 as kernels, scalar};
-    use primitives::multilinear::eq_table;
-    if ports.is_empty() || ports.len() != scales.len() {
-        return Err(invalid("raw slice port count mismatch"));
-    }
-    let count = ports[0].len();
-    let (bits, fixed) = dimensions(count)?;
-    if point.len() != bits || ports.iter().any(|p| p.len() != count) {
-        return Err(invalid("raw slice geometry mismatch"));
-    }
-    let point: Vec<_> = point.iter().copied().map(native).collect();
-    let low = eq_table(&point[..fixed]);
-    let high = eq_table(&point[fixed..]);
-    let chunk = 1usize << fixed;
-    let mut rows = Vec::with_capacity(ports.len() * count.div_ceil(chunk));
-    for (&port, &scale) in ports.iter().zip(scales) {
-        for (i, words) in port.chunks(chunk).enumerate() {
-            rows.push((native(scale) * high[i], words));
-        }
-    }
-    Ok(
-        tracing::info_span!("Word chiplet direct slice normalization")
-            .in_scope(|| kernels::normalize(&rows, &low))
-            .into_iter()
-            .map(scalar)
-            .collect::<Vec<_>>()
-            .try_into()
-            .unwrap(),
-    )
+    (point, table[0])
 }
