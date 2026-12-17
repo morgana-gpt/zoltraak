@@ -1,9 +1,11 @@
 # Journal head chronology and checkpoint binding
 
-**Status:** Source review confirms the current three-word head protocol does
-not establish the chronology/checkpoint premise needed by the resource
-refinement. The four-word clock-frontier repair below is being implemented.
-The journal-clearing optimization remains pending that repair.
+**Status:** This review identified the missing chronology/checkpoint premise
+in the former three-word head protocol. The [four-word frontier repair](Concrete-journal-frontier.md)
+is now implemented and closes seven complete message executions, including
+unchanged-head checkpoints, repeated rollbacks and CREATE outcomes. The
+[journal-clearing specialization](Concrete-journal-zero.md) is integrated with it.
+The stated resource/refinement theorems remain proof obligations.
 
 The references pin the published pre-repair source at
 `4653c7e215e9581f0f0aae19d6face452db72dbd`.
