@@ -1,0 +1,109 @@
+{
+  "source_commit": "b5ae0f560da8378d4411439838555d218e5a891b",
+  "cherry_picked_sources": [
+    "66f304835f29ded3ff1fc1cf59722bd085d654c4",
+    "42495f626ca41c081457e4bf3ece6c9c7994f260"
+  ],
+  "excluded_shared_prover_sources": [
+    "692c4e0e886941395fd2aeae755b86e0d203fd5f",
+    "45ab6a238d5df18a3d63b3f8aa91c8d0237626b9"
+  ],
+  "checks": {
+    "rs64_unit": {
+      "passed": 7,
+      "failed": 0
+    },
+    "rs64_integration": {
+      "passed": 7,
+      "failed": 0
+    },
+    "rs64_recursion": {
+      "passed": 1,
+      "failed": 0
+    },
+    "tiled": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 1
+    }
+  },
+  "logs": [
+    {
+      "path": ".local/codegen-fixed.log",
+      "sha256": "3970dac0f26d8d9cdc0b932c3f452360dfa9a9248423a793484ec370749dfee3"
+    },
+    {
+      "path": ".local/rs64-unit.log",
+      "sha256": "129c3d07d440fe1f8d19e3d291127a07fb2c159c987d7eac407431296721191c"
+    },
+    {
+      "path": ".local/rs64-integration-fixed.log",
+      "sha256": "79b2023f014fe9f12b646be66f3d4dc7cc49a597592853d8277c5a6187651a28"
+    }
+  ],
+  "evm_ordinary_regression": {
+    "accepted": true,
+    "artifacts": "/home/codex/work/evm-message-proof-artifacts/rs64-boolean/evm-ordinary-regression",
+    "baseline": "/home/codex/work/evm-message-proof-artifacts/final-lazy-prover/cli",
+    "source_visits": 445,
+    "proof_bytes": 115105,
+    "files": {
+      "proof.bin": {
+        "byte_identical": true,
+        "old_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad",
+        "new_sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+      },
+      "header.json": {
+        "byte_identical": true,
+        "old_sha256": "952cb3a791c3fe47e28a7cf5ec787bdf73da342ce31e413093d3e9c1c858f369",
+        "new_sha256": "952cb3a791c3fe47e28a7cf5ec787bdf73da342ce31e413093d3e9c1c858f369"
+      },
+      "statement.json": {
+        "byte_identical": true,
+        "old_sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5",
+        "new_sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5"
+      },
+      "metadata.json": {
+        "byte_identical": true,
+        "old_sha256": "235941eb223e958df0fb94edc44c9825efc5e0c22e055a331599f9db707c5c19",
+        "new_sha256": "235941eb223e958df0fb94edc44c9825efc5e0c22e055a331599f9db707c5c19"
+      },
+      "claim.json": {
+        "byte_identical": true,
+        "old_sha256": "ed9f5fb8dd1eb30c720c5653897c46695dc6f73d37bfbb5eb3665e343583fb79",
+        "new_sha256": "ed9f5fb8dd1eb30c720c5653897c46695dc6f73d37bfbb5eb3665e343583fb79"
+      }
+    }
+  },
+  "benchmark_inputs": [
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+      "sha256": "bcd0ab46feaa333f62962ca3bf78575cbbf52fd0719681e00e64e848d995801f",
+      "bytes": 469616101
+    },
+    {
+      "path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+      "sha256": "a038b07f8e0391d5dd58e257a4aa33edf94aa7de2b912a5046772e142d4fff3a",
+      "bytes": 138486
+    }
+  ],
+  "cargo_confirmed_fresh": [
+    {
+      "target": "rcs",
+      "fresh": true
+    },
+    {
+      "target": "evm-message-proof",
+      "fresh": true
+    },
+    {
+      "target": "axis-rmfe-profile",
+      "fresh": true
+    }
+  ],
+  "evm_cli": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/rs64-boolean/measured/runtime/evm-message-proof",
+    "sha256": "efe212a28ead6e512bc4db54e6f727da0ec7ef1ed06d5ae2e6471d25eb8a4ce0",
+    "bytes": 5598656
+  }
+}
