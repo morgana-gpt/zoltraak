@@ -215,8 +215,45 @@ setup and prover allocations remain separate costs.
 | 256 | 4,352 | 17 | 113,920 | 8,960 |
 | 512 | 8,704 | 34 | 227,840 | 17,920 |
 
-Validation-only checks passed at every listed size. Actual proof timings for
-these larger sizes are pending. The [extension validation/build record](data/workload-scaling-extension.json)
+Validation-only checks passed at every listed size. Actual native proof
+measurements for these sizes are recorded below. The [extension validation/build record](data/workload-scaling-extension.json)
 records the method, artifact hashes and measured boundary counts. These are
 closed PermCS repetitions under the original key; repeated run/allocator
 origins still preclude interpreting them as an EVM transaction batch.
+
+## Native measurements beyond the floors
+
+The same native executable and fixed program/key were measured at 8/16/32/64
+copies, then separately at 256/512 copies. Each process used an N = 1 cold
+warm-up followed by three rotated rounds. All 20 further proofs verified and
+all changed statements rejected. Proof bytes agree across all three rounds at
+each multiplier; both warm-up proofs agree with the original N = 1 proof.
+
+| Copies | Median prove time | Measured range | PCS log | Keccak cache blocks |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 0.340 s | 0.337–0.343 s | 16 | 1 |
+| 2 | 0.352 s | 0.350–0.353 s | 16 | 1 |
+| 3 | 0.360 s | 0.356–0.361 s | 16 | 1 |
+| 4 | 0.366 s | 0.364–0.368 s | 16 | 1 |
+| 8 | 0.422 s | 0.410–0.465 s | 17 | 1 |
+| 16 | 0.490 s | 0.482–0.490 s | 18 | 2 |
+| 32 | 0.653 s | 0.651–0.656 s | 19 | 3 |
+| 64 | 0.983 s | 0.971–0.989 s | 20 | 5 |
+| 256 | 3.119 s | 3.106–3.173 s | 22 | 17 |
+| 512 | 6.023 s | 4.346–6.041 s | 23 | 34 |
+
+The larger sizes cross both the minimum PCS domain and the single-block
+Keccak range. The matrix-contraction span remains approximately 190 ms; the
+paired Keccak span is approximately 28 ms at 256 copies and 41 ms at 512.
+That flat matrix cost becomes a smaller fraction of total proving time.
+At 512 copies the common quadratic span varies from approximately 3.923 s to
+5.6 s and accounts for most of the observed proving-time spread. All three
+samples are retained; its cause has not been established by these measurements.
+Peak reported RSS in the large run was 9,884,012 KiB, approximately 9.43 GiB.
+
+See the complete [8–64 raw report](data/workload-scaling-native-extended-report.json)
+and [256/512 raw report](data/workload-scaling-native-large-report.json).
+Their [8–64 summary](data/workload-scaling-native-extended-summary.json) and
+[256/512 summary](data/workload-scaling-native-large-summary.json) retain every
+sample, phase range, geometry, and proof hash. The benchmark remains a closed
+PermCS repetition measurement; no block/transaction throughput claim is made.

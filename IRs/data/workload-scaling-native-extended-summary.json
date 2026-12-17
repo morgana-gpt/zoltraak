@@ -1,0 +1,400 @@
+{
+  "scope": "Fixed-key closed PermCS workload repetition; repeated run/allocator origins. This is not a block, transaction batch, or one larger EVM message.",
+  "baseline_commit": "1ac228eb49650e33519ccf92cb1e97360b1fcf5e",
+  "harness_commit": "dec5412eba5c23a35761cc9e68c5dd3b270034ec",
+  "executable_sha256": "774285239aa722f7161eb38f556a1c0e18611c18c553c005d8b4d8fc05f23330",
+  "compile_seconds": 4.947330755,
+  "key_setup_seconds": 19.143284394,
+  "warmup_seconds": 1.036783457,
+  "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+  "all_actual_proofs_accepted": 13,
+  "all_changed_statements_rejected": 13,
+  "samples_per_multiplier": 3,
+  "workloads": [
+    {
+      "copies": 8,
+      "prove_seconds": [
+        0.41025466,
+        0.422349859,
+        0.464531695
+      ],
+      "median_prove_seconds": 0.422349859,
+      "min_prove_seconds": 0.41025466,
+      "max_prove_seconds": 0.464531695,
+      "pcs": {
+        "header_domain_words": 131072,
+        "header_word_bits": 17,
+        "initial_folding_factor": 6,
+        "lane_words": 2048,
+        "pcs_domain_words": 131072,
+        "pcs_stack_log": 17,
+        "written_lanes": 62,
+        "written_words": 126976
+      },
+      "packed_words": 126153,
+      "tiles": 409,
+      "proof_bytes": 209841,
+      "peak_rss_kib": 3170320,
+      "phase_samples_ms": {
+        "Tiled common quadratic layer": [
+          160.86972,
+          165.996762,
+          150.22428299999999
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          11.188428,
+          11.197007,
+          11.203768
+        ],
+        "Tiled universal contraction": [
+          190.90648499999998,
+          192.16919800000002,
+          250.75831399999998
+        ]
+      },
+      "phase_medians_ms": {
+        "Basis": 1.580804,
+        "Commit": 1.7014049999999998,
+        "Final level": 0.354211,
+        "Fold round": 2.7121260000000005,
+        "Glue": 0.01489,
+        "Induce": 0.818882,
+        "Initial tiling": 4.237701,
+        "Lanes": 0.01699,
+        "Lift": 0.10679999999999999,
+        "Local": 102.64850500000001,
+        "Merkle": 0.0030499999999999998,
+        "Mul256 reduction": 0.00172,
+        "NTT": 2.5869260000000005,
+        "OOD": 0.027880000000000002,
+        "Open": 2.888338,
+        "Opening maps": 0.02351,
+        "Power basis": 0.4185,
+        "Product": 3.7710799999999995,
+        "Project": 1.8582950000000003,
+        "Repeats": 0.01712,
+        "Ring switch": 0.233781,
+        "Skip": 2.942227,
+        "Tables": 1.061332,
+        "Tail": 1.8320149999999997,
+        "Tail round": 0.00318,
+        "Tiled PCS opening": 12.348031,
+        "Tiled commitment": 0.960562,
+        "Tiled common quadratic layer": 160.86972,
+        "Tiled packed Keccak base with R1CS": 108.65774,
+        "Tiled paired Keccak rounds 11 through 1": 11.197007,
+        "Tiled product preparation": 5.462174,
+        "Tiled scatter and linear maps": 13.122703,
+        "Tiled universal contraction": 192.16919800000002,
+        "Tiled upper product tree": 3.9430790000000004,
+        "Transpose": 0.32658
+      }
+    },
+    {
+      "copies": 16,
+      "prove_seconds": [
+        0.482301908,
+        0.490322009,
+        0.490280509
+      ],
+      "median_prove_seconds": 0.490280509,
+      "min_prove_seconds": 0.482301908,
+      "max_prove_seconds": 0.490322009,
+      "pcs": {
+        "header_domain_words": 262144,
+        "header_word_bits": 18,
+        "initial_folding_factor": 6,
+        "lane_words": 4096,
+        "pcs_domain_words": 262144,
+        "pcs_stack_log": 18,
+        "written_lanes": 62,
+        "written_words": 253952
+      },
+      "packed_words": 252305,
+      "tiles": 409,
+      "proof_bytes": 219777,
+      "peak_rss_kib": 3170320,
+      "phase_samples_ms": {
+        "Tiled common quadratic layer": [
+          216.60344800000001,
+          217.615001,
+          217.21138000000002
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          16.394520999999997,
+          17.702794,
+          17.913334
+        ],
+        "Tiled universal contraction": [
+          193.112651,
+          198.246133,
+          197.512401
+        ]
+      },
+      "phase_medians_ms": {
+        "Basis": 1.5934549999999998,
+        "Commit": 1.510155,
+        "Final level": 0.33655,
+        "Fold round": 3.7368789999999996,
+        "Glue": 0.020290000000000002,
+        "Induce": 0.7630330000000001,
+        "Initial tiling": 4.559940999999999,
+        "Lanes": 0.031149999999999997,
+        "Lift": 0.13709000000000002,
+        "Local": 117.99648,
+        "Merkle": 0.0030600000000000002,
+        "Mul256 reduction": 0.0016690000000000001,
+        "NTT": 2.729137,
+        "OOD": 0.043380999999999996,
+        "Open": 3.6679890000000004,
+        "Opening maps": 0.02333,
+        "Power basis": 0.6444920000000001,
+        "Product": 6.526847999999999,
+        "Project": 2.909408,
+        "Repeats": 0.02681,
+        "Ring switch": 0.14164000000000002,
+        "Skip": 6.052683999999999,
+        "Tables": 1.5439360000000002,
+        "Tail": 3.366167,
+        "Tail round": 0.0036899999999999997,
+        "Tiled PCS opening": 15.509268,
+        "Tiled commitment": 1.2332930000000002,
+        "Tiled common quadratic layer": 217.21138000000002,
+        "Tiled packed Keccak base with R1CS": 128.036588,
+        "Tiled paired Keccak rounds 11 through 1": 17.702794,
+        "Tiled product preparation": 6.180955,
+        "Tiled scatter and linear maps": 12.989072,
+        "Tiled universal contraction": 197.512401,
+        "Tiled upper product tree": 4.609692,
+        "Transpose": 0.32885899999999996
+      }
+    },
+    {
+      "copies": 32,
+      "prove_seconds": [
+        0.650774447,
+        0.652631592,
+        0.656120511
+      ],
+      "median_prove_seconds": 0.652631592,
+      "min_prove_seconds": 0.650774447,
+      "max_prove_seconds": 0.656120511,
+      "pcs": {
+        "header_domain_words": 524288,
+        "header_word_bits": 19,
+        "initial_folding_factor": 6,
+        "lane_words": 8192,
+        "pcs_domain_words": 524288,
+        "pcs_stack_log": 19,
+        "written_lanes": 62,
+        "written_words": 507904
+      },
+      "packed_words": 504609,
+      "tiles": 409,
+      "proof_bytes": 228609,
+      "peak_rss_kib": 3160316,
+      "phase_samples_ms": {
+        "Tiled common quadratic layer": [
+          361.227008,
+          362.433911,
+          366.05388
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          21.467463,
+          20.665381,
+          20.903372
+        ],
+        "Tiled universal contraction": [
+          190.133963,
+          192.66256900000002,
+          191.811727
+        ]
+      },
+      "phase_medians_ms": {
+        "Basis": 1.5752439999999999,
+        "Commit": 1.129382,
+        "Final level": 1.231773,
+        "Fold round": 5.763204,
+        "Glue": 0.03104,
+        "Induce": 0.815083,
+        "Initial tiling": 5.588153,
+        "Lanes": 0.059969999999999996,
+        "Lift": 0.14296999999999999,
+        "Local": 90.38524399999999,
+        "Merkle": 0.00312,
+        "Mul256 reduction": 0.0015999999999999999,
+        "NTT": 3.560449,
+        "OOD": 0.07548,
+        "Open": 4.11709,
+        "Opening maps": 0.04343,
+        "Power basis": 0.66584,
+        "Product": 7.260500000000002,
+        "Project": 4.839692,
+        "Repeats": 0.03016,
+        "Ring switch": 0.23743,
+        "Skip": 6.071196,
+        "Tables": 3.001468,
+        "Tail": 5.0814129999999995,
+        "Tail round": 0.005131,
+        "Tiled PCS opening": 22.590786,
+        "Tiled commitment": 2.428326,
+        "Tiled common quadratic layer": 362.433911,
+        "Tiled packed Keccak base with R1CS": 110.303874,
+        "Tiled paired Keccak rounds 11 through 1": 20.903372,
+        "Tiled product preparation": 9.695864,
+        "Tiled scatter and linear maps": 13.516373,
+        "Tiled universal contraction": 191.811727,
+        "Tiled upper product tree": 7.518688,
+        "Transpose": 0.3573700000000001
+      }
+    },
+    {
+      "copies": 64,
+      "prove_seconds": [
+        0.982977133,
+        0.971369374,
+        0.988853149
+      ],
+      "median_prove_seconds": 0.982977133,
+      "min_prove_seconds": 0.971369374,
+      "max_prove_seconds": 0.988853149,
+      "pcs": {
+        "header_domain_words": 1048576,
+        "header_word_bits": 20,
+        "initial_folding_factor": 6,
+        "lane_words": 16384,
+        "pcs_domain_words": 1048576,
+        "pcs_stack_log": 20,
+        "written_lanes": 62,
+        "written_words": 1015808
+      },
+      "packed_words": 1009217,
+      "tiles": 409,
+      "proof_bytes": 249761,
+      "peak_rss_kib": 3170488,
+      "phase_samples_ms": {
+        "Tiled common quadratic layer": [
+          686.919288,
+          678.6642969999999,
+          692.263241
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          23.919999,
+          23.94779,
+          23.324008
+        ],
+        "Tiled universal contraction": [
+          193.832211,
+          188.088017,
+          193.14208
+        ]
+      },
+      "phase_medians_ms": {
+        "Basis": 1.569364,
+        "Commit": 2.188405,
+        "Final level": 0.403392,
+        "Fold round": 9.729166000000001,
+        "Glue": 0.044081,
+        "Induce": 0.9724919999999999,
+        "Initial tiling": 6.827457,
+        "Lanes": 0.14151,
+        "Lift": 0.125011,
+        "Local": 76.58671,
+        "Merkle": 0.00402,
+        "Mul256 reduction": 0.00153,
+        "NTT": 8.48556,
+        "OOD": 0.12159,
+        "Open": 5.002822,
+        "Opening maps": 0.08729999999999999,
+        "Power basis": 0.660852,
+        "Product": 8.145741000000001,
+        "Project": 8.557844,
+        "Repeats": 0.046931,
+        "Ring switch": 0.856012,
+        "Skip": 6.099133999999999,
+        "Tables": 3.6220990000000004,
+        "Tail": 5.900196,
+        "Tail round": 0.0027,
+        "Tiled PCS opening": 24.758992,
+        "Tiled commitment": 6.301056,
+        "Tiled common quadratic layer": 686.919288,
+        "Tiled packed Keccak base with R1CS": 92.829541,
+        "Tiled paired Keccak rounds 11 through 1": 23.919999,
+        "Tiled product preparation": 11.315908,
+        "Tiled scatter and linear maps": 16.880042000000003,
+        "Tiled universal contraction": 193.14208,
+        "Tiled upper product tree": 8.773482000000001,
+        "Transpose": 0.35684099999999996
+      }
+    }
+  ],
+  "proof_artifacts": [
+    {
+      "name": "round1-16x-proof.bin",
+      "bytes": 219777,
+      "sha256": "ba1c22d978ce29f406138df8f9bd206a8e8e0fd367ece885fa766941982954ef"
+    },
+    {
+      "name": "round1-32x-proof.bin",
+      "bytes": 228609,
+      "sha256": "663386f1778597e2885922af0fd42d8e4821a3e228e39072cc00e8e310123207"
+    },
+    {
+      "name": "round1-64x-proof.bin",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18"
+    },
+    {
+      "name": "round1-8x-proof.bin",
+      "bytes": 209841,
+      "sha256": "d91d31efa0d81ea808b56d33582f82999dd6b15708aaeec21b515e0900be9d35"
+    },
+    {
+      "name": "round2-16x-proof.bin",
+      "bytes": 219777,
+      "sha256": "ba1c22d978ce29f406138df8f9bd206a8e8e0fd367ece885fa766941982954ef"
+    },
+    {
+      "name": "round2-32x-proof.bin",
+      "bytes": 228609,
+      "sha256": "663386f1778597e2885922af0fd42d8e4821a3e228e39072cc00e8e310123207"
+    },
+    {
+      "name": "round2-64x-proof.bin",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18"
+    },
+    {
+      "name": "round2-8x-proof.bin",
+      "bytes": 209841,
+      "sha256": "d91d31efa0d81ea808b56d33582f82999dd6b15708aaeec21b515e0900be9d35"
+    },
+    {
+      "name": "round3-16x-proof.bin",
+      "bytes": 219777,
+      "sha256": "ba1c22d978ce29f406138df8f9bd206a8e8e0fd367ece885fa766941982954ef"
+    },
+    {
+      "name": "round3-32x-proof.bin",
+      "bytes": 228609,
+      "sha256": "663386f1778597e2885922af0fd42d8e4821a3e228e39072cc00e8e310123207"
+    },
+    {
+      "name": "round3-64x-proof.bin",
+      "bytes": 249761,
+      "sha256": "a6fd92b74eafbedc789887f1175de0ff77490698bf664d22534014b55f237c18"
+    },
+    {
+      "name": "round3-8x-proof.bin",
+      "bytes": 209841,
+      "sha256": "d91d31efa0d81ea808b56d33582f82999dd6b15708aaeec21b515e0900be9d35"
+    },
+    {
+      "name": "warmup-1x-proof.bin",
+      "bytes": 114529,
+      "sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d"
+    }
+  ],
+  "same_proof_bytes_across_rounds_per_multiplier": true,
+  "warmup_proof_byte_identical_to_original_native": true
+}
