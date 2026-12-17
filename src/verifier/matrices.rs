@@ -17,6 +17,31 @@ use std::{
     sync::OnceLock,
 };
 
+/// Experimental prover-only Boolean matrix evaluation. The default retains
+/// selected-root traversal; level modes evaluate the complete Boolean group.
+/// ParallelLevels must not be used from a nested parallel pool task.
+#[cfg(feature = "prover")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ExperimentalBooleanMatrixEvaluation {
+    #[default]
+    SelectedRoots,
+    SerialLevels,
+    ParallelLevels,
+}
+
+/// Read-only capacities of the private experimental structural cache; no field values.
+#[cfg(feature = "prover")]
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct ExperimentalBooleanMatrixPlanStatistics {
+    pub roots: usize,
+    pub closure_nodes: usize,
+    pub levels: usize,
+    pub widest_level: usize,
+    pub factor_descriptors: usize,
+    pub factor_occurrences: usize,
+    pub capacity_bytes: usize,
+}
+
 /// Authoritative matrix key. The serialized form consists of one tensor graph
 /// and its root. The fresh-claim directory is derived from the root's patches.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -27,6 +52,12 @@ pub struct Matrices {
     // All roots in one group use the same point for a fresh claim.
     #[serde(skip)]
     groups: OnceLock<[Vec<LocalMatrix>; 3]>,
+    #[cfg(feature = "prover")]
+    #[serde(skip)]
+    boolean_level_plan: OnceLock<crate::recursive_tensor::NativeLevelPlan>,
+    #[cfg(feature = "prover")]
+    #[serde(skip)]
+    boolean_evaluation: ExperimentalBooleanMatrixEvaluation,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -132,6 +163,10 @@ impl Matrices {
             dag,
             root,
             groups: OnceLock::new(),
+            #[cfg(feature = "prover")]
+            boolean_level_plan: OnceLock::new(),
+            #[cfg(feature = "prover")]
+            boolean_evaluation: Default::default(),
         };
         matrices.validate(program)?;
         Ok(matrices)
@@ -141,6 +176,27 @@ impl Matrices {
         self.groups
             .get()
             .ok_or(Error::must_not_happen(crate::ErrorPath::Statement, "matrix graph requires validation"))
+    }
+
+    #[cfg(feature = "prover")]
+    pub(super) fn set_experimental_boolean_evaluation(&mut self, mode: ExperimentalBooleanMatrixEvaluation) -> Result<()> {
+        let groups = self.prepared_groups()?;
+        if mode != ExperimentalBooleanMatrixEvaluation::SelectedRoots && self.boolean_level_plan.get().is_none() {
+            let _setup = tracing::info_span!("Boolean matrix level plan construction").entered();
+            let roots: Vec<_> = groups[1].iter().map(|matrix| matrix.root).collect();
+            let plan = self.dag.native_level_plan(&roots)?;
+            self.boolean_level_plan.set(plan).unwrap_or_else(|_| unreachable!("exclusive level-plan initialization"));
+        }
+        self.boolean_evaluation = mode;
+        Ok(())
+    }
+
+    #[cfg(feature = "prover")]
+    pub(super) fn experimental_boolean_plan_statistics(&self) -> Option<ExperimentalBooleanMatrixPlanStatistics> {
+        let [roots, closure_nodes, levels, widest_level, factor_descriptors, factor_occurrences, capacity_bytes]
+            = self.boolean_level_plan.get()?.statistics();
+        Some(ExperimentalBooleanMatrixPlanStatistics { roots, closure_nodes, levels, widest_level,
+            factor_descriptors, factor_occurrences, capacity_bytes })
     }
 
     /// Validate the supplied metadata on every call. Ordinary support and Boolean
@@ -352,9 +408,18 @@ impl Matrices {
                 .filter(|matrix| selected[matrix.component]).collect();
             let roots: Vec<_> = matrices.iter().map(|matrix| matrix.root).collect();
             drop(root_span);
-            let values = self.dag.evaluate_prover_roots(
-                &roots, &[&[], word, high, source_point, &[]],
-            )?;
+            let point = [&[][..], word, high, source_point, &[][..]];
+            let values = if group == 1 && !roots.is_empty()
+                && self.boolean_evaluation != ExperimentalBooleanMatrixEvaluation::SelectedRoots {
+                // Validated local roots have uniform dimensions within a group.
+                // A nonempty selected root therefore covers the entire plan point.
+                let plan = self.boolean_level_plan.get().ok_or_else(|| matrix_error("Boolean level plan requires opt-in preparation"))?;
+                let all = self.dag.evaluate_prover_levels(plan, &point,
+                    self.boolean_evaluation == ExperimentalBooleanMatrixEvaluation::ParallelLevels)?;
+                groups[group].iter().enumerate().filter(|(_, matrix)| selected[matrix.component]).map(|(index, _)| all[index]).collect()
+            } else {
+                self.dag.evaluate_prover_roots(&roots, &point)?
+            };
             let _aggregation_span = tracing::info_span!("Inactive matrix aggregation", group).entered();
             for (matrix, value) in matrices.into_iter().zip(values) {
                 let term = value * operands.scales[matrix.channel];

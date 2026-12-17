@@ -171,14 +171,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let traced = std::env::var("EVM_MESSAGE_PROOF_TRACE").is_ok_and(|value| value == "1");
     let tracing_guard = traced.then(|| tracing::subscriber::set_default(spans.clone()));
     let key_started = Instant::now();
-    let key = Verifier::from_rcs(prepared.bridge.source(), Profile::default())?;
+    let mut key = Verifier::from_rcs(prepared.bridge.source(), Profile::default())?;
+    use rcs::verifier::ExperimentalBooleanMatrixEvaluation as MatrixEvaluation;
+    let matrix_evaluation_name = std::env::var("RCS_BOOLEAN_MATRIX_EVALUATION")
+        .unwrap_or_else(|_| "parallel".to_owned());
+    let matrix_evaluation = match matrix_evaluation_name.as_str() {
+        "selected" => MatrixEvaluation::SelectedRoots,
+        "serial" => MatrixEvaluation::SerialLevels,
+        "parallel" => MatrixEvaluation::ParallelLevels,
+        _ => return Err("RCS_BOOLEAN_MATRIX_EVALUATION must be selected, serial, or parallel".into()),
+    };
+    key.set_experimental_boolean_matrix_evaluation(matrix_evaluation)?;
     let key_prepare_ms = key_started.elapsed().as_secs_f64() * 1000.;
     let (header, packed) = pack_frames(key.program(), &prepared.frames, vec![])?;
     let packed_words = packed.len();
     let prepare_ms = start.elapsed().as_secs_f64() * 1000.;
     eprintln!(
         "{}",
-        json!({"stage":"proving","packed_words":packed_words,"tiles":header.tiles.len(),"word_bits":header.word_bits,"key_prepare_ms":key_prepare_ms})
+        json!({"stage":"proving","packed_words":packed_words,"tiles":header.tiles.len(),"word_bits":header.word_bits,"key_prepare_ms":key_prepare_ms,"matrix_evaluation":matrix_evaluation_name,"matrix_plan":key.experimental_boolean_matrix_plan_statistics()})
     );
     let start = Instant::now();
     let proof = key.prove_owned(&prepared.statement, &header, packed)?;
@@ -206,7 +216,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         serde_json::to_vec_pretty(&header)?,
     )?;
     std::fs::write(directory.join("proof.bin"), &proof)?;
-    let report = json!({"accepted":true,"run":prepared.validation.run,"source_components":prepared.bridge.original_components(),"adapter_components":prepared.bridge.source().components.len()-prepared.bridge.original_components(),"source_width":prepared.bridge.tuple_width(),"public_rows":prepared.statement.read_once.len(),"adapter_visits":prepared.statement.read_once.len()+1,"adapter_witness_words":prepared.bridge.source().components.iter().zip(&prepared.statement.counts).skip(prepared.bridge.original_components()).map(|(c,n)|c.witness_words as usize*(*n as usize)).sum::<usize>(),"packed_words":packed_words,"tiles":header.tiles.len(),"word_bits":header.word_bits,"proof_bytes":proof.len(),"compile_ms":compile_ms,"prepare_ms":prepare_ms,"key_prepare_ms":key_prepare_ms,"prove_ms":prove_ms,"verify_ms":verify_ms,"max_rss_kib":rss_kib(),"message":prepared.validation,"program_id":format!("{:?}",key.program_id()),"pcs":pcs_layout(&header,&proof)?,"build":build_profile(),"profile":Profile::default(),"protocol_version":rcs::PROTOCOL_VERSION,"log_inv_rate":message_proof::LOG_INV_RATE,"layout":layout(&prepared.bridge,key.program(),&names,&prepared.statement.counts),"phase_profile":if traced{spans.report()}else{serde_json::Value::Null}});
+    let report = json!({"accepted":true,"run":prepared.validation.run,"source_components":prepared.bridge.original_components(),"adapter_components":prepared.bridge.source().components.len()-prepared.bridge.original_components(),"source_width":prepared.bridge.tuple_width(),"public_rows":prepared.statement.read_once.len(),"adapter_visits":prepared.statement.read_once.len()+1,"adapter_witness_words":prepared.bridge.source().components.iter().zip(&prepared.statement.counts).skip(prepared.bridge.original_components()).map(|(c,n)|c.witness_words as usize*(*n as usize)).sum::<usize>(),"packed_words":packed_words,"tiles":header.tiles.len(),"word_bits":header.word_bits,"proof_bytes":proof.len(),"compile_ms":compile_ms,"prepare_ms":prepare_ms,"key_prepare_ms":key_prepare_ms,"prove_ms":prove_ms,"verify_ms":verify_ms,"max_rss_kib":rss_kib(),"message":prepared.validation,"program_id":format!("{:?}",key.program_id()),"pcs":pcs_layout(&header,&proof)?,"build":build_profile(),"profile":Profile::default(),"protocol_version":rcs::PROTOCOL_VERSION,"log_inv_rate":message_proof::LOG_INV_RATE,"matrix_evaluation":matrix_evaluation_name,"matrix_plan":key.experimental_boolean_matrix_plan_statistics(),"layout":layout(&prepared.bridge,key.program(),&names,&prepared.statement.counts),"phase_profile":if traced{spans.report()}else{serde_json::Value::Null}});
     std::fs::write(
         directory.join("report.json"),
         serde_json::to_vec_pretty(&report)?,

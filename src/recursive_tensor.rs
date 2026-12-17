@@ -96,6 +96,34 @@ enum NativeNode {
     Sum(Vec<NativePatch>),
 }
 
+/// Private, graph-derived topology and factor occurrences for one immutable root group.
+/// Numeric weights and values are deliberately absent from this cache.
+#[cfg(feature = "prover")]
+#[derive(Clone, Debug)]
+pub(crate) struct NativeLevelPlan {
+    roots: Vec<NodeId>,
+    ids: Vec<usize>,
+    offsets: Vec<usize>,
+    last: Option<usize>,
+    suffixes: Vec<Suffix>,
+    factor_starts: Vec<usize>,
+    factor_ids: Vec<usize>,
+}
+
+#[cfg(feature = "prover")]
+impl NativeLevelPlan {
+    pub(crate) fn statistics(&self) -> [usize; 7] {
+        [self.roots.len(), self.ids.len(), self.offsets.len() - 1,
+            self.offsets.windows(2).map(|v| v[1] - v[0]).max().unwrap_or(0),
+            self.suffixes.len(), self.factor_ids.len(),
+            std::mem::size_of::<Self>()
+                + self.roots.capacity() * std::mem::size_of::<NodeId>()
+                + (self.ids.capacity() + self.offsets.capacity() + self.factor_starts.capacity()
+                    + self.factor_ids.capacity()) * std::mem::size_of::<usize>()
+                + self.suffixes.capacity() * std::mem::size_of::<Suffix>()]
+    }
+}
+
 /// A fixed-rank acyclic tensor description. Node contents are immutable, so a
 /// valid description stays valid when more tensors are appended.
 #[derive(Clone, Debug, Serialize)]
@@ -493,6 +521,130 @@ impl Description {
             .into_iter()
             .map(|value: F128| E::new(value.c0, value.c1))
             .collect())
+    }
+
+    /// Derive only structural data from the validated native graph. Callers retain
+    /// this privately alongside the same immutable description and root directory.
+    #[cfg(feature = "prover")]
+    pub(crate) fn native_level_plan(&self, roots: &[NodeId]) -> Result<NativeLevelPlan> {
+        for &root in roots { self.node(root)?; }
+        let last = roots.iter().map(|id| id.0).max();
+        let size = last.map_or(Ok(0), |id| id.checked_add(1).ok_or_else(|| invalid("plan size")))?;
+        let mut reachable = vec![false; size];
+        for root in roots { reachable[root.0] = true; }
+        for id in (0..size).rev() {
+            if !reachable[id] { continue; }
+            match &self.native[id] {
+                NativeNode::Constant(_) => {},
+                NativeNode::Alias(child) => reachable[*child] = true,
+                NativeNode::Split { zero, one, .. } => { reachable[*zero] = true; reachable[*one] = true; },
+                NativeNode::Sum(edges) => for edge in edges { reachable[edge.child] = true; },
+            }
+        }
+        let mut levels = vec![0usize; size];
+        let mut counts = Vec::<usize>::new();
+        let mut suffixes = Vec::new();
+        let mut suffix_ids = HashMap::new();
+        let mut factor_starts = Vec::with_capacity(size.checked_add(1).ok_or_else(|| invalid("plan size"))?);
+        let mut factor_ids = Vec::new();
+        for id in 0..size {
+            factor_starts.push(factor_ids.len());
+            if !reachable[id] { continue; }
+            let child_level = match &self.native[id] {
+                NativeNode::Constant(_) => None,
+                NativeNode::Alias(child) => Some(levels[*child]),
+                NativeNode::Split { zero, one, .. } => Some(levels[*zero].max(levels[*one])),
+                NativeNode::Sum(edges) => {
+                    for edge in edges {
+                        for suffix in &edge.factors {
+                            let next = suffixes.len();
+                            let index = *suffix_ids.entry(*suffix).or_insert_with(|| { suffixes.push(*suffix); next });
+                            factor_ids.push(index);
+                        }
+                    }
+                    edges.iter().map(|edge| levels[edge.child]).max()
+                },
+            };
+            let level = child_level.map_or(Ok(0), |n| n.checked_add(1).ok_or_else(|| invalid("plan level")))?;
+            levels[id] = level;
+            counts.resize(counts.len().max(level + 1), 0);
+            counts[level] += 1;
+        }
+        factor_starts.push(factor_ids.len());
+        let mut offsets = vec![0usize];
+        for count in counts { offsets.push(offsets.last().unwrap().checked_add(count).ok_or_else(|| invalid("plan levels"))?); }
+        let mut ids = vec![0; *offsets.last().unwrap()];
+        let mut cursors = offsets.clone();
+        for id in 0..size {
+            if reachable[id] { let level = levels[id]; ids[cursors[level]] = id; cursors[level] += 1; }
+        }
+        Ok(NativeLevelPlan { roots: roots.to_vec(), ids, offsets, last, suffixes, factor_starts, factor_ids })
+    }
+
+    /// Exact native arithmetic on a structural level plan. Dispatch occurs only
+    /// inside a level; all child values and fresh factors are read-only there.
+    /// This must not be called from an outer parallel pool task.
+    #[cfg(feature = "prover")]
+    pub(crate) fn evaluate_prover_levels(
+        &self, plan: &NativeLevelPlan, point: &[&[E]], parallel_levels: bool,
+    ) -> Result<Vec<E>> {
+        use primitives::field::F128;
+        let _wall = tracing::info_span!("Boolean matrix level evaluation", parallel_levels).entered();
+        let validation = tracing::info_span!("Graph root validation").entered();
+        if point.len() != self.rank { return Err(invalid("evaluation point rank")); }
+        for &root in &plan.roots {
+            if self.axis_bits(root)?.iter().zip(point).any(|(&bits, p)| bits > p.len()) {
+                return Err(invalid("evaluation point dimensions"));
+            }
+        }
+        let Some(last) = plan.last else { return Ok(Vec::new()); };
+        drop(validation);
+        let preparation = tracing::info_span!("Boolean matrix factor preparation").entered();
+        let points: Vec<Vec<F128>> = point.iter().map(|axis| axis.iter().map(|v| F128::new(v.c0, v.c1)).collect()).collect();
+        let factors: Vec<_> = plan.suffixes.iter().map(|factor| {
+            if factor.high == factor.low + 1 {
+                let r = points[factor.axis][factor.low];
+                if factor.block == 0 { F128::ONE + r } else { r }
+            } else {
+                points[factor.axis][factor.low..factor.high].iter().enumerate().fold(F128::ONE, |value, (bit, &r)|
+                    value * if factor.block >> bit & 1 == 0 { F128::ONE + r } else { r })
+            }
+        }).collect();
+        drop(preparation);
+        let allocation = tracing::info_span!("Graph values allocation").entered();
+        let mut values = vec![F128::ZERO; last + 1];
+        drop(allocation);
+        for (level, range) in plan.offsets.windows(2).enumerate() {
+            let ids = &plan.ids[range[0]..range[1]];
+            let evaluation = tracing::info_span!("Boolean matrix level nodes", level, nodes = ids.len()).entered();
+            let evaluate = |index: usize| {
+                let id = ids[index];
+                match &self.native[id] {
+                    NativeNode::Constant(value) => F128::new(value.c0, value.c1),
+                    NativeNode::Alias(child) => values[*child],
+                    NativeNode::Split { zero, one, axis, bit } => values[*zero] + (values[*zero] + values[*one]) * points[*axis][*bit],
+                    NativeNode::Sum(edges) => {
+                        let factor_ids = &plan.factor_ids[plan.factor_starts[id]..plan.factor_starts[id + 1]];
+                        let mut cursor = 0;
+                        edges.iter().map(|edge| {
+                            let mut value = values[edge.child];
+                            if edge.coefficient != E::ONE { value = value * F128::new(edge.coefficient.c0, edge.coefficient.c1); }
+                            for _ in &edge.factors {
+                                let weight = factors[factor_ids[cursor]]; cursor += 1;
+                                value = if value == F128::ONE { weight } else { value * weight };
+                            }
+                            value
+                        }).sum()
+                    },
+                }
+            };
+            let results = if parallel_levels && ids.len() >= 96 { parallel::map_collect(ids.len(), evaluate) }
+                else { (0..ids.len()).map(evaluate).collect() };
+            drop(evaluation);
+            let _scatter = tracing::info_span!("Boolean matrix level scatter", level).entered();
+            for (&id, value) in ids.iter().zip(results) { values[id] = value; }
+        }
+        Ok(plan.roots.iter().map(|root| { let v = values[root.0]; E::new(v.c0, v.c1) }).collect())
     }
 
     fn evaluate_roots_with<F: RootScalar>(
@@ -976,4 +1128,69 @@ mod tests {
         assert!(serde_json::from_value::<Description>(encoded).is_err());
         Ok(())
     }
+    #[cfg(feature = "prover")]
+    #[test]
+    fn native_level_plan_matches_closure_values_and_reloaded_graph() -> Result<()> {
+        let mut graph = Description::new(2);
+        let one = graph.scalar(E::ONE);
+        let constants: Vec<_> = (0..130).map(|i| graph.scalar(E::new(3 + i, 17 + 3 * i))).collect();
+        let alias = graph.tensor(vec![1, 0], vec![Patch::new(one, vec![0, 0]), Patch::new(one, vec![1, 0])])?;
+        let split = graph.tensor(vec![1, 0], vec![Patch::new(constants[0], vec![0, 0]), Patch::new(constants[1], vec![1, 0])])?;
+        let mut edges: Vec<_> = constants.iter().enumerate().map(|(i, &id)|
+            Patch::scaled(id, vec![i % 8, (i / 8) % 4], E::new(i as u64 + 3, 5))).collect();
+        edges.extend([Patch::new(alias, vec![1, 0]), Patch::new(split, vec![0, 1])]);
+        let sum = graph.tensor(vec![3, 2], edges)?;
+        let empty = graph.tensor(vec![3, 2], Vec::new())?;
+        let roots = [sum, split, alias, sum, empty];
+        let plan = graph.native_level_plan(&roots)?;
+        let mut reachable = std::collections::BTreeSet::new();
+        let mut stack = roots.to_vec();
+        while let Some(id) = stack.pop() {
+            if reachable.insert(id.index()) {
+                if let Contents::Sum(edges) = &graph.node(id)?.contents { stack.extend(edges.iter().map(|edge| edge.tensor)); }
+            }
+        }
+        assert_eq!(plan.ids.iter().copied().collect::<std::collections::BTreeSet<_>>(), reachable);
+        let mut levels = vec![None; graph.node_count()];
+        for (level, offsets) in plan.offsets.windows(2).enumerate() {
+            let ids = &plan.ids[offsets[0]..offsets[1]];
+            assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
+            for &id in ids {
+                let children: Vec<_> = match &graph.native[id] {
+                    NativeNode::Constant(_) => vec![], NativeNode::Alias(child) => vec![*child],
+                    NativeNode::Split { zero, one, .. } => vec![*zero, *one],
+                    NativeNode::Sum(edges) => edges.iter().map(|edge| edge.child).collect(),
+                };
+                assert!(children.iter().all(|&child| levels[child].is_some_and(|value| value < level)));
+                assert_eq!(level, children.iter().map(|&child| levels[child].unwrap() + 1).max().unwrap_or(0));
+                levels[id] = Some(level);
+            }
+        }
+        assert!(plan.statistics()[3] >= 130); // exercise the parallel-dispatch branch
+        let encoded = serde_json::to_vec(&graph)?;
+        let reloaded: Description = serde_json::from_slice(&encoded)?;
+        let reloaded_plan = reloaded.native_level_plan(&roots)?;
+        for seed in 0..3u64 {
+            let x: Vec<_> = (0..3).map(|i| E::new(13 + seed + i, 19 + i * 7)).collect();
+            let y: Vec<_> = (0..2).map(|i| E::new(23 + seed + i, 29 + i * 11)).collect();
+            let point = [&x[..], &y[..]];
+            let expected = graph.evaluate_roots(&roots, &point)?;
+            assert_eq!(graph.evaluate_prover_roots(&roots, &point)?, expected);
+            for parallel in [false, true] {
+                assert_eq!(graph.evaluate_prover_levels(&plan, &point, parallel)?, expected);
+                assert_eq!(reloaded.evaluate_prover_levels(&reloaded_plan, &point, parallel)?, expected);
+            }
+        }
+        let point = [&[E::ZERO, E::ONE, E::ZERO][..], &[E::ONE, E::ZERO][..]];
+        assert_eq!(graph.evaluate_prover_levels(&plan, &point, true)?, graph.evaluate_roots(&roots, &point)?);
+        assert_eq!(serde_json::to_vec(&graph)?, encoded);
+        assert!(graph.evaluate_prover_levels(&plan, &[], true).is_err());
+        assert!(graph.evaluate_prover_levels(&plan, &[&[], &[]], true).is_err());
+        assert!(graph.native_level_plan(&[NodeId(graph.node_count())]).is_err());
+        let empty_plan = graph.native_level_plan(&[])?;
+        assert!(graph.evaluate_prover_levels(&empty_plan, &[], true).is_err());
+        assert!(graph.evaluate_prover_levels(&empty_plan, &[&[], &[]], true)?.is_empty());
+        Ok(())
+    }
+
 }
