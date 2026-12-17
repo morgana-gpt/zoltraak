@@ -1,14 +1,14 @@
 import ZkEvm.Circuit.ModexpPrecompile
 
-/-! Ranked Comba full products in eight64-word banks of a native frame's
-private RAM. A request uses1…32 radix2^256 digits. Squaring coalesces diagonal
-reads and doubles offdiagonal products. Flags123–125 belong to this family. -/
+/-! Ranked Comba full products in eight 64-word banks of a native frame's
+private RAM. A request uses 1…32 radix 2^256 digits. Squaring coalesces diagonal
+reads and doubles offdiagonal products. Flags 123–125 belong to this family. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
-/-- Low6 bits carry the high accumulator bits. Next33 bits carry
-n/column/term/end6 each and three bank IDs3 each. All remaining bits are zero. -/
+/-- Low 6 bits carry the high accumulator bits. Next 33 bits carry
+n/column/term/end 6 bits each and three bank IDs 3 bits each. All remaining bits are zero. -/
 def wideProductPacked (high n column term finish : BVExpr 6) (bankA bankB bankOut : BVExpr 3) : BVExpr 64 :=
   ([(0,zeroExtend high 58),(6,zeroExtend n 58),(12,zeroExtend column 58),
     (18,zeroExtend term 58),(24,zeroExtend finish 58),(30,zeroExtend bankA 61),
@@ -38,8 +38,8 @@ inductive WideProductTerm where
   | distinct | squareOffDiagonal | squareDiagonal
   deriving BEq
 
-/-- Payload13 followed by sourceA4/sourceB4, timestamps21/22 and the eight
-actual native result hints23…30. Diagonal inputs for sourceB are unused. -/
+/-- Thirteen cursor payload words followed by two four-word source digits,
+timestamps at indices 21/22 and eight actual native result hints at 23…30. Diagonal inputs for sourceB are unused. -/
 def wideProductTerm (kind : WideProductTerm) : Except String NamedCircuit := do
   let packed := scalarInput 12
   let high : BVExpr 6 := .extract 0 6 packed
@@ -88,9 +88,9 @@ def wideProductTerm (kind : WideProductTerm) : Except String NamedCircuit := do
     | .squareDiagonal => "wide_product_square_diagonal") 31 ordinary guards receives sends
     #[⟨"integer_mul256_wide",a ++ b,laneInputs 23 8⟩]
 
-/-- Payload13, previous output word13…16 and its timestamp17. Column
+/-- Thirteen cursor payload words, previous output digit at 13…16 and timestamp at 17. Column
 completion reconstructs term=end+1 at the receive port, preventing early exit.
-The final case receives zero upper carry structurally and never emits124. -/
+The final case receives zero upper carry structurally and never emits flag 124. -/
 def wideProductColumn (last : Bool) : Except String NamedCircuit := do
   let packed := scalarInput 12
   let high : BVExpr 6 := if last then .const 0 else .extract 0 6 packed
