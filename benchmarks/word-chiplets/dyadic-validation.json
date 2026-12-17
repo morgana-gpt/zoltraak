@@ -1,0 +1,74 @@
+{
+  "scope": "actual-source portable algebra checks; not native full-protocol or EVM performance validation",
+  "source_commit": "7b46455c3f09093ab6d244d09018835f59c1b7ed",
+  "frozen_rcs_source_commit": "1b8d3deb3a59b363b34b74a8842da2ff8c11db92",
+  "frozen_rcs_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/first-field-and-proof/runtime/librcs-263a2de857d38033.rlib",
+  "frozen_rcs_sha256": "837862393dfa2c8d92c79b2e862bf2805c2731f940e568f3b4eca9a7b1541aac",
+  "frozen_manifest_sha256": "8a8fd1a518ca1d7910d21984cb0e710593b277c19fcba1dc66bdc42acf910907",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "flags": [
+    "--edition",
+    "2024",
+    "--test",
+    "-C",
+    "opt-level=2",
+    "-C",
+    "target-cpu=native"
+  ],
+  "cfg": "not(feature=\"prover\")",
+  "checks_passed": 7,
+  "inputs": [
+    {
+      "path": "src/word_chiplets/matrix.rs",
+      "sha256": "91ec4cc027b7e1c35e686a8b9fb885d659c49bc1bd04567e0569b8261663a424",
+      "bytes": 16609
+    },
+    {
+      "path": "src/word_chiplets/tiling.rs",
+      "sha256": "29caede6affa6e1b3e26bd23dc0276244440955f986617d9cedf0b814bf693b0",
+      "bytes": 20544
+    },
+    {
+      "path": "src/word_chiplets/primary.rs",
+      "sha256": "ca6652aee6d8ec5c79de5268ebc5f040ceaef215a5a1a197058f19294929ea2a",
+      "bytes": 6948
+    },
+    {
+      "path": "src/word_chiplets/dyadic.rs",
+      "sha256": "82e61d254756a048378faac09180d57d63858bc0e5914a0a4b8a89744527367f",
+      "bytes": 8542
+    },
+    {
+      "path": "src/word_chiplets/functional.rs",
+      "sha256": "ed94ac68e627295aed70643a420d68766b79aafa7dcdf4d473917cefd91ffe3d",
+      "bytes": 5929
+    },
+    {
+      "path": "src/word_chiplets/dyadic_checks.rs",
+      "sha256": "d25744d9600e1fddb16d1848bf0c6f34affbe95e7d45486121c44f226178df79",
+      "bytes": 8589
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/harness.rs",
+      "sha256": "89ede7c4feaedf1774b305d711e99706b7474c62c9a6aeb25759f31f078dfc7b",
+      "bytes": 730
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/build.log",
+      "sha256": "576103c78292c8f650f4795a569824994857062e4fab79f383384a4cae49993b",
+      "bytes": 667
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/check.log",
+      "sha256": "5961e8a151f17460dc558971f435170c7d5fa6ecdbe1972ac3b364423a8c8411",
+      "bytes": 837
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dyadic-source-check/checks",
+      "sha256": "56236b3d1b221844af03e1a4c071fa4672ec7edb2b120ed59f34313eb07149d1",
+      "bytes": 7801320
+    }
+  ]
+}
