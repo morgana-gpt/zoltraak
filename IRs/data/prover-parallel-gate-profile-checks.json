@@ -1,0 +1,64 @@
+{
+  "oracle": {
+    "accepted": true,
+    "cases": 320,
+    "ordered_rows": 96235,
+    "abc_triples": 4129868,
+    "timed_proofs": 0
+  },
+  "rusage_abi": {
+    "size": 144,
+    "user": 0,
+    "system": 16,
+    "minor_faults": 64,
+    "major_faults": 72,
+    "voluntary_switches": 128,
+    "involuntary_switches": 136
+  },
+  "rusage_probe": {
+    "involuntary_context_switches": 0,
+    "major_faults": 0,
+    "minor_faults": 256,
+    "system_ms": 0.794,
+    "user_ms": 0.0,
+    "voluntary_context_switches": 0
+  },
+  "construction_spans": {
+    "Common Boolean gate rows": [
+      1,
+      0.00033
+    ],
+    "Common native gate rows": [
+      1,
+      0.8882519999999999
+    ]
+  },
+  "smoke_scope": "API/ABI and stage-presence probes only; not proof performance measurements.",
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-gate-rows/rusage-abi.c",
+      "bytes": 468,
+      "sha256": "b7e3580827a754d7f78d9f60fa5935b494093a27b2472c030c3bdce3a83a884f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-gate-rows/rusage-probe.rs",
+      "bytes": 655,
+      "sha256": "7ffd3016df3a1f90cb8538697d07b20d7a44a14f3ffe772abc962db2f490473f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-gate-rows/stage-smoke.rs",
+      "bytes": 1008,
+      "sha256": "0b464f6306fc79f35b30c70d235c8035811a9f8fd0dea6df1ba5d595e3c5a980"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-gate-rows/instrumented-function.rs",
+      "bytes": 1275,
+      "sha256": "551b90c4b7a3f0f9bc3e1462e7f801c97bd35f5862e9fae6cbdbb0900ad8d731"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-gate-rows/stage-smoke-build-command.json",
+      "bytes": 985,
+      "sha256": "9bf7a7d17206a85fa75e821392a47f22ce5efc6aef7d5adf3bb6fa876fab7b6f"
+    }
+  ]
+}
