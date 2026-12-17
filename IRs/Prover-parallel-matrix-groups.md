@@ -20,4 +20,6 @@ Three tasks cap the available parallelism. If one group dominates, the reduction
 
 ## Validation status
 
-Source and mathematical review found no blocker. The native maintained-tool release build passes. The existing arbitrary off-cube contraction oracle, remaining feature checks and complete paired proof measurements are pending. This document records an experiment, not an integrated runtime change.
+Source and mathematical review found no blocker. The native maintained-tool release build passes. The existing arbitrary off-cube contraction oracle passes against both portable and sparse-entry references for Ordinary/Rmfe16 and bit/word source compilation. Native all-target and no-prover library checks pass. The [build manifest](data/parallel-matrix-groups-build.json) and [validation record](data/parallel-matrix-groups-validation.json) retain commands and artifact hashes. Complete paired proof measurements are pending. This document records an experiment, not an integrated runtime change.
+
+The isolated [implementation](https://github.com/morgana-gpt/zoltraak/blob/bdc1a9bdc633fb58b6d489284f7b7582f0fad74e/src/verifier/matrices.rs#L329-L390) is published for review.

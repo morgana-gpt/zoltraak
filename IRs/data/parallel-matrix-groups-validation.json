@@ -1,0 +1,47 @@
+{
+  "core_commit": "bdc1a9bdc633fb58b6d489284f7b7582f0fad74e",
+  "scope": "Scheduling-only representation, prior existing arbitrary off-cube oracle; no new EVM example/test theorem.",
+  "checks": [
+    {
+      "command": "CARGO_TARGET_DIR=.local/native-target RUSTFLAGS='-C target-cpu=native' cargo build --release --locked --manifest-path tools/evm-message-proof/Cargo.toml",
+      "passed": true
+    },
+    {
+      "command": "RUSTFLAGS='-C target-cpu=native' cargo test --locked --lib fast_prover_contractions_match_portable_and_sparse_views -- --nocapture",
+      "passed": true,
+      "oracles": "Both Ordinary/Rmfe16 backends, sparse bit/word compilation, all/alternating selected components, arbitrary off-cube point, portable and sparse-entry reference equality."
+    },
+    {
+      "command": "RUSTFLAGS='-C target-cpu=native' cargo check --locked --all-targets --features bitz",
+      "passed": true
+    },
+    {
+      "command": "RUSTFLAGS='-C target-cpu=native' cargo check --locked --no-default-features --lib",
+      "passed": true
+    }
+  ],
+  "initial_oracle_setup": "First invocation rejected before compilation because the worktree lacked ignored .local/witness. Linked the unchanged existing main development package and reran successfully; root/tool lockfiles unchanged.",
+  "logs": [
+    {
+      "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/logs/native-build.stderr.log",
+      "sha256": "881679d1e7312f627e54acf33549f02bd961452933a33d05618c7e816e7e6140"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/logs/off-cube-oracle.stdout.log",
+      "sha256": "bc11a3384fc8865c59bf12875d5e1f3e46e75f32641872ad86b2fe4a3f4179a6"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/logs/off-cube-oracle.stderr.log",
+      "sha256": "8a6db687a2514cd92c20a50f1428a88cb8b417c8796a2f04ee6d50ac9d2c028d"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/logs/native-check.stderr.log",
+      "sha256": "36f796ed8efc390af1d73e61c8ac66b124a4440dc9e128f81393977dc6ac7773"
+    },
+    {
+      "path": "/home/codex/work/lean-agents/parallel-matrix-groups/.local/logs/no-prover-check.stderr.log",
+      "sha256": "7acff60ff01f0128f0818b369a10540b98272247e57c53e0b0fbebda58920982"
+    }
+  ],
+  "proof_runs": 0
+}
