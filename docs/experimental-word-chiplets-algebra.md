@@ -1,0 +1,76 @@
+# Proposed word chiplets: algebra and native relations
+
+This is a design proposal for review. The added native predicates check the intended relations on ordinary `u64` values. They are not proof circuits or verifier implementations. Each eventual chiplet implementation must reduce its relation to authenticated openings of its input and result words.
+
+## Words and fields
+
+A stored word has 64 binary coordinates. The same coordinates encode an element of K = GF(2)[X]/(X⁶⁴ + X⁴ + X³ + X + 1). Integer addition and multiplication of words are different operations from addition and multiplication in K. Addition in K is XOR. A 256-bit EVM integer consists of four words, least significant word first.
+
+Committed execution and operation-result data stays in words. The first public tiling forms component instances. A K-linear universal map produces chiplet input views, including copies, XORs, constants and multiplication by known elements of K. A second public tiling gathers those views into dense batches of the fixed chiplet families. Extracting bits, checking integer carries and narrowing values happens inside chiplet relations. It is not an unchecked operation of the K-linear map.
+
+The proposed first set is eight families:
+
+| Family | Exact relation | Committed result / relevant auxiliary data |
+| --- | --- | --- |
+| FieldMul64 | c = a·b in K | c |
+| And64 | bit i of c equals bit i of a times bit i of b, for 0 ≤ i < 64 | c |
+| Add64Chain | The derived-carry relation below, with public chain boundaries | Sum words; comparison result when requested; no carry-vector witness |
+| NarrowMul32 | Integer c = a·b, with public operand widths at most 32 bits | c; any local auxiliary witness required by the selected proof must be accounted for |
+| WordTransform64 | Checked ranges/splits, funnel shifts and sign extension as specified below | Actual extracted/recombined results; no freely selected transformation mode |
+| Permutation | Existing tuple/product relation over E, represented using two K words per E element | Existing product-tree boundary data |
+| BigMul | Existing checked wide integer multiplication relation | Existing wide-product outputs and auxiliaries |
+| Keccak | Existing distinguished Keccak permutation relation | Existing permutation trace / boundary data |
+
+XOR, NOT, equality and concatenation with already established ranges use the K-linear layer. A Boolean selector can be constrained by t(t + 1) = 0 and combined with FieldMul64 to select words. SUB and unsigned comparison use the addition relation; they do not need independent chiplet families. Existing Boolean R1CS can be implemented inside a chiplet, rather than restoring a Boolean execution-state layout.
+
+## Addition with derived carries
+
+An Add64Chain row has four word views a, b, s and n. Define k = a XOR b XOR s and g = (a AND b) XOR ((a XOR b) AND k). The bits of k are incoming carries; the bits of g are outgoing carries. There is no independently supplied carry vector.
+
+Every row requires low₆₃(g) = k >> 1. For a nonfinal limb it also requires bit₆₃(g) = bit₀(n), where n is the K-linear view a_next XOR b_next XOR s_next of the next limb's three words. Public layout data identifies the next limb. It cannot be chosen by the witness.
+
+On the first limb, bit₀(k) equals a public initial carry, normally 0. On the last limb, the public overflow policy either discards bit₆₃(g) for modular arithmetic or binds it to the actual Boolean result n. The latter policy also checks n ∈ {0,1}. Interior limbs do not need a separately committed carry word or carry bit.
+
+Why this is exact: at each position, the three bits a_i, b_i and k_i have sum-bit s_i by the definition of k. Their carry-out is the majority function a_i b_i + (a_i + b_i)k_i over GF(2). The row equations propagate this carry to the succeeding position. Induction over positions and public limb links yields ordinary integer addition, with precisely the selected initial and final carry conditions. The equations are quadratic in binary coordinates; they are not a single scalar quadratic equation in K-word variables.
+
+SUB uses a + NOT(b) + 1. Its first carry is 1. For unsigned comparison a < b, the final carry of that subtraction is the complement of the comparison result. If the difference is not otherwise an output, its witness words must be accounted for; comparison is not free of intermediate result data.
+
+Useful target theorem statements are:
+
+* A well-linked nonempty Add64Chain satisfies its rows iff its result limbs represent the sum of the input integers and initial carry modulo 2^(64·length), with the requested final carry when it is bound.
+* Every valid limb sum has exactly one derived carry vector k.
+* Replacing an ADD or SUB circuit by its word-chain implementation preserves the exact result and comparison outputs and introduces no independently committed carry vector.
+
+These statements are specifications here, not new Lean proofs.
+
+## Narrow multiplication
+
+NarrowMul32 accepts widths p,q ≤ 32 and requires a < 2ᵖ, b < 2ᑫ and integer c = a·b. Consequently c < 2^(p+q) ≤ 2⁶⁴. The memory-expansion product uses p = 21 and q = 22; its result occupies 43 bits. The 32-bit limit is a family shape, not permission to widen every operation to 32 bits internally.
+
+Checking c = a·b using multiplication in K is incorrect. Integer multiplication carries and K multiplication is carryless followed by polynomial reduction. For example, K multiplication of 2⁶³ and 2 gives the element with binary value 27, while wrapping integer multiplication gives 0.
+
+The proof implementation must be chosen explicitly. An RS64-assisted Boolean/GKR multiplication subprotocol may use local partial products and carry computation while exposing only authenticated word openings. If it instead needs committed auxiliary carry data, that data must be included in the committed chiplet witness and the cost report. The native multiplication predicate makes no claim that this proof has already been implemented or that all of its local work is one quadratic equation.
+
+## Word transformations and range obligations
+
+Range64(x,k) means that only the low k binary coordinates of x may be nonzero, for 0 ≤ k ≤ 64. A split at k produces low = x mod 2ᵏ and high = floor(x/2ᵏ). At k = 0, low is zero and high is x; at k = 64, low is x and high is zero.
+
+Once Range64(low,k) and Range64(high,64−k) hold, reconstruction x = low + K(2ᵏ)·high is K-linear for 0 < k < 64: polynomial degrees stay below 64, so no field reduction occurs. Fixed splits can therefore use a linear equality and range checks. This does not make an arbitrary projection or shift a K-linear map.
+
+A funnel-right shift of neighboring words low and high by r ∈ {0,…,63} returns low when r = 0, and (low >> r) OR (high << (64−r)) otherwise. Its amount is range-checked rather than masked. A corresponding left shift reverses neighboring roles and the amount. The component using this operation must also check that it selected the correct neighbors; this relation does not authenticate source selection by itself.
+
+SignExtend(x,k) returns the low k bits of x with the upper bits filled by bit k−1, for 1 ≤ k ≤ 64. The empty k = 0 case returns zero. The width must be bounded rather than reduced modulo 64. EVM's full-word shift and SIGNEXTEND handling still need their checked high-limb and oversize cases outside a local 64-bit transformation.
+
+## RS64 must distinguish the residual coefficient field
+
+The existing [RS64 inner weights](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/src/verifier/rs64.rs#L126-L144) are a basis of E = GF(2¹²⁸) over GF(2). That injectivity argument applies to Boolean residuals. It does not apply to arbitrary K-valued residuals. The first two weights are 1 and u ∈ K. Nonzero residuals u and 1 cancel: 1·u + u·1 = 0. Reusing all 128 fixed weights for word residuals is therefore unsound.
+
+For a scalar K-quadratic chiplet, a safe fixed inner weighting uses only a basis of E over K, for example {1,Y}; all remaining pack and row coordinates retain independent random equality weights. Thus a 64-instance RS interpolation pack remains possible, but at most two packs can be combined with fixed coefficients by this particular injectivity argument. Residuals already in E have no nontrivial fixed packing over E. Separate chiplets may choose different inner weighting rules according to their actual residual field.
+
+And64 and Add64 have binary-coordinate equations. They need an explicit local reduction from those equations to K-word opening claims. Merely handing arbitrary bit-plane evaluations to the K-linear universal matrix does not provide such a binding. A chiplet lowering witness must include this word-opening boundary; a fast Boolean kernel alone is insufficient.
+
+Transcript tuple-compression coefficients are generally in E. To keep the universal map K-linear and retain the existing challenge field, write every E coefficient as two K coordinates and produce two word images per compressed tuple. Do not replace the challenge with a single K element silently. Multiplication in the quadratic extension can use three K multiplications and K-linear combinations, so it does not require a new arithmetic family.
+
+## Native predicate validation
+
+The new relation predicates were compiled against the frozen audited RCS library. An independent native-u128 carry computation checked 60,000 random additions of 1, 4 or 9 words with both initial carries. For every case the exact and modular relations accept, changing the initial or final carry rejects, and flipping a result bit rejects: 300,000 addition checks in total. Native geometry checks covered every width from 0 through 64, plus invalid widths and shifts. These are implementation sanity checks of the semantics oracles, not proof-system acceptance or a soundness proof.
