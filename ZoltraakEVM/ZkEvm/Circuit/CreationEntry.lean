@@ -13,8 +13,8 @@ def creationEmptyCodeHash : Nat :=
 def creationTargetPacket : Array PortWord := #[constantWord 49] ++ laneInputs 0 32
 
 /-- Payload0–31 is the resolved flag49 record. Extras32–39 target metadata
-and raw hash;40 warmth;41–43 their timestamps;44 trail head;45–116 six old
-undo triples;117–122 coupled timestamps;123 created bit;124 its timestamp;
+and raw hash;40 warmth;41–43 their timestamps;44 trail head;45–116 six reserved
+undo-value triples (ignored);117–122 coupled timestamps;123 created bit;124 its timestamp;
 125–128 creator balance;129 its timestamp;130–133 target balance;134 its
 timestamp;135–138 parent return descriptor;139 its timestamp;140–143 prior
 return size;144 its timestamp;145 fresh child;146–148 RAM/stack/final bounds;
@@ -142,7 +142,7 @@ def creationTargetEntry (collision transfer emptyInit : Bool) : Except String Na
     if entry = 0 || (!collision && (entry < 4 || transfer)) then
       let after := #[header[entry]!,#[constantWord undoKey[entry]!,constantWord 0,constantWord 0,constantWord 0],previous[entry]!]
       for cell in [:3] do
-        let before := laneInputs (45 + 12 * entry + 4 * cell) 4
+        let before := Array.replicate 4 (constantWord 0)
         let unconditional := entry = 1 || entry ≥ 4
         receives := receives.push (memory (8 + cell) (inputWord 0) (portIndices.getD entry (constantWord 0))
           (inputWord (117 + entry)) before)

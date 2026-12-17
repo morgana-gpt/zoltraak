@@ -12,8 +12,8 @@ inductive StorageReadKind where
   deriving DecidableEq
 
 /-- Inputs 0–7 are execution control. Variables 8–15 are code, key,
-new value, storage context, previous KV value, and the three prior undo
-cells. Variables 16–21 are key/value/context/KV/journal/code timestamps;
+new value, storage context, previous KV value, and three reserved undo-value
+slots (ignored). Variables 16–21 are key/value/context/KV/journal/code timestamps;
 22 reserved legacy next-dispatch input, 23 paid memory, 24 trail top,
 25 warm timestamp, 26 warm bit.
 The journal timestamp is common to all three cells at one trail index. -/
@@ -119,7 +119,7 @@ def storageReadOpcode (kind : StorageReadKind) (pessimistic : Bool := false) :
     let newCells := #[laneOutputs 17 4,key,
       if store then oldValue else #[constantWord 0,constantWord 0,constantWord 0,constantWord 0]]
     for cell in [:3] do
-      let before := laneInputs (28 + 4 * cell) 4
+      let before := Array.replicate 4 (constantWord 0)
       receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 48) (inputWord 44) before)
       sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 48)
         (choose 12 (inputWord 3) (inputWord 44)) (chooseWords 12 newCells[cell]! before))

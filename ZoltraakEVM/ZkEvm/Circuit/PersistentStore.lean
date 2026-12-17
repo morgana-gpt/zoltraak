@@ -9,7 +9,7 @@ open Std.Tactic.BVDecide
 
 /-- Mode0 is the single pessimistic component; modes1/2 are warm/cold.
 Variables0–7 are control;8–13 code/key/new/context/current/original;
-14–19 the two triples of previous undo cells;20–27 key/new/context/
+14–19 reserved slots for two old undo triples (ignored);20–27 key/new/context/
 current/original/warm/undo-warm/undo-store timestamps;28 refund64;
 29 refund timestamp;30 code timestamp;31 reserved legacy next dispatch;32 paid memory;
 33 trail top;34 the pessimistic warmth bit. -/
@@ -120,7 +120,7 @@ def persistentStoreOpcode (mode : Fin 3) : Except String NamedCircuit := do
     let newCells := #[laneOutputs (if entry = 0 then 21 else 25) 4,key,
       if entry = 0 then zero else currentValue]
     for cell in [:3] do
-      let previous := laneInputs (32 + 12 * entry + 4 * cell) 4
+      let previous := Array.replicate 4 (constantWord 0)
       receives := receives.push (memory (8 + cell) (inputWord 0) index stamp previous)
       sends := sends.push (memory (8 + cell) (inputWord 0) index
         (choose active (inputWord 3) stamp) (chooseWords active newCells[cell]! previous))

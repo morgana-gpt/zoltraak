@@ -8,8 +8,8 @@ namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
 
 /-- Inputs 0–7 are hot control; variables 8–24 contain code, offset,
-length, context, four topics, six prior metadata cells and three prior
-journal cells. Variables 25–44 are the timestamps, count, trail head,
+length, context, four topics, six prior metadata cells and three reserved
+journal-value slots (ignored). Variables 25–44 are the timestamps, count, trail head,
 allocator, a reserved former next-dispatch guess, paid memory and expected
 memory-helper result. Source byte is canonical 0xa0|topics; topics≤4 remains checked. -/
 def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
@@ -147,7 +147,7 @@ def logOpcode (mode : CopyOpcodeMode) : Except String NamedCircuit := do
     sends := sends.push (memory 21 (inputWord 0) (outputWord (26 + cell))
       (choose 16 (inputWord 3) (inputWord 83)) (chooseWords 16 after before))
   for cell in [:3] do
-    let before := laneInputs (64 + 4 * cell) 4
+    let before := Array.replicate 4 (constantWord 0)
     let after := if cell == 0 then laneOutputs 39 4 else if cell == 1 then zeros else countBefore
     receives := receives.push (memory (8 + cell) (inputWord 0) (inputWord 88) (inputWord 84) before)
     sends := sends.push (memory (8 + cell) (inputWord 0) (inputWord 88)

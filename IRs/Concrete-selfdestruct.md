@@ -80,7 +80,7 @@ Ancestor rollback restores ordinary key 2 but retains key 3. Root failure must a
 
 The ordinary distinct body has five possible undo entries, compacted without gaps from the incoming channel flag 21 head: cold beneficiary warmth, sender balance, beneficiary balance, beneficiary existence metadata, and source destruction mark. Only actual changes append entries. The self-beneficiary body has at most three: warmth, balance burn, and destruction mark. The zero-value empty-touch body has at most three: warmth, beneficiary touched bit, and source destruction mark. The positive-wrap body has at most five: warmth, both balances, beneficiary touched bit and source destruction mark. Sticky key 3 contributes none.
 
-Each entry uses three cells in namespaces 8, 9 and 10, owner run, at one trail index. They store undo header, full key and previous value. All three old values are authenticated with a common prior timestamp for that index, including when rollback makes the index reusable. The header packs 160-bit address, 32-bit kind and 64-bit generation. Kind 16 restores account fields, kind 14 warmth, and kind 22 lifecycle keys. Every active entry advances its three timestamps to the opcode clock and checks trail-index overflow. The final head advances by exactly the number of changed fields.
+Each entry uses three cells in namespaces 8, 9 and 10, owner run, at one trail index. They store undo header, full key and previous value. All three prior values are literal zero by the [zero-tail invariant](Concrete-journal-zero.md#zero-tail-invariant), at their actual common prior timestamp, including when rollback makes the index reusable. The header packs 160-bit address, 32-bit kind and 64-bit generation. Kind 16 restores account fields, kind 14 warmth, and kind 22 lifecycle keys. Every active entry advances its three timestamps to the opcode clock and checks trail-index overflow. The final head advances by exactly the number of changed fields.
 
 Rollback must admit precisely the intended mutable kinds, including 16 and 22, without admitting immutable namespace 15 or unrelated namespaces 18 and 19. A source account's metadata and code remain unchanged until root deletion, so later calls and repeat SELFDESTRUCT observe the intended intermediate account state.
 
@@ -98,11 +98,11 @@ Root finalization must delete an account when destroyed = 1, or when (touched = 
 
 | Conformation | Meaning | Boolean rows |
 |---:|---|---:|
-| 1 | Self-beneficiary | 4,700 |
-| 2 | Ordinary distinct beneficiary | 8,684 |
-| 3 | Zero-balance, distinct existing-empty touch | 5,577 |
-| 4 | Positive transfer wrapping to an existing empty beneficiary | 8,744 |
-| 0 | Shared real-failure body | 2,086 |
+| 1 | Self-beneficiary | 3,292 |
+| 2 | Ordinary distinct beneficiary | 6,764 |
+| 3 | Zero-balance, distinct existing-empty touch | 3,913 |
+| 4 | Positive transfer wrapping to an existing empty beneficiary | 6,568 |
+| 0 | Shared real-failure body | 1,958 |
 
 There are five physical IDs, independent of warm/cold, created/destroyed and balance combinations. The distinct body includes a real 256-bit balance addition and up to five compacted undo writes; it does not use an opaque transfer predicate. The longest tuple is fifteen words. No account service, new invalid-opcode component, memory-copy loop or cryptographic helper is added.
 
@@ -114,14 +114,14 @@ There are five physical IDs, independent of warm/cold, created/destroyed and bal
 | 8–11 | Beneficiary EVM word |
 | 12–15 | Context field 0x102 |
 | 16–19, 20–23, 24–27 | Sender balance, beneficiary balance and beneficiary metadata |
-| 28–87 | Five groups of three prior journal words |
+| 28–87 | Reserved journal-value slots; ignored |
 | 88–93 | Previous beneficiary-stack, context, sender-balance, beneficiary-balance, metadata and warmth timestamps |
 | 94–98 | Warm bit, created timestamp/bit, destroyed timestamp/bit |
 | 99–103 | Common previous timestamp for each potential journal entry |
 | 104–105 | Journal head and paid memory extent |
 | 106–109 | Ordinary touched timestamp/bit and sticky touched timestamp/bit |
 
-Unused fields are pruned by compilation. For either rare touch conformation, journal group 3 holds the touched-key undo instead of an account-metadata undo. The positive-wrap conformation ignores the sticky timestamp/bit entirely.
+The [zero-tail journal invariant](Concrete-journal-zero.md#zero-tail-invariant) supplies literal-zero append values at real prior timestamps. Reserved old-value slots do not constrain those histories. Unused fields are pruned by compilation. For either rare touch conformation, journal group 3 holds the touched-key undo instead of an account-metadata undo. The positive-wrap conformation ignores the sticky timestamp/bit entirely.
 
 ## Refinement statement and composition boundary
 
