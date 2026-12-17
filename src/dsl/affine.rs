@@ -44,6 +44,9 @@ impl Builder {
         self.checks.fields.push(row);
     }
     fn apply(&mut self, a: Expr, op: Op, n: usize) -> (Vec<Word>, Expr) {
+        // A field consumer may reconstruct a bounded logical alias from its
+        // physical carrier. Complete a pending half before emitting that read.
+        self.flush_u32_pair();
         let dest = self.reserve(n);
         let words: Vec<_> = dest.clone().map(Word::slot).collect();
         let out = if n == 1 {
