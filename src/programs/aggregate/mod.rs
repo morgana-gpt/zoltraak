@@ -78,7 +78,10 @@ pub struct AggregateProgram {
 #[cfg(feature = "prover")]
 fn permutation_frame(out: &mut [Vec<Vec<u64>>], id: usize, args: &[u64]) -> Result<Vec<u64>> {
     if id != partition::PERM {
-        return Err(Error::must_not_happen(crate::ErrorPath::Aggregation, "unexpected recursive permutation call"));
+        return Err(Error::must_not_happen(
+            crate::ErrorPath::Aggregation,
+            "unexpected recursive permutation call",
+        ));
     }
     let input: [u64; 25] = args
         .try_into()
@@ -131,7 +134,12 @@ fn read_output(key: &Verifier, st: &Statement) -> crate::verifier::Verification<
         },
         keccak_point: fields[dimension + 1..fields.len() - 1]
             .try_into()
-            .unwrap_or_else(|_| crate::error::must_not_happen(crate::ErrorPath::Aggregation, "aggregate Keccak point width")),
+            .unwrap_or_else(|_| {
+                crate::error::must_not_happen(
+                    crate::ErrorPath::Aggregation,
+                    "aggregate Keccak point width",
+                )
+            }),
         keccak_value: fields[fields.len() - 1],
     })
 }
@@ -162,13 +170,19 @@ impl AggregateProgram {
     pub fn recursive_witness_source(&self) -> Result<String> {
         use std::fmt::Write;
 
-        let kernels: Vec<_> = self.partition.0
+        let kernels: Vec<_> = self
+            .partition
+            .0
             .iter()
             .chain(self.recursive_kernels.iter().map(field::linked_kernel))
             .collect();
         let mut source = crate::dsl::rust_recursive_witness(&kernels)?;
-        writeln!(source, "\npub const PROGRAM_ID: [u8; 32] = {:?};", self.verifier.program_id().0)
-            .expect("writing to a string cannot fail");
+        writeln!(
+            source,
+            "\npub const PROGRAM_ID: [u8; 32] = {:?};",
+            self.verifier.program_id().0
+        )
+        .expect("writing to a string cannot fail");
         Ok(source)
     }
     fn build() -> Result<(Self, Program)> {
@@ -181,17 +195,24 @@ impl AggregateProgram {
         boolean: BooleanBackend,
     ) -> Result<(Self, Program)> {
         if entry != ENTRY {
-            return Err(Error::must_not_happen(crate::ErrorPath::Aggregation, "expected the recursive partition entry"));
+            return Err(Error::must_not_happen(
+                crate::ErrorPath::Aggregation,
+                "expected the recursive partition entry",
+            ));
         }
         let profile = Profile {
             boolean,
             ..Default::default()
         };
-        let initial = crate::verifier::Program::from_rcs(&leaves, profile)?;
+        let initial = crate::verifier::SparseProgram::from_rcs(&leaves, profile)?;
         if initial.components.iter().any(|c| c.mul256) {
-            return Err(Error::new(crate::ErrorPath::Aggregation, crate::ErrorType::Unmodeled, "recursive BitZ verification unavailable"));
+            return Err(Error::new(
+                crate::ErrorPath::Aggregation,
+                crate::ErrorType::Unmodeled,
+                "recursive BitZ verification unavailable",
+            ));
         }
-        let mut shape = fold::Layout::from(&initial);
+        let mut shape = fold::Layout::from(&initial.shape());
         let mut metadata = initial.components;
         loop {
             let mut source = leaves.clone();
@@ -216,13 +237,13 @@ impl AggregateProgram {
             let closing = closing::Closing::build(&mut source, shape);
             let whir = whir::Opening::build(&mut source);
             let (source, recursive_kernels) = source.finish()?;
-            let program = crate::verifier::Program::from_rcs(&source, profile)?;
-            let next = fold::Layout::from(&program);
+            let program = crate::verifier::SparseProgram::from_rcs(&source, profile)?;
+            let next = fold::Layout::from(&program.shape());
             if shape == next && metadata == program.components {
                 #[cfg(not(feature = "prover"))]
                 let _ = (
-                    fold, intake, layers, sponge, heading, bounds, tiles, merkle,
-                    ledger, common, gate, closing, whir,
+                    fold, intake, layers, sponge, heading, bounds, tiles, merkle, ledger, common,
+                    gate, closing, whir,
                 );
                 return Ok((
                     Self {
@@ -230,7 +251,7 @@ impl AggregateProgram {
                         signature_witness: None,
                         #[cfg(feature = "prover")]
                         recursive_witness: None,
-                        verifier: Verifier::new(program),
+                        verifier: Verifier::new(program.compile()?)?,
                         partition,
                         recursive_kernels,
                         #[cfg(feature = "prover")]
@@ -281,9 +302,17 @@ impl AggregateProgram {
         node: &NodeProof,
     ) -> crate::verifier::Verification<MatrixPair> {
         let carried = read_output(&self.verifier, &node.statement)?;
-        crate::error::require_predicate(pairs.iter().map(Claim::words)
-            .eq(node.statement.read_once.iter().cloned()))?;
-        crate::error::require_predicate(self.verifier.verify(&node.statement, &node.header, &node.proof))?;
+        crate::error::require_predicate(
+            pairs
+                .iter()
+                .map(Claim::words)
+                .eq(node.statement.read_once.iter().cloned()),
+        )?;
+        crate::error::require_predicate(self.verifier.verify(
+            &node.statement,
+            &node.header,
+            &node.proof,
+        ))?;
         crate::error::require_predicate(self.verifier.decide_pair(&carried))?;
         std::ops::ControlFlow::Continue(carried)
     }

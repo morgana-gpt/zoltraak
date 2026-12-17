@@ -40,12 +40,7 @@ fn keccak_instance(
     let statement = st(vec![1], [input, output].concat());
     let (header, words) = pack_frames(&p, &[vec![[output, input].concat()]], vec![]).unwrap();
     assert_eq!(words.len(), 75);
-    (
-        verifier::Verifier::new(p),
-        statement,
-        header,
-        words,
-    )
+    (verifier::Verifier::new(p), statement, header, words)
 }
 
 fn permutation(backend: BooleanBackend, damaged: bool) {
@@ -84,12 +79,16 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         let (header, words) =
             pack_frames(key.program(), &[vec![[output, input].concat()]], vec![]).unwrap();
         let proof = key.prove(&statement, &header, &words).unwrap();
-        let eager = key.child_obligations(&statement, &header, &proof).continue_value().unwrap();
+        let eager = key
+            .child_obligations(&statement, &header, &proof)
+            .continue_value()
+            .unwrap();
         assert_eq!(eager.keccak.len(), 12);
         let advice = eager.keccak.iter().map(|r| r.value).collect::<Vec<_>>();
         let fresh = key
             .defer_child(&statement, &header, &proof, &advice)
-            .continue_value().unwrap();
+            .continue_value()
+            .unwrap();
         assert_eq!(eager.keccak, fresh.keccak);
         assert!(
             key.defer_child(&statement, &header, &proof, &advice[..11])
@@ -97,14 +96,20 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         );
         let mut bad = advice;
         bad[11] += rcs::transcript::ONE;
-        assert!(key.defer_child(&statement, &header, &proof, &bad).is_break());
+        assert!(
+            key.defer_child(&statement, &header, &proof, &bad)
+                .is_break()
+        );
         children.push(FoldChild {
             inherited: old.clone(),
             fresh,
         });
     }
     let proof = key.prove_child_fold(&children).unwrap();
-    let pair = key.fold_children(&children, &proof).continue_value().unwrap();
+    let pair = key
+        .fold_children(&children, &proof)
+        .continue_value()
+        .unwrap();
     assert!(key.decide_pair(&pair));
     assert_eq!(
         proof.len() / 16,
@@ -113,7 +118,13 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
     assert!(key.fold_children(&children[..1], &proof).is_break());
     children[0].inherited = pair.clone();
     let next = key.prove_child_fold(&children).unwrap();
-    assert!(key.decide_pair(&key.fold_children(&children, &next).continue_value().unwrap()));
+    assert!(
+        key.decide_pair(
+            &key.fold_children(&children, &next)
+                .continue_value()
+                .unwrap()
+        )
+    );
     children.swap(0, 1);
     assert!(key.fold_children(&children, &next).is_break());
     let mut bad = pair;
@@ -172,6 +183,7 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
         .map(Constant)
         .collect::<Vec<_>>();
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::FieldR1cs {
             rows: vec![std::array::from_fn(|_| FieldAffine::default())],
@@ -224,6 +236,7 @@ fn two_component(
     };
     let child = vec![Constant(0), Constant(1), Witness(0)];
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::FieldR1cs {
             rows: vec![[x.clone(), one, x]],
@@ -237,6 +250,7 @@ fn two_component(
         add: vec![AffineBit::wire(1)],
     };
     let callee = rcs::Component {
+        subcircuits: vec![],
         witness_words: 1,
         relation: Relation::R1cs { constraints: bits },
         left: vec![],
@@ -336,8 +350,8 @@ fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
 }
 
 fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
-    use verifier::{Channel, Component, Entry, Program, View};
-    let p = Program {
+    use verifier::{Channel, Component, Entry, SparseProgram, View};
+    let p = SparseProgram {
         profile: Profile::default(),
         entry: 0,
         input_bits: 0,
@@ -350,6 +364,7 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             mul256: false,
             slots: [0, 1],
         }],
+        subcircuits: vec![],
         tensor: vec![Entry {
             channel: Channel::A,
             row: 0,
@@ -357,7 +372,9 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             component: 0,
             coefficient: [1, 0],
         }],
-    };
+    }
+    .compile()
+    .unwrap();
     let s = st(vec![1], vec![]);
     let h = verifier::Header {
         word_bits: 0,
@@ -425,6 +442,7 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     use rcs::description::{AffineBit, Layer, Relation, WordSource};
     let callee = rcs::programs::keccak::callable_permutation(1);
     let caller = rcs::Component {
+        subcircuits: vec![],
         witness_words: 51,
         relation: Relation::R1cs {
             constraints: Layer {
@@ -483,8 +501,8 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
 
 #[test]
 fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
-    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile, View};
-    let p = Program {
+    use verifier::{Channel, Component, Entry, Header, Interval, SparseProgram, Tile, View};
+    let p = SparseProgram {
         profile: Profile::default(),
         entry: 0,
         input_bits: 1,
@@ -497,6 +515,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             mul256: false,
             slots: [0, 1],
         }],
+        subcircuits: vec![],
         tensor: vec![Entry {
             channel: Channel::Right,
             row: 2,
@@ -504,7 +523,9 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             component: 0,
             coefficient: [1, 0],
         }],
-    };
+    }
+    .compile()
+    .unwrap();
     let v = verifier::Verifier::new(p);
     let h = Header {
         word_bits: 0,
