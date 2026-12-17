@@ -177,12 +177,50 @@ fn fast_prover_contractions_match_portable_and_sparse_views() {
             let profile = Profile { boolean, ..Default::default() };
             let sparse = if bits { SparseProgram::from_rcs_bits(&source, profile) }
                 else { SparseProgram::from_rcs(&source, profile) }.unwrap();
-            let key = Verifier::from_sparse(sparse).unwrap();
+            let mut key = Verifier::from_sparse(sparse).unwrap();
             let (_, q) = points(&key);
-            for selected in [vec![true; key.program.components.len()], (0..key.program.components.len()).map(|i| i % 2 == 0).collect()] {
-                let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
-                assert_eq!(actual, portable_source_contractions(&key, &q, &selected));
-                assert_eq!(actual, sparse_source_contractions(&key, &q, &selected));
+            let encoded = serde_json::to_vec(key.program()).unwrap();
+            let id = key.program_id();
+            let n = key.program.components.len();
+            let selections = [vec![true; n], vec![false; n],
+                (0..n).map(|i| i == 0).collect(), (0..n).map(|i| i % 2 == 0).collect(),
+                (0..n).map(|i| i != 0).collect(), vec![true; n]];
+            for selected in selections {
+                let expected = portable_source_contractions(&key, &q, &selected);
+                assert_eq!(expected, sparse_source_contractions(&key, &q, &selected));
+                for mode in [super::ExperimentalBooleanMatrixEvaluation::SelectedRoots,
+                    super::ExperimentalBooleanMatrixEvaluation::SerialLevels,
+                    super::ExperimentalBooleanMatrixEvaluation::ParallelLevels] {
+                    key.set_experimental_boolean_matrix_evaluation(mode).unwrap();
+                    let actual = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
+                    assert_eq!(actual, expected);
+                    assert_eq!(key.program_id(), id);
+                    assert_eq!(serde_json::to_vec(key.program()).unwrap(), encoded);
+                    assert!(key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected[..n - 1]).is_err());
+                }
+            }
+            let cloned = Verifier::new(key.program().clone());
+            assert!(cloned.experimental_boolean_matrix_plan_statistics().is_some());
+            assert_eq!(cloned.program_id(), id);
+            let selected = vec![true; n];
+            assert_eq!(cloned.program.matrices.source_contractions(&cloned.program, &q.operands, &q.u, &selected).unwrap(),
+                portable_source_contractions(&key, &q, &selected));
+            for mode in [super::ExperimentalBooleanMatrixEvaluation::SelectedRoots,
+                super::ExperimentalBooleanMatrixEvaluation::SerialLevels,
+                super::ExperimentalBooleanMatrixEvaluation::ParallelLevels] {
+                key.set_experimental_boolean_matrix_evaluation(mode).unwrap();
+                assert_eq!(key.program.matrices.source_contractions(&key.program, &q.operands, &[], &vec![false; n]).unwrap(), vec![E::ZERO; n]);
+                assert!(key.program.matrices.source_contractions(&key.program, &q.operands, &[], &selected).is_err());
+            }
+            let program = serde_json::from_slice(&encoded).unwrap();
+            let mut reloaded = Verifier::new(program);
+            assert!(reloaded.experimental_boolean_matrix_plan_statistics().is_none());
+            for mode in [super::ExperimentalBooleanMatrixEvaluation::SerialLevels,
+                super::ExperimentalBooleanMatrixEvaluation::ParallelLevels] {
+                reloaded.set_experimental_boolean_matrix_evaluation(mode).unwrap();
+                let selected = vec![true; n];
+                assert_eq!(reloaded.program.matrices.source_contractions(&reloaded.program, &q.operands, &q.u, &selected).unwrap(),
+                    portable_source_contractions(&key, &q, &selected));
             }
         }
     }
@@ -401,4 +439,47 @@ fn compare_application_matrices() {
             median(fresh)
         );
     }
+}
+
+#[cfg(feature = "prover")]
+#[test]
+#[ignore = "explicit current full-key level-plan validation; requires RCS_MATRIX_SOURCE and RCS_MATRIX_STATEMENT"]
+fn boolean_levels_full_key_match_original_and_portable_off_cube() {
+    use super::ExperimentalBooleanMatrixEvaluation::{SelectedRoots, SerialLevels, ParallelLevels};
+    use std::time::Instant;
+    let source = std::fs::read_to_string(std::env::var("RCS_MATRIX_SOURCE").unwrap()).unwrap();
+    let (model, _) = crate::programs::evm::circuit::compile(&source, 0).unwrap();
+    drop(source);
+    let bridge = crate::programs::evm::message_proof::MessageProofBridge::new(model.source).unwrap();
+    let statement: crate::Statement = serde_json::from_slice(&std::fs::read(std::env::var("RCS_MATRIX_STATEMENT").unwrap()).unwrap()).unwrap();
+    let mut key = Verifier::from_rcs(bridge.source(), Profile::default()).unwrap();
+    let identity = key.program_id();
+    let (_, mut q) = points(&key);
+    let start = Instant::now();
+    key.set_experimental_boolean_matrix_evaluation(SerialLevels).unwrap();
+    let setup_ms = start.elapsed().as_secs_f64() * 1000.;
+    let statistics = key.experimental_boolean_matrix_plan_statistics().unwrap();
+    let mut probes = Vec::new();
+    for probe in 0..2 {
+        if probe != 0 {
+            for values in [&mut q.u, &mut q.operands.native, &mut q.operands.boolean, &mut q.operands.slot, &mut q.operands.gamma] {
+                for value in values { *value = E::new(value.c0.rotate_left(7) ^ 91, value.c1.rotate_right(11) ^ 37); }
+            }
+        }
+        let selected: Vec<_> = statement.counts.iter().map(|&count| count == 0 || probe == 1).collect();
+        key.set_experimental_boolean_matrix_evaluation(SelectedRoots).unwrap();
+        let expected = key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap();
+        assert_eq!(expected, portable_source_contractions(&key, &q, &selected));
+        assert_eq!(expected, sparse_source_contractions(&key, &q, &selected));
+        for mode in [SerialLevels, ParallelLevels] {
+            key.set_experimental_boolean_matrix_evaluation(mode).unwrap();
+            let start = Instant::now();
+            assert_eq!(key.program.matrices.source_contractions(&key.program, &q.operands, &q.u, &selected).unwrap(), expected);
+            probes.push(serde_json::json!({"probe":probe,"mode":format!("{mode:?}"),"elapsed_ms":start.elapsed().as_secs_f64()*1000.,"exact":true}));
+        }
+    }
+    assert_eq!(identity, key.program_id());
+    let report = serde_json::json!({"program_id":format!("{identity:?}"),"statistics":statistics,"setup_ms":setup_ms,"probes":probes,"scope":"Value oracle only; not a proof timing."});
+    eprintln!("{report}");
+    if let Ok(path) = std::env::var("RCS_MATRIX_LEVEL_REPORT") { std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).unwrap(); }
 }
