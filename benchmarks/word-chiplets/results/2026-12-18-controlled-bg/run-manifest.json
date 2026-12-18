@@ -1,0 +1,192 @@
+{
+  "scope": "Run the controlled B/G cross against frozen native 74, without a backend rebuild.",
+  "runtime_source_commit": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+  "runtime_manifest_sha256": "4d7f71b9fb2035344197305733ee04afc4c573f77234a569993b90ccb01677ac",
+  "runtime_manifest_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime-manifest.json",
+  "driver_source_commit": "44b28b2d24f3d0df20791d1f05d9bbe478d48c66",
+  "source_sha256": {
+    "benchmarks/word-chiplets/controlled_bg.rs": "cb32164ac8c579148355ad84cd3c82bd9d338f10ccf3d37683984a7fa64a30c9",
+    "benchmarks/word-chiplets/controlled_bg_run.py": "7cd6c14e05982b194d193206b7e3f62554eaf206920ed6720294ff598ab518a3",
+    "benchmarks/common-layer-profile/support/profile.rs": "332e09995ae0150393d51633d8874176c6607af9c8cb7f5d87d074ffa6dc72f2"
+  },
+  "config": {
+    "components": 256,
+    "q_bits": [
+      1024,
+      2048,
+      4096
+    ],
+    "rows": [
+      2048,
+      4096,
+      8192
+    ],
+    "measured_repetitions": 4
+  },
+  "config_sha256": "671c2c6de614cdfd3ee8943846aab11cf90fdbc7b5fc76bad7567d9c194b1946",
+  "config_source": "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+  "compile": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/librcs-a7daab0234b78513.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/librayon-649b1e4da63347fb.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+    "--extern",
+    "serde=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libserde-a9a5c9b911a1ce38.rlib"
+  ],
+  "compiler_environment": {
+    "EVM_PROOF_PROFILE": "release",
+    "EVM_PROOF_OPT_LEVEL": "3",
+    "EVM_PROOF_DEBUG": "false",
+    "EVM_PROOF_TARGET": "x86_64-unknown-linux-gnu",
+    "EVM_PROOF_CARGO_CFG_TARGET_FEATURE": "adx,aes,avx,avx2,bmi1,bmi2,cmpxchg16b,f16c,fma,fxsr,lzcnt,movbe,pclmulqdq,popcnt,rdrand,rdseed,sha,sse,sse2,sse3,sse4.1,sse4.2,sse4a,ssse3,vaes,vpclmulqdq,xsave,xsavec,xsaveopt,xsaves",
+    "EVM_PROOF_CARGO_ENCODED_RUSTFLAGS": "-C\u001ftarget-cpu=native"
+  },
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "allocator": "System",
+  "address_space_cap_bytes": 25769803776,
+  "no_backend_rebuild": true,
+  "selected_cell": "all",
+  "cell_processes": "separate attached child per cell; one warmup plus configured fresh salts",
+  "measurements": "unsubscribed full proofs; separate exact traced diagnostic per cell",
+  "cells": [
+    {
+      "cell": 0,
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+        "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/process-cell-0/result",
+        "0"
+      ],
+      "returncode": 0,
+      "whole_process_wall_seconds": 20.425245440914296,
+      "peak_rss_kib": 1209128,
+      "result_sha256": {
+        "result/config.json": "1afdb8ecc5d094a1177af919abc51498705dbaa7d405e83bed2e833dfeeb2f16",
+        "result/cell-0/statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+        "result/cell-0/report.json": "f4728b641322b9c88389e3e721209b8916b0627e81566fe5d5e2e082ec35cf85",
+        "result/cell-0/frames.json": "d3b12e6a1fbca3d3bb38ac4df953d913d66740e81e716bc7e722faffbcf6aff5",
+        "result/cell-0/wrong_entry_nonce.proof": "c714aeecb2549c348b06110c423ff6782b3a37fef43010d43b50be5ccb4c0fcd",
+        "result/cell-0/setup.json": "46c6dcf225eae6a1b045480678075e145f82801ea0bb368ab5ff5929ea51be12",
+        "result/cell-0/header.json": "1eaed13112b4daa5b6d720c7541372fab0c6472dee287dbfcfb6a46fada01b20",
+        "result/cell-0/valid.proof": "ba9d91a69f82d3ee9772cd0e170b8cb342d089a54ca40b5edd91d9fec881e5e3",
+        "result/cell-0/wrong_result.proof": "33e02d9892375b3e1aa20e7812660741fc19e08b4010a1a2ba68e0d4a0d3aba0"
+      }
+    },
+    {
+      "cell": 1,
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+        "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/process-cell-1/result",
+        "1"
+      ],
+      "returncode": 0,
+      "whole_process_wall_seconds": 20.554752436000854,
+      "peak_rss_kib": 1236720,
+      "result_sha256": {
+        "result/config.json": "1afdb8ecc5d094a1177af919abc51498705dbaa7d405e83bed2e833dfeeb2f16",
+        "result/cell-1/statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+        "result/cell-1/report.json": "ef15b75006284dc25bfc5c5e41abd2a14545d498124fd1b78929bd262d07de34",
+        "result/cell-1/frames.json": "5584644d4ea57fb51b92ad1d427232ca6ec5730714f285acbd19c9092f5e1c78",
+        "result/cell-1/wrong_entry_nonce.proof": "eac38076f34a30363517add0d2226a6710ed11a5586883b00ae1dc2b113bc8aa",
+        "result/cell-1/setup.json": "5f459ffdd942fc6c9ddb10519aefa34d051db655b824093c5b2d8a65285931f9",
+        "result/cell-1/header.json": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "result/cell-1/valid.proof": "2272c885e1ab4346fbc5366bfe1957b6e40f39c9e2d01c6307bd104082a29569",
+        "result/cell-1/wrong_result.proof": "8840e7bdb55aa23e8cfca7100042657685206907399cabb98622c54ee125a3bb"
+      }
+    },
+    {
+      "cell": 2,
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+        "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/process-cell-2/result",
+        "2"
+      ],
+      "returncode": 0,
+      "whole_process_wall_seconds": 22.25208498397842,
+      "peak_rss_kib": 1354776,
+      "result_sha256": {
+        "result/config.json": "1afdb8ecc5d094a1177af919abc51498705dbaa7d405e83bed2e833dfeeb2f16",
+        "result/cell-2/statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+        "result/cell-2/report.json": "130c3ba1f070b3a26383827bd41dfc73332589161e5ef155b6455d8c764de38e",
+        "result/cell-2/frames.json": "b79aedd11aeaffd4bdca89b71b40389b62e4b65a1a1bb2637c139fd7337df270",
+        "result/cell-2/wrong_entry_nonce.proof": "e1996511c2da0e79993ef738f55a6b01169eb04a16b63a13a2c7b2bc4781930f",
+        "result/cell-2/setup.json": "87f1f1550efa63c1da299587aedd4c09d48c4d8f3a31010c8b03f4bff60746a8",
+        "result/cell-2/header.json": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "result/cell-2/valid.proof": "7bb1905366df5e47da16e51f245715e8a515f7bffd7d43b29fe4b7bcc9b760a5",
+        "result/cell-2/wrong_result.proof": "4919bbfdd53bc3593a462e285d9596e201218b494a0abbf5ce74733ea65d0bce"
+      }
+    },
+    {
+      "cell": 3,
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+        "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/process-cell-3/result",
+        "3"
+      ],
+      "returncode": 0,
+      "whole_process_wall_seconds": 11.22324216295965,
+      "peak_rss_kib": 717380,
+      "result_sha256": {
+        "result/config.json": "1afdb8ecc5d094a1177af919abc51498705dbaa7d405e83bed2e833dfeeb2f16",
+        "result/cell-3/statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+        "result/cell-3/report.json": "cc1c71d82ce7f028ac1bfe79176509c28195d30b06b84d9c493a7052bc9d0120",
+        "result/cell-3/frames.json": "5584644d4ea57fb51b92ad1d427232ca6ec5730714f285acbd19c9092f5e1c78",
+        "result/cell-3/wrong_entry_nonce.proof": "6861e589094b82fb6b549b675d1cd758d4bbd8b3beb4e4f88b3a3b3f630bb48c",
+        "result/cell-3/setup.json": "752ca4a8d41487df1679d8ec6cf1855009b446e12c4387251d69d34fce66cd61",
+        "result/cell-3/header.json": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "result/cell-3/valid.proof": "928da2657bb71049bedf72a145580fc5afc7ebdaccc4f5582d990f9a7f0702a0",
+        "result/cell-3/wrong_result.proof": "ebff2ed2a3cbc1c704c05d9186ecc08e324b0573260e14fde81eb382209da1b3"
+      }
+    },
+    {
+      "cell": 4,
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/controlled-bg",
+        "/home/codex/work/lean-agents/word-controlled-bg/benchmarks/word-chiplets/controlled_bg_config.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1/process-cell-4/result",
+        "4"
+      ],
+      "returncode": 0,
+      "whole_process_wall_seconds": 40.465667898068205,
+      "peak_rss_kib": 2218052,
+      "result_sha256": {
+        "result/config.json": "1afdb8ecc5d094a1177af919abc51498705dbaa7d405e83bed2e833dfeeb2f16",
+        "result/cell-4/statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+        "result/cell-4/report.json": "d519703de8e94891d3a1ac10dc0586160a4d09e947a7e8ee9877108c23c0090c",
+        "result/cell-4/frames.json": "5584644d4ea57fb51b92ad1d427232ca6ec5730714f285acbd19c9092f5e1c78",
+        "result/cell-4/wrong_entry_nonce.proof": "2ad133fb5298910a4d341f8f85de201cbdfa50d632846570455bf72111dc9513",
+        "result/cell-4/setup.json": "c4b3d6b4bc22d66f514bbaf9350be857a0b3670fc23d32a1ec3f700ce724810f",
+        "result/cell-4/header.json": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "result/cell-4/valid.proof": "e1cad4f2c2428dbccd53d072a99fb79b2c01a773a077f9279cf24e26e01a9fac",
+        "result/cell-4/wrong_result.proof": "ca62c7122a694ef931c7b982b080040215de1a4179e6836a561e69c5a659eeb7"
+      }
+    }
+  ],
+  "build_returncode": 0,
+  "build_peak_rss_kib": 290212,
+  "executable_sha256": "fac1ee956e11bcaeb3490c2bbeb943208d5c772db26cf9ac39dcd80d4849543c",
+  "completed": true
+}

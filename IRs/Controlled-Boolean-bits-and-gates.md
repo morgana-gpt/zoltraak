@@ -1,6 +1,6 @@
 # Controlled Boolean function bits and indexed gate rows
 
-Source checkpoint only: the driver has not been compiled or run. This adds no backend code and makes no timing claim. The separate actual 897-component cost probe retains its own scope and result.
+Measured five-cell run completed against frozen native Rs64. All 25 untraced positive proofs, five exact traced replays, ten emitted false proofs and ten public/trailing controls passed. Full pack-plus-proof medians in cell order were 1,917.476 / 1,917.310 / 2,112.682 / 1,078.179 / 3,724.115 ms. The separate actual 897-component cost probe retains its own scope and result; this controlled family is not an EVM trace. Detailed evidence is retained under benchmarks/word-chiplets/results/2026-12-18-controlled-bg.
 
 The five cells hold 256 ordinary components and one visit per component fixed. An ordinary frame contains three disjoint q-bit rails a, b and c. Indexed row j asserts a[j mod q] AND b[j mod q] = c[j mod q]. Thus ordinary B = 3 C q input bits, G = C R formal Boolean rows and M = 3 G nonzero Boolean affine occurrences. Every declared bit is referenced because q divides R. Each component has no packet ports; one separate one-word public entry supplies the genuine entry receipt.
 
@@ -24,9 +24,9 @@ A separate same-salt traced producer invocation must reproduce the retained full
 
 Each cell also emits full false proofs for a changed result bit and a changed private entry nonce, requiring rejection. A wrong public nonce and a trailing byte are separate verifier controls. The receipt uses the final entry ID 256 explicitly; no compact-index remapping is involved. Valid local and global proof status applies only to this controlled program, with empty ordinary packet sides, not to an EVM execution or reachability claim.
 
-The driver accepts a JSON configuration and a selected cell, with positive C/q/R, q a multiple of 64, q dividing R and checked public source dimensions. The committed configuration is the table above. Future execution must use the frozen native 74f7da4 runtime, System allocator, four backend workers and four Rayon workers under a 24 GiB address-space cap. This checkpoint remains uncompiled and unmeasured until the serialized native window is authorized.
+The driver accepts a JSON configuration and a selected cell, with positive C/q/R, q a multiple of 64, q dividing R and checked public source dimensions. The committed configuration is the table above. The measured execution used the frozen native 74f7da4 runtime, System allocator, four backend workers and four Rayon workers under a 24 GiB address-space cap. It compiled only the standalone driver and changed no backend code.
 
-The frozen runner checks every one of the 92 retained library hashes, the source commit, recorded native/PCLMUL flags, System allocator and 4 + 4 worker settings. It compiles only this standalone driver. Each selected cell then runs in a separate attached child with its own warmup and peak RSS; termination/error handling waits for the child before returning. Output must be outside the checkout. A selected cell is available for a later bounded first gate; no command below has been executed for this checkpoint.
+The frozen runner checks every one of the 92 retained library hashes, the source commit, recorded native/PCLMUL flags, System allocator and 4 + 4 worker settings. It compiles only this standalone driver. Each selected cell then runs in a separate attached child with its own warmup and peak RSS; termination/error handling waits for the child before returning. Output must be outside the checkout. The command below ran all five cells in order; each child passed its full gates before the next started. A replay needs a new output path because the runner requires fresh output.
 
 ```sh
 python3 benchmarks/word-chiplets/controlled_bg_run.py \
@@ -35,4 +35,4 @@ python3 benchmarks/word-chiplets/controlled_bg_run.py \
   --cell all
 ```
 
-An alternate reviewed JSON config can be passed with `--config`; `--cell 0` through `--cell 4` selects one coordinate. The Rust driver independently validates the full five-cell cross before executing any selected cell. The runner manifest records exact config/source/executable hashes, each child exit code, process peak RSS and every retained result hash. Build and proof execution remain pending, including the positive/negative full-proof gate.
+An alternate reviewed JSON config can be passed with `--config`; `--cell 0` through `--cell 4` selects one coordinate. The Rust driver independently validates the full five-cell cross before executing any selected cell. The runner manifest records exact config/source/executable hashes, each child exit code, process peak RSS and every retained result hash. The recorded driver build, all five child runs and complete positive/negative proof gates passed; all processes were reaped before evidence extraction.
