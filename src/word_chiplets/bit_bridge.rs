@@ -142,6 +142,26 @@ pub struct WordFunctional {
 }
 
 impl WordFunctional {
+    /// Combine only the inputs of one unchanged Phi/equality kernel. Outer
+    /// batching and image coefficients are deliberately not part of this API.
+    /// Both stored forms of the input scale are updated, so later MLE methods
+    /// retain exactly the same invariant as `RingMap::word_functional`.
+    pub fn try_add_inputs(&self, other: &Self) -> Option<Self> {
+        if !self.shares_input_kernel(other) {
+            return None;
+        }
+        Some(Self {
+            point: self.point.clone(),
+            input_scale: self.input_scale + other.input_scale,
+            coefficients: std::array::from_fn(|i| self.coefficients[i] + other.coefficients[i]),
+            map: self.map.clone(),
+        })
+    }
+
+    pub(crate) fn shares_input_kernel(&self, other: &Self) -> bool {
+        self.point == other.point && self.map == other.map
+    }
+
     /// The additive map whose Boolean address weights are
     /// `apply_input(eq(point, address))`. This is not its MLE at a field point.
     pub fn apply_input(&self, value: E) -> E {
