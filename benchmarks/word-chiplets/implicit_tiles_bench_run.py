@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Match four staged fixtures across byte-identical dense/implicit tile kernels."""
+"""Match four staged fixtures across two byte-identical prover implementations."""
 import argparse
 import datetime
 import hashlib
@@ -15,13 +15,14 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('out', type=Path)
 parser.add_argument('--reference-manifest', required=True, type=Path)
 parser.add_argument('--candidate-manifest', required=True, type=Path)
+parser.add_argument('--scope', default='same staged proof format, baseline versus implicit T1/T2 kernels')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 out = args.out.resolve()
 out.mkdir(exist_ok=False)
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
-manifest = {'scope': 'same staged proof format, baseline versus implicit T1/T2 kernels',
+manifest = {'scope': args.scope,
             'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
             'runtime_manifests': {}, 'jobs': []}
 executables = {}
