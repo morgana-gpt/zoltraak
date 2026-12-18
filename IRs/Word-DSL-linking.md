@@ -55,6 +55,16 @@ The complete prover/verifier checks establish the stated linked constraint, subj
 
 ## Integration evidence
 
+The sponge design reserves resource channel 117 for the ten-word
+`PendingSha3` record and channel 118 for the 33-word big-endian sponge
+cursor. These are protocol identifiers, separate from arithmetic chiplet
+identifiers. The existing request channel 32, little-endian cursor channel
+33 and digest-completion channel 34 keep their meanings. The new cursor
+prevents little-endian and big-endian state histories from matching under
+one untyped payload. These reservations are specified by the
+[big-endian design review](Word-DSL-keccak-big-endian-review.md); their
+source implementations are still in progress.
+
 The direct opcode integration executes three ADD sources followed by STOP. It starts with stack [1,2,3,4] and gas 100, and finishes with active stack [10] and gas 91. Intermediate control messages and timestamped stack/code histories match internally. Only six initial and six final resource tuples are public. A regenerated, locally valid ADD with a different input is rejected by resource matching; changed final state and a missing step are also rejected.
 
 A separate helper integration uses two ADD conformations with different private-advice layouts behind one explicit two-argument/one-result callable. Its root receipts bind both arguments and claimed sums. Varying unused private advice is accepted, while changing a locally valid callee's arguments, claiming a wrong result, omitting a helper visit or relying on an unimplemented external signature is rejected. These small integrations validate the linker boundary; they are not whole-transaction benchmarks.

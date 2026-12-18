@@ -40,6 +40,7 @@ import ZkEvm.WordDsl.AccountReads
 import ZkEvm.WordDsl.CallDepthSoftFailure
 import ZkEvm.WordDsl.CallEmptyCode
 import ZkEvm.WordDsl.ExternalCodeCopy
+import ZkEvm.WordDsl.CallDelegationZero
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -119,7 +120,8 @@ def main (arguments : List String) : IO Unit := do
     ZkEvm.WordDsl.Keccak.components ++ ZkEvm.WordDsl.CallResolutionZero.components ++
     callPreparationSources ++ callFaultSources ++ ZkEvm.WordDsl.CallAccessFault.components ++
     ZkEvm.WordDsl.RootMessage.components ++ accountReadSources ++ callDepthFailureSources ++
-    callEmptyCodeSources ++ ZkEvm.WordDsl.ExternalCodeCopy.components
+    callEmptyCodeSources ++ ZkEvm.WordDsl.ExternalCodeCopy.components ++
+    ZkEvm.WordDsl.CallDelegationZero.components
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
