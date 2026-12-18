@@ -1,0 +1,62 @@
+{
+  "scope": "Direct POP/JUMPDEST/STOP/shared_fault source generation plus local word arithmetic and complete WHIR verification. Resource/code/frame-halt matching and complete EVM execution are not included.",
+  "canonical_export_sha256": "0ccb114169144c0497514214fc46d7aa9d6eace79fe9e13880762ee3c40af6c6",
+  "runtime_sha256": "29827ffb6d3d239c159ff3131f8cc193d2d4f22a2e1ad3a1564ffb02f55fb49e",
+  "verified_local_proofs": 4,
+  "local_visits": 260,
+  "native_boundary_cases": 360,
+  "cases": [
+    {
+      "malformed_result_rejected": true,
+      "metadata_only": false,
+      "name": "opcode_POP_0x50_variant_1",
+      "native_boundary_cases": 180,
+      "physical_words": 19,
+      "proof_bytes": 86560,
+      "raw_image_words": 38,
+      "visits": 65
+    },
+    {
+      "malformed_result_rejected": true,
+      "metadata_only": false,
+      "name": "opcode_JUMPDEST_0x5B_variant_1",
+      "native_boundary_cases": 180,
+      "physical_words": 20,
+      "proof_bytes": 87568,
+      "raw_image_words": 40,
+      "visits": 65
+    },
+    {
+      "malformed_result_rejected": true,
+      "metadata_only": false,
+      "name": "opcode_STOP_0x00_variant_1",
+      "native_boundary_cases": 0,
+      "physical_words": 8,
+      "proof_bytes": 58744,
+      "raw_image_words": 3,
+      "visits": 65
+    },
+    {
+      "metadata_only": true,
+      "name": "shared_fault",
+      "native_boundary_cases": 0,
+      "physical_words": 7,
+      "proof_bytes": 58136,
+      "raw_image_words": 0,
+      "visits": 65,
+      "result_mutation_control": "not applicable: no instruction result; input-only message semantics require the resource bus"
+    }
+  ],
+  "metadata_comparison": "All 260 generated cases match independently constructed legacy control/code-history or frame-halt tuple layouts. POP has no stack-cell access. Shared fault remains one private label65536, with exceptional status2 and zero gas.",
+  "retained_programs": "All six retained component matrix/invocation descriptions are exactly equal to the pre-template uniform-Add descriptions; the five opcode bodies also retain the previously checked 880 full traces and resource tuples.",
+  "boundary_comparison": "Native guards match gas charge, stack height, positive/nonoverflowing clock, PC overflow and strict code timestamp conditions for POP/JUMPDEST.",
+  "interpretation": "These are local protocol checks, not workload timings or a full EVM migration claim. The metadata-only shared_fault input can vary locally until resource matching binds it to the executing frame.",
+  "local_artifacts": [
+    ".local/word-dsl-v2-control.json",
+    ".local/check-control-family.rs",
+    ".local/check-control-family",
+    ".local/control-family-proof-report.json",
+    ".local/check-template-matrices.rs",
+    ".local/check-template-matrices"
+  ]
+}

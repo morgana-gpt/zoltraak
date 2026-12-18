@@ -64,14 +64,18 @@ def memory (space : Nat) (owner index timestamp : Expr) (values : Word256) : Arr
 def control (dispatch clock pc hot : Expr) : Array Expr :=
   #[literal 2, dispatch, word "run", clock, word "frame", word "code", pc, hot, word "code_size"]
 
-private def commonInputs (binary : Bool) : Array NamedWord :=
+/-- The shared packed execution-control record, before resource payload inputs. -/
+def executionInputs : Array NamedWord :=
   #[named "run" "Execution identifier",
     named "frame" "Current stack/RAM resource-owner identifier",
     named "code" "Current immutable-code resource-owner identifier",
     named "clock" "Current opcode timestamp",
     named "pc" "Next byte address to fetch",
     named "hot" "Packed remaining gas (32 bits), stack height (11 bits), paid memory extent (21 bits)",
-    named "code_size" "Semantic code size"] ++
+    named "code_size" "Semantic code size"]
+
+private def commonInputs (binary : Bool) : Array NamedWord :=
+  executionInputs ++
     limbInputs "code_word" "Current padded 32-byte code block" ++
     limbInputs "stack_top" "Top EVM stack value" ++
     (if binary then limbInputs "stack_lower" "Second EVM stack value" else #[]) ++
