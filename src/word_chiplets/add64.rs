@@ -1,34 +1,39 @@
 //! Addition with derived carries and a raw-word opening boundary.
 //!
 //! The local RS64 product operates on transformed bit words, but its closing
-//! normalization authenticates the ORIGINAL four ports. Shifts and masks in
+//! normalization authenticates the original three to five ports. Shifts and masks in
 //! the derived product never pass unchecked through the K-linear matrix.
 //!
 //! Each dense batch has one public boundary layout. A program may gather its
-//! first, interior and final limbs into a small fixed collection of such
-//! batches; these are boundary modes of one family, not new opcode families.
+//! first, interior and final limbs into four fixed forms according to whether
+//! the initial and outgoing carry boundaries are bound. Carry values are raw
+//! word ports, not public value-specific batch tags. Only their low bits enter
+//! the addition relation; whole-word Booleanity is a separate source constraint.
 use super::and64::{self, ArithmeticClaim};
 use super::bit_bridge::{self, RingMap, WordFunctional};
-use super::relations::{Add64Layout, AddExit};
+use super::relations::AddBoundary;
 use crate::error::ErrorType;
-use crate::transcript::{dot, prefix_weight};
+use crate::transcript::dot;
 use crate::{E, Error, ErrorPath, Result};
 
-const LABEL: u64 = u64::from_le_bytes(*b"ADD64v01");
+const LABEL: u64 = u64::from_le_bytes(*b"ADD64v02");
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddWordClaims {
     pub count: usize,
-    pub layout: Add64Layout,
+    pub boundary: AddBoundary,
     pub target: E,
-    /// Original ports a, b, sum and next-carry word, in that order.
-    pub ports: [WordFunctional; 4],
+    /// Original ports `[a, b, sum, initial_if_bound, outgoing_if_bound]`.
+    pub ports: Vec<WordFunctional>,
 }
 
 impl AddWordClaims {
     /// Reference evaluation only; the caller must authenticate this functional.
-    pub fn evaluate_ports(&self, ports: [&[u64]; 4]) -> Result<E> {
-        if ports.iter().any(|p| p.len() != self.count) {
+    pub fn evaluate_ports(&self, ports: &[&[u64]]) -> Result<E> {
+        if ports.len() != self.boundary.ports()
+            || ports.len() != self.ports.len()
+            || ports.iter().any(|p| p.len() != self.count)
+        {
             return Err(invalid("addition word-functional port length mismatch"));
         }
         let mut out = E::ZERO;
@@ -49,31 +54,26 @@ fn rejected(detail: &'static str) -> Error {
     Error::new(ErrorPath::Verification, ErrorType::ProofRejected, detail)
 }
 
-fn header(count: usize, layout: Add64Layout) -> E {
-    let initial = match layout.initial_carry {
-        None => 0,
-        Some(false) => 1,
-        Some(true) => 2,
-    };
-    let exit = match layout.exit {
-        AddExit::Continue => 0,
-        AddExit::Modular => 1,
-        AddExit::BindBoolean => 2,
-    };
-    E::new(LABEL, ((count as u64) << 8) | (exit << 2) | initial)
+fn header(count: usize, boundary: AddBoundary) -> E {
+    let mode = u64::from(boundary.bind_initial) | (u64::from(boundary.bind_outgoing) << 1);
+    E::new(
+        LABEL,
+        ((count as u64) << 8) | ((boundary.ports() as u64) << 2) | mode,
+    )
 }
 
 fn claims(
     count: usize,
-    layout: Add64Layout,
+    boundary: AddBoundary,
     point: Vec<E>,
-    raw: &[[E; 64]; 4],
-    scales: [E; 4],
+    raw: &[[E; 64]],
+    scales: &[E],
     map: RingMap,
 ) -> Result<AddWordClaims> {
-    let combined = std::array::from_fn(|i| (0..4).map(|j| scales[j] * raw[j][i]).sum());
-    let mut functionals = Vec::with_capacity(4);
-    for scale in scales {
+    let combined =
+        std::array::from_fn(|i| raw.iter().zip(scales).map(|(bits, &s)| s * bits[i]).sum());
+    let mut functionals = Vec::with_capacity(boundary.ports());
+    for &scale in scales {
         functionals.push(
             map.word_functional(point.clone(), scale)
                 .map_err(|_| invalid("addition bridge geometry mismatch"))?,
@@ -81,45 +81,40 @@ fn claims(
     }
     Ok(AddWordClaims {
         count,
-        layout,
+        boundary,
         target: map.target(&combined),
-        ports: functionals.try_into().unwrap(),
+        ports: functionals,
     })
 }
 
 /// Check all transformations using raw port slices, before their ring switch.
-fn normalize(
-    count: usize,
-    layout: Add64Layout,
-    frontier: &ArithmeticClaim,
-    raw: &[[E; 64]; 4],
-) -> Result<()> {
+fn normalize(boundary: AddBoundary, frontier: &ArithmeticClaim, raw: &[[E; 64]]) -> Result<()> {
     let carries: [E; 64] = std::array::from_fn(|i| raw[0][i] + raw[1][i] + raw[2][i]);
     let mut left = [E::ZERO; 64];
     let mut right = [E::ZERO; 64];
     let mut product = [E::ZERO; 64];
     for i in 0..64 {
-        if i == 63 && layout.exit == AddExit::Modular {
+        if i == 63 && !boundary.bind_outgoing {
             continue;
         }
         left[i] = raw[1][i] + raw[2][i];
         right[i] = raw[0][i] + raw[2][i];
-        product[i] = carries[i] + if i < 63 { carries[i + 1] } else { raw[3][0] };
+        product[i] = carries[i]
+            + if i < 63 {
+                carries[i + 1]
+            } else {
+                raw[boundary.outgoing_port().unwrap()][0]
+            };
     }
     for (bits, &actual) in [left, right, product].iter().zip(&frontier.terminal) {
         if dot(&frontier.mu, bits) != actual {
             return Err(rejected("addition raw-port normalization mismatch"));
         }
     }
-    if let Some(initial) = layout.initial_carry {
-        let active = prefix_weight(&frontier.point, count);
-        let expected = if initial { active } else { E::ZERO };
-        if carries[0] != expected {
+    if let Some(initial) = boundary.initial_port() {
+        if carries[0] != raw[initial][0] {
             return Err(rejected("addition initial carry mismatch"));
         }
-    }
-    if layout.exit == AddExit::BindBoolean && raw[3][1..].iter().any(|&s| s != E::ZERO) {
-        return Err(rejected("addition final carry is not Boolean"));
     }
     Ok(())
 }
@@ -128,34 +123,37 @@ fn normalize(
 /// must authenticate their sum against the committed public image layout.
 pub fn read(
     count: usize,
-    layout: Add64Layout,
+    boundary: AddBoundary,
     transcript: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<AddWordClaims> {
-    let frontier = and64::read_arithmetic(count, header(count, layout), transcript)?;
-    let mut raw = [[E::ZERO; 64]; 4];
+    let frontier = and64::read_arithmetic(count, header(count, boundary), transcript)?;
+    let mut raw = vec![[E::ZERO; 64]; boundary.ports()];
     for port in &mut raw {
         *port = transcript.next_scalars(64)?.try_into().unwrap();
     }
-    normalize(count, layout, &frontier, &raw)?;
-    // All 256 raw slice claims are fixed before either these port scales or Phi.
-    let scales = transcript.samples(4).try_into().unwrap();
+    normalize(boundary, &frontier, &raw)?;
+    // All original raw slice claims are fixed before these port scales or Phi.
+    let scales = transcript.samples(boundary.ports());
     let map = bit_bridge::read_map(transcript)?;
-    claims(count, layout, frontier.point, &raw, scales, map)
+    claims(count, boundary, frontier.point, &raw, &scales, map)
 }
 
 #[cfg(feature = "prover")]
 pub fn prove(
-    ports: [&[u64]; 4],
-    layout: Add64Layout,
+    ports: &[&[u64]],
+    boundary: AddBoundary,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<AddWordClaims> {
     use crate::verifier::prover::{native, scalar};
+    if ports.len() != boundary.ports() {
+        return Err(invalid("addition input port arity mismatch"));
+    }
     let count = ports[0].len();
     and64::dimensions(count)?;
     if ports.iter().any(|p| p.len() != count) {
         return Err(invalid("addition input port length mismatch"));
     }
-    let mask = if layout.exit == AddExit::Modular {
+    let mask = if !boundary.bind_outgoing {
         u64::MAX >> 1
     } else {
         u64::MAX
@@ -164,7 +162,8 @@ pub fn prove(
     // The verifier's raw-slice normalization checks their exact transformations.
     let transformed: [Vec<u64>; 3] = std::array::from_fn(|port| {
         parallel::map_collect(count, |i| {
-            let [a, b, sum, next] = ports.map(|p| p[i]);
+            let (a, b, sum) = (ports[0][i], ports[1][i], ports[2][i]);
+            let next = boundary.outgoing_port().map_or(0, |port| ports[port][i]);
             match port {
                 0 => (b ^ sum) & mask,
                 1 => (a ^ sum) & mask,
@@ -177,16 +176,18 @@ pub fn prove(
     });
     let frontier = and64::prove_arithmetic(
         transformed.each_ref().map(Vec::as_slice),
-        header(count, layout),
+        header(count, boundary),
         transcript,
     )?;
     drop(transformed);
-    let mut raw = [[E::ZERO; 64]; 4];
-    for port in 0..4 {
+    let mut raw = vec![[E::ZERO; 64]; boundary.ports()];
+    for port in 0..boundary.ports() {
         raw[port] = and64::weighted_slices(&[ports[port]], &[E::ONE], &frontier.point)?;
         transcript.add_scalars(&raw[port].map(native));
     }
-    let scales = std::array::from_fn(|_| scalar(transcript.sample()));
+    let scales: Vec<_> = (0..boundary.ports())
+        .map(|_| scalar(transcript.sample()))
+        .collect();
     let map = bit_bridge::sample_map(transcript);
-    claims(count, layout, frontier.point, &raw, scales, map)
+    claims(count, boundary, frontier.point, &raw, &scales, map)
 }
