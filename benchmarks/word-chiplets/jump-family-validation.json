@@ -1,0 +1,36 @@
+{
+  "scope": "Direct successful JUMP/JUMPI word sources. Local arithmetic/protocol checks only; pessimistic variants, authenticated resource matching and complete EVM execution remain outside this check.",
+  "canonical_export_sources": 49,
+  "canonical_export_sha256": "ce5cb7e781bbe63c90d24332457b372fb6e876d13ba204b99ad366052d584d2e",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "verified_local_proofs": 2,
+  "local_visits": 130,
+  "native_boundary_cases": 3460,
+  "cases": [
+    {
+      "local_visits": 65,
+      "malformed_bitmap_bit_rejected": true,
+      "native_boundary_cases": 1730,
+      "physical_words": 26,
+      "proof_bytes": 73344,
+      "raw_image_words": 65,
+      "source": "opcode_JUMP_0x56_variant_1"
+    },
+    {
+      "local_visits": 65,
+      "malformed_bitmap_bit_rejected": true,
+      "native_boundary_cases": 1730,
+      "physical_words": 45,
+      "proof_bytes": 93704,
+      "raw_image_words": 108,
+      "source": "opcode_JUMPI_0x57_variant_1"
+    }
+  ],
+  "construction": "JUMP/JUMPI retain two successful bodies. JUMPI derives a canonical condition flag, queries bitmap namespace 1 only when taken and raw-code namespace 5 on fallthrough; arbitrary high target limbs remain valid on an untaken branch.",
+  "metadata_comparison": "Native reference checks independently build exact incoming/outgoing control, immediate gas/height changes, stack histories and bitmap/padded-code histories. Source ports remain metadata awaiting authenticated global matching.",
+  "local_artifacts": [
+    ".local/word-dsl-v2-push.json",
+    ".local/jump-family-proof-report.json"
+  ]
+}
