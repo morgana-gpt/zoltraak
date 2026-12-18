@@ -88,7 +88,9 @@ pub struct FrameGeometry {
     pub totals: Totals,
 }
 
-fn invalid(message: &'static str) -> Error { Error::must_not_happen(ErrorPath::Witness, message) }
+fn invalid(message: &'static str) -> Error {
+    Error::new(ErrorPath::Witness, crate::ErrorType::MustNotHappen, message)
+}
 fn n(value: usize) -> Result<u64> { u64::try_from(value).map_err(|_| invalid("frame geometry size exceeds u64")) }
 fn add(a: u64, b: u64) -> Result<u64> { a.checked_add(b).ok_or_else(|| invalid("frame geometry addition overflow")) }
 fn mul(a: u64, b: u64) -> Result<u64> { a.checked_mul(b).ok_or_else(|| invalid("frame geometry multiplication overflow")) }
