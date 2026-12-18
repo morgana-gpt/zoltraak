@@ -36,7 +36,7 @@ Every field below is one word. Memory values contain four little-endian word lim
 | Hashed reply | `[40, run, client_ticket, clock, handle, size, digest_0, digest_1, digest_2, digest_3]` |
 | Scan-only reply | `[44, run, client_ticket, clock, handle, size]` |
 
-The owner frontier is global, rather than scoped to `run`. Allocation consumes its current positive, nonmaximal value and emits its checked successor. The code, frame and creation allocation paths must share that frontier. A generic RAM demand does not by itself establish fresh ownership.
+Allocation consumes an owned positive, nonmaximal owner-frontier endpoint and emits its checked successor. A combined block must authorize one canonical nonrollback stream or explicitly disjoint ranges across its code, frame, creation and settlement allocations; a new run label alone cannot reset freshness. A generic RAM demand does not by itself establish fresh ownership, and the loader fragment does not prove block-wide admission/coverage of allocator sources.
 
 A snapshot uses the shared copy cursor in channel 17, with source namespace 0, destination owner equal to the fresh code owner, destination address zero, and valid byte count equal to N. The loader resumes only through the corresponding channel-6 completion and checks copy_ticket < completed_clock. Channels 109/110 and admitted namespace-2 facts belong to the separate immutable-input provider; this loader does not create such facts.
 
