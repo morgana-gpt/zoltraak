@@ -52,7 +52,49 @@
     "rayon_workers": 4,
     "address_space_cap_bytes": 25769803776,
     "source_export_fixture_driver_full_proof": "passed",
-    "from_git_wrapper": "Packaged source; first replay queued after the higher-priority quadratic-only native window"
+    "from_git_wrapper": {
+      "passed": true,
+      "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u256-from-git-v1",
+      "all_seven_retained_files_byte_identical": true,
+      "lean_modules_rebuilt": 15,
+      "replay_manifest": {
+        "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+        "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+        "sources_sha256": "cffee9d7891e64bc8a1e82aaabbbcb660493f731a79baf0af90a70e5e7d42da1",
+        "fixtures_sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde",
+        "uint_fixture_sha256": "58b7a0f1e60b0a2ad89f6f89105774f7b8d4c0053cffbfe6c50bd2cbfb1710c5",
+        "fee_fixture_sha256": "1964171aab9c67b5cffbb11a8dbaf6da2421f15ffe8c8909c65d2eb6fecde464",
+        "source_file_sha256": {
+          "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+          "benchmarks/word-chiplets/rlp-header-replay/make-u256-fixtures.py": "3a9c7505435c5437bce8fb32bd9ac4e96afdeedd6fe26926c8a59a8877184bd9",
+          "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "47fb1ab878722132adcaea2d938368b4640d1877d21b640ac898102f78d74eb7",
+          "benchmarks/word-chiplets/rlp-header-replay/counted-replay.rs": "c6c54386aaf0130a5a4010b6f89b2e37442eba0e4b242ad355801e5e61dd8cba",
+          "benchmarks/word-chiplets/rlp-header-replay/u256-replay.rs": "94aa6a3aedd5e87740da2274f45bb0bc095958a3c0c9ab640b3e20b91f961ec4",
+          "benchmarks/word-chiplets/rlp-header-replay/u256-run.py": "3eb0b2fb956ae2b414993e67844ab68c4fe3d25553c88a9a725f716d44715ceb",
+          "benchmarks/word-chiplets/rlp-header-replay/export-u256-header.lean": "cda2181b5d129c0b6c78f08255ac91bc5df43ea5ae8ce81d2d60a7bd8ad01454",
+          "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+          "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+          "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+          "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+          "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+          "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+          "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+          "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+          "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+          "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+          "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152",
+          "ZoltraakEVM/ZkEvm/WordDsl/InputUInt64.lean": "b0016d0dea7978caf766a2e6487c205357d4708543fbc4c7f9143fabd929e6bd",
+          "ZoltraakEVM/ZkEvm/WordDsl/Type2NonceGas.lean": "d2de86d79dd84b98f9debb75ec486c281d618248b77025070d4da76ba0cb738b",
+          "ZoltraakEVM/ZkEvm/WordDsl/InputUInt256.lean": "27379a0a94834ec071da64c14e18b03af1fdff334a9918f8443dcf60be353ef8",
+          "ZoltraakEVM/ZkEvm/WordDsl/Type2FeeValue.lean": "b81cd8af6dfd54a2951ed9d39c73abe8c542fe7f6b6f278f1d15ab870756b9c8"
+        },
+        "report_sha256": "57b9a9faa0ffd901a5315efc14a4f23780fea10b588cad5d5fd9cfcde2909e07",
+        "mode": "proof",
+        "native_workers": 4,
+        "rayon_workers": 4,
+        "address_space_cap_bytes": 25769803776
+      }
+    }
   },
   "report": {
     "independent_fee_and_authorization_arguments_removed": true,
