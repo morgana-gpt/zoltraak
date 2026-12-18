@@ -116,32 +116,11 @@ class UpdatableTrie:
         return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bundle', type=Path, required=True)
-    parser.add_argument('--changes', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
-    raw = args.bundle.read_bytes()
-    require(hashlib.sha256(raw).hexdigest() == BUNDLE_SHA256, 'unexpected source bundle hash')
-    bundle, changes = json.loads(raw), json.loads(args.changes.read_bytes())
-    parent_root = hex_bytes(bundle['parent_header']['stateRoot'], 32)
-    target_root = hex_bytes(bundle['block']['stateRoot'], 32)
-    require(changes['schema_version'] == 1 and changes['bundle_sha256'] == BUNDLE_SHA256,
-            'changes schema or source mismatch')
-    require(hex_bytes(changes['parent_state_root'], 32) == parent_root and
-            hex_bytes(changes['target_state_root'], 32) == target_root, 'changes root endpoints')
-    groups = []
-    for records in (bundle['parent_state_account_storage_proofs'], bundle['expected_post_state_account_storage_proofs']):
-        for proof in records.values():
-            groups.append(proof['accountProof'])
-            groups.extend(item['proof'] for item in proof['storageProof'])
-    database = NodeDatabase(groups)
-    updater = UpdatableTrie(database)
-    current, slots, deleted, reset = parent_root, 0, 0, 0
-    for address, account in sorted(changes['accounts'].items()):
+def apply_account_changes(database, updater, initial_root, accounts):
+    current, slots, deleted, reset = initial_root, 0, 0, 0
+    for address, account in sorted(accounts.items()):
         key = keccak(hex_bytes(address, 20))
-        old_value = database.lookup(parent_root, key)
+        old_value = database.lookup(initial_root, key)
         old = decode_rlp(old_value) if old_value is not None else None
         require(old is None or isinstance(old, list) and len(old) == 4, 'parent account leaf encoding')
         require(isinstance(account['exists'], bool) and isinstance(account['storage_reset'], bool), 'account flags')
@@ -164,13 +143,38 @@ def main():
             slots += 1
         encoded_account = rlp([nonce, balance, storage_root, code_hash])
         current = updater.write(current, key, encoded_account)
+    return current, dict(accounts=len(accounts), storage_writes=slots, deleted_accounts=deleted, storage_resets=reset)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bundle', type=Path, required=True)
+    parser.add_argument('--changes', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    raw = args.bundle.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == BUNDLE_SHA256, 'unexpected source bundle hash')
+    bundle, changes = json.loads(raw), json.loads(args.changes.read_bytes())
+    parent_root = hex_bytes(bundle['parent_header']['stateRoot'], 32)
+    target_root = hex_bytes(bundle['block']['stateRoot'], 32)
+    require(changes['schema_version'] == 1 and changes['bundle_sha256'] == BUNDLE_SHA256,
+            'changes schema or source mismatch')
+    require(hex_bytes(changes['parent_state_root'], 32) == parent_root and
+            hex_bytes(changes['target_state_root'], 32) == target_root, 'changes root endpoints')
+    groups = []
+    for records in (bundle['parent_state_account_storage_proofs'], bundle['expected_post_state_account_storage_proofs']):
+        for proof in records.values():
+            groups.append(proof['accountProof'])
+            groups.extend(item['proof'] for item in proof['storageProof'])
+    database = NodeDatabase(groups)
+    updater = UpdatableTrie(database)
+    current, counts = apply_account_changes(database, updater, parent_root, changes['accounts'])
     require(current == target_root, 'reconstructed full state root differs from target header')
     project = Path(__file__).resolve().parents[2]
     report = dict(schema_version=1, source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=project, text=True).strip(),
         bundle_sha256=BUNDLE_SHA256, changes_sha256=hashlib.sha256(args.changes.read_bytes()).hexdigest(),
         parent_state_root='0x' + parent_root.hex(), target_state_root='0x' + target_root.hex(),
-        reconstructed_state_root='0x' + current.hex(), accounts=len(changes['accounts']), storage_writes=slots,
-        deleted_accounts=deleted, storage_resets=reset, newly_encoded_hashed_nodes=updater.new_nodes,
+        reconstructed_state_root='0x' + current.hex(), **counts, newly_encoded_hashed_nodes=updater.new_nodes,
         verified='full sparse MPT update, preserving every unopened subtree hash',
         not_verified='correctness of host execution or its derivation of changes; no Zoltraak proof')
     require(not args.output.exists(), 'fresh output file required')
