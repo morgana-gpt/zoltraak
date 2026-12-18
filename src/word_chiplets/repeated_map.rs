@@ -336,6 +336,37 @@ impl PreparedKMap<'_> {
             .try_reserve_exact(length)
             .map_err(|_| invalid("repeated map allocation exceeds host capacity"))?;
         target.resize(length, 0);
+        self.apply_words_into_segments(source, &mut [target.as_mut_slice()])?;
+        Ok(target)
+    }
+    /// Write directly into final port buffers. Their concatenation is the
+    /// target vector, including its public zero padding. Validate all lengths
+    /// before clearing buffers; overlapping contributions still add.
+    pub fn apply_words_into_segments(
+        &self,
+        source: &[u64],
+        segments: &mut [&mut [u64]],
+    ) -> Result<()> {
+        let map = self.prepared.map;
+        if source.len() as u64 != map.source_len {
+            return Err(invalid("repeated K map source length mismatch"));
+        }
+        let mut offsets = Vec::with_capacity(segments.len() + 1);
+        offsets.push(0usize);
+        for segment in segments.iter() {
+            let end = offsets
+                .last()
+                .unwrap()
+                .checked_add(segment.len())
+                .ok_or_else(|| invalid("repeated K map segment length overflow"))?;
+            offsets.push(end);
+        }
+        if *offsets.last().unwrap() as u64 != map.target_len {
+            return Err(invalid("repeated K map segment length mismatch"));
+        }
+        for segment in segments.iter_mut() {
+            segment.fill(0);
+        }
         for block in &map.blocks {
             for visit in 0..u64::from(block.visits) {
                 let source_base = block.source_offset + visit * block.source_visit_stride;
@@ -347,12 +378,14 @@ impl PreparedKMap<'_> {
                             * WordField(source[(source_base + u64::from(column)) as usize]))
                         .0;
                     }
-                    target[(target_base + row_index as u64 * block.target_row_stride) as usize] ^=
-                        value;
+                    let address =
+                        (target_base + row_index as u64 * block.target_row_stride) as usize;
+                    let segment = offsets[1..].partition_point(|&end| end <= address);
+                    segments[segment][address - offsets[segment]] ^= value;
                 }
             }
         }
-        Ok(target)
+        Ok(())
     }
     pub fn adjoint(&self, weights: &[E]) -> Result<MatrixPullback> {
         self.prepared.adjoint(weights)

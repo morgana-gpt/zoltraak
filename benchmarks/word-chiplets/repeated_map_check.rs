@@ -124,6 +124,7 @@ fn paired_k(map: &RepeatedMap) -> RepeatedMap {
     let blocks = map
         .blocks
         .iter()
+        .filter(|block| block.visits != 0)
         .flat_map(|block| {
             block
                 .rows
@@ -259,6 +260,21 @@ fn main() -> Outcome<()> {
         let split_prepared = split.prepare()?;
         let k = split_prepared.as_k()?;
         let result = k.apply_words(&words)?;
+        let mut segmented = [
+            vec![],
+            vec![u64::MAX; 3],
+            vec![u64::MAX; 5],
+            vec![],
+            vec![u64::MAX; 54],
+        ];
+        k.apply_words_into_segments(
+            &words,
+            &mut segmented
+                .iter_mut()
+                .map(Vec::as_mut_slice)
+                .collect::<Vec<_>>(),
+        )?;
+        assert_eq!(segmented.concat(), result);
         assert_eq!(
             result
                 .chunks_exact(2)
