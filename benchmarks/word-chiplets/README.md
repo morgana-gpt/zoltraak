@@ -4,13 +4,19 @@ The current matched arithmetic comparison and connected-EVM comparison have diff
 
 The existing dyadic word backends include both tilings. "Direct" means the public maps are composed when opening chiplet claims against the original commitment. Factored direct opens the resulting coefficient functional through the PCS; default direct first uses a dense closing sumcheck. Staged transport authenticates the maps separately. The old Boolean RCS/Rs64 arithmetic control has one tiling. The new repeated-block prototype below uses neither transport tiling in its proving/verifying paths. [Definitions of the dyadic modes](../../IRs/Word-chiplet-opening.md).
 
-## Current decision baseline: one Rs64 pack
+## Cold components: actual EVM baseline
+
+The [actual 897-component once-each benchmark](../../IRs/RS64-actual-EVM-once.md) uses the original EVM matrices and ports on the old single-tiling Rs64 backend. Four-worker complete producer medians are 1,297.819 ms for zero ordinary frames and 1,752.021 ms for dense frames. Separate same-witness diagnostics excluding commitment/PCS are 1,278.623 / 1,728.714 ms, including maps and remaining producer work. These are deliberately rejecting producer-cost probes, not valid aggregate executions. The current compiled size is 2,628,608 witness bits and 931,121 Boolean rows; actual affine constants retain 459,291 rows in the zero pattern, versus 790,973 in the dense pattern.
+
+The next comparison uses the user-approved covered word-DSL subset on both backends: 397 unchanged ordinary sources, each visited once, plus 18 inactive crypto interface declarations with zero visits. The old stock mixed-Rs64 bridge and latest repeated-map chiplet backend will consume identical source frames and interfaces. This comparison is not yet measured; the 897-source result must not be compared directly with a different covered population. The independent controlled bit/gate sweep remains source-only while this matched comparison takes priority.
+
+### Primitive pack and row inventory
 
 The immediate load-balancing baseline is the [genuine one-pack pilot](../../IRs/RS64-one-pack-pilot.md). One primitive pack is one Boolean row × 64 instance slots. With four workers, the observed 1,024→4,096-row complete-local increment is about 0.086 µs per nominal zero/elided row-pack, 1.57 µs per retained one-live-lane pack, and 1.51 µs for affine-zero rows. These exclude commitment/PCS and are not independent per-component proof charges. Primary samples are untraced; diagnostics are separate and preserve proof bytes.
 
 The [matching row inventory](../../IRs/Word-DSL-cold-row-bound.md) and [per-source CSV](cold-row-inventory-415.csv) cover the current 415-source export through the preserved stock adapter: 397 supported ordinary bodies have 726,544 actual ragged Boolean rows and 4,884 native rows; 18 distinguished Keccak bodies remain uncounted. Removing only the documented 33 ordinary no-authored-caller helpers leaves 655,888 Boolean rows in 364 bodies; that is not a reachability proof.
 
-The [component/row geometry audit](../../docs/rs64-one-pack-measurement-boundary.md) rules out an unconditional component × maximum-row rectangle, but sparse heterogeneous component rounds can persist longer than in the equal-width pilot. Multiplying the homogeneous slope by the inventory is not a verified whole-program time. A single synthetic heterogeneous-shape calibration is the next bounded measurement. Direct-PCS, parallel-contraction and broader scaling plans remain proposals while this padding baseline is evaluated. Homogeneous ADD is a parity control; the goal is practical amortized no-loss and load balancing.
+The [component/row geometry audit](../../docs/rs64-one-pack-measurement-boundary.md) rules out an unconditional component × maximum-row rectangle, but sparse heterogeneous component rounds can persist longer than in the equal-width pilot. Multiplying the homogeneous slope by an inventory is not a measured whole-program time. The synthetic heterogeneous-shape calibration is parked and unrun; it was superseded by the actual-catalogue benchmark. Direct-PCS, parallel-contraction and broader scaling plans remain proposals. Homogeneous ADD is a parity control; the goal is practical amortized no-loss and load balancing.
 
 ## Repeated-block prototype
 
