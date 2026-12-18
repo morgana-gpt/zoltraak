@@ -428,8 +428,97 @@ fn main() -> Outcome<()> {
             .with_repeated_blocks()?
             .prove(&frames)?
     );
+    // Constants are live-only even when no physical source word is needed.
+    let a = 0x8000000000000000u64;
+    let b = 0xfedcba9876543210u64;
+    let component = ComponentImages {
+        matrix: ComponentMatrix {
+            witness_words: 0,
+            rows: [a, b, (F64(a) * F64(b)).0]
+                .into_iter()
+                .map(|v| AffineWord::new(v, []))
+                .collect(),
+        },
+        invocations: vec![Invocation {
+            chiplet: FIELD_MUL,
+            image_rows: vec![0, 1, 2],
+        }],
+    };
+    let constants = WordProgram::new(vec![component], vec![3])?.with_repeated_blocks()?;
+    let constant_proof = constants.prove(&[vec![vec![]; 3]])?;
+    assert!(constants.verify(&constant_proof));
+    std::fs::write(out.join("constant-only.proof"), constant_proof)?;
+    let f = canonical::Fixture::with_layout(3, "equal", "few_big")?;
+    let mut changed = f.components.clone();
+    changed[0].matrix.rows[0].constant ^= 1;
+    assert!(!WordProgram::new(changed, f.counts.clone())?
+        .with_repeated_blocks()?
+        .verify(&proof));
+    let mut changed_counts = f.counts.clone();
+    changed_counts[0] -= 1;
+    assert!(!WordProgram::new(f.components, changed_counts)?
+        .with_repeated_blocks()?
+        .verify(&proof));
+    // Different exact schema arities cannot alias through a trailing zero.
+    let tuple_key =
+        |arity: u16| -> Outcome<WordProgram> {
+            let component = ComponentImages {
+                matrix: ComponentMatrix {
+                    witness_words: 1,
+                    rows: vec![],
+                },
+                invocations: vec![],
+            };
+            let fields = (0..arity)
+                .map(|i| {
+                    if i == 0 {
+                        AffineWord::column(0)
+                    } else {
+                        AffineWord::new(0, [])
+                    }
+                })
+                .collect::<Vec<_>>();
+            let ports = Side::ALL
+                .into_iter()
+                .map(|side| ComponentPorts {
+                    witness_words: 1,
+                    tuples: vec![TuplePort {
+                        side,
+                        schema: SchemaId(0),
+                        fields: fields.clone(),
+                    }],
+                })
+                .collect();
+            let plan = PermutationPlan::new(
+                vec![TupleSchema {
+                    id: SchemaId(0),
+                    words: arity,
+                }],
+                ports,
+                vec![1, 1],
+                [vec![], vec![]],
+                [ChipletId(54), ChipletId(55)],
+            )?;
+            Ok(WordProgram::new_with_permutation(
+                vec![component.clone(), component],
+                vec![1, 1],
+                plan,
+            )?
+            .with_repeated_blocks()?)
+        };
+    let short = tuple_key(1)?;
+    let long = tuple_key(2)?;
+    let tuple_frames = vec![vec![vec![7]], vec![vec![7]]];
+    let short_proof = short.prove(&tuple_frames)?;
+    assert!(short.verify(&short_proof));
+    assert!(!long.verify(&short_proof));
+    let long_proof = long.prove(&tuple_frames)?;
+    assert!(long.verify(&long_proof));
+    assert!(!short.verify(&long_proof));
+    std::fs::write(out.join("arity-one.proof"), short_proof)?;
+    std::fs::write(out.join("arity-two.proof"), long_proof)?;
     let report = json!({"scope":"complete repeated-block transport, exact compact description with enumerating verifier; no timing claim",
-        "valid_full_proofs":records.len(),"generated_false_proof_rejections":false_proofs,"malformed_controls":malformed,
+        "valid_full_proofs":records.len()+3,"public_map_count_or_arity_key_rejections":4,"generated_false_proof_rejections":false_proofs,"malformed_controls":malformed,
         "cross_mode_rejections":2,"incompatible_selector_rejections":5,"idempotent_selector_stream_equal":true,
         "native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"records":records});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;
