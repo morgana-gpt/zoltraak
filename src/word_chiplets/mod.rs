@@ -32,3 +32,6 @@ mod staged_prefix;
 
 #[cfg(feature = "prover")]
 mod implicit_tiles;
+
+#[cfg(feature = "prover")]
+mod packed_frontier;

@@ -483,6 +483,7 @@ impl WordProgram {
                 words,
                 dense,
                 &terms,
+                target,
                 session.transcript_mut(),
             )?;
             let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
