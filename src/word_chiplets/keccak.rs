@@ -122,24 +122,39 @@ impl KeccakWordClaims {
     }
     #[cfg(feature = "prover")]
     pub fn dense_weights(&self, instances: usize) -> Result<Vec<Vec<E>>> {
+        if instances > MAX_INSTANCES || instances < self.count {
+            return Err(invalid(
+                "Keccak dense functional count outside adapter limits",
+            ));
+        }
         let mut ports = vec![vec![E::ZERO; instances]; PORTS];
         for term in &self.terms {
             let (port, weights) = match term {
-                ImageTerm::Point(t) => (t.port, t.weights_prefix(instances)?),
+                ImageTerm::Point(t) => {
+                    if t.chiplet != ID || usize::from(t.port) >= PORTS {
+                        return Err(invalid("Keccak point term has invalid port or chiplet"));
+                    }
+                    (t.port, t.weights_prefix(instances)?)
+                }
                 ImageTerm::Additive {
+                    chiplet,
                     port,
                     scale,
                     functional,
-                    ..
-                } => (
-                    *port,
-                    functional
-                        .weights_prefix(instances)
-                        .map_err(|_| invalid("Keccak ring functional shape mismatch"))?
-                        .into_iter()
-                        .map(|x| multiply(x, *scale))
-                        .collect(),
-                ),
+                } => {
+                    if *chiplet != ID || usize::from(*port) >= PORTS {
+                        return Err(invalid("Keccak additive term has invalid port or chiplet"));
+                    }
+                    (
+                        *port,
+                        functional
+                            .weights_prefix(instances)
+                            .map_err(|_| invalid("Keccak ring functional shape mismatch"))?
+                            .into_iter()
+                            .map(|x| multiply(x, *scale))
+                            .collect(),
+                    )
+                }
             };
             for (out, value) in ports[usize::from(port)].iter_mut().zip(weights) {
                 *out += value;
