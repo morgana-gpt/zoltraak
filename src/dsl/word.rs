@@ -159,6 +159,11 @@ pub enum Operation {
         code: Vec<Expr>,
         index: Expr,
     },
+    /// Twenty-five named output lanes; the compiler commits the midpoint as
+    /// twenty-five unnamed auxiliaries for the specialized two-half protocol.
+    KeccakF {
+        input: Vec<Expr>,
+    },
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -236,6 +241,7 @@ pub enum Signature {
     NarrowMul21,
     Mask64(MaskKind),
     CodeByte64,
+    KeccakF,
 }
 impl Signature {
     pub fn ports(&self) -> usize {
@@ -243,6 +249,7 @@ impl Signature {
             Self::AddCarry64 => 5,
             Self::Mask64(_) => 2,
             Self::CodeByte64 => 6,
+            Self::KeccakF => 75,
             _ => 3,
         }
     }
@@ -259,6 +266,7 @@ impl Signature {
             Self::Mask64(MaskKind::LowPrefix) => fixed::MASK_LOW_PREFIX,
             Self::Mask64(MaskKind::LeftRetained) => fixed::MASK_LEFT_RETAINED,
             Self::CodeByte64 => fixed::CODE_BYTE,
+            Self::KeccakF => fixed::KECCAK_F,
         }
     }
 }
@@ -280,6 +288,7 @@ pub enum AuxiliaryKind {
     DiscardedCarry,
     ZeroTestInverse,
     ComparisonDifference { limb: usize },
+    KeccakMidpoint { lane: usize },
 }
 #[derive(Clone, Debug)]
 pub struct LayoutWord {
@@ -430,11 +439,13 @@ impl Operation {
                 ..
             } => values.iter().chain([amount]).chain(fill.iter()).collect(),
             Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
+            Self::KeccakF { input } => input.iter().collect(),
         }
     }
     fn result_count(&self) -> usize {
         match self {
             Self::AddChain { left, .. } => left.len(),
+            Self::KeccakF { .. } => 25,
             Self::Shift64 { .. } => 3,
             Self::ShiftChain64 { values, fill, .. } => {
                 2 * values.len() + 1 + usize::from(fill.is_some())
@@ -499,6 +510,14 @@ impl Operation {
                     )
                 })
                 .collect(),
+            Self::KeccakF { .. } => (0..25)
+                .map(|lane| {
+                    (
+                        AuxiliaryKind::KeccakMidpoint { lane },
+                        format!("Keccak state after the first 12 rounds, lane {lane}"),
+                    )
+                })
+                .collect(),
             _ => vec![],
         }
     }
@@ -524,6 +543,13 @@ impl Operation {
                     })
                     .collect()
             }
+            Self::KeccakF { .. } => crate::word_chiplets::keccak_state::half_states(
+                arguments
+                    .try_into()
+                    .expect("validated 25-lane Keccak input"),
+            )
+            .0
+            .to_vec(),
             _ => vec![],
         }
     }
@@ -539,6 +565,9 @@ impl Operation {
             }
             Self::CodeByte { code, .. } if code.len() != 4 => {
                 Err(invalid("CodeByte requires four code words"))
+            }
+            Self::KeccakF { input } if input.len() != 25 => {
+                Err(invalid("KeccakF requires 25 input lanes"))
             }
             Self::ShiftChain64 { values, .. } if values.is_empty() || values.len() > 64 => {
                 Err(invalid("word shift chain requires 1..64 limbs"))
@@ -609,7 +638,28 @@ impl Operation {
                     (a[(a[4] / 8) as usize] >> (8 * (a[4] % 8))) & 255
                 }
             }
+            Self::KeccakF { .. } => {
+                return crate::word_chiplets::keccak_state::half_states(
+                    a.try_into().expect("validated 25-lane Keccak input"),
+                )
+                .1
+                .to_vec();
+            }
         }]
+    }
+
+    fn execute_with_internal(&self, arguments: &[u64]) -> (Vec<u64>, Vec<u64>) {
+        if matches!(self, Self::KeccakF { .. }) {
+            let (midpoint, output) = crate::word_chiplets::keccak_state::half_states(
+                arguments
+                    .try_into()
+                    .expect("validated 25-lane Keccak input"),
+            );
+            return (output.to_vec(), midpoint.to_vec());
+        }
+        let results = self.execute(arguments);
+        let internal = self.internal_values(arguments, &results);
+        (results, internal)
     }
 }
 
@@ -946,6 +996,10 @@ fn compile_operation(
             ports.push(out[0].clone());
             call(calls, Signature::CodeByte64, ports);
         }
+        Operation::KeccakF { .. } => {
+            let ports = a.iter().chain(internal).chain(out).cloned().collect();
+            call(calls, Signature::KeccakF, ports);
+        }
     }
 }
 
@@ -1236,8 +1290,7 @@ impl Compiled {
                 return Err(failed("word DSL result layout"));
             }
             let arguments = values(&recipe.arguments, &frame)?;
-            let results = recipe.operation.execute(&arguments);
-            let internal = recipe.operation.internal_values(&arguments, &results);
+            let (results, internal) = recipe.operation.execute_with_internal(&arguments);
             frame.extend(results);
             if internal.len() != recipe.internal_words.len() {
                 return Err(failed("word DSL implementation result arity"));
@@ -1315,6 +1368,7 @@ impl Compiled {
                         && p[5] < 256
                         && p[5] == (p[(p[4] / 8) as usize] >> (8 * (p[4] % 8))) & 255
                 }
+                Signature::KeccakF => crate::word_chiplets::keccak_state::relation_holds(&p),
             };
             if !holds {
                 return Ok(false);
@@ -1364,6 +1418,7 @@ impl Compiled {
                     Signature::And64 => json!({"family":"and64"}),
                     Signature::NarrowMul21 => json!({"family":"narrowMul21"}),
                     Signature::CodeByte64 => json!({"family":"codeByte64"}),
+                    Signature::KeccakF => json!({"family":"keccakF"}),
                     Signature::Mask64(kind) => json!({"family":"mask64","kind":kind}),
                     Signature::AddCarry64 => json!({"family":"addCarry64"}),
                 };

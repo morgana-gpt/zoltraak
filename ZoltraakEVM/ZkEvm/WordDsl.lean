@@ -90,6 +90,9 @@ inductive Operation where
   words, the mask, retained words, and optionally the retained boundary fill. -/
   | shiftChain64 (values : Array Expr) (amount : Expr) (direction : Direction) (fill : Option Expr)
   | codeByte (code : Array Expr) (index : Expr)
+  /-- Twenty-five named output lanes. The compiler also commits twenty-five
+  unnamed midpoint lanes for the specialized two-half Keccak protocol. -/
+  | keccakF (input : Array Expr)
   deriving ToJson, FromJson
 
 structure Instruction where
