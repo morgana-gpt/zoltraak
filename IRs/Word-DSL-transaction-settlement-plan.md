@@ -30,8 +30,10 @@ defines this interface. Root identity must come from the root lease, not a
 guessed depth or an unbound frame input. The existing child-return path is
 separate: it consumes the [owned child-frame token 25](https://github.com/morgana-gpt/zoltraak/blob/e682ced5ad3a87643cef28f780df0c6463e5558e/ZoltraakEVM/ZkEvm/WordDsl/FrameReturn.lean#L178-L185).
 
-There is currently no direct word-DSL root admission, root-halt join or
-transaction-accounting producer implementing the interfaces proposed below.
+There is currently no direct word-DSL root admission or transaction-accounting
+producer implementing the interfaces proposed below. The separately implemented
+[root-message completion family](Word-DSL-root-message.md) provides only the
+conditional success/failure/actual-rollback join, with a suspended head.
 The older circuit [root-settlement family](https://github.com/morgana-gpt/zoltraak/blob/6cc7af39ef14f63f67b8695a9e64f94331d218ae/ZoltraakEVM/ZkEvm/Circuit/RootSettlement.lean#L26-L80)
 is a reference for refund transport and rollback. Its literal-zero root mark,
 per-message head retirement and extra output-namespace word cannot be copied

@@ -1,0 +1,4 @@
+name,primary_words,arithmetic_image_words,linked_image_words,source_inputs,receives,sends
+root_message_success,24,43,55,16,4,2
+root_message_failure_begin,21,36,46,15,3,2
+root_message_after_rollback,15,10,16,13,2,1
