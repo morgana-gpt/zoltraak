@@ -56,18 +56,19 @@ worker at ID 897; its source directory therefore has 898 definitions.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 witness now follows trace steps 0–387, including
-   its first complete CALL/child/RETURN and restored parent. Actual LOG data
-   is copied into its allocated snapshot, both storage writes use declared
-   journal triples, and the child lease closes exactly once. Gas, live stack
-   and execution context match the retained trace. Execution stops before
-   the second CALL at step 388. The next work applies the existing resolver
-   and entry ABIs to the remaining actual CALL-family sites, then closes
-   the root and final state.
-   The open fragment has 15,948 component visits across 165 active definitions
-   and 72 residual packet rows. This is not a complete transaction witness or
-   a full-block occupancy sample.
-   [Current executable child-return checkpoint](../benchmarks/real-transactions/tx0-child-return-v1/README.md),
+   Transaction 0 now has a complete witness and accepted old-single-tiling
+   Rs64 message proof: all 4,821 opcode steps, 12 child calls/returns, seven
+   logs, storage journals, root completion and the typed P0→Q0 boundary.
+   No private packet endpoints remain. The actual message has 21,062 component
+   visits across 194 active definitions. Of those, 38 definitions have fewer
+   than five visits; they account for 6.58% of retained Boolean pack capacity.
+   This is one complete contract message, not whole-block occupancy or a
+   signed-transaction proof. The existing original key still needs its
+   restricted-Shanghai compatibility replay. Next, parameterize the same
+   execution-to-witness path for the remaining messages and close the two
+   actual ECRECOVER children under the guarded source.
+   [Complete contract-message proof and occupancy](../benchmarks/real-transactions/tx0-message-v1/README.md),
+   [earlier child-return checkpoint](../benchmarks/real-transactions/tx0-child-return-v1/README.md),
    [journal provenance](../benchmarks/real-transactions/tx0-journal-v1/README.md),
    [first CALL and provider provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
    [Remaining helper phases](Original-EVM-tx0-remainder-map.md),

@@ -1,0 +1,79 @@
+{
+  "scope": "One bounded actual tx0 witness generation gate; no proof.",
+  "compiled_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "driver_source_commit": "a8db2525b46592607204f39627e00d7f24adadb1",
+  "runtime_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "source_files": {
+    "benchmarks/real-transactions/tx0_entry_prefix.rs": "c07256fb90632a529dc457e330c738ee06f14c1177ab202f3d3fb397fa7957c6",
+    "benchmarks/real-transactions/tx0_root_prelude.rs": "4ea947bb8d2013397c59df1d7b90bb935051728d9c673bea2c08cb4b538b5965",
+    "benchmarks/real-transactions/component_inputs.rs": "a3af9ac9bf90cfec6d48aa7390abce34c929cfc06c10600ecd7aa7608e12526a",
+    "benchmarks/real-transactions/tx0_hash_fragment.rs": "deb6bb35b6b6be77f36e42d54a17af6cb9cb17b769fd049b43da05a7041b7023",
+    "benchmarks/real-transactions/tx0_journal_declarations.rs": "c3fe3da9619cd864da9d4d64e6e719fba8322cbe67f6ed066431a94f35909640",
+    "benchmarks/real-transactions/tx0_copy_fragment.rs": "00ab24b0d32a71322a4a684310576195a12b7401d02a17397d80beb769d7a5ac",
+    "benchmarks/real-transactions/tx0_return_fragment.rs": "bb02d15fcecf65dd4a87c4d688dac46cd6fd2160b2f402ac93560b3d3184b734",
+    "benchmarks/real-transactions/tx0_exp_power_two.rs": "95f97a25c98dcaaa91a64b966331af3d42a79b8c3030029c2a719378e3036b33",
+    "benchmarks/real-transactions/tx0_root_completion.rs": "678fb5e94b6eec9aa18f558c9a1c7664a101efc437c4116d9b3fe6f1ef462a07",
+    "benchmarks/real-transactions/tx0_message_claim.rs": "7bf788387409c683703b5f102ec6c8b15820f2bc43dd521325b55fec995936f9",
+    "benchmarks/real-transactions/tx0_prefix_run.py": "d5def2e180fed6a9ac9d70cdf67b6c203e1e6f315fde91db268f01874a7da89a",
+    "benchmarks/real-transactions/tx29_message_run.py": "e9dab57e4688a07378d9262045715bdc8dc69f88a0cd2b736b2c0ee811b05ee8"
+  },
+  "inputs": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+      "sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+      "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/input-audit-v1/authenticated-parent.json",
+      "sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-boundaries-v1/message-boundaries.json",
+      "sha256": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-00.json",
+      "sha256": "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-00.json",
+      "sha256": "b4a341df3a5621eaa54aeb575955f0d99e5ff59ad19601e62c626cd077e246c8"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/tx0-trie-inputs-v1/tx0-trie-inputs.json",
+      "sha256": "242eed96bd2f8c60c07e0f03aae5d6c21715bc44dec20575be5cb23c5350b412"
+    }
+  ],
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "driver_only_compilation": true,
+  "no_proof": true,
+  "runs": [
+    {
+      "phase": "compile_driver",
+      "returncode": 0,
+      "peak_rss_kib": 575984
+    },
+    {
+      "phase": "generate_actual_entry",
+      "returncode": 0,
+      "peak_rss_kib": 2892020
+    }
+  ],
+  "executable_sha256": "c2576a04b135a8d982f36da6cfaa00f259e86cf068d31406f71e02eeccb94892",
+  "closed_message": true,
+  "completed": true,
+  "outputs_sha256": {
+    "fragment/report.json": "48a01e5b0ffade29e5b42c5db1578c9fefb6b7a74e4799ddaf75d2cc57b9dc32",
+    "fragment/frames.json": "af2f825e493725e9edb40a3c96c48a3812cb9f61fa43663b9636c13f7afe3284",
+    "fragment/steps.json": "8f157b14039cf5ddbef7b1ccbc87d3f16c57eb7b995bfee2f8ea9b65cbc69628",
+    "fragment/message-witness.json": "9e7d78e136c478ff7d9ecab6319b527e1e2dbb2573922916cae3acfcc7ef8987",
+    "fragment/message-plan.json": "aec66ffe114c130193002a03c6354c5000a06e529f9c7086e99882d046a477b4"
+  }
+}
