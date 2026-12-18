@@ -43,7 +43,7 @@ def stats(values):
 def write_csv(name, rows):
     rows = list(rows)
     with (OUT / name).open('w', newline='') as out:
-        writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
 
