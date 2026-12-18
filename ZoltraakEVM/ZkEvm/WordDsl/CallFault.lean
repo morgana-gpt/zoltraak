@@ -1,4 +1,5 @@
 import ZkEvm.WordDsl.OpcodeSet
+import ZkEvm.WordDsl.StorageContext
 
 /-! Shared exceptional CALL-family preparation. Stack failure never reads
 arguments or requests a quote. Stack-valid memory failure authenticates
@@ -128,7 +129,54 @@ def memoryFailure (inputFails : Bool) : Except String Source := do
     name := label ++ (if inputFails then "_input_memory_fault" else "_output_memory_fault")
     inputs,instructions,assertions := lookup.assertions,calls,outputs := #[],receives,sends }
 
+/-- Only CALL with a nonzero amount is forbidden by inherited static mode.
+CALLCODE is not included in this rule. Stack validity is checked before the
+actual value/context reads; no quote or account access is performed. -/
+def staticValue : Source := Id.run do
+  let value := Word256.ofPrefix "call_value"
+  let mut combined := value.limb0
+  let mut nonzeroInstructions := #[]
+  for limb in [1:4] do
+    let next := value.toArray[limb]?.getD (literal 0)
+    let name := s!"value_overlap_{limb}"
+    nonzeroInstructions := nonzeroInstructions.push (instruction name
+      "Conjunction for the exact OR of every call-value bit" (.and64 combined next))
+    combined := (combined.xor next).xor (word name)
+  return {
+    name := "opcode_CALL_0xF1_static_value_fault"
+    inputs := executionInputs ++ limbInputs "call_value" "Actual full nonzero CALL amount" ++
+      StorageContext.payloadInputs ++ #[
+        named "value_time" "Previous timestamp of the actual CALL value stack cell",
+        named "context_time" "Previous timestamp of the actual parent storage-context field"]
+    instructions := #[
+      instruction "stack_height" "Incoming CALL stack height" (.slice (word "hot") 32 11),
+      instruction "remaining_gas" "Gas discarded by the static-value violation" (.slice (word "hot") 0 32),
+      instruction "height_limit" "Incoming stack height is at most 1024"
+        (.sub64 (literal 1024) (word "stack_height") (some false)),
+      instruction "last_argument_index" "All seven CALL arguments exist"
+        (.sub64 (word "stack_height") (literal 7) (some false)),
+      instruction "value_index" "Actual third-from-top CALL value stack cell"
+        (.add64 (word "last_argument_index") (literal 4) (some false)),
+      instruction "is_static" "Actual static flag from packed field 0x102"
+        (.slice StorageContext.payload.limb2 32 1),
+      instruction "value_order" "Actual value-cell timestamp strictly advances"
+        (.sub64 (word "value_time") (word "clock") (some true)),
+      instruction "context_order" "Actual context-field timestamp strictly advances"
+        (.sub64 (word "context_time") (word "clock") (some true)),
+      instruction "clock_next" "Timestamp after the static-value failure"
+        (.add64 (word "clock") (literal 1) (some false))] ++ nonzeroInstructions ++ #[
+      instruction "value_is_zero" "Canonical zero test of every one of the 256 amount bits"
+        (.isZero64 combined)]
+    assertions := #[.equal (word "is_static") (literal 1), .equal (word "value_is_zero") (literal 0)]
+    outputs := #[]
+    receives := #[control (literal 0xf1) (word "clock") (word "pc") (word "hot"),
+      memory 3 (word "frame") (word "value_index") (word "value_time") value,
+      memory 4 (word "frame") (literal 0x102) (word "context_time") StorageContext.payload]
+    sends := #[exceptionalControl,
+      memory 3 (word "frame") (word "value_index") (word "clock") value,
+      memory 4 (word "frame") (literal 0x102) (word "clock") StorageContext.payload] }
+
 def components : Except String (Array Source) := do
-  return #[← stackFailure,← memoryFailure false,← memoryFailure true]
+  return #[← stackFailure,← memoryFailure false,← memoryFailure true,staticValue]
 
 end ZkEvm.WordDsl.CallFault
