@@ -8,7 +8,7 @@ use super::{
     dyadic::{DyadicChipletShape, WordLayout},
     factored::ImageTerm,
     functional::Rank1Term,
-    mask64, narrow21,
+    keccak, mask64, narrow21,
     permutation::{PermutationLeafClaims, PermutationPlan, Side},
     raw_gkr, rs64_field,
     tiling::*,
@@ -23,6 +23,7 @@ pub const NARROW_MUL21: ChipletId = ChipletId(11);
 pub const MASK_LOW_PREFIX: ChipletId = ChipletId(12);
 pub const MASK_LEFT_RETAINED: ChipletId = ChipletId(13);
 pub const CODE_BYTE: ChipletId = ChipletId(16);
+pub const KECCAK_F: ChipletId = keccak::ID;
 fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
     match id {
         MASK_LOW_PREFIX => Some(mask64::MaskMode::LowPrefix),
@@ -85,10 +86,14 @@ enum FamilyClaim {
     Mask(ChipletId, mask64::MaskWordClaims),
     Raw(ChipletId, raw_gkr::RawWordClaims),
     Permutation(PermutationLeafClaims, Side),
+    Keccak(keccak::KeccakWordClaims),
 }
 
 impl FamilyClaim {
     fn image_terms(&self, batch: E) -> Vec<ImageTerm> {
+        if let Self::Keccak(claim) = self {
+            return claim.scaled_terms(batch);
+        }
         let (chiplet, ports): (ChipletId, &[super::bit_bridge::WordFunctional]) = match self {
             Self::And(claim) => (BIT_AND, &claim.ports),
             Self::Add(id, claim) => (*id, &claim.ports),
@@ -125,6 +130,7 @@ impl FamilyClaim {
             Self::Mask(_, c) => c.target,
             Self::Raw(_, c) => c.target,
             Self::Permutation(c, side) => c.target(*side),
+            Self::Keccak(c) => c.target,
         }
     }
 
@@ -145,6 +151,7 @@ impl FamilyClaim {
             Self::Mask(id, claim) => bit_terms(*id, &claim.ports, batch),
             Self::Raw(id, claim) => bit_terms(*id, &claim.ports, batch),
             Self::Permutation(claim, side) => claim.terms(*side, batch),
+            Self::Keccak(claim) => claim.rank1_terms(batch),
         }
     }
 
@@ -179,6 +186,7 @@ impl FamilyClaim {
             Self::Narrow(claim) => functional_weights(&claim.ports, shape.padded_instances)?,
             Self::Mask(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
             Self::Raw(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
+            Self::Keccak(claim) => claim.dense_weights(shape.padded_instances)?,
             Self::Permutation(claim, side) => claim
                 .terms(*side, E::ONE)
                 .iter()
@@ -278,6 +286,18 @@ impl WordProgram {
                 ports: 6,
             },
         ]);
+        // Keep the old registry and key for sources without Keccak.
+        if components.iter().any(|component| {
+            component
+                .invocations
+                .iter()
+                .any(|invocation| invocation.chiplet == KECCAK_F)
+        }) {
+            signatures.push(Signature {
+                id: KECCAK_F,
+                ports: keccak::PORTS as u16,
+            });
+        }
         if let Some(plan) = &permutation {
             signatures.extend(plan.signatures());
         }
@@ -289,6 +309,13 @@ impl WordProgram {
             .any(|s| s.live_instances > rs64_field::MAX_INSTANCES)
         {
             return Err(invalid("secondary chiplet size exceeds experimental limit"));
+        }
+        if layout.shapes().iter().any(|shape| {
+            shape.signature.id == KECCAK_F && shape.live_instances > keccak::MAX_INSTANCES
+        }) {
+            return Err(invalid(
+                "Keccak local batch exceeds experimental cache limit",
+            ));
         }
         let word_count = layout.primary().word_count().max(1);
         if word_count > 1 << 24 {
@@ -482,6 +509,13 @@ impl WordProgram {
                         session.transcript_mut(),
                     )?,
                 )
+            } else if id == KECCAK_F {
+                let ports: Vec<_> = dense
+                    .ports
+                    .iter()
+                    .map(|port| &port[..shape.live_instances])
+                    .collect();
+                FamilyClaim::Keccak(keccak::prove(&ports, session.transcript_mut())?)
             } else if id == CODE_BYTE {
                 FamilyClaim::Raw(
                     id,
@@ -757,6 +791,10 @@ impl WordProgram {
                 FamilyClaim::Mask(
                     id,
                     mask64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
+                )
+            } else if id == KECCAK_F {
+                FamilyClaim::Keccak(
+                    keccak::read(shape.live_instances, session.transcript_mut()).ok()?,
                 )
             } else if id == CODE_BYTE {
                 FamilyClaim::Raw(
