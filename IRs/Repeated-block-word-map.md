@@ -45,8 +45,13 @@ coefficient is field multiplication, not multiplication of unsigned integers.
 A component-to-chiplet block normally has u equal to its component's frame
 width. Its output rows select the chiplet ports. For port-major arrays,
 v = 1 and h is the padded number of invocations of that chiplet. The destination
-offset selects the first invocation contributed by that component. These
+offset selects the invocation chunk for one particular chiplet call in that
+component. A component can contain several calls to the same chiplet. These
 strides permit arbitrary unaligned offsets without a dyadic tile list.
+
+The reusable matrix implementation also supports E-valued coefficients. This
+transport supplies K-valued words to the chiplet ports; it uses the explicit
+pair of K-valued rows when representing an E-valued compressed tuple.
 
 The complete affine map is D = A W + b, obtained by adding all its blocks.
 The generic matrix algebra can add overlapping contributions. The program
