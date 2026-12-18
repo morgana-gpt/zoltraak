@@ -173,12 +173,62 @@ def validate_output(fragment, item, initial_owner):
     single.require(len(receipts) == (1 if item['index'] in (16, 22) else 0),
         'Actual typed native receipt extent differs from the pinned messages')
     geometry = frame_geometry(fragment / 'frames.json', 898)
-    write_json(fragment / 'claim.json', claim)
+    claim_path = fragment / 'claim.json'
+    if claim_path.exists():
+        single.require(json.loads(claim_path.read_bytes()) == claim,
+            'Retained canonical claim differs from typed witness')
+    else:
+        write_json(claim_path, claim)
     return dict(transaction_index=item['index'], transaction_hash=item['transaction_hash'],
         initial_owner=initial_owner, final_owner=final_owner, outputs=outputs,
         claim=single.pin(fragment / 'claim.json'), geometry=geometry,
         pending_native_checks=len(receipts), independent_native_crypto_checked=False,
         runtime_full_message_validation='pinned Rust driver completed before typed artifact emission')
+
+
+def retained_prefix(args, report, selected):
+    """Reuse exact saved witnesses of the SAME fixed RCS; never repair frames.
+
+    This is producer checkpoint recovery, not an acceptance decision. The
+    aggregate proof producer must revalidate every retained witness under the
+    actual fixed Program before proving it.
+    """
+    if args.resume_manifest is None:
+        return []
+    info = single.pin(args.resume_manifest, args.resume_manifest_sha256)
+    single.require(info['bytes'] <= 8 << 20, 'Resume metadata exceeds byte bound')
+    prior = json.loads(args.resume_manifest.read_bytes())
+    single.require(prior['initial_allocator'] == 1
+        and prior['source']['sha256'] == report['source']['sha256']
+        and prior['appended_worker']['sha256'] == report['appended_worker']['sha256']
+        and prior['guard_manifest']['sha256'] == report['guard_manifest']['sha256']
+        and prior['runtime_manifest']['sha256'] == report['runtime_manifest']['sha256']
+        and prior['selected_inputs'] == selected,
+        'Resume checkpoint uses another source, runtime or input inventory')
+    old_rows = prior['completed']
+    single.require(isinstance(old_rows, list) and len(old_rows) < 30,
+        'Resume checkpoint must be an incomplete contiguous prefix')
+    rows, owner = [], 1
+    for index, old in enumerate(old_rows):
+        single.require(old['transaction_index'] == index and old['initial_owner'] == owner,
+            'Resume checkpoint has an index/allocator gap')
+        for artifact in [old['claim'], *old['outputs'].values()]:
+            single.pin(artifact['path'], artifact['sha256'])
+        folder = Path(old['claim']['path']).resolve().parent
+        single.require(ARTIFACT_ROOT in folder.parents,
+            'Retained witness is outside the artifact root')
+        checked = validate_output(folder, selected[index], owner)
+        single.require(checked['geometry'] == old['geometry']
+            and checked['claim']['sha256'] == old['claim']['sha256']
+            and checked['final_owner'] == old['final_owner'],
+            'Retained physical witness/counts/claim changed')
+        checked['run'] = old['run']
+        checked['checkpoint_manifest'] = info
+        rows.append(checked)
+        owner = checked['final_owner']
+    single.require(owner == prior['next_allocator'], 'Checkpoint final allocator differs')
+    report['resume_checkpoint'] = info
+    return rows
 
 
 def main():
@@ -188,10 +238,14 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--source-manifest-sha256', required=True)
     parser.add_argument('--provider-batch-report-sha256', required=True)
+    parser.add_argument('--resume-manifest', type=Path)
+    parser.add_argument('--resume-manifest-sha256')
     parser.add_argument('--timeout-seconds', type=int, default=1800)
     parser.add_argument('--compile-timeout-seconds', type=int, default=900)
     parser.add_argument('--batch-timeout-seconds', type=int, default=21600)
     args = parser.parse_args()
+    single.require(bool(args.resume_manifest) == bool(args.resume_manifest_sha256),
+        'Resume checkpoint requires both path and reviewed exact hash')
     single.require(1 <= args.timeout_seconds <= 3600 and 1 <= args.compile_timeout_seconds <= 1800
         and 1 <= args.batch_timeout_seconds <= 43200, 'Bounded controller deadlines required')
     for signum in (signal.SIGINT, signal.SIGTERM):
@@ -228,8 +282,16 @@ def main():
     resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 24 << 30))
     aggregate = [0] * 898
     try:
+        report['completed'] = retained_prefix(args, report, selected)
+        for retained in report['completed']:
+            aggregate = [a + b for a, b in zip(aggregate, retained['geometry']['counts'])]
+            single.require(all(n <= 0xffffffff for n in aggregate), 'Retained count overflow')
+            report['next_allocator'] = retained['final_owner']
+        report['aggregate_counts'] = aggregate
+        start_index = len(report['completed'])
+        write_json(output / 'manifest.json', report)
         phases = [('compile_driver', command, args.compile_timeout_seconds)]
-        for index in range(31):
+        for index in [0, *range(start_index + 1, 31)]:
             if index:
                 item = selected[index - 1]
                 fragment = output / f'transaction-{index - 1:02}'
