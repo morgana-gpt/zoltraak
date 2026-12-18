@@ -25,6 +25,8 @@ The [fused-mode gate](results/2026-12-18-fused-transport-full/README.md) separat
 
 At 4,096 iterations, or 180,232 execution gas, staged proves in 412.39 ms and verifies in 45.60 ms. Witness generation separately takes 796.50 ms in median. Factored direct verifies faster but has a substantial non-power-of-two proving regression; the report retains its unfavorable 3,072-iteration result. The [execution/control gate](results/2026-12-18-connected-evm-loop/README.md) also rejects 27 actual false proofs. These comparisons fix admitted initial/final execution-resource snapshots; they do not include signed transaction admission, code/state-root authentication, storage or full-block validation, and contain no old-RCS EVM baseline.
 
+The later [paired witness-generation experiment](../../IRs/Word-DSL-witness-generation.md) retains the same 4,096-iteration fixture and all its checks, but uses native host field arithmetic. Complete generation decreases from 786.09 to 565.09 ms in median. Frames, resource tuples and complete positive/negative proof streams are byte-identical. This is a generation improvement, not another cell in the earlier prover table or a prover speedup claim. The [connected SHA3/sponge gate](../../IRs/Word-DSL-sha3-sponge.md) additionally establishes actual memory-to-digest execution; it contains no timing comparison.
+
 ## Earlier reports
 
 The previous homogeneous [211.04 / 205.57 ms pair](results/2026-12-18-combined-preallocation/README.md) had one warmup and three measured salts. Its ranges also overlap. It remains a valid historical measurement; use the balanced four-mode run above for the latest matched numbers.
