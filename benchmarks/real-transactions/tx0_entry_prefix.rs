@@ -8,6 +8,8 @@
 mod component_inputs;
 #[path = "message_claim.rs"]
 mod message_claim;
+#[path = "message_empty_transfer.rs"]
+mod message_empty_transfer;
 #[path = "message_root_prelude.rs"]
 mod message_root_prelude;
 #[path = "tx0_copy_fragment.rs"]
@@ -413,9 +415,9 @@ fn observed_call_boundary(
             && packet[6] == c.code
             && packet[8] == u64::from(c.gas)
             && packet[11] == u64::from(c.memory_words)
-            && packet[24..28] == [0; 4]
+            && (packet[24..28] == [0; 4] || c.dispatch == 0xf1)
             && packet[32] == 0,
-        "actual successful zero-explicit-value/no-growth CALL-family preparation shape",
+        "actual successful no-growth CALL-family preparation shape",
     )?;
     let parent_host = num(&parent_step["host_frame_id"])?;
     let records = resources["records"]
@@ -437,6 +439,19 @@ fn observed_call_boundary(
         "actual CALL has no unique captured child start",
     )?;
     let child = calls[0];
+    let completions: Vec<_> = records
+        .iter()
+        .filter(|record| {
+            record["event"] == "call_end"
+                && record["host_frame_id"] == child["host_frame_id"]
+                && record["parent_host_frame_id"] == parent_host
+                && record["origin"] == child["origin"]
+        })
+        .collect();
+    require(
+        completions.len() == 1,
+        "actual CALL has no unique captured child completion",
+    )?;
     let context = &packet[13..17];
     let parent_address = [context[0], context[1], context[2] & u64::from(u32::MAX), 0];
     let target_address = [packet[17], packet[18], packet[19], 0];
@@ -512,6 +527,7 @@ fn observed_call_boundary(
         "observed_parent_host_frame":parent_host,"scheme":scheme,
         "expected_child_context":expected_context,
         "observed_child_host_frame":child["host_frame_id"],"observed_origin":child["origin"],
+        "observed_child_completion":completions[0],
         "source_input_bytes_checked":bytes.len(),"calldata_sha256":hash,
         "observed_child_gas_unbound_until_entry":child["gas_in"],
         "next_component":"call_resolve_target","next_raw_input_words":74,
@@ -1171,6 +1187,133 @@ fn phase_kernel(
     let messages = validate::word_messages(&program.source, &frames)?;
     Ok((step, frames, messages))
 }
+
+/// A no-opcode ordinary child is completed by the actual empty-transfer
+/// kernel. It does not acquire a circuit frame, lease25, halt16 or copy job.
+fn complete_empty_transfer(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    observed: &Value,
+    parent_step: &Value,
+    next_step: &Value,
+    resolved: &[u64],
+) -> Result<(Vec<Value>, Frames, Value)> {
+    let parent = ExecutionControl::from_tuple(&l.control)?;
+    let completed = &observed["observed_child_completion"];
+    require(
+        next_step["host_frame_id"] == parent_step["host_frame_id"]
+            && completed["parent_host_frame_id"] == parent_step["host_frame_id"]
+            && completed["host_frame_id"] == observed["observed_child_host_frame"]
+            && completed["result"] == "Stop"
+            && num(&completed["gas_out"])?
+                == num(&observed["observed_child_gas_unbound_until_entry"])?
+            && num(&completed["returndata_blob"]["bytes"])? == 0
+            && completed["returndata_blob"]["sha256"] == sha(&[])
+            && resolved[29] == 0
+            && resolved[31] == 0,
+        "empty transfer needs the actual no-opcode empty-input/output successful child observation",
+    )?;
+    let head = l
+        .owned
+        .get(&21)
+        .ok_or_else(|| invalid("empty transfer lacks its actual journal head"))?
+        .clone();
+    let second = head[3]
+        .checked_add(1)
+        .ok_or_else(|| invalid("empty transfer journal index overflow"))?;
+    for key in message_empty_transfer::required_resources(resolved, &head)? {
+        if l.lookup(&key)?.is_some() {
+            continue;
+        }
+        match key {
+            ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            } if (8..=10).contains(&namespace) => {
+                // This entry appends exactly two records. Do not broaden the
+                // generic one-append scratch path to authorize arbitrary tails.
+                require(
+                    owner == parent.run
+                        && (index == head[3] || index == second)
+                        && l.journal_demand.len() == 4
+                        && l.journal_demand[..2] == [24, parent.run]
+                        && index < l.journal_demand[2],
+                    "empty transfer journal words exceed the actual demand/two-append domain",
+                )?;
+                refresh_journal(program, names, p, l, Some(index))?;
+            }
+            ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            } => require(
+                materialize_provider(program, names, p, l, (namespace, owner, index))?,
+                "empty transfer lacks an actual bounded scratch provider",
+            )?,
+            ResourceKey::Kv { .. } => {
+                return Err(invalid(
+                    "empty transfer lacks a genuine current account provider",
+                ));
+            }
+        }
+    }
+    let allocator = l.owned.get(&27).cloned();
+    let leases = l.child_leases.clone();
+    let fragment =
+        message_empty_transfer::execute(program, names, resolved, &head, |key| l.lookup(key))?;
+    for row in &fragment.initial_resources {
+        require(
+            l.lookup(&resource_key(row)?)?.as_ref() == Some(row),
+            "empty entry substituted a current resource",
+        )?;
+    }
+    let messages = validate::word_messages(&program.source, &fragment.frames)?;
+    require(
+        messages
+            .receives
+            .iter()
+            .all(|row| !matches!(row.first(), Some(16 | 17 | 25 | 27)))
+            && messages
+                .sends
+                .iter()
+                .all(|row| !matches!(row.first(), Some(7 | 6 | 16 | 17 | 25 | 27))),
+        "empty entry fabricated a child/lease/allocator/halt/copy phase",
+    )?;
+    l.apply(&messages, message_empty_transfer::COMPONENT, 2)?;
+    require(
+        l.control == fragment.control
+            && l.owned.get(&21) == Some(&fragment.final_head)
+            && l.owned.get(&27).cloned() == allocator
+            && l.child_leases == leases,
+        "empty entry changed a different owned continuation",
+    )?;
+    for row in &fragment.final_resources {
+        require(
+            l.lookup(&resource_key(row)?)?.as_ref() == Some(row),
+            "empty entry resource result differs from the actual applied history",
+        )?;
+    }
+    let after = ExecutionControl::from_tuple(&l.control)?;
+    require(
+        after.frame == parent.frame && after.code == parent.code,
+        "empty entry resumed a different circuit parent",
+    )?;
+    control_matches(&after, next_step)?;
+    l.check_stack(&after, &next_step["top17_stack"])?;
+    Ok((
+        fragment.steps,
+        fragment.frames,
+        json!({
+        "phase":"empty_transfer_completed","parent_frame":parent.frame,
+        "observed_child_host_frame":observed["observed_child_host_frame"],
+        "observed_child_completion":completed,"actual_parent_control":l.control,
+        "empty_transfer":fragment.report,"no_child_frame_lease_halt_or_copy":true}),
+    ))
+}
+
 fn resolve_and_enter_call(
     program: &Program,
     names: &[String],
@@ -1178,7 +1321,7 @@ fn resolve_and_enter_call(
     l: &mut Ledger,
     observed: &Value,
     parent_step: &Value,
-    child_step: &Value,
+    next_step: &Value,
 ) -> Result<(Vec<Value>, Frames, Value)> {
     let prepared = l
         .pending
@@ -1188,8 +1331,8 @@ fn resolve_and_enter_call(
         prepared.len() == 33
             && prepared[0] == 28
             && matches!(prepared[4], 0xf1 | 0xf4 | 0xfa)
-            && prepared[24..28] == [0; 4],
-        "this scheduler phase handles actual successful zero-explicit-value CALL/DELEGATECALL/STATICCALL only",
+            && (prepared[24..28] == [0; 4] || prepared[4] == 0xf1),
+        "this scheduler phase handles actual successful CALL/DELEGATECALL/STATICCALL only",
     )?;
     let parent = ExecutionControl::from_tuple(&l.control)?;
     let owner: [u64; 3] = prepared[17..20].try_into().unwrap();
@@ -1202,10 +1345,36 @@ fn resolve_and_enter_call(
     let metadata = kv_word(l, 16, owner, scope, 2)?;
     let warm = kv_word(l, 14, owner, scope, 0)?;
     require(
-        warm[11..15] == [1, 0, 0, 0] && metadata[13] > 0 && metadata[14] == 1,
-        "CALL-family phase requires genuine warm existing nonempty target metadata",
+        warm[11..15] == [1, 0, 0, 0] && metadata[14] == 1,
+        "CALL-family phase requires genuine warm existing target metadata",
     )?;
-    let properties = l.read(7, metadata[12], 0)?.to_vec();
+    let empty = metadata[13] == 0;
+    let has_value = prepared[24..28] != [0; 4];
+    if (!empty && has_value) || (empty && !has_value) {
+        return Ok((
+            vec![],
+            vec![vec![]; names.len()],
+            json!({
+            "phase":"unsupported_call_entry","prepared_packet":prepared,
+            "target_metadata":metadata,"reason":if empty {
+                "zero-value empty-code entry is not installed"
+            } else {
+                "nonempty-code value-transfer entry is not installed"
+            },"child_launched":false}),
+        ));
+    }
+    let properties = if empty {
+        require(
+            metadata[12] == 0,
+            "authenticated empty account has a noncanonical code handle",
+        )?;
+        // With the reviewed size-gated resolver, this port is an exact
+        // inactive pair. This placeholder is NOT inserted into the ledger;
+        // Ledger::apply must prove cancellation or reject the missing row.
+        vec![1, 7, 0, 0, 0, 0, 0, 0, 0]
+    } else {
+        l.read(7, metadata[12], 0)?.to_vec()
+    };
     require(
         properties[5..9] == [0; 4],
         "delegated-code resolver phase is not installed",
@@ -1214,6 +1383,12 @@ fn resolve_and_enter_call(
         require(
             materialize_provider(program, names, p, l, (4, parent.frame, 0x101))?,
             "no actual fresh return-descriptor provider",
+        )?;
+    }
+    if !l.memory.contains_key(&(4, parent.frame, 0x3d)) {
+        require(
+            materialize_provider(program, names, p, l, (4, parent.frame, 0x3d))?,
+            "no actual fresh return-size provider",
         )?;
     }
     let descriptor = l.read(4, parent.frame, 0x101)?.to_vec();
@@ -1260,8 +1435,25 @@ fn resolve_and_enter_call(
             && resolved[35] == 0
             && resolved[33] == metadata[12]
             && resolved[34] == metadata[13],
-        "actual resolver did not select plain nonempty code",
+        "actual resolver did not select the authenticated ordinary code identity",
     )?;
+    if empty {
+        let (entry_steps, entry_frames, entry_report) = complete_empty_transfer(
+            program,
+            names,
+            p,
+            l,
+            observed,
+            parent_step,
+            next_step,
+            &resolved,
+        )?;
+        let mut frames = resolve_frames;
+        append(&mut frames, entry_frames)?;
+        let mut steps = vec![resolve_step];
+        steps.extend(entry_steps);
+        return Ok((steps, frames, entry_report));
+    }
     if !l.memory.contains_key(&(4, parent.frame, 0x104)) {
         require(
             materialize_provider(program, names, p, l, (4, parent.frame, 0x104))?,
@@ -1370,8 +1562,8 @@ fn resolve_and_enter_call(
             && entered.memory_words == 0,
         "actual child entry differs from observed call",
     )?;
-    control_matches(&entered, child_step)?;
-    l.check_stack(&entered, &child_step["top17_stack"])?;
+    control_matches(&entered, next_step)?;
+    l.check_stack(&entered, &next_step["top17_stack"])?;
     let saved = l.read(4, child, 0x111)?;
     require(
         saved[5] == num(&parent_step["gas_remaining_after_opcode"])?
@@ -1385,7 +1577,7 @@ fn resolve_and_enter_call(
         vec![resolve_step, entry_step],
         frames,
         json!({"phase":"child_entered","parent_frame":parent.frame,
-        "child_host_frame":child_step["host_frame_id"],"child_circuit_frame":child,"child_control":l.control,
+        "child_host_frame":next_step["host_frame_id"],"child_circuit_frame":child,"child_control":l.control,
         "resolved_packet":resolved,"saved_parent":saved,"child_lease":lease,"child_gas_bound":true,
         "source":"actual resolver/entry and emitted cold declarations; no host allocator/history authority"}),
     ))
@@ -1990,6 +2182,7 @@ pub fn generate(
     let mut stopped = Value::Null;
     let mut child_entry = Value::Null;
     let mut child_entries = vec![];
+    let mut empty_transfers = vec![];
     let mut frame_map =
         BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
     let mut immediate_count = 0usize;
@@ -2195,6 +2388,25 @@ pub fn generate(
                 call_phase_count += phases.len();
                 body_steps.extend(phases);
                 append(&mut body_frames, frames)?;
+                if entry["phase"] == "unsupported_call_entry" {
+                    stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
+                        "reason":"actual CALL preparation reached an unimplemented entry conformation",
+                        "owned_phase":entry});
+                    break;
+                }
+                if entry["phase"] == "empty_transfer_completed" {
+                    require(
+                        !frame_map.contains_key(&num(&boundary["observed_child_host_frame"])?),
+                        "no-opcode child already had a circuit-frame mapping",
+                    )?;
+                    empty_transfers.push(entry);
+                    index += 1;
+                    continue;
+                }
+                require(
+                    entry["phase"] == "child_entered",
+                    "unknown completed CALL phase",
+                )?;
                 child_entry = entry;
                 child_entries.push(child_entry.clone());
                 let host = num(&child_entry["child_host_frame"])?;
@@ -2673,6 +2885,7 @@ pub fn generate(
         "source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":reference_prefix,
         "returned_frames":returned_frames,"retained_child_leases":l.child_leases.values().collect::<Vec<_>>(),
         "return_phase_recipe_steps":return_phase_count});
+    report["empty_transfers"] = json!(empty_transfers);
     // Keep metadata construction below the json! macro recursion limit without
     // changing the report schema or any witness-generation operation.
     for fields in [
