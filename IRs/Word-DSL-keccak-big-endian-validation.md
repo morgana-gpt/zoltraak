@@ -13,8 +13,10 @@ Keccak protocol, before its terminal word functionals leave the chiplet.
 ## Implemented boundary
 
 `keccakFBE` takes 25 BE input lane words and produces 25 BE output lane
-words. The compiler adds 25 hidden BE midpoint words. One invocation has
-75 primary words, 75 images and no extra Boolean chiplet invocation. Lane
+words. The compiler adds 25 hidden BE midpoint words. A standalone source with 25 declared input words has
+75 primary words. Each invocation allocates 50 output/midpoint words and
+exposes 75 images; affine input views allocate no additional words. There
+is no extra Boolean chiplet invocation. Lane
 order remains x + 5y; only the eight bytes within each word are reversed.
 The [operation and result shape](https://github.com/morgana-gpt/zoltraak/blob/1ae1ede48ad724bcbb4b5ddab254c33ecbcf33a7/ZoltraakEVM/ZkEvm/WordDsl.lean#L93-L100)
 are explicit, and the [compiler constructs the 75 ports](https://github.com/morgana-gpt/zoltraak/blob/1ae1ede48ad724bcbb4b5ddab254c33ecbcf33a7/src/dsl/word.rs#L1044-L1047)
@@ -91,3 +93,13 @@ separate BE and LE dense families retain the documented batch-padding
 tradeoff. Actual caller absorption, Ethereum padding, paid RAM reads,
 resource channels 117/118 and digest consumption still require the next
 connected EVM proof.
+
+## Consumer and old-catalogue compatibility
+
+The [consumer validation](../benchmarks/word-chiplets/keccak-be-consumer-validation.json)
+checks the actual optimized producer build and verifier-only consumer. Its
+package graph has one fork donor, PCS and verifier and one original shared
+field/thread/transcript package each. All 69 word-DSL modules compile afresh;
+the exported 350 old sources are identical. Their complete physical layouts
+and component-image matrices also match the previous frozen compiler exactly.
+These are compatibility checks, distinct from the complete proof gate above.

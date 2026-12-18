@@ -16,7 +16,7 @@ A **component** is a reusable source declaration: a name, named inputs, instruct
 
 ### Component frame and register
 
-A **component frame** is the physical word vector for one [visit](#component-and-visit): all declared inputs, followed by each instruction's results and any compiler-owned implementation words. A **register** is a unique source name for a declared input/result position in that vector. Compiler-owned words have no source name. They hold discarded carries, zero-test inverses or comparison differences, with an explicit auxiliary-kind marker. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L683-L746).
+A **component frame** is the physical word vector for one [visit](#component-and-visit): all declared inputs, followed by each instruction's results and any compiler-owned implementation words. A **register** is a unique source name for a declared input/result position in that vector. Compiler-owned words have no source name. They hold discarded carries, zero-test inverses, comparison differences or Keccak midpoint lanes, with an explicit auxiliary-kind marker. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L683-L746).
 
 The component frame is the primary committed data for that visit. The EVM input register named `frame` is instead a resource-owner identifier; it does not denote this vector or allocate an EVM call frame. [Primary packing and commitment](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L285-L302).
 
@@ -30,7 +30,7 @@ An **expression** is a word-affine function c XOR Σᵢ αᵢ·rᵢ, where c and
 
 ### Instruction
 
-An **instruction** applies one supported operation to [expressions](#expression), declares its result registers and introduces the corresponding chiplet constraints. Every declared result occupies one component-frame word. There are no implicit carry-vector registers. Every operation below returns one word, except `addChain`, which returns one word per limb, and semantic `shift64`, which requires three explicitly named results: shifted word, mask and conjunction. [Instruction schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L84-L145).
+An **instruction** applies one supported operation to [expressions](#expression), declares its result registers and introduces the corresponding chiplet constraints. Every declared result occupies one component-frame word. There are no implicit carry-vector registers. The result count is fixed by each operation. `addChain` returns one word per limb; semantic `shift64` requires explicit shifted-word, mask and conjunction results; the vector shift exposes its corresponding vectors and shared mask. The Keccak operations return 25 lane words and add 25 compiler-owned midpoint words. [Instruction schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L84-L145).
 
 ### Assertion
 
@@ -85,7 +85,7 @@ Range and equality assertions lower through AND. Even the vacuous width-64 asser
 
 ## Selected backend: arithmetic families and specialized Keccak
 
-These numbers identify chiplet batches, not EVM opcode components or component visits. The arithmetic core has seven tags in six families and is integrated. Specialized Keccak-f adds tag 17 only when a source invokes it. Earlier nine-mode and four-form addition implementations are historical checkpoints, not the selected registry.
+These numbers identify chiplet batches, not EVM opcode components or component visits. The arithmetic core has seven tags in six families and is integrated. The LE and BE Keccak-f interfaces add tags 17 and 18 respectively when a source contains that invocation, including a declared source with zero visits. Earlier nine-mode and four-form addition implementations are historical checkpoints, not the selected registry.
 
 | Family | Selected batch tags | Ordered raw word ports | Relation |
 | --- | --- | --- | --- |
@@ -95,7 +95,8 @@ These numbers identify chiplet batches, not EVM opcode components or component v
 | Narrow integer multiplication | 11 | a,b,product | Exact 21×21→42 bits |
 | Prefix masks | 12,13 | amount,mask | Low-prefix or left-retained mask, amount < 64 |
 | CodeByte | 16 | code0,code1,code2,code3,index,result | One byte selected from 32 bytes |
-| Keccak-f | 17, conditional | input 25, midpoint 25, output 25 | Two specialized twelve-round halves |
+| Keccak-f, LE words | 17, conditional | input 25, midpoint 25, output 25 | Two specialized twelve-round halves |
+| Keccak-f, BE words | 18, conditional | input 25, midpoint 25, output 25 | Same rounds with a fixed BE packing convention |
 
 The tag numbers remain sparse to preserve existing non-addition assignments. Dedicated left/right shifter tags 14/15 are excluded from the runtime registry; historical fixed-shifter comparison artifacts are retained separately. The source Signature binds these arithmetic families plus specialized Keccak-f. Ordinary callers use the fixed images() binding rather than numeric IDs. BigMul remains pending. [Current source signatures and binding](https://github.com/morgana-gpt/zoltraak/blob/093c3b573999b6b012abd202a893e855c42ea8e7/src/dsl/word.rs#L235-L270); [Keccak source/layout contract](Word-DSL-keccak.md).
 
@@ -121,6 +122,14 @@ The semantic `shift64` instruction requires explicitly named result, mask and co
 Mask64 checks amount < 64. For right shift p = X^amount. For left shift p = X^(64−amount), with X⁶⁴ = K(0x1b), including amount zero. A scalar shift with two input registers therefore has five primary words and eight port images across Mask64, And64 and FieldMul64. Source authors can also use `mask64` directly and reuse its result in larger constructions. CodeByte keeps its dedicated protocol instead of expanding into this wrapper. [Shift lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L649-L673).
 
 Zero-test inverse and comparison-difference words are excluded from the [source trace](#source-trace), just like discarded carries. Their full values participate in their own relations; the discarded carry's unrestricted upper-bit policy does not apply to them. [Typed auxiliary roles](https://github.com/morgana-gpt/zoltraak/blob/9317f30aeb98bbab37af083721ed0f19e8898622/src/dsl/word.rs#L255-L268), [scalar constraints](https://github.com/morgana-gpt/zoltraak/blob/9317f30aeb98bbab37af083721ed0f19e8898622/src/dsl/word.rs#L668-L695).
+
+## Keccak lane-word order
+
+`keccakF` uses little-endian lane words; `keccakFBE` uses big-endian lane words, with the first byte in the high eight bits. Both keep lane order x + 5y. Let B reverse the eight bytes of each of 25 words. The BE operation is B(KeccakF(B(input))), and its hidden midpoint is B(F12(B(input))). This is a fixed public operation choice, never a witness-provided byte-order flag.
+
+Each invocation exposes 75 word images: 25 input expressions, 25 hidden midpoint words and 25 output words. It allocates 50 output/midpoint words; input expressions can reuse existing registers or affine views. A standalone source with 25 declared input words therefore has a 75-word physical frame. The native rounds remain LE; the distinguished protocol changes its packing basis and terminal word endpoints to match the BE interface. The main matrix remains F64-linear.
+
+The [implemented BE boundary and complete gate](Word-DSL-keccak-big-endian-validation.md) record accepted proofs, rejected forgeries and byte-identical old LE streams. The [consumer validation](../benchmarks/word-chiplets/keccak-be-consumer-validation.json) additionally checks the actual package graph, all 69 fresh Lean modules, exact preservation of 350 old source records and exact old compiler layouts/image matrices. The production [SHA3/sponge caller](Word-DSL-sha3-sponge-plan.md) is separate source work; this backend gate alone does not implement EVM SHA3.
 
 ## Callable
 
