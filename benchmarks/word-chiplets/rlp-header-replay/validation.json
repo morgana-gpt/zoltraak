@@ -49,7 +49,35 @@
     "native_workers": 4,
     "rayon_workers": 4,
     "address_space_cap_bytes": 25769803776,
-    "convenience_wrapper_first_run": "Pending a separately coordinated from-Git wrapper check; the same source/export/fixture/driver commands passed manually"
+    "convenience_wrapper_first_run": {
+      "passed": true,
+      "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/rlp-header-from-git-v1",
+      "all_six_retained_files_byte_identical": true,
+      "recompiled_lean_dependencies": 6,
+      "manifest": {
+        "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+        "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+        "sources_sha256": "1af21efeb5d6a9868bcb0936deba1bb94f94cb9e4b02e8ddb5d8e8629de54bd5",
+        "fixtures_sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde",
+        "source_file_sha256": {
+          "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+          "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "18b5ea33283e56b1e1f1bf6bfca671ab22578c27dcdc2e718da947ba0df42479",
+          "benchmarks/word-chiplets/rlp-header-replay/run.py": "6e225bc8c9384b873a7789c3d00a768caa20d653ade514b7d4e17f47d9276ab3",
+          "benchmarks/word-chiplets/rlp-header-replay/export-rlp-header.lean": "b3de682c6b22e1479c05036eb30bd41960d2a87c04fc2118f791c3aec458ad31",
+          "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+          "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+          "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+          "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+          "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+          "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5"
+        },
+        "report_sha256": "a914b468f083de06d5f85da29f1500f240656f6f238ed2d4ec73f8d77c0b9405",
+        "mode": "proof",
+        "native_workers": 4,
+        "rayon_workers": 4,
+        "address_space_cap_bytes": 25769803776
+      }
+    }
   },
   "report": {
     "actual_input_histories_closed": true,
