@@ -48,8 +48,8 @@ impl SparseQuadratic {
                 ));
             }
             if row.weights.len() % 2 != 0 {
-                row.weights.reserve(1);
-                row.values.reserve(1);
+                row.weights.reserve_exact(1);
+                row.values.reserve_exact(1);
             }
         }
         let mut out = Self {
