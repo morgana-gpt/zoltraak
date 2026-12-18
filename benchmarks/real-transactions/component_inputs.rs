@@ -339,6 +339,7 @@ fn compiled_pure_signature(
                         | "evm_divrem256_bucket_2"
                         | "evm_divrem256_bucket_3"
                         | "evm_divrem256_bucket_4" => Some((8, 5)),
+                        "evm_mulmod256" => Some((12, 12)),
                         _ => None,
                     };
                     if expected != Some((context_words, reply.words)) {
