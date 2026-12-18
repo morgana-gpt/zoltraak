@@ -1793,8 +1793,10 @@ pub fn generate(
         let preparing_call = step["instruction_result"] == "CallOrCreate"
             && matches!(step["opcode"].as_str(), Some("0xf1" | "0xf4" | "0xfa"));
         let returning_child = host_frame != 0
-            && step["instruction_result"] == "Return"
-            && step["opcode"] == "0xf3"
+            && matches!(
+                (step["opcode"].as_str(), step["instruction_result"].as_str()),
+                (Some("0xf3"), Some("Return")) | (Some("0x00"), Some("Stop"))
+            )
             && l.child_leases.contains_key(&c.frame);
         if frame_map.get(&host_frame) != Some(&c.frame)
             || (step["instruction_result"] != "Continue" && !preparing_call && !returning_child)
@@ -1999,7 +2001,7 @@ pub fn generate(
         if returning_child {
             require(
                 messages.sends.iter().all(|r| r.first() != Some(&2)),
-                "child RETURN fabricated an immediate hot successor",
+                "child terminal fabricated an immediate hot successor",
             )?;
             let halt = unique(&messages.sends, 16)?;
             require(
@@ -2007,8 +2009,14 @@ pub fn generate(
                     && halt[..3] == [16, c.run, c.frame]
                     && halt[4] == 0
                     && halt[5] == num(&step["gas_remaining_after_opcode"])?,
-                "actual successful RETURN halt differs from trace gas/context",
+                "actual successful child halt differs from trace gas/context",
             )?;
+            if step["instruction_result"] == "Stop" {
+                require(
+                    halt[3] == c.clock && halt[6..9] == [0; 3],
+                    "actual STOP must emit its empty halt at the incoming hot clock",
+                )?;
+            }
             let lease = l
                 .child_leases
                 .get(&c.frame)
@@ -2034,7 +2042,7 @@ pub fn generate(
                 .collect();
             require(
                 completions.len() == 1,
-                "child RETURN has no unique captured completion",
+                "child terminal has no unique captured completion",
             )?;
             let completed = completions[0];
             let digest = completed["returndata_blob"]["sha256"]
@@ -2042,12 +2050,12 @@ pub fn generate(
                 .ok_or_else(|| invalid("captured child output blob missing"))?;
             let output = hex(&resources["blobs"][digest])?;
             require(
-                completed["result"] == "Return"
+                completed["result"] == step["instruction_result"]
                     && num(&completed["gas_out"])? == halt[5]
                     && num(&completed["returndata_blob"]["bytes"])? == halt[8]
                     && output.len() as u64 == halt[8]
                     && sha(&output) == digest,
-                "actual child RETURN completion bytes/gas differ",
+                "actual child terminal completion bytes/gas differ",
             )?;
             for (index, expected) in output.iter().enumerate() {
                 let address = halt[7]
@@ -2108,6 +2116,7 @@ pub fn generate(
             )?;
             returned_frames.push(json!({"host_frame_id":host_frame,"circuit_frame":c.frame,
                 "parent_host_frame_id":next_host,"parent_circuit_frame":after.frame,
+                "terminal_opcode":step["opcode"],"terminal_result":step["instruction_result"],
                 "halt":halt,"consumed_lease":lease,"restored_control":l.control}));
             gather_audits.push(json!({"sequence":index,"component":id,"name":name,
                 "phase":"successful_child_return","return_fragment":fragment.report,
@@ -2274,6 +2283,26 @@ pub fn generate(
         append(&mut body_frames, frames)?;
         immediate_count += 1;
         index += 1;
+    }
+    if stopped.is_null() && index < trace.len() {
+        let terminal = &trace[index];
+        let c = ExecutionControl::from_tuple(&l.control)?;
+        require(
+            index + 1 == trace.len()
+                && terminal["host_frame_id"] == 0
+                && terminal["opcode"] == "0x00"
+                && terminal["instruction_result"] == "Stop"
+                && frame_map.get(&0) == Some(&c.frame)
+                && frame_map.len() == 1
+                && l.child_leases.is_empty(),
+            "final trace row is not the actual mapped root STOP",
+        )?;
+        control_matches(&c, terminal)?;
+        l.check_stack(&c, &terminal["top17_stack"])?;
+        execution_context(&c, &l, terminal, &p, trie_data)?;
+        stopped = json!({"sequence":index,"host_pc":terminal["pc"],"opcode":terminal["opcode"],
+            "trace":terminal,"control":l.control,"root_terminal_generated":false,
+            "reason":"actual final root STOP awaits its separate halt/settlement/public coordinator"});
     }
     require(
         index >= PREFIX.len(),
