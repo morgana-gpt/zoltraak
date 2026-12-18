@@ -47,3 +47,19 @@ It neither changes a source predicate nor requires the old generated
 113-body engine JSON. Code hashing still has explicit request/completion
 endpoints; these gates do not implement or authenticate the accelerator,
 account roots, root admission or settlement.
+
+The two later warm-native and delegated-access OOG bodies have their exact
+exporter, generator, Rust driver and metadata in this directory as well.
+They use the same foundational fixture chain, then compile only the outcome
+leaf from c14b878d1fcebb6b9b3d747a8a9827c08556ee6a:
+
+```sh
+python benchmarks/word-chiplets/call-replay/replay-outcomes.py \
+  --work-dir /home/codex/work/evm-message-proof-artifacts/word-chiplets/call-replay-from-git
+```
+
+This command regenerates and checks the frozen baseline inputs without
+replaying its 30 proofs, then checks the outcome export/fixture hashes and
+runs the nine additional complete proofs, twelve false-proof controls and
+60 source guards. Warm-set/account/root authority and the enclosing OOG
+rollback remain external. `--prepare-only` checks only regeneration/hashes.
