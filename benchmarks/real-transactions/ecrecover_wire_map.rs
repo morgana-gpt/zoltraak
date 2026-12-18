@@ -70,6 +70,7 @@ impl Default for SearchWork {
 }
 #[derive(Serialize)]
 pub struct Correspondence {
+    pub certificate_kind:&'static str,
     pub physical_ports_identical:bool,
     pub all_original_rows_and_port_bits_checked:bool,
     pub monotone_injective_word_map_preserves_bit_offsets:bool,
@@ -141,6 +142,7 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
             }
         } else {masks.extend((0..old.witness_words).map(|w|(w,u64::MAX)));}
         return Correspondence {physical_ports_identical:true,all_original_rows_and_port_bits_checked:true,
+            certificate_kind:"byte-exact component identity",
             monotone_injective_word_map_preserves_bit_offsets:true,
             original_boolean_rows:old.local_r1cs().map_or(0,|layer|layer.left.len()),forced_propagation_passes:0,
             bounded_search:SearchWork {complete_certificate_verified:true,..SearchWork::default()},
@@ -161,11 +163,20 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
             note_masks(&a,&mut masks);
         }
     }
-    let mut by_shape=HashMap::<Shape,Vec<usize>>::new();
-    for (index,row) in after.iter().enumerate(){by_shape.entry(row_shape(row)).or_default().push(index);}
     let mut exact=HashMap::<Row,usize>::new();
     for row in &after {*exact.entry(row.clone()).or_default()+=1;}
     for row in &before {note_masks(row,&mut masks);}
+    let identity=Mapping(masks.keys().map(|&word|(word,word)).collect());
+    if certificate_valid(old,new,&before,&exact,&identity) {
+        return Correspondence {certificate_kind:"independently verified identity candidate",
+            physical_ports_identical:old.left==new.left&&old.right==new.right,
+            all_original_rows_and_port_bits_checked:true,monotone_injective_word_map_preserves_bit_offsets:true,
+            original_boolean_rows:before.len(),forced_propagation_passes:0,
+            bounded_search:SearchWork {complete_certificate_verified:true,..SearchWork::default()},
+            mapped_words:masks.into_iter().map(|(word,mask)|(word,word,mask)).collect()};
+    }
+    let mut by_shape=HashMap::<Shape,Vec<usize>>::new();
+    for (index,row) in after.iter().enumerate(){by_shape.entry(row_shape(row)).or_default().push(index);}
     let mut passes=0;
     while masks.keys().any(|word|!map.0.contains_key(word)) {
         passes+=1;let prior=map.0.len();
@@ -189,6 +200,16 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
         if map.0.len()==prior {break;}
     }
     let unknown:Vec<_>=masks.keys().filter(|w|!map.0.contains_key(*w)).copied().collect();
+    let mut completed=Mapping(map.0.clone());
+    let identity_completion=unknown.iter().all(|&word|completed.bind(word,word,&mut vec![]));
+    if identity_completion&&certificate_valid(old,new,&before,&exact,&completed) {
+        return Correspondence {certificate_kind:"independently verified forced map completed by identity",
+            physical_ports_identical:old.left==new.left&&old.right==new.right,
+            all_original_rows_and_port_bits_checked:true,monotone_injective_word_map_preserves_bit_offsets:true,
+            original_boolean_rows:before.len(),forced_propagation_passes:passes,
+            bounded_search:SearchWork {initial_unmapped_words:unknown.len(),complete_certificate_verified:true,..SearchWork::default()},
+            mapped_words:masks.into_iter().map(|(word,mask)|(word,completed.0[&word],mask)).collect()};
+    }
     let mut work=SearchWork {initial_unmapped_words:unknown.len(),used_search:!unknown.is_empty(),..SearchWork::default()};
     assert!(unknown.len()<=work.max_unmapped_words,"bounded certificate unknown-word limit component {id}: {} > {}",unknown.len(),work.max_unmapped_words);
     if !unknown.is_empty() {
@@ -220,7 +241,8 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
     assert!(certificate_valid(old,new,&before,&exact,&map),"complete original equation/port certificate failed: {id}");
     work.complete_certificate_verified=true;
     assert!(map.0.iter().all(|(&a,&b)|a<old.witness_words&&b<new.witness_words));
-    Correspondence {physical_ports_identical:old.left==new.left&&old.right==new.right,
+    Correspondence {certificate_kind:if work.used_search {"bounded residual certificate search"} else {"forced word map"},
+        physical_ports_identical:old.left==new.left&&old.right==new.right,
         all_original_rows_and_port_bits_checked:true,monotone_injective_word_map_preserves_bit_offsets:true,
         original_boolean_rows:before.len(),forced_propagation_passes:passes,
         bounded_search:work,
