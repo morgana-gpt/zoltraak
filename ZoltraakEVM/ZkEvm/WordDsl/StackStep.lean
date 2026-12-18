@@ -50,6 +50,8 @@ and any additional history tuples are authored, never inferred from inputs.
 structure Body where
   extraInputs : Array NamedWord := #[]
   instructions : Array Instruction := #[]
+  /-- Optional result computations depending on shared fields such as hot_next. -/
+  afterBookkeeping : Array Instruction := #[]
   assertions : Array Assertion := #[]
   result : Word256
   calls : Array Call := #[]
@@ -106,7 +108,7 @@ private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body 
     (if binary then #[instruction "lower_difference" "Strict previous second-cell timestamp subtraction"
       (.sub64 (word "lower_time") (word "clock") (some true))] else #[]) ++
     #[instruction "code_difference" "Strict previous code-cell timestamp subtraction"
-      (.sub64 (word "code_time") (word "clock") (some true))]
+      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping
   let incomingCarries := ((word "hot").xor (packedCharge.xor (literal (2 ^ 64 - 1)))).xor (word "hot_next")
   let carryTaps := if binary then 2 ^ 32 + 2 ^ 43 else 2 ^ 32
   let heightBound := if binary then word "successor_height" else word "result_index"
@@ -147,5 +149,51 @@ def binary (name : String) (opcode gasCost : Expr) (body : Body) : Source :=
 /-- Unary body inputs use stack_top; the single entry is replaced in place. -/
 def unary (name : String) (opcode gasCost : Expr) (body : Body) : Source :=
   build false name opcode gasCost body
+
+/-- Push one value without consuming a stack entry. The old destination
+cell is authenticated even though its previous value is overwritten.
+-/
+def push (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source := Id.run do
+  let heightCredit := 2 ^ 32 - gasCost
+  let incomingGasCarry := if gasCost = 0 then 0 else 2 ^ 32
+  let instructions := body.instructions ++ #[
+    instruction "old_height" "Destination index from the packed execution record"
+      (.slice (word "hot") 32 11),
+    instruction "hot_next" "Immediate gas charge and one added stack entry"
+      (.add64 (word "hot") (literal heightCredit) (some false)),
+    instruction "clock_next" "Next opcode timestamp; overflow forbidden"
+      (.add64 (word "clock") (literal 1) (some false)),
+    instruction "pc_next" "Byte address after successor fetch; overflow forbidden"
+      (.add64 (word "pc") (literal 1) (some false)),
+    instruction "pc_low" "Byte position within the padded code block"
+      (.slice (word "pc") 0 5),
+    instruction "fetched" "Fetched successor opcode byte"
+      (.codeByte (Word256.ofPrefix "code_word").toArray ((word "pc_low").xor (literal 31))),
+    instruction "destination_difference" "Previous destination timestamp must be strictly earlier"
+      (.sub64 (word "destination_time") (word "clock") (some true)),
+    instruction "code_difference" "Previous code timestamp must be strictly earlier"
+      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping
+  let incomingCarries := ((word "hot").xor (literal heightCredit)).xor (word "hot_next")
+  let mut assertions := body.assertions ++ #[
+    Assertion.range (word "old_height") 10,
+    Assertion.and64 incomingCarries (literal (2 ^ 32 + 2 ^ 43)) (literal incomingGasCarry)]
+  if gasCost ≥ 2 ^ 32 then assertions := assertions.push (.range (literal gasCost) 32)
+  let codeIndex := ((word "pc").xor (word "pc_low")).scale (inverseBasisPower 5)
+  return {
+    name
+    inputs := executionInputs ++ limbInputs "code_word" "Current padded code block" ++
+      limbInputs "stack_destination" "Previous destination-cell value" ++ #[
+        named "destination_time" "Previous timestamp of the destination stack cell",
+        named "code_time" "Previous timestamp of the code cell"] ++ body.extraInputs
+    instructions, assertions
+    outputs := body.result.toArray.mapIdx fun index value =>
+      ⟨s!"result_limb_{index}", "Pushed EVM word, little-endian", value⟩
+    receives := #[control opcode (word "clock") (word "pc") (word "hot"),
+      memory 3 (word "frame") (word "old_height") (word "destination_time") (Word256.ofPrefix "stack_destination"),
+      memory 5 (word "code") codeIndex (word "code_time") (Word256.ofPrefix "code_word")] ++ body.extraReceives
+    sends := #[control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
+      memory 3 (word "frame") (word "old_height") (word "clock") body.result,
+      memory 5 (word "code") codeIndex (word "clock") (Word256.ofPrefix "code_word")] ++ body.extraSends
+    calls := body.calls }
 
 end ZkEvm.WordDsl.StackStep
