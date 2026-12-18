@@ -1,0 +1,24 @@
+{
+  "phase": "clean-rerun",
+  "excluded_prior_phase": "measured",
+  "reason": "prior auto-start could overlap separate DSL native validation",
+  "source_manifest_sha256": "0c75e8aeb03ef14e209713c242ff6e4c2f0b55e2dcc0d77958ec2b87d34a77ef",
+  "executable_sha256": "86b51a0cb39ef9c87aa0805a77b75042b193faa6232421a9f1e67a7da3f688c2",
+  "workers": 4,
+  "rayon_env": 4,
+  "address_space_limit_bytes": 25769803776,
+  "available_bytes_before": 56640794624,
+  "started_utc": "2026-12-18T00:17:07Z",
+  "args": [
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/load-profile",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/measured-clean",
+    "4096,65536",
+    "3",
+    "4",
+    "15",
+    "full"
+  ],
+  "returncode": 0,
+  "wall_seconds": 37.24789698200766,
+  "finished_utc": "2026-12-18T00:17:44Z"
+}
