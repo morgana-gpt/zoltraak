@@ -38,7 +38,7 @@ fn mix(mut n: u64) -> u64 {
     n ^ (n >> 31)
 }
 
-fn witness(count: u32, salt: usize) -> (Frames, String, f64) {
+pub(crate) fn witness(count: u32, salt: usize) -> (Frames, String, f64) {
     let started = Instant::now();
     let mut hash = std::hash::DefaultHasher::new();
     let rows = (0..count)
@@ -109,7 +109,7 @@ fn old_key() -> Outcome<(Verifier, Value)> {
     Ok((key, metadata))
 }
 
-fn word_key(count: u32) -> Outcome<(WordProgram, Value)> {
+pub(crate) fn word_key(count: u32) -> Outcome<(WordProgram, Value)> {
     let started = Instant::now();
     let worker = ComponentImages {
         matrix: ComponentMatrix {
