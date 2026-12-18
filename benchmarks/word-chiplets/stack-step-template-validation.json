@@ -1,0 +1,24 @@
+{
+  "scope": "Native source-trace and resource-port parity for the shared StackStep binary template; no formal proof or performance claim.",
+  "lean_modules": [
+    "ZkEvm.WordDsl.StackStep",
+    "ZkEvm.WordDsl.PackedArithmetic"
+  ],
+  "api": "binary(name,opcode:Expr,gasCost:Expr,Body) and unary with typed Word256 result, explicit pure calls and optional extra resource tuples",
+  "export_sha256": "ab55661b9cdecebb7f20c16ff7aa7007df655bf918d5a2c27b38a96661b7df31",
+  "runtime_sha256": "29827ffb6d3d239c159ff3131f8cc193d2d4f22a2e1ad3a1564ffb02f55fb49e",
+  "binary_cases": 880,
+  "admitted_binary_cases": 345,
+  "named_result_rejections": 4554,
+  "hidden_carry_low_bit_rejections": 138,
+  "hidden_carry_upper_bit_acceptances": 138,
+  "source_projection_wrong_length_rejections": 1760,
+  "comparison": "The five existing binary bodies now use the public template and preserve complete named source traces, outputs, admission and resource/control tuples against the separately frozen four-form baseline. Physical/source/image counts remain unchanged.",
+  "unary_status": "Shared unary constructor compiled in Lean. Its first independent native/full-protocol validation will accompany actual unary opcode source migration.",
+  "interface_scope": "Pure calls are supplied as explicit argument/result expressions. Resource/call matching remains separate integration work.",
+  "local_artifacts": [
+    ".local/word-dsl-v2-template.json",
+    ".local/check-template-binary.rs",
+    ".local/check-template-binary"
+  ]
+}
