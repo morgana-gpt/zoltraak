@@ -122,7 +122,7 @@ fn prove(n: usize, corruption: u8) -> Outcome<Vec<u8>> {
     let mut raw = std::array::from_fn::<_, 3, _>(|i| {
         bit_bridge::slice_claims(&ports[usize::from(i == 1)], &points[i]).unwrap()
     });
-    let mut point_value = ports[0]
+    let mut point_value: E = ports[0]
         .iter()
         .enumerate()
         .map(|(i, &word)| eq(&points[3], i) * K(word))
