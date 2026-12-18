@@ -37,3 +37,6 @@ mod implicit_tiles;
 
 #[cfg(feature = "prover")]
 mod packed_frontier;
+
+#[cfg(feature = "prover")]
+pub mod factored_cubic;

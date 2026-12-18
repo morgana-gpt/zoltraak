@@ -204,22 +204,22 @@ pub(crate) fn prove_arithmetic(
     transcript.grind(grinding_bits(rs64::PRODUCT_DEGREE));
     let zeta = scalar(transcript.sample());
     let mu = rs64::weights(zeta).map(native);
-    let folded =
-        tracing::info_span!("Word AND RS64 field fold").in_scope(|| kernels::fold(&rows, &mu));
-    let low_weights: Vec<F128> = rs64::inner()[..chunk].iter().copied().map(native).collect();
-    let table = {
-        let _span = tracing::info_span!("Word Boolean cubic table preparation").entered();
-        parallel::map_collect(1usize << bits, |i| {
-            let [a, b, c] = if i < count {
-                folded[i / chunk][i % chunk]
-            } else {
-                [F128::ZERO; 3]
-            };
-            [low_weights[i % chunk] * rest[i / chunk], a, b, c]
-        })
+    let folded = tracing::info_span!("Word AND RS64 field fold")
+        .in_scope(|| kernels::fold_flat(&rows, &mu, chunk, count));
+    let factors = {
+        let _span = tracing::info_span!("Word cubic factor preparation").entered();
+        let mut factors: Vec<[F128; 2]> = (0..fixed)
+            .map(|bit| [F128::ONE, native(rs64::inner()[1usize << bit])])
+            .collect();
+        factors.extend(query.iter().map(|&value| [F128::ONE + value, value]));
+        factors
     };
-    drop(folded);
-    let (point, terminal_row) = prove_products(table, transcript);
+    // The RS64 polynomial reduction's running claim is generally nonzero.
+    let initial = native(rs64::evaluate(
+        &message.iter().copied().map(scalar).collect::<Vec<_>>(),
+        zeta,
+    ));
+    let (point, terminal_row) = super::factored_cubic::prove(folded, factors, initial, transcript)?;
     let terminal: [F128; 3] = terminal_row[1..].try_into().unwrap();
     transcript.add_scalars(&terminal);
     Ok(ArithmeticClaim {

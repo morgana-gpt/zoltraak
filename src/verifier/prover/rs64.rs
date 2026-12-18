@@ -339,6 +339,37 @@ pub(crate) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     })
 }
 
+/// The same Boolean-pack field fold into one owned triple buffer. Only the
+/// word-chiplet local path uses fixed-size rows; old RCS row storage is intact.
+pub(crate) fn fold_flat(
+    rows: &[Operands],
+    mu: &[F128],
+    chunk: usize,
+    count: usize,
+) -> Vec<[F128; 3]> {
+    assert_eq!(mu.len(), 1 << LOW);
+    assert!(chunk.is_power_of_two());
+    assert_eq!(rows.len(), count.div_ceil(chunk));
+    let mut table = vec![F128::ZERO; 8 << 8];
+    for k in 0..8 {
+        for value in 1..256usize {
+            let bit = value.trailing_zeros() as usize;
+            table[k << 8 | value] = table[k << 8 | (value & (value - 1))] + mu[8 * k + bit];
+        }
+    }
+    let bits = chunk.trailing_zeros();
+    parallel::map_collect(count, |i| {
+        let row = &rows[i >> bits];
+        let pack = i & (chunk - 1);
+        std::array::from_fn(|operand| {
+            let word = row.word(operand, pack);
+            (0..8).fold(F128::ZERO, |sum, k| {
+                sum + table[k << 8 | (word >> (8 * k)) as usize & 255]
+            })
+        })
+    })
+}
+
 /// Values on L for arbitrary row and pack weights, as required by a local
 /// GKR layer's nonzero incoming claim. There is no fixed-basis combination of
 /// 128 packs here: incoming pack weights are arbitrary extension-field values.
