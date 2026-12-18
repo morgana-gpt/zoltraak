@@ -77,6 +77,13 @@ pub struct WordOpeningProfile {
     /// Actual combined capacities of the two F128 sumcheck tables, retained
     /// until cleanup. This is allocated payload, not total process memory.
     pub sumcheck_table_capacity_bytes: usize,
+    /// Public factored PCS geometry, including its OOD point term. These are
+    /// derived payload counts, not measured process peak memory.
+    pub pcs_point_terms: usize,
+    pub pcs_additive_maps: usize,
+    pub pcs_scalar_basis_terms: usize,
+    pub pcs_basis_lane_rows: usize,
+    pub pcs_basis_a_payload_bytes: usize,
     pub table_preparation_ms: f64,
     pub product_sumcheck_ms: f64,
     pub claim_preparation_ms: f64,
@@ -158,6 +165,11 @@ impl WordProverSession {
             .collect();
         let config = leanvm_verifier::derive_config(self.log_words, 1)
             .map_err(|_| invalid("unsupported factored PCS configuration"))?;
+        let pcs_point_terms = points.len() + 1;
+        let pcs_additive_maps = additive.len();
+        let pcs_scalar_basis_terms = pcs_point_terms + 128 * pcs_additive_maps;
+        let pcs_basis_lane_rows = 1usize << config.folds[0];
+        let pcs_basis_a_payload_bytes = pcs_scalar_basis_terms * pcs_basis_lane_rows * 16;
         let claim_preparation_ms = started.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let span = tracing::info_span!("Word factored PCS opening").entered();
@@ -189,6 +201,11 @@ impl WordProverSession {
                 pcs_domain_words: 1usize << self.log_words,
                 sumcheck_rounds: 0,
                 sumcheck_table_capacity_bytes: 0,
+                pcs_point_terms,
+                pcs_additive_maps,
+                pcs_scalar_basis_terms,
+                pcs_basis_lane_rows,
+                pcs_basis_a_payload_bytes,
                 table_preparation_ms: 0.,
                 product_sumcheck_ms: 0.,
                 claim_preparation_ms,
@@ -264,6 +281,7 @@ impl WordProverSession {
         };
         let config = leanvm_verifier::derive_config(self.log_words, 1)
             .map_err(|_| invalid("unsupported word PCS configuration"))?;
+        let pcs_basis_lane_rows = 1usize << config.folds[0];
         let point_claims = [point_claim, self.ood];
         let ring = pcs::stack_open::RingSwitchOpen {
             offset: 0,
@@ -306,6 +324,11 @@ impl WordProverSession {
                 pcs_domain_words,
                 sumcheck_rounds: product_log,
                 sumcheck_table_capacity_bytes,
+                pcs_point_terms: 2,
+                pcs_additive_maps: 0,
+                pcs_scalar_basis_terms: 2,
+                pcs_basis_lane_rows,
+                pcs_basis_a_payload_bytes: 2 * pcs_basis_lane_rows * 16,
                 table_preparation_ms,
                 product_sumcheck_ms,
                 claim_preparation_ms,
