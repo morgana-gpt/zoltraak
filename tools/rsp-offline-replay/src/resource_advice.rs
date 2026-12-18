@@ -349,11 +349,15 @@ impl ResourceAdvice {
     pub fn forbidden_create(&mut self) {self.checked(|_|bail!("CREATE outside selected actual block profile"));}
     pub fn write(self,path:&Path,index:usize,tx_hash:B256,bundle:&str)->Result<()> {
         let complete=self.error.is_none()&&self.pending.is_empty()&&self.calls.is_empty()&&self.resumes.is_empty();
+        let optional_account_gaps=self.records.iter().map(|r|["caller_account","target_account"].into_iter()
+            .filter(|key|r.get(*key).is_some_and(|v|v.get("unavailable").is_some())).count()).sum::<usize>();
         let blobs=self.blobs.into_iter().map(|(h,b)|(h,format!("0x{}",hex::encode(b)))).collect::<BTreeMap<_,_>>();
         fs::write(path.join(format!("resource-advice-{index:02}.json")),serde_json::to_vec_pretty(&json!({
             "schema_version":1,"bundle_sha256":bundle,"transaction_index":index,"transaction_hash":tx_hash,
             "scope":"read-only host resource advice; no RCS clocks, component visits or authenticated witness claim",
             "complete":complete,"error":self.error,"pending_steps":self.pending.len(),"pending_calls":self.calls.len(),
+            "complete_scope":"required host byte/storage observations, not a complete RCS resource ledger",
+            "optional_unloaded_call_account_snapshots":optional_account_gaps,
             "pending_resumes":self.resumes.len(),"range_limit_bytes":MAX_RANGE_BYTES,"blob_limit_bytes":MAX_BLOB_BYTES,
             "record_limit":MAX_RECORDS,"unique_blob_bytes":self.blob_bytes,"records":self.records,"blobs":blobs}))?)?;
         ensure!(complete,"resource advice incomplete; see resource-advice-{index:02}.json");Ok(())
