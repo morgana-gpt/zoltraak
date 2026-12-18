@@ -172,9 +172,10 @@ impl<'a> PackedFrontierPort<'a> {
             } = term
             {
                 let (p0, high) = suffix(functional.point());
-                let slices = projections
-                    .entry(key(high))
-                    .or_insert_with(|| paired_slices(self.words, high));
+                let slices = projections.entry(key(high)).or_insert_with(|| {
+                    tracing::info_span!("Word frontier paired slice projection")
+                        .in_scope(|| paired_slices(self.words, high))
+                });
                 let (mut constant, mut quadratic) = (F128::ZERO, F128::ZERO);
                 for bit in 0..64 {
                     constant += apply(functional, (F128::ONE + native(p0)) * slices[0][bit])
@@ -198,69 +199,88 @@ impl<'a> PackedFrontierPort<'a> {
     pub fn bind_first(self, r: F128) -> Pair {
         let half = self.words.len().div_ceil(2);
         let padded = half.next_multiple_of(2);
-        let mut weights = vec![F128::ZERO; padded];
-        weights.truncate(half);
-        let mut groups: BTreeMap<Vec<(u64, u64)>, UpdateGroup<'a>> = BTreeMap::new();
-        for &term in &self.terms {
-            let (p0, high) = suffix(point(term));
-            let p0 = native(p0);
-            let group = groups.entry(key(high)).or_insert_with(|| UpdateGroup {
-                point: high,
-                linear: F128::ZERO,
-                images: None,
-                correction: F128::ZERO,
+        let mut weights = tracing::info_span!("Word frontier first-bind weight allocation")
+            .in_scope(|| {
+                let mut weights = vec![F128::ZERO; padded];
+                weights.truncate(half);
+                weights
             });
-            match term {
-                ImageTerm::Point(t) => {
-                    let scale = native(t.scale);
-                    group.linear += scale * (F128::ONE + p0 + r);
-                    if self.words.len() % 2 != 0 {
-                        group.correction += scale * r * p0 * eq(high, half - 1);
+        let groups = {
+            let _span = tracing::info_span!("Word frontier first-bind map images").entered();
+            let mut groups: BTreeMap<Vec<(u64, u64)>, UpdateGroup<'a>> = BTreeMap::new();
+            for &term in &self.terms {
+                let (p0, high) = suffix(point(term));
+                let p0 = native(p0);
+                let group = groups.entry(key(high)).or_insert_with(|| UpdateGroup {
+                    point: high,
+                    linear: F128::ZERO,
+                    images: None,
+                    correction: F128::ZERO,
+                });
+                match term {
+                    ImageTerm::Point(t) => {
+                        let scale = native(t.scale);
+                        group.linear += scale * (F128::ONE + p0 + r);
+                        if self.words.len() % 2 != 0 {
+                            group.correction += scale * r * p0 * eq(high, half - 1);
+                        }
                     }
-                }
-                ImageTerm::Additive {
-                    scale, functional, ..
-                } => {
-                    let scale = native(*scale);
-                    let images = group.images.get_or_insert([F128::ZERO; 128]);
-                    for (bit, image) in images.iter_mut().enumerate() {
-                        let value = basis(bit);
-                        *image += scale
-                            * (apply(functional, (F128::ONE + p0) * value)
-                                + r * apply(functional, value));
-                    }
-                    if self.words.len() % 2 != 0 {
-                        group.correction += scale * r * apply(functional, p0 * eq(high, half - 1));
+                    ImageTerm::Additive {
+                        scale, functional, ..
+                    } => {
+                        let scale = native(*scale);
+                        let images = group.images.get_or_insert([F128::ZERO; 128]);
+                        for (bit, image) in images.iter_mut().enumerate() {
+                            let value = basis(bit);
+                            *image += scale
+                                * (apply(functional, (F128::ONE + p0) * value)
+                                    + r * apply(functional, value));
+                        }
+                        if self.words.len() % 2 != 0 {
+                            group.correction +=
+                                scale * r * apply(functional, p0 * eq(high, half - 1));
+                        }
                     }
                 }
             }
-        }
+            groups
+        };
         for group in groups.into_values() {
-            let eqs = super::weight_table::scaled_eq_prefix(group.point, half, E::ONE);
+            let eqs = tracing::info_span!("Word frontier first-bind equality prefix")
+                .in_scope(|| super::weight_table::scaled_eq_prefix(group.point, half, E::ONE));
             if let Some(mut images) = group.images {
-                for (bit, image) in images.iter_mut().enumerate() {
-                    *image += group.linear * basis(bit);
-                }
-                let map = NibbleMap::new(images);
-                for (out, w) in weights.iter_mut().zip(eqs) {
-                    *out += map.apply(native(w));
-                }
+                let map =
+                    tracing::info_span!("Word frontier first-bind nibble tables").in_scope(|| {
+                        for (bit, image) in images.iter_mut().enumerate() {
+                            *image += group.linear * basis(bit);
+                        }
+                        NibbleMap::new(images)
+                    });
+                tracing::info_span!("Word frontier first-bind weight application").in_scope(|| {
+                    for (out, w) in weights.iter_mut().zip(eqs) {
+                        *out += map.apply(native(w));
+                    }
+                });
             } else {
-                for (out, w) in weights.iter_mut().zip(eqs) {
-                    *out += group.linear * native(w);
-                }
+                tracing::info_span!("Word frontier first-bind weight application").in_scope(|| {
+                    for (out, w) in weights.iter_mut().zip(eqs) {
+                        *out += group.linear * native(w);
+                    }
+                });
             }
             if self.words.len() % 2 != 0 {
                 weights[half - 1] += group.correction;
             }
         }
-        let mut values = parallel::map_collect(padded, |i| {
-            if i >= half {
-                return F128::ZERO;
-            }
-            let a = self.words[2 * i];
-            let b = self.words.get(2 * i + 1).copied().unwrap_or(0);
-            F128::from(F64(a)) + r.mul_base(F64(a ^ b))
+        let mut values = tracing::info_span!("Word frontier first-bind values").in_scope(|| {
+            parallel::map_collect(padded, |i| {
+                if i >= half {
+                    return F128::ZERO;
+                }
+                let a = self.words[2 * i];
+                let b = self.words.get(2 * i + 1).copied().unwrap_or(0);
+                F128::from(F64(a)) + r.mul_base(F64(a ^ b))
+            })
         });
         values.truncate(half);
         Pair::field(weights, values)
