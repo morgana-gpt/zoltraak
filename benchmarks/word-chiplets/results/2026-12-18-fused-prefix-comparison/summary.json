@@ -1,0 +1,838 @@
+{
+  "scope": "Summarize the balanced kernel comparison without adding independent medians.",
+  "conditions": {
+    "few_large": {
+      "old_rs64": {
+        "outer_ms": {
+          "median": 125.00936200000001,
+          "min": 118.644549,
+          "max": 128.963673
+        },
+        "verify_ms": {
+          "median": 5.081742,
+          "min": 4.905411,
+          "max": 5.089702
+        },
+        "proof_bytes": {
+          "median": 218177,
+          "min": 216929,
+          "max": 218881
+        },
+        "peak_rss_kib": 155660
+      },
+      "reference_fused": {
+        "outer_ms": {
+          "median": 224.139795,
+          "min": 215.063464,
+          "max": 227.933185
+        },
+        "verify_ms": {
+          "median": 5.255043,
+          "min": 5.224152999999999,
+          "max": 5.282042
+        },
+        "proof_bytes": {
+          "median": 208928,
+          "min": 208096,
+          "max": 209144
+        },
+        "peak_rss_kib": 201916,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 5.016081000000001,
+            "min": 4.642471,
+            "max": 5.282692
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 2.0285450000000003,
+            "min": 2.0041439999999997,
+            "max": 2.330685
+          },
+          "commitment_and_ood_ms": {
+            "median": 35.590114,
+            "min": 30.811892,
+            "max": 37.394718
+          },
+          "permutation_preparation_ms": {
+            "median": 0.15685,
+            "min": 0.148071,
+            "max": 0.16785
+          },
+          "permutation_argument_ms": {
+            "median": 0.005711,
+            "min": 0.00536,
+            "max": 0.00612
+          },
+          "batching_and_transpose_ms": {
+            "median": 88.564538,
+            "min": 87.590745,
+            "max": 93.71069999999999
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 64.11823,
+            "min": 58.761216999999995,
+            "max": 71.061357
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 3.600908,
+            "min": 3.587888,
+            "max": 3.6965779999999997
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.11113100000000001,
+            "min": 0.1105,
+            "max": 0.1115
+          },
+          "primary_sumcheck_ms": {
+            "median": 5.125312,
+            "min": 5.120941,
+            "max": 5.478523
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.0815,
+            "min": 0.07696,
+            "max": 0.09178
+          },
+          "coefficient_materialization_ms": {
+            "median": 55.45613,
+            "min": 54.888589,
+            "max": 55.865821000000004
+          },
+          "image_materialization_ms": {
+            "median": 5.526033,
+            "min": 5.406193,
+            "max": 10.624285
+          },
+          "sumcheck_ms": {
+            "median": 18.012622999999998,
+            "min": 17.987082,
+            "max": 18.048963
+          }
+        }
+      },
+      "candidate_fused": {
+        "outer_ms": {
+          "median": 181.84537600000002,
+          "min": 176.81055500000002,
+          "max": 190.119806
+        },
+        "verify_ms": {
+          "median": 5.240571999999999,
+          "min": 5.233893,
+          "max": 5.252652
+        },
+        "proof_bytes": {
+          "median": 208928,
+          "min": 208096,
+          "max": 209144
+        },
+        "peak_rss_kib": 188308,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 4.9787420000000004,
+            "min": 4.9682509999999995,
+            "max": 5.058642000000001
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 2.199165,
+            "min": 2.064285,
+            "max": 2.4882760000000004
+          },
+          "commitment_and_ood_ms": {
+            "median": 32.044135000000004,
+            "min": 29.301358,
+            "max": 35.353023
+          },
+          "permutation_preparation_ms": {
+            "median": 0.150401,
+            "min": 0.14922000000000002,
+            "max": 0.15333
+          },
+          "permutation_argument_ms": {
+            "median": 0.005180000000000001,
+            "min": 0.004920000000000001,
+            "max": 0.01154
+          },
+          "batching_and_transpose_ms": {
+            "median": 64.225291,
+            "min": 64.10977,
+            "max": 66.823296
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 49.825927,
+            "min": 49.690456,
+            "max": 57.447683999999995
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 3.458308,
+            "min": 3.316398,
+            "max": 3.8742590000000003
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.11157,
+            "min": 0.10979,
+            "max": 0.11814100000000001
+          },
+          "primary_sumcheck_ms": {
+            "median": 4.789481,
+            "min": 4.753890999999999,
+            "max": 5.0256110000000005
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.07648,
+            "min": 0.07306,
+            "max": 0.07893
+          },
+          "coefficient_materialization_ms": {
+            "median": 32.112755,
+            "min": 31.857094000000004,
+            "max": 33.661339
+          },
+          "image_materialization_ms": {
+            "median": 5.904464,
+            "min": 5.7512739999999996,
+            "max": 5.9119139999999994
+          },
+          "sumcheck_ms": {
+            "median": 17.725572,
+            "min": 17.668992000000003,
+            "max": 17.858112
+          }
+        }
+      }
+    },
+    "many_small": {
+      "old_rs64": {
+        "outer_ms": {
+          "median": 155.637995,
+          "min": 147.00360500000002,
+          "max": 157.73632
+        },
+        "verify_ms": {
+          "median": 4.976561,
+          "min": 4.951232,
+          "max": 5.011082
+        },
+        "proof_bytes": {
+          "median": 212113,
+          "min": 211505,
+          "max": 212337
+        },
+        "peak_rss_kib": 167132
+      },
+      "reference_fused": {
+        "outer_ms": {
+          "median": 165.469608,
+          "min": 159.48817400000001,
+          "max": 171.528953
+        },
+        "verify_ms": {
+          "median": 6.566205,
+          "min": 6.5280759999999995,
+          "max": 6.579955999999999
+        },
+        "proof_bytes": {
+          "median": 209568,
+          "min": 208312,
+          "max": 210200
+        },
+        "peak_rss_kib": 185232,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 4.508801,
+            "min": 4.28259,
+            "max": 12.75377
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 4.136169000000001,
+            "min": 3.9784190000000006,
+            "max": 8.997371000000001
+          },
+          "commitment_and_ood_ms": {
+            "median": 33.237877999999995,
+            "min": 30.481902,
+            "max": 35.402682999999996
+          },
+          "permutation_preparation_ms": {
+            "median": 0.21822,
+            "min": 0.21011000000000002,
+            "max": 0.21886
+          },
+          "permutation_argument_ms": {
+            "median": 0.00523,
+            "min": 0.005031,
+            "max": 0.0056500000000000005
+          },
+          "batching_and_transpose_ms": {
+            "median": 44.637035,
+            "min": 42.127319,
+            "max": 45.318226
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 52.456493,
+            "min": 43.342051,
+            "max": 56.703353
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 8.102939,
+            "min": 7.999199,
+            "max": 8.545399999999999
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.13048,
+            "min": 0.12507,
+            "max": 0.16289
+          },
+          "primary_sumcheck_ms": {
+            "median": 5.097562,
+            "min": 5.008862000000001,
+            "max": 7.302248
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.166761,
+            "min": 0.152031,
+            "max": 0.20356000000000002
+          },
+          "coefficient_materialization_ms": {
+            "median": 18.116001999999998,
+            "min": 18.000833,
+            "max": 21.128049999999998
+          },
+          "image_materialization_ms": {
+            "median": 1.538454,
+            "min": 1.538004,
+            "max": 1.632094
+          },
+          "sumcheck_ms": {
+            "median": 8.71243,
+            "min": 8.40134,
+            "max": 8.75255
+          }
+        }
+      },
+      "candidate_fused": {
+        "outer_ms": {
+          "median": 214.898164,
+          "min": 209.71426200000002,
+          "max": 218.476512
+        },
+        "verify_ms": {
+          "median": 6.577345,
+          "min": 6.5691250000000005,
+          "max": 6.624526
+        },
+        "proof_bytes": {
+          "median": 209568,
+          "min": 208312,
+          "max": 210200
+        },
+        "peak_rss_kib": 190608,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 5.156862,
+            "min": 4.4377510000000004,
+            "max": 12.809930000000001
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 3.9816490000000004,
+            "min": 3.669949,
+            "max": 9.258382000000001
+          },
+          "commitment_and_ood_ms": {
+            "median": 33.288778,
+            "min": 31.068703,
+            "max": 36.561586
+          },
+          "permutation_preparation_ms": {
+            "median": 0.20712,
+            "min": 0.20601,
+            "max": 0.215561
+          },
+          "permutation_argument_ms": {
+            "median": 0.00545,
+            "min": 0.00531,
+            "max": 0.00551
+          },
+          "batching_and_transpose_ms": {
+            "median": 87.639016,
+            "min": 87.253195,
+            "max": 88.297607
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 53.238605,
+            "min": 52.844504,
+            "max": 56.780623000000006
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 9.235762,
+            "min": 9.218562,
+            "max": 9.238272
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.12271,
+            "min": 0.12244999999999999,
+            "max": 0.131111
+          },
+          "primary_sumcheck_ms": {
+            "median": 5.672493,
+            "min": 5.617853,
+            "max": 7.046937
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.170491,
+            "min": 0.16451000000000002,
+            "max": 0.17593
+          },
+          "coefficient_materialization_ms": {
+            "median": 60.455940999999996,
+            "min": 60.009601,
+            "max": 60.902323
+          },
+          "image_materialization_ms": {
+            "median": 1.553214,
+            "min": 1.520333,
+            "max": 1.6604530000000002
+          },
+          "sumcheck_ms": {
+            "median": 9.586292,
+            "min": 9.532793,
+            "max": 9.796873
+          }
+        }
+      }
+    },
+    "skewed": {
+      "old_rs64": {
+        "outer_ms": {
+          "median": 171.44653200000002,
+          "min": 168.81744600000002,
+          "max": 195.780959
+        },
+        "verify_ms": {
+          "median": 5.802652999999999,
+          "min": 5.796603,
+          "max": 5.817083
+        },
+        "proof_bytes": {
+          "median": 218273,
+          "min": 216673,
+          "max": 218273
+        },
+        "peak_rss_kib": 186544
+      },
+      "reference_fused": {
+        "outer_ms": {
+          "median": 186.87701900000002,
+          "min": 176.58712400000002,
+          "max": 188.54950300000002
+        },
+        "verify_ms": {
+          "median": 8.540890000000001,
+          "min": 8.490450000000001,
+          "max": 8.62809
+        },
+        "proof_bytes": {
+          "median": 208856,
+          "min": 206552,
+          "max": 209280
+        },
+        "peak_rss_kib": 196368,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 4.472951,
+            "min": 4.45174,
+            "max": 4.541650000000001
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 2.8265260000000003,
+            "min": 2.651206,
+            "max": 2.982438
+          },
+          "commitment_and_ood_ms": {
+            "median": 32.627497,
+            "min": 30.110841,
+            "max": 34.0822
+          },
+          "permutation_preparation_ms": {
+            "median": 0.298861,
+            "min": 0.297841,
+            "max": 0.302851
+          },
+          "permutation_argument_ms": {
+            "median": 0.00524,
+            "min": 0.005069,
+            "max": 0.0058200000000000005
+          },
+          "batching_and_transpose_ms": {
+            "median": 75.074736,
+            "min": 68.339641,
+            "max": 76.485209
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 46.713589999999996,
+            "min": 40.372515,
+            "max": 52.284302
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 7.410737,
+            "min": 7.077847,
+            "max": 8.235019
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.11268,
+            "min": 0.11114,
+            "max": 0.12010000000000001
+          },
+          "primary_sumcheck_ms": {
+            "median": 5.6626840000000005,
+            "min": 5.412003,
+            "max": 6.297745000000001
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.23937,
+            "min": 0.2243,
+            "max": 0.243481
+          },
+          "coefficient_materialization_ms": {
+            "median": 40.646135,
+            "min": 36.632276,
+            "max": 40.775435
+          },
+          "image_materialization_ms": {
+            "median": 5.335693,
+            "min": 3.856729,
+            "max": 6.0487850000000005
+          },
+          "sumcheck_ms": {
+            "median": 14.472314,
+            "min": 14.448024,
+            "max": 14.952544999999999
+          }
+        }
+      },
+      "candidate_fused": {
+        "outer_ms": {
+          "median": 183.038889,
+          "min": 180.22633299999998,
+          "max": 183.21007
+        },
+        "verify_ms": {
+          "median": 8.52126,
+          "min": 8.51928,
+          "max": 8.55918
+        },
+        "proof_bytes": {
+          "median": 208856,
+          "min": 206552,
+          "max": 209280
+        },
+        "peak_rss_kib": 211800,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 4.8910409999999995,
+            "min": 4.562771000000001,
+            "max": 5.147983
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 3.251138,
+            "min": 2.8528569999999998,
+            "max": 3.2592179999999997
+          },
+          "commitment_and_ood_ms": {
+            "median": 30.983323,
+            "min": 19.951086,
+            "max": 34.346140999999996
+          },
+          "permutation_preparation_ms": {
+            "median": 0.30823100000000003,
+            "min": 0.29657,
+            "max": 0.309511
+          },
+          "permutation_argument_ms": {
+            "median": 0.00482,
+            "min": 0.0044399999999999995,
+            "max": 0.00522
+          },
+          "batching_and_transpose_ms": {
+            "median": 74.735655,
+            "min": 72.082309,
+            "max": 77.502581
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 40.153825,
+            "min": 38.274860000000004,
+            "max": 54.159787
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 9.580712,
+            "min": 9.154212,
+            "max": 10.793265
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.10922,
+            "min": 0.109161,
+            "max": 0.11046
+          },
+          "primary_sumcheck_ms": {
+            "median": 6.285724,
+            "min": 6.230045,
+            "max": 6.914137
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.23666099999999998,
+            "min": 0.22282000000000002,
+            "max": 0.240731
+          },
+          "coefficient_materialization_ms": {
+            "median": 35.896864,
+            "min": 35.561813,
+            "max": 37.387258
+          },
+          "image_materialization_ms": {
+            "median": 4.151758999999999,
+            "min": 4.12913,
+            "max": 5.615513
+          },
+          "sumcheck_ms": {
+            "median": 16.782559,
+            "min": 15.688607000000001,
+            "max": 17.328111
+          }
+        }
+      }
+    },
+    "million_add": {
+      "old_rs64": {
+        "outer_ms": {
+          "median": 205.665833,
+          "min": 203.762348,
+          "max": 247.25705
+        },
+        "verify_ms": {
+          "median": 4.656141,
+          "min": 4.602570999999999,
+          "max": 4.684471
+        },
+        "proof_bytes": {
+          "median": 222017,
+          "min": 220993,
+          "max": 222745
+        },
+        "peak_rss_kib": 282588
+      },
+      "reference_fused": {
+        "outer_ms": {
+          "median": 318.516477,
+          "min": 311.08995,
+          "max": 370.087878
+        },
+        "verify_ms": {
+          "median": 4.53928,
+          "min": 4.531361,
+          "max": 4.59795
+        },
+        "proof_bytes": {
+          "median": 216592,
+          "min": 215728,
+          "max": 216752
+        },
+        "peak_rss_kib": 457608,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 11.330326,
+            "min": 10.457575,
+            "max": 15.537785999999999
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 4.44152,
+            "min": 4.26133,
+            "max": 7.067646000000001
+          },
+          "commitment_and_ood_ms": {
+            "median": 49.231656,
+            "min": 48.957375,
+            "max": 76.5866
+          },
+          "permutation_preparation_ms": {
+            "median": 0.013819999999999999,
+            "min": 0.01224,
+            "max": 0.01867
+          },
+          "permutation_argument_ms": {
+            "median": 0.00551,
+            "min": 0.004909,
+            "max": 0.00572
+          },
+          "batching_and_transpose_ms": {
+            "median": 131.388798,
+            "min": 129.120013,
+            "max": 154.307672
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 60.670182000000004,
+            "min": 56.095562,
+            "max": 68.16103
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 9.795303,
+            "min": 9.234831,
+            "max": 11.723957
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.0097,
+            "min": 0.008711,
+            "max": 0.01052
+          },
+          "primary_sumcheck_ms": {
+            "median": 7.999549,
+            "min": 7.750898,
+            "max": 8.650621000000001
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.008280000000000001,
+            "min": 0.00707,
+            "max": 0.00908
+          },
+          "coefficient_materialization_ms": {
+            "median": 79.361246,
+            "min": 78.35764400000001,
+            "max": 94.025841
+          },
+          "image_materialization_ms": {
+            "median": 4.888212,
+            "min": 4.703951,
+            "max": 14.601354
+          },
+          "sumcheck_ms": {
+            "median": 27.793396,
+            "min": 27.740625,
+            "max": 28.018465
+          }
+        }
+      },
+      "candidate_fused": {
+        "outer_ms": {
+          "median": 295.48022299999997,
+          "min": 293.211228,
+          "max": 337.490242
+        },
+        "verify_ms": {
+          "median": 4.609991,
+          "min": 4.596371,
+          "max": 4.620201
+        },
+        "proof_bytes": {
+          "median": 216592,
+          "min": 215728,
+          "max": 216752
+        },
+        "peak_rss_kib": 473584,
+        "profile_ms": {
+          "pack_ms": {
+            "median": 10.933645,
+            "min": 10.505405000000001,
+            "max": 16.529038999999997
+          },
+          "matrix_and_secondary_tiling_ms": {
+            "median": 4.641261,
+            "min": 4.35025,
+            "max": 8.603390000000001
+          },
+          "commitment_and_ood_ms": {
+            "median": 50.469119,
+            "min": 50.298948,
+            "max": 66.313945
+          },
+          "permutation_preparation_ms": {
+            "median": 0.01176,
+            "min": 0.011519999999999999,
+            "max": 0.012969999999999999
+          },
+          "permutation_argument_ms": {
+            "median": 0.00531,
+            "min": 0.00486,
+            "max": 0.0056500000000000005
+          },
+          "batching_and_transpose_ms": {
+            "median": 108.000973,
+            "min": 105.767848,
+            "max": 124.198892
+          },
+          "sumcheck_and_pcs_opening_ms": {
+            "median": 60.449322,
+            "min": 57.218514,
+            "max": 68.22659
+          }
+        },
+        "staged_ms": {
+          "visit_projection_ms": {
+            "median": 11.676917999999999,
+            "min": 9.786213,
+            "max": 13.744482000000001
+          },
+          "matrix_sumcheck_ms": {
+            "median": 0.009451,
+            "min": 0.0089,
+            "max": 0.01031
+          },
+          "primary_sumcheck_ms": {
+            "median": 8.74483,
+            "min": 7.745048,
+            "max": 8.996391
+          }
+        },
+        "fused_ms": {
+          "coefficient_plan_ms": {
+            "median": 0.0072,
+            "min": 0.006451,
+            "max": 0.00767
+          },
+          "coefficient_materialization_ms": {
+            "median": 55.2487,
+            "min": 54.588508,
+            "max": 61.090774
+          },
+          "image_materialization_ms": {
+            "median": 4.689271,
+            "min": 4.68609,
+            "max": 14.970776
+          },
+          "sumcheck_ms": {
+            "median": 27.249424,
+            "min": 27.178574,
+            "max": 27.410273999999998
+          }
+        }
+      }
+    }
+  },
+  "cross_layout_mixed_inputs_identical": true
+}
