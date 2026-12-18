@@ -51,7 +51,7 @@ fn main()->Outcome<()>{
         "request_sha256":sha(&request_raw),"source_sha256":sha(&raw),"source_compile_ms":compile_ms,"key_build_ms":key_build_ms,
         "components":415,"covered":397,"inactive":18,"extra_legacy_entry_words":0,"source_frame_words":source_words,
         "source_frame_bits":64*source_words,"committed_words":key.committed_words(),"family_invocations":family_invocations,
-        "live_image_words":image_words,"static_matrix_affine_terms_including_inactive_interfaces":matrix_terms,
+        "arithmetic_live_image_words_excluding_permutation":image_words,"static_matrix_affine_terms_including_inactive_interfaces":matrix_terms,
         "empty_boundary":true,"no_source_semantic_generation_or_admission":true}))?;
     emit(&json!({"event":"ready","engine":"repeated","components":415}))?;
     let mut retained=BTreeMap::<String,Vec<u8>>::new();let mut reports=vec![];
