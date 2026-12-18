@@ -6,6 +6,8 @@
 //! computes their outputs and validates the actual Boolean/word constraints.
 #[path = "component_inputs.rs"]
 mod component_inputs;
+#[path = "tx0_copy_fragment.rs"]
+mod tx0_copy_fragment;
 #[path = "tx0_hash_fragment.rs"]
 mod tx0_hash_fragment;
 #[path = "tx0_journal_declarations.rs"]
@@ -18,7 +20,7 @@ use rcs::dsl::Program;
 use rcs::programs::evm::{
     circuit::{NamedCircuit, PortWord},
     control::ExecutionControl,
-    declarations, hash_slices, integers,
+    copy, declarations, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
     root_auxiliary, trie_accounts, validate,
 };
@@ -638,6 +640,7 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
                 .frames
         }
         Operation::Hash { job } => hash_slices::execute(program, names, job)?.frames,
+        Operation::Copy { job } => copy::execute(program, names, job)?.frames,
         Operation::ScratchDeclarations { job } => {
             declarations::execute(program, names, &job)?.frames
         }
@@ -672,10 +675,12 @@ fn scratch_provider(prelude: &RootPrelude, namespace: u64, words: Vec<Value>) ->
 }
 fn scratch_demand_step(demand: &[u64], words: Vec<Value>) -> Result<Value> {
     require(
-        demand.len() == 6 && demand[0] == 5 && matches!(demand[1], 0 | 3 | 4),
-        "actual frame scratch demand schema",
+        demand.len() == 6 && demand[0] == 5 && matches!(demand[1], 0 | 3 | 4 | 21),
+        "actual memory/stack/cold/log-metadata scratch demand schema",
     )?;
-    let key = if demand[3] == tx0_root_prelude::FRAME {
+    let key = if demand[1] == 21 {
+        format!("tx0:log-metadata-declarations:{}", demand[3])
+    } else if demand[3] == tx0_root_prelude::FRAME {
         match demand[1] {
             0 => MEMORY_KEY.to_owned(),
             3 => STACK_KEY.to_owned(),
@@ -704,7 +709,7 @@ fn materialize_provider(
         return materialize_journal(program, names, p, l, key);
     }
     let c = ExecutionControl::from_tuple(&l.control)?;
-    let step = if matches!(key.0, 0 | 3 | 4) {
+    let step = if matches!(key.0, 0 | 3 | 4 | 21) {
         let Some(demand) = l.demands.get(&(key.0, key.1)) else {
             return Ok(false);
         };
@@ -755,7 +760,7 @@ fn materialize_provider(
         emitted.len() == 1 && emitted[0][4] == 0,
         "provider did not emit the exact initial row",
     )?;
-    if matches!(key.0, 0 | 3 | 4) {
+    if matches!(key.0, 0 | 3 | 4 | 21) {
         require(
             emitted[0][5..9] == [0; 4],
             "scratch provider emitted nonzero initial data",
@@ -1386,6 +1391,7 @@ fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
             || key == COLD_KEY
             || key == MEMORY_KEY
             || key.starts_with("tx0:frame-scratch:")
+            || key.starts_with("tx0:log-metadata-declarations:")
         {
             let namespace = num(&operation["job"]["namespace"])?;
             let owner = num(&operation["job"]["owner"])?;
@@ -1654,10 +1660,10 @@ pub fn generate(
             }
             kv.insert(key, row.clone());
         }
-        if row.len() == 6 && row[0] == 5 && matches!(row[1], 0 | 3 | 4) {
+        if row.len() == 6 && row[0] == 5 && matches!(row[1], 0 | 3 | 4 | 21) {
             require(
                 *count == 1 && demands.insert((row[1], row[3]), row.clone()).is_none(),
-                "duplicate generated frame scratch demand",
+                "duplicate generated scratch demand",
             )?;
         }
         if matches!(row.first(), Some(21 | 27)) {
@@ -1925,10 +1931,19 @@ pub fn generate(
         }
         let mut extra_steps = vec![];
         let mut hash_report = None;
+        let mut copy_report = None;
         let has_hash_request = messages
             .sends
             .iter()
             .any(|r| matches!(r.first(), Some(32 | 35)));
+        let has_copy_request = messages
+            .sends
+            .iter()
+            .any(|r| matches!(r.first(), Some(17 | 7)));
+        require(
+            !(has_hash_request && has_copy_request),
+            "opcode emitted two independent service phases",
+        )?;
         let expected_clock = if has_hash_request {
             let request = unique(&messages.sends, 32)?;
             let pending = unique(&messages.sends, 35)?;
@@ -1963,6 +1978,54 @@ pub fn generate(
                 "hash request/pending/completion did not cancel internally",
             )?;
             hash_report = Some(fragment.report);
+            clock
+        } else if has_copy_request {
+            let request = unique(&messages.sends, 17)?;
+            let pending = unique(&messages.sends, 7)?;
+            // LOG allocates its snapshot through an actual source-emitted
+            // demand. Neither the trace nor the copy engine grants fresh RAM.
+            for demand in messages.sends.iter().filter(|r| r.first() == Some(&5)) {
+                require(
+                    demand.len() == 6
+                        && demand[1] == 0
+                        && demand[2] == c.run
+                        && request.len() == 12
+                        && demand[3] == request[7]
+                        && l.demands
+                            .insert((demand[1], demand[3]), demand.clone())
+                            .is_none(),
+                    "copy snapshot demand is malformed, repeated or unrelated to its actual target",
+                )?;
+            }
+            for key in tx0_copy_fragment::required_copy_words(&request)? {
+                if !l.memory.contains_key(&key) {
+                    require(
+                        materialize_provider(program, names, &mut p, &mut l, key)?,
+                        "copy source/target has no genuine demand/provider",
+                    )?;
+                }
+            }
+            let fragment = tx0_copy_fragment::execute(program, names, &request, &pending, |key| {
+                Ok(l.memory.get(&key).cloned())
+            })?;
+            let clock = num(&fragment.report["copy"]["completion"][3])?;
+            extra_steps = fragment.steps;
+            append(&mut frames, fragment.frames)?;
+            let combined = validate::word_messages(&program.source, &frames)?;
+            let mut internal = BTreeMap::<Vec<u64>, i64>::new();
+            for (rows, sign) in [(&combined.sends, 1), (&combined.receives, -1)] {
+                for row in rows
+                    .iter()
+                    .filter(|r| matches!(r.first(), Some(17 | 7 | 6)))
+                {
+                    *internal.entry(row.clone()).or_default() += sign;
+                }
+            }
+            require(
+                internal.values().all(|n| *n == 0),
+                "copy request/pending/completion did not cancel internally",
+            )?;
+            copy_report = Some(fragment.report);
             clock
         } else {
             c.clock
@@ -2010,7 +2073,7 @@ pub fn generate(
             "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
             "owned_reads":gathered.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
             "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
-            "hash_fragment":hash_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
+            "hash_fragment":hash_report,"copy_fragment":copy_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
         body_steps.extend(extra_steps);
@@ -2108,7 +2171,7 @@ pub fn generate(
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
         "trace_sequence_next":index,"completed_non_call_opcode_steps":immediate_count,
-        "completed_immediate_steps":immediate_count,"completed_immediate_steps_note":"compatibility alias of completed_non_call_opcode_steps; includes completed hash service/resume opcodes",
+        "completed_immediate_steps":immediate_count,"completed_immediate_steps_note":"compatibility alias of completed_non_call_opcode_steps; includes completed hash/copy service-resume opcodes",
         "call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
         "journal_provider":journal_provider}),
         json!({
