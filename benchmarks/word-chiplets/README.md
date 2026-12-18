@@ -1,38 +1,34 @@
 # Word-chiplet benchmark comparisons
 
-These are complete-prover arithmetic fixtures. They do not measure full EVM, signatures or transaction validation. Four native and four Rayon workers and the System allocator are used. Proving includes packing, commitment/OOD, local protocols, the matching entry receipt and final opening; witness generation and source/key setup are outside the timer.
+The current matched arithmetic comparison and connected-EVM comparison have different scopes. Both measure complete proving, including primary packing, commitment/OOD, active local protocols, permutation and final WHIR opening. Witness generation and source/key preparation are reported separately. Four native and four Rayon workers and System allocation are used.
 
-## Homogeneous ADD
+## Current matched arithmetic comparison
 
-The latest pair uses one exact frozen combined runtime and 1,048,576 nonoverflowing u64 additions. Each backend has one warmup and three measured salts.
+The latest run uses one frozen runtime, one warmup and four measured salts per backend, with all four measured order positions balanced.
 
-| Implementation | Chiplet secondary tiling | Prover median ms [min, max] | Verifier median ms |
-|---|---|---:|---:|
-| Old Boolean R1CS, Rs64 | No | 211.04 [203.74, 232.99] | 4.57 |
-| Current word direct | Yes | 205.57 [192.93, 238.86] | 4.52 |
+| Workload | Old Boolean RCS/Rs64 | Factored direct word | Staged word | Fused frontier/T2 |
+|---|---:|---:|---:|---:|
+| 1,048,576 ADD + same entry receipt | 208.69 ms | 213.84 ms | 335.09 ms | 362.08 ms |
+| ADD/AND: few large components | 129.95 ms | 139.44 ms | 178.51 ms | 235.26 ms |
+| ADD/AND: many small components | 150.93 ms | 166.03 ms | 176.59 ms | 142.41 ms |
+| ADD/AND: skewed visits | 170.27 ms | 425.92 ms | 192.00 ms | 176.68 ms |
 
-[Current homogeneous comparison](https://github.com/morgana-gpt/zoltraak/blob/3ce60868212190f28a579c9abc7b0043219e8c87/benchmarks/word-chiplets/results/2026-12-18-combined-preallocation/README.md#L3-L18). Ranges overlap. The combined word path reaches comparable performance on this fixture after packed-primary images, factored cubic weights, row-grain folding and written-stack preallocation. Exact proof streams and independent arithmetic/Mask controls pass.
+[All sixteen cells, ranges, verification times and phase/capacity data](results/2026-12-18-fused-matrix/README.md). The million-ADD old/direct ranges overlap; direct is 2.5% slower in median in this run. Fused improves fragmented fixtures but regresses homogeneous ones. Skewed fused remains 3.8% above old in median, with overlapping ranges. Four-sample ranges are descriptive, not confidence intervals or a general parity claim.
 
-## Current matched ADD/AND matrix
+All 80 sampled complete proofs verify, sixteen traced repeats preserve bytes and 44 actual generated false proofs reject. Thirty-six old/direct/staged mixed streams also match the earlier runtime exactly. These are arithmetic bags with the same public receipt, not EVM or signed-transaction execution. The mixed conditions always have 262,144 ADD and 262,144 AND invocations with 128 declared source components per family.
 
-The fresh nine-cell experiment uses one exact frozen frontier-kernel runtime for old RCS/Rs64, direct word and staged word. Every layout has 262,144 ADD and 262,144 AND invocations, the same 128 declared source components per family, identical canonical inputs and the same entry receipt. Only public visit counts change. Backend order cycles across the three measured salts.
+The [fused-mode gate](results/2026-12-18-fused-transport-full/README.md) separately checks the exact routed coefficient MLE, whole mixed local targets, both full-E permutation lanes and the mandatory matrix/T1/PCS suffix, including a zero-coefficient terminal corruption. It changes no default. Its first implementation still materializes both E128 image and coefficient prefixes; the homogeneous coefficient stage is the current measured optimization target. No public auto-planner or witness-sized verifier hint is adopted.
 
-| Source distribution | Old RCS/Rs64 prover ms | Direct word prover ms | Staged word prover ms |
-|---|---:|---:|---:|
-| Few large | 118.35 | 124.76 | 162.36 |
-| Many small | 151.17 | 167.98 | 177.20 |
-| Skewed | 171.63 | 406.79 | 196.89 |
+## Connected EVM execution
 
-[All nine matched cells, verification costs and exact controls](https://github.com/morgana-gpt/zoltraak/blob/5f3544b3e39e97126cd5f2361eaca6ec6f51302a/benchmarks/word-chiplets/results/2026-12-18-mixed-matrix/README.md#L3-L74). All 36 sampled complete proofs verify, nine diagnostics preserve bytes and 27 generated false proofs reject. Direct is the faster word path for few/many; staged is faster for skewed. Staged skewed remains 14.7% slower than its matched old control. Skewed verification is 5.89 / 11.86 / 8.20 ms for old / direct / staged.
+[The connected-EVM comparison](results/2026-12-18-connected-evm-timings/README.md) executes actual arithmetic/stack/PUSH/JUMPI bytecode and one linked control/history chain, with all 344 source bodies declared and twelve visited. It measures default direct, factored direct, staged and fused word transport at 1,024/2,048/3,072/4,096 loop iterations. All 80 sampled complete proofs verify, and each four-mode measured order is balanced.
 
-Dense chiplet occupancy is identical across layouts. The skewed direct path still has 1,560 additive maps and an identity closure; staging avoids that per-source PCS expansion. There is no automatic mode/default change or witness-sized verifier hint. Public-plan work remains explicit. Any future keyed planner must use symbolic query roles, fixed selectors, public counts and lane geometry before commitment. These data do not establish that load balancing is solved.
+At 4,096 iterations, or 180,232 execution gas, staged proves in 412.39 ms and verifies in 45.60 ms. Witness generation separately takes 796.50 ms in median. Factored direct verifies faster but has a substantial non-power-of-two proving regression; the report retains its unfavorable 3,072-iteration result. The [execution/control gate](results/2026-12-18-connected-evm-loop/README.md) also rejects 27 actual false proofs. These comparisons fix admitted initial/final execution-resource snapshots; they do not include signed transaction admission, code/state-root authentication, storage or full-block validation, and contain no old-RCS EVM baseline.
 
-## Frontier optimization and earlier stage comparison
+## Earlier reports
 
-The [proof-neutral kernel report](https://github.com/morgana-gpt/zoltraak/blob/a1f5811c353a23558f2386f992eb012974ae81c1/benchmarks/word-chiplets/results/2026-12-18-frontier-kernel/README.md#L3-L41) measures frontier median 52.85 to 28.29 ms. It shares only exact repeated equality prefixes and parallelizes disjoint weight-map blocks. Maps/scales stay independent; cache overflow falls back without changing acceptance, keys or proof bytes. The larger 228.62 to 167.46 ms whole-process difference in that experiment also includes unrelated phase movement and is not an old-RCS parity result. Use the fresh matched matrix above for the current architecture comparison.
+The previous homogeneous [211.04 / 205.57 ms pair](results/2026-12-18-combined-preallocation/README.md) had one warmup and three measured salts. Its ranges also overlap. It remains a valid historical measurement; use the balanced four-mode run above for the latest matched numbers.
 
-The earlier [direct/staged pair](https://github.com/morgana-gpt/zoltraak/blob/623141c128405953ca2c55425e9e1c872ea20022/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and-staged/README.md#L3-L17) measured 424.67 versus 218.59 ms before the frontier optimization; the [original mixed study](https://github.com/morgana-gpt/zoltraak/blob/f45ce272646b2cedf82ed28c82796b6faf419cc0/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and/README.md#L3-L57) established the direct skew regression. Those runs are historical, not additional cells of the current matrix.
+The [nine-cell matrix](results/2026-12-18-mixed-matrix/README.md) measured old/direct/staged skew at 171.63 / 406.79 / 196.89 ms. The earlier [staged pair](results/2026-12-18-mixed-add-and-staged/README.md) measured 424.67 / 218.59 ms before the frontier cache, while the [original mixed study](results/2026-12-18-mixed-add-and/README.md) established the composed skew regression. The [frontier kernel](results/2026-12-18-frontier-kernel/README.md) preserves keys and streams while sharing exact prefixes and parallelizing independent weights. These are separate experiments, not additional cells or additive gains.
 
-## Earlier attribution reports
-
-The [first current-runtime ADD attribution](https://github.com/morgana-gpt/zoltraak/blob/5046ed0ec278ef3bb0e98a5327a20e4a14fe6331/benchmarks/word-chiplets/results/2026-12-18-add-attribution/README.md#L3-L58) measured 207.34 versus 268.65 ms before the recent optimizations. Separate experiments measured [packed image generation](https://github.com/morgana-gpt/zoltraak/blob/6cb0a134b04f3ced8aad97ae08eafbccfd19798d/benchmarks/word-chiplets/results/2026-12-18-packed-images/README.md#L3-L22), [factored cubic arithmetic](https://github.com/morgana-gpt/zoltraak/blob/74f5586b0920fe2aa89df9b4671fc1969ac4659c/benchmarks/word-chiplets/results/2026-12-18-factored-cubic/README.md#L40-L68), [both changes together](https://github.com/morgana-gpt/zoltraak/blob/afb8dbd0eb881f2b315b46f633c88dd1d5c9562c/benchmarks/word-chiplets/results/2026-12-18-combined-images-cubic/README.md#L3-L20), and [the row-grain/resize diagnostic](https://github.com/morgana-gpt/zoltraak/blob/1331e82a8501ef18e174d2f7ce2c71efe419d44f/benchmarks/word-chiplets/results/2026-12-18-row-grain-fold/README.md#L15-L42). These are separate runs; their gains must not be added.
+Earlier attribution is retained for [packed-primary images](results/2026-12-18-packed-images/README.md), [factored cubic arithmetic](results/2026-12-18-factored-cubic/README.md), [their combination](results/2026-12-18-combined-images-cubic/README.md), and [row-grain/resize diagnostics](results/2026-12-18-row-grain-fold/README.md). Their individual improvements must not be summed into one speedup.
