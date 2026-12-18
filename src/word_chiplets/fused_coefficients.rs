@@ -293,32 +293,103 @@ mod materialize {
             }
         }
     }
+    const PREFIX_CACHE_BYTES: usize = 16 << 20;
+    const WEIGHT_BLOCK_WORDS: usize = 4096;
+    type PrefixKey = (Vec<(u64, u64)>, usize);
+
+    fn prefix_key(point: &[E], length: usize) -> PrefixKey {
+        (point.iter().map(|r| (r.c0, r.c1)).collect(), length)
+    }
+
+    /// Prover scratch only. Exact equality data may be shared; every map,
+    /// high selector and outer scale is still applied independently.
+    struct PrefixCache {
+        uses: BTreeMap<PrefixKey, usize>,
+        tables: BTreeMap<PrefixKey, std::sync::Arc<Vec<E>>>,
+        limit: usize,
+        retained_bytes: usize,
+        peak_bytes: usize,
+        hits: usize,
+        misses: usize,
+    }
+    impl PrefixCache {
+        fn new(functions: &[LocalFunctional], pieces: &[RoutePiece], limit: usize) -> Self {
+            let mut uses = BTreeMap::new();
+            for piece in pieces {
+                let free = piece.visit_log as usize;
+                let key = prefix_key(&functions[piece.functional].point[..free], 1usize << free);
+                *uses.entry(key).or_insert(0) += 1;
+            }
+            Self {
+                uses,
+                tables: BTreeMap::new(),
+                limit,
+                retained_bytes: 0,
+                peak_bytes: 0,
+                hits: 0,
+                misses: 0,
+            }
+        }
+        fn get(&mut self, point: &[E], length: usize) -> std::sync::Arc<Vec<E>> {
+            let key = prefix_key(point, length);
+            let remaining = self.uses.get_mut(&key).map_or(0, |uses| {
+                *uses = uses.saturating_sub(1);
+                *uses
+            });
+            if let Some(values) = self.tables.get(&key).cloned() {
+                self.hits += 1;
+                if remaining == 0 {
+                    let old = self.tables.remove(&key).unwrap();
+                    self.retained_bytes -= old.capacity() * std::mem::size_of::<E>();
+                }
+                return values;
+            }
+            self.misses += 1;
+            let values = std::sync::Arc::new(super::super::weight_table::scaled_eq_prefix(
+                point,
+                length,
+                E::ONE,
+            ));
+            if let Some(bytes) = values.capacity().checked_mul(std::mem::size_of::<E>()) {
+                if remaining != 0 && bytes <= self.limit.saturating_sub(self.retained_bytes) {
+                    self.retained_bytes += bytes;
+                    self.peak_bytes = self.peak_bytes.max(self.retained_bytes);
+                    self.tables.insert(key, values.clone());
+                }
+            }
+            values
+        }
+    }
+
     impl RoutedCoefficients {
-        /// Linear in actual row-prefix storage, with no component*maxVisits
-        /// rectangle. Maps are prepared once per original local functional.
+        /// Exact row-prefix materialization with bounded prover-only sharing.
         pub fn materialize_native(&self) -> Vec<Vec<F128>> {
+            self.materialize_native_with_cache_limit(PREFIX_CACHE_BYTES)
+        }
+        /// A small/zero scratch budget falls back to the same uncached equality
+        /// tensor. It never changes a statement, key, acceptance or output.
+        pub fn materialize_native_with_cache_limit(&self, cache_limit: usize) -> Vec<Vec<F128>> {
             let geometry = tracing::info_span!(
                 "Fused coefficient prefix geometry",
                 original_functionals = self.functions.len(),
                 routing_pieces = self.pieces.len(),
                 low_prefix_groups = tracing::field::Empty,
                 generated_prefix_words = tracing::field::Empty,
-                unique_prefix_words = tracing::field::Empty
+                unique_prefix_words = tracing::field::Empty,
+                cache_limit_bytes = cache_limit
             );
             if !geometry.is_disabled() {
                 let _entered = geometry.enter();
-                // Diagnostic equality reuse only. High selectors, maps and
-                // output scales are deliberately excluded from this key.
                 let mut prefixes = BTreeMap::new();
                 let mut generated_words = 0u128;
                 for piece in &self.pieces {
                     let free = piece.visit_log as usize;
                     let words = 1u128 << free;
                     generated_words += words;
-                    let key: Vec<_> = self.functions[piece.functional].point[..free]
-                        .iter()
-                        .map(|r| (r.c0, r.c1))
-                        .collect();
+                    let key = prefix_key(
+                        &self.functions[piece.functional].point[..free],
+                        1usize << free,
+                    );
                     prefixes.entry(key).or_insert(words);
                 }
                 let unique_words: u128 = prefixes.values().sum();
@@ -341,69 +412,89 @@ mod materialize {
                 });
             let dispatcher = tracing::dispatcher::get_default(Clone::clone);
             tracing::info_span!("Fused coefficient rows wall").in_scope(|| {
-                parallel::map_collect(self.rows.len(), |row_index| {
-                    // Worker scopes overlap. Their elapsed sums are worker
-                    // diagnostics, never an additive decomposition of wall time.
-                    tracing::dispatcher::with_default(&dispatcher, || {
-                        let live = self.rows[row_index].live_visits as usize;
-                        let row_started = std::time::Instant::now();
-                        let row_span = tracing::info_span!(
-                            "Fused coefficient worker row",
-                            row = row_index,
-                            live_words = live,
-                            routing_pieces = self.row_pieces[row_index].len(),
-                            elapsed_ms = tracing::field::Empty
-                        );
-                        let _row = row_span.enter();
-                        let mut weights = tracing::info_span!("Fused coefficient row allocation")
-                            .in_scope(|| {
-                                let mut weights = Vec::with_capacity(live.next_multiple_of(2));
-                                weights.resize(live, F128::ZERO);
-                                weights
-                            });
-                        for &piece_index in &self.row_pieces[row_index] {
-                            let piece = &self.pieces[piece_index];
-                            let function = &self.functions[piece.functional];
-                            let free = piece.visit_log as usize;
-                            let high = tracing::info_span!("Fused coefficient high selector")
-                                .in_scope(|| {
-                                    native(equality_at_address(
-                                        &function.point[free..],
-                                        piece.dense_start >> free,
-                                    ))
-                                });
-                            let low = tracing::info_span!(
-                                "Fused coefficient low prefix",
-                                words = 1usize << free,
-                                visit_bits = free
-                            )
-                            .in_scope(|| {
-                                super::super::weight_table::scaled_eq_prefix(
-                                    &function.point[..free],
-                                    1usize << free,
-                                    E::ONE,
+                // Initialization is one flat parallel dispatch. Do not put a
+                // second pool dispatch inside the closures below.
+                let mut rows = tracing::info_span!("Fused coefficient zero allocation wall")
+                    .in_scope(|| {
+                        parallel::map_collect(self.rows.len(), |row_index| {
+                            tracing::dispatcher::with_default(&dispatcher, || {
+                                let live = self.rows[row_index].live_visits as usize;
+                                tracing::info_span!(
+                                    "Fused coefficient allocation worker row",
+                                    row = row_index,
+                                    live_words = live
                                 )
+                                .in_scope(|| {
+                                    let mut weights = Vec::with_capacity(live.next_multiple_of(2));
+                                    weights.resize(live, F128::ZERO);
+                                    weights
+                                })
+                            })
+                        })
+                    });
+                let mut cache = PrefixCache::new(&self.functions, &self.pieces, cache_limit);
+                // One row is filled at a time; disjoint blocks within a piece
+                // are the only parallel unit. Different contributions to one
+                // canonical row remain serialized and share that same table.
+                for (row_index, weights) in rows.iter_mut().enumerate() {
+                    let _row = tracing::info_span!(
+                        "Fused coefficient filled row wall",
+                        row = row_index,
+                        live_words = weights.len(),
+                        routing_pieces = self.row_pieces[row_index].len()
+                    )
+                    .entered();
+                    for &piece_index in &self.row_pieces[row_index] {
+                        let piece = &self.pieces[piece_index];
+                        let function = &self.functions[piece.functional];
+                        let free = piece.visit_log as usize;
+                        let high =
+                            tracing::info_span!("Fused coefficient high selector").in_scope(|| {
+                                native(equality_at_address(
+                                    &function.point[free..],
+                                    piece.dense_start >> free,
+                                ))
                             });
-                            let scale = native(function.scale);
-                            let start = piece.local_visit_start as usize;
-                            tracing::info_span!(
-                                "Fused coefficient scale map accumulation",
-                                words = low.len(),
-                                functional = piece.functional
-                            )
-                            .in_scope(|| {
-                                for (out, weight) in
-                                    weights[start..start + low.len()].iter_mut().zip(low)
-                                {
-                                    *out +=
-                                        scale * maps[piece.functional].apply(high * native(weight));
-                                }
-                            });
-                        }
-                        row_span.record("elapsed_ms", row_started.elapsed().as_secs_f64() * 1000.);
-                        weights
-                    })
-                })
+                        let low = tracing::info_span!(
+                            "Fused coefficient low prefix",
+                            words = 1usize << free,
+                            visit_bits = free
+                        )
+                        .in_scope(|| cache.get(&function.point[..free], 1usize << free));
+                        let scale = native(function.scale);
+                        let start = piece.local_visit_start as usize;
+                        tracing::info_span!(
+                            "Fused coefficient scale map accumulation",
+                            words = low.len(),
+                            functional = piece.functional
+                        )
+                        .in_scope(|| {
+                            parallel::chunks_mut(
+                                &mut weights[start..start + low.len()],
+                                WEIGHT_BLOCK_WORDS,
+                                |block, outputs| {
+                                    let base = block * WEIGHT_BLOCK_WORDS;
+                                    let length = outputs.len();
+                                    for (out, &weight) in
+                                        outputs.iter_mut().zip(&low[base..base + length])
+                                    {
+                                        *out += scale
+                                            * maps[piece.functional].apply(high * native(weight));
+                                    }
+                                },
+                            );
+                        });
+                    }
+                }
+                let _cache = tracing::info_span!(
+                    "Fused coefficient cache outcome",
+                    cache_hits = cache.hits,
+                    cache_misses = cache.misses,
+                    peak_retained_bytes = cache.peak_bytes,
+                    cache_limit_bytes = cache_limit
+                )
+                .entered();
+                rows
             })
         }
     }
