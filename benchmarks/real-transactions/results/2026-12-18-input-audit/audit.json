@@ -1,0 +1,46 @@
+{
+  "scope": "Authenticate the pinned Shanghai replay inputs; not a block state-transition verifier.",
+  "source_commit": "178ae836e555a7661908ce2049f1d651c8f49341",
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "block_hash": "0x856a86b8144c68fe2888298ceec7c156a338aac13d92d5e3c2460ca49793ed69",
+  "fork": "Shanghai",
+  "transactions": 30,
+  "withdrawals": 16,
+  "parent": {
+    "accounts": 113,
+    "absent_accounts": 0,
+    "storage_proofs": 372
+  },
+  "target": {
+    "accounts": 113,
+    "absent_accounts": 0,
+    "storage_proofs": 191
+  },
+  "code_blobs": 67,
+  "supplied_proof_nodes": 4708,
+  "unique_proof_nodes": 3455,
+  "verified": [
+    "canonical_header_hashes",
+    "parent_header_link",
+    "header_number_timestamp_gas_limit",
+    "parent_derived_base_fee",
+    "transaction_envelope_hashes",
+    "transactions_root",
+    "withdrawals_root",
+    "parent_account_storage_membership",
+    "target_account_storage_membership",
+    "parent_code_bytes"
+  ],
+  "not_verified": [
+    "signature_sender_recovery",
+    "transaction_admission_execution_fees",
+    "receipt_root_logs_bloom",
+    "state_root_transition_unchanged_frontier",
+    "withdrawal_balance_updates",
+    "consensus_validation"
+  ],
+  "authenticated_parent_sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+  "elapsed_seconds": 7.802910930011421,
+  "no_full_block_validation_claim": true,
+  "host_facts_are_not_general_verifier_authority": true
+}
