@@ -1,0 +1,157 @@
+{
+  "arithmetic_boolean_chiplets_per_call": 0,
+  "complete_forgery_rejections": 3,
+  "complete_proofs": 3,
+  "midpoint_auxiliaries": 25,
+  "primary_words_per_call": 75,
+  "proofs": [
+    {
+      "count": 1,
+      "mode": "dense",
+      "proof_bytes": 76952,
+      "trailing_rejected": true,
+      "verified": true,
+      "wrong_midpoint_proof_rejected": true
+    },
+    {
+      "count": 3,
+      "mode": "direct",
+      "proof_bytes": 77520,
+      "trailing_rejected": true,
+      "verified": true,
+      "wrong_midpoint_proof_rejected": true
+    },
+    {
+      "count": 3,
+      "mode": "native_bypass",
+      "proof_bytes": 80552,
+      "trailing_rejected": true,
+      "verified": true,
+      "wrong_midpoint_proof_rejected": true
+    }
+  ],
+  "scope": "actual exported Keccak callable, public input/output receipts and one global committed-word transport; not EVM SHA3 or sponge padding",
+  "source_trace_words_per_call": 50,
+  "specialized_chiplets_per_call": 1,
+  "provenance": {
+    "scope": "exported Keccak callable and actual public-call receipt proofs; no EVM SHA3/sponge claim",
+    "runtime_source_commit": "662f894f4f5d15e6a8b65d6d8451178a6a8e4e67",
+    "runtime_manifest_sha256": "020143c39f7d97e7495b6312a88489617608b5076f9f59ed75bbc2a95459ec56",
+    "compile": [
+      "rustc",
+      "--edition",
+      "2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "target-cpu=native",
+      "benchmarks/word-chiplets/keccak_dsl_check.rs",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/candidate/runtime/librcs-5888b1c598b53acf.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/candidate/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/candidate/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "keccak256=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/candidate/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/candidate/runtime",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/check"
+    ],
+    "run": [
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/check",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/keccak-sources.json",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/proof-checks.json"
+    ],
+    "returncode": 0,
+    "source_sha256": {
+      "benchmarks/word-chiplets/keccak_dsl_check.rs": "c12c9c88764568df0f05ac865afacd411fac43a33e2f4607794c28f4d7e4e4f8",
+      "src/dsl/word.rs": "297addee30f2dec7e0b34b46cb298abda87779e242435edfe8b008ede6819ebf",
+      "ZoltraakEVM/ZkEvm/WordDsl.lean": "c5e308c30b1f88f10ccf495e1b929dc46e482a94a108437af26345354c20e80c",
+      "ZoltraakEVM/ZkEvm/WordDsl/Keccak.lean": "af59782bd7bb885f3b0c77b1a20335f380d64c1cf600f098a1fcbd76f447eb8c"
+    },
+    "proof_artifacts": [
+      {
+        "name": "dense-1-false-midpoint.proof",
+        "bytes": 77584,
+        "sha256": "ae05bbc812a44e67bcc1d4437b81024526e917dbbbdb613af66d47dbfb7f8855"
+      },
+      {
+        "name": "dense-1.proof",
+        "bytes": 76952,
+        "sha256": "0f9849bd9aaf1351594a6950751afc6892bad68b8ceddd27e6cc1ac23890c17b"
+      },
+      {
+        "name": "direct-3-false-midpoint.proof",
+        "bytes": 76336,
+        "sha256": "313db2ac0ed4383742a42bf0ad49c0419a634d572b314f7f9d6777b71e39f1d4"
+      },
+      {
+        "name": "direct-3.proof",
+        "bytes": 77520,
+        "sha256": "649082be2083f4c9c6c81a11001cc61bbadc5a8e67c79d56f23cc41e42ddbe6b"
+      },
+      {
+        "name": "native_bypass-3-false-midpoint.proof",
+        "bytes": 80096,
+        "sha256": "5e89c493e29432984fe4d8d80ab7a09ef7450c1f310e6ebe7549ee0062cf74d9"
+      },
+      {
+        "name": "native_bypass-3.proof",
+        "bytes": 80552,
+        "sha256": "9cc6377723ffe124bef1e9e70edb13c8fae89b8faf81e8c7df3a23fe336021b8"
+      }
+    ]
+  },
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1",
+  "lean_commands": [
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-o",
+        ".lake/build/lib/lean/ZkEvm/WordDsl.olean",
+        "ZkEvm/WordDsl.lean"
+      ],
+      "returncode": 0,
+      "seconds": 1.972738298936747
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-o",
+        ".lake/build/lib/lean/ZkEvm/WordDsl/Keccak.olean",
+        "ZkEvm/WordDsl/Keccak.lean"
+      ],
+      "returncode": 0,
+      "seconds": 1.0133422549115494
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-o",
+        ".lake/build/lib/lean/ExportWordKeccak.olean",
+        "ExportWordKeccak.lean"
+      ],
+      "returncode": 0,
+      "seconds": 0.9907305600354448
+    },
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "ExportWordKeccak.lean",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/keccak-sources.json"
+      ],
+      "returncode": 0
+    }
+  ]
+}
