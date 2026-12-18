@@ -162,11 +162,19 @@ def main():
                 for reply in replies:
                     retained=next(r for r in timeline if r['engine']==reply['engine'] and r['pattern']==pattern and r['salt']==1 and not r['trace'])
                     assert reply['proof_sha256']==retained['proof_sha256'],'Traced proof differs from untraced same-salt proof'
-        patterns=['zero_ordinary'] if args.mode=='smoke' else [p['name']for p in request['patterns']]
-        for pattern in patterns:
-            if args.mode=='pilot':
-                pair(pattern,0,True,False,['stock','repeated'])
-            for salt in ([1] if args.mode=='smoke' else [1,2,3,4]):
+        # Reuse the first zero salt1 proof/diagnostic as the bounded pilot's
+        # own sample, rather than rebuilding keys or adding a second smoke run.
+        if args.mode=='pilot':
+            pair('zero_ordinary',0,True,False,['stock','repeated'])
+        pair('zero_ordinary',1,False,False,['stock','repeated'])
+        pair('zero_ordinary',1,False,True,['stock','repeated'])
+        print(json.dumps(dict(paired_zero_smoke_passed=True,continuing_bounded_pilot=args.mode=='pilot')),flush=True)
+        if args.mode=='pilot':
+            for salt in [2,3,4]:
+                pair('zero_ordinary',salt,False,False,['stock','repeated'] if salt%2 else ['repeated','stock'])
+            pattern='deterministic_dense_ordinary'
+            pair(pattern,0,True,False,['stock','repeated'])
+            for salt in [1,2,3,4]:
                 pair(pattern,salt,False,False,['stock','repeated'] if salt%2 else ['repeated','stock'])
             pair(pattern,1,False,True,['stock','repeated'])
         for engine,child in children.items():
