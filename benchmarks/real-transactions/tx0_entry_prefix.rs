@@ -1,13 +1,18 @@
-//! Actual tx0 entry fragment: real root prelude and the first six executed bodies.
+//! Actual tx0 entry fragment: real root prelude and source-gathered executed bodies.
+//! The first six are also checked against independently validated explicit ABIs.
 //! This is witness generation plus local/history checks, NOT a MessageClaim.
 //! Account/trie, journal, return and root settlement obligations remain OPEN.
 //! Input preparation below only selects six audited source ABIs; Program::run
 //! computes their outputs and validates the actual Boolean/word constraints.
+#[path = "component_inputs.rs"]
+mod component_inputs;
 #[path = "tx0_root_prelude.rs"]
 mod tx0_root_prelude;
 
+use component_inputs::{GatherOutcome, GatheredInputs, ResourceKey};
 use rcs::dsl::Program;
 use rcs::programs::evm::{
+    circuit::{NamedCircuit, PortWord},
     control::ExecutionControl,
     declarations, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
@@ -34,6 +39,7 @@ const PREFIX: [(usize, u64, u64); 6] = [
     (203, 58, 0x5b),
 ];
 const STACK_KEY: &str = "tx0:prefix-stack-declarations";
+const COLD_KEY: &str = "tx0:prefix-cold-declarations";
 type Key = (u64, u64, u64);
 
 fn invalid(detail: impl Into<String>) -> Error {
@@ -113,6 +119,18 @@ struct Ledger {
     audits: Vec<Value>,
 }
 impl Ledger {
+    fn lookup(&self, key: &ResourceKey) -> Result<Option<Vec<u64>>> {
+        Ok(match key {
+            ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            } => self.memory.get(&(*namespace, *owner, *index)).cloned(),
+            // This fragment has no generated trie/KV ledger yet. Missing state
+            // is an explicit boundary, never a host account snapshot authority.
+            ResourceKey::Kv { .. } => None,
+        })
+    }
     fn read(&self, ns: u64, owner: u64, index: u64) -> Result<&[u64]> {
         let row = self
             .memory
@@ -205,7 +223,65 @@ impl Ledger {
     }
 }
 
-// Input-producer seam: can be replaced by the read-only NamedCircuit gatherer.
+fn candidate(circuit: &NamedCircuit, opcode: u64) -> bool {
+    if !circuit.name.starts_with("opcode_") || circuit.name.contains("pessimistic") {
+        return false;
+    }
+    let Some(control) = circuit.receives.iter().find(|port| {
+        port.len() == 11 && matches!(port.first(), Some(PortWord::Constant { word: 2 }))
+    }) else {
+        return false;
+    };
+    if let PortWord::Constant { word } = control[1] {
+        return word == opcode;
+    }
+    // Public family names only enumerate attempts. They do not authorize an
+    // opcode: gather must bind the actual raw control receive, then the actual
+    // kernel must pass all local guards before the ledger can change.
+    let bytes: Vec<u64> = circuit
+        .name
+        .match_indices("0x")
+        .filter_map(|(at, _)| {
+            circuit
+                .name
+                .get(at + 2..at + 4)
+                .and_then(|s| u64::from_str_radix(s, 16).ok())
+        })
+        .collect();
+    if circuit.name.contains("_to_") && bytes.len() == 2 {
+        bytes[0] <= opcode && opcode <= bytes[1]
+    } else {
+        bytes.contains(&opcode)
+    }
+}
+fn audit_gathered(gathered: &GatheredInputs, messages: &validate::WordMessages) -> Result<()> {
+    for read in &gathered.reads {
+        require(
+            messages.receives.contains(&read.tuple),
+            format!(
+                "gathered receive{} was not emitted by the actual kernel",
+                read.receive_index
+            ),
+        )?;
+    }
+    let mut counts = BTreeMap::<Vec<u64>, i64>::new();
+    for (rows, sign) in [(&messages.receives, 1), (&messages.sends, -1)] {
+        for row in rows.iter().filter(|r| r.len() == 9 && r[0] == 1) {
+            *counts.entry(row.clone()).or_default() += sign;
+        }
+    }
+    for (row, n) in counts {
+        if n > 0 {
+            require(
+                gathered.reads.iter().any(|r| r.tuple == row),
+                "actual active RAM receive was not matched by the read-only gatherer",
+            )?;
+        }
+    }
+    Ok(())
+}
+
+// Retained six-step reference for independently checking the generic gatherer.
 // All data words and timestamps below are read from actual generated resources.
 // Literal zero is used only in reserved/inactive ABI inputs of these six bodies.
 fn inputs(index: usize, c: &ExecutionControl, l: &Ledger) -> Result<Vec<u64>> {
@@ -325,26 +401,110 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
     Ok(frames)
 }
 
-fn stack_provider(prelude: &RootPrelude, words: Vec<Value>) -> Result<Value> {
+fn scratch_provider(prelude: &RootPrelude, namespace: u64, words: Vec<Value>) -> Result<Value> {
+    require(
+        matches!(namespace, 3 | 4),
+        "only frame stack/cold scratch is supported",
+    )?;
     let c = ExecutionControl::from_tuple(&prelude.control)?;
     let demands: Vec<_> = prelude
         .balance
         .iter()
-        .filter(|(r, n)| **n == 1 && r.len() == 6 && r[..4] == [5, 3, c.run, c.frame])
+        .filter(|(r, n)| **n == 1 && r.len() == 6 && r[..4] == [5, namespace, c.run, c.frame])
         .collect();
     require(
         demands.len() == 1,
-        "missing unique GENERATED stack scratch demand",
+        "missing unique GENERATED frame scratch demand",
     )?;
     let demand = demands[0].0;
-    require(
-        demand[4] >= 2,
-        "generated stack allocation cannot cover the prefix",
-    )?;
+    let key = if namespace == 3 { STACK_KEY } else { COLD_KEY };
     Ok(
-        json!({"replacement_key":STACK_KEY,"operation":{"kind":"scratch_declarations","job":{
-        "run":c.run,"namespace":3,"owner":c.frame,"limit":demand[4],"final_clock":demand[5],"words":words}}}),
+        json!({"replacement_key":key,"operation":{"kind":"scratch_declarations","job":{
+        "run":c.run,"namespace":namespace,"owner":c.frame,"limit":demand[4],"final_clock":demand[5],"words":words}}}),
     )
+}
+fn materialize_provider(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    key: Key,
+) -> Result<bool> {
+    if l.memory.contains_key(&key) {
+        return Ok(false);
+    }
+    let c = ExecutionControl::from_tuple(&l.control)?;
+    let step = if matches!(key.0, 3 | 4) && key.1 == c.frame {
+        let demands: Vec<_> = p
+            .balance
+            .iter()
+            .filter(|(r, n)| **n == 1 && r.len() == 6 && r[..4] == [5, key.0, c.run, key.1])
+            .collect();
+        if demands.len() != 1 || key.2 >= demands[0].0[4] {
+            return Ok(false);
+        }
+        let mut words: Vec<_> = l
+            .memory
+            .iter()
+            .filter(|(k, _)| k.0 == key.0 && k.1 == key.1)
+            .map(|(k, r)| json!({"index":k.2,"timestamp":r[4],"value":&r[5..9]}))
+            .collect();
+        words.push(json!({"index":key.2,"timestamp":0,"value":[0,0,0,0]}));
+        scratch_provider(p, key.0, words)?
+    } else if key.0 == 2 {
+        // Only normalized immutable input101 is authority for RAM2. No host
+        // memory/trace byte or out-of-range zero record is admitted here.
+        let public = rcs::programs::evm::admitted_message::normalize(&p.admission)?;
+        let rows: Vec<_> = public
+            .auxiliary
+            .iter()
+            .filter(|r| {
+                r.len() == 9
+                    && r[..2] == [101, 2]
+                    && r[2] == c.run
+                    && r[3] == key.1
+                    && r[4] == key.2
+            })
+            .collect();
+        if rows.len() != 1 {
+            return Ok(false);
+        }
+        let mut args = rows[0][2..].to_vec();
+        args.push(0);
+        json!({"replacement_key":format!("tx0:input:{}:{}",key.1,key.2),"operation":{
+            "kind":"kernel","component":"root_input_declare","inputs":args}})
+    } else {
+        return Ok(false);
+    };
+    let frames = execute_step(program, names, step.clone())?;
+    let messages = validate::word_messages(&program.source, &frames)?;
+    let emitted: Vec<_> = messages
+        .sends
+        .iter()
+        .filter(|r| r.len() == 9 && r[..4] == [1, key.0, key.1, key.2])
+        .collect();
+    require(
+        emitted.len() == 1 && emitted[0][4] == 0,
+        "provider did not emit the exact initial row",
+    )?;
+    if matches!(key.0, 3 | 4) {
+        require(
+            emitted[0][5..9] == [0; 4],
+            "scratch provider emitted nonzero initial data",
+        )?;
+    }
+    l.memory.insert(key, emitted[0].clone());
+    let replacement = step["replacement_key"].as_str().unwrap();
+    if let Some(old) = p
+        .steps
+        .iter_mut()
+        .find(|s| s["replacement_key"] == replacement)
+    {
+        *old = step;
+    } else {
+        p.steps.push(step);
+    }
+    Ok(true)
 }
 fn finalize_providers(
     steps: &mut [Value],
@@ -400,16 +560,22 @@ fn finalize_providers(
             {
                 args[45 + i] = json!(l.read(6, c.run, *field)?[4]);
             }
-        } else if key == STACK_KEY {
+        } else if key == STACK_KEY || key == COLD_KEY {
             let c = ExecutionControl::from_tuple(&l.control)?;
+            let namespace = if key == STACK_KEY { 3 } else { 4 };
             operation["job"]["words"] = json!(
-                (0..2)
-                    .map(|index| {
-                        let row = l.read(3, c.frame, index)?;
-                        Ok(json!({"index":index,"timestamp":row[4],"value":&row[5..9]}))
-                    })
-                    .collect::<Result<Vec<Value>>>()?
+                l.memory
+                    .iter()
+                    .filter(|(k, _)| k.0 == namespace && k.1 == c.frame)
+                    .map(|(k, r)| json!({"index":k.2,"timestamp":r[4],"value":&r[5..9]}))
+                    .collect::<Vec<_>>()
             );
+        } else if key.starts_with("tx0:input:") {
+            let a = operation["inputs"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("input provider ABI"))?;
+            require(a.len() == 8, "input provider ABI length")?;
+            a[7] = json!(l.read(2, num(&a[1])?, num(&a[2])?)?[4]);
         } else {
             return Err(invalid(format!("unreviewed provider replacement {key}")));
         }
@@ -423,6 +589,7 @@ fn finalize_providers(
 pub fn generate(
     program: &Program,
     names: &[String],
+    circuits: &[(usize, NamedCircuit)],
     bundle: &Value,
     facts: &Value,
     boundaries: &Value,
@@ -493,8 +660,9 @@ pub fn generate(
         )?;
     }
     let initial_control = p.control.clone();
-    let provisional = stack_provider(
+    let provisional = scratch_provider(
         &p,
+        3,
         (0..2)
             .map(|index| json!({"index":index,"timestamp":0,"value":[0,0,0,0]}))
             .collect(),
@@ -530,19 +698,133 @@ pub fn generate(
     p.steps.push(provisional);
     let mut body_frames = vec![vec![]; names.len()];
     let mut body_steps = vec![];
-    for (index, (id, _, _)) in PREFIX.iter().enumerate() {
+    let mut gather_audits = vec![];
+    let mut materialized = vec![];
+    let mut stopped = Value::Null;
+    let mut index = 0;
+    while index + 1 < trace.len() {
+        let step = &trace[index];
+        if step["host_frame_id"] != 0
+            || step["depth"] != 1
+            || step["instruction_result"] != "Continue"
+        {
+            stopped = json!({"sequence":index,"trace":step,"reason":"requires a child-frame or terminal outcome coordinator"});
+            break;
+        }
         let c = ExecutionControl::from_tuple(&l.control)?;
-        control_matches(&c, &trace[index])?;
-        l.check_stack(&c, &trace[index]["top17_stack"])?;
-        let name = names
-            .get(*id)
-            .ok_or_else(|| invalid("missing original prefix component"))?;
-        let arguments = inputs(index, &c, &l)?;
-        let execution = program.run(*id as u32, &arguments, |_, site, context, count| {
-            integers::witness_advice(site, context, count)
-        })?;
-        validate::local_frames(&program.source, &execution.frames)?;
-        let messages = validate::word_messages(&program.source, &execution.frames)?;
+        control_matches(&c, step)?;
+        l.check_stack(&c, &step["top17_stack"])?;
+        require(
+            step["caller"] == transaction["from"]
+                && step["code_address"] == transaction["to"]
+                && step["storage_address"] == transaction["to"]
+                && step["call_value"] == transaction["value"]
+                && step["is_static"] == false,
+            "actual root execution context changed without a coordinator",
+        )?;
+        let selected = loop {
+            let mut chosen = None;
+            let mut diagnostics = vec![];
+            let mut missing = BTreeSet::new();
+            for (id, circuit) in circuits.iter().filter(|(id, circuit)| {
+                candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
+            }) {
+                let outcome = match component_inputs::gather(circuit, &c, |key| l.lookup(key)) {
+                    Ok(outcome) => outcome,
+                    Err(error) => {
+                        diagnostics.push(
+                            json!({"id":id,"name":circuit.name,"gather_error":error.to_string()}),
+                        );
+                        continue;
+                    }
+                };
+                let gathered = match outcome {
+                    GatherOutcome::Ready(inputs) => inputs,
+                    GatherOutcome::Unresolved(unresolved) => {
+                        for blocked in &unresolved.blocked {
+                            if let Some(ResourceKey::Memory {
+                                namespace,
+                                owner,
+                                index,
+                            }) = &blocked.key
+                            {
+                                missing.insert((*namespace, *owner, *index));
+                            }
+                        }
+                        diagnostics.push(json!({"id":id,"name":circuit.name,"raw_input_bits":unresolved.raw_input_bits,
+                            "blocked":unresolved.blocked.iter().map(|b|json!({"receive_index":b.receive_index,
+                                "key":format!("{:?}",b.key),"reason":b.reason})).collect::<Vec<_>>(),
+                            "reasons":unresolved.reasons,"pure_callees":circuit.calls.iter().map(|call|&call.callee).collect::<Vec<_>>()}));
+                        continue;
+                    }
+                };
+                if index < PREFIX.len() {
+                    require(
+                        gathered.inputs == inputs(index, &c, &l)?,
+                        format!(
+                            "generic inputs differ from the independently validated exact ABI at step {index}"
+                        ),
+                    )?;
+                }
+                let execution = match program.run(
+                    *id as u32,
+                    &gathered.inputs,
+                    |_, site, context, count| integers::witness_advice(site, context, count),
+                ) {
+                    Ok(execution) => execution,
+                    Err(error) => {
+                        diagnostics.push(
+                            json!({"id":id,"name":circuit.name,"kernel_error":error.to_string()}),
+                        );
+                        continue;
+                    }
+                };
+                if let Err(error) = validate::local_frames(&program.source, &execution.frames) {
+                    diagnostics.push(
+                        json!({"id":id,"name":circuit.name,"local_guard_error":error.to_string()}),
+                    );
+                    continue;
+                }
+                let messages = validate::word_messages(&program.source, &execution.frames)?;
+                audit_gathered(&gathered, &messages)?;
+                chosen = Some((*id, gathered, execution.frames));
+                break;
+            }
+            if chosen.is_some() {
+                break chosen;
+            }
+            let mut added = false;
+            for key in missing {
+                if materialize_provider(program, names, &mut p, &mut l, key)? {
+                    materialized.push(json!({"before_sequence":index,"key":[key.0,key.1,key.2]}));
+                    added = true;
+                    break;
+                }
+            }
+            if added {
+                continue;
+            }
+            stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
+                "control":l.control,"reason":"no source candidate had complete owned inputs and valid local guards",
+                "candidate_diagnostics":diagnostics});
+            break None;
+        };
+        let Some((id, gathered, frames)) = selected else {
+            break;
+        };
+        let name = &names[id];
+        let messages = validate::word_messages(&program.source, &frames)?;
+        if messages
+            .sends
+            .iter()
+            .filter(|r| r.first() == Some(&2))
+            .count()
+            != 1
+        {
+            stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
+                "reason":"ready source requires a terminal/helper completion coordinator","component":name});
+            break;
+        }
         l.apply(&messages, name)?;
         let after = ExecutionControl::from_tuple(&l.control)?;
         require(
@@ -554,26 +836,36 @@ pub fn generate(
                 && after.frame == c.frame
                 && after.code == c.code
                 && after.code_size == c.code_size
-                && u64::from(after.gas) == num(&trace[index]["gas_remaining_after_opcode"])?
-                && u64::from(after.height) == num(&trace[index]["stack_height_after_opcode"])?
-                && u64::from(after.memory_words) * 32
-                    == num(&trace[index]["memory_bytes_after_opcode"])?,
+                && u64::from(after.gas) == num(&step["gas_remaining_after_opcode"])?
+                && u64::from(after.height) == num(&step["stack_height_after_opcode"])?
+                && u64::from(after.memory_words) * 32 == num(&step["memory_bytes_after_opcode"])?,
             "generated immediate result differs from actual trace",
         )?;
         control_matches(&after, &trace[index + 1])?;
-        l.check_stack(&after, &trace[index]["top17_stack_after_opcode"])?;
-        body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":arguments}}));
-        append(&mut body_frames, execution.frames)?;
+        l.check_stack(&after, &step["top17_stack_after_opcode"])?;
+        if index + 1 == PREFIX.len() {
+            require(
+                after.dispatch == 0x36
+                    && after.pc == 60
+                    && after.gas == 126_795
+                    && after.height == 0
+                    && after.memory_words == 0,
+                "validated six-step reference changed",
+            )?;
+        }
+        gather_audits.push(json!({"sequence":index,"component":id,"name":name,
+            "canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
+                json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
+        body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
+        append(&mut body_frames, frames)?;
+        index += 1;
     }
-    let final_control = ExecutionControl::from_tuple(&l.control)?;
     require(
-        final_control.dispatch == 0x36
-            && final_control.pc == 60
-            && final_control.gas == 126_795
-            && final_control.height == 0
-            && final_control.memory_words == 0,
-        "unexpected prefix terminal control",
+        index >= PREFIX.len(),
+        "generic gatherer did not preserve all six validated entry steps",
     )?;
+    let final_control = ExecutionControl::from_tuple(&l.control)?;
+    let body_count = body_steps.len();
     p.steps.extend(body_steps);
     let replacements =
         finalize_providers(&mut p.steps, &l, p.code_handle, final_control.code_size)?;
@@ -582,7 +874,7 @@ pub fn generate(
     let mut frames = vec![vec![]; names.len()];
     let mut replayed_body = vec![vec![]; names.len()];
     let mut replacement_keys = BTreeSet::new();
-    let body_start = p.steps.len() - PREFIX.len();
+    let body_start = p.steps.len() - body_count;
     for (index, step) in p.steps.iter().enumerate() {
         if let Some(key) = step["replacement_key"].as_str() {
             require(
@@ -622,7 +914,8 @@ pub fn generate(
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":[{"host_frame_id":0,"circuit_frame":final_control.frame}],
-        "source_components":names.len(),"body_visits":6,"initial_control":initial_control,"final_control":l.control,
+        "source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
+        "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,"final_control":l.control,
         "audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
@@ -659,6 +952,12 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         sha(&bundle_bytes) == tx0_root_prelude::BUNDLE_SHA && sha(&host_bytes) == STEPS_SHA,
         "pinned actual input SHA mismatch",
     )?;
+    // Retain only source opcode bodies, not all helper netlists twice.
+    let circuits: Vec<(usize, NamedCircuit)> = serde_json::from_str::<Vec<NamedCircuit>>(&source)?
+        .into_iter()
+        .enumerate()
+        .filter(|(_, c)| c.name.starts_with("opcode_"))
+        .collect();
     let (program, names) = rcs::programs::evm::circuit::compile(&source, 0)?;
     require(
         names.len() == 897,
@@ -667,6 +966,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let (frames, steps, mut report) = generate(
         &program,
         &names,
+        &circuits,
         &bundle,
         &facts,
         &boundaries,
@@ -688,7 +988,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     )?;
     println!(
         "{}",
-        json!({"complete_open_fragment":true,"body_visits":6,"visits":report["visits"],"output":args[6]})
+        json!({"complete_open_fragment":true,"body_visits":report["body_visits"],"visits":report["visits"],"output":args[6]})
     );
     Ok(())
 }
