@@ -35,7 +35,7 @@ fn field(form: &FieldAffine, frame: &[u64], prefix: Option<u32>) -> E {
         },
     )
 }
-fn admitted(local: &LoweredLocal, frame: &[u64]) -> bool {
+pub(crate) fn admitted(local: &LoweredLocal, frame: &[u64]) -> bool {
     let boolean = match &local.component.relation {
         Relation::R1cs { constraints } | Relation::MixedR1cs { constraints, .. } => constraints
             .left
@@ -74,7 +74,11 @@ fn affine(value: &AffineWord, frame: &[u64]) -> u64 {
         sum ^ (K(term.coefficient) * K(frame[term.column as usize])).0
     })
 }
-fn compare(source: &Compiled, local: &LoweredLocal, original: &[u64]) -> trace::Outcome<bool> {
+pub(crate) fn compare(
+    source: &Compiled,
+    local: &LoweredLocal,
+    original: &[u64],
+) -> trace::Outcome<bool> {
     let projected = local.project_frame(original)?;
     assert_eq!(local.restore_frame(&projected)?, original);
     let expected = source.check_native_relations(original)?;

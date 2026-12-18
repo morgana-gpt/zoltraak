@@ -25,6 +25,8 @@ def main():
     parser.add_argument("--compiled-commit", required=True)
     parser.add_argument("--catalogue", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--fixture", default="single_local_evm_check.rs")
+    parser.add_argument("--extra-input", type=Path, action="append", default=[])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     out = args.out.resolve()
@@ -53,7 +55,7 @@ def main():
             )
             records.append(record)
             libraries[record["target"]] = frozen
-    source = root / "benchmarks/word-chiplets/single_local_evm_check.rs"
+    source = root / "benchmarks/word-chiplets" / args.fixture
     executable = out / "check"
     command = ["rustc", "--edition=2024", "-O", "-C", "target-cpu=native", str(source)]
     for alias, target in [("rcs", "rcs"), ("parallel", "experimental_parallel"),
@@ -65,6 +67,7 @@ def main():
         fixture_source_commit=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
         fixture_sha256=digest(source),
+        extra_inputs=[dict(path=str(path.resolve()),sha256=digest(path)) for path in args.extra_input],
         cargo_json_sha256=digest(args.cargo_json),
         catalogue=str(args.catalogue.resolve()), catalogue_sha256=digest(args.catalogue),
         libraries=records, compile_command=command, rayon_workers=4, native_workers=4,
@@ -73,7 +76,8 @@ def main():
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     with (out / "fixture-build.log").open("w") as log:
         subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
-    run = [str(executable), str(args.catalogue.resolve()), str(out / "result")]
+    run = [str(executable), str(args.catalogue.resolve()),
+           *[str(path.resolve()) for path in args.extra_input], str(out / "result")]
     manifest.update(executable_sha256=digest(executable), run_command=run)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
