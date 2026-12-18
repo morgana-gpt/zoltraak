@@ -5,6 +5,8 @@ The immediate target is the original 897-component EVM pipeline on the pinned
 withdrawals. Reusing that broader implementation avoids finishing the newer
 415-source rewrite before obtaining real block data. Neither catalogue
 currently validates signed full blocks by itself.
+The checked restricted source keeps those 897 IDs and appends one ECRECOVER
+worker at ID 897; its source directory therefore has 898 definitions.
 
 ## Delivery order
 
@@ -54,13 +56,16 @@ currently validates signed full blocks by itself.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 code/root prelude and first six opcode bodies
+   The actual transaction-0 code/root prelude and first 41 opcode bodies
    now generate and pass local/history checks. They load the real 16,660-byte
    code, derive its bitmap, and reproduce the taken JUMPI and all live stack
-   and gas transitions. This remains an open fragment, with 44 packet rows
+   and gas transitions. The generic input gatherer also exactly reproduces
+   the independently checked first six input vectors. Execution currently
+   stops at MSTORE's missing RAM declaration and pure memory-growth advice.
+   This remains an open fragment, with 33 packet rows
    awaiting account/journal/root/continuation work; it is not a complete
    transaction witness or a new occupancy sample.
-   [Executable entry checkpoint](../benchmarks/real-transactions/tx0-entry-v1/README.md).
+   [Executable entry checkpoint and concrete next gap](../benchmarks/real-transactions/tx0-entry-v2/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
@@ -108,9 +113,17 @@ SELFDESTRUCT executes in this block; a compatibility argument must still bind
 the allowed domain in the actual circuit/proof statement.
 [The concrete native/fork bridge plan](Original-EVM-native-fork-bridge.md)
 specifies a small ECRECOVER success body, one typed public input/output/gas
-receipt, and deterministic outer signature recovery. It reuses existing call
-and return management but needs a new checked source/schema/key. Transaction
-admission's low-s rule must not be imposed on the ECRECOVER precompile.
+receipt, and deterministic outer signature recovery. The new guarded source
+and native worker now compile: full original-equation/port correspondence,
+unchanged Rust tail and receipt-tag separation pass. Two fragments with actual
+native bytes pass local checks and the public outer recovery checker. Their
+owners/clocks are conditional fragment context; complete CALL/return message
+proof binding remains open. Guards add 2.332% to the original source row sum;
+this is a static cost, not a proving-time estimate.
+[Checked source costs and exact limits](../benchmarks/real-transactions/ecrecover-checked-v1/README.md).
+Transaction admission's low-s rule must not be imposed on ECRECOVER; the
+separate host checker also passed an equivalent high-s input, while this
+public fragment gate used the two actual low-s signatures.
 
 ## The measurements that decide whether to keep the old transport
 
