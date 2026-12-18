@@ -125,19 +125,24 @@ pub(super) fn prove(
 ) -> Vec<crate::E> {
     let mut point = Vec::with_capacity(bits);
     for _ in 0..bits {
-        let mut poly = [F128::ZERO; 3];
-        for pair in pairs.iter_mut() {
-            let p = pair.round();
-            for i in 0..3 {
-                poly[i] += p[i];
+        let poly = tracing::info_span!("Staged prefix quadratic response").in_scope(|| {
+            let mut poly = [F128::ZERO; 3];
+            for pair in pairs.iter_mut() {
+                let p = pair.round();
+                for i in 0..3 {
+                    poly[i] += p[i];
+                }
             }
-        }
+            poly
+        });
         ps.add_round_poly(&poly, false);
         let r = ps.sample();
         point.push(crate::E::new(r.c0, r.c1));
-        for pair in pairs.iter_mut() {
-            pair.bind(r)
-        }
+        tracing::info_span!("Staged prefix quadratic bind").in_scope(|| {
+            for pair in pairs.iter_mut() {
+                pair.bind(r)
+            }
+        });
     }
     point
 }

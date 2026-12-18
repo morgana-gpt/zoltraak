@@ -486,7 +486,8 @@ mod prover {
         target: E,
         ps: &mut ProverState,
     ) -> Result<(Vec<Rank1Term>, usize, usize, usize)> {
-        let (keys, bits) = groups(layout, terms)?;
+        let (keys, bits) = tracing::info_span!("Word frontier public grouping")
+            .in_scope(|| groups(layout, terms))?;
         let (mut pairs, mut point, copy_avoided) = if bits == 0 {
             let mut pairs = Vec::with_capacity(keys.len());
             for &(shape, port) in &keys {
@@ -507,38 +508,47 @@ mod prover {
             }
             (pairs, vec![], 0)
         } else {
-            let prepared = keys
-                .iter()
-                .map(|&(shape, port)| {
-                    let matching = terms
-                        .iter()
-                        .filter(|term| {
-                            let (id, p, _) = term_location(term);
-                            id == layout.shapes[shape].signature.id && p == port
+            let prepared =
+                tracing::info_span!("Word frontier packed port preparation").in_scope(|| {
+                    keys.iter()
+                        .map(|&(shape, port)| {
+                            let matching = terms
+                                .iter()
+                                .filter(|term| {
+                                    let (id, p, _) = term_location(term);
+                                    id == layout.shapes[shape].signature.id && p == port
+                                })
+                                .collect();
+                            super::super::packed_frontier::PackedFrontierPort::new(
+                                &dense[shape].ports[port as usize]
+                                    [..layout.shapes[shape].live_instances],
+                                matching,
+                            )
                         })
-                        .collect();
-                    super::super::packed_frontier::PackedFrontierPort::new(
-                        &dense[shape].ports[port as usize][..layout.shapes[shape].live_instances],
-                        matching,
-                    )
-                })
-                .collect::<Result<Vec<_>>>()?;
-            let mut polynomial = [F128::ZERO; 3];
-            for port in &prepared {
-                let p = port.first_coefficients();
-                for i in 0..3 {
-                    polynomial[i] += p[i];
-                }
-            }
+                        .collect::<Result<Vec<_>>>()
+                })?;
+            let mut polynomial =
+                tracing::info_span!("Word frontier first response").in_scope(|| {
+                    let mut polynomial = [F128::ZERO; 3];
+                    for port in &prepared {
+                        let p = port.first_coefficients();
+                        for i in 0..3 {
+                            polynomial[i] += p[i];
+                        }
+                    }
+                    polynomial
+                });
             // The full polynomial has the fixed endpoint sum. The unchanged
             // compressed serializer omits this reconstructible linear term.
             polynomial[1] = native(target) + polynomial[2];
             ps.add_round_poly(&polynomial, false);
             let r = ps.sample();
-            let pairs = prepared
-                .into_iter()
-                .map(|port| port.bind_first(r))
-                .collect();
+            let pairs = tracing::info_span!("Word frontier first bind").in_scope(|| {
+                prepared
+                    .into_iter()
+                    .map(|port| port.bind_first(r))
+                    .collect()
+            });
             let copy = keys
                 .iter()
                 .map(|&(shape, _)| layout.shapes[shape].live_instances * 8)
@@ -547,19 +557,24 @@ mod prover {
         };
         let capacity = pairs.iter().map(Pair::capacity_bytes).sum();
         let remaining = bits - point.len();
-        point.extend(staged_prefix::prove(&mut pairs, remaining, ps));
-        let values: Vec<_> = pairs.iter().map(|p| p.terminal().1).collect();
-        ps.add_scalars(&values);
-        // Values are all bound before independent transport batching weights.
-        let ordinary = keys
-            .iter()
-            .map(|&(shape, port)| Rank1Term {
-                chiplet: layout.shapes[shape].signature.id,
-                port,
-                scale: scalar(ps.sample()),
-                point: point.clone(),
-            })
-            .collect();
+        point.extend(
+            tracing::info_span!("Word frontier later rounds")
+                .in_scope(|| staged_prefix::prove(&mut pairs, remaining, ps)),
+        );
+        let ordinary =
+            tracing::info_span!("Word frontier terminal values and batching").in_scope(|| {
+                let values: Vec<_> = pairs.iter().map(|p| p.terminal().1).collect();
+                ps.add_scalars(&values);
+                // Values are all bound before independent transport batching weights.
+                keys.iter()
+                    .map(|&(shape, port)| Rank1Term {
+                        chiplet: layout.shapes[shape].signature.id,
+                        port,
+                        scale: scalar(ps.sample()),
+                        point: point.clone(),
+                    })
+                    .collect()
+            });
         Ok((ordinary, keys.len(), capacity, copy_avoided))
     }
     fn canonical_views<'a>(
