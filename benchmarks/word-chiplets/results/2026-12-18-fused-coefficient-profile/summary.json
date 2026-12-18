@@ -1,0 +1,91 @@
+{
+  "scope": "one warmed retained-stream diagnostic, not medians",
+  "profiles": {
+    "reference": {
+      "outer_ms": 370.057103,
+      "coefficient_ms": 91.256218,
+      "spans": {},
+      "worker_rows": []
+    },
+    "profile": {
+      "outer_ms": 378.912824,
+      "coefficient_ms": 94.958386,
+      "spans": {
+        "Fused coefficient high selector": [
+          7,
+          0.0011699999999999998
+        ],
+        "Fused coefficient low prefix": [
+          7,
+          87.69037900000001
+        ],
+        "Fused coefficient map preparation": [
+          1,
+          0.49158100000000005
+        ],
+        "Fused coefficient row allocation": [
+          7,
+          41.042833
+        ],
+        "Fused coefficient rows wall": [
+          1,
+          94.459615
+        ],
+        "Fused coefficient scale map accumulation": [
+          7,
+          138.37874300000001
+        ],
+        "Fused coefficient worker row": [
+          7,
+          267.231447
+        ]
+      },
+      "worker_rows": [
+        {
+          "elapsed_ms": "51.165257",
+          "live_words": 1048576,
+          "routing_pieces": 1,
+          "row": 0
+        },
+        {
+          "elapsed_ms": "55.414697",
+          "live_words": 1048576,
+          "routing_pieces": 1,
+          "row": 1
+        },
+        {
+          "elapsed_ms": "58.814034",
+          "live_words": 1048576,
+          "routing_pieces": 1,
+          "row": 2
+        },
+        {
+          "elapsed_ms": "58.610304",
+          "live_words": 1048576,
+          "routing_pieces": 1,
+          "row": 3
+        },
+        {
+          "elapsed_ms": "43.268038000000004",
+          "live_words": 1048576,
+          "routing_pieces": 1,
+          "row": 4
+        },
+        {
+          "elapsed_ms": "0.005969",
+          "live_words": 1,
+          "routing_pieces": 1,
+          "row": 5
+        },
+        {
+          "elapsed_ms": "0.0046890000000000005",
+          "live_words": 1,
+          "routing_pieces": 1,
+          "row": 6
+        }
+      ]
+    }
+  },
+  "worker_elapsed_is_overlapping": true,
+  "runtime_prefix_geometry_counters_emitted": false
+}
