@@ -125,7 +125,7 @@ Zero-test inverse and comparison-difference words are excluded from the [source 
 
 ## Keccak lane-word order
 
-`keccakF` uses little-endian lane words; `keccakFBE` uses big-endian lane words, with the first byte in the high eight bits. Both keep lane order x + 5y. Let B reverse the eight bytes of each of 25 words. The BE operation is B(KeccakF(B(input))), and its hidden midpoint is B(F12(B(input))). This is a fixed public operation choice, never a witness-provided byte-order flag.
+The [Keccak operation declarations](https://github.com/morgana-gpt/zoltraak/blob/ebb8aa61f044a6e788d0115992008e4eb34afa61/ZoltraakEVM/ZkEvm/WordDsl.lean#L93-L100) distinguish `keccakF`, which uses little-endian lane words, and `keccakFBE`, which uses big-endian lane words, with the first byte in the high eight bits. Both keep lane order x + 5y. Let B reverse the eight bytes of each of 25 words. The BE operation is B(KeccakF(B(input))), and its hidden midpoint is B(F12(B(input))), where F12 means the first twelve Keccak rounds. This is a fixed public operation choice, never a witness-provided byte-order flag.
 
 Each invocation exposes 75 word images: 25 input expressions, 25 hidden midpoint words and 25 output words. It allocates 50 output/midpoint words; input expressions can reuse existing registers or affine views. A standalone source with 25 declared input words therefore has a 75-word physical frame. The native rounds remain LE; the distinguished protocol changes its packing basis and terminal word endpoints to match the BE interface. The main matrix remains F64-linear.
 
