@@ -95,6 +95,7 @@ fn mode(program: WordProgram, mode: &str) -> WordProgram {
         "factored" => program.with_factored_opening(),
         "staged" => program.with_staged_opening(),
         "bypass" => program.with_staged_native_bypass(),
+        "fused" => program.with_fused_frontier_secondary(),
         _ => panic!("unknown control mode"),
     }
 }
@@ -211,11 +212,13 @@ fn main() -> Outcome<()> {
         (1, "factored"),
         (1, "staged"),
         (1, "bypass"),
+        (1, "fused"),
         (3, "bypass"),
         (511, "staged"),
         (512, "staged"),
         (513, "staged"),
         (513, "bypass"),
+        (513, "fused"),
     ] {
         let (program, frames) = fixture(Order::Be, count, kind)?;
         let proof = program.prove(&frames)?;
@@ -264,6 +267,12 @@ fn main() -> Outcome<()> {
         if count == 511 || count == 513 && kind == "staged" {
             let mut altered = frames.clone();
             altered[0][count as usize - 1][25 + 24] ^= 1 << 63;
+            assert!(!program.verify(&program.prove(&altered)?));
+            complete_false += 1;
+        }
+        if count == 1 && kind == "fused" {
+            let mut altered = frames.clone();
+            altered[0][0][25 + 7] ^= 1 << 17;
             assert!(!program.verify(&program.prove(&altered)?));
             complete_false += 1;
         }
