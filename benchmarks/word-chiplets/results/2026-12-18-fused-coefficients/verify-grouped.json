@@ -1,0 +1,65 @@
+{
+  "label": "grouped",
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "repetitions": 3,
+  "samples": [
+    {
+      "fixture": "n65536_equal_few_big",
+      "median_ms": 4.569491,
+      "proof_bytes": 183216,
+      "trailing_rejected": true,
+      "verify_ms": [
+        4.795431,
+        4.569491,
+        4.552149999999999
+      ]
+    },
+    {
+      "fixture": "n4096_equal_many_tiny",
+      "median_ms": 10.132604,
+      "proof_bytes": 132688,
+      "trailing_rejected": true,
+      "verify_ms": [
+        13.377962,
+        10.132604,
+        10.069635
+      ]
+    },
+    {
+      "fixture": "n65536_equal_many_tiny",
+      "median_ms": 11.173538,
+      "proof_bytes": 183984,
+      "trailing_rejected": true,
+      "verify_ms": [
+        11.136696,
+        11.186896,
+        11.173538
+      ]
+    },
+    {
+      "fixture": "n65536_field_dominant_many_tiny",
+      "median_ms": 19.703378,
+      "proof_bytes": 177952,
+      "trailing_rejected": true,
+      "verify_ms": [
+        22.763345,
+        19.703378,
+        19.653498
+      ]
+    },
+    {
+      "fixture": "single_add_65536",
+      "median_ms": 3.511628,
+      "proof_bytes": 165864,
+      "trailing_rejected": true,
+      "verify_ms": [
+        3.5241890000000002,
+        3.510378,
+        3.511628
+      ]
+    }
+  ],
+  "scope": "complete retained-proof verification including online layout/descriptor work and cleanup; source/key construction and proving excluded",
+  "warmups": 1
+}
