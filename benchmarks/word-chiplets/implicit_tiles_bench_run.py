@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Match four staged fixtures across two byte-identical prover implementations."""
+"""Match four fixtures across two byte-identical prover implementations."""
 import argparse
 import datetime
 import hashlib
@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('out', type=Path)
 parser.add_argument('--reference-manifest', required=True, type=Path)
 parser.add_argument('--candidate-manifest', required=True, type=Path)
+parser.add_argument('--opening-mode', choices=['staged', 'direct'], default='staged')
 parser.add_argument('--scope', default='same staged proof format, baseline versus implicit T1/T2 kernels')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
@@ -23,6 +24,7 @@ out.mkdir(exist_ok=False)
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 manifest = {'scope': args.scope,
+            'opening_mode': args.opening_mode,
             'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
             'runtime_manifests': {}, 'jobs': []}
 executables = {}
@@ -60,7 +62,7 @@ def cap():
     resource.setrlimit(resource.RLIMIT_AS, (24 << 30, 24 << 30))
 for fixture in ['addition', 'equal_few', 'equal_many', 'field_many']:
     for mode in ['reference', 'candidate']:
-        command = [str(executables[mode]), fixture, 'staged', str(out / mode / fixture)]
+        command = [str(executables[mode]), fixture, args.opening_mode, str(out / mode / fixture)]
         started = time.monotonic()
         with (out / mode / (fixture + '.log')).open('w') as log:
             child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=environment, preexec_fn=cap)

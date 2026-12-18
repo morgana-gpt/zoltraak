@@ -1,0 +1,378 @@
+{
+  "all_byte_identical": true,
+  "all_verified": true,
+  "allocator": "system",
+  "grouped_factored_full_proofs": 6,
+  "native_workers": 4,
+  "old_backend_full_proof_byte_identical": true,
+  "rayon_workers": 4,
+  "samples": [
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "n4096_equal_few_big",
+      "outer_diagnostic_ms": 36.378206000000006,
+      "profile": {
+        "batching_and_transpose_ms": 0.10809,
+        "commitment_and_ood_ms": 2.780757,
+        "families": [
+          {
+            "chiplet": 0,
+            "live_invocations": 4096,
+            "prove_ms": 0.388381
+          },
+          {
+            "chiplet": 1,
+            "live_invocations": 4096,
+            "prove_ms": 4.097829
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 4096,
+            "prove_ms": 1.652044
+          }
+        ],
+        "layout_compile_ms": 0.13968,
+        "live_image_words": 45056,
+        "matrix_and_secondary_tiling_ms": 0.382061,
+        "opening": {
+          "claim_preparation_ms": 0.0031999999999999997,
+          "cleanup_ms": 0.515891,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 7,
+          "pcs_basis_a_payload_bytes": 266240,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 65536,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 4,
+          "pcs_opening_ms": 25.712671,
+          "pcs_point_terms": 4,
+          "pcs_scalar_basis_terms": 260,
+          "pcs_written_words": 40960,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 26.232022,
+          "word_count": 40960
+        },
+        "pack_ms": 0.31042,
+        "padded_image_words": 45069,
+        "permutation_argument_ms": 0.0,
+        "permutation_preparation_ms": 0.0,
+        "primary_words": 40960,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 26.232542000000002,
+        "total_ms": 36.222746
+      },
+      "salt": 1,
+      "verify_ms": 3.833909
+    },
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "n4096_equal_many_tiny",
+      "outer_diagnostic_ms": 53.603037,
+      "profile": {
+        "batching_and_transpose_ms": 16.417719,
+        "commitment_and_ood_ms": 2.329436,
+        "families": [
+          {
+            "chiplet": 0,
+            "live_invocations": 4096,
+            "prove_ms": 0.26926100000000003
+          },
+          {
+            "chiplet": 1,
+            "live_invocations": 4096,
+            "prove_ms": 1.034172
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 4096,
+            "prove_ms": 1.5590739999999998
+          }
+        ],
+        "layout_compile_ms": 0.227781,
+        "live_image_words": 45056,
+        "matrix_and_secondary_tiling_ms": 0.337521,
+        "opening": {
+          "claim_preparation_ms": 1.2547730000000001,
+          "cleanup_ms": 0.31271,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 1792,
+          "pcs_basis_a_payload_bytes": 1049600,
+          "pcs_basis_kind": "identity",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 65536,
+          "pcs_identity_columns": 1024,
+          "pcs_input_point_terms": 769,
+          "pcs_opening_ms": 28.782829,
+          "pcs_point_terms": 1,
+          "pcs_scalar_basis_terms": 1025,
+          "pcs_written_words": 40960,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 30.350513,
+          "word_count": 40960
+        },
+        "pack_ms": 0.10936,
+        "padded_image_words": 45069,
+        "permutation_argument_ms": 0.0,
+        "permutation_preparation_ms": 0.0,
+        "primary_words": 40960,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 30.351142,
+        "total_ms": 52.785366
+      },
+      "salt": 1,
+      "verify_ms": 13.730932
+    },
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "n65536_equal_few_big",
+      "outer_diagnostic_ms": 84.23975,
+      "profile": {
+        "batching_and_transpose_ms": 0.12031099999999999,
+        "commitment_and_ood_ms": 17.087961,
+        "families": [
+          {
+            "chiplet": 0,
+            "live_invocations": 65536,
+            "prove_ms": 1.696534
+          },
+          {
+            "chiplet": 1,
+            "live_invocations": 65536,
+            "prove_ms": 6.189685000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 5.917314
+          }
+        ],
+        "layout_compile_ms": 0.09043999999999999,
+        "live_image_words": 720896,
+        "matrix_and_secondary_tiling_ms": 6.375185,
+        "opening": {
+          "claim_preparation_ms": 0.00378,
+          "cleanup_ms": 0.37944999999999995,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 7,
+          "pcs_basis_a_payload_bytes": 266240,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 1048576,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 4,
+          "pcs_opening_ms": 44.166965000000005,
+          "pcs_point_terms": 4,
+          "pcs_scalar_basis_terms": 260,
+          "pcs_written_words": 655360,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 44.550425,
+          "word_count": 655360
+        },
+        "pack_ms": 2.170855,
+        "padded_image_words": 720909,
+        "permutation_argument_ms": 0.0,
+        "permutation_preparation_ms": 0.0,
+        "primary_words": 655360,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 44.550975,
+        "total_ms": 84.21782999999999
+      },
+      "salt": 1,
+      "verify_ms": 4.737082
+    },
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "n65536_equal_many_tiny",
+      "outer_diagnostic_ms": 194.71987399999998,
+      "profile": {
+        "batching_and_transpose_ms": 40.068186,
+        "commitment_and_ood_ms": 10.811215,
+        "families": [
+          {
+            "chiplet": 0,
+            "live_invocations": 65536,
+            "prove_ms": 1.7888249999999999
+          },
+          {
+            "chiplet": 1,
+            "live_invocations": 65536,
+            "prove_ms": 5.5618430000000005
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 6.297294999999999
+          }
+        ],
+        "layout_compile_ms": 0.241761,
+        "live_image_words": 720896,
+        "matrix_and_secondary_tiling_ms": 4.184029,
+        "opening": {
+          "claim_preparation_ms": 1.719203,
+          "cleanup_ms": 0.422661,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 1792,
+          "pcs_basis_a_payload_bytes": 16778240,
+          "pcs_basis_kind": "identity",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 1048576,
+          "pcs_identity_columns": 16384,
+          "pcs_input_point_terms": 769,
+          "pcs_opening_ms": 116.049867,
+          "pcs_point_terms": 1,
+          "pcs_scalar_basis_terms": 16385,
+          "pcs_written_words": 655360,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 118.192221,
+          "word_count": 655360
+        },
+        "pack_ms": 2.4974659999999997,
+        "padded_image_words": 720909,
+        "permutation_argument_ms": 0.0,
+        "permutation_preparation_ms": 0.0,
+        "primary_words": 655360,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 118.19353000000001,
+        "total_ms": 189.68253199999998
+      },
+      "salt": 1,
+      "verify_ms": 12.55251
+    },
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "n65536_field_dominant_many_tiny",
+      "outer_diagnostic_ms": 245.27945400000002,
+      "profile": {
+        "batching_and_transpose_ms": 76.876813,
+        "commitment_and_ood_ms": 13.796043,
+        "families": [
+          {
+            "chiplet": 0,
+            "live_invocations": 172032,
+            "prove_ms": 6.226014999999999
+          },
+          {
+            "chiplet": 1,
+            "live_invocations": 12288,
+            "prove_ms": 1.685974
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 12288,
+            "prove_ms": 2.322915
+          }
+        ],
+        "layout_compile_ms": 0.5035810000000001,
+        "live_image_words": 614400,
+        "matrix_and_secondary_tiling_ms": 2.986387,
+        "opening": {
+          "claim_preparation_ms": 32.064946,
+          "cleanup_ms": 0.420331,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 3584,
+          "pcs_basis_a_payload_bytes": 16778240,
+          "pcs_basis_kind": "identity",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 1048576,
+          "pcs_identity_columns": 16384,
+          "pcs_input_point_terms": 2305,
+          "pcs_opening_ms": 100.93928100000001,
+          "pcs_point_terms": 1,
+          "pcs_scalar_basis_terms": 16385,
+          "pcs_written_words": 606208,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 133.425068,
+          "word_count": 602112
+        },
+        "pack_ms": 1.577254,
+        "padded_image_words": 917517,
+        "permutation_argument_ms": 0.0,
+        "permutation_preparation_ms": 0.0,
+        "primary_words": 602112,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 133.426308,
+        "total_ms": 239.41826
+      },
+      "salt": 1,
+      "verify_ms": 28.512408
+    },
+    {
+      "accepted": true,
+      "complete_proof_byte_identical": true,
+      "fixture": "single_add_65536",
+      "outer_diagnostic_ms": 45.421349,
+      "profile": {
+        "batching_and_transpose_ms": 0.06582,
+        "commitment_and_ood_ms": 4.3098,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 6.356315
+          }
+        ],
+        "layout_compile_ms": 0.0015799999999999998,
+        "live_image_words": 327682,
+        "matrix_and_secondary_tiling_ms": 1.1420029999999999,
+        "opening": {
+          "claim_preparation_ms": 0.00533,
+          "cleanup_ms": 0.37994100000000003,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 262144,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 32.599137,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 200704,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 32.984608,
+          "word_count": 196609
+        },
+        "pack_ms": 0.521192,
+        "padded_image_words": 327703,
+        "permutation_argument_ms": 0.0044,
+        "permutation_preparation_ms": 0.00834,
+        "primary_words": 196609,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 32.985129,
+        "total_ms": 45.415039
+      }
+    }
+  ],
+  "scope": "single diagnostic sample per retained proof, not a new performance comparison"
+}

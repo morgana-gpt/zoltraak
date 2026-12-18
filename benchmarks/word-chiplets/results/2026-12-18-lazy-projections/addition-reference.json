@@ -1,0 +1,332 @@
+{
+  "allocator": "system",
+  "family_totals": null,
+  "fixture": "addition",
+  "generated_false_proofs_rejected": 1,
+  "mode": "direct",
+  "native_workers": 4,
+  "old_key_metadata": null,
+  "prepare_key_ms": 0.13076000000000002,
+  "public_counts": null,
+  "rayon_workers": 4,
+  "sampled_full_proofs_verified": 4,
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "9e1570e0d513de22",
+      "generation_ms": 69.506895,
+      "outer_ms": 350.770965,
+      "profile": {
+        "batching_and_transpose_ms": 0.05504,
+        "commitment_and_ood_ms": 67.711941,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 101.896632
+          }
+        ],
+        "layout_compile_ms": 0.0049,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 44.009754,
+        "opening": {
+          "claim_preparation_ms": 0.0024600000000000004,
+          "cleanup_ms": 0.421141,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 103.326166,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 103.75007699999999,
+          "word_count": 3145729
+        },
+        "pack_ms": 26.169353,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0062,
+        "permutation_preparation_ms": 0.01721,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 103.750797,
+        "total_ms": 343.87950900000004
+      },
+      "proof_bytes": 213920,
+      "round": 0,
+      "salt": 0,
+      "verify_ms": 4.557181000000001,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "83d140a81524e316",
+      "generation_ms": 63.11013,
+      "outer_ms": 321.01649399999997,
+      "profile": {
+        "batching_and_transpose_ms": 0.055621000000000004,
+        "commitment_and_ood_ms": 93.293602,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 88.3779
+          }
+        ],
+        "layout_compile_ms": 0.00642,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 29.849591,
+        "opening": {
+          "claim_preparation_ms": 0.0027,
+          "cleanup_ms": 0.389941,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 84.86030099999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 85.25316199999999,
+          "word_count": 3145729
+        },
+        "pack_ms": 23.862356000000002,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00688,
+        "permutation_preparation_ms": 0.013940000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 85.253913,
+        "total_ms": 321.005563
+      },
+      "proof_bytes": 213720,
+      "round": 1,
+      "salt": 1,
+      "verify_ms": 4.510720999999999,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "4ef5a2ec7b5a718d",
+      "generation_ms": 38.286721,
+      "outer_ms": 256.869261,
+      "profile": {
+        "batching_and_transpose_ms": 0.053980999999999994,
+        "commitment_and_ood_ms": 69.227514,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 74.185487
+          }
+        ],
+        "layout_compile_ms": 0.00557,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.369589,
+        "opening": {
+          "claim_preparation_ms": 0.00281,
+          "cleanup_ms": 0.468241,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 82.099645,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 82.570896,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.381545000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00712,
+        "permutation_preparation_ms": 0.01328,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 82.571526,
+        "total_ms": 256.85819100000003
+      },
+      "proof_bytes": 214720,
+      "round": 2,
+      "salt": 2,
+      "verify_ms": 4.515131,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "d718ce54e0083f0c",
+      "generation_ms": 41.325448,
+      "outer_ms": 258.330915,
+      "profile": {
+        "batching_and_transpose_ms": 0.05521,
+        "commitment_and_ood_ms": 69.40520599999999,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 73.837296
+          }
+        ],
+        "layout_compile_ms": 0.00505,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.259678,
+        "opening": {
+          "claim_preparation_ms": 0.00255,
+          "cleanup_ms": 0.616772,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 77.886285,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 78.505777,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.625175,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00619,
+        "permutation_preparation_ms": 0.010879999999999999,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 78.506426,
+        "total_ms": 252.74434200000002
+      },
+      "proof_bytes": 215224,
+      "round": 3,
+      "salt": 3,
+      "verify_ms": 4.560601,
+      "warmup": false
+    }
+  ],
+  "scope": "matched nonoverflowing u64 addition plus identical entry receipt; full commitment/permutation/WHIR",
+  "source_setup_ms": 0.00023,
+  "word_key_metadata": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.03748,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.06227,
+    "source_primary_words_per_addition": 3
+  }
+}

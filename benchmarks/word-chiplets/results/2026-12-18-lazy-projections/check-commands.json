@@ -1,0 +1,75 @@
+[
+  {
+    "source_sha256": "8f0c907f2002718f5aa9cf67deec2a5bbc3ef53febe9f60b1dec1fe8db2418f4",
+    "compile": [
+      "rustc",
+      "--edition",
+      "2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean-agents/word-lazy-projections/benchmarks/word-chiplets/factored_opening_check.rs",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/librcs-1be70d9701367b28.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/librayon-649b1e4da63347fb.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libverifier-1df672ea22ae240d.rlib",
+      "--extern",
+      "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libtracing-c043eecb5da63947.rlib",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/factored_opening_check"
+    ],
+    "run": [
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/factored_opening_check"
+    ],
+    "returncode": 0
+  },
+  {
+    "source_sha256": "7727fe04a60d43ae0d91211fba122849dd5c451367a7cf3706ae7c2994fbaf8a",
+    "compile": [
+      "rustc",
+      "--edition",
+      "2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "target-cpu=native",
+      "/home/codex/work/lean-agents/word-lazy-projections/benchmarks/word-chiplets/shared_basis_check.rs",
+      "--extern",
+      "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/librcs-1be70d9701367b28.rlib",
+      "--extern",
+      "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "--extern",
+      "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+      "--extern",
+      "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+      "--extern",
+      "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/librayon-649b1e4da63347fb.rlib",
+      "--extern",
+      "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libverifier-1df672ea22ae240d.rlib",
+      "--extern",
+      "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libtracing-c043eecb5da63947.rlib",
+      "-L",
+      "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime",
+      "-o",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/shared_basis_check"
+    ],
+    "run": [
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/shared_basis_check",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/retained-proofs.json",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-distribution-v1/result/proofs",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/comparison"
+    ],
+    "returncode": 0
+  }
+]
