@@ -90,6 +90,13 @@ inductive Operation where
   words, the mask, retained words, and optionally the retained boundary fill. -/
   | shiftChain64 (values : Array Expr) (amount : Expr) (direction : Direction) (fill : Option Expr)
   | codeByte (code : Array Expr) (index : Expr)
+  /-- Twenty-five named output lanes. The compiler also commits twenty-five
+  unnamed midpoint lanes for the specialized two-half Keccak protocol. -/
+  | keccakF (input : Array Expr)
+  /-- A separately keyed BE lane interface to the same native permutation.
+  All input/output/hidden midpoint words reverse bytes within each lane;
+  lane order is unchanged. It never adds a runtime byte-order flag. -/
+  | keccakFBE (input : Array Expr)
   deriving ToJson, FromJson
 
 structure Instruction where
