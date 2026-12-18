@@ -33,8 +33,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (old, old_metadata) = addition::old_key()?;
     let description: rcs::Program = serde_json::from_value(old_metadata["source"].clone())?;
     let layer = description.components[0].local_r1cs().unwrap();
-    let (baseline, _) = addition::word_key(COUNT)?;
-    let (direct, _) = addition::word_key(COUNT)?;
+    let (baseline, baseline_metadata) = addition::word_key(COUNT)?;
+    let (direct, direct_metadata) = addition::word_key(COUNT)?;
     let direct = direct.with_factored_opening();
     let mut samples = vec![];
     for round in 0..4 {
@@ -199,6 +199,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "count":COUNT,"primary_words":3*u64::from(COUNT)+1,"logical_carry_products":64*u64::from(COUNT),
             "linear_initial_condition_per_invocation":1,"native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),
             "allocator":"system","warmups":1,"fresh_salted_measured_rounds":3,
+            "key_preparation":{"old":old_metadata,"baseline":baseline_metadata,"direct":direct_metadata},
             "complete_sampled_proofs":12,"complete_malformed_rejections":3,"samples":samples,"diagnostics":diagnostics,
         }))?,
     )?;
