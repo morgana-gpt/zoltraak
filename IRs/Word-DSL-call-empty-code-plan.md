@@ -1,10 +1,10 @@
 # Empty-code CALL boundary review
 
-This is a source-level plan, not an implemented family or an equivalence
-claim. The current [CALL implementation](Word-DSL-calls.md) covers zero
-explicit transfer to ordinary nonempty code. Its published low-address
-extension preserves the same entry boundary. This note records the decisions
-needed before adding empty-code completion and lifecycle effects.
+This source-level review preceded the implemented
+[no-touch empty-code family](Word-DSL-calls.md#implemented-empty-code-completion-without-lifecycle-touch).
+Its touched/native/lifecycle extensions remain a plan. The document separates
+the reference limitation from the actual direct completion and from missing
+producers; it makes no formal equivalence claim.
 
 ## Definitions
 
@@ -78,9 +78,10 @@ postrollback marker/account histories must feed actual settlement and
 account/code authentication before a later transaction; those producers are
 still outside the current fragment.
 
-## Proposed first implementation boundary
+## Implemented no-touch boundary
 
-Use one direct empty-code completion with the following owned inputs:
+The [direct completion](https://github.com/morgana-gpt/zoltraak/blob/22296882c1dc2746079c9ca1fc36d4e4e88767ef/ZoltraakEVM/ZkEvm/WordDsl/CallEmptyCode.lean#L149-L199)
+uses the following owned inputs:
 
 1. The existing valid zero-explicit-value resolved packet, binding native,
    executed size and touch candidate to literal zero.
@@ -96,13 +97,15 @@ Return data remains empty from preparation/resolution. It allocates no child,
 reads no first code word and emits no child, allocator, declaration, return
 or copy-completion token. A no-touch completion needs no undo-head access.
 
-Its real resolver producer must establish why touch is absent. The initial
-touch-free domain can include CALLCODE/DELEGATECALL, absent original accounts,
-positive-nonce accounts and positive-balance empty-code accounts. The last
-case requires its actual balance read. A literal zero candidate accepted
-from an external resolved packet is only a local boundary assumption until
-that producer is connected. Existing high/low nonempty lookup sources should
-remain unchanged.
+The [two actual resolver producers](https://github.com/morgana-gpt/zoltraak/blob/22296882c1dc2746079c9ca1fc36d4e4e88767ef/ZoltraakEVM/ZkEvm/WordDsl/CallEmptyCode.lean#L33-L143)
+authenticate metadata and full balance, then prove why touch is absent.
+This includes CALLCODE/DELEGATECALL, absent original accounts, positive-nonce
+accounts and positive-balance empty-code accounts. A literal zero candidate
+accepted from an external resolved packet remains only a local boundary
+assumption until those producers are connected. The four existing high/low
+nonempty lookup source records remain exactly unchanged. The shared depth
+body intentionally drops only its nonempty-code restriction; it is reused
+for empty packets instead of adding another depth component.
 
 Cover the remaining existing-empty CALL/STATICCALL case through an explicit
 touch-producing resolver and a rare entry body. It must consume actual
