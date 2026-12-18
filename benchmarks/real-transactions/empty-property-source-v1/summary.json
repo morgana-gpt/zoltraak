@@ -1,0 +1,21 @@
+{
+  "scope": "Fresh Lean typecheck/export and strict single-record overlay; full semantic replay/new empty path proof pending",
+  "source_commit": "31ee9df7e10ff7927bd0c79680738bd5758bb155",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1",
+  "native_session": 5647,
+  "session_terminal_and_reaped": true,
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "project_modules_compiled": 56,
+  "commands_passed": 57,
+  "max_child_rss_kib": 1647636,
+  "raw_components": 855,
+  "changed_components": [
+    {
+      "id": 301,
+      "name": "call_resolve_target"
+    }
+  ],
+  "output_sha256": "1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421",
+  "same_names_order_and_abi": true,
+  "unchanged_records_preserved_verbatim": true
+}

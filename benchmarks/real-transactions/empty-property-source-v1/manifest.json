@@ -1,0 +1,883 @@
+{
+  "schema_version": 1,
+  "scope": "Fresh Lean export and checked single-component overlay for empty-code properties.",
+  "completed": true,
+  "source_commit": "31ee9df7e10ff7927bd0c79680738bd5758bb155",
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "base_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "base_path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+  "source_sha256": {
+    "ZoltraakEVM/ZkEvm/Circuit/OpcodeNames.lean": "4b4bc0c6b261488a41d719550a8ae0a6ada2d6953be3c89fd1124975b8256efd",
+    "ZoltraakEVM/ZkEvm/Circuit/Export.lean": "4fee016f8f4b749090778f828e54c1da0f4782f5b41c9f35d0d67966b524a50b",
+    "ZoltraakEVM/ZkEvm/Core.lean": "8d1bda2bee52fd2730cb3777596bcd5f1e826ab8c5cd2c6a861912873bfa7b8a",
+    "ZoltraakEVM/ZkEvm/Store.lean": "4b6296d2ebb4de3894cfd51a63b3addb463586b0434e25b901d0a27f278904c4",
+    "ZoltraakEVM/ZkEvm/MemoryBus.lean": "c291e600342011dd1f89993bb8a6285a8b530a02bc605aff56f8bf672ed44675",
+    "ZoltraakEVM/ZkEvm/Tagged.lean": "6c777f249d624dc0979856aa8d7229262710c75318b111cf8a39d82dcdf26a24",
+    "ZoltraakEVM/ZkEvm/Lowering/Network.lean": "8ada12533d86c73b4dfaf9b2805852bf351bc43afb51396e88231c3864329b9e",
+    "ZoltraakEVM/ZkEvm/Deterministic.lean": "55e8c06501e2c6736bb868c4633c064636b5469c75250df7226e64c639db9094",
+    "ZoltraakEVM/ZkEvm/Dispatch.lean": "80c4e6b6d4260fc6218f27dacbfdea849aedaca14ac3612bd5ee0cc46cf1f464",
+    "ZoltraakEVM/ZkEvm/Spine.lean": "b819aa73bded638a4c6741a685de8b56ca99b20cff6cad9445e27de178fd580b",
+    "ZoltraakEVM/ZkEvm/Context.lean": "2c24ee4352ab5c94912a858a8e0a6a75df43595e7364a9265e4bce66cb729663",
+    "ZoltraakEVM/ZkEvm/Pipeline.lean": "76134343c07a0b2b939d5aabe9de812739e958149537f8512cb3a1842e264dcb",
+    "ZoltraakEVM/ZkEvm/Bus.lean": "7383cde17f1c36846b617b5b66ec8d8ab2a9da49c0e56e3b2ef6cf0d9401bc5a",
+    "ZoltraakEVM/ZkEvm/Lowering/Protocol.lean": "fac9a64f53b7e834ce9e63200bba44bb3eba0feb01f80064a5e4964ce0533a0b",
+    "ZoltraakEVM/ZkEvm/Lowering/Reference.lean": "4aef472ce552bac65752aabce53244bb75da3a72107f687ebbc523080acda27c",
+    "ZoltraakEVM/ZkEvm/Lowering/Driver.lean": "c4ade130f2a7684ceab172a4b36d1c7dd0a5150fb4d0c50d69b8141eae3ceae5",
+    "ZoltraakEVM/ZkEvm/EVM/Code.lean": "c19b2696231e2ca6a5abea91e49b41babddcb02f24181ce44cf3a6efa10637a8",
+    "ZoltraakEVM/ZkEvm/EVM/Memory.lean": "a3cf49fc84b9d5a15f2d2906f568584eed2ad8f36b0d8d431a466ef2c74cdb2d",
+    "ZoltraakEVM/ZkEvm/EVM/State.lean": "42faf44715f076f6c764961ea6416dde0788d58ef7e6b6f5e14ffcda45e2e737",
+    "ZoltraakEVM/ZkEvm/EVM/Resources.lean": "3ef6f8cf3bda12e6c7252b57ca26656a6e88eff29cfbb1edb36943da318414c7",
+    "ZoltraakEVM/ZkEvm/EVM/Steps.lean": "415b54fbc8e5b1622734f63de3239f75f78a4f44fe0d64ced5f23796d6330780",
+    "ZoltraakEVM/ZkEvm/Circuit/Primitives.lean": "328e1c6f192695a95fbf9e8ca903d67c5d54a4ecd9dfce194b93681a2c29d284",
+    "ZoltraakEVM/ZkEvm/Circuit/Scalar.lean": "a9f2dad35fa390da8c6e2179e9cedc1c45a0b87dc94b246401816906bb196757",
+    "ZoltraakEVM/ZkEvm/Circuit/Components.lean": "f8bb5bff177a7b70010c9908b53224d256d1c656a50638d88b01e822828cb888",
+    "ZoltraakEVM/ZkEvm/Circuit/Copy.lean": "ce7e76659b3c4a7a33d3bbd956531108d8815ddebc1f1b232ae393e1605fa30f",
+    "ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean": "ac6751c95c13c7451c26fe08f056e3a64b6a30e003dd4bd64ed8012827fca20a",
+    "ZoltraakEVM/ZkEvm/Circuit/Declarations.lean": "da9a2b257b745aad2bc550ebb7d6849029eaaa338a16251ea92e7654a10c251d",
+    "ZoltraakEVM/ZkEvm/Circuit/Journal.lean": "e1b99548cba0367900d4eaa0b2492c2b0e41086312cda0c84a70533eeee50926",
+    "ZoltraakEVM/ZkEvm/Circuit/Rlp.lean": "e241543fefa96d1311944a9160b8b0170bb6d26ae2b0a1769f0393772781674e",
+    "ZoltraakEVM/ZkEvm/Circuit/NodeHash.lean": "581d3e58a49bba2b3a566296077220e0d7a24cadb94dad8651238ed6d6ad1ee5",
+    "ZoltraakEVM/ZkEvm/Circuit/Memory.lean": "1eea0791fa9020b8b335092ef23b6b0714f93ac5ba6535c0bc4aec39bd11d573",
+    "ZoltraakEVM/ZkEvm/Circuit/Words.lean": "921966601719ac15c932811f425e88b048e9250c57e0f8fd055cea7dd985528c",
+    "ZoltraakEVM/ZkEvm/Circuit/MemoryOpcodes.lean": "f87c09a33e36c9ae32ea62978a131efb27862c6b1005f647aa5c3a066179445b",
+    "ZoltraakEVM/ZkEvm/EVM/Data.lean": "aa80a25c55c8f418a4c56f046fc5b1172e8d01772a5339dbb8ebe346fa137147",
+    "ZoltraakEVM/ZkEvm/EVM/Frames.lean": "a25a5d68b793e1a94649d969fd3ba21fcef3c2245b656835718739f84909620a",
+    "ZoltraakEVM/ZkEvm/EVM.lean": "97563a766f95430507219692a6591ccf4ee9df6984a97bd787b0c5dbf909e1d5",
+    "ZoltraakEVM/ZkEvm/EVM/Lowering/Profile.lean": "4b90ead8906c34965fc3674b0c2ace45c2d3877eca6b85c9ea422df66c4eea0e",
+    "ZoltraakEVM/ZkEvm/Lowering/Choice.lean": "51a4795cbca12e224a8d1485715f0fc7ee621a6549025023547c1609572b2240",
+    "ZoltraakEVM/ZkEvm/EVM/Lowering/OneShot.lean": "79036d92db7a731a1631d3f67972cfb39de34102bb75f402a7d2d9aed2dfe852",
+    "ZoltraakEVM/ZkEvm/EVM/Lowering/Families.lean": "05aa2c083e55c8426999b00e679416d24537298ba28050b330812b6ba58cd215",
+    "ZoltraakEVM/ZkEvm/EVM/Lowering/FramePorts.lean": "39eac693c481f1d61d9f8fbcf7484333404871b64977ca008f7332508a17176f",
+    "ZoltraakEVM/ZkEvm/Lowering/Layout.lean": "4da5761bdf6e6796db2cf7cba3c7443dd173141f3c94c0499239857be7032f78",
+    "ZoltraakEVM/ZkEvm/Lowering/Ownership.lean": "b7407a1b1ff535f886245f2ee6b8964b424f011a1bc5e4351e7d1379148bd50b",
+    "ZoltraakEVM/ZkEvm/Lowering/Dispatch.lean": "e65d084319ad41acc1e142e251638162673dcb88f40fe84b295ef373aae7bfd5",
+    "ZoltraakEVM/ZkEvm/EVM/Lowering/Table.lean": "1576a086ba910041ffc9773a69396e2acd8f7b1986d3a4ff9a8edeb36de67eec",
+    "ZoltraakEVM/ZkEvm/Circuit/Fault.lean": "2aa1c609debf5b78405fac2a45612a09694fb282183ce8f950cd38e9118a96a1",
+    "ZoltraakEVM/ZkEvm/Circuit/Stack.lean": "a74ae015dd564175f9940f8a6b10612b3ed956acc8e01b254c4ee5cd006a78e6",
+    "ZoltraakEVM/ZkEvm/Circuit/Push.lean": "b3cddf8af73dea8da8bc4ea8d1f192bafb512bac6e23a23b98bce9977b4aa5d1",
+    "ZoltraakEVM/ZkEvm/Circuit/Jump.lean": "fcae5fa7cb19db5d00e2f093db9063800f2aa5d3d68a1ed0a9e84322776dc2da",
+    "ZoltraakEVM/ZkEvm/Circuit/Environment.lean": "742bf49c0e252e21df192c8bb1a359581fab5f987432110a6313fcba626b8783",
+    "ZoltraakEVM/ZkEvm/Circuit/Calldata.lean": "a0016f4b9a2d90dadf0b9454ea8224504d6f3f03b7007fdb3306d77a96fa2d24",
+    "ZoltraakEVM/ZkEvm/Circuit/Integers.lean": "56c752553e39e60b378d0bfeca4207cda48f72e5f88c19e6928c79fbd36bb3e9",
+    "ZoltraakEVM/ZkEvm/Circuit/CopyOpcodes.lean": "d3e301c61524841c28518538c570d67b6096cde8ea1ad480d6db10f9f848024e",
+    "ZoltraakEVM/ZkEvm/Circuit/StorageJournal.lean": "d6ff6cc4b466b950464b21e3fed535121062a0359aa1f2fb84bc86913baf5d6c",
+    "ZoltraakEVM/ZkEvm/Circuit/AccountOpcodes.lean": "21e499be908f947a04e5ed151172d292f069a17c27eb667e8041970c208cac6a",
+    "ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean": "d8f03ebf829b2cf319458e7d68aa58800c6bcfb0de8c35dd48ec671581becab8"
+  },
+  "export_sha256": "1ccb92c851a4c1fed3c2912280e6fd14795821b09bc4b015f29ad8d92dc9d369",
+  "runner_sha256": "81dbb0bdb45ff0362dfb2ee83e343fb6dec75a6c0f9bc4b8553ebe1a041af59e",
+  "imported_compiled_cache": false,
+  "workers": 4,
+  "address_space_cap_bytes": 25769803776,
+  "runs": [
+    {
+      "phase": "ZkEvm.Circuit.OpcodeNames",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/OpcodeNames.olean",
+        "ZkEvm/Circuit/OpcodeNames.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1574336
+    },
+    {
+      "phase": "ZkEvm.Circuit.Export",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Export.olean",
+        "ZkEvm/Circuit/Export.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1607836
+    },
+    {
+      "phase": "ZkEvm.Core",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Core.olean",
+        "ZkEvm/Core.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 738156
+    },
+    {
+      "phase": "ZkEvm.Store",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Store.olean",
+        "ZkEvm/Store.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 748600
+    },
+    {
+      "phase": "ZkEvm.MemoryBus",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/MemoryBus.olean",
+        "ZkEvm/MemoryBus.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 756492
+    },
+    {
+      "phase": "ZkEvm.Tagged",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Tagged.olean",
+        "ZkEvm/Tagged.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 744148
+    },
+    {
+      "phase": "ZkEvm.Lowering.Network",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Network.olean",
+        "ZkEvm/Lowering/Network.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 757208
+    },
+    {
+      "phase": "ZkEvm.Deterministic",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Deterministic.olean",
+        "ZkEvm/Deterministic.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 753828
+    },
+    {
+      "phase": "ZkEvm.Dispatch",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Dispatch.olean",
+        "ZkEvm/Dispatch.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 751684
+    },
+    {
+      "phase": "ZkEvm.Spine",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Spine.olean",
+        "ZkEvm/Spine.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 744932
+    },
+    {
+      "phase": "ZkEvm.Context",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Context.olean",
+        "ZkEvm/Context.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 754416
+    },
+    {
+      "phase": "ZkEvm.Pipeline",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Pipeline.olean",
+        "ZkEvm/Pipeline.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 740884
+    },
+    {
+      "phase": "ZkEvm.Bus",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Bus.olean",
+        "ZkEvm/Bus.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 769824
+    },
+    {
+      "phase": "ZkEvm.Lowering.Protocol",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Protocol.olean",
+        "ZkEvm/Lowering/Protocol.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 760252
+    },
+    {
+      "phase": "ZkEvm.Lowering.Reference",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Reference.olean",
+        "ZkEvm/Lowering/Reference.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 761116
+    },
+    {
+      "phase": "ZkEvm.Lowering.Driver",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Driver.olean",
+        "ZkEvm/Lowering/Driver.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 777900
+    },
+    {
+      "phase": "ZkEvm.EVM.Code",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Code.olean",
+        "ZkEvm/EVM/Code.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 754860
+    },
+    {
+      "phase": "ZkEvm.EVM.Memory",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Memory.olean",
+        "ZkEvm/EVM/Memory.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 751452
+    },
+    {
+      "phase": "ZkEvm.EVM.State",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/State.olean",
+        "ZkEvm/EVM/State.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 779324
+    },
+    {
+      "phase": "ZkEvm.EVM.Resources",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Resources.olean",
+        "ZkEvm/EVM/Resources.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 775268
+    },
+    {
+      "phase": "ZkEvm.EVM.Steps",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Steps.olean",
+        "ZkEvm/EVM/Steps.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 772352
+    },
+    {
+      "phase": "ZkEvm.Circuit.Primitives",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Primitives.olean",
+        "ZkEvm/Circuit/Primitives.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1615848
+    },
+    {
+      "phase": "ZkEvm.Circuit.Scalar",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Scalar.olean",
+        "ZkEvm/Circuit/Scalar.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1586664
+    },
+    {
+      "phase": "ZkEvm.Circuit.Components",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Components.olean",
+        "ZkEvm/Circuit/Components.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1598016
+    },
+    {
+      "phase": "ZkEvm.Circuit.Copy",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Copy.olean",
+        "ZkEvm/Circuit/Copy.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1598208
+    },
+    {
+      "phase": "ZkEvm.Circuit.CopySlices",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/CopySlices.olean",
+        "ZkEvm/Circuit/CopySlices.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1612172
+    },
+    {
+      "phase": "ZkEvm.Circuit.Declarations",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Declarations.olean",
+        "ZkEvm/Circuit/Declarations.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1594800
+    },
+    {
+      "phase": "ZkEvm.Circuit.Journal",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Journal.olean",
+        "ZkEvm/Circuit/Journal.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1596472
+    },
+    {
+      "phase": "ZkEvm.Circuit.Rlp",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Rlp.olean",
+        "ZkEvm/Circuit/Rlp.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1605396
+    },
+    {
+      "phase": "ZkEvm.Circuit.NodeHash",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/NodeHash.olean",
+        "ZkEvm/Circuit/NodeHash.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1600980
+    },
+    {
+      "phase": "ZkEvm.Circuit.Memory",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Memory.olean",
+        "ZkEvm/Circuit/Memory.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1599628
+    },
+    {
+      "phase": "ZkEvm.Circuit.Words",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Words.olean",
+        "ZkEvm/Circuit/Words.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1601980
+    },
+    {
+      "phase": "ZkEvm.Circuit.MemoryOpcodes",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/MemoryOpcodes.olean",
+        "ZkEvm/Circuit/MemoryOpcodes.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1611952
+    },
+    {
+      "phase": "ZkEvm.EVM.Data",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Data.olean",
+        "ZkEvm/EVM/Data.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 762124
+    },
+    {
+      "phase": "ZkEvm.EVM.Frames",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Frames.olean",
+        "ZkEvm/EVM/Frames.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 766024
+    },
+    {
+      "phase": "ZkEvm.EVM",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM.olean",
+        "ZkEvm/EVM.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 779780
+    },
+    {
+      "phase": "ZkEvm.EVM.Lowering.Profile",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Lowering/Profile.olean",
+        "ZkEvm/EVM/Lowering/Profile.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 786892
+    },
+    {
+      "phase": "ZkEvm.Lowering.Choice",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Choice.olean",
+        "ZkEvm/Lowering/Choice.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 757928
+    },
+    {
+      "phase": "ZkEvm.EVM.Lowering.OneShot",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Lowering/OneShot.olean",
+        "ZkEvm/EVM/Lowering/OneShot.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 783192
+    },
+    {
+      "phase": "ZkEvm.EVM.Lowering.Families",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Lowering/Families.olean",
+        "ZkEvm/EVM/Lowering/Families.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 850552
+    },
+    {
+      "phase": "ZkEvm.EVM.Lowering.FramePorts",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Lowering/FramePorts.olean",
+        "ZkEvm/EVM/Lowering/FramePorts.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 824684
+    },
+    {
+      "phase": "ZkEvm.Lowering.Layout",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Layout.olean",
+        "ZkEvm/Lowering/Layout.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 747108
+    },
+    {
+      "phase": "ZkEvm.Lowering.Ownership",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Ownership.olean",
+        "ZkEvm/Lowering/Ownership.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 753248
+    },
+    {
+      "phase": "ZkEvm.Lowering.Dispatch",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Lowering/Dispatch.olean",
+        "ZkEvm/Lowering/Dispatch.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 757124
+    },
+    {
+      "phase": "ZkEvm.EVM.Lowering.Table",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/EVM/Lowering/Table.olean",
+        "ZkEvm/EVM/Lowering/Table.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 835200
+    },
+    {
+      "phase": "ZkEvm.Circuit.Fault",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Fault.olean",
+        "ZkEvm/Circuit/Fault.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1616892
+    },
+    {
+      "phase": "ZkEvm.Circuit.Stack",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Stack.olean",
+        "ZkEvm/Circuit/Stack.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1614752
+    },
+    {
+      "phase": "ZkEvm.Circuit.Push",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Push.olean",
+        "ZkEvm/Circuit/Push.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1609692
+    },
+    {
+      "phase": "ZkEvm.Circuit.Jump",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Jump.olean",
+        "ZkEvm/Circuit/Jump.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1611400
+    },
+    {
+      "phase": "ZkEvm.Circuit.Environment",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Environment.olean",
+        "ZkEvm/Circuit/Environment.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1611820
+    },
+    {
+      "phase": "ZkEvm.Circuit.Calldata",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Calldata.olean",
+        "ZkEvm/Circuit/Calldata.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1612748
+    },
+    {
+      "phase": "ZkEvm.Circuit.Integers",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/Integers.olean",
+        "ZkEvm/Circuit/Integers.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1600340
+    },
+    {
+      "phase": "ZkEvm.Circuit.CopyOpcodes",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/CopyOpcodes.olean",
+        "ZkEvm/Circuit/CopyOpcodes.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1631396
+    },
+    {
+      "phase": "ZkEvm.Circuit.StorageJournal",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/StorageJournal.olean",
+        "ZkEvm/Circuit/StorageJournal.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1605924
+    },
+    {
+      "phase": "ZkEvm.Circuit.AccountOpcodes",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/AccountOpcodes.olean",
+        "ZkEvm/Circuit/AccountOpcodes.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1647636
+    },
+    {
+      "phase": "ZkEvm.Circuit.CallResolution",
+      "command": [
+        "lean",
+        "-j4",
+        "-R",
+        ".",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/lib/ZkEvm/Circuit/CallResolution.olean",
+        "ZkEvm/Circuit/CallResolution.lean"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1621320
+    },
+    {
+      "phase": "export",
+      "command": [
+        "lean",
+        "-j4",
+        "--run",
+        "ExportCallResolution.lean",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/call-resolution-components.json"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 1615264
+    }
+  ],
+  "raw_components": 855,
+  "changed_components": [
+    {
+      "id": 301,
+      "name": "call_resolve_target"
+    }
+  ],
+  "same_names_order_and_abi": true,
+  "unchanged_records_preserved_verbatim": true,
+  "focused_sha256": "21470bce6f60a25226f80d427050b5ee6c7441d0283ff1a505192e48d6e6db78",
+  "output_sha256": "1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421",
+  "output_path": "/home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/empty-property-circuits.json",
+  "semantic_replay_pending": true
+}

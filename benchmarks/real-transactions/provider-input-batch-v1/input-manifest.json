@@ -1,0 +1,614 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "source_commit": "3153874c504c27f84e2d69119ae57329a6d1dd54",
+    "controller": {
+      "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/run_message_trie_inputs.py",
+      "sha256": "84572ebbbdf9f1a1d163c4a32d540715242ce127e840dfb5287c382b6848fc80",
+      "bytes": 15309
+    },
+    "source_files": {
+      "message_trie_inputs.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/message_trie_inputs.py",
+        "sha256": "b8d7c515f6d2e9fb2c3f054badd4f6666a8fe162dd505fa808bc2079df2b81c6",
+        "bytes": 17873
+      },
+      "message-input-pins.json": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/message-input-pins.json",
+        "sha256": "295d4fd0caf67ac0645daae27304a51330edc9b69ebf415a4b7e7f843ab6b3bc",
+        "bytes": 15625
+      },
+      "tx0_trie_inputs.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/tx0_trie_inputs.py",
+        "sha256": "cf27444d6ea20e4da01949c67f00d9541c50f204210fa0e17297752e354aa72b",
+        "bytes": 21824
+      },
+      "audit_block_input.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/audit_block_input.py",
+        "sha256": "0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd",
+        "bytes": 15237
+      },
+      "eth_encoding.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/eth_encoding.py",
+        "sha256": "4063f0b818d6bb61ff6f491e45ddc55c5f51a9cb281d5b25e8c89196d3760166",
+        "bytes": 3387
+      },
+      "derive_message_boundaries.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/derive_message_boundaries.py",
+        "sha256": "6a9be244f48d446187f5df5bcd700d1a9b62eaa947e97e8d3fbb284b8ca30c47",
+        "bytes": 16616
+      },
+      "reconstruct_state_root.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/reconstruct_state_root.py",
+        "sha256": "c67ce7455922e6b9f87d16d65a22f67eb0ba0725e93a675c01d68344d7f4f68c",
+        "bytes": 9230
+      },
+      "reconstruct_prefix_roots.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/reconstruct_prefix_roots.py",
+        "sha256": "1bf2b8046396dfdae9264a7b43414130b317b927e400f168c6fc5c8993205f6e",
+        "bytes": 5258
+      },
+      "../word-chiplets/sha3-replay/make-fixtures.py": {
+        "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/word-chiplets/sha3-replay/make-fixtures.py",
+        "sha256": "3fa91198adf39e2711447c9638ae0e761da32b4144b5d8abbac9b32aa646e00c",
+        "bytes": 3832
+      }
+    },
+    "python": {
+      "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "executable": {
+        "path": "/usr/bin/python3.14",
+        "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+        "bytes": 7477160
+      }
+    },
+    "metadata": {
+      "runtime_manifest": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime-manifest.json",
+        "sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+        "bytes": 86146
+      },
+      "expected_core_source": "40975fb1eab0be883f924073c25b926482462bd1",
+      "public_rcs_source": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+        "sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+        "bytes": 440311883
+      },
+      "scope": "Hash-pinned provenance metadata only; no RCS/prover library is loaded or compiled"
+    }
+  },
+  "pin_manifest": {
+    "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/message-input-pins.json",
+    "sha256": "295d4fd0caf67ac0645daae27304a51330edc9b69ebf415a4b7e7f843ab6b3bc",
+    "bytes": 15625
+  },
+  "block_inputs": {
+    "bundle": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+      "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+      "bytes": 5361626
+    },
+    "facts": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/input-audit-v1/authenticated-parent.json",
+      "sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+      "bytes": 73437
+    },
+    "phases": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-boundaries-v1/message-boundaries.json",
+      "sha256": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d",
+      "bytes": 541497
+    }
+  },
+  "selected": [
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-00.json",
+        "sha256": "cb8952e745e81abade3f613b8c864a91d3d3f11a509644931d1f35fd77d3de9d",
+        "bytes": 3766
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-00.json",
+        "sha256": "b4a341df3a5621eaa54aeb575955f0d99e5ff59ad19601e62c626cd077e246c8",
+        "bytes": 442392
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-00.json",
+        "sha256": "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb",
+        "bytes": 6797941
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-01.json",
+        "sha256": "b8074d20b4138e56ca06b1b61b3af6e675caa9b2375a5c9796558b1379bc50c8",
+        "bytes": 3216
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-01.json",
+        "sha256": "ef98ffcb5825abe97f52155ee055666196aaaed1eaa5c2a34a612c03681f02f6",
+        "bytes": 646726
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-01.json",
+        "sha256": "eccae21e8d73885afc9c0681d01ef78ebf298f47abbc9a3ad0c960bd6297a569",
+        "bytes": 9826062
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-02.json",
+        "sha256": "1b1d613301fad94d6030a42295be092392097a9be28d6f773fc59496e7959ac4",
+        "bytes": 3290
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-02.json",
+        "sha256": "3bd69b288083e529f9a24dbe18b15ce80285e2a10860ec7334f1d341edb27727",
+        "bytes": 432826
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-02.json",
+        "sha256": "1c04a87e48a1a509d59f81a4131fa1f6ef99e7a66b79d2102a7aab3c93713267",
+        "bytes": 6271749
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-03.json",
+        "sha256": "d84e1543e2bf1cb03b123003ace112ea5dee5d1bb9c83087a8d85b21011b4901",
+        "bytes": 3780
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-03.json",
+        "sha256": "f5c7052e726cefe56fd11bc0c0b809761fa476c6d45c2c7ffb2a852c6e94d0e4",
+        "bytes": 731823
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-03.json",
+        "sha256": "9a344633050ce20e1b7648e2f08f9544d64fbaa263ec85d890adac9d88618dc9",
+        "bytes": 17931911
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-04.json",
+        "sha256": "5bb6d339ca5c932b58d6a6114a9e858d42ef802e7e6155e332ebdd4921a61977",
+        "bytes": 3406
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-04.json",
+        "sha256": "c7d81ae062be63333e4da19e3ed0c0434b489e3d6473689ad81401ebb8efc0bf",
+        "bytes": 597426
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-04.json",
+        "sha256": "d05884ac18a1e6228b2a3180f90afdfb7abb50e0a0f0aa00f46640c89906d197",
+        "bytes": 14642041
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-05.json",
+        "sha256": "cd229a9e31f4c57a0fc3a87f94286b80046a2d5fc69d98d8b8ef618063365e14",
+        "bytes": 2928
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-05.json",
+        "sha256": "178385413eb410311b328e6ff22ca8cb6d2cc05caafba9553c82fcc3de20d98d",
+        "bytes": 536566
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-05.json",
+        "sha256": "fd581aece6d0a2809e109a4c0923db42d9057577ac457d5052cd30c709e9d1f8",
+        "bytes": 11348021
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-06.json",
+        "sha256": "577110624a67993a8b94bf60ef8e40f76a3edbe04a1770a0f67717c4fac9730a",
+        "bytes": 2928
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-06.json",
+        "sha256": "763e297733ede6f6ef053fbea816f31c3d39c558806c09670c91556e1789c99f",
+        "bytes": 480500
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-06.json",
+        "sha256": "f18280b6c2b3a555239d0b8b1bef2029a5886c4ebf45f0cf98fb9dc29819b5c2",
+        "bytes": 10850207
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-07.json",
+        "sha256": "1d4ca2a731514811791bcb0adb984199100930b87e0f8cabbeead3d0b2de52aa",
+        "bytes": 3434
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-07.json",
+        "sha256": "3ec890fabddbf2309a8a06f04e5b88276c645f6524ecab64b1f40bc6325bda29",
+        "bytes": 596016
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-07.json",
+        "sha256": "c86a73fd04952ed9813c159473607363165e0b13c29bec94f736cfe965ca9f23",
+        "bytes": 14874404
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-08.json",
+        "sha256": "750d9fd83ad91c594e78015a481e55d207c1a4f9f6db719e095eaec97180f87d",
+        "bytes": 2911
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-08.json",
+        "sha256": "991762a0f8217f8bab1d087d6400ace7b48a3f91a0a49471c419328dac7fe220",
+        "bytes": 319463
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-08.json",
+        "sha256": "6edebbc3ce912d32f406b1815f7f07561cae6f13ecf0f54a07edc301ff6307be",
+        "bytes": 7918001
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-09.json",
+        "sha256": "e4b541caf3543e59732c331c646c2e754e6a18e32b6744930e64257ef32c0354",
+        "bytes": 2916
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-09.json",
+        "sha256": "b93fa6de1f65e5485e9d6cfced3e7436fd30ae6501334c5568c67c30c5e89624",
+        "bytes": 523805
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-09.json",
+        "sha256": "f8853b172015d8e01c0e8615981b6bd70ac61ead5d6a7d98ad1f9c6d4d596c6a",
+        "bytes": 10786176
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-10.json",
+        "sha256": "049d88d62d1598578f8c08c70dd9eae2d5a7690e8648c307840d37a206543f94",
+        "bytes": 2912
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-10.json",
+        "sha256": "5cc398c76e4388d51bf206971bbf595f42bcb05eb41f7e170a8724d1ee295b43",
+        "bytes": 374563
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-10.json",
+        "sha256": "6e443aa576962145e7a03886d580c52467056b205fb6348c7a75464a8fd07399",
+        "bytes": 7902911
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-11.json",
+        "sha256": "f572140bfebd88b3a36ded82345231b1fa40e548b504ccb194010ec0660fd68f",
+        "bytes": 2953
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-11.json",
+        "sha256": "9a013d35219f3c955fdb892c9011dc12cf4d066f15bb582046cffab4acc3d2ae",
+        "bytes": 478916
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-11.json",
+        "sha256": "d675258404fa26d0795f386f47db3e0a6759538cf6bd5853192e42eb5da58330",
+        "bytes": 11335268
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-12.json",
+        "sha256": "e76a1b66b46eb0077593756473dc02379a951c2a8632a518ea5ffcecd2884a4c",
+        "bytes": 2910
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-12.json",
+        "sha256": "c8607ebda6f626c06249bae617a55a37dd138e3a3161e2e4506089dce71424d7",
+        "bytes": 318925
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-12.json",
+        "sha256": "0f974f65cdfff0dd93425cce58d5fd22862cb91464dbb762990fd6e11606ccf1",
+        "bytes": 8652279
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-13.json",
+        "sha256": "7e616953b1aa4c69d1a2c7e57225fd0db0c5c634d5528f5dbca2d1df8075e3e5",
+        "bytes": 2886
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-13.json",
+        "sha256": "f16547be1aa8fcaed528c13afc81f5c79d291b7c71af84cec6b6bc549b6f741f",
+        "bytes": 467448
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-13.json",
+        "sha256": "0fa6d8e9f4873ae715ec5a1b5004d0096600750f9627914845c962cd4f0d45db",
+        "bytes": 9445272
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-14.json",
+        "sha256": "2b691418614377745afff46e227ebe2cbc26a040247ed6a36ff22ec2327d8fe9",
+        "bytes": 2942
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-14.json",
+        "sha256": "6d8651ffc77d12100f1e552b2461a52a01ffbce6b1ec6a13fa32467b366809cb",
+        "bytes": 533152
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-14.json",
+        "sha256": "d583eba8bf7c4ae60f8c97daf730af206c877d0ff4ca9fe74d9848787b1d651b",
+        "bytes": 11461375
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-15.json",
+        "sha256": "3e2d9f4941a36c86b045c609bc7b5bfd12f336dbaf5a43944454755db8b892c9",
+        "bytes": 3575
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-15.json",
+        "sha256": "8a9882acc0e71466f12224c59a03b78b4b7e785d78fca2b3d76a10b6f6aedbf7",
+        "bytes": 2042818
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-15.json",
+        "sha256": "2fa57e85f5e47860db6c25f115d20176ee2a342609373749fbfd88dec0e77f58",
+        "bytes": 13420243
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-16.json",
+        "sha256": "9eee9790e28a72db2519fd7070d18d98c4d061ea6291e32d161a1dd651949f69",
+        "bytes": 3490
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-16.json",
+        "sha256": "b70c48ceefd55a97639d5b4664d9c59a3b218e64b8cb9412779dde91480bed52",
+        "bytes": 480797
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-16.json",
+        "sha256": "26e601ee417a340ec16f45bf423dd8f8f06b0828dafb2210134c3ed3b998695a",
+        "bytes": 9575158
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-17.json",
+        "sha256": "ae0bd6edca23bd9b9b965a9785e840877c13941bbe747e65bb761398424e63fc",
+        "bytes": 2902
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-17.json",
+        "sha256": "4b9b33311e9fdf8a025696041fd23ce2a8c4eb3a90fffb4eeb9cd3e9dcc6e51f",
+        "bytes": 578547
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-17.json",
+        "sha256": "edba926d54e4248daa8d9572bc6884013140de2bb09ce6fb9b530f856cc01e62",
+        "bytes": 10796789
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-18.json",
+        "sha256": "20e3ba43c994d4b5535de7eb944acf36324566c5b36a6502eb2a80a41eeb1fc3",
+        "bytes": 2922
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-18.json",
+        "sha256": "092754cd2406b83ad3c5e6771a0cc601aae640993e5c117041ca337dc219e270",
+        "bytes": 288309
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-18.json",
+        "sha256": "56d5d63deccefcadccb0e7f7da658d2a29818b1af1f33da869895f8265721bfe",
+        "bytes": 5223707
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-19.json",
+        "sha256": "6de60da105a47a54880b9dc31e74e09d35709b6e7e46a9eb7d75e8076425c853",
+        "bytes": 2892
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-19.json",
+        "sha256": "08ca6ac541f638fc8a24eea5613b44fc5b1296aa2d8546c0620f96969c38e6f1",
+        "bytes": 417243
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-19.json",
+        "sha256": "3e6925d53108041b6ea519e56c85c7b1c0e9d5d9b5a89be528ad9821f202cc64",
+        "bytes": 8356860
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-20.json",
+        "sha256": "7bf51a545e7348884099cbbb6f9a73c1ec7e0a43a8b35bbf729c43085aa5abee",
+        "bytes": 4063
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-20.json",
+        "sha256": "4bee754ee8be9a8a65a260f7dd49bf99a6733c5d423ef5e1f060c7d6433b9326",
+        "bytes": 7871693
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-20.json",
+        "sha256": "b1f65300de116433caf67089b6437b7c9f040811efdb1a846a99c237ec5e62b2",
+        "bytes": 74861713
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-21.json",
+        "sha256": "d526e36d2743e3c5ea703c49f9c2a77ec0620123a1fc91c7e98ab55f2d5480e6",
+        "bytes": 2920
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-21.json",
+        "sha256": "3a8cde3fab02f651d364ed899bdcb619ea0677dd929b4dcc660b109160537471",
+        "bytes": 298716
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-21.json",
+        "sha256": "ceb0891badad9017a3154c1a96a896107b5786881ff7f94ae63440f9c56ac3f9",
+        "bytes": 5418708
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-22.json",
+        "sha256": "b81a86ffc373877975f5a9971426bdb675888b5e128f8ec77a0b962a6e4e80f9",
+        "bytes": 3466
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-22.json",
+        "sha256": "933c11d799f9f3c681b8985f301ba04fedfac9267365b68e996aa4538d0dc0cb",
+        "bytes": 504089
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-22.json",
+        "sha256": "608014bcc0ca2f893df1dc201519be4aa6f245353a2740fde06953336219972a",
+        "bytes": 10387028
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-23.json",
+        "sha256": "1a39e5ea210c5ddf19782bb23295ed64a680d5960c635f2d677bba69c03e7c55",
+        "bytes": 2940
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-23.json",
+        "sha256": "43670c1ceadd1c7c1dfa344e3d23800beeebfc8933691aa767b2b7ebc7a6dabc",
+        "bytes": 826997
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-23.json",
+        "sha256": "c839e4a8e61c86b2f07716b1782245c62b22ac5a32cbf0f712ee27203a700183",
+        "bytes": 14725332
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-24.json",
+        "sha256": "8fbf0994489503b2ab0232aaca12b25a813a9f7e67327dc88cfeba269b4f7c9f",
+        "bytes": 2747
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-24.json",
+        "sha256": "5d35be54c313dcf4a23c5828f4899efe9d8a86a93cc4fd2fa99083146d4d8e3d",
+        "bytes": 783101
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-24.json",
+        "sha256": "87d72d1b35b1e662b9410f607f19c8b94f1254f787ec574bdd95c8cf1a1dc83a",
+        "bytes": 57663234
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-25.json",
+        "sha256": "526ceeab0b8443434de45b18fe7e50835f22e598b8de1ff3345d9bc620918094",
+        "bytes": 2658
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-25.json",
+        "sha256": "828f7fb127340b2cb2c40d536cb4aa6bb0726f9da3311bbe47dac7232ce6f486",
+        "bytes": 462758
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-25.json",
+        "sha256": "d8756e6e3fb7caa7a815e35b7593a815c500976b6f435641e8604d1087447320",
+        "bytes": 9262421
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-26.json",
+        "sha256": "aef1cc4de44fbd7e4320f6b487fa9a869e47054ae4790cba77cfa27e64ca0b1b",
+        "bytes": 2676
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-26.json",
+        "sha256": "553d3c251866cd6ad17b6698b8779e33e5a385a3dff48499d1f4dc316dd520e0",
+        "bytes": 671965
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-26.json",
+        "sha256": "39db4ea94807633bdbdab0beebd03206cf0814d1c0f08f1b8e16f82f3bf957d0",
+        "bytes": 14164272
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-27.json",
+        "sha256": "356d0999c4cdeeb32f694c9cf74b1c55bcdb1f58f23dfec77160a5c95bf895b7",
+        "bytes": 2869
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-27.json",
+        "sha256": "6741f33055c1421ea3b7c1dbd7ca1f16e721b0ce2ff6096b8a424c18615fc35b",
+        "bytes": 469152
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-27.json",
+        "sha256": "1b04fb7fe3730c53feea6365c0230607bd00a78934f5986ae641a64eab0dd1f9",
+        "bytes": 10372173
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-28.json",
+        "sha256": "ae721e938acb71d0b36f1b6909ee3f035c80c95a042c78efc9fdd2f23c5123b0",
+        "bytes": 2958
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-28.json",
+        "sha256": "c0895ee0ff8c63d1d4d266975bfa417d629ae364b9b84a79582735b62885974c",
+        "bytes": 491162
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-28.json",
+        "sha256": "74716193314b44c351739a054f2511d284533113840f601ba3f797d7e9ef98fd",
+        "bytes": 8792602
+      }
+    },
+    {
+      "delta": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-29.json",
+        "sha256": "85cdb7371624342a6f6b0b6ea3e80aa34d4a690d5836785a9881abf8270c5b61",
+        "bytes": 973
+      },
+      "resources": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-29.json",
+        "sha256": "1faa73f4e993479449615b55e942f09daf1b79a6eaf5e963d93931481de2b604",
+        "bytes": 3023
+      },
+      "trace": {
+        "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-29.json",
+        "sha256": "b0fb499a0bd2811120e5273fe6172bf56e99c5dce7c341d503732da1c88650f7",
+        "bytes": 2313
+      }
+    }
+  ]
+}
