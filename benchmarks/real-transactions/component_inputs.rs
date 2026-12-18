@@ -35,6 +35,13 @@ pub struct MatchedRead {
 }
 
 #[derive(Clone, Debug)]
+pub struct MatchedOwnedRead {
+    pub receive_index: usize,
+    pub flag: u64,
+    pub tuple: Vec<u64>,
+}
+
+#[derive(Clone, Debug)]
 pub struct BlockedReceive {
     pub receive_index: usize,
     pub key: Option<ResourceKey>,
@@ -57,6 +64,7 @@ pub struct CanonicalZeroChoice {
 pub struct GatheredInputs {
     pub inputs: Vec<u64>,
     pub reads: Vec<MatchedRead>,
+    pub owned_reads: Vec<MatchedOwnedRead>,
     /// Explicit zeroInputs or unknown bits proved irrelevant to all remaining
     /// obligations by static/checked partial dependency analysis.
     pub canonical_zero_bits: Vec<usize>,
@@ -69,6 +77,7 @@ pub struct UnresolvedInputs {
     pub raw_input_bits: Vec<usize>,
     pub blocked: Vec<BlockedReceive>,
     pub reasons: Vec<String>,
+    pub owned_reads: Vec<MatchedOwnedRead>,
     pub canceled_pairs: Vec<CanceledResourcePair>,
     pub canonical_choices: Vec<CanonicalZeroChoice>,
 }
@@ -979,9 +988,15 @@ pub fn gather(
     control: &ExecutionControl,
     lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<GatherOutcome> {
-    gather_impl(circuit, control, lookup, None, None, |_, _| {
-        Err(invalid("pure advice is disabled in gather"))
-    })
+    gather_impl(
+        circuit,
+        control,
+        lookup,
+        |_| Ok(None),
+        None,
+        None,
+        |_, _| Err(invalid("pure advice is disabled in gather")),
+    )
 }
 
 /// Forward-only pure-call advice. Every argument must already be known, and
@@ -1006,6 +1021,7 @@ pub fn gather_with_calls(
         circuit,
         control,
         lookup,
+        |_| Ok(None),
         Some(pure_callees),
         None,
         |name, arguments| {
@@ -1035,6 +1051,38 @@ pub fn gather_with_program_calls(
         circuit,
         control,
         lookup,
+        |_| Ok(None),
+        Some(pure_callees),
+        Some(compiled),
+        |name, arguments| {
+            let entry = compiled
+                .entry(name)
+                .ok_or_else(|| invalid("pure callback has no certified component ID"))?;
+            evaluate_pure(entry.component, arguments)
+        },
+    )
+}
+
+/// As gather_with_program_calls, with a read-only lookup of the ACTUAL owned
+/// journal head21=[21,run,frontier,top] or runless allocator27=[27,nextOwner].
+/// These are the only two admitted owned schemas, once each per candidate.
+/// None stays unresolved; no synthetic counter or initial history is supplied.
+/// The caller must audit every matched tuple against actual kernel receives
+/// and apply the real owned packet transition only after local validation.
+pub fn gather_with_owned(
+    circuit: &NamedCircuit,
+    control: &ExecutionControl,
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
+    pure_callees: &BTreeMap<String, NamedCircuit>,
+    compiled: &CompiledPureDirectory<'_>,
+    mut evaluate_pure: impl FnMut(u32, &[u64]) -> Result<Vec<u64>>,
+) -> Result<GatherOutcome> {
+    gather_impl(
+        circuit,
+        control,
+        lookup,
+        lookup_owned,
         Some(pure_callees),
         Some(compiled),
         |name, arguments| {
@@ -1050,6 +1098,7 @@ fn gather_impl(
     circuit: &NamedCircuit,
     control: &ExecutionControl,
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    mut lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
     pure_callees: Option<&BTreeMap<String, NamedCircuit>>,
     compiled: Option<&CompiledPureDirectory<'_>>,
     mut evaluate_pure: impl FnMut(&str, &[u64]) -> Result<Vec<u64>>,
@@ -1072,6 +1121,7 @@ fn gather_impl(
             reasons: vec![
                 "requires an explicit pure-call/advice or pessimistic-handler provider".into(),
             ],
+            owned_reads: vec![],
             canceled_pairs: vec![],
             canonical_choices: choice_report(&circuit.zero_inputs, &[], &[]),
         }));
@@ -1090,7 +1140,9 @@ fn gather_impl(
         u64::from(control.memory_words),
     ];
     let mut matched = BTreeMap::<usize, MatchedRead>::new();
+    let mut matched_owned = BTreeMap::<usize, MatchedOwnedRead>::new();
     let mut cache = BTreeMap::<ResourceKey, Vec<u64>>::new();
+    let mut owned_cache = BTreeMap::<u64, Vec<u64>>::new();
     let mut pairs = BTreeMap::<usize, usize>::new();
     let mut used_sends = vec![false; circuit.sends.len()];
     let mut static_choices = Vec::new();
@@ -1127,6 +1179,7 @@ fn gather_impl(
         let mut blocked = Vec::new();
         let mut call_reasons = Vec::new();
         let mut controls = 0;
+        let mut owned_receives = BTreeSet::new();
         for (index, port) in circuit.receives.iter().enumerate() {
             if pairs.contains_key(&index) {
                 continue;
@@ -1139,6 +1192,61 @@ fn gather_impl(
                         key: None,
                         reason: "control contains an unresolved selector or nonlinear binding"
                             .into(),
+                    });
+                }
+                continue;
+            }
+            let owned_flag = if matches!(port.len(), 2 | 4) {
+                known_word(circuit, &wires, &port[0])?
+            } else {
+                None
+            };
+            if matches!(owned_flag, Some(21 | 27)) {
+                let flag = owned_flag.unwrap();
+                let width = if flag == 21 { 4 } else { 2 };
+                if port.len() != width || !owned_receives.insert(flag) {
+                    return Err(invalid(
+                        "candidate has a repeated or malformed owned packet",
+                    ));
+                }
+                let tuple = if let Some(tuple) = owned_cache.get(&flag) {
+                    Some(tuple.clone())
+                } else {
+                    lookup_owned(flag)?
+                };
+                let Some(tuple) = tuple else {
+                    blocked.push(BlockedReceive {
+                        receive_index: index,
+                        key: None,
+                        reason: format!("no actual owned tuple for flag {flag}"),
+                    });
+                    continue;
+                };
+                if tuple.len() != width
+                    || tuple[0] != flag
+                    || (flag == 21 && tuple[1] != control.run)
+                {
+                    return Err(invalid(
+                        "owned callback returned a different schema/flag/run",
+                    ));
+                }
+                owned_cache.insert(flag, tuple.clone());
+                if bind_tuple(circuit, &wires, port, &tuple, &mut equations)? {
+                    matched_owned.insert(
+                        index,
+                        MatchedOwnedRead {
+                            receive_index: index,
+                            flag,
+                            tuple,
+                        },
+                    );
+                } else {
+                    blocked.push(BlockedReceive {
+                        receive_index: index,
+                        key: None,
+                        reason: format!(
+                            "owned flag {flag} contains an unresolved selector/nonlinear binding"
+                        ),
                     });
                 }
                 continue;
@@ -1284,6 +1392,7 @@ fn gather_impl(
                 raw_input_bits: missing,
                 blocked,
                 reasons: call_reasons,
+                owned_reads: matched_owned.into_values().collect(),
                 canceled_pairs: pair_report(&pairs),
                 canonical_choices: choice_report(
                     &circuit.zero_inputs,
@@ -1307,6 +1416,7 @@ fn gather_impl(
         return Ok(GatherOutcome::Ready(GatheredInputs {
             inputs,
             reads: matched.into_values().collect(),
+            owned_reads: matched_owned.into_values().collect(),
             canonical_zero_bits,
             canceled_pairs: pair_report(&pairs),
             canonical_choices: choice_report(
