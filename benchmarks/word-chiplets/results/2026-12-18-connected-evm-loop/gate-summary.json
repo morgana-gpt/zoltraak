@@ -1,0 +1,461 @@
+[
+  {
+    "iterations": 1,
+    "mode": "direct",
+    "salt": 19,
+    "opcode_visits": 17,
+    "gas_used": 52,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 92608,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 94952,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 93184,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 91528,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 1,
+      "0x03": 1,
+      "0x18": 1,
+      "0x50": 1,
+      "0x57": 1,
+      "0x5B": 1,
+      "0x60": 2,
+      "0x63": 1,
+      "0x7F": 3,
+      "0x80": 1,
+      "0x90": 3
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746637,
+      88,
+      11863788345444418723,
+      684547143360315401
+    ]
+  },
+  {
+    "iterations": 1,
+    "mode": "staged",
+    "salt": 19,
+    "opcode_visits": 17,
+    "gas_used": 52,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 94744,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 95440,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 94656,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 95424,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 1,
+      "0x03": 1,
+      "0x18": 1,
+      "0x50": 1,
+      "0x57": 1,
+      "0x5B": 1,
+      "0x60": 2,
+      "0x63": 1,
+      "0x7F": 3,
+      "0x80": 1,
+      "0x90": 3
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746637,
+      88,
+      11863788345444418723,
+      684547143360315401
+    ]
+  },
+  {
+    "iterations": 1,
+    "mode": "fused",
+    "salt": 19,
+    "opcode_visits": 17,
+    "gas_used": 52,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 95888,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 96168,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 94192,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 95736,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 1,
+      "0x03": 1,
+      "0x18": 1,
+      "0x50": 1,
+      "0x57": 1,
+      "0x5B": 1,
+      "0x60": 2,
+      "0x63": 1,
+      "0x7F": 3,
+      "0x80": 1,
+      "0x90": 3
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746637,
+      88,
+      11863788345444418723,
+      684547143360315401
+    ]
+  },
+  {
+    "iterations": 3,
+    "mode": "direct",
+    "salt": 19,
+    "opcode_visits": 43,
+    "gas_used": 140,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 95984,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 96576,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 96144,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 95760,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 3,
+      "0x03": 3,
+      "0x18": 3,
+      "0x50": 1,
+      "0x57": 3,
+      "0x5B": 3,
+      "0x60": 6,
+      "0x63": 1,
+      "0x7F": 7,
+      "0x80": 3,
+      "0x90": 9
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746765,
+      80,
+      11863788345444418723,
+      684547143360315415
+    ]
+  },
+  {
+    "iterations": 3,
+    "mode": "staged",
+    "salt": 19,
+    "opcode_visits": 43,
+    "gas_used": 140,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 98224,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 97872,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 99616,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 98416,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 3,
+      "0x03": 3,
+      "0x18": 3,
+      "0x50": 1,
+      "0x57": 3,
+      "0x5B": 3,
+      "0x60": 6,
+      "0x63": 1,
+      "0x7F": 7,
+      "0x80": 3,
+      "0x90": 9
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746765,
+      80,
+      11863788345444418723,
+      684547143360315415
+    ]
+  },
+  {
+    "iterations": 3,
+    "mode": "fused",
+    "salt": 19,
+    "opcode_visits": 43,
+    "gas_used": 140,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 98304,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 97760,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 96336,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 98560,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 3,
+      "0x03": 3,
+      "0x18": 3,
+      "0x50": 1,
+      "0x57": 3,
+      "0x5B": 3,
+      "0x60": 6,
+      "0x63": 1,
+      "0x7F": 7,
+      "0x80": 3,
+      "0x90": 9
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401746765,
+      80,
+      11863788345444418723,
+      684547143360315415
+    ]
+  },
+  {
+    "iterations": 65,
+    "mode": "direct",
+    "salt": 19,
+    "opcode_visits": 849,
+    "gas_used": 2868,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 163128,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 164624,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 164816,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 164664,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 65,
+      "0x03": 65,
+      "0x18": 65,
+      "0x50": 1,
+      "0x57": 65,
+      "0x5B": 65,
+      "0x60": 130,
+      "0x63": 1,
+      "0x7F": 131,
+      "0x80": 65,
+      "0x90": 195
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401742541,
+      344,
+      11863788345444418723,
+      684547143360315849
+    ]
+  },
+  {
+    "iterations": 65,
+    "mode": "staged",
+    "salt": 19,
+    "opcode_visits": 849,
+    "gas_used": 2868,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 166384,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 165384,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 167560,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 165152,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 65,
+      "0x03": 65,
+      "0x18": 65,
+      "0x50": 1,
+      "0x57": 65,
+      "0x5B": 65,
+      "0x60": 130,
+      "0x63": 1,
+      "0x7F": 131,
+      "0x80": 65,
+      "0x90": 195
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401742541,
+      344,
+      11863788345444418723,
+      684547143360315849
+    ]
+  },
+  {
+    "iterations": 65,
+    "mode": "fused",
+    "salt": 19,
+    "opcode_visits": 849,
+    "gas_used": 2868,
+    "source_count": 344,
+    "live_components": 12,
+    "proof_bytes": 166832,
+    "accepted": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "changed ADD result",
+        "proof_bytes": 164200,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final accumulator",
+        "proof_bytes": 166584,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed JUMPI taken flag",
+        "proof_bytes": 164560,
+        "rejected": true
+      }
+    ],
+    "opcode_counts": {
+      "0x00": 1,
+      "0x01": 65,
+      "0x03": 65,
+      "0x18": 65,
+      "0x50": 1,
+      "0x57": 65,
+      "0x5B": 65,
+      "0x60": 130,
+      "0x63": 1,
+      "0x7F": 131,
+      "0x80": 65,
+      "0x90": 195
+    },
+    "final_result_little_endian_limbs": [
+      1998381495401742541,
+      344,
+      11863788345444418723,
+      684547143360315849
+    ]
+  }
+]
