@@ -255,25 +255,31 @@ pub fn normalize(message: &AdmittedMessage) -> Result<NormalizedMessage> {
         in_word_offset = 0;
     }
 
-    let mut block_hashes = BTreeMap::new();
-    for entry in &context.block_hashes {
-        if block_hashes.insert(entry.number, entry.hash).is_some() {
-            return Err(invalid("duplicate authoritative block-hash index"));
-        }
-    }
     let window = if context.block_number[1..] == [0; 3] {
         context.block_number[0].min(256)
     } else {
         256
     };
+    let in_window: BTreeSet<_> = (1..=window)
+        .map(|distance| previous_block(context.block_number, distance))
+        .collect();
+    let mut block_hashes = BTreeMap::new();
+    for entry in &context.block_hashes {
+        if !in_window.contains(&entry.number) {
+            return Err(invalid("authoritative block-hash index outside previous256 blocks"));
+        }
+        if block_hashes.insert(entry.number, entry.hash).is_some() {
+            return Err(invalid("duplicate authoritative block-hash index"));
+        }
+    }
     for distance in 1..=window {
         let index = previous_block(context.block_number, distance);
-        auxiliary.push(history_packet(
-            message.run,
-            18,
-            index,
-            block_hashes.get(&index).copied().unwrap_or([0; 4]),
-        ));
+        // Omission declares no history value. An actual BLOCKHASH read of a
+        // missing in-window index must therefore fail full resource closure;
+        // it cannot acquire authority from an invented zero default.
+        if let Some(&value) = block_hashes.get(&index) {
+            auxiliary.push(history_packet(message.run, 18, index, value));
+        }
     }
     for (index, &value) in context.blob_hashes.iter().enumerate() {
         auxiliary.push(history_packet(
