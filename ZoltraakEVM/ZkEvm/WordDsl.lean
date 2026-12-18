@@ -86,6 +86,9 @@ inductive Operation where
   | fixedShift (value : Expr) (amount : Nat) (direction : Direction)
   /-- Results are explicitly named [shifted result, mask, conjunction]. -/
   | shift64 (value amount : Expr) (direction : Direction)
+  /-- One shared mask for adjacent little-endian words. Results are shifted
+  words, the mask, retained words, and optionally the retained boundary fill. -/
+  | shiftChain64 (values : Array Expr) (amount : Expr) (direction : Direction) (fill : Option Expr)
   | codeByte (code : Array Expr) (index : Expr)
   deriving ToJson, FromJson
 
