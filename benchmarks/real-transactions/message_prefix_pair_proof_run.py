@@ -2,14 +2,16 @@
 """Replay actual cuts0/1 into guarded898 and prove one aggregate; no outer fees/block claim."""
 import argparse
 import json
+import os
 from pathlib import Path
+import resource
 import signal
 import subprocess
-import time
 
 from tx0_guarded_replay_run import (
-    CORE_SOURCE, ROOT, RUNTIME_SHA, digest, interrupted, require, run,
+    CORE_SOURCE, ROOT, RUNTIME_SHA, digest, require,
 )
+from verify_message_batch_run import cancel, run
 
 PINS = {
     'base': '1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421',
@@ -21,14 +23,17 @@ PINS = {
 HELPERS = {
     'message_claim.rs': '0bdec20a3d5293a37f6186a27838ba57b33b419411d0828218fb679566889f3d',
     'tx0_guarded_replay_run.py': '9c801585851240de6bd1edc75909c099274997d123dc78774bc658b742655c05',
+    'verify_message_batch_run.py': '4897ec89880f890c255b124c12b090f9ab09ecb40b96e4657ba4f5f22dee99c1',
 }
 ALIASES = {'rcs': 'rcs', 'parallel': 'experimental_parallel',
            'serde_json': 'serde_json', 'sha2': 'sha2'}
 
 
 def main():
-    signal.signal(signal.SIGTERM, interrupted)
-    signal.signal(signal.SIGINT, interrupted)
+    signal.signal(signal.SIGTERM, cancel)
+    signal.signal(signal.SIGINT, cancel)
+    reserve, total_cap = 512 << 20, 24 << 30
+    resource.setrlimit(resource.RLIMIT_AS, (reserve, total_cap))
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ('runtime-manifest', 'base', 'guarded', 'worker', 'guard-manifest',
                   'boundaries', 'plan0', 'plan1', 'output'):
@@ -103,19 +108,16 @@ def main():
         timing_scope='one correctness gate only; no benchmark or throughput claim', runs=[])
     try:
         for phase, cmd in phases:
-            start = time.monotonic()
-            with (output / f'{phase}.log').open('w') as log:
-                code, rss = run(cmd, log)
-            manifest['runs'].append(dict(phase=phase, returncode=code,
-                                         seconds=time.monotonic()-start, peak_rss_kib=rss))
+            run(cmd, output / f'{phase}.log', 600, total_cap - reserve,
+                dict(os.environ, RAYON_NUM_THREADS='4'), manifest, output, phase)
             if executable.exists():
                 manifest['executable_sha256'] = digest(executable)
             (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-            require(code == 0, f"{phase} failed; see {output / (phase + '.log')}")
         manifest['outputs_sha256'] = {
             str(path.relative_to(output)): digest(path)
             for path in (output / 'proof').rglob('*') if path.is_file()}
         manifest['completed'] = True
+        manifest['all_started_children_reaped'] = True
     except BaseException:
         manifest['completed'] = False
         raise
