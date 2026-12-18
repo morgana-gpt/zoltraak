@@ -40,6 +40,7 @@ const PREFIX: [(usize, u64, u64); 6] = [
 ];
 const STACK_KEY: &str = "tx0:prefix-stack-declarations";
 const COLD_KEY: &str = "tx0:prefix-cold-declarations";
+const MEMORY_KEY: &str = "tx0:prefix-memory-declarations";
 type Key = (u64, u64, u64);
 
 fn invalid(detail: impl Into<String>) -> Error {
@@ -403,8 +404,8 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
 
 fn scratch_provider(prelude: &RootPrelude, namespace: u64, words: Vec<Value>) -> Result<Value> {
     require(
-        matches!(namespace, 3 | 4),
-        "only frame stack/cold scratch is supported",
+        matches!(namespace, 0 | 3 | 4),
+        "only frame memory/stack/cold scratch is supported",
     )?;
     let c = ExecutionControl::from_tuple(&prelude.control)?;
     let demands: Vec<_> = prelude
@@ -417,7 +418,12 @@ fn scratch_provider(prelude: &RootPrelude, namespace: u64, words: Vec<Value>) ->
         "missing unique GENERATED frame scratch demand",
     )?;
     let demand = demands[0].0;
-    let key = if namespace == 3 { STACK_KEY } else { COLD_KEY };
+    let key = match namespace {
+        0 => MEMORY_KEY,
+        3 => STACK_KEY,
+        4 => COLD_KEY,
+        _ => unreachable!(),
+    };
     Ok(
         json!({"replacement_key":key,"operation":{"kind":"scratch_declarations","job":{
         "run":c.run,"namespace":namespace,"owner":c.frame,"limit":demand[4],"final_clock":demand[5],"words":words}}}),
@@ -434,7 +440,7 @@ fn materialize_provider(
         return Ok(false);
     }
     let c = ExecutionControl::from_tuple(&l.control)?;
-    let step = if matches!(key.0, 3 | 4) && key.1 == c.frame {
+    let step = if matches!(key.0, 0 | 3 | 4) && key.1 == c.frame {
         let demands: Vec<_> = p
             .balance
             .iter()
@@ -487,7 +493,7 @@ fn materialize_provider(
         emitted.len() == 1 && emitted[0][4] == 0,
         "provider did not emit the exact initial row",
     )?;
-    if matches!(key.0, 3 | 4) {
+    if matches!(key.0, 0 | 3 | 4) {
         require(
             emitted[0][5..9] == [0; 4],
             "scratch provider emitted nonzero initial data",
@@ -560,9 +566,15 @@ fn finalize_providers(
             {
                 args[45 + i] = json!(l.read(6, c.run, *field)?[4]);
             }
-        } else if key == STACK_KEY || key == COLD_KEY {
+        } else if key == STACK_KEY || key == COLD_KEY || key == MEMORY_KEY {
             let c = ExecutionControl::from_tuple(&l.control)?;
-            let namespace = if key == STACK_KEY { 3 } else { 4 };
+            let namespace = if key == STACK_KEY {
+                3
+            } else if key == COLD_KEY {
+                4
+            } else {
+                0
+            };
             operation["job"]["words"] = json!(
                 l.memory
                     .iter()
@@ -766,19 +778,18 @@ pub fn generate(
                         ),
                     )?;
                 }
-                let execution = match program.run(
-                    *id as u32,
-                    &gathered.inputs,
-                    |_, site, context, count| integers::witness_advice(site, context, count),
-                ) {
-                    Ok(execution) => execution,
-                    Err(error) => {
-                        diagnostics.push(
+                let execution =
+                    match program.run(*id as u32, &gathered.inputs, |_, site, context, count| {
+                        integers::witness_advice(site, context, count)
+                    }) {
+                        Ok(execution) => execution,
+                        Err(error) => {
+                            diagnostics.push(
                             json!({"id":id,"name":circuit.name,"kernel_error":error.to_string()}),
                         );
-                        continue;
-                    }
-                };
+                            continue;
+                        }
+                    };
                 if let Err(error) = validate::local_frames(&program.source, &execution.frames) {
                     diagnostics.push(
                         json!({"id":id,"name":circuit.name,"local_guard_error":error.to_string()}),
