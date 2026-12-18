@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "block_number": 18884864,
+  "phases_sha256": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d",
+  "scope": "Hash pins for existing accepted host artifacts; no extraction, EVM execution or circuit validation",
+  "transactions": [
+    {
+      "transaction_index": 0,
+      "transaction_hash": "0xad29c34823f2520465bb1e02280da53eb97d860aa101d741ff3ef29f7bcb1023",
+      "delta_sha256": "cb8952e745e81abade3f613b8c864a91d3d3f11a509644931d1f35fd77d3de9d",
+      "phase_replay_sha256": "d87ef10b0c42e1f9d2767936fd205786b6c41b55885fcf8c28c3080a65532cc0",
+      "resource_sha256": "b4a341df3a5621eaa54aeb575955f0d99e5ff59ad19601e62c626cd077e246c8",
+      "trace_sha256": "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb"
+    },
+    {
+      "transaction_index": 1,
+      "transaction_hash": "0x1472b6431daaf0113d9ed9b221f4748a92c998c32c0b5b10fd74aa886f2b7f20",
+      "delta_sha256": "b8074d20b4138e56ca06b1b61b3af6e675caa9b2375a5c9796558b1379bc50c8",
+      "phase_replay_sha256": "5a44caa2824fa7d71ef0d78a02bf86ab644af1d306a73e39b7568e2d2fc91094",
+      "resource_sha256": "ef98ffcb5825abe97f52155ee055666196aaaed1eaa5c2a34a612c03681f02f6",
+      "trace_sha256": "eccae21e8d73885afc9c0681d01ef78ebf298f47abbc9a3ad0c960bd6297a569"
+    },
+    {
+      "transaction_index": 2,
+      "transaction_hash": "0x96c238d395459dc797208f25d20f87b3f9da2755f45c4244b8ab6050a431f997",
+      "delta_sha256": "1b1d613301fad94d6030a42295be092392097a9be28d6f773fc59496e7959ac4",
+      "phase_replay_sha256": "17a9b659d550ac631fe8f9ecee56534529d771eefd5b0668964a61478e5c9cae",
+      "resource_sha256": "3bd69b288083e529f9a24dbe18b15ce80285e2a10860ec7334f1d341edb27727",
+      "trace_sha256": "1c04a87e48a1a509d59f81a4131fa1f6ef99e7a66b79d2102a7aab3c93713267"
+    },
+    {
+      "transaction_index": 3,
+      "transaction_hash": "0x321bd4b8ce74898b6babdd77ed38fbfa388ed0389b6be43d422b7e52f2b272da",
+      "delta_sha256": "d84e1543e2bf1cb03b123003ace112ea5dee5d1bb9c83087a8d85b21011b4901",
+      "phase_replay_sha256": "b35d0a4ec7f658a1465466f982c7e5cda0695a7ebf238927693c6acf4a45b867",
+      "resource_sha256": "f5c7052e726cefe56fd11bc0c0b809761fa476c6d45c2c7ffb2a852c6e94d0e4",
+      "trace_sha256": "9a344633050ce20e1b7648e2f08f9544d64fbaa263ec85d890adac9d88618dc9"
+    },
+    {
+      "transaction_index": 4,
+      "transaction_hash": "0x3e1eb983ddc0789784af67cebbf47a1fc685016ec9ac6b9c7cd9a454ce9f9b3f",
+      "delta_sha256": "5bb6d339ca5c932b58d6a6114a9e858d42ef802e7e6155e332ebdd4921a61977",
+      "phase_replay_sha256": "0a467e2d28bb20b6048ee9a79d310823e755274fc3d44aab2eac0b5ffbb2edaa",
+      "resource_sha256": "c7d81ae062be63333e4da19e3ed0c0434b489e3d6473689ad81401ebb8efc0bf",
+      "trace_sha256": "d05884ac18a1e6228b2a3180f90afdfb7abb50e0a0f0aa00f46640c89906d197"
+    },
+    {
+      "transaction_index": 5,
+      "transaction_hash": "0xf4244bec46efa15665ac44d03fc0a930bab96bf0a9859036eeb6cb1a74b7b24a",
+      "delta_sha256": "cd229a9e31f4c57a0fc3a87f94286b80046a2d5fc69d98d8b8ef618063365e14",
+      "phase_replay_sha256": "15f31fd24bac495b9113245cda6ce2776fa1cd14c241fc6cc022c847cfc403ce",
+      "resource_sha256": "178385413eb410311b328e6ff22ca8cb6d2cc05caafba9553c82fcc3de20d98d",
+      "trace_sha256": "fd581aece6d0a2809e109a4c0923db42d9057577ac457d5052cd30c709e9d1f8"
+    },
+    {
+      "transaction_index": 6,
+      "transaction_hash": "0x62fba4cae108803a2f419489138409489af6dd3cd1016162b719383e7d4bb9c5",
+      "delta_sha256": "577110624a67993a8b94bf60ef8e40f76a3edbe04a1770a0f67717c4fac9730a",
+      "phase_replay_sha256": "509a3d6d94b8ccb6ca4737abcc8bdcdfc1b032833b7718d7cdd06741c1f31386",
+      "resource_sha256": "763e297733ede6f6ef053fbea816f31c3d39c558806c09670c91556e1789c99f",
+      "trace_sha256": "f18280b6c2b3a555239d0b8b1bef2029a5886c4ebf45f0cf98fb9dc29819b5c2"
+    },
+    {
+      "transaction_index": 7,
+      "transaction_hash": "0x81a242946a01cdd4ab5c5a7cfcc68f24ed1d55f48bd901dca60c3d8f330deba7",
+      "delta_sha256": "1d4ca2a731514811791bcb0adb984199100930b87e0f8cabbeead3d0b2de52aa",
+      "phase_replay_sha256": "0c73804dc0b27c5791766055312fced198c25faf7a0a301047e8f1f2fef677e1",
+      "resource_sha256": "3ec890fabddbf2309a8a06f04e5b88276c645f6524ecab64b1f40bc6325bda29",
+      "trace_sha256": "c86a73fd04952ed9813c159473607363165e0b13c29bec94f736cfe965ca9f23"
+    },
+    {
+      "transaction_index": 8,
+      "transaction_hash": "0xa42f7da246190c2100991efe9030548f435af77b793395a21b711f7f0f793904",
+      "delta_sha256": "750d9fd83ad91c594e78015a481e55d207c1a4f9f6db719e095eaec97180f87d",
+      "phase_replay_sha256": "a047e8bad9f2007ae7dad96383067fb311900859ff8c11690e3497d043a5b4c4",
+      "resource_sha256": "991762a0f8217f8bab1d087d6400ace7b48a3f91a0a49471c419328dac7fe220",
+      "trace_sha256": "6edebbc3ce912d32f406b1815f7f07561cae6f13ecf0f54a07edc301ff6307be"
+    },
+    {
+      "transaction_index": 9,
+      "transaction_hash": "0x05d4e3941b9dde5c7ecf3f540381a54e1902a8ce5849f0778175baa0f4a77730",
+      "delta_sha256": "e4b541caf3543e59732c331c646c2e754e6a18e32b6744930e64257ef32c0354",
+      "phase_replay_sha256": "798b586bb51fe38d27f192e1468f53af25527b9b700ef10d1c51dcfba91a4741",
+      "resource_sha256": "b93fa6de1f65e5485e9d6cfced3e7436fd30ae6501334c5568c67c30c5e89624",
+      "trace_sha256": "f8853b172015d8e01c0e8615981b6bd70ac61ead5d6a7d98ad1f9c6d4d596c6a"
+    },
+    {
+      "transaction_index": 10,
+      "transaction_hash": "0x27712362ac5d02f98a853bff34fec8ee539e369360cfef94a5d053dfb9489ccb",
+      "delta_sha256": "049d88d62d1598578f8c08c70dd9eae2d5a7690e8648c307840d37a206543f94",
+      "phase_replay_sha256": "01a3ae390e30b3ad0057066761cc0f039d2fcedc4f524e4edff7aa3cb6a3f442",
+      "resource_sha256": "5cc398c76e4388d51bf206971bbf595f42bcb05eb41f7e170a8724d1ee295b43",
+      "trace_sha256": "6e443aa576962145e7a03886d580c52467056b205fb6348c7a75464a8fd07399"
+    },
+    {
+      "transaction_index": 11,
+      "transaction_hash": "0x4eb26d3ce250113bf1b91a84966d1bb5c77d660213bffefa2186198d06671d8c",
+      "delta_sha256": "f572140bfebd88b3a36ded82345231b1fa40e548b504ccb194010ec0660fd68f",
+      "phase_replay_sha256": "5760f3f2c68ee7279bfd3350607e6758ea14986af4b66d29c955ce161129867b",
+      "resource_sha256": "9a013d35219f3c955fdb892c9011dc12cf4d066f15bb582046cffab4acc3d2ae",
+      "trace_sha256": "d675258404fa26d0795f386f47db3e0a6759538cf6bd5853192e42eb5da58330"
+    },
+    {
+      "transaction_index": 12,
+      "transaction_hash": "0x92b841ad48eb4ee860b73275cfc4fe3ecd79cc2af03335d7c32afae61545ac28",
+      "delta_sha256": "e76a1b66b46eb0077593756473dc02379a951c2a8632a518ea5ffcecd2884a4c",
+      "phase_replay_sha256": "50d1f5336bf600cf6a95b4b67d40b100ca69d683bcf5cdaeae2a77c60fc26fc3",
+      "resource_sha256": "c8607ebda6f626c06249bae617a55a37dd138e3a3161e2e4506089dce71424d7",
+      "trace_sha256": "0f974f65cdfff0dd93425cce58d5fd22862cb91464dbb762990fd6e11606ccf1"
+    },
+    {
+      "transaction_index": 13,
+      "transaction_hash": "0x65db8256c53917e431bceae8acfd95fdac1fba211d8e38639bcf25ba9e6e95a6",
+      "delta_sha256": "7e616953b1aa4c69d1a2c7e57225fd0db0c5c634d5528f5dbca2d1df8075e3e5",
+      "phase_replay_sha256": "0868902486943c7bf00e6505d0dfd2915dccdc03f90d85ff690396e0ce235417",
+      "resource_sha256": "f16547be1aa8fcaed528c13afc81f5c79d291b7c71af84cec6b6bc549b6f741f",
+      "trace_sha256": "0fa6d8e9f4873ae715ec5a1b5004d0096600750f9627914845c962cd4f0d45db"
+    },
+    {
+      "transaction_index": 14,
+      "transaction_hash": "0xc79ce20e8cd3dd3662d7f4e1fce32b2c95f94aa1ffd566071de84a959098aa65",
+      "delta_sha256": "2b691418614377745afff46e227ebe2cbc26a040247ed6a36ff22ec2327d8fe9",
+      "phase_replay_sha256": "a52d292d3edba419ae443a78a50d71b1d0003c6cd4e461dba42e37ef837bdd3c",
+      "resource_sha256": "6d8651ffc77d12100f1e552b2461a52a01ffbce6b1ec6a13fa32467b366809cb",
+      "trace_sha256": "d583eba8bf7c4ae60f8c97daf730af206c877d0ff4ca9fe74d9848787b1d651b"
+    },
+    {
+      "transaction_index": 15,
+      "transaction_hash": "0xa0a78d6994c61742da3d9fd60795658d4f7e7f00afae43c83863144e3d18bcba",
+      "delta_sha256": "3e2d9f4941a36c86b045c609bc7b5bfd12f336dbaf5a43944454755db8b892c9",
+      "phase_replay_sha256": "cadc5a5950ced7f0c2558a4dcc478530e7e94dc938b4d2c2c1d10a168e26d5ed",
+      "resource_sha256": "8a9882acc0e71466f12224c59a03b78b4b7e785d78fca2b3d76a10b6f6aedbf7",
+      "trace_sha256": "2fa57e85f5e47860db6c25f115d20176ee2a342609373749fbfd88dec0e77f58"
+    },
+    {
+      "transaction_index": 16,
+      "transaction_hash": "0x6d98634c2933fb872d30f24d6e86a3b552218e12009557e8b1df9165c8c84e42",
+      "delta_sha256": "9eee9790e28a72db2519fd7070d18d98c4d061ea6291e32d161a1dd651949f69",
+      "phase_replay_sha256": "8ef79aba1bf4001d3fca6587fed024850f89a8fe5cba8d17fed993c006f2c97a",
+      "resource_sha256": "b70c48ceefd55a97639d5b4664d9c59a3b218e64b8cb9412779dde91480bed52",
+      "trace_sha256": "26e601ee417a340ec16f45bf423dd8f8f06b0828dafb2210134c3ed3b998695a"
+    },
+    {
+      "transaction_index": 17,
+      "transaction_hash": "0xdb0a94336e76a19eed73a0dc5d4e93b58517631b0998ca3eb4df4c9f9425bac1",
+      "delta_sha256": "ae0bd6edca23bd9b9b965a9785e840877c13941bbe747e65bb761398424e63fc",
+      "phase_replay_sha256": "bfd8647fe3a0691d9e34d502c4c76400a6ef88e95f09a8bda69b7383c1ca84c9",
+      "resource_sha256": "4b9b33311e9fdf8a025696041fd23ce2a8c4eb3a90fffb4eeb9cd3e9dcc6e51f",
+      "trace_sha256": "edba926d54e4248daa8d9572bc6884013140de2bb09ce6fb9b530f856cc01e62"
+    },
+    {
+      "transaction_index": 18,
+      "transaction_hash": "0xd0d91a94711ed9760d9aa30af15be49ae540df0a8f6be3f310fd6e4524a34f7e",
+      "delta_sha256": "20e3ba43c994d4b5535de7eb944acf36324566c5b36a6502eb2a80a41eeb1fc3",
+      "phase_replay_sha256": "99b1f55ddc814e076909a7eda8f669deeb9a1ab48dd3aed83f10c1cf5e1f5cba",
+      "resource_sha256": "092754cd2406b83ad3c5e6771a0cc601aae640993e5c117041ca337dc219e270",
+      "trace_sha256": "56d5d63deccefcadccb0e7f7da658d2a29818b1af1f33da869895f8265721bfe"
+    },
+    {
+      "transaction_index": 19,
+      "transaction_hash": "0x0481455f81315ca15d7a2374cb29b91f42156edda15845c3e02b9d79d9d83c57",
+      "delta_sha256": "6de60da105a47a54880b9dc31e74e09d35709b6e7e46a9eb7d75e8076425c853",
+      "phase_replay_sha256": "8533c3752da234b5ea49ca454d10cfedab0209e5e627b2ba335976cc8757ae78",
+      "resource_sha256": "08ca6ac541f638fc8a24eea5613b44fc5b1296aa2d8546c0620f96969c38e6f1",
+      "trace_sha256": "3e6925d53108041b6ea519e56c85c7b1c0e9d5d9b5a89be528ad9821f202cc64"
+    },
+    {
+      "transaction_index": 20,
+      "transaction_hash": "0xb32186cccde418c07af7e52871c93cbb83c996b40862efc618e6e9dfd873af42",
+      "delta_sha256": "7bf51a545e7348884099cbbb6f9a73c1ec7e0a43a8b35bbf729c43085aa5abee",
+      "phase_replay_sha256": "7385959c11b97e7fd5282cd2a799731fe82594e166223416d7eef1b99e01ccc2",
+      "resource_sha256": "4bee754ee8be9a8a65a260f7dd49bf99a6733c5d423ef5e1f060c7d6433b9326",
+      "trace_sha256": "b1f65300de116433caf67089b6437b7c9f040811efdb1a846a99c237ec5e62b2"
+    },
+    {
+      "transaction_index": 21,
+      "transaction_hash": "0x22780306a0969e4350c522d797c2da27446d5d5d5ec002dd3fa39e7d2e730cd7",
+      "delta_sha256": "d526e36d2743e3c5ea703c49f9c2a77ec0620123a1fc91c7e98ab55f2d5480e6",
+      "phase_replay_sha256": "78f82f948dd510b27047b417b9ad901761da8741627c398300192bd6841b624a",
+      "resource_sha256": "3a8cde3fab02f651d364ed899bdcb619ea0677dd929b4dcc660b109160537471",
+      "trace_sha256": "ceb0891badad9017a3154c1a96a896107b5786881ff7f94ae63440f9c56ac3f9"
+    },
+    {
+      "transaction_index": 22,
+      "transaction_hash": "0xffc6299703a08198a5bb7ccccd2c8c07dadd34232cc504837927fc4a6d16abfe",
+      "delta_sha256": "b81a86ffc373877975f5a9971426bdb675888b5e128f8ec77a0b962a6e4e80f9",
+      "phase_replay_sha256": "2694e57375e361216e50f8f1a1196e91540c37b5f4dea9de8eac54d27e9a9d3b",
+      "resource_sha256": "933c11d799f9f3c681b8985f301ba04fedfac9267365b68e996aa4538d0dc0cb",
+      "trace_sha256": "608014bcc0ca2f893df1dc201519be4aa6f245353a2740fde06953336219972a"
+    },
+    {
+      "transaction_index": 23,
+      "transaction_hash": "0xcfc7446110deec49d94f12eef6fbf38b4bba782ab9c62ec4e212e020881c8d7b",
+      "delta_sha256": "1a39e5ea210c5ddf19782bb23295ed64a680d5960c635f2d677bba69c03e7c55",
+      "phase_replay_sha256": "bc78914f2c5d94d09d2c64f9cd2251b3c5537c9ecca85979644d6a1da79e53fd",
+      "resource_sha256": "43670c1ceadd1c7c1dfa344e3d23800beeebfc8933691aa767b2b7ebc7a6dabc",
+      "trace_sha256": "c839e4a8e61c86b2f07716b1782245c62b22ac5a32cbf0f712ee27203a700183"
+    },
+    {
+      "transaction_index": 24,
+      "transaction_hash": "0xfd8b3aa7c2def3a2f0a044900828de94739d072f47a8e0af81d3d47ed525be46",
+      "delta_sha256": "8fbf0994489503b2ab0232aaca12b25a813a9f7e67327dc88cfeba269b4f7c9f",
+      "phase_replay_sha256": "5187a58fc4f15f0ef2e64d2dd719779430982691f57a4bdef36ddb7f50b03fcc",
+      "resource_sha256": "5d35be54c313dcf4a23c5828f4899efe9d8a86a93cc4fd2fa99083146d4d8e3d",
+      "trace_sha256": "87d72d1b35b1e662b9410f607f19c8b94f1254f787ec574bdd95c8cf1a1dc83a"
+    },
+    {
+      "transaction_index": 25,
+      "transaction_hash": "0x9991996099d57e126a2c57fb319b3b7c01c3827297673daa0ababc427bd60b17",
+      "delta_sha256": "526ceeab0b8443434de45b18fe7e50835f22e598b8de1ff3345d9bc620918094",
+      "phase_replay_sha256": "55d21c646aa74a77ce6d11e683d26b7ee99be318a4af4df36b7af312374e5590",
+      "resource_sha256": "828f7fb127340b2cb2c40d536cb4aa6bb0726f9da3311bbe47dac7232ce6f486",
+      "trace_sha256": "d8756e6e3fb7caa7a815e35b7593a815c500976b6f435641e8604d1087447320"
+    },
+    {
+      "transaction_index": 26,
+      "transaction_hash": "0x3b9cf5da2b7e86d7defa1d80a3fc6171de947930a16d42e89710dc45d6418d23",
+      "delta_sha256": "aef1cc4de44fbd7e4320f6b487fa9a869e47054ae4790cba77cfa27e64ca0b1b",
+      "phase_replay_sha256": "007787aa615630ec5b29a2b1571b7fe410511474bd9e79468f1445700cb74e1b",
+      "resource_sha256": "553d3c251866cd6ad17b6698b8779e33e5a385a3dff48499d1f4dc316dd520e0",
+      "trace_sha256": "39db4ea94807633bdbdab0beebd03206cf0814d1c0f08f1b8e16f82f3bf957d0"
+    },
+    {
+      "transaction_index": 27,
+      "transaction_hash": "0x06c930c66e2fa33b13ce6cf063ea3d70cfe32e8e91c0e6b11a6a276605d9605b",
+      "delta_sha256": "356d0999c4cdeeb32f694c9cf74b1c55bcdb1f58f23dfec77160a5c95bf895b7",
+      "phase_replay_sha256": "5bd94ab94b8bb63d0806f3a4ed5c58b7a5edb445322696fb740a5b1ce7703a6b",
+      "resource_sha256": "6741f33055c1421ea3b7c1dbd7ca1f16e721b0ce2ff6096b8a424c18615fc35b",
+      "trace_sha256": "1b04fb7fe3730c53feea6365c0230607bd00a78934f5986ae641a64eab0dd1f9"
+    },
+    {
+      "transaction_index": 28,
+      "transaction_hash": "0x3971e07f5988535a4c74d16c3171a5289194a46f050a8f57a00edecca0026804",
+      "delta_sha256": "ae721e938acb71d0b36f1b6909ee3f035c80c95a042c78efc9fdd2f23c5123b0",
+      "phase_replay_sha256": "4a1e2f25dd7feec83d9b68dc3eb575303cefde437fa2ef42045cab4ca4ab8de3",
+      "resource_sha256": "c0895ee0ff8c63d1d4d266975bfa417d629ae364b9b84a79582735b62885974c",
+      "trace_sha256": "74716193314b44c351739a054f2511d284533113840f601ba3f797d7e9ef98fd"
+    },
+    {
+      "transaction_index": 29,
+      "transaction_hash": "0x47c3f96f6b7485c3d95c997c55d705f176c1d2564fad36fa9e094348df571b02",
+      "delta_sha256": "85cdb7371624342a6f6b0b6ea3e80aa34d4a690d5836785a9881abf8270c5b61",
+      "phase_replay_sha256": "2b510af64ea1f664f90511e4fcd59cf74949b60b832417c2b612102dee4f8ad9",
+      "resource_sha256": "1faa73f4e993479449615b55e942f09daf1b79a6eaf5e963d93931481de2b604",
+      "trace_sha256": "b0fb499a0bd2811120e5273fe6172bf56e99c5dce7c341d503732da1c88650f7"
+    }
+  ]
+}
