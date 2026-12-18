@@ -1,0 +1,96 @@
+{
+  "scope": "Native compiler/witness correctness checkpoint for the single fixed five-port Add primitive. No timing claim or formal equivalence proof.",
+  "frontend_source_commit": "ae3322c96fa1881bb77a3b4fd0c587a776113659",
+  "runtime_artifact": {
+    "artifact_manifest": "/home/codex/work/lean-agents/word-chiplets/.local/word-single-add-build.jsonl",
+    "artifacts": {
+      "serde": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+      "serde_json": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "rcs": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib"
+    },
+    "frozen_rcs": ".local/single-add-native-core/librcs-263a2de857d38033.rlib",
+    "frozen_rcs_sha256": "29827ffb6d3d239c159ff3131f8cc193d2d4f22a2e1ad3a1564ffb02f55fb49e"
+  },
+  "runtime_source_publication": "Root owns publication of the integrated uniform-Add runtime. This record fingerprints the exact Cargo-reported library used rather than inventing a commit for an uncommitted integration tree.",
+  "baseline": {
+    "frontend_source_commit": "46cf8db4c6c5708dca1958f80e99c3bb95216671",
+    "runtime_sha256": "b8a05939cabd05b61f17070072c7957d76681833c6b05156672c5724a5a554bd",
+    "records_sha256": "851a3d1effad6a1b59bc91ff4413466ecc15f0ce94af06b0aed0efd857e02ccc",
+    "method": "Separate executable built from the exact published four-form source snapshot and frozen four-form runtime exports complete named traces, outputs, admission and resource tuples."
+  },
+  "canonical_export_sha256": "3145c0083216fee3d70416edff28d4d78bd34cb176e8d584c3eba7fb89bc4cfc",
+  "canonical_binary_visits": 880,
+  "admitted_binary_visits": 345,
+  "named_result_native_rejections": 4554,
+  "hidden_carry_low_bit_native_rejections": 138,
+  "hidden_carry_upper_bit_native_acceptances": 138,
+  "source_trace_wrong_length_rejections": 1760,
+  "hidden_carry_source_name_rejections": 1,
+  "dependent_modular_sequences": 6,
+  "sequence_hidden_carry_upper_bit_native_acceptances": 18,
+  "semantic_shift_cases": 768,
+  "mask_cases": 128,
+  "shift_mask_auxiliary_rejections": 2432,
+  "oversized_amount_rejections": 12,
+  "memory_formula_boundary_cases": 2401,
+  "admitted_memory_cases": 114,
+  "memory_changed_result_rejections": 1710,
+  "memory_high_limb_rejections": 6,
+  "comparison": "All binary visits preserve the frozen baseline source trace, outputs, admission and resource/control tuples. Internal carry columns never enter source names/traces. Changing only their upper bits remains locally valid with the same source trace; flipping the low bit rejects. Dependent modular arithmetic checks register resolution across inserted implementation columns.",
+  "layouts": [
+    {
+      "family": "ADD/SUB",
+      "physical_words": 37,
+      "source_words": 36,
+      "raw_image_words": 73
+    },
+    {
+      "family": "AND/OR",
+      "physical_words": 36,
+      "source_words": 36,
+      "raw_image_words": 65
+    },
+    {
+      "family": "XOR",
+      "physical_words": 32,
+      "source_words": 32,
+      "raw_image_words": 53
+    },
+    {
+      "family": "memory_grow",
+      "physical_words": 25,
+      "source_words": 25,
+      "raw_image_words": 92
+    },
+    {
+      "family": "semantic_shift64",
+      "physical_words": 5,
+      "source_words": 5,
+      "raw_image_words": 8
+    },
+    {
+      "family": "mask64",
+      "physical_words": 2,
+      "source_words": 2,
+      "raw_image_words": 2
+    },
+    {
+      "family": "dependent_modular_sequence",
+      "physical_words": 10,
+      "source_words": 7,
+      "raw_image_words": 20
+    }
+  ],
+  "validation_status": "Native checks passed. Whole-program proof/verifier controls remain separate root-owned integration work; source-trace equality is a measured diagnostic here, not a formal theorem.",
+  "local_artifacts": [
+    ".local/source-four-boundary.rs",
+    ".local/export-single-add-baseline.rs",
+    ".local/export-single-add-baseline",
+    ".local/single-add-baseline.json",
+    ".local/check-single-add-dsl.rs",
+    ".local/check-single-add-dsl",
+    ".local/check-single-add-memory.rs",
+    ".local/check-single-add-memory",
+    ".local/single-add-native-core/manifest.json"
+  ]
+}
