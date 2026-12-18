@@ -85,7 +85,7 @@ def main():
     out = args.report.parent
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     with (out / "summary.csv").open("w", newline="") as file:
-        writer = csv.writer(file)
+        writer = csv.writer(file, lineterminator="\n")
         writer.writerow(["direction", "count", "method", "repeats", "prove_median_ms", "prove_min_ms", "prove_max_ms",
                          "verify_median_ms", "proof_median_bytes", "primary_bytes", "live_image_bytes", "padded_image_bytes",
                          "layout_ms", "pack_ms", "matrix_and_tiling_ms", "commitment_ms", "families_ms", "adjoint_ms",
