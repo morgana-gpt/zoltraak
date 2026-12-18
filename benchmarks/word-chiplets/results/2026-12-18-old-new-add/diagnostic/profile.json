@@ -1,0 +1,288 @@
+{
+  "all_four_full_proofs_byte_identical_to_baseline": true,
+  "allocator": "system",
+  "count": 65536,
+  "key_metadata": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([157, 135, 104, 112, 248, 124, 201, 187, 26, 214, 166, 78, 95, 223, 207, 18, 230, 155, 62, 79, 129, 119, 219, 43, 227, 76, 96, 19, 217, 183, 156, 221])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.02005,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.0439,
+    "source_primary_words_per_addition": 3
+  },
+  "logical_input_checksum_noncryptographic": "584a32962a127f06",
+  "rayon_threads": 4,
+  "salt": 1,
+  "samples": [
+    {
+      "accepted": true,
+      "byte_identical_to_baseline": true,
+      "outer_prove_ms": 66.97199400000001,
+      "profile": {
+        "batching_and_transpose_ms": 11.959328,
+        "commitment_and_ood_ms": 5.169332,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 10.151964
+          }
+        ],
+        "layout_compile_ms": 0.00239,
+        "live_image_words": 327682,
+        "matrix_and_secondary_tiling_ms": 2.734326,
+        "opening": {
+          "claim_preparation_ms": 0.001489,
+          "cleanup_ms": 0.466561,
+          "pcs_domain_words": 262144,
+          "pcs_opening_ms": 26.144891,
+          "pcs_written_words": 200704,
+          "product_domain_words": 262144,
+          "product_sumcheck_ms": 3.335868,
+          "sumcheck_rounds": 18,
+          "sumcheck_table_capacity_bytes": 8388608,
+          "table_preparation_ms": 4.755451,
+          "total_ms": 34.70455,
+          "word_count": 196609
+        },
+        "pack_ms": 1.3895330000000001,
+        "padded_image_words": 327703,
+        "permutation_argument_ms": 0.0049,
+        "permutation_preparation_ms": 0.009340000000000001,
+        "primary_words": 196609,
+        "sumcheck_and_pcs_opening_ms": 34.70493999999999,
+        "total_ms": 66.39958299999999
+      },
+      "proof_bytes": 164464,
+      "repetition": 0,
+      "return_cleanup_ms": 0.5724110000000167,
+      "scope": "diagnostic phase sample, fixed salt 1, not a new matched benchmark median",
+      "verify_ms": 4.053839,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "byte_identical_to_baseline": true,
+      "outer_prove_ms": 55.684658,
+      "profile": {
+        "batching_and_transpose_ms": 10.139733,
+        "commitment_and_ood_ms": 3.850768,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 5.127822
+          }
+        ],
+        "layout_compile_ms": 0.0020310000000000003,
+        "live_image_words": 327682,
+        "matrix_and_secondary_tiling_ms": 1.081823,
+        "opening": {
+          "claim_preparation_ms": 0.0013,
+          "cleanup_ms": 1.168363,
+          "pcs_domain_words": 262144,
+          "pcs_opening_ms": 24.949597,
+          "pcs_written_words": 200704,
+          "product_domain_words": 262144,
+          "product_sumcheck_ms": 3.320608,
+          "sumcheck_rounds": 18,
+          "sumcheck_table_capacity_bytes": 8388608,
+          "table_preparation_ms": 5.484843,
+          "total_ms": 34.925101,
+          "word_count": 196609
+        },
+        "pack_ms": 0.524351,
+        "padded_image_words": 327703,
+        "permutation_argument_ms": 0.00401,
+        "permutation_preparation_ms": 0.006810999999999999,
+        "primary_words": 196609,
+        "sumcheck_and_pcs_opening_ms": 34.925561,
+        "total_ms": 55.676789
+      },
+      "proof_bytes": 164464,
+      "repetition": 1,
+      "return_cleanup_ms": 0.00786899999999946,
+      "scope": "diagnostic phase sample, fixed salt 1, not a new matched benchmark median",
+      "verify_ms": 4.105619,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "byte_identical_to_baseline": true,
+      "outer_prove_ms": 56.390089999999994,
+      "profile": {
+        "batching_and_transpose_ms": 9.100851,
+        "commitment_and_ood_ms": 3.9797000000000002,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 5.351312
+          }
+        ],
+        "layout_compile_ms": 0.00175,
+        "live_image_words": 327682,
+        "matrix_and_secondary_tiling_ms": 1.352283,
+        "opening": {
+          "claim_preparation_ms": 0.0013599999999999999,
+          "cleanup_ms": 1.089262,
+          "pcs_domain_words": 262144,
+          "pcs_opening_ms": 25.97982,
+          "pcs_written_words": 200704,
+          "product_domain_words": 262144,
+          "product_sumcheck_ms": 3.326908,
+          "sumcheck_rounds": 18,
+          "sumcheck_table_capacity_bytes": 8388608,
+          "table_preparation_ms": 5.600283,
+          "total_ms": 35.997943,
+          "word_count": 196609
+        },
+        "pack_ms": 0.5652609999999999,
+        "padded_image_words": 327703,
+        "permutation_argument_ms": 0.0044399999999999995,
+        "permutation_preparation_ms": 0.00743,
+        "primary_words": 196609,
+        "sumcheck_and_pcs_opening_ms": 35.998343000000006,
+        "total_ms": 56.38102
+      },
+      "proof_bytes": 164464,
+      "repetition": 2,
+      "return_cleanup_ms": 0.009069999999994138,
+      "scope": "diagnostic phase sample, fixed salt 1, not a new matched benchmark median",
+      "verify_ms": 4.13058,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "byte_identical_to_baseline": true,
+      "outer_prove_ms": 56.5495,
+      "profile": {
+        "batching_and_transpose_ms": 9.087331,
+        "commitment_and_ood_ms": 4.1298200000000005,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 65536,
+            "prove_ms": 5.318131999999999
+          }
+        ],
+        "layout_compile_ms": 0.00177,
+        "live_image_words": 327682,
+        "matrix_and_secondary_tiling_ms": 1.4774530000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00182,
+          "cleanup_ms": 1.3482830000000001,
+          "pcs_domain_words": 262144,
+          "pcs_opening_ms": 26.1914,
+          "pcs_written_words": 200704,
+          "product_domain_words": 262144,
+          "product_sumcheck_ms": 3.324637,
+          "sumcheck_rounds": 18,
+          "sumcheck_table_capacity_bytes": 8388608,
+          "table_preparation_ms": 5.060892,
+          "total_ms": 35.927333,
+          "word_count": 196609
+        },
+        "pack_ms": 0.550891,
+        "padded_image_words": 327703,
+        "permutation_argument_ms": 0.00405,
+        "permutation_preparation_ms": 0.009219999999999999,
+        "primary_words": 196609,
+        "sumcheck_and_pcs_opening_ms": 35.927843,
+        "total_ms": 56.52939
+      },
+      "proof_bytes": 164464,
+      "repetition": 3,
+      "return_cleanup_ms": 0.020110000000002515,
+      "scope": "diagnostic phase sample, fixed salt 1, not a new matched benchmark median",
+      "verify_ms": 4.13184,
+      "warmup": false
+    }
+  ],
+  "scope": "diagnostic of frozen word backend only, same 65,536-addition fixture and retained salt-one proof",
+  "witness_generation_ms": 4.26209,
+  "workers": 4
+}
