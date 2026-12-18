@@ -1,0 +1,85 @@
+{
+  "status": "historical CSV audit plus prepared extractor; current415 row extraction not yet run",
+  "reference_commit": "c7d1865a60c506b88f20bc9905af337a88a29d97",
+  "CSV_sha256": {
+    "IRs/Concrete-components.csv": "c96ace69d9bdac7246d5ba597fa5f028040ec8f5cadd3e08ba6f2ed13e34023a",
+    "IRs/Concrete-costs.csv": "0295da0f02ebd1fa6de1079d4190c9433f7d82520a5208ed86c80113e561f531",
+    "IRs/Concrete-unused-helpers.csv": "3b6739b81ac29bf5d93490167006aebc67dfa78b8b1c00dac1ad194a2f965451",
+    "IRs/Concrete-load-balance-components.csv": "4227c8e4928c72530d9d93dc25a1c7eccc4ab155fa1a2deecb400d2721ca27c4"
+  },
+  "legacy897_full": {
+    "physical_records": 897,
+    "actual_ragged_boolean_rows": 945343,
+    "sum_of_per_record_power_of_two_references": 1337065,
+    "boolean_affine_terms": 5454371,
+    "native_field_rows_csv": 0
+  },
+  "legacy897_review828": {
+    "physical_records": 828,
+    "actual_ragged_boolean_rows": 908877,
+    "sum_of_per_record_power_of_two_references": 1287881,
+    "boolean_affine_terms": 5181009,
+    "native_field_rows_csv": 0
+  },
+  "legacy897_unused69": {
+    "physical_records": 69,
+    "actual_ragged_boolean_rows": 36466,
+    "sum_of_per_record_power_of_two_references": 49184,
+    "boolean_affine_terms": 273362,
+    "native_field_rows_csv": 0
+  },
+  "legacy922_source": {
+    "physical_records": 922,
+    "actual_ragged_boolean_rows": 1047052,
+    "sum_of_per_record_power_of_two_references": 1486953,
+    "boolean_affine_terms": 6223292,
+    "native_field_rows_csv": 0
+  },
+  "legacy853_review": {
+    "physical_records": 853,
+    "actual_ragged_boolean_rows": 1009952,
+    "sum_of_per_record_power_of_two_references": 1433673,
+    "boolean_affine_terms": 5943629,
+    "native_field_rows_csv": 0
+  },
+  "legacy935_proof": {
+    "physical_records": 935,
+    "actual_ragged_boolean_rows": 1047052,
+    "sum_of_per_record_power_of_two_references": 1486953,
+    "boolean_affine_terms": 6223292,
+    "native_field_rows_csv": 0
+  },
+  "legacy_display_aliases": {
+    "display_rows": 1068,
+    "distinct_physical_ids": 828,
+    "costs_agree_across_aliases": true
+  },
+  "legacy935_special_relations": [
+    {
+      "id": 890,
+      "name": "integer_mul256_wide",
+      "relation": "native_mul256",
+      "boolean_rows": 0
+    },
+    {
+      "id": 921,
+      "name": "keccak_f",
+      "relation": "native_keccak",
+      "boolean_rows": 0
+    }
+  ],
+  "current415": {
+    "catalogue": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-415-v1/catalogue.json",
+    "catalogue_sha256": "9f706f85cdbbb9281ca1eb1ab7007d1d9725451318582121b86308572e117bb5",
+    "source_records": 415,
+    "expected_ordinary_stock_sources_pending_extraction": 397,
+    "expected_unsupported_Keccak_sources_pending_extraction": 18,
+    "actual_boolean_row_total": null,
+    "unused_helper_flags": "not provided by current Source schema; do not transfer legacy69 flags by index"
+  },
+  "planned_backend": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime-manifest.json",
+  "planned_compiled_backend_source": "e32ca14e25309771142a339d761e86fd2f50236a",
+  "planned_backend_manifest_sha256": "8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e",
+  "native_execution_for_this_task": false,
+  "scope": "legacy row sums are context only; no current415 total or cold-once timing bound has been inferred"
+}
