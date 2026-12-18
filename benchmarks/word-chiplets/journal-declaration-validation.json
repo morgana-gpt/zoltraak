@@ -1,0 +1,103 @@
+{
+  "batchSizes": [
+    1,
+    16
+  ],
+  "closedColdWarmSloadStop": true,
+  "closedJournalWhirProofsAccepted": 3,
+  "closedSixteenTstoresStop": true,
+  "closedTstoreTloadStop": true,
+  "forgedFinalRowHeadCapacityMissingAuthorityOrDuplicateIndexRejected": 11,
+  "nativeInvalidBoundsOrOrderingRejected": 10,
+  "nativeValidBatches": 2,
+  "oneRowJournalBoundary": "108=[108,3,0,10,1,1,12]",
+  "proofBytes": [
+    86960,
+    85192,
+    88640
+  ],
+  "providerSources": 4,
+  "scope": "journal endpoints and owned head closed with actual storage clients; control, stack, code, context and KV initial/final boundaries remain explicit; root supplies one fresh-run authorization",
+  "sixteenRowJournalBoundary": "108=[108,3,0,25,16,16,26]",
+  "schemaVersion": 2,
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "storageSourceCommit": "dc2081db410fb6a8929a3b38f8e46575cea3af47",
+  "journalProtocolCommit": "786d1fda8d75b7c8564737f106519d5aebb587ca",
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/journal-declarations-v1",
+  "retainedRuntimeDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-copy-v1/runtime",
+  "productionCatalogue": "ZkEvm.WordDsl.JournalDeclarations.components",
+  "primaryWords": {
+    "declare_journal_head_anchor": 9,
+    "declare_journal_anchor": 4,
+    "declare_journal_1": 22,
+    "declare_journal_16": 277
+  },
+  "rootObligations": [
+    "one authorized108 record per fresh run",
+    "authorized capacity and common final-clock bound",
+    "KV/control/stack/code/context boundaries admitted independently"
+  ],
+  "artifacts": [
+    {
+      "name": "journal-declaration-sources.json",
+      "bytes": 84979,
+      "sha256": "fcbd2afd3003ad9983ca2a16c41e3767449f7e26ce6160049689d48cb12b6920"
+    },
+    {
+      "name": "journal-declaration-layouts.json",
+      "bytes": 147091,
+      "sha256": "beb72699760e747b792d5f1d51d21ecad3be53158793e78144893f7f7e068142"
+    },
+    {
+      "name": "check_journal_declarations.rs",
+      "bytes": 11041,
+      "sha256": "48134f4d7102117db376dcf9dae4879bab26493455523729bb6fe6118d1d6080"
+    },
+    {
+      "name": "journal-declaration-build-command.json",
+      "bytes": 788,
+      "sha256": "a7a3a9106046577901d2a2773851d49308eeaf602c1d8f320a410228fb7e4fd8"
+    },
+    {
+      "name": "journal-declaration-build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "journal-declaration-check.log",
+      "bytes": 647,
+      "sha256": "dbb158758e1937f5f5f7f64b54baa4d55642a0cbd099b82bd426211139d16a9e"
+    },
+    {
+      "name": "journal-declaration-validation.json",
+      "bytes": 730,
+      "sha256": "9449fb7d7c2c596e2c79fdce90f974b39ea222ed335c9c78d44198e15799d222"
+    },
+    {
+      "name": "journal-closed-tstore.proof",
+      "bytes": 86960,
+      "sha256": "53d14108fad36725e81d97d62ee79cf98948393be441f3d03fdf9db5959f6f53"
+    },
+    {
+      "name": "journal-closed-sload.proof",
+      "bytes": 85192,
+      "sha256": "2ea7854ba6672e8b46e1644682eeb7b772069f85e7c1a44da30f1b058b4a1827"
+    },
+    {
+      "name": "journal-closed-sixteen-tstores.proof",
+      "bytes": 88640,
+      "sha256": "ad0f64e2ee13893d57c8835834f8eac9261cc9bcf0ea4dfef1f7a131f4832501"
+    },
+    {
+      "name": "check_journal_declarations",
+      "bytes": 7902536,
+      "sha256": "cd96f39a4c108460a966992d0f8177af8cd62f3ef3290f67b3bfc17943f2bfa9"
+    },
+    {
+      "name": "storage-sources.json",
+      "bytes": 66798,
+      "sha256": "5ab9e40370a3a03824c40b95f9d13a412324509e37ab0860a5fbc1785ae487c4"
+    }
+  ]
+}
