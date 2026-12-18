@@ -1,0 +1,62 @@
+{
+  "scope": "actual tx29 admitted-message P/Q cut; no full block or old/new transport comparison",
+  "totals": {
+    "visits": 1720,
+    "source_words": 58806,
+    "source_bits": 3763584,
+    "scalar_boolean_cells": 813436,
+    "nominal_declared_row_packs": 47789,
+    "nominal_processed_row_packs": 47789,
+    "nominal_processed_padding_lanes": 2245060,
+    "cold_processed_row_packs": 42614,
+    "heavy_processed_row_packs": 5175,
+    "source_matrix_entry_invocations": [
+      0,
+      0,
+      0,
+      1522191,
+      1435787,
+      829908,
+      3252911,
+      2878726
+    ],
+    "implicit_keccak_receipt_entry_invocations": 339306,
+    "packet_slot_invocations": [
+      4759,
+      4776
+    ],
+    "packet_word_invocations": 126770,
+    "native_row_invocations": 0,
+    "keccak_permutations": 106,
+    "wide_integer_products": 0,
+    "boolean_retention": {
+      "retained_rows": 29383,
+      "retained_row_pack_capacity": 33250,
+      "nonzero_abc_packs": 33245,
+      "nonzero_abc_lanes": 517348,
+      "zero_packs_inside_retained_rows": 5,
+      "retained_live_lane_capacity": 612994,
+      "retained_padding_lanes": 1515006,
+      "violated_boolean_cells": 0
+    }
+  },
+  "active_definitions": 76,
+  "active_boolean_definitions": 64,
+  "nominal_lane_occupancy": 0.26595947812258053,
+  "retained_lane_capacity_occupancy": 0.2880610902255639,
+  "cold_retained_row_packs": 28737,
+  "cold_retained_pack_share": 0.8642706766917293,
+  "matrix_channels": [
+    "A",
+    "B",
+    "C",
+    "BitA",
+    "BitB",
+    "BitC",
+    "Left",
+    "Right"
+  ],
+  "source_M_explicit": 9919523,
+  "keccak_receipt_M_implicit": 339306,
+  "donor_internal_maps_included": false
+}

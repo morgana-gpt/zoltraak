@@ -1,0 +1,41 @@
+{
+  "accepted": true,
+  "all_local_valid_false_old_root": {
+    "proof_bytes": 197097,
+    "returned_proof": true,
+    "verification_rejected": true
+  },
+  "changed_public_statement_rejected": true,
+  "duplicate_run_rejected": true,
+  "input_sha256": "b252921232dfdea6ac380680f5e5e4a1df15369c14a2422ae882915ded732b7e",
+  "keccak_permutations": 106,
+  "key_ms": 19051.29603,
+  "one_entry_count": 1,
+  "original_components": 897,
+  "outer_boundary": "real host-derived P29/Q29 with separate checked preparation/fees; proof binds the admitted message only",
+  "pack_ms": 0.8069919999999999,
+  "packed_words": 61637,
+  "pending_native_checks": 0,
+  "profile": {
+    "boolean": "Rs64",
+    "chunk_bits": 8,
+    "x_max": 24,
+    "y_max": 24,
+    "z_max": 16
+  },
+  "program_id": "Digest([151, 85, 170, 58, 61, 23, 63, 224, 225, 246, 112, 119, 214, 44, 111, 244, 228, 94, 137, 26, 4, 240, 78, 166, 227, 60, 180, 109, 231, 244, 152, 12])",
+  "proof_bytes": 200033,
+  "proof_sha256": "ca40cc03a5e1d7d11d6a96561d7f6d212401e4adad9934b85316f7a88e9af1a1",
+  "prove_ms": 315.126843,
+  "scope": "real transaction29 admitted-message P/Q cut; no proofs for transactions0..28 or enclosing raw-transaction/block composition",
+  "single_vs_many_statement_exact": true,
+  "source_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "source_visits": 1720,
+  "source_witness_words": 58806,
+  "timing_scope": "single acceptance gate, no warmup/repeated benchmark; key/WG/verification excluded from prove_ms",
+  "total_components": 910,
+  "trailing_proof_rejected": true,
+  "truncated_proof_rejected": true,
+  "verify_ms": 177.61152099999998,
+  "witness_sha256": "c71fa95ef28e844569de526302e34ff15a27783e95ae5af6be3d9384e7ac981a"
+}

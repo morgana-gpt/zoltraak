@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "scope": "One source-pinned tx29 MessagePlan witness generation/validation, without a proof.",
+  "no_proof": true,
+  "no_backend_rebuild": true,
+  "compiled_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "runtime_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "driver_source_commit": "40975fb1eab0be883f924073c25b926482462bd1",
+  "driver_sha256": "1b1a177ae4f50321e3faa67a09fc161af579326577ed43a14005d367ac5f3e78",
+  "runner_sha256": "e9dab57e4688a07378d9262045715bdc8dc69f88a0cd2b736b2c0ee811b05ee8",
+  "source_path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+  "source_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "input_path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-boundaries-v1/tx29-adapter-input.json",
+  "input_sha256": "b252921232dfdea6ac380680f5e5e4a1df15369c14a2422ae882915ded732b7e",
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "compile_command": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/tx29_message_plan.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/block-path/tx29-message-v1/tx29-message-plan",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/librcs-40975fb1eab0be88.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "serde=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde-a9a5c9b911a1ce38.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "sha2=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libsha2-d49a0a255e9a3454.rlib"
+  ],
+  "runs": [
+    {
+      "phase": "compile_driver",
+      "returncode": 0,
+      "peak_rss_kib": 359172
+    },
+    {
+      "phase": "generate_validate_actual_message",
+      "returncode": 0,
+      "peak_rss_kib": 2515532
+    }
+  ],
+  "executable_sha256": "89c56aeb5ef1ed621dd6b9740da439fce81ad17de31814c4e47a5d39b7629d00",
+  "outputs_sha256": {
+    "message/input-provenance.json": "9bd29d5282c0c308050a71f26e0bf852c1a686ffd47b18bc6d9682b045738220",
+    "message/validation.json": "90bb437643fe3c86f5a663bfe07d0d2294239a0322d90867c1dec5d220170932",
+    "message/message-witness.json": "c71fa95ef28e844569de526302e34ff15a27783e95ae5af6be3d9384e7ac981a",
+    "message/message-plan.json": "e359d6b776ea0368b44371504deea771158e2ce905940c5f6c3eea0bc2f3cc60"
+  },
+  "completed": true
+}

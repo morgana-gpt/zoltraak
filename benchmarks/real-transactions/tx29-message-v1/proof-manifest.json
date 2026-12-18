@@ -1,0 +1,62 @@
+{
+  "scope": "One bounded actual-message Rs64 proof gate, including an all-local-valid forgery.",
+  "compiled_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "driver_source_commit": "e46dd02ee99e309b4876475f408096b417e56e4f",
+  "runtime_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "driver_sha256": "d4c5a2209596d42594d3a75a7a09e9daae424a53cdbea1922a437a5c534c29e3",
+  "runner_sha256": "36b40ddf313ec7c6b332ba3a861a3996f8f83b926fb3a9a57d0becf85ee4d2d1",
+  "source_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "input_sha256": "b252921232dfdea6ac380680f5e5e4a1df15369c14a2422ae882915ded732b7e",
+  "witness_sha256": "c71fa95ef28e844569de526302e34ff15a27783e95ae5af6be3d9384e7ac981a",
+  "compile_command": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/tx29_message_proof.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/block-path/tx29-proof-v1/tx29-message-proof",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/librcs-40975fb1eab0be88.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "sha2=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libsha2-d49a0a255e9a3454.rlib"
+  ],
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "driver_only_compilation": true,
+  "runs": [
+    {
+      "phase": "compile_driver",
+      "returncode": 0,
+      "peak_rss_kib": 276264
+    },
+    {
+      "phase": "complete_proof_gate",
+      "returncode": 0,
+      "peak_rss_kib": 2948596
+    }
+  ],
+  "executable_sha256": "730919b87db8ecf3975ae9f42086627958fa6b2771c5173a64b5c30a0f72841e",
+  "outputs_sha256": {
+    "proof/statement.json": "151b56b8988d36af368c533a8d4982cdc0054908b17a463ec42c7343ba19caa8",
+    "proof/report.json": "1420a4d43a63b300d2423ab6f9e63ef023e00590a0508f54c1c1b184fef1bf3c",
+    "proof/geometry.json": "be7e07c1f993b222e7b46528c38cae3990b293340da1f46f169360d86623f4df",
+    "proof/aggregate-validation.json": "ea597385d5063ab86cbed926f80363aabc7999d6b7623e1a25bf1c0353ca9f8f",
+    "proof/accepted.json": "9eeb894e40a851b7bb9437e7983ffcf50c7000bd1069fa0674fafbdf86612f1e",
+    "proof/rejected-old-root-proof.bin": "cf4daccc6904796d3d0fb5cb1f480a7c928e88b9ed94c03e4baebb38462782ea",
+    "proof/header.json": "a472dfeaf16020cefc533b2f6afbddc9e16fa2783b01f6a0b606f0c162a775ac",
+    "proof/proof.bin": "ca40cc03a5e1d7d11d6a96561d7f6d212401e4adad9934b85316f7a88e9af1a1"
+  },
+  "completed": true
+}
