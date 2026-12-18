@@ -417,6 +417,21 @@ impl NamedCircuit {
 }
 
 pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
+    compile_components(json,entry,Vec::new())
+}
+
+/// Link owned resource workers after the complete historical Lean+Rust table.
+/// Unlike concatenating Lean JSON, this preserves all existing builtin IDs.
+/// The extension cannot introduce pure callees or change an existing call ABI.
+pub fn compile_with_appended_workers(json:&str,entry:usize,workers_json:&str) -> Result<(Program,Vec<String>)> {
+    let workers:Vec<NamedCircuit>=serde_json::from_str(workers_json)?;
+    if workers.iter().any(|w|(w.sends.is_empty()&&w.receives.is_empty()) || !w.calls.is_empty() || w.returns.is_some_and(|n|n!=0)) {
+        return Err(invalid("appended workers must be noncallable resources without additional calls"));
+    }
+    compile_components(json,entry,workers)
+}
+
+fn compile_components(json: &str, entry: usize, appended:Vec<NamedCircuit>) -> Result<(Program, Vec<String>)> {
     let circuits: Vec<NamedCircuit> = serde_json::from_str(json)?;
     let mut names = std::collections::BTreeSet::<&str>::new();
     for circuit in &circuits {
@@ -453,6 +468,11 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
     ]) {
         if !names.insert(name) {
             return Err(invalid("reserved component name"));
+        }
+    }
+    for worker in &appended {
+        if worker.name.is_empty() || !names.insert(worker.name.as_str()) {
+            return Err(invalid("empty or colliding appended worker name"));
         }
     }
     let keccak_id = u32::try_from(circuits.len() + builtins.len() + 2)
@@ -505,10 +525,16 @@ pub fn compile(json: &str, entry: usize) -> Result<(Program, Vec<String>)> {
         internal_names.push(name.to_owned());
         definitions.push(definition);
     }
+    let mut appended_names=Vec::new();
+    for worker in appended {
+        definitions.push(LinkComponent::Dsl(worker.compile(&callees)?));
+        appended_names.push(worker.name);
+    }
     let program = Program::link(entry, definitions)?;
     let mut names: Vec<_> = circuits.into_iter().map(|c| c.name).collect();
     names.extend(builtin_names);
     names.extend(["keccak_absorb136", "keccak_final", "keccak_f"].map(str::to_owned));
     names.extend(internal_names);
+    names.extend(appended_names);
     Ok((program, names))
 }

@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Append explicit Boolean zero guards to the pinned cached Lean netlists.
+
+This is a fixed fail-closed Shanghai overlap domain, not general fork support.
+No logical input, existing wire/output/port/call or component ID is remapped.
+Compile the separately exported native worker AFTER the historical Rust tail.
+"""
+import argparse
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+BASE_SHA = '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd'
+FORBIDDEN_OPCODES = (0x1e,0x49,0x4a,0x5c,0x5d,0x5e,0xf0,0xf5,0xff)
+ROOT_STAGES = (0,2,7,8,10)  # direct CALL resolve/effects/frame/launch/catalogue
+EXCLUDED_LOW_TARGETS = (*range(10,18),256)
+NO_VISIT_MARKERS = ('CREATE_0xF0','CREATE2_0xF5','SELFDESTRUCT_0xFF')
+NO_VISIT_PREFIXES = ('creation_','root_creation_','root_create_','call_resolve_delegate','root_call_resolve_delegate','root_frame_create')
+
+def sha(data):return hashlib.sha256(data).hexdigest()
+def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':')).encode()
+
+class Guards:
+    def __init__(self,record):
+        self.r=record;self.n=record['circuit']['inputBits'];self.g=record['circuit']['gates']
+        self.old_outputs=list(record['circuit']['outputs']);self.cache={};self.constants={}
+        self.literal={self.n+i:g['constant']['value'] for i,g in enumerate(self.g) if 'constant' in g}
+        self.port_cache={};self.entries=[];self.asserted={}
+        self.old_gate_count=len(self.g);self.old_output_count=len(self.old_outputs)
+    def wire(self,x):
+        if type(x) is int:return x
+        if x not in self.constants:
+            self.constants[x]=self.n+len(self.g);self.g.append({'constant':{'value':x}})
+        return self.constants[x]
+    def literal_wire(self,x):return self.literal.get(x,x)
+    def binary(self,op,a,b):
+        if type(a) is bool and type(b) is bool:return a and b if op=='and' else a!=b
+        if op=='and':
+            if a is False or b is False:return False
+            if a is True:return b
+            if b is True:return a
+        else:
+            if a is False:return b
+            if b is False:return a
+        if type(a) is int and type(b) is int and a==b:return a if op=='and' else False
+        a,b=sorted((self.wire(a),self.wire(b)));key=(op,a,b)
+        if key not in self.cache:
+            self.cache[key]=self.n+len(self.g);self.g.append({op:{'left':a,'right':b}})
+        return self.cache[key]
+    def neg(self,x):return self.binary('xor',x,True)
+    def all(self,values):
+        result=True
+        for x in values:result=self.binary('and',result,x)
+        return result
+    def any(self,values):return self.neg(self.all(self.neg(x) for x in values))
+    def bit(self,port,index):
+        key=(json.dumps(port,sort_keys=True),index)
+        if key in self.port_cache:return self.port_cache[key]
+        tag,args=next(iter(port.items()))
+        if tag=='constant':result=bool((args['word']>>index)&1)
+        elif tag=='input':
+            result=64*args['word']+index;assert result<self.n
+        elif tag=='output':result=self.literal_wire(self.old_outputs[64*args['word']+index])
+        elif tag=='select':
+            selector=self.literal_wire(self.old_outputs[64*args['selector']])
+            yes,no=self.bit(args['yes'],index),self.bit(args['no'],index)
+            result=self.binary('xor',no,self.binary('and',selector,self.binary('xor',yes,no)))
+        else:raise ValueError(f'unknown port word {tag}')
+        self.port_cache[key]=result;return result
+    def eq(self,port,value,width=64):
+        return self.all(self.bit(port,i) if (value>>i)&1 else self.neg(self.bit(port,i)) for i in range(width))
+    def nonzero(self,port):return self.any(self.bit(port,i) for i in range(64))
+    def member(self,port,values):
+        # Sharing the canonical high-zero check avoids 64-bit equality per byte.
+        width=max(1,max(values).bit_length())
+        high=self.all(self.neg(self.bit(port,i)) for i in range(width,64))
+        return self.binary('and',high,self.any(self.eq(port,v,width) for v in values))
+    def guard(self,predicate,kind,location,ports):
+        if predicate is False:return
+        key=(type(predicate).__name__,predicate)
+        if key not in self.asserted:
+            outputs=self.r['circuit']['outputs'];at=len(outputs)
+            outputs.extend([self.wire(predicate)]+[self.wire(False)]*63)
+            self.r.setdefault('zeroOutputs',[]).append(at)
+            self.asserted[key]=at//64
+        self.entries.append({'kind':kind,'location':location,'guard_output_word':self.asserted[key],
+            'constant_rejection':predicate is True,'ports':ports})
+    def address_member(self,ports,values):
+        return self.all([self.member(ports[0],values),self.eq(ports[1],0),self.eq(ports[2],0)])
+    def process_port(self,port,location):
+        if not port:return
+        def get(i):return port[i] if i<len(port) else {'constant':{'word':0}}
+        first=get(0)
+        tag=self.eq(first,2)
+        if tag is not False:
+            self.guard(self.binary('and',tag,self.member(get(1),FORBIDDEN_OPCODES)),
+                'no_post_shanghai_create_selfdestruct_dispatch',location,[first,get(1)])
+        self.guard(self.eq(first,31),'no_child_delegation_packet',location,[first])
+        tag=self.eq(first,30)
+        if tag is not False:
+            words=[get(i) for i in (4,5,6)]
+            self.guard(self.binary('and',tag,self.neg(self.address_member(words,tuple(range(1,10))))),
+                'native_control_address_1_through_9',location,[first]+words)
+        tag=self.eq(first,28)
+        if tag is not False:
+            words=[get(i) for i in (17,18,19)]
+            self.guard(self.binary('and',tag,self.address_member(words,EXCLUDED_LOW_TARGETS)),
+                'prepared_call_excludes_ordinary_low_10_through_17_and_256',location,[first]+words)
+        tag=self.eq(first,89)
+        if tag is not False:
+            self.guard(self.binary('and',tag,self.nonzero(get(4))),
+                'admitted_root_kind_call_only',location,[first,get(4)])
+        tag=self.eq(first,91)
+        if tag is not False:
+            self.guard(self.binary('and',tag,self.nonzero(get(6))),
+                'root_packet_kind_call_only',location,[first,get(6)])
+            self.guard(self.binary('and',tag,self.neg(self.member(get(1),ROOT_STAGES))),
+                'root_packet_direct_call_stages_only',location,[first,get(1)])
+            words=[get(i) for i in (10,11,12)]
+            self.guard(self.binary('and',tag,self.address_member(words,EXCLUDED_LOW_TARGETS)),
+                'root_call_excludes_ordinary_low_10_through_17_and_256',location,[first]+words)
+        tag=self.eq(first,1)
+        if tag is not False:
+            namespace=self.eq(get(1),22)
+            if namespace is not False:
+                # KV layout: [1,kind,owner3,scope,key4,time,value4].
+                key=self.all([self.member(get(6),(0,1))]+[self.eq(get(i),0) for i in (7,8,9)])
+                value=self.any(self.nonzero(get(i)) for i in (11,12,13,14))
+                self.guard(self.all([tag,namespace,key,value]),
+                    'lifecycle_created_destroyed_zero',location,[get(i) for i in range(min(len(port),15))])
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('pinned_base_json',type=Path);p.add_argument('fresh_output_json',type=Path);p.add_argument('fresh_manifest',type=Path)
+    args=p.parse_args()
+    assert not args.fresh_output_json.exists() and not args.fresh_manifest.exists()
+    raw=args.pinned_base_json.read_bytes();assert sha(raw)==BASE_SHA
+    records=json.loads(raw);assert len(records)==855
+    metadata=[];total_guards=0
+    for index,record in enumerate(records):
+        before=sha(canonical(record));interface={k:copy.deepcopy(record.get(k)) for k in ('name','sends','receives','calls','returns')}
+        old_prefix=list(record['circuit']['outputs']);old_input_bits=record['circuit']['inputBits']
+        builder=Guards(record)
+        name=record['name']
+        if any(mark in name for mark in NO_VISIT_MARKERS) or name.startswith(NO_VISIT_PREFIXES):
+            builder.guard(True,'fixed_no_visit_creation_selfdestruct_delegate','component',[])
+        for side in ('receives','sends'):
+            for port_index,port in enumerate(record.get(side,[])):builder.process_port(port,f'{side}[{port_index}]')
+        added=len(record['circuit']['outputs'])-len(old_prefix)
+        if added and not record.get('sends') and not record.get('receives') and record.get('returns') is None:
+            record['returns']=len(old_prefix)//64  # Keep the historical pure return prefix.
+        assert record['circuit']['inputBits']==old_input_bits and record['circuit']['outputs'][:len(old_prefix)]==old_prefix
+        assert all(record.get(k)==interface[k] for k in ('name','sends','receives','calls'))
+        added_gates=record['circuit']['gates'][builder.old_gate_count:]
+        kinds={kind:sum(kind in gate for gate in added_gates) for kind in ('constant','xor','and')}
+        total_guards+=added//64
+        metadata.append({'original_lean_index':index,'name':name,'before_record_sha256':before,
+            'after_record_sha256':sha(canonical(record)),'input_bits':old_input_bits,'old_outputs_bits':len(old_prefix),
+            'added_guard_words':added//64,'added_gate_counts':kinds,'guards':builder.entries,
+            'explicit_original_return_prefix':record.get('returns') if interface['returns']!=record.get('returns') else None})
+    output=json.dumps(records,sort_keys=True,separators=(',',':')).encode()+b'\n'
+    args.fresh_output_json.parent.mkdir(parents=True,exist_ok=True);args.fresh_output_json.write_bytes(output)
+    manifest={'schema_version':1,'profile':'restricted Shanghai overlap v1; not general Shanghai',
+        'original_json_sha256':BASE_SHA,'restricted_json_sha256':sha(output),'original_lean_definitions':855,
+        'historical_linked_definitions':897,'appended_worker_index':897,'appended_worker_name':'native_ecrecover_success_aligned128_v1',
+        'requires_compiler_entrypoint':'circuit::compile_with_appended_workers','original_ids_ports_calls_return_arities_preserved':True,
+        'forbidden_dispatch_bytes':list(FORBIDDEN_OPCODES),'root_call_stages':list(ROOT_STAGES),'excluded_ordinary_low_addresses':list(EXCLUDED_LOW_TARGETS),
+        'added_guard_words':total_guards,'added_gate_counts':{k:sum(m['added_gate_counts'][k] for m in metadata) for k in ('constant','xor','and')},
+        'compiled_boolean_row_delta':None,'compiled_row_delta_status':'must measure after source compilation; gate counts are not RCS row counts',
+        'rust_tail_audit_status':'must check unchanged42 Rust components have no affected control/root/lifecycle path before key acceptance',
+        'limitations':['Later-opcode encounters reject rather than prove Shanghai undefined-opcode faults',
+            'Ordinary low addresses10..17/256 are excluded, not reclassified',
+            'No CREATE/CREATE2/SELFDESTRUCT/delegation/native-gap completion',
+            'Remaining opcode/gas and fixed-key acceptance audit is explicit; no host fork flag establishes it'],
+        'components':metadata}
+    args.fresh_manifest.parent.mkdir(parents=True,exist_ok=True);args.fresh_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
+    print(json.dumps({k:manifest[k] for k in ('profile','restricted_json_sha256','added_guard_words','added_gate_counts')}))
+
+if __name__=='__main__':main()
