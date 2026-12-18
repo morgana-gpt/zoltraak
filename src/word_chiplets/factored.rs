@@ -153,10 +153,10 @@ impl WordLayout<'_> {
         self.factored_pullback_inner(terms, stack_log, true)
     }
 
-    /// Verifier construction needs the Frobenius coefficients, not the
-    /// prover's 128-coordinate projection images. This also applies when
-    /// verification runs in a binary compiled with the prover feature.
-    pub fn factored_pullback_for_verifier(
+    /// Build only the coefficient functional. Neither verification nor the
+    /// prover's public basis selection needs 128-coordinate projection images.
+    /// The identity basis also uses this descriptor without those images.
+    pub fn factored_pullback_coefficients(
         &self,
         terms: &[ImageTerm],
         stack_log: usize,
