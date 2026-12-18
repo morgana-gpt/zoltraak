@@ -10,7 +10,7 @@ A resource schema has one fixed arity. The linker uses that arity, in the range 
 
 ## Definition 2. Callable and conformation
 
-A **callable** is a named helper relation with an explicit logical argument projection and a result projection. A source implements a callable by declaring `callable = some { name, arguments }` and `returns`. Source inputs and instruction results may both appear in those projections. Physical advice and compiler-owned implementation words are not implicitly arguments.
+A **callable** is a named helper relation with an explicit logical argument projection and a result projection. A source implements a callable by declaring `callable = some { name, arguments }` and `returns`. Source inputs and instruction results may both appear in those projections. Physical advice and compiler-owned implementation words are not implicitly arguments. [Lean callable/source declaration](https://github.com/morgana-gpt/zoltraak/blob/442d7761241e93eb90d8d7f5e613bb7a9f7bec68/ZoltraakEVM/ZkEvm/WordDsl.lean#L127-L146).
 
 A **conformation** is one source implementation of that callable. Several conformations may have the same callable name while keeping distinct source names, input layouts and local arithmetic. They must agree on both argument count and result count. A source with no callable declaration receives no helper-call receipt merely because it has physical inputs or return metadata. A zero-argument callable is declared explicitly, rather than confused with an absent declaration.
 
@@ -20,13 +20,13 @@ A **conformation** is one source implementation of that callable. Several confor
 
 A **call receipt** contains the logical arguments followed by the returned results. Each source call sends one receipt for its target callable. Every visit to a callable conformation receives one receipt using that conformation's own argument and result projections. Both directions use the same schema for that callable.
 
-The linker assigns callable schemas in sorted callable-name order, with the high identifier bit set. Resource schemas occupy the disjoint low-identifier range. A resource tuple cannot pretend to be a call receipt. The callable schema fixes the argument/result split as well as their combined length. Source calls never acquire arguments by taking every physical input of a callee.
+The linker assigns callable schemas in sorted callable-name order, with the high identifier bit set. Resource schemas occupy the disjoint low-identifier range. A resource tuple cannot pretend to be a call receipt. The callable schema fixes the argument/result split as well as their combined length. Source calls never acquire arguments by taking every physical input of a callee. [Receipt construction](https://github.com/morgana-gpt/zoltraak/blob/442d7761241e93eb90d8d7f5e613bb7a9f7bec68/src/dsl/word/link.rs#L140-L190).
 
 Different conformations therefore pool under the same helper-call interface without requiring identical physical frames. Repeated equal calls may match interchangeable conformation visits. This is appropriate for pure helper relations whose individual implementation obligations are satisfied; it is not a proof that arbitrary conformations implement one deterministic function.
 
 ## Definition 4. Statement boundary
 
-A **statement boundary** contains verifier-supplied resource sends, resource receives and public calls. A public call fixes a callable name, argument vector and expected result vector. It sends the same receipt that a private caller would send. These values are statement data, not private producers invented to satisfy unmatched resource accesses.
+A **statement boundary** contains verifier-supplied resource sends, resource receives and public calls. A public call fixes a callable name, argument vector and expected result vector. It sends the same receipt that a private caller would send. These values are statement data, not private producers invented to satisfy unmatched resource accesses. [Boundary types](https://github.com/morgana-gpt/zoltraak/blob/442d7761241e93eb90d8d7f5e613bb7a9f7bec68/src/dsl/word/link.rs#L31-L55).
 
 The linker rejects a call without a local callable implementation, even when that implementation has zero declared visits or an external signature was supplied to the frontend. Distinguished accelerators will need authenticated adapters before they can serve as private callees. Merely declaring their signatures cannot establish their outputs.
 
@@ -40,7 +40,7 @@ Let Rᵢ(w) be the local chiplet relation of source i on physical frame w. Let S
 
 The lowering preserves the source frames and visit counts. It adds affine tuple images and two shared permutation side tables. It does not allocate a component for each resource access. Full-extension compression challenges are sampled after the primary commitment; both word coordinates of every compressed tuple are authenticated through the same final opening as arithmetic.
 
-The executable API is `dsl::word::link::program(sources, counts, boundary)`. It returns the existing `WordProgram` with its permutation plan attached. The plan uses the same word matrix, fused secondary gathering, product-tree argument and shared WHIR opening as the arithmetic backend.
+The executable API is [dsl::word::link::program(sources, counts, boundary)](https://github.com/morgana-gpt/zoltraak/blob/442d7761241e93eb90d8d7f5e613bb7a9f7bec68/src/dsl/word/link.rs#L73-L139). It returns the existing `WordProgram` with its permutation plan attached. The plan uses the same word matrix, fused secondary gathering, product-tree argument and shared WHIR opening as the arithmetic backend.
 
 ## Obligations beyond tuple matching
 
