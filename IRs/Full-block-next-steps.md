@@ -56,18 +56,18 @@ worker at ID 897; its source directory therefore has 898 definitions.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 code/root prelude and first 65 opcode bodies
-   now generate and pass local/history checks. They load the real 16,660-byte
-   code, derive its bitmap, and reproduce the taken JUMPI and all live stack
-   and gas transitions. The generic input gatherer also exactly reproduces
-   the independently checked first six input vectors. The existing pure
-   memory-growth helper and actual RAM declarations now reproduce three
-   expansions. Execution stops before the first CALL at sequence 65, pending
-   its owned preparation/child/return scheduler and account/code bindings.
-   This remains an open fragment, with 32 packet rows
-   awaiting account/journal/root/continuation work; it is not a complete
-   transaction witness or a new occupancy sample.
-   [Executable entry checkpoint and concrete next gap](../benchmarks/real-transactions/tx0-entry-v3/README.md).
+   The actual transaction-0 witness now includes all six code images, the
+   existing account/storage trie and public auxiliary providers, 65 immediate
+   opcode steps and its first CALL preparation/resolution/entry. The generated
+   child owner comes from the shared allocator; its code identity, gas and
+   saved parent fields match the actual execution. The generic gatherer also
+   reproduces the independent first six input vectors and three memory
+   expansions. Execution now stops at the first child opcode. Child execution,
+   return/resumption and complete journal/root closure are the next work.
+   The fragment has 15,571 component visits across 138 active definitions and
+   91 residual packet rows. Final state histories remain open promises; this
+   is not a complete transaction witness or a full-block occupancy sample.
+   [First actual CALL entry and exact provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,

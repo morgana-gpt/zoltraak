@@ -1,0 +1,382 @@
+{
+  "scope": "OPEN actual tx0 prefix through first CALL child entry; not a complete message, transaction, block proof or occupancy benchmark",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/tx0-entry-v6-first-call",
+  "source_commit": "b9eb75243a41739029c97f3bea80ab2b3a3d4251",
+  "driver_followup_commit": "33c1d71efb340255e273ab8acc24fd9136ed9883",
+  "followup_scope": "Assertion-only saved parent height/memory index correction (both actual values equal 3), preview report labels, recipe-step metadata; not part of recorded executable",
+  "source_components": 897,
+  "completed_immediate_steps": 65,
+  "recipe_body_steps": 68,
+  "visits": 15571,
+  "active_components": 138,
+  "open_packet_rows": 91,
+  "initial_control": [
+    2,
+    115,
+    1208631296,
+    1896,
+    1,
+    2,
+    1,
+    126817,
+    16660
+  ],
+  "final_control": [
+    2,
+    96,
+    1208631296,
+    1964,
+    276,
+    5,
+    1,
+    124526,
+    3124
+  ],
+  "host_frame_to_circuit_frame": [
+    {
+      "circuit_frame": 1,
+      "host_frame_id": 0
+    },
+    {
+      "circuit_frame": 276,
+      "host_frame_id": 1
+    }
+  ],
+  "child_entry": {
+    "child_circuit_frame": 276,
+    "child_control": [
+      2,
+      96,
+      1208631296,
+      1964,
+      276,
+      5,
+      1,
+      124526,
+      3124
+    ],
+    "child_gas_bound": true,
+    "child_host_frame": 1,
+    "parent_frame": 1,
+    "phase": "child_entered",
+    "resolved_packet": [
+      29,
+      1208631296,
+      1961,
+      1963,
+      241,
+      1,
+      2,
+      3245,
+      126502,
+      3,
+      16660,
+      3,
+      80,
+      16352119468640570953,
+      44561728229844912,
+      5191031889242095616,
+      0,
+      2876349941426777282,
+      12836383244648602703,
+      3224021561,
+      126602,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      68,
+      0,
+      0,
+      0,
+      5,
+      3124,
+      0,
+      0,
+      0,
+      0,
+      1,
+      5,
+      3124,
+      1
+    ],
+    "saved_parent": [
+      1,
+      4,
+      276,
+      273,
+      1963,
+      1976,
+      3,
+      3,
+      80
+    ],
+    "source": "actual resolver/entry and emitted cold declarations; no host allocator/history authority"
+  },
+  "stopped_before": {
+    "child_entry": {
+      "child_circuit_frame": 276,
+      "child_control": [
+        2,
+        96,
+        1208631296,
+        1964,
+        276,
+        5,
+        1,
+        124526,
+        3124
+      ],
+      "child_gas_bound": true,
+      "child_host_frame": 1,
+      "parent_frame": 1,
+      "phase": "child_entered",
+      "resolved_packet": [
+        29,
+        1208631296,
+        1961,
+        1963,
+        241,
+        1,
+        2,
+        3245,
+        126502,
+        3,
+        16660,
+        3,
+        80,
+        16352119468640570953,
+        44561728229844912,
+        5191031889242095616,
+        0,
+        2876349941426777282,
+        12836383244648602703,
+        3224021561,
+        126602,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        68,
+        0,
+        0,
+        0,
+        5,
+        3124,
+        0,
+        0,
+        0,
+        0,
+        1,
+        5,
+        3124,
+        1
+      ],
+      "saved_parent": [
+        1,
+        4,
+        276,
+        273,
+        1963,
+        1976,
+        3,
+        3,
+        80
+      ],
+      "source": "actual resolver/entry and emitted cold declarations; no host allocator/history authority"
+    },
+    "host_pc": 0,
+    "opcode": "0x60",
+    "reason": "actual first child entered; child opcode/return scheduler is the next frontier",
+    "sequence": 66
+  },
+  "code_handles": [
+    {
+      "digest": [
+        1579542814388839110,
+        14790883659928850941,
+        8896764474727962728,
+        3323957626972704944
+      ],
+      "handle": 2
+    },
+    {
+      "digest": [
+        1859855137112434502,
+        1656312065282168431,
+        14685830827516926318,
+        14808647950055358289
+      ],
+      "handle": 3
+    },
+    {
+      "digest": [
+        2920182700729737300,
+        1511941563231204875,
+        9634207818755057904,
+        17818045382106076400
+      ],
+      "handle": 4
+    },
+    {
+      "digest": [
+        5667573602370870819,
+        2045009646199336061,
+        6664170866901641901,
+        15033133284106667579
+      ],
+      "handle": 5
+    },
+    {
+      "digest": [
+        12917033711471150456,
+        6090107036917833335,
+        1951677956059430265,
+        17006130905254762975
+      ],
+      "handle": 6
+    },
+    {
+      "digest": [
+        15999057884199427301,
+        1592322086917450328,
+        1092131412293890242,
+        6594322897864175203
+      ],
+      "handle": 7
+    }
+  ],
+  "owned_packets": [
+    [
+      21,
+      1208631296,
+      1964,
+      2
+    ],
+    [
+      27,
+      277
+    ]
+  ],
+  "provider_preview": {
+    "accounts": 8,
+    "allocator_before": [
+      27,
+      8
+    ],
+    "allocator_after": [
+      27,
+      276
+    ],
+    "scope": "Validated initial-provider preview used for seeding. Retained recipe final endpoint timestamps are regenerated after prefix execution; final Q promises remain open."
+  },
+  "six_explicit_abis_matched": true,
+  "locally_valid": true,
+  "closed_message": false,
+  "full_transaction_validity": false,
+  "trie_authenticated": false,
+  "private_endpoints_used_as_claim_authority": false,
+  "checked_trie_input_sha256": "242eed96bd2f8c60c07e0f03aae5d6c21715bc44dec20575be5cb23c5350b412",
+  "input_sha256": {
+    "boundaries": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d",
+    "bundle": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+    "facts": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+    "host_tx0": "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb",
+    "resources_tx0": "b4a341df3a5621eaa54aeb575955f0d99e5ff59ad19601e62c626cd077e246c8",
+    "source": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd"
+  },
+  "earlier_gates": [
+    {
+      "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/tx0-entry-v4",
+      "source_commit": "48f3c66ace0e3c722982263e597f7e6941e600cf",
+      "completed": true,
+      "completed_immediate_steps": 65,
+      "visits": 867,
+      "active_components": 48,
+      "open_packet_rows": 32,
+      "outputs_sha256": {
+        "fragment/report.json": "8d13859eeb90252fa956fa6d7841dafd899625caf0309e9de49968af7100d41a",
+        "fragment/frames.json": "7bd8b7d28d084d67a346fca0966b9dd3218924929f72e361ace703b5b0ee6754",
+        "fragment/steps.json": "a3119b3eed061175d41e1652e21a281a75daca3a3ce669e866be9c43e3e09d4d"
+      },
+      "runs": [
+        {
+          "phase": "compile_driver",
+          "returncode": 0,
+          "peak_rss_kib": 395360
+        },
+        {
+          "phase": "generate_actual_entry",
+          "returncode": 0,
+          "peak_rss_kib": 2775076
+        }
+      ]
+    },
+    {
+      "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/tx0-entry-v5-default",
+      "source_commit": "db0f828a667a35b41efced4101ef13b0955632c6",
+      "completed": true,
+      "completed_immediate_steps": 65,
+      "visits": 867,
+      "active_components": 48,
+      "open_packet_rows": 32,
+      "outputs_sha256": {
+        "fragment/report.json": "f7888a3970797e574a4326a451afe65170bdc772c06b19889784d280d86a91bb",
+        "fragment/frames.json": "7bd8b7d28d084d67a346fca0966b9dd3218924929f72e361ace703b5b0ee6754",
+        "fragment/steps.json": "a3119b3eed061175d41e1652e21a281a75daca3a3ce669e866be9c43e3e09d4d"
+      },
+      "runs": [
+        {
+          "phase": "compile_driver",
+          "returncode": 0,
+          "peak_rss_kib": 420036
+        },
+        {
+          "phase": "generate_actual_entry",
+          "returncode": 0,
+          "peak_rss_kib": 2773384
+        }
+      ]
+    },
+    {
+      "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/tx0-entry-v5-inventory",
+      "source_commit": "db0f828a667a35b41efced4101ef13b0955632c6",
+      "completed": true,
+      "completed_immediate_steps": 65,
+      "visits": 2377,
+      "active_components": 51,
+      "open_packet_rows": 32,
+      "outputs_sha256": {
+        "fragment/report.json": "ee54b176993f26003a172b26e07cf250709310c231d7cbd6df53c61394a90af4",
+        "fragment/frames.json": "4dfd9eeac19b3b4d49a1a1cf29948b08e6bedbc31b354fa676d900db5922ce55",
+        "fragment/steps.json": "44fb44b5362c65c5781b474c7a18293d18eedb13fdab4b762f4404d96c86e698"
+      },
+      "runs": [
+        {
+          "phase": "compile_driver",
+          "returncode": 0,
+          "peak_rss_kib": 413892
+        },
+        {
+          "phase": "generate_actual_entry",
+          "returncode": 0,
+          "peak_rss_kib": 2784884
+        }
+      ]
+    }
+  ],
+  "catalogue_refactor_default_frames_and_steps_byte_identical": true,
+  "no_proof": true,
+  "no_timing_benchmark": true,
+  "no_backend_rebuild": true,
+  "native_session": 48509,
+  "native_session_terminal_and_reaped": true
+}
