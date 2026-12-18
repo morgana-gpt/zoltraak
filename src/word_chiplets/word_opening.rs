@@ -77,6 +77,9 @@ pub struct WordOpeningProfile {
     /// Actual combined capacities of the two F128 sumcheck tables, retained
     /// until cleanup. This is allocated payload, not total process memory.
     pub sumcheck_table_capacity_bytes: usize,
+    pub pcs_basis_kind: &'static str,
+    pub pcs_identity_columns: usize,
+    pub pcs_input_point_terms: usize,
     /// Public factored PCS geometry, including its OOD point term. These are
     /// derived payload counts, not measured process peak memory.
     pub pcs_point_terms: usize,
@@ -135,53 +138,135 @@ impl WordProverSession {
     /// Direct factored opening. This protocol has no preliminary full-primary
     /// product sumcheck; the caller must select it in its pre-commitment key.
     pub fn finish_factored_profiled(
+        self,
+        functional: &super::factored::FactoredPullback,
+        target: E,
+    ) -> Result<(Vec<u8>, WordOpeningProfile)> {
+        self.finish_direct_profiled(functional, None, target)
+    }
+
+    /// Select only from public factor geometry and allocation dimensions.
+    /// Coefficient values and committed witness words are not inspected.
+    pub fn identity_basis_recommended(
+        &self,
+        functional: &super::factored::FactoredPullback,
+    ) -> Result<bool> {
+        let geometry = self.factored_geometry(functional)?;
+        let lane_words = (1usize << self.log_words) / geometry.lane_rows;
+        Ok(geometry.scalar_terms > lane_words + 1)
+    }
+
+    fn factored_geometry(
+        &self,
+        functional: &super::factored::FactoredPullback,
+    ) -> Result<pcs::stack_open::FactoredBasisGeometry> {
+        use primitives::field::F128;
+        functional.validate()?;
+        if functional.stack_log != self.log_words {
+            return Err(invalid("factored opening stack width mismatch"));
+        }
+        let config = leanvm_verifier::derive_config(self.log_words, 1)
+            .map_err(|_| invalid("unsupported direct PCS configuration"))?;
+        let points: Vec<Vec<_>> = functional
+            .additive
+            .iter()
+            .map(|term| term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect())
+            .collect();
+        Ok(pcs::stack_open::factored_basis_geometry_from_points(
+            self.log_words,
+            &config,
+            functional.points.len(),
+            &points.iter().map(Vec::as_slice).collect::<Vec<_>>(),
+        ))
+    }
+
+    /// The same direct-opening protocol, using a transparent dense coefficient
+    /// prefix and identity projections. The reader remains `finish_factored`.
+    pub fn finish_identity_profiled(
+        self,
+        functional: &super::factored::FactoredPullback,
+        coefficients: &[E],
+        target: E,
+    ) -> Result<(Vec<u8>, WordOpeningProfile)> {
+        self.finish_direct_profiled(functional, Some(coefficients), target)
+    }
+
+    fn finish_direct_profiled(
         mut self,
         functional: &super::factored::FactoredPullback,
+        coefficients: Option<&[E]>,
         target: E,
     ) -> Result<(Vec<u8>, WordOpeningProfile)> {
         use primitives::field::F128;
         use std::time::Instant;
         let started = Instant::now();
-        functional.validate()?;
-        if functional.stack_log != self.log_words {
-            return Err(invalid("factored opening stack width mismatch"));
+        let geometry = self.factored_geometry(functional)?;
+        if coefficients.is_some_and(|values| values.len() != self.word_count) {
+            return Err(invalid("identity coefficient prefix length mismatch"));
         }
+        let identity = coefficients.is_some();
         let word_count = self.word_count;
         let pcs_written_words = self.stack.len();
-        let points: Vec<_> = functional
-            .points
-            .iter()
-            .map(|term| pcs::stack_open::ScaledPointWeight {
-                point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
-                scale: F128::new(term.scale.c0, term.scale.c1),
-            })
-            .collect();
-        let additive: Vec<_> = functional
-            .additive
-            .iter()
-            .map(|term| pcs::stack_open::AdditivePointWeight {
-                point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
-                coordinate_images: term.coordinate_images.map(|x| F128::new(x.c0, x.c1)),
-            })
-            .collect();
+        let points: Vec<_> = if identity {
+            vec![]
+        } else {
+            functional
+                .points
+                .iter()
+                .map(|term| pcs::stack_open::ScaledPointWeight {
+                    point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
+                    scale: F128::new(term.scale.c0, term.scale.c1),
+                })
+                .collect()
+        };
+        let additive: Vec<_> = if identity {
+            vec![]
+        } else {
+            functional
+                .additive
+                .iter()
+                .map(|term| pcs::stack_open::AdditivePointWeight {
+                    point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
+                    coordinate_images: term.coordinate_images.map(|x| F128::new(x.c0, x.c1)),
+                })
+                .collect()
+        };
         let config = leanvm_verifier::derive_config(self.log_words, 1)
             .map_err(|_| invalid("unsupported factored PCS configuration"))?;
-        let geometry =
-            pcs::stack_open::factored_basis_geometry(self.log_words, &config, &points, &additive);
+        let identity_columns = if identity {
+            (1usize << self.log_words) / geometry.lane_rows
+        } else {
+            0
+        };
+        let dense =
+            coefficients.map(|values| values.iter().map(|x| F128::new(x.c0, x.c1)).collect());
         let claim_preparation_ms = started.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let span = tracing::info_span!("Word factored PCS opening").entered();
-        pcs::stack_open::open_factored_whir_stacked(
-            &mut self.transcript,
-            self.log_words,
-            self.stack,
-            self.data,
-            &config,
-            &points,
-            &additive,
-            F128::new(target.c0, target.c1),
-            &self.ood,
-        );
+        if let Some(dense) = dense {
+            pcs::stack_open::open_dense_linear_whir_stacked(
+                &mut self.transcript,
+                self.log_words,
+                self.stack,
+                self.data,
+                &config,
+                dense,
+                F128::new(target.c0, target.c1),
+                &self.ood,
+            );
+        } else {
+            pcs::stack_open::open_factored_whir_stacked(
+                &mut self.transcript,
+                self.log_words,
+                self.stack,
+                self.data,
+                &config,
+                &points,
+                &additive,
+                F128::new(target.c0, target.c1),
+                &self.ood,
+            );
+        }
         drop(span);
         let pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
@@ -199,12 +284,27 @@ impl WordProverSession {
                 pcs_domain_words: 1usize << self.log_words,
                 sumcheck_rounds: 0,
                 sumcheck_table_capacity_bytes: 0,
-                pcs_point_terms: geometry.point_terms,
+                pcs_basis_kind: if identity { "identity" } else { "factored" },
+                pcs_identity_columns: identity_columns,
+                pcs_input_point_terms: geometry.point_terms,
+                pcs_point_terms: if identity { 1 } else { geometry.point_terms },
                 pcs_additive_maps: geometry.input_additive_maps,
-                pcs_additive_groups: geometry.additive_groups,
-                pcs_scalar_basis_terms: geometry.scalar_terms,
+                pcs_additive_groups: if identity {
+                    0
+                } else {
+                    geometry.additive_groups
+                },
+                pcs_scalar_basis_terms: if identity {
+                    identity_columns + 1
+                } else {
+                    geometry.scalar_terms
+                },
                 pcs_basis_lane_rows: geometry.lane_rows,
-                pcs_basis_a_payload_bytes: geometry.a_payload_bytes,
+                pcs_basis_a_payload_bytes: if identity {
+                    (identity_columns + 1) * geometry.lane_rows * 16
+                } else {
+                    geometry.a_payload_bytes
+                },
                 table_preparation_ms: 0.,
                 product_sumcheck_ms: 0.,
                 claim_preparation_ms,
@@ -323,6 +423,9 @@ impl WordProverSession {
                 pcs_domain_words,
                 sumcheck_rounds: product_log,
                 sumcheck_table_capacity_bytes,
+                pcs_basis_kind: "point_after_sumcheck",
+                pcs_identity_columns: 0,
+                pcs_input_point_terms: 2,
                 pcs_point_terms: 2,
                 pcs_additive_maps: 0,
                 pcs_additive_groups: 0,
