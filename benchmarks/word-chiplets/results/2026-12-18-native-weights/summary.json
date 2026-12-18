@@ -1,0 +1,7828 @@
+{
+  "schema": 1,
+  "scope": "complete accepted mock WordProgram proofs, not EVM workloads; system vs jemalloc compile-time selection; same per-family logical records across source partitions",
+  "workers": 4,
+  "rayon_threads": 4,
+  "allocator": "system",
+  "warmups_per_fixture": 1,
+  "measured_rounds": 3,
+  "micro_repeats": 15,
+  "accepted_full_proofs": 88,
+  "measured_accepted_full_proofs": 66,
+  "malformed_result_proofs_rejected": 3,
+  "matched_partition_checksums": true,
+  "distinct_round_checksums": true,
+  "timings": "Only the supplied source directory is included; execution manifests record excluded preflight runs, if any.",
+  "cases": [
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 4096,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        4096,
+        4096,
+        4096
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "450dd0db3225f8f7",
+      "name": "n4096_equal_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 4,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 6,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 27.115213,
+          "min": 22.230652,
+          "max": 31.646314
+        },
+        "verify_ms": {
+          "median": 4.560541000000001,
+          "min": 4.4496910000000005,
+          "max": 4.562441000000001
+        },
+        "return_cleanup_ms": {
+          "median": 0.031349999999996214,
+          "min": 0.029309000000001362,
+          "max": 0.03171000000000035
+        },
+        "proof_bytes": {
+          "median": 128960,
+          "min": 127712,
+          "max": 129056
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.106151,
+          "min": 0.10558000000000001,
+          "max": 0.10729
+        },
+        "pack_ms": {
+          "median": 0.114041,
+          "min": 0.08867,
+          "max": 0.186921
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.14578,
+          "min": 0.14431,
+          "max": 0.15286999999999998
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.405066,
+          "min": 2.121035,
+          "max": 3.847049
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.915292,
+          "min": 0.894942,
+          "max": 0.916902
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 20.861869000000002,
+          "min": 15.866526999999998,
+          "max": 23.899635999999997
+        },
+        "total_ms": {
+          "median": 27.085904,
+          "min": 22.198942,
+          "max": 31.614964000000004
+        }
+      },
+      "image_bytes": {
+        "live": 327680,
+        "padded": 328088
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "prove_ms": {
+            "median": 0.234981,
+            "min": 0.22944,
+            "max": 0.24976099999999998
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.062162,
+            "min": 0.886552,
+            "max": 1.325774
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.196652,
+            "min": 1.147823,
+            "max": 1.483544
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.05695,
+            "min": 0.05598,
+            "max": 0.06483
+          },
+          "release_ms": {
+            "median": 0.01299,
+            "min": 0.012809999999999998,
+            "max": 0.0131
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01771,
+            "min": 0.01761,
+            "max": 0.0192
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 4.9999999999999996e-05,
+            "max": 0.00011999999999999999
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.09605000000000001,
+            "min": 0.09507,
+            "max": 0.104891
+          },
+          "release_ms": {
+            "median": 0.01305,
+            "min": 0.01285,
+            "max": 0.020010999999999998
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.07694000000000001,
+            "min": 0.074071,
+            "max": 0.07891999999999999
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00011
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.114811,
+            "min": 0.11379,
+            "max": 0.12360100000000002
+          },
+          "release_ms": {
+            "median": 0.01511,
+            "min": 0.01491,
+            "max": 0.01644
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.01959,
+            "min": 0.01856,
+            "max": 0.02063
+          },
+          "release_ms": {
+            "median": 0.0014399999999999999,
+            "min": 0.00132,
+            "max": 0.00229
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.13962999999999998,
+            "min": 0.13857,
+            "max": 0.162091
+          },
+          "release_ms": {
+            "median": 0.0014399999999999999,
+            "min": 0.0013310000000000002,
+            "max": 0.0017000000000000001
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.14871,
+            "min": 0.146751,
+            "max": 0.15564
+          },
+          "release_ms": {
+            "median": 0.0015999999999999999,
+            "min": 0.00141,
+            "max": 0.00183
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.00537631771507751,
+        "min": 0.004830578373203273,
+        "max": 0.006491487519124495
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 4096,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "balanced",
+      "extra_unvisited": 0,
+      "family_totals": [
+        4096,
+        4096,
+        4096
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "450dd0db3225f8f7",
+      "name": "n4096_equal_balanced_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 4,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 96,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 26.665273,
+          "min": 24.301577,
+          "max": 42.441089
+        },
+        "verify_ms": {
+          "median": 10.665045,
+          "min": 10.621765,
+          "max": 10.760665000000001
+        },
+        "return_cleanup_ms": {
+          "median": 0.03172999999999604,
+          "min": 0.028980000000000672,
+          "max": 0.03228000000000364
+        },
+        "proof_bytes": {
+          "median": 129248,
+          "min": 124832,
+          "max": 130400
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.11760999999999999,
+          "min": 0.11714000000000001,
+          "max": 0.130291
+        },
+        "pack_ms": {
+          "median": 0.101051,
+          "min": 0.08491,
+          "max": 0.13298
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.169461,
+          "min": 0.14952,
+          "max": 0.24746
+        },
+        "commitment_and_ood_ms": {
+          "median": 3.771799,
+          "min": 1.933165,
+          "max": 5.120752
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.812452,
+          "min": 0.783922,
+          "max": 0.952732
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 20.266218,
+          "min": 16.593379,
+          "max": 33.806739
+        },
+        "total_ms": {
+          "median": 26.636293,
+          "min": 24.269296999999998,
+          "max": 42.409359
+        }
+      },
+      "image_bytes": {
+        "live": 327680,
+        "padded": 328088
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "prove_ms": {
+            "median": 0.24282,
+            "min": 0.23840999999999998,
+            "max": 0.248761
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.0157129999999999,
+            "min": 0.8713320000000001,
+            "max": 1.262702
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.187773,
+            "min": 1.089322,
+            "max": 1.727454
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.06331,
+            "min": 0.06248,
+            "max": 0.06562
+          },
+          "release_ms": {
+            "median": 0.013131,
+            "min": 0.013040000000000001,
+            "max": 0.013479999999999999
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01948,
+            "min": 0.01914,
+            "max": 0.02728
+          },
+          "release_ms": {
+            "median": 0.00014000000000000001,
+            "min": 9.999999999999999e-05,
+            "max": 0.00026
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.10409,
+            "min": 0.1035,
+            "max": 0.118481
+          },
+          "release_ms": {
+            "median": 0.0133,
+            "min": 0.013209,
+            "max": 0.013421
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.08363,
+            "min": 0.08138,
+            "max": 0.09086
+          },
+          "release_ms": {
+            "median": 7.1e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 9.999999999999999e-05
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.12699,
+            "min": 0.12528999999999998,
+            "max": 0.13565
+          },
+          "release_ms": {
+            "median": 0.01815,
+            "min": 0.01798,
+            "max": 0.01944
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.02122,
+            "min": 0.02046,
+            "max": 0.02306
+          },
+          "release_ms": {
+            "median": 0.00146,
+            "min": 0.0013,
+            "max": 0.0018
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.14605,
+            "min": 0.1443,
+            "max": 0.155221
+          },
+          "release_ms": {
+            "median": 0.0014399999999999999,
+            "min": 0.00134,
+            "max": 0.00182
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.16681,
+            "min": 0.165141,
+            "max": 0.17764
+          },
+          "release_ms": {
+            "median": 0.00165,
+            "min": 0.00142,
+            "max": 0.00175
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.005607293051153085,
+        "min": 0.0039928523040490315,
+        "max": 0.010182878255184838
+      }
+    },
+    {
+      "active_source_components": 768,
+      "base_visits_per_family": 4096,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "many_tiny",
+      "extra_unvisited": 0,
+      "family_totals": [
+        4096,
+        4096,
+        4096
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "450dd0db3225f8f7",
+      "name": "n4096_equal_many_tiny_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 4,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 1536,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 38.43729,
+          "min": 23.641085999999998,
+          "max": 39.706783
+        },
+        "verify_ms": {
+          "median": 163.85302299999998,
+          "min": 163.798834,
+          "max": 164.49472500000002
+        },
+        "return_cleanup_ms": {
+          "median": 0.04010000000000247,
+          "min": 0.03954999999999842,
+          "max": 0.04208099999999959
+        },
+        "proof_bytes": {
+          "median": 127616,
+          "min": 126304,
+          "max": 127840
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.28847999999999996,
+          "min": 0.286211,
+          "max": 0.300961
+        },
+        "pack_ms": {
+          "median": 0.10311,
+          "min": 0.10192,
+          "max": 0.116681
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.175081,
+          "min": 0.172461,
+          "max": 0.18347
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.2875460000000003,
+          "min": 1.812134,
+          "max": 2.748046
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.917852,
+          "min": 0.9129020000000001,
+          "max": 0.921631
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 31.791374999999995,
+          "min": 17.4345,
+          "max": 32.738797
+        },
+        "total_ms": {
+          "median": 38.397189999999995,
+          "min": 23.599005,
+          "max": 39.667233
+        }
+      },
+      "image_bytes": {
+        "live": 327680,
+        "padded": 328088
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "prove_ms": {
+            "median": 0.237791,
+            "min": 0.22060100000000002,
+            "max": 0.24033
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.2109130000000001,
+            "min": 1.120522,
+            "max": 1.461414
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.322044,
+            "min": 1.088603,
+            "max": 1.391483
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.21605,
+            "min": 0.213611,
+            "max": 0.222711
+          },
+          "release_ms": {
+            "median": 0.021330000000000002,
+            "min": 0.02116,
+            "max": 0.030199999999999998
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.03372,
+            "min": 0.03242,
+            "max": 0.03427
+          },
+          "release_ms": {
+            "median": 0.00016999999999999999,
+            "min": 0.00013099999999999999,
+            "max": 0.00023
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.276521,
+            "min": 0.27303,
+            "max": 0.285401
+          },
+          "release_ms": {
+            "median": 0.02166,
+            "min": 0.02123,
+            "max": 0.029519999999999998
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.09926,
+            "min": 0.09762,
+            "max": 0.105641
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00014000000000000001
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.17318999999999998,
+            "min": 0.16941,
+            "max": 0.18316
+          },
+          "release_ms": {
+            "median": 0.06198,
+            "min": 0.06138,
+            "max": 0.06399
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.035160000000000004,
+            "min": 0.034409999999999996,
+            "max": 0.036399999999999995
+          },
+          "release_ms": {
+            "median": 0.001649,
+            "min": 0.0015,
+            "max": 0.00194
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.15578999999999998,
+            "min": 0.15309,
+            "max": 0.163701
+          },
+          "release_ms": {
+            "median": 0.0015799999999999998,
+            "min": 0.001491,
+            "max": 0.0017000000000000001
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.27521,
+            "min": 0.270751,
+            "max": 0.28498
+          },
+          "release_ms": {
+            "median": 0.00213,
+            "min": 0.002,
+            "max": 0.03149
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.004773229330163495,
+        "min": 0.004343363701864238,
+        "max": 0.007405793456358139
+      }
+    },
+    {
+      "active_source_components": 387,
+      "base_visits_per_family": 4096,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "skewed",
+      "extra_unvisited": 0,
+      "family_totals": [
+        4096,
+        4096,
+        4096
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "450dd0db3225f8f7",
+      "name": "n4096_equal_skewed_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 4,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 786,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 38.352669999999996,
+          "min": 19.220265,
+          "max": 39.822174000000004
+        },
+        "verify_ms": {
+          "median": 99.502353,
+          "min": 99.03591300000001,
+          "max": 100.115134
+        },
+        "return_cleanup_ms": {
+          "median": 0.03607099999999974,
+          "min": 0.035251000000002364,
+          "max": 0.03650000000000375
+        },
+        "proof_bytes": {
+          "median": 129536,
+          "min": 127584,
+          "max": 129952
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.205701,
+          "min": 0.20537999999999998,
+          "max": 0.20784
+        },
+        "pack_ms": {
+          "median": 0.08710999999999999,
+          "min": 0.08477,
+          "max": 0.09742999999999999
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.15668100000000001,
+          "min": 0.153891,
+          "max": 0.162891
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.735986,
+          "min": 1.768704,
+          "max": 2.775146
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.868802,
+          "min": 0.867072,
+          "max": 0.8720330000000001
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 31.969514999999998,
+          "min": 12.704599,
+          "max": 32.345936
+        },
+        "total_ms": {
+          "median": 38.316599,
+          "min": 19.183764999999998,
+          "max": 39.786923
+        }
+      },
+      "image_bytes": {
+        "live": 327680,
+        "padded": 328088
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "prove_ms": {
+            "median": 0.24148999999999998,
+            "min": 0.215081,
+            "max": 0.251921
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.371213,
+            "min": 0.898072,
+            "max": 1.6329440000000002
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.490463,
+            "min": 1.116372,
+            "max": 1.720774
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.13799,
+            "min": 0.13625,
+            "max": 0.1497
+          },
+          "release_ms": {
+            "median": 0.01822,
+            "min": 0.017920000000000002,
+            "max": 0.018951
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.02741,
+            "min": 0.02632,
+            "max": 0.04016
+          },
+          "release_ms": {
+            "median": 0.00015,
+            "min": 0.00011,
+            "max": 0.00024900000000000004
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.18729099999999999,
+            "min": 0.186371,
+            "max": 0.21924100000000002
+          },
+          "release_ms": {
+            "median": 0.01864,
+            "min": 0.018029999999999997,
+            "max": 0.019190000000000002
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.08498,
+            "min": 0.08295,
+            "max": 0.09171
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 9.999999999999999e-05
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.143731,
+            "min": 0.14192,
+            "max": 0.15622
+          },
+          "release_ms": {
+            "median": 0.040339999999999994,
+            "min": 0.03968,
+            "max": 0.048671
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.02917,
+            "min": 0.028781,
+            "max": 0.03038
+          },
+          "release_ms": {
+            "median": 0.00162,
+            "min": 0.00149,
+            "max": 0.00175
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.148591,
+            "min": 0.14694,
+            "max": 0.170271
+          },
+          "release_ms": {
+            "median": 0.00153,
+            "min": 0.0013599999999999999,
+            "max": 0.0024200000000000003
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.215721,
+            "min": 0.21138099999999999,
+            "max": 0.22701000000000002
+          },
+          "release_ms": {
+            "median": 0.0018,
+            "min": 0.001651,
+            "max": 0.002069
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.004090459752398249,
+        "min": 0.004012523769531561,
+        "max": 0.00815186471154274
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 4096,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        768,
+        10752,
+        768
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "b6ef075632fa7e63",
+      "name": "n4096_and_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 4,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 30.968633,
+          "min": 21.34805,
+          "max": 32.209355
+        },
+        "verify_ms": {
+          "median": 5.032742,
+          "min": 4.9656020000000005,
+          "max": 5.078861
+        },
+        "return_cleanup_ms": {
+          "median": 0.028701000000001642,
+          "min": 0.02848900000000043,
+          "max": 0.03206999999999738
+        },
+        "proof_bytes": {
+          "median": 126880,
+          "min": 125600,
+          "max": 128256
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.10777,
+          "min": 0.10611999999999999,
+          "max": 0.120351
+        },
+        "pack_ms": {
+          "median": 0.07998000000000001,
+          "min": 0.07805,
+          "max": 0.08743
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.155901,
+          "min": 0.144811,
+          "max": 0.157331
+        },
+        "commitment_and_ood_ms": {
+          "median": 4.27233,
+          "min": 3.730668,
+          "max": 5.086292
+        },
+        "batching_and_transpose_ms": {
+          "median": 1.2506920000000001,
+          "min": 1.2441939999999998,
+          "max": 1.270993
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 23.004324,
+          "min": 12.558720000000001,
+          "max": 23.023383000000003
+        },
+        "total_ms": {
+          "median": 30.939932,
+          "min": 21.315980000000003,
+          "max": 32.180866
+        }
+      },
+      "image_bytes": {
+        "live": 301056,
+        "padded": 450968
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.12629100000000001,
+            "min": 0.12132,
+            "max": 0.12851
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "prove_ms": {
+            "median": 1.592203,
+            "min": 1.560843,
+            "max": 1.631114
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.8730819999999999,
+            "min": 0.762482,
+            "max": 1.101722
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.05832,
+            "min": 0.057911000000000004,
+            "max": 0.06496
+          },
+          "release_ms": {
+            "median": 0.01354,
+            "min": 0.01347,
+            "max": 0.013699999999999999
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01771,
+            "min": 0.01766,
+            "max": 0.017859999999999997
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 4.9999999999999996e-05,
+            "max": 0.00011999999999999999
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.098601,
+            "min": 0.09659,
+            "max": 0.10543
+          },
+          "release_ms": {
+            "median": 0.013649999999999999,
+            "min": 0.01358,
+            "max": 0.01388
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.08059999999999999,
+            "min": 0.07768,
+            "max": 0.09706
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.000111
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.122201,
+            "min": 0.11973099999999999,
+            "max": 0.12982
+          },
+          "release_ms": {
+            "median": 0.016050000000000002,
+            "min": 0.015739999999999997,
+            "max": 0.01734
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.02296,
+            "min": 0.022111,
+            "max": 0.03451
+          },
+          "release_ms": {
+            "median": 0.001429,
+            "min": 0.00131,
+            "max": 0.00172
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.142941,
+            "min": 0.14163,
+            "max": 0.161411
+          },
+          "release_ms": {
+            "median": 0.00139,
+            "min": 0.00129,
+            "max": 0.0017000000000000001
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.160141,
+            "min": 0.15880000000000002,
+            "max": 0.16866099999999998
+          },
+          "release_ms": {
+            "median": 0.0015999999999999999,
+            "min": 0.00139,
+            "max": 0.0020499999999999997
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.004884636777110252,
+        "min": 0.004676053993083905,
+        "max": 0.007302821569183134
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 4096,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "balanced",
+      "extra_unvisited": 0,
+      "family_totals": [
+        768,
+        10752,
+        768
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "b6ef075632fa7e63",
+      "name": "n4096_and_dominant_balanced_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 32
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 48
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 4,
+          "secondary_tiles": 32
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 224,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 34.598031,
+          "min": 23.637355,
+          "max": 35.052322
+        },
+        "verify_ms": {
+          "median": 24.877738,
+          "min": 24.862448,
+          "max": 25.301049
+        },
+        "return_cleanup_ms": {
+          "median": 0.0318499999999986,
+          "min": 0.030870000000000175,
+          "max": 0.033609999999999474
+        },
+        "proof_bytes": {
+          "median": 129696,
+          "min": 129568,
+          "max": 130080
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.14322000000000001,
+          "min": 0.14229,
+          "max": 0.14365
+        },
+        "pack_ms": {
+          "median": 0.08723,
+          "min": 0.08712,
+          "max": 0.09778
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.19171100000000002,
+          "min": 0.181091,
+          "max": 0.232691
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.457996,
+          "min": 1.711084,
+          "max": 4.979542
+        },
+        "batching_and_transpose_ms": {
+          "median": 1.280673,
+          "min": 1.2587430000000002,
+          "max": 1.281503
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 24.791818,
+          "min": 16.800569000000003,
+          "max": 28.556917000000002
+        },
+        "total_ms": {
+          "median": 34.567161,
+          "min": 23.603745,
+          "max": 35.020472
+        }
+      },
+      "image_bytes": {
+        "live": 301056,
+        "padded": 450968
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.12643,
+            "min": 0.12397,
+            "max": 0.12852
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "prove_ms": {
+            "median": 1.789144,
+            "min": 1.6961540000000002,
+            "max": 2.614486
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.743582,
+            "min": 0.7408319999999999,
+            "max": 0.744682
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.07599,
+            "min": 0.07404000000000001,
+            "max": 0.0781
+          },
+          "release_ms": {
+            "median": 0.01448,
+            "min": 0.01436,
+            "max": 0.01473
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.02147,
+            "min": 0.02121,
+            "max": 0.02877
+          },
+          "release_ms": {
+            "median": 0.00016,
+            "min": 9.999999999999999e-05,
+            "max": 0.00026
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.11795,
+            "min": 0.11649000000000001,
+            "max": 0.12955
+          },
+          "release_ms": {
+            "median": 0.014829,
+            "min": 0.014589999999999999,
+            "max": 0.01525
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.087071,
+            "min": 0.0849,
+            "max": 0.09673000000000001
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00011
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.12524,
+            "min": 0.12308,
+            "max": 0.13029
+          },
+          "release_ms": {
+            "median": 0.01926,
+            "min": 0.01883,
+            "max": 0.02618
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.02665,
+            "min": 0.0259,
+            "max": 0.02728
+          },
+          "release_ms": {
+            "median": 0.00148,
+            "min": 0.0014,
+            "max": 0.00164
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.147711,
+            "min": 0.14595999999999998,
+            "max": 0.15647100000000003
+          },
+          "release_ms": {
+            "median": 0.001449,
+            "min": 0.00135,
+            "max": 0.00157
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.16867100000000002,
+            "min": 0.167331,
+            "max": 0.19306099999999998
+          },
+          "release_ms": {
+            "median": 0.00179,
+            "min": 0.00164,
+            "max": 0.00204
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.006638390460980018,
+        "min": 0.005541095676803111,
+        "max": 0.007661220978404733
+      }
+    },
+    {
+      "active_source_components": 768,
+      "base_visits_per_family": 4096,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "many_tiny",
+      "extra_unvisited": 0,
+      "family_totals": [
+        768,
+        10752,
+        768
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "b6ef075632fa7e63",
+      "name": "n4096_and_dominant_many_tiny_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 512
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 768
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 4,
+          "secondary_tiles": 512
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 3584,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 21.17455,
+          "min": 19.693776,
+          "max": 26.626693
+        },
+        "verify_ms": {
+          "median": 479.84625400000004,
+          "min": 477.85290000000003,
+          "max": 483.44278299999996
+        },
+        "return_cleanup_ms": {
+          "median": 0.04977099999999979,
+          "min": 0.04871999999999943,
+          "max": 0.05133999999999972
+        },
+        "proof_bytes": {
+          "median": 127200,
+          "min": 126656,
+          "max": 130336
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.615872,
+          "min": 0.6099910000000001,
+          "max": 0.623981
+        },
+        "pack_ms": {
+          "median": 0.1298,
+          "min": 0.129381,
+          "max": 0.16037
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.230051,
+          "min": 0.209931,
+          "max": 0.254841
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.797777,
+          "min": 2.416105,
+          "max": 3.777959
+        },
+        "batching_and_transpose_ms": {
+          "median": 1.6045129999999999,
+          "min": 1.5870739999999999,
+          "max": 1.621634
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 13.260470999999999,
+          "min": 10.348614000000001,
+          "max": 18.131053
+        },
+        "total_ms": {
+          "median": 21.124779,
+          "min": 19.645056,
+          "max": 26.575353
+        }
+      },
+      "image_bytes": {
+        "live": 301056,
+        "padded": 450968
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.12961099999999998,
+            "min": 0.12408,
+            "max": 0.15627999999999997
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "prove_ms": {
+            "median": 1.8146740000000001,
+            "min": 1.665114,
+            "max": 1.9636749999999998
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "prove_ms": {
+            "median": 1.022092,
+            "min": 0.854912,
+            "max": 1.0470430000000002
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.470572,
+            "min": 0.46124099999999996,
+            "max": 0.481901
+          },
+          "release_ms": {
+            "median": 0.030719999999999997,
+            "min": 0.02967,
+            "max": 0.039069999999999994
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.08108,
+            "min": 0.07923999999999999,
+            "max": 0.096621
+          },
+          "release_ms": {
+            "median": 0.00019999999999999998,
+            "min": 0.00016,
+            "max": 0.00025
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.576771,
+            "min": 0.564862,
+            "max": 0.582761
+          },
+          "release_ms": {
+            "median": 0.031869999999999996,
+            "min": 0.03046,
+            "max": 0.03428
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.12823,
+            "min": 0.12405000000000001,
+            "max": 0.13366
+          },
+          "release_ms": {
+            "median": 8.999999999999999e-05,
+            "min": 8e-05,
+            "max": 9.999999999999999e-05
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.18606,
+            "min": 0.176441,
+            "max": 0.195871
+          },
+          "release_ms": {
+            "median": 0.06379,
+            "min": 0.06126000000000001,
+            "max": 0.06996100000000001
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.06499,
+            "min": 0.06397,
+            "max": 0.06584000000000001
+          },
+          "release_ms": {
+            "median": 0.00177,
+            "min": 0.0016300000000000002,
+            "max": 0.00194
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.190631,
+            "min": 0.188051,
+            "max": 0.20089
+          },
+          "release_ms": {
+            "median": 0.00155,
+            "min": 0.00142,
+            "max": 0.00167
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.315651,
+            "min": 0.295681,
+            "max": 0.32539
+          },
+          "release_ms": {
+            "median": 0.00196,
+            "min": 0.00181,
+            "max": 0.0020099999999999996
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.009914307505944636,
+        "min": 0.009570884375314651,
+        "max": 0.011681406348889112
+      }
+    },
+    {
+      "active_source_components": 323,
+      "base_visits_per_family": 4096,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "skewed",
+      "extra_unvisited": 0,
+      "family_totals": [
+        768,
+        10752,
+        768
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "b6ef075632fa7e63",
+      "name": "n4096_and_dominant_skewed_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 99
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 324
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 4,
+          "secondary_tiles": 99
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 1044,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 24.524887,
+          "min": 20.297378000000002,
+          "max": 52.606843
+        },
+        "verify_ms": {
+          "median": 168.848556,
+          "min": 168.21615400000002,
+          "max": 169.781437
+        },
+        "return_cleanup_ms": {
+          "median": 0.03690999999999889,
+          "min": 0.03669999999999973,
+          "max": 0.04469999999999885
+        },
+        "proof_bytes": {
+          "median": 127808,
+          "min": 127328,
+          "max": 129344
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.266901,
+          "min": 0.260851,
+          "max": 0.326581
+        },
+        "pack_ms": {
+          "median": 0.09072999999999999,
+          "min": 0.08786100000000001,
+          "max": 0.19163
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.20205,
+          "min": 0.18175,
+          "max": 0.208001
+        },
+        "commitment_and_ood_ms": {
+          "median": 2.024305,
+          "min": 1.609634,
+          "max": 2.455265
+        },
+        "batching_and_transpose_ms": {
+          "median": 1.353743,
+          "min": 1.318413,
+          "max": 1.530834
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 17.521081000000002,
+          "min": 13.435032,
+          "max": 44.797345
+        },
+        "total_ms": {
+          "median": 24.487977,
+          "min": 20.260678000000002,
+          "max": 52.562143
+        }
+      },
+      "image_bytes": {
+        "live": 301056,
+        "padded": 450968
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.13435000000000002,
+            "min": 0.12911,
+            "max": 0.14093999999999998
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 10752,
+          "prove_ms": {
+            "median": 1.874805,
+            "min": 1.7352139999999998,
+            "max": 1.9591539999999998
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "prove_ms": {
+            "median": 1.170863,
+            "min": 0.882412,
+            "max": 1.303853
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.17211,
+            "min": 0.1706,
+            "max": 0.184
+          },
+          "release_ms": {
+            "median": 0.01982,
+            "min": 0.019489,
+            "max": 0.042061
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.03442,
+            "min": 0.03404,
+            "max": 0.03603
+          },
+          "release_ms": {
+            "median": 0.00016,
+            "min": 0.00011999999999999999,
+            "max": 0.00022
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.23085,
+            "min": 0.228601,
+            "max": 0.25129
+          },
+          "release_ms": {
+            "median": 0.02009,
+            "min": 0.019809999999999998,
+            "max": 0.021650000000000003
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.08651,
+            "min": 0.08485000000000001,
+            "max": 0.09279
+          },
+          "release_ms": {
+            "median": 9.999999999999999e-05,
+            "min": 8.999999999999999e-05,
+            "max": 0.00014000000000000001
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.14508100000000002,
+            "min": 0.14248,
+            "max": 0.153391
+          },
+          "release_ms": {
+            "median": 0.03721,
+            "min": 0.036489999999999995,
+            "max": 0.04269
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.0359,
+            "min": 0.035339999999999996,
+            "max": 0.03778
+          },
+          "release_ms": {
+            "median": 0.0016300000000000002,
+            "min": 0.001429,
+            "max": 0.00178
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.15198,
+            "min": 0.14956999999999998,
+            "max": 0.15856
+          },
+          "release_ms": {
+            "median": 0.001469,
+            "min": 0.00135,
+            "max": 0.00165
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.216281,
+            "min": 0.21303000000000002,
+            "max": 0.239701
+          },
+          "release_ms": {
+            "median": 0.00191,
+            "min": 0.00181,
+            "max": 0.0020700000000000002
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.007410839446477368,
+        "min": 0.003953877255093981,
+        "max": 0.009954487717576132
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 4096,
+      "composition": "field_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        10752,
+        768,
+        768
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "45edd3b2cef431a7",
+      "name": "n4096_field_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 1,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 4,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 24.427258000000002,
+          "min": 20.676378,
+          "max": 36.176865
+        },
+        "verify_ms": {
+          "median": 4.871492,
+          "min": 4.814141,
+          "max": 4.942102
+        },
+        "return_cleanup_ms": {
+          "median": 0.030921000000002863,
+          "min": 0.02954099999999471,
+          "max": 0.031158999999998827
+        },
+        "proof_bytes": {
+          "median": 127904,
+          "min": 127328,
+          "max": 129440
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.108791,
+          "min": 0.10689,
+          "max": 0.11809
+        },
+        "pack_ms": {
+          "median": 0.08111,
+          "min": 0.0791,
+          "max": 0.08449
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.18515099999999998,
+          "min": 0.16851100000000002,
+          "max": 0.18537
+        },
+        "commitment_and_ood_ms": {
+          "median": 3.281218,
+          "min": 2.379955,
+          "max": 3.620638
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.645752,
+          "min": 0.6430020000000001,
+          "max": 0.654562
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 16.185747,
+          "min": 15.201526,
+          "max": 28.098766
+        },
+        "total_ms": {
+          "median": 24.396337,
+          "min": 20.645219,
+          "max": 36.147324000000005
+        }
+      },
+      "image_bytes": {
+        "live": 301056,
+        "padded": 450968
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 10752,
+          "prove_ms": {
+            "median": 0.5995710000000001,
+            "min": 0.551851,
+            "max": 0.615022
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 768,
+          "prove_ms": {
+            "median": 1.090193,
+            "min": 0.629861,
+            "max": 2.238436
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 768,
+          "prove_ms": {
+            "median": 1.0824820000000002,
+            "min": 0.769351,
+            "max": 1.7095339999999999
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.05936,
+            "min": 0.05826,
+            "max": 0.066221
+          },
+          "release_ms": {
+            "median": 0.01379,
+            "min": 0.013609,
+            "max": 0.01453
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.017830000000000002,
+            "min": 0.017611,
+            "max": 0.01928
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00014000000000000001
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.10006999999999999,
+            "min": 0.09852999999999999,
+            "max": 0.10812100000000001
+          },
+          "release_ms": {
+            "median": 0.01395,
+            "min": 0.013770000000000001,
+            "max": 0.02145
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.076351,
+            "min": 0.07483,
+            "max": 0.09423
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00011999999999999999
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.11466,
+            "min": 0.11243,
+            "max": 0.11656
+          },
+          "release_ms": {
+            "median": 0.01649,
+            "min": 0.01614,
+            "max": 0.01694
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.022949999999999998,
+            "min": 0.02198,
+            "max": 0.02438
+          },
+          "release_ms": {
+            "median": 0.00133,
+            "min": 0.0012,
+            "max": 0.00185
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.13918,
+            "min": 0.13761,
+            "max": 0.147431
+          },
+          "release_ms": {
+            "median": 0.00135,
+            "min": 0.00125,
+            "max": 0.00185
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.15462,
+            "min": 0.15332099999999999,
+            "max": 0.16275
+          },
+          "release_ms": {
+            "median": 0.001609,
+            "min": 0.00149,
+            "max": 0.002229
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.007588653626207247,
+        "min": 0.004657976858967742,
+        "max": 0.008954711507015396
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 4096,
+      "composition": "add_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        768,
+        768,
+        10752
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "6d50a60cdd75b26e",
+      "name": "n4096_add_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 1,
+          "live": 768,
+          "occupancy": 0.75,
+          "padded": 1024,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 10752,
+          "occupancy": 0.65625,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 34.695831000000005,
+          "min": 15.529517,
+          "max": 42.712680000000006
+        },
+        "verify_ms": {
+          "median": 5.088261999999999,
+          "min": 5.003732,
+          "max": 5.112632
+        },
+        "return_cleanup_ms": {
+          "median": 0.027990000000000848,
+          "min": 0.02779000000000309,
+          "max": 0.028810000000007108
+        },
+        "proof_bytes": {
+          "median": 126528,
+          "min": 125440,
+          "max": 127680
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.10827,
+          "min": 0.105371,
+          "max": 0.11813
+        },
+        "pack_ms": {
+          "median": 0.07938,
+          "min": 0.0768,
+          "max": 0.07993
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.204611,
+          "min": 0.19581,
+          "max": 0.206071
+        },
+        "commitment_and_ood_ms": {
+          "median": 6.049974,
+          "min": 2.547086,
+          "max": 6.9396960000000005
+        },
+        "batching_and_transpose_ms": {
+          "median": 1.5737839999999998,
+          "min": 1.565854,
+          "max": 1.5792140000000001
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 23.997376,
+          "min": 8.123109,
+          "max": 30.218251000000002
+        },
+        "total_ms": {
+          "median": 34.667021,
+          "min": 15.501527,
+          "max": 42.68489
+        }
+      },
+      "image_bytes": {
+        "live": 380928,
+        "padded": 573848
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.12580999999999998,
+            "min": 0.12265999999999999,
+            "max": 0.12655000000000002
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 768,
+          "prove_ms": {
+            "median": 0.656922,
+            "min": 0.5541510000000001,
+            "max": 1.105693
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 10752,
+          "prove_ms": {
+            "median": 2.181755,
+            "min": 1.8524340000000001,
+            "max": 2.2984649999999998
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.05867,
+            "min": 0.05826,
+            "max": 0.06881999999999999
+          },
+          "release_ms": {
+            "median": 0.013731,
+            "min": 0.013560000000000001,
+            "max": 0.01435
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01774,
+            "min": 0.01768,
+            "max": 0.019190000000000002
+          },
+          "release_ms": {
+            "median": 5.9999999999999995e-05,
+            "min": 4.9999999999999996e-05,
+            "max": 8e-05
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.10034,
+            "min": 0.09899999999999999,
+            "max": 0.124251
+          },
+          "release_ms": {
+            "median": 0.013909,
+            "min": 0.013730000000000001,
+            "max": 0.01487
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.07599,
+            "min": 0.07491,
+            "max": 0.07887
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00014000000000000001
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.1204,
+            "min": 0.118521,
+            "max": 0.13257000000000002
+          },
+          "release_ms": {
+            "median": 0.01687,
+            "min": 0.01664,
+            "max": 0.0184
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.0298,
+            "min": 0.028000999999999998,
+            "max": 0.03163
+          },
+          "release_ms": {
+            "median": 0.00157,
+            "min": 0.00146,
+            "max": 0.00176
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.15899100000000002,
+            "min": 0.156611,
+            "max": 0.169111
+          },
+          "release_ms": {
+            "median": 0.00155,
+            "min": 0.00138,
+            "max": 0.001651
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.169911,
+            "min": 0.167441,
+            "max": 0.17815999999999999
+          },
+          "release_ms": {
+            "median": 0.001789,
+            "min": 0.0015999999999999999,
+            "max": 0.00209
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.005897279128434766,
+        "min": 0.004824586047983877,
+        "max": 0.012608891828380755
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 4096,
+      "composition": "equal",
+      "declared_affine_constants": 3840,
+      "declared_matrix_nonzeros": 11520,
+      "distribution": "balanced",
+      "extra_unvisited": 3072,
+      "family_totals": [
+        4096,
+        4096,
+        4096
+      ],
+      "live_affine_constant_applications": 12288,
+      "live_matrix_nonzero_applications": 36864,
+      "logical_input_checksum_noncryptographic": "450dd0db3225f8f7",
+      "name": "n4096_equal_balanced_unused3072",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "occupancy": 1.0,
+          "padded": 4096,
+          "ports": 4,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 96,
+      "primary_words": 36864,
+      "relation_invocations": 12288,
+      "source_components": 3840,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 41.331717,
+          "min": 18.648464,
+          "max": 44.535194
+        },
+        "verify_ms": {
+          "median": 11.195926,
+          "min": 11.144685999999998,
+          "max": 11.333846999999999
+        },
+        "return_cleanup_ms": {
+          "median": 0.09568999999999761,
+          "min": 0.09566999999999837,
+          "max": 0.09986999999999568
+        },
+        "proof_bytes": {
+          "median": 128256,
+          "min": 126944,
+          "max": 130432
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.6043510000000001,
+          "min": 0.601352,
+          "max": 0.804552
+        },
+        "pack_ms": {
+          "median": 0.09449,
+          "min": 0.09361000000000001,
+          "max": 0.09539099999999999
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 0.161441,
+          "min": 0.15381999999999998,
+          "max": 0.17481
+        },
+        "commitment_and_ood_ms": {
+          "median": 1.887335,
+          "min": 1.737664,
+          "max": 2.920086
+        },
+        "batching_and_transpose_ms": {
+          "median": 0.7826919999999999,
+          "min": 0.778012,
+          "max": 0.7843420000000001
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 32.875947000000004,
+          "min": 12.359899,
+          "max": 38.069069
+        },
+        "total_ms": {
+          "median": 41.231847,
+          "min": 18.552794000000002,
+          "max": 44.439504
+        }
+      },
+      "image_bytes": {
+        "live": 327680,
+        "padded": 328088
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 4096,
+          "prove_ms": {
+            "median": 0.245231,
+            "min": 0.23822000000000002,
+            "max": 0.26379
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.181252,
+            "min": 1.127453,
+            "max": 1.216313
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 4096,
+          "prove_ms": {
+            "median": 1.5415240000000001,
+            "min": 1.243293,
+            "max": 2.124365
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.293181,
+            "min": 0.28643100000000005,
+            "max": 0.315351
+          },
+          "release_ms": {
+            "median": 0.06362000000000001,
+            "min": 0.06338,
+            "max": 0.07217
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.114411,
+            "min": 0.10741,
+            "max": 0.13627999999999998
+          },
+          "release_ms": {
+            "median": 0.00022,
+            "min": 0.00016999999999999999,
+            "max": 0.00037
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.517601,
+            "min": 0.513441,
+            "max": 0.531572
+          },
+          "release_ms": {
+            "median": 0.06423999999999999,
+            "min": 0.06387,
+            "max": 0.0733
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 0.089361,
+            "min": 0.08839,
+            "max": 0.23071999999999998
+          },
+          "release_ms": {
+            "median": 7.000000000000001e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 9.999999999999999e-05
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 0.22099000000000002,
+            "min": 0.21857,
+            "max": 0.22901
+          },
+          "release_ms": {
+            "median": 0.07705000000000001,
+            "min": 0.07605,
+            "max": 0.10014
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.02257,
+            "min": 0.02174,
+            "max": 0.02877
+          },
+          "release_ms": {
+            "median": 0.00152,
+            "min": 0.001311,
+            "max": 0.00181
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 0.151921,
+            "min": 0.1505,
+            "max": 0.16088
+          },
+          "release_ms": {
+            "median": 0.0015090000000000001,
+            "min": 0.00134,
+            "max": 0.001711
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 0.317981,
+            "min": 0.31564000000000003,
+            "max": 0.34160100000000004
+          },
+          "release_ms": {
+            "median": 0.0018700000000000001,
+            "min": 0.00162,
+            "max": 0.0022500000000000003
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.0037215971453593375,
+        "min": 0.003625020697114287,
+        "max": 0.009373962381030415
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 65536,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        65536,
+        65536,
+        65536
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "39cddb7a342feeb4",
+      "name": "n65536_equal_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 4,
+          "secondary_tiles": 1
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 6,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 128.516312,
+          "min": 124.650572,
+          "max": 130.21373499999999
+        },
+        "verify_ms": {
+          "median": 5.529463,
+          "min": 5.505843,
+          "max": 5.612782999999999
+        },
+        "return_cleanup_ms": {
+          "median": 0.07851999999999748,
+          "min": 0.07226999999997474,
+          "max": 0.0810510000000022
+        },
+        "proof_bytes": {
+          "median": 176128,
+          "min": 175296,
+          "max": 177184
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.11146099999999999,
+          "min": 0.11063,
+          "max": 0.11167
+        },
+        "pack_ms": {
+          "median": 1.509843,
+          "min": 1.502674,
+          "max": 1.5156830000000001
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.699907,
+          "min": 2.6563160000000003,
+          "max": 2.7037060000000004
+        },
+        "commitment_and_ood_ms": {
+          "median": 11.242167,
+          "min": 9.632322,
+          "max": 12.74389
+        },
+        "batching_and_transpose_ms": {
+          "median": 12.977201,
+          "min": 12.83902,
+          "max": 12.979970999999999
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 87.19508400000001,
+          "min": 86.924414,
+          "max": 89.38063
+        },
+        "total_ms": {
+          "median": 128.435261,
+          "min": 124.572052,
+          "max": 130.141465
+        }
+      },
+      "image_bytes": {
+        "live": 5242880,
+        "padded": 5243288
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "prove_ms": {
+            "median": 1.573224,
+            "min": 1.5615139999999998,
+            "max": 1.823334
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.3960099999999995,
+            "min": 4.28611,
+            "max": 5.231012
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.749801,
+            "min": 4.702052,
+            "max": 5.856274
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.06105000000000001,
+            "min": 0.05971,
+            "max": 0.06941
+          },
+          "release_ms": {
+            "median": 0.01405,
+            "min": 0.01381,
+            "max": 0.015359999999999999
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01875,
+            "min": 0.018340000000000002,
+            "max": 0.020009000000000002
+          },
+          "release_ms": {
+            "median": 8e-05,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00016
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.100611,
+            "min": 0.099191,
+            "max": 0.12229999999999999
+          },
+          "release_ms": {
+            "median": 0.01401,
+            "min": 0.013851,
+            "max": 0.01422
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.622099,
+            "min": 3.598969,
+            "max": 3.654048
+          },
+          "release_ms": {
+            "median": 0.00016,
+            "min": 8e-05,
+            "max": 0.0003
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.794624,
+            "min": 1.774054,
+            "max": 1.805984
+          },
+          "release_ms": {
+            "median": 0.01788,
+            "min": 0.0174,
+            "max": 0.025711
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.380851,
+            "min": 0.358741,
+            "max": 0.397791
+          },
+          "release_ms": {
+            "median": 0.00188,
+            "min": 0.00175,
+            "max": 0.00213
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.3238260000000004,
+            "min": 2.304085,
+            "max": 2.3418449999999997
+          },
+          "release_ms": {
+            "median": 0.00179,
+            "min": 0.0017000000000000001,
+            "max": 0.0021
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.894931,
+            "min": 4.870000999999999,
+            "max": 5.007002
+          },
+          "release_ms": {
+            "median": 0.8317519999999999,
+            "min": 0.826712,
+            "max": 0.846502
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.021037843040500576,
+        "min": 0.020399660604159774,
+        "max": 0.021659804336878617
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 65536,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "balanced",
+      "extra_unvisited": 0,
+      "family_totals": [
+        65536,
+        65536,
+        65536
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "39cddb7a342feeb4",
+      "name": "n65536_equal_balanced_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 4,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 96,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 126.46122600000001,
+          "min": 105.226106,
+          "max": 129.644704
+        },
+        "verify_ms": {
+          "median": 11.821898000000001,
+          "min": 11.687107000000001,
+          "max": 11.934138
+        },
+        "return_cleanup_ms": {
+          "median": 0.07282999999998196,
+          "min": 0.0653999999999968,
+          "max": 0.08115000000000805
+        },
+        "proof_bytes": {
+          "median": 175296,
+          "min": 175168,
+          "max": 176480
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.12370999999999999,
+          "min": 0.11992,
+          "max": 0.125761
+        },
+        "pack_ms": {
+          "median": 1.597453,
+          "min": 1.597003,
+          "max": 1.600614
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.864257,
+          "min": 2.849547,
+          "max": 2.904687
+        },
+        "commitment_and_ood_ms": {
+          "median": 10.970316,
+          "min": 9.595583,
+          "max": 16.031516999999997
+        },
+        "batching_and_transpose_ms": {
+          "median": 12.97645,
+          "min": 12.859281,
+          "max": 13.11796
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 81.856022,
+          "min": 65.894594,
+          "max": 89.87426099999999
+        },
+        "total_ms": {
+          "median": 126.380076,
+          "min": 105.160706,
+          "max": 129.571874
+        }
+      },
+      "image_bytes": {
+        "live": 5242880,
+        "padded": 5243288
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "prove_ms": {
+            "median": 1.631704,
+            "min": 1.5605630000000001,
+            "max": 1.660563
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.597091,
+            "min": 4.39656,
+            "max": 5.684774
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.8628409999999995,
+            "min": 4.587681,
+            "max": 5.029941
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.06947,
+            "min": 0.06803,
+            "max": 0.07406
+          },
+          "release_ms": {
+            "median": 0.01439,
+            "min": 0.01424,
+            "max": 0.014929999999999999
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.0211,
+            "min": 0.020530000000000003,
+            "max": 0.027250000000000003
+          },
+          "release_ms": {
+            "median": 0.00017999999999999998,
+            "min": 0.00013,
+            "max": 0.00023999999999999998
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.11095,
+            "min": 0.10974,
+            "max": 0.12168999999999999
+          },
+          "release_ms": {
+            "median": 0.01441,
+            "min": 0.01424,
+            "max": 0.01497
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.6039890000000003,
+            "min": 3.5853479999999998,
+            "max": 3.628009
+          },
+          "release_ms": {
+            "median": 0.00019999999999999998,
+            "min": 0.00015,
+            "max": 0.00027
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.7822339999999999,
+            "min": 1.772014,
+            "max": 1.7981340000000001
+          },
+          "release_ms": {
+            "median": 0.02067,
+            "min": 0.0202,
+            "max": 0.02179
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.402961,
+            "min": 0.390141,
+            "max": 0.429801
+          },
+          "release_ms": {
+            "median": 0.00182,
+            "min": 0.00161,
+            "max": 0.00226
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.2895860000000003,
+            "min": 2.275616,
+            "max": 2.316246
+          },
+          "release_ms": {
+            "median": 0.00176,
+            "min": 0.0015290000000000002,
+            "max": 0.001991
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.922791999999999,
+            "min": 4.902971,
+            "max": 4.944892
+          },
+          "release_ms": {
+            "median": 0.8315119999999999,
+            "min": 0.822042,
+            "max": 0.845832
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.02296899288324154,
+        "min": 0.022093127691509867,
+        "max": 0.027080228550888312
+      }
+    },
+    {
+      "active_source_components": 768,
+      "base_visits_per_family": 65536,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "many_tiny",
+      "extra_unvisited": 0,
+      "family_totals": [
+        65536,
+        65536,
+        65536
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "39cddb7a342feeb4",
+      "name": "n65536_equal_many_tiny_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 4,
+          "secondary_tiles": 256
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 1536,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 130.077915,
+          "min": 124.40217200000001,
+          "max": 133.59680400000002
+        },
+        "verify_ms": {
+          "median": 164.891277,
+          "min": 164.832877,
+          "max": 166.50661
+        },
+        "return_cleanup_ms": {
+          "median": 0.10966999999999416,
+          "min": 0.10795100000001412,
+          "max": 0.11953100000002337
+        },
+        "proof_bytes": {
+          "median": 176064,
+          "min": 176064,
+          "max": 176192
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.29855099999999996,
+          "min": 0.29301099999999997,
+          "max": 0.315021
+        },
+        "pack_ms": {
+          "median": 1.7514340000000002,
+          "min": 1.7007439999999998,
+          "max": 1.761974
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.9569069999999997,
+          "min": 2.825956,
+          "max": 2.978197
+        },
+        "commitment_and_ood_ms": {
+          "median": 10.293854,
+          "min": 9.576023,
+          "max": 12.048019
+        },
+        "batching_and_transpose_ms": {
+          "median": 13.345152,
+          "min": 13.187901,
+          "max": 13.424581
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 86.959694,
+          "min": 84.725148,
+          "max": 92.329006
+        },
+        "total_ms": {
+          "median": 129.968245,
+          "min": 124.294221,
+          "max": 133.477273
+        }
+      },
+      "image_bytes": {
+        "live": 5242880,
+        "padded": 5243288
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "prove_ms": {
+            "median": 1.6456739999999999,
+            "min": 1.579413,
+            "max": 1.822714
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "prove_ms": {
+            "median": 5.447333,
+            "min": 5.150682,
+            "max": 5.642384
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "prove_ms": {
+            "median": 5.074391,
+            "min": 4.751511,
+            "max": 5.717573
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.22297,
+            "min": 0.21959,
+            "max": 0.233731
+          },
+          "release_ms": {
+            "median": 0.02271,
+            "min": 0.02214,
+            "max": 0.02405
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.03335,
+            "min": 0.0326,
+            "max": 0.041571
+          },
+          "release_ms": {
+            "median": 0.000191,
+            "min": 0.00016999999999999999,
+            "max": 0.00031
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.28985099999999997,
+            "min": 0.287491,
+            "max": 0.300051
+          },
+          "release_ms": {
+            "median": 0.02276,
+            "min": 0.022401,
+            "max": 0.02352
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.742368,
+            "min": 3.721409,
+            "max": 3.7993390000000002
+          },
+          "release_ms": {
+            "median": 0.00022,
+            "min": 0.00016999999999999999,
+            "max": 0.00035
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.934325,
+            "min": 1.910335,
+            "max": 1.9773249999999998
+          },
+          "release_ms": {
+            "median": 0.06516000000000001,
+            "min": 0.061340000000000006,
+            "max": 0.06724
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.453651,
+            "min": 0.444681,
+            "max": 0.474661
+          },
+          "release_ms": {
+            "median": 0.0020499999999999997,
+            "min": 0.00172,
+            "max": 0.00216
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.383395,
+            "min": 2.3663260000000004,
+            "max": 2.405605
+          },
+          "release_ms": {
+            "median": 0.00176,
+            "min": 0.00153,
+            "max": 0.00198
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 5.128692,
+            "min": 5.1082920000000005,
+            "max": 5.197642
+          },
+          "release_ms": {
+            "median": 0.836862,
+            "min": 0.823252,
+            "max": 0.856462
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.0227162914808272,
+        "min": 0.022133066895821844,
+        "max": 0.02289548537121002
+      }
+    },
+    {
+      "active_source_components": 387,
+      "base_visits_per_family": 65536,
+      "composition": "equal",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "skewed",
+      "extra_unvisited": 0,
+      "family_totals": [
+        65536,
+        65536,
+        65536
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "39cddb7a342feeb4",
+      "name": "n65536_equal_skewed_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 4,
+          "secondary_tiles": 131
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 786,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 116.342962,
+          "min": 112.350984,
+          "max": 134.777626
+        },
+        "verify_ms": {
+          "median": 100.06820499999999,
+          "min": 100.041094,
+          "max": 101.067167
+        },
+        "return_cleanup_ms": {
+          "median": 0.09654000000000451,
+          "min": 0.0832099999999798,
+          "max": 0.09880099999999459
+        },
+        "proof_bytes": {
+          "median": 176512,
+          "min": 176192,
+          "max": 176768
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.20927,
+          "min": 0.20708000000000001,
+          "max": 0.21427100000000002
+        },
+        "pack_ms": {
+          "median": 1.6295439999999999,
+          "min": 1.6187829999999999,
+          "max": 1.647694
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.907637,
+          "min": 2.901138,
+          "max": 2.931637
+        },
+        "commitment_and_ood_ms": {
+          "median": 12.295209,
+          "min": 11.674137,
+          "max": 12.378749
+        },
+        "batching_and_transpose_ms": {
+          "median": 13.285580999999999,
+          "min": 12.993350000000001,
+          "max": 13.442991
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 76.387919,
+          "min": 70.074165,
+          "max": 91.68246500000001
+        },
+        "total_ms": {
+          "median": 116.246422,
+          "min": 112.252183,
+          "max": 134.69441600000002
+        }
+      },
+      "image_bytes": {
+        "live": 5242880,
+        "padded": 5243288
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "prove_ms": {
+            "median": 1.6623530000000002,
+            "min": 1.5566639999999998,
+            "max": 1.7857839999999998
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.7767219999999995,
+            "min": 4.199330000000001,
+            "max": 5.0452509999999995
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "prove_ms": {
+            "median": 4.995012,
+            "min": 4.626621,
+            "max": 5.9271840000000005
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.147301,
+            "min": 0.1447,
+            "max": 0.161151
+          },
+          "release_ms": {
+            "median": 0.01869,
+            "min": 0.018149,
+            "max": 0.01945
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.02756,
+            "min": 0.02724,
+            "max": 0.02895
+          },
+          "release_ms": {
+            "median": 0.00019999999999999998,
+            "min": 0.00014000000000000001,
+            "max": 0.00035999999999999997
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.19641099999999997,
+            "min": 0.19384,
+            "max": 0.21442999999999998
+          },
+          "release_ms": {
+            "median": 0.01881,
+            "min": 0.018321,
+            "max": 0.02644
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.628969,
+            "min": 3.597099,
+            "max": 3.6533889999999998
+          },
+          "release_ms": {
+            "median": 0.00019,
+            "min": 0.00016,
+            "max": 0.00038
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.547024,
+            "min": 1.540394,
+            "max": 1.653594
+          },
+          "release_ms": {
+            "median": 0.04829,
+            "min": 0.046489,
+            "max": 0.05503
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.654312,
+            "min": 0.639162,
+            "max": 0.671951
+          },
+          "release_ms": {
+            "median": 0.0019,
+            "min": 0.00174,
+            "max": 0.0022400000000000002
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.327626,
+            "min": 2.309526,
+            "max": 2.338315
+          },
+          "release_ms": {
+            "median": 0.00181,
+            "min": 0.001651,
+            "max": 0.00876
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.502341,
+            "min": 4.47792,
+            "max": 4.5231
+          },
+          "release_ms": {
+            "median": 0.791192,
+            "min": 0.784021,
+            "max": 0.796872
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.02499194579556948,
+        "min": 0.02152536801620174,
+        "max": 0.02609355873554254
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 65536,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        12288,
+        172032,
+        12288
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "15e49390c3eb344c",
+      "name": "n65536_and_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 3,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 141.97544200000002,
+          "min": 126.567347,
+          "max": 161.283688
+        },
+        "verify_ms": {
+          "median": 6.132415,
+          "min": 6.123334,
+          "max": 6.307025
+        },
+        "return_cleanup_ms": {
+          "median": 4.4828609999999856,
+          "min": 4.423680000000019,
+          "max": 4.668441000000001
+        },
+        "proof_bytes": {
+          "median": 177248,
+          "min": 174848,
+          "max": 177568
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.11054,
+          "min": 0.10901,
+          "max": 0.11276
+        },
+        "pack_ms": {
+          "median": 1.611464,
+          "min": 1.586164,
+          "max": 1.675844
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 3.0196870000000002,
+          "min": 2.8613269999999997,
+          "max": 3.065627
+        },
+        "commitment_and_ood_ms": {
+          "median": 11.146246,
+          "min": 10.093714,
+          "max": 14.809555
+        },
+        "batching_and_transpose_ms": {
+          "median": 23.861126,
+          "min": 23.824545,
+          "max": 24.036257
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 82.638914,
+          "min": 66.573586,
+          "max": 96.03875500000001
+        },
+        "total_ms": {
+          "median": 137.551762,
+          "min": 122.08448600000001,
+          "max": 156.615247
+        }
+      },
+      "image_bytes": {
+        "live": 4816896,
+        "padded": 7209368
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "prove_ms": {
+            "median": 0.590671,
+            "min": 0.5515410000000001,
+            "max": 0.5929610000000001
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "prove_ms": {
+            "median": 14.015043,
+            "min": 12.767570000000001,
+            "max": 14.309364
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "prove_ms": {
+            "median": 2.000264,
+            "min": 1.930104,
+            "max": 2.1848549999999998
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.061560000000000004,
+            "min": 0.060311,
+            "max": 0.062470000000000005
+          },
+          "release_ms": {
+            "median": 0.01419,
+            "min": 0.01397,
+            "max": 0.024309
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.018931,
+            "min": 0.018580000000000003,
+            "max": 0.01982
+          },
+          "release_ms": {
+            "median": 0.00019,
+            "min": 0.00013,
+            "max": 0.00023999999999999998
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.103591,
+            "min": 0.10152,
+            "max": 0.115311
+          },
+          "release_ms": {
+            "median": 0.01416,
+            "min": 0.01393,
+            "max": 0.022289999999999997
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.632968,
+            "min": 3.586718,
+            "max": 3.660159
+          },
+          "release_ms": {
+            "median": 0.000171,
+            "min": 0.00014000000000000001,
+            "max": 0.0003
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.502064,
+            "min": 1.491373,
+            "max": 1.619544
+          },
+          "release_ms": {
+            "median": 0.01774,
+            "min": 0.01746,
+            "max": 0.01935
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 1.2677129999999999,
+            "min": 1.228803,
+            "max": 1.281253
+          },
+          "release_ms": {
+            "median": 0.0018599999999999999,
+            "min": 0.00165,
+            "max": 0.00237
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.282755,
+            "min": 2.261665,
+            "max": 2.297215
+          },
+          "release_ms": {
+            "median": 0.0018,
+            "min": 0.001629,
+            "max": 0.00196
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.296161,
+            "min": 4.271299999999999,
+            "max": 4.31795
+          },
+          "release_ms": {
+            "median": 0.9015120000000001,
+            "min": 0.8891819999999999,
+            "max": 0.9071520000000001
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.02015367559130402,
+        "min": 0.01900766926907078,
+        "max": 0.023858341598959172
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 65536,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "balanced",
+      "extra_unvisited": 0,
+      "family_totals": [
+        12288,
+        172032,
+        12288
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "15e49390c3eb344c",
+      "name": "n65536_and_dominant_balanced_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 32
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 3,
+          "secondary_tiles": 48
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 32
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 224,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 149.14661900000002,
+          "min": 145.617381,
+          "max": 163.742744
+        },
+        "verify_ms": {
+          "median": 25.901391,
+          "min": 25.865330999999998,
+          "max": 26.088081
+        },
+        "return_cleanup_ms": {
+          "median": 4.083539000000002,
+          "min": 3.9541989999999885,
+          "max": 4.3716400000000135
+        },
+        "proof_bytes": {
+          "median": 176224,
+          "min": 175840,
+          "max": 176640
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.14614000000000002,
+          "min": 0.14490999999999998,
+          "max": 0.152641
+        },
+        "pack_ms": {
+          "median": 1.604844,
+          "min": 1.599304,
+          "max": 1.6414739999999999
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.960467,
+          "min": 2.925366,
+          "max": 2.960617
+        },
+        "commitment_and_ood_ms": {
+          "median": 16.351208,
+          "min": 14.015123,
+          "max": 17.435671
+        },
+        "batching_and_transpose_ms": {
+          "median": 25.019319000000003,
+          "min": 24.800548,
+          "max": 25.201489000000002
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 81.28241,
+          "min": 75.91028800000001,
+          "max": 91.385014
+        },
+        "total_ms": {
+          "median": 144.774979,
+          "min": 141.533842,
+          "max": 159.788545
+        }
+      },
+      "image_bytes": {
+        "live": 4816896,
+        "padded": 7209368
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "prove_ms": {
+            "median": 0.6050409999999999,
+            "min": 0.5767720000000001,
+            "max": 0.673582
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "prove_ms": {
+            "median": 16.898010000000003,
+            "min": 15.810697,
+            "max": 18.492023
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "prove_ms": {
+            "median": 1.972385,
+            "min": 1.859345,
+            "max": 2.634306
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.08192,
+            "min": 0.07883,
+            "max": 0.08834
+          },
+          "release_ms": {
+            "median": 0.01509,
+            "min": 0.01485,
+            "max": 0.02358
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.0248,
+            "min": 0.023280000000000002,
+            "max": 0.02656
+          },
+          "release_ms": {
+            "median": 0.00019,
+            "min": 0.00014000000000000001,
+            "max": 0.00028000000000000003
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.125111,
+            "min": 0.12193000000000001,
+            "max": 0.14135
+          },
+          "release_ms": {
+            "median": 0.01518,
+            "min": 0.01482,
+            "max": 0.01563
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.6484590000000003,
+            "min": 3.638519,
+            "max": 3.669318
+          },
+          "release_ms": {
+            "median": 0.00016999999999999999,
+            "min": 8.999999999999999e-05,
+            "max": 0.000391
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.505063,
+            "min": 1.492894,
+            "max": 1.515174
+          },
+          "release_ms": {
+            "median": 0.02115,
+            "min": 0.02056,
+            "max": 0.02296
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 1.618894,
+            "min": 1.592773,
+            "max": 1.634424
+          },
+          "release_ms": {
+            "median": 0.001851,
+            "min": 0.00166,
+            "max": 0.002229
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.3081349999999996,
+            "min": 2.293245,
+            "max": 2.325686
+          },
+          "release_ms": {
+            "median": 0.00175,
+            "min": 0.00159,
+            "max": 0.0022
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.2783999999999995,
+            "min": 4.2593,
+            "max": 4.31573
+          },
+          "release_ms": {
+            "median": 0.959892,
+            "min": 0.948763,
+            "max": 0.970533
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.019850379578500534,
+        "min": 0.01786562218598218,
+        "max": 0.020330450799688534
+      }
+    },
+    {
+      "active_source_components": 768,
+      "base_visits_per_family": 65536,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "many_tiny",
+      "extra_unvisited": 0,
+      "family_totals": [
+        12288,
+        172032,
+        12288
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "15e49390c3eb344c",
+      "name": "n65536_and_dominant_many_tiny_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 512
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 3,
+          "secondary_tiles": 768
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 512
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 3584,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 152.26583699999998,
+          "min": 137.029051,
+          "max": 159.251653
+        },
+        "verify_ms": {
+          "median": 481.588099,
+          "min": 478.474532,
+          "max": 483.904214
+        },
+        "return_cleanup_ms": {
+          "median": 4.33132999999998,
+          "min": 4.289230000000003,
+          "max": 4.486640999999992
+        },
+        "proof_bytes": {
+          "median": 176672,
+          "min": 176352,
+          "max": 176992
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.627622,
+          "min": 0.614911,
+          "max": 0.6742919999999999
+        },
+        "pack_ms": {
+          "median": 1.865264,
+          "min": 1.776404,
+          "max": 1.896295
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 3.067157,
+          "min": 2.9879770000000003,
+          "max": 3.120857
+        },
+        "commitment_and_ood_ms": {
+          "median": 14.653164,
+          "min": 14.185484,
+          "max": 17.597531
+        },
+        "batching_and_transpose_ms": {
+          "median": 25.5022,
+          "min": 25.175229,
+          "max": 25.806929999999998
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 78.82899499999999,
+          "min": 67.629018,
+          "max": 87.387514
+        },
+        "total_ms": {
+          "median": 147.934507,
+          "min": 132.739821,
+          "max": 154.765012
+        }
+      },
+      "image_bytes": {
+        "live": 4816896,
+        "padded": 7209368
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "prove_ms": {
+            "median": 0.583352,
+            "min": 0.570881,
+            "max": 0.622301
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "prove_ms": {
+            "median": 17.500691,
+            "min": 17.084,
+            "max": 18.779034
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "prove_ms": {
+            "median": 2.009774,
+            "min": 1.7604039999999999,
+            "max": 2.081165
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.472911,
+            "min": 0.46836099999999997,
+            "max": 0.482441
+          },
+          "release_ms": {
+            "median": 0.031969,
+            "min": 0.030889999999999997,
+            "max": 0.03355
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.08182,
+            "min": 0.08048999999999999,
+            "max": 0.08988
+          },
+          "release_ms": {
+            "median": 0.00021,
+            "min": 0.00016999999999999999,
+            "max": 1.0276619999999999
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.587422,
+            "min": 0.577372,
+            "max": 0.613182
+          },
+          "release_ms": {
+            "median": 0.03201,
+            "min": 0.03159,
+            "max": 0.03324
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 1.5454139999999998,
+            "min": 1.497973,
+            "max": 3.863498
+          },
+          "release_ms": {
+            "median": 0.00014000000000000001,
+            "min": 8.900000000000001e-05,
+            "max": 0.00019
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.6056840000000001,
+            "min": 1.591653,
+            "max": 1.614343
+          },
+          "release_ms": {
+            "median": 0.06973,
+            "min": 0.0691,
+            "max": 0.07640999999999999
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.5305219999999999,
+            "min": 0.501882,
+            "max": 2.455515
+          },
+          "release_ms": {
+            "median": 0.00199,
+            "min": 0.00171,
+            "max": 0.0022199999999999998
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.433416,
+            "min": 2.404136,
+            "max": 2.538736
+          },
+          "release_ms": {
+            "median": 0.0017000000000000001,
+            "min": 0.0015600000000000002,
+            "max": 0.00195
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 2.193795,
+            "min": 2.155585,
+            "max": 3.8779790000000003
+          },
+          "release_ms": {
+            "median": 0.00269,
+            "min": 0.00239,
+            "max": 0.0031
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.020496107738205257,
+        "min": 0.018762612153231467,
+        "max": 0.022383260904288098
+      }
+    },
+    {
+      "active_source_components": 387,
+      "base_visits_per_family": 65536,
+      "composition": "and_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "skewed",
+      "extra_unvisited": 0,
+      "family_totals": [
+        12288,
+        172032,
+        12288
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "15e49390c3eb344c",
+      "name": "n65536_and_dominant_skewed_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 259
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 3,
+          "secondary_tiles": 388
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 259
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 1812,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 149.62853,
+          "min": 139.939408,
+          "max": 165.233087
+        },
+        "verify_ms": {
+          "median": 280.253877,
+          "min": 278.268893,
+          "max": 280.326837
+        },
+        "return_cleanup_ms": {
+          "median": 4.166868999999991,
+          "min": 3.831068999999985,
+          "max": 4.247880000000009
+        },
+        "proof_bytes": {
+          "median": 176064,
+          "min": 175488,
+          "max": 176576
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.376621,
+          "min": 0.372601,
+          "max": 0.39024
+        },
+        "pack_ms": {
+          "median": 1.664753,
+          "min": 1.6527340000000001,
+          "max": 1.676664
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.993158,
+          "min": 2.971597,
+          "max": 2.993997
+        },
+        "commitment_and_ood_ms": {
+          "median": 15.917117000000001,
+          "min": 15.788817,
+          "max": 16.032898
+        },
+        "batching_and_transpose_ms": {
+          "median": 26.016291,
+          "min": 24.961458999999998,
+          "max": 26.042271
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 77.354331,
+          "min": 68.5209,
+          "max": 91.788015
+        },
+        "total_ms": {
+          "median": 145.38065,
+          "min": 136.108339,
+          "max": 161.06621800000002
+        }
+      },
+      "image_bytes": {
+        "live": 4816896,
+        "padded": 7209368
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "prove_ms": {
+            "median": 0.634501,
+            "min": 0.630481,
+            "max": 0.650402
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 172032,
+          "prove_ms": {
+            "median": 18.785434,
+            "min": 18.304823000000003,
+            "max": 18.804594
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "prove_ms": {
+            "median": 1.8875350000000002,
+            "min": 1.880874,
+            "max": 2.4145260000000004
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.27241,
+            "min": 0.27021100000000003,
+            "max": 0.281701
+          },
+          "release_ms": {
+            "median": 0.02336,
+            "min": 0.02285,
+            "max": 0.02472
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.053821,
+            "min": 0.051539999999999996,
+            "max": 0.061831
+          },
+          "release_ms": {
+            "median": 0.00022,
+            "min": 0.00016,
+            "max": 0.00029
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.35478099999999996,
+            "min": 0.343121,
+            "max": 0.371661
+          },
+          "release_ms": {
+            "median": 0.02335,
+            "min": 0.02288,
+            "max": 0.0246
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.721428,
+            "min": 3.6618079999999997,
+            "max": 3.7354380000000003
+          },
+          "release_ms": {
+            "median": 0.00016999999999999999,
+            "min": 8.900000000000001e-05,
+            "max": 0.000229
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.558954,
+            "min": 1.5467840000000002,
+            "max": 1.5767229999999999
+          },
+          "release_ms": {
+            "median": 0.045059999999999996,
+            "min": 0.043051,
+            "max": 0.04879
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 1.4244139999999998,
+            "min": 1.228783,
+            "max": 1.557323
+          },
+          "release_ms": {
+            "median": 0.0020499999999999997,
+            "min": 0.00182,
+            "max": 0.00248
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.3483359999999998,
+            "min": 2.326015,
+            "max": 2.385916
+          },
+          "release_ms": {
+            "median": 0.0019,
+            "min": 0.00177,
+            "max": 0.0022400000000000002
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.12268,
+            "min": 3.9705790000000003,
+            "max": 4.250900000000001
+          },
+          "release_ms": {
+            "median": 0.873462,
+            "min": 0.855322,
+            "max": 0.947213
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.020003925721919474,
+        "min": 0.017984273331406075,
+        "max": 0.021394952592624947
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 65536,
+      "composition": "field_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        172032,
+        12288,
+        12288
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "72e57f54a7f36c6e",
+      "name": "n65536_field_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 3,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 1,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 4,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 151.887876,
+          "min": 142.141593,
+          "max": 157.57154
+        },
+        "verify_ms": {
+          "median": 5.873504,
+          "min": 5.835654,
+          "max": 5.945754
+        },
+        "return_cleanup_ms": {
+          "median": 0.06628000000000611,
+          "min": 0.0654609999999991,
+          "max": 0.06783999999998969
+        },
+        "proof_bytes": {
+          "median": 175872,
+          "min": 174336,
+          "max": 176224
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.11216,
+          "min": 0.10987000000000001,
+          "max": 0.11303099999999999
+        },
+        "pack_ms": {
+          "median": 1.598424,
+          "min": 1.593754,
+          "max": 1.6095140000000001
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.938447,
+          "min": 2.908787,
+          "max": 2.9691769999999997
+        },
+        "commitment_and_ood_ms": {
+          "median": 16.203958,
+          "min": 15.915137,
+          "max": 16.277198
+        },
+        "batching_and_transpose_ms": {
+          "median": 24.847798,
+          "min": 23.783974999999998,
+          "max": 24.935518000000002
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 94.879563,
+          "min": 85.39549000000001,
+          "max": 101.574788
+        },
+        "total_ms": {
+          "median": 151.821596,
+          "min": 142.073753,
+          "max": 157.506079
+        }
+      },
+      "image_bytes": {
+        "live": 4816896,
+        "padded": 7209368
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 172032,
+          "prove_ms": {
+            "median": 6.618286,
+            "min": 6.523415,
+            "max": 6.652906
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 12288,
+          "prove_ms": {
+            "median": 2.265215,
+            "min": 2.0786350000000002,
+            "max": 2.366945
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 12288,
+          "prove_ms": {
+            "median": 2.0530549999999996,
+            "min": 1.916804,
+            "max": 2.0891640000000002
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.06321,
+            "min": 0.0614,
+            "max": 0.07197
+          },
+          "release_ms": {
+            "median": 0.0143,
+            "min": 0.01396,
+            "max": 0.014909
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.02006,
+            "min": 0.01887,
+            "max": 0.02105
+          },
+          "release_ms": {
+            "median": 0.00011999999999999999,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00017999999999999998
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.1044,
+            "min": 0.10381,
+            "max": 0.10669
+          },
+          "release_ms": {
+            "median": 0.01435,
+            "min": 0.01409,
+            "max": 0.02336
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.645619,
+            "min": 3.589309,
+            "max": 3.838029
+          },
+          "release_ms": {
+            "median": 0.00016,
+            "min": 8e-05,
+            "max": 0.00031
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.5208540000000002,
+            "min": 1.502424,
+            "max": 1.5614839999999999
+          },
+          "release_ms": {
+            "median": 0.018000000000000002,
+            "min": 0.01726,
+            "max": 0.01952
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 1.216042,
+            "min": 1.175362,
+            "max": 1.333573
+          },
+          "release_ms": {
+            "median": 0.00196,
+            "min": 0.00171,
+            "max": 0.00213
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.3026359999999997,
+            "min": 2.2822150000000003,
+            "max": 2.473956
+          },
+          "release_ms": {
+            "median": 0.0016899999999999999,
+            "min": 0.00153,
+            "max": 0.002
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 4.0898,
+            "min": 4.062019,
+            "max": 4.24197
+          },
+          "release_ms": {
+            "median": 0.862662,
+            "min": 0.8459220000000001,
+            "max": 0.902202
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.019150883379263264,
+        "min": 0.01864833586065098,
+        "max": 0.020888868186527215
+      }
+    },
+    {
+      "active_source_components": 3,
+      "base_visits_per_family": 65536,
+      "composition": "add_dominant",
+      "declared_affine_constants": 768,
+      "declared_matrix_nonzeros": 2304,
+      "distribution": "few_big",
+      "extra_unvisited": 0,
+      "family_totals": [
+        12288,
+        12288,
+        172032
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "1e80eca08775dfa7",
+      "name": "n65536_add_dominant_few_big_unused0",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 1,
+          "live": 12288,
+          "occupancy": 0.75,
+          "padded": 16384,
+          "ports": 3,
+          "secondary_tiles": 2
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 172032,
+          "occupancy": 0.65625,
+          "padded": 262144,
+          "ports": 4,
+          "secondary_tiles": 3
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 14,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 768,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 154.808483,
+          "min": 150.637943,
+          "max": 154.871703
+        },
+        "verify_ms": {
+          "median": 6.1604540000000005,
+          "min": 6.105424,
+          "max": 6.208285
+        },
+        "return_cleanup_ms": {
+          "median": 4.466310000000021,
+          "min": 4.367359999999991,
+          "max": 4.580760999999995
+        },
+        "proof_bytes": {
+          "median": 176640,
+          "min": 176480,
+          "max": 176672
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.11077,
+          "min": 0.11077,
+          "max": 0.11092
+        },
+        "pack_ms": {
+          "median": 1.5307439999999999,
+          "min": 1.5025940000000002,
+          "max": 1.533014
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 4.225259,
+          "min": 4.2095400000000005,
+          "max": 4.24121
+        },
+        "commitment_and_ood_ms": {
+          "median": 15.652686,
+          "min": 14.943995,
+          "max": 16.234188
+        },
+        "batching_and_transpose_ms": {
+          "median": 31.277683,
+          "min": 31.142073,
+          "max": 31.988325
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 74.265314,
+          "min": 72.25135,
+          "max": 76.651029
+        },
+        "total_ms": {
+          "median": 150.227722,
+          "min": 146.17163299999999,
+          "max": 150.504343
+        }
+      },
+      "image_bytes": {
+        "live": 6094848,
+        "padded": 9175448
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 12288,
+          "prove_ms": {
+            "median": 0.5913510000000001,
+            "min": 0.5820919999999999,
+            "max": 0.627532
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 12288,
+          "prove_ms": {
+            "median": 2.2320249999999997,
+            "min": 1.9110749999999999,
+            "max": 2.4331460000000003
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 172032,
+          "prove_ms": {
+            "median": 17.702721,
+            "min": 17.661481,
+            "max": 20.122538
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.06429,
+            "min": 0.06237,
+            "max": 0.07413
+          },
+          "release_ms": {
+            "median": 0.01423,
+            "min": 0.0141,
+            "max": 0.01521
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.01943,
+            "min": 0.01875,
+            "max": 0.02145
+          },
+          "release_ms": {
+            "median": 0.00011,
+            "min": 5.9999999999999995e-05,
+            "max": 0.00028000000000000003
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.10565000000000001,
+            "min": 0.10428,
+            "max": 0.11678100000000001
+          },
+          "release_ms": {
+            "median": 0.01432,
+            "min": 0.014070000000000001,
+            "max": 0.01551
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.712359,
+            "min": 3.653568,
+            "max": 3.834989
+          },
+          "release_ms": {
+            "median": 0.00016999999999999999,
+            "min": 7.000000000000001e-05,
+            "max": 0.00032
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 2.126315,
+            "min": 2.1109649999999998,
+            "max": 2.174495
+          },
+          "release_ms": {
+            "median": 0.01999,
+            "min": 0.018029999999999997,
+            "max": 0.02095
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 2.186335,
+            "min": 2.107705,
+            "max": 2.4112460000000002
+          },
+          "release_ms": {
+            "median": 0.0023599999999999997,
+            "min": 0.00206,
+            "max": 0.00318
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.7213469999999997,
+            "min": 2.680856,
+            "max": 2.838826
+          },
+          "release_ms": {
+            "median": 0.002169,
+            "min": 0.0019309999999999998,
+            "max": 0.0024490000000000002
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 5.261952,
+            "min": 5.217822000000001,
+            "max": 5.628013
+          },
+          "release_ms": {
+            "median": 1.241463,
+            "min": 1.231673,
+            "max": 1.589783
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.027282317674262292,
+        "min": 0.02719192074248283,
+        "max": 0.028154991468517326
+      }
+    },
+    {
+      "active_source_components": 48,
+      "base_visits_per_family": 65536,
+      "composition": "equal",
+      "declared_affine_constants": 3840,
+      "declared_matrix_nonzeros": 11520,
+      "distribution": "balanced",
+      "extra_unvisited": 3072,
+      "family_totals": [
+        65536,
+        65536,
+        65536
+      ],
+      "live_affine_constant_applications": 196608,
+      "live_matrix_nonzero_applications": 589824,
+      "logical_input_checksum_noncryptographic": "39cddb7a342feeb4",
+      "name": "n65536_equal_balanced_unused3072",
+      "occupancy": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 3,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 2,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 3,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 4,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 5,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "occupancy": 1.0,
+          "padded": 65536,
+          "ports": 4,
+          "secondary_tiles": 16
+        },
+        {
+          "chiplet": 7,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 8,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 9,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 10,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 4,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 11,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 12,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 13,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 2,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 14,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 15,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 3,
+          "secondary_tiles": 0
+        },
+        {
+          "chiplet": 16,
+          "live": 0,
+          "occupancy": 0.0,
+          "padded": 1,
+          "ports": 6,
+          "secondary_tiles": 0
+        }
+      ],
+      "primary_tiles": 96,
+      "primary_words": 589824,
+      "relation_invocations": 196608,
+      "source_components": 3840,
+      "proof": {
+        "outer_prove_ms": {
+          "median": 138.936376,
+          "min": 130.62901599999998,
+          "max": 150.803994
+        },
+        "verify_ms": {
+          "median": 12.181979,
+          "min": 12.169187999999998,
+          "max": 12.267899
+        },
+        "return_cleanup_ms": {
+          "median": 0.1714200000000119,
+          "min": 0.16806099999999446,
+          "max": 0.17961999999997147
+        },
+        "proof_bytes": {
+          "median": 177088,
+          "min": 176896,
+          "max": 177120
+        }
+      },
+      "profile": {
+        "layout_compile_ms": {
+          "median": 0.663362,
+          "min": 0.5397919999999999,
+          "max": 0.6851309999999999
+        },
+        "pack_ms": {
+          "median": 1.543923,
+          "min": 1.5334240000000001,
+          "max": 1.616244
+        },
+        "matrix_and_secondary_tiling_ms": {
+          "median": 2.7610870000000003,
+          "min": 2.755846,
+          "max": 2.904716
+        },
+        "commitment_and_ood_ms": {
+          "median": 15.161476,
+          "min": 14.884325,
+          "max": 15.197076000000001
+        },
+        "batching_and_transpose_ms": {
+          "median": 20.891119,
+          "min": 20.716998,
+          "max": 21.02019
+        },
+        "sumcheck_and_pcs_opening_ms": {
+          "median": 83.703687,
+          "min": 75.579437,
+          "max": 94.72600200000001
+        },
+        "total_ms": {
+          "median": 138.76495599999998,
+          "min": 130.46095499999998,
+          "max": 150.62437400000002
+        }
+      },
+      "image_bytes": {
+        "live": 5242880,
+        "padded": 5243288
+      },
+      "families": [
+        {
+          "chiplet": 0,
+          "live": 65536,
+          "prove_ms": {
+            "median": 1.8256240000000001,
+            "min": 1.808914,
+            "max": 1.890505
+          }
+        },
+        {
+          "chiplet": 1,
+          "live": 65536,
+          "prove_ms": {
+            "median": 6.400005,
+            "min": 6.232604,
+            "max": 6.417064999999999
+          }
+        },
+        {
+          "chiplet": 6,
+          "live": 65536,
+          "prove_ms": {
+            "median": 5.911414000000001,
+            "min": 5.738874,
+            "max": 6.544645
+          }
+        }
+      ],
+      "micro": {
+        "primary_layout_compile": {
+          "wall_ms": {
+            "median": 0.28698999999999997,
+            "min": 0.28369099999999997,
+            "max": 0.29801099999999997
+          },
+          "release_ms": {
+            "median": 0.06396,
+            "min": 0.06363999999999999,
+            "max": 0.086941
+          }
+        },
+        "secondary_plan_reference": {
+          "wall_ms": {
+            "median": 0.12999999999999998,
+            "min": 0.127851,
+            "max": 0.138091
+          },
+          "release_ms": {
+            "median": 0.00028000000000000003,
+            "min": 0.00019999999999999998,
+            "max": 0.000351
+          }
+        },
+        "production_layout_compile": {
+          "wall_ms": {
+            "median": 0.519942,
+            "min": 0.5072720000000001,
+            "max": 0.6082019999999999
+          },
+          "release_ms": {
+            "median": 0.06452,
+            "min": 0.06419,
+            "max": 0.06602
+          }
+        },
+        "primary_word_pack": {
+          "wall_ms": {
+            "median": 3.629598,
+            "min": 3.584439,
+            "max": 3.694788
+          },
+          "release_ms": {
+            "median": 0.00017999999999999998,
+            "min": 0.00013,
+            "max": 0.00026
+          }
+        },
+        "matrix_only_reference": {
+          "wall_ms": {
+            "median": 1.923495,
+            "min": 1.890015,
+            "max": 1.963275
+          },
+          "release_ms": {
+            "median": 0.07708999999999999,
+            "min": 0.07573099999999999,
+            "max": 0.086401
+          }
+        },
+        "secondary_gather_only": {
+          "wall_ms": {
+            "median": 0.416771,
+            "min": 0.395011,
+            "max": 0.44227099999999997
+          },
+          "release_ms": {
+            "median": 0.00174,
+            "min": 0.001489,
+            "max": 0.002529
+          }
+        },
+        "production_fused_matrix_gather": {
+          "wall_ms": {
+            "median": 2.297685,
+            "min": 2.2829360000000003,
+            "max": 2.322325
+          },
+          "release_ms": {
+            "median": 0.00164,
+            "min": 0.00152,
+            "max": 0.00902
+          }
+        },
+        "unfused_matrix_then_gather": {
+          "wall_ms": {
+            "median": 5.059972,
+            "min": 5.039862,
+            "max": 5.1808119999999995
+          },
+          "release_ms": {
+            "median": 0.847452,
+            "min": 0.840092,
+            "max": 0.860512
+          }
+        }
+      },
+      "fused_fraction_of_outer": {
+        "median": 0.020906807012153535,
+        "min": 0.018309110566395215,
+        "max": 0.021096737037351643
+      }
+    }
+  ]
+}

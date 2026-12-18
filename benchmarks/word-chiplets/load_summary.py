@@ -83,7 +83,7 @@ summary = {'schema': 1, 'scope': report['scope'], 'workers': 4, 'rayon_threads':
            'micro_repeats': 15, 'accepted_full_proofs': 88,
            'measured_accepted_full_proofs': 66, 'malformed_result_proofs_rejected': 3,
            'matched_partition_checksums': True, 'distinct_round_checksums': True,
-           'timings': 'Only measured-clean is included; the prior run is excluded as preflight.',
+           'timings': 'Only the supplied source directory is included; execution manifests record excluded preflight runs, if any.',
            'cases': cases}
 (OUT / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
 
