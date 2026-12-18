@@ -241,9 +241,13 @@ pub(super) fn begin_rows(
             rows.into_iter()
                 .map(|row| FieldRow {
                     pieces: row.pieces,
-                    values: vec![F128::from(F64(row.words.get(0)))],
+                    values: if row.words.live == 0 {
+                        vec![]
+                    } else {
+                        vec![F128::from(F64(row.words.get(0)))]
+                    },
                     scratch: vec![],
-                    live: 1,
+                    live: usize::from(row.words.live != 0),
                     round: 0,
                 })
                 .collect(),
