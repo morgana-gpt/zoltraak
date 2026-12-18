@@ -10,6 +10,10 @@ use super::{
 use crate::{E, Error, ErrorPath, Result};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "staged_matrix.rs"]
+mod public_matrix;
+use public_matrix::ImageWeights;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WordEvaluation {
     pub point: Vec<E>,
@@ -210,40 +214,30 @@ impl Plan {
         }
         Ok(out)
     }
-    fn affine_at(&self, layout: &WordLayout<'_>, image_point: &[E]) -> E {
-        let (visit, rest) = image_point.split_at(self.visit_bits);
-        let (row, component) = rest.split_at(self.row_bits);
-        let mut out = E::ZERO;
-        for (c, rows) in self.used.iter().enumerate() {
-            let live = prefix_mass(visit, layout.primary.counts()[c] as usize);
-            let scale = mul(eq(component, c), live);
-            for &r in rows {
-                out += mul(
-                    mul(scale, eq(row, r)),
-                    E::new(layout.components[c].matrix.rows[r].constant, 0),
-                );
-            }
-        }
-        out
+    fn affine_at(
+        &self,
+        layout: &WordLayout<'_>,
+        image_point: &[E],
+        weights: &mut ImageWeights<'_>,
+    ) -> E {
+        let visit = &image_point[..self.visit_bits];
+        let live = layout
+            .primary
+            .counts()
+            .iter()
+            .enumerate()
+            .filter(|(_, count)| **count != 0)
+            .map(|(component, &count)| (component, prefix_mass(visit, count as usize)));
+        weights.affine_at(layout.components, &self.used, live)
     }
-    fn matrix_at(&self, layout: &WordLayout<'_>, image_point: &[E], source_point: &[E]) -> E {
-        let row = &image_point[self.visit_bits..self.visit_bits + self.row_bits];
-        let output_component = &image_point[self.visit_bits + self.row_bits..];
+    fn matrix_at(
+        &self,
+        layout: &WordLayout<'_>,
+        source_point: &[E],
+        weights: &mut ImageWeights<'_>,
+    ) -> E {
         let (column, input_component) = source_point.split_at(self.column_bits);
-        let mut out = E::ZERO;
-        for (c, rows) in self.used.iter().enumerate() {
-            let scale = mul(eq(output_component, c), eq(input_component, c));
-            for &r in rows {
-                let scale = mul(scale, eq(row, r));
-                for entry in &layout.components[c].matrix.rows[r].terms {
-                    out += mul(
-                        mul(scale, eq(column, entry.column as usize)),
-                        E::new(entry.coefficient, 0),
-                    );
-                }
-            }
-        }
-        out
+        weights.matrix_at(layout.components, &self.used, column, input_component)
     }
     fn primary_at(&self, layout: &WordLayout<'_>, source_point: &[E], compact: &[E]) -> E {
         let (visit, rest) = source_point.split_at(self.visit_bits);
@@ -556,10 +550,17 @@ fn read_image_suffix(
     image_value: E,
     t: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<WordEvaluation> {
-    let mut target = image_value + plan.affine_at(layout, &image);
+    let (row, component) = image[plan.visit_bits..].split_at(plan.row_bits);
+    let mut weights = ImageWeights::new(row, component, layout.components.len());
+    let mut target = image_value + plan.affine_at(layout, &image, &mut weights);
     let matrix_point = read_rounds(t, &mut target, plan.column_bits + plan.component_bits)?;
     let source_value = t.next_scalar()?;
-    if target != mul(plan.matrix_at(layout, &image, &matrix_point), source_value) {
+    if target
+        != mul(
+            plan.matrix_at(layout, &matrix_point, &mut weights),
+            source_value,
+        )
+    {
         return Err(rejected("staged word matrix mismatch"));
     }
     let mut source = image[..plan.visit_bits].to_vec();
