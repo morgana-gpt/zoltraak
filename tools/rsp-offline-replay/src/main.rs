@@ -18,6 +18,7 @@ const EMPTY_STORAGE: &str = "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc00
 const MAX_INPUT_BYTES: u64 = 8 << 20;
 const MAX_STEPS_RECORDED: usize = 100_000;
 const MAX_CALLS_RECORDED: usize = 16_384;
+const MAX_NATIVE_BYTES_RECORDED: usize = 4096;
 
 fn sha(bytes: &[u8]) -> String { hex::encode(Sha256::digest(bytes)) }
 fn string(v: &Value) -> Result<&str> { v.as_str().ok_or_else(|| anyhow!("expected JSON string: {v}")) }
@@ -134,6 +135,22 @@ impl StrictDb {
     }
 }
 
+fn transaction_state_delta(changes: &EvmState, before: &StrictDb) -> Result<Value> {
+    let mut rows = serde_json::Map::new();
+    for (address,account) in changes {
+        if !account.is_touched() { continue; }
+        let prior = before.accounts.get(address).context("transaction delta for an unknown initial account")?;
+        let exists = !account.is_selfdestructed() && !account.info.is_empty();
+        let info = if exists { account.info.clone() } else { AccountInfo::default() };
+        let writes: BTreeMap<String,String> = account.storage.iter().filter(|(_,slot)|slot.is_changed())
+            .map(|(key,slot)|(format!("0x{}",hex::encode(key.to_be_bytes::<32>())),format!("{:#x}",slot.present_value()))).collect();
+        rows.insert(address_key(address),json!({"exists":exists,"nonce":format!("{:#x}",info.nonce),
+            "balance":format!("{:#x}",info.balance),"code_hash":info.code_hash,
+            "storage_reset":!exists || account.is_created() || prior.is_none(),"storage_changes":writes}));
+    }
+    Ok(Value::Object(rows))
+}
+
 #[derive(Default, Serialize)]
 struct Trace {
     opcodes: BTreeMap<String, u64>,
@@ -211,20 +228,27 @@ impl<DB: Database> Inspector<DB> for Trace {
         let target = i.bytecode_address;
         *self.call_targets.entry(address_key(&target)).or_default() += 1;
         let number = U256::from_be_slice(target.as_slice());
+        let native = number>=U256::from(1) && number<=U256::from(9);
         if self.calls.len() < MAX_CALLS_RECORDED {
             self.calls.push(json!({"event":"call","sequence":self.calls_total-1,"depth":c.journaled_state.depth(),
                 "host_frame_id":frame,"parent_host_frame_id":parent,
                 "scheme":format!("{:?}",i.scheme),"code_address":target,"storage_address":i.target_address,
                 "caller":i.caller,"is_static":i.is_static,"gas_limit":i.gas_limit,"input_bytes":i.input.len(),
+                "native_input":(native && i.input.len()<=MAX_NATIVE_BYTES_RECORDED).then(||format!("0x{}",hex::encode(&i.input))),
+                "native_input_truncated":native && i.input.len()>MAX_NATIVE_BYTES_RECORDED,
                 "apparent_value":format!("{:#x}",i.call_value()),"transfer_value":i.transfer_value().map(|v|format!("{v:#x}")),
-                "shanghai_precompile":number>=U256::from(1)&&number<=U256::from(9)}));
+                "shanghai_precompile":native}));
         }
         None
     }
-    fn call_end(&mut self, _: &mut EvmContext<DB>, _: &CallInputs, outcome: CallOutcome) -> CallOutcome {
+    fn call_end(&mut self, _: &mut EvmContext<DB>, inputs: &CallInputs, outcome: CallOutcome) -> CallOutcome {
         let frame = self.frames.pop();
+        let number = U256::from_be_slice(inputs.bytecode_address.as_slice());
+        let native = number>=U256::from(1) && number<=U256::from(9);
         if self.calls.len() < MAX_CALLS_RECORDED {
             self.calls.push(json!({"event":"call_end","host_frame_id":frame,"result":format!("{:?}",outcome.result.result),
+                "native_output":(native && outcome.result.output.len()<=MAX_NATIVE_BYTES_RECORDED).then(||format!("0x{}",hex::encode(&outcome.result.output))),
+                "native_output_truncated":native && outcome.result.output.len()>MAX_NATIVE_BYTES_RECORDED,
                 "gas_remaining":outcome.result.gas.remaining(),"output_bytes":outcome.result.output.len(),"output_keccak":keccak256(&outcome.result.output)}));
         }
         outcome
@@ -379,6 +403,11 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
         let receipt = Receipt { status:Eip658Value::Eip658(execution.result.is_success()),cumulative_gas_used:cumulative_gas,logs:logs.clone() }.with_bloom();
         let receipt = match tx { TxEnvelope::Legacy(_)=>ReceiptEnvelope::Legacy(receipt),TxEnvelope::Eip2930(_)=>ReceiptEnvelope::Eip2930(receipt),TxEnvelope::Eip1559(_)=>ReceiptEnvelope::Eip1559(receipt),_=>unreachable!() };
         let refund = match &execution.result {ExecutionResult::Success{gas_refunded,..}=>*gas_refunded,_=>0};
+        let state_delta = transaction_state_delta(&execution.state,&db)?;
+        fs::write(output.join(format!("state-delta-{index:02}.json")),serde_json::to_vec_pretty(&json!({
+            "schema_version":1,"bundle_sha256":BUNDLE_SHA,"transaction_index":index,
+            "transaction_hash":keccak256(tx.encoded_2718()),"accounts":state_delta,
+            "scope":"committed full transaction delta, including nonce, prepayment, execution and fee/refund accounting; before block withdrawals"}))?)?;
         reports.push(json!({"index":index,"hash":keccak256(tx.encoded_2718()),"recovered_sender":sender,"nonce":tx.nonce(),
             "gas_limit":tx.gas_limit(),"max_fee_per_gas":tx.max_fee_per_gas().to_string(),"max_priority_fee_per_gas":tx.max_priority_fee_per_gas().map(|v|v.to_string()),
             "success":execution.result.is_success(),"halt":execution.result.is_halt(),"charged_gas":gas,"cumulative_charged_gas":cumulative_gas,
