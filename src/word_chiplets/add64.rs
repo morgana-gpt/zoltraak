@@ -62,6 +62,8 @@ fn claims(
     scales: [E; PORTS],
     map: RingMap,
 ) -> Result<AddWordClaims> {
+    #[cfg(feature = "prover")]
+    let _span = tracing::info_span!("Word Add claim construction").entered();
     let combined =
         std::array::from_fn(|i| raw.iter().zip(scales).map(|(bits, s)| s * bits[i]).sum());
     let mut functionals = Vec::with_capacity(PORTS);
@@ -131,20 +133,23 @@ pub fn prove(
     }
     // These are chiplet-local words, not extra execution or carry witnesses.
     // The verifier's raw-slice normalization checks their exact transformations.
-    let transformed: [Vec<u64>; 3] = std::array::from_fn(|port| {
-        parallel::map_collect(count, |i| {
-            let (a, b, sum) = (ports[0][i], ports[1][i], ports[2][i]);
-            let next = ports[3][i];
-            match port {
-                0 => b ^ sum,
-                1 => a ^ sum,
-                _ => {
-                    let carries = a ^ b ^ sum;
-                    carries ^ (carries >> 1) ^ ((next & 1) << 63)
+    let transformed: [Vec<u64>; 3] = {
+        let _span = tracing::info_span!("Word Add packed affine operands").entered();
+        std::array::from_fn(|port| {
+            parallel::map_collect(count, |i| {
+                let (a, b, sum) = (ports[0][i], ports[1][i], ports[2][i]);
+                let next = ports[3][i];
+                match port {
+                    0 => b ^ sum,
+                    1 => a ^ sum,
+                    _ => {
+                        let carries = a ^ b ^ sum;
+                        carries ^ (carries >> 1) ^ ((next & 1) << 63)
+                    }
                 }
-            }
+            })
         })
-    });
+    };
     let frontier = and64::prove_arithmetic(
         transformed.each_ref().map(Vec::as_slice),
         header(count),

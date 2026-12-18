@@ -321,10 +321,14 @@ pub fn read_map(
 /// Prover mirror of `read_map`; it consumes no slice data itself.
 #[cfg(feature = "prover")]
 pub fn sample_map(transcript: &mut primitives::transcript::ProverState) -> RingMap {
-    transcript.grind(leanvm_verifier::BATCH_GRINDING_BITS);
+    {
+        let _span = tracing::info_span!("Word ring map grind").entered();
+        transcript.grind(leanvm_verifier::BATCH_GRINDING_BITS);
+    }
     let challenges = std::array::from_fn(|_| {
         let [a, b] = transcript.sample().to_limbs();
         E::new(a, b)
     });
-    RingMap::from_challenges(challenges)
+    tracing::info_span!("Word ring map construction")
+        .in_scope(|| RingMap::from_challenges(challenges))
 }

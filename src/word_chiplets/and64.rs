@@ -169,6 +169,7 @@ pub(crate) fn prove_arithmetic(
     header: E,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<ArithmeticClaim> {
+    let _arithmetic_span = tracing::info_span!("Word Boolean RS64 arithmetic").entered();
     use crate::verifier::prover::{native, rs64 as kernels, scalar};
     use primitives::field::F128;
     use primitives::multilinear::eq_table;
@@ -206,14 +207,17 @@ pub(crate) fn prove_arithmetic(
     let folded =
         tracing::info_span!("Word AND RS64 field fold").in_scope(|| kernels::fold(&rows, &mu));
     let low_weights: Vec<F128> = rs64::inner()[..chunk].iter().copied().map(native).collect();
-    let table = parallel::map_collect(1usize << bits, |i| {
-        let [a, b, c] = if i < count {
-            folded[i / chunk][i % chunk]
-        } else {
-            [F128::ZERO; 3]
-        };
-        [low_weights[i % chunk] * rest[i / chunk], a, b, c]
-    });
+    let table = {
+        let _span = tracing::info_span!("Word Boolean cubic table preparation").entered();
+        parallel::map_collect(1usize << bits, |i| {
+            let [a, b, c] = if i < count {
+                folded[i / chunk][i % chunk]
+            } else {
+                [F128::ZERO; 3]
+            };
+            [low_weights[i % chunk] * rest[i / chunk], a, b, c]
+        })
+    };
     drop(folded);
     let (point, terminal_row) = prove_products(table, transcript);
     let terminal: [F128; 3] = terminal_row[1..].try_into().unwrap();
@@ -275,20 +279,28 @@ pub(crate) fn prove_products(
         let _span = tracing::info_span!("Word Boolean product sumcheck").entered();
         while table.len() > 1 {
             const CHUNK: usize = 4096;
-            let polynomial = parallel::map_reduce(
-                table.len().div_ceil(CHUNK),
-                || [F128::ZERO; 4],
-                |i| {
-                    local_round_part(
-                        &table[i * CHUNK..table.len().min((i + 1) * CHUNK)],
-                        F128::ONE,
-                    )
-                },
-                |a, b| std::array::from_fn(|i| a[i] + b[i]),
-            );
+            let polynomial = {
+                let _span = if point.is_empty() {
+                    tracing::info_span!("Word cubic first response").entered()
+                } else {
+                    tracing::info_span!("Word cubic later responses").entered()
+                };
+                parallel::map_reduce(
+                    table.len().div_ceil(CHUNK),
+                    || [F128::ZERO; 4],
+                    |i| {
+                        local_round_part(
+                            &table[i * CHUNK..table.len().min((i + 1) * CHUNK)],
+                            F128::ONE,
+                        )
+                    },
+                    |a, b| std::array::from_fn(|i| a[i] + b[i]),
+                )
+            };
             transcript.add_round_poly(&polynomial, false);
             let r = transcript.sample();
             point.push(r);
+            let _bind_span = tracing::info_span!("Word cubic binds").entered();
             let width = CHUNK.min(table.len());
             parallel::chunks_mut(&mut table, width, |_, rows| {
                 for i in 0..rows.len() / 2 {

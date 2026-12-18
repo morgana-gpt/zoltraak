@@ -455,6 +455,7 @@ impl WordProgram {
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
         let factored = if self.factored_opening {
+            let _span = tracing::info_span!("Direct descriptor preparation").entered();
             let terms: Vec<_> = claims
                 .iter()
                 .zip(&batches)
@@ -470,19 +471,29 @@ impl WordProgram {
         } else {
             None
         };
-        let identity = factored
-            .as_ref()
-            .map(|functional| session.identity_basis_recommended(functional))
-            .transpose()?
-            .unwrap_or(false);
+        let identity = {
+            let _span = tracing::info_span!("Direct public basis selection").entered();
+            factored
+                .as_ref()
+                .map(|functional| session.identity_basis_recommended(functional))
+                .transpose()?
+                .unwrap_or(false)
+        };
         let mut pullback = if factored.is_none() || identity {
-            let weights = claims
-                .iter()
-                .zip(layout.shapes())
-                .zip(&batches)
-                .map(|((claim, shape), &batch)| claim.dense(shape, batch))
-                .collect::<Result<Vec<_>>>()?;
-            Some(layout.pullback_to_primary(&weights)?)
+            let weights = {
+                let _span = tracing::info_span!("Direct dense chiplet weights").entered();
+                claims
+                    .iter()
+                    .zip(layout.shapes())
+                    .zip(&batches)
+                    .map(|((claim, shape), &batch)| claim.dense(shape, batch))
+                    .collect::<Result<Vec<_>>>()?
+            };
+            let pulled = {
+                let _span = tracing::info_span!("Direct primary adjoint").entered();
+                layout.pullback_to_primary(&weights)?
+            };
+            Some(pulled)
         } else {
             None
         };
