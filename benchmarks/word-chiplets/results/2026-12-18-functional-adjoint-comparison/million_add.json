@@ -1,0 +1,1775 @@
+{
+  "scope": "Alternate complete proofs between two warmed, attached repeated-map runtimes.",
+  "condition": "million_add",
+  "ready": {
+    "reference": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "condition": "million_add",
+      "counts": [
+        1048576,
+        1
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_image_ports": 5,
+        "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry_primary_words": 1,
+        "linear_initial_residual_bits": 1,
+        "nonlinear_carry_products": 64,
+        "prepare_key_ms": 0.02215,
+        "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+        "source_arithmetic_components": [
+          {
+            "invocations": [
+              {
+                "chiplet": 2,
+                "image_rows": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "matrix": {
+              "rows": [
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": []
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                }
+              ],
+              "witness_words": 3
+            }
+          },
+          {
+            "invocations": [],
+            "matrix": {
+              "rows": [],
+              "witness_words": 1
+            }
+          }
+        ],
+        "source_build_ms": 0.05529,
+        "source_primary_words_per_addition": 3
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 3145729,
+      "rayon_workers": 4,
+      "ready": true
+    },
+    "candidate": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "condition": "million_add",
+      "counts": [
+        1048576,
+        1
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_image_ports": 5,
+        "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry_primary_words": 1,
+        "linear_initial_residual_bits": 1,
+        "nonlinear_carry_products": 64,
+        "prepare_key_ms": 0.03145,
+        "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+        "source_arithmetic_components": [
+          {
+            "invocations": [
+              {
+                "chiplet": 2,
+                "image_rows": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "matrix": {
+              "rows": [
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": []
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                }
+              ],
+              "witness_words": 3
+            }
+          },
+          {
+            "invocations": [],
+            "matrix": {
+              "rows": [],
+              "witness_words": 1
+            }
+          }
+        ],
+        "source_build_ms": 0.0494,
+        "source_primary_words_per_addition": 3
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 3145729,
+      "rayon_workers": 4,
+      "ready": true
+    }
+  },
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "corruption": null,
+      "id": "salt0",
+      "profile": {
+        "batching_and_transpose_ms": 159.108012,
+        "commitment_and_ood_ms": 67.838728,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 69.368872
+          }
+        ],
+        "layout_compile_ms": 0.01107,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 46.555369,
+        "opening": {
+          "claim_preparation_ms": 0.00428,
+          "cleanup_ms": 13.159540000000002,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 98.886161,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.463269000000004,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 96.220754,
+          "total_ms": 263.734546,
+          "word_count": 3145729
+        },
+        "pack_ms": 20.430747999999998,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01718,
+        "permutation_preparation_ms": 0.011871,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.000771,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 35.232752999999995,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.00421,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.0046700000000000005,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 19.603462999999984,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 104.12435399999998,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 263.735917,
+        "total_ms": 627.376987
+      },
+      "proof_bytes": 214440,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/salt0.proof",
+      "prove_ms": 638.941364,
+      "salt": 0,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 187.533319,
+      "witness_ms": 69.906364,
+      "backend": "candidate",
+      "position": 0,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "corruption": null,
+      "id": "salt0",
+      "profile": {
+        "batching_and_transpose_ms": 307.320348,
+        "commitment_and_ood_ms": 65.897574,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 66.49093500000001
+          }
+        ],
+        "layout_compile_ms": 0.009170000000000001,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 46.100388,
+        "opening": {
+          "claim_preparation_ms": 0.00453,
+          "cleanup_ms": 13.330102,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 95.094562,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 56.313862,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 89.382919,
+          "total_ms": 254.12687400000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 19.913626999999998,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01537,
+        "permutation_preparation_ms": 0.018199999999999997,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 254.128444,
+        "total_ms": 760.167198
+      },
+      "proof_bytes": 214440,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/salt0.proof",
+      "prove_ms": 771.437094,
+      "salt": 0,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 342.74715100000003,
+      "witness_ms": 66.081425,
+      "backend": "reference",
+      "position": 1,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "id": "salt1",
+      "profile": {
+        "batching_and_transpose_ms": 311.375408,
+        "commitment_and_ood_ms": 64.919221,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 62.739115999999996
+          }
+        ],
+        "layout_compile_ms": 0.00418,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 44.514495000000004,
+        "opening": {
+          "claim_preparation_ms": 0.00406,
+          "cleanup_ms": 13.07454,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 81.685761,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.041609,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 90.221461,
+          "total_ms": 240.02817100000001,
+          "word_count": 3145729
+        },
+        "pack_ms": 20.255698,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00622,
+        "permutation_preparation_ms": 0.0106,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 240.029621,
+        "total_ms": 744.14843
+      },
+      "proof_bytes": 215952,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/salt1.proof",
+      "prove_ms": 748.970722,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 273.88016999999996,
+      "witness_ms": 45.386876,
+      "backend": "reference",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "id": "salt1",
+      "profile": {
+        "batching_and_transpose_ms": 159.75527300000002,
+        "commitment_and_ood_ms": 66.740036,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 62.417094999999996
+          }
+        ],
+        "layout_compile_ms": 0.00528,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 45.787887,
+        "opening": {
+          "claim_preparation_ms": 0.00396,
+          "cleanup_ms": 11.834648,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 78.08451199999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.151329,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 82.326473,
+          "total_ms": 227.40133200000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 22.188212,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00793,
+        "permutation_preparation_ms": 0.01165,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0009,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 35.627973,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.00464,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.0018,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 19.832401000000004,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 104.1589119999998,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 227.40237199999999,
+        "total_ms": 584.5990770000001
+      },
+      "proof_bytes": 215952,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/salt1.proof",
+      "prove_ms": 589.261198,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 159.881974,
+      "witness_ms": 40.350974,
+      "backend": "candidate",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "corruption": null,
+      "id": "salt2",
+      "profile": {
+        "batching_and_transpose_ms": 152.15087599999998,
+        "commitment_and_ood_ms": 50.948659,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.873556
+          }
+        ],
+        "layout_compile_ms": 0.00526,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.146342999999998,
+        "opening": {
+          "claim_preparation_ms": 0.00553,
+          "cleanup_ms": 13.010801,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 72.82961999999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 54.956168,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 89.78045900000001,
+          "total_ms": 230.583329,
+          "word_count": 3145729
+        },
+        "pack_ms": 7.315506999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00797,
+        "permutation_preparation_ms": 0.01238,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0008700000000000001,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 29.637769000000002,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.00421,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.0022400000000000002,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 18.261048000000034,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 104.114981,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 230.584629,
+        "total_ms": 513.0808900000001
+      },
+      "proof_bytes": 214320,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/salt2.proof",
+      "prove_ms": 517.994101,
+      "salt": 2,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 161.655029,
+      "witness_ms": 47.998052,
+      "backend": "candidate",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "corruption": null,
+      "id": "salt2",
+      "profile": {
+        "batching_and_transpose_ms": 289.60614699999996,
+        "commitment_and_ood_ms": 55.34995,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.849856
+          }
+        ],
+        "layout_compile_ms": 0.00483,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.500894,
+        "opening": {
+          "claim_preparation_ms": 0.00481,
+          "cleanup_ms": 13.868692,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.84889,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.087019,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 84.631888,
+          "total_ms": 230.442059,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.599223,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00665,
+        "permutation_preparation_ms": 0.010569,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 230.443359,
+        "total_ms": 653.409988
+      },
+      "proof_bytes": 214320,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/salt2.proof",
+      "prove_ms": 658.49896,
+      "salt": 2,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 291.429871,
+      "witness_ms": 35.004712,
+      "backend": "reference",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "corruption": null,
+      "id": "salt3",
+      "profile": {
+        "batching_and_transpose_ms": 297.079115,
+        "commitment_and_ood_ms": 55.020528,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 52.999833
+          }
+        ],
+        "layout_compile_ms": 0.00432,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.496323,
+        "opening": {
+          "claim_preparation_ms": 0.005931,
+          "cleanup_ms": 13.089571,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 74.80144399999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.212059,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 89.82733,
+          "total_ms": 232.937245,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.732704,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0068000000000000005,
+        "permutation_preparation_ms": 0.01241,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 232.938735,
+        "total_ms": 662.3249089999999
+      },
+      "proof_bytes": 216144,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/salt3.proof",
+      "prove_ms": 667.04699,
+      "salt": 3,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 304.161941,
+      "witness_ms": 45.737917,
+      "backend": "reference",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "corruption": null,
+      "id": "salt3",
+      "profile": {
+        "batching_and_transpose_ms": 153.59708899999998,
+        "commitment_and_ood_ms": 54.601668,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 54.893668
+          }
+        ],
+        "layout_compile_ms": 0.00601,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.215483000000003,
+        "opening": {
+          "claim_preparation_ms": 0.00533,
+          "cleanup_ms": 13.369852,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 67.064477,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.176748999999994,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 85.974291,
+          "total_ms": 221.59146800000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.8911240000000005,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.007021,
+        "permutation_preparation_ms": 0.01186,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00093,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 30.401280999999997,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.00407,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.00874,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 18.575712000000003,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 104.48189200000014,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 221.592978,
+        "total_ms": 508.84542
+      },
+      "proof_bytes": 216144,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/salt3.proof",
+      "prove_ms": 513.476031,
+      "salt": 3,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 162.89548100000002,
+      "witness_ms": 36.710245,
+      "backend": "candidate",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "corruption": null,
+      "id": "salt4",
+      "profile": {
+        "batching_and_transpose_ms": 154.535441,
+        "commitment_and_ood_ms": 52.235032000000004,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.044323999999996
+          }
+        ],
+        "layout_compile_ms": 0.00469,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.986134000000003,
+        "opening": {
+          "claim_preparation_ms": 0.0058000000000000005,
+          "cleanup_ms": 12.87931,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 60.724462,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.077939,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 91.926115,
+          "total_ms": 220.614236,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.891084,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00915,
+        "permutation_preparation_ms": 0.01295,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00093,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 30.510960999999998,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.004371,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.0026,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 19.71340499999999,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 104.17554900000015,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 220.615615,
+        "total_ms": 505.364421
+      },
+      "proof_bytes": 214992,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/salt4.proof",
+      "prove_ms": 509.48816100000005,
+      "salt": 4,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 186.377176,
+      "witness_ms": 34.689330999999996,
+      "backend": "candidate",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "corruption": null,
+      "id": "salt4",
+      "profile": {
+        "batching_and_transpose_ms": 300.693173,
+        "commitment_and_ood_ms": 56.031571,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 54.791478
+          }
+        ],
+        "layout_compile_ms": 0.0056099999999999995,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.058822,
+        "opening": {
+          "claim_preparation_ms": 0.006039999999999999,
+          "cleanup_ms": 11.862948,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 72.93499,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 54.917499,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 78.50488299999999,
+          "total_ms": 218.22715,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.856914000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0063,
+        "permutation_preparation_ms": 0.01096,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 218.22859,
+        "total_ms": 653.721859
+      },
+      "proof_bytes": 214992,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/salt4.proof",
+      "prove_ms": 659.2327220000001,
+      "salt": 4,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 298.338208,
+      "witness_ms": 34.031158999999995,
+      "backend": "reference",
+      "position": 1,
+      "warmup": false
+    }
+  ],
+  "diagnostics": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "id": "diag1",
+      "profile": {
+        "batching_and_transpose_ms": 283.25353199999995,
+        "commitment_and_ood_ms": 58.322306,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 54.574558
+          }
+        ],
+        "layout_compile_ms": 0.00452,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.412353,
+        "opening": {
+          "claim_preparation_ms": 0.00761,
+          "cleanup_ms": 13.043271,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 78.550343,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.41661,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 84.95920899999999,
+          "total_ms": 231.977383,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.886004,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.006860000000000001,
+        "permutation_preparation_ms": 0.01104,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 231.978783,
+        "total_ms": 652.483286
+      },
+      "proof_bytes": 215952,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/diag1.proof",
+      "prove_ms": 657.303087,
+      "salt": 1,
+      "span_totals": {
+        "Basis": [
+          1,
+          0.07775
+        ],
+        "Commit": [
+          3,
+          20.274787000000003
+        ],
+        "Direct dense chiplet weights": [
+          1,
+          136.52609900000002
+        ],
+        "Direct primary adjoint": [
+          1,
+          146.712813
+        ],
+        "Direct public basis selection": [
+          1,
+          8e-05
+        ],
+        "Final level": [
+          1,
+          5.455533
+        ],
+        "Fold round": [
+          18,
+          16.762226
+        ],
+        "Glue": [
+          3,
+          0.150641
+        ],
+        "Induce": [
+          3,
+          1.4801320000000002
+        ],
+        "Lanes": [
+          1,
+          0.24263099999999999
+        ],
+        "Lift": [
+          1,
+          0.116
+        ],
+        "Merkle": [
+          4,
+          0.00381
+        ],
+        "NTT": [
+          5,
+          74.91691499999999
+        ],
+        "OOD": [
+          1,
+          0.694121
+        ],
+        "Open": [
+          3,
+          16.148069
+        ],
+        "Project": [
+          6,
+          15.361515999999998
+        ],
+        "Repeats": [
+          1,
+          0.05186
+        ],
+        "Ring switch": [
+          1,
+          0.8710019999999999
+        ],
+        "Tail": [
+          1,
+          0.0122
+        ],
+        "Tail round": [
+          4,
+          0.00411
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          13.26534
+        ],
+        "Word AND RS64 message": [
+          1,
+          15.930967
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10778
+        ],
+        "Word Add packed affine operands": [
+          1,
+          2.8792169999999997
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          43.253851000000004
+        ],
+        "Word PCS claim preparation": [
+          1,
+          0.00325
+        ],
+        "Word PCS opening": [
+          1,
+          78.548303
+        ],
+        "Word base PCS commitment": [
+          1,
+          54.294796999999996
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.7434650000000005
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0033799999999999998
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.001111
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.180028999999999
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.039831
+        ],
+        "Word factored cubic response": [
+          20,
+          4.802511000000001
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.857454
+        ],
+        "Word opening cleanup": [
+          1,
+          13.040851
+        ],
+        "Word primary stack collection": [
+          1,
+          2.112565
+        ],
+        "Word product sumcheck": [
+          1,
+          55.41072
+        ],
+        "Word ring map construction": [
+          1,
+          0.222321
+        ],
+        "Word ring map grind": [
+          1,
+          0.7394320000000001
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.032
+        ],
+        "Word sumcheck tables": [
+          1,
+          84.950539
+        ]
+      },
+      "trace": true,
+      "trailing_rejected": true,
+      "verify_ms": 266.881574,
+      "witness_ms": 41.308287,
+      "backend": "reference"
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "id": "diag1",
+      "profile": {
+        "batching_and_transpose_ms": 156.48722600000002,
+        "commitment_and_ood_ms": 53.078884,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.549086
+          }
+        ],
+        "layout_compile_ms": 0.00481,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.926184,
+        "opening": {
+          "claim_preparation_ms": 0.007968999999999999,
+          "cleanup_ms": 13.132061,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 74.668574,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.11732,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 83.041485,
+          "total_ms": 225.967818,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.643422999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.007859999999999999,
+        "permutation_preparation_ms": 0.012639999999999998,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0024999999999999996,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 30.25903,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.00395,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.00331,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 20.725045999999992,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 105.3709189999999,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 225.968648,
+        "total_ms": 513.7067910000001
+      },
+      "proof_bytes": 215952,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/diag1.proof",
+      "prove_ms": 518.697733,
+      "salt": 1,
+      "span_totals": {
+        "Basis": [
+          1,
+          0.08220000000000001
+        ],
+        "Commit": [
+          3,
+          19.684426000000002
+        ],
+        "Direct public basis selection": [
+          1,
+          5.9999999999999995e-05
+        ],
+        "Final level": [
+          1,
+          5.6725129999999995
+        ],
+        "Fold round": [
+          18,
+          14.014754000000003
+        ],
+        "Glue": [
+          3,
+          0.15436
+        ],
+        "Induce": [
+          3,
+          1.4070939999999998
+        ],
+        "Lanes": [
+          1,
+          0.38680000000000003
+        ],
+        "Lift": [
+          1,
+          0.13321
+        ],
+        "Merkle": [
+          4,
+          0.00456
+        ],
+        "NTT": [
+          5,
+          68.369909
+        ],
+        "OOD": [
+          1,
+          0.8247019999999999
+        ],
+        "Open": [
+          3,
+          15.285926
+        ],
+        "Project": [
+          6,
+          12.572669000000001
+        ],
+        "Repeated adjoint affine mass": [
+          2,
+          0.00047099999999999996
+        ],
+        "Repeated adjoint output allocation": [
+          1,
+          30.254929999999998
+        ],
+        "Repeated adjoint transpose": [
+          1026,
+          19.75934000000002
+        ],
+        "Repeated adjoint weight generation": [
+          1026,
+          104.66233400000007
+        ],
+        "Repeated functional adjoint": [
+          1,
+          156.47339499999998
+        ],
+        "Repeats": [
+          1,
+          0.057479999999999996
+        ],
+        "Ring switch": [
+          1,
+          0.9199120000000001
+        ],
+        "Tail": [
+          1,
+          0.01234
+        ],
+        "Tail round": [
+          4,
+          0.00413
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          11.278506
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.228398000000002
+        ],
+        "Word Add claim construction": [
+          1,
+          0.128311
+        ],
+        "Word Add packed affine operands": [
+          1,
+          2.809097
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          41.453587
+        ],
+        "Word PCS claim preparation": [
+          1,
+          0.003491
+        ],
+        "Word PCS opening": [
+          1,
+          74.665754
+        ],
+        "Word base PCS commitment": [
+          1,
+          48.390243
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          7.553329
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0036899999999999997
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.0007700000000000001
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.10026
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.076101
+        ],
+        "Word factored cubic response": [
+          20,
+          4.924532999999999
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.9976550000000002
+        ],
+        "Word opening cleanup": [
+          1,
+          13.129000999999999
+        ],
+        "Word primary stack collection": [
+          1,
+          2.591866
+        ],
+        "Word product sumcheck": [
+          1,
+          55.110819
+        ],
+        "Word ring map construction": [
+          1,
+          0.22302
+        ],
+        "Word ring map grind": [
+          1,
+          0.743602
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.06257
+        ],
+        "Word sumcheck tables": [
+          1,
+          83.033385
+        ]
+      },
+      "trace": true,
+      "trailing_rejected": true,
+      "verify_ms": 185.628624,
+      "witness_ms": 34.760192,
+      "backend": "candidate"
+    }
+  ],
+  "negative_controls": [
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_add",
+      "id": "false-wrong-add",
+      "profile": {
+        "batching_and_transpose_ms": 288.296725,
+        "commitment_and_ood_ms": 51.730601,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 54.127386
+          }
+        ],
+        "layout_compile_ms": 0.00516,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.346713,
+        "opening": {
+          "claim_preparation_ms": 0.0059,
+          "cleanup_ms": 13.348080999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 65.320093,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.123969,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 80.966299,
+          "total_ms": 214.765253,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.939294,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.006690000000000001,
+        "permutation_preparation_ms": 0.011399999999999999,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 214.766733,
+        "total_ms": 633.269871
+      },
+      "proof_bytes": 214800,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/false-wrong-add.proof",
+      "prove_ms": 638.119832,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.12952999999999998,
+      "witness_ms": 38.737071,
+      "backend": "reference"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_add",
+      "id": "false-wrong-add",
+      "profile": {
+        "batching_and_transpose_ms": 154.968322,
+        "commitment_and_ood_ms": 52.512533,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 54.671438
+          }
+        ],
+        "layout_compile_ms": 0.0059,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.743144,
+        "opening": {
+          "claim_preparation_ms": 0.0052499999999999995,
+          "cleanup_ms": 12.95362,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 63.227148,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 54.905738,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 90.764363,
+          "total_ms": 221.85686900000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.916504000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01545,
+        "permutation_preparation_ms": 0.012629999999999999,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0006,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 31.084882,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.0046500000000000005,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.0109,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 19.837481999999987,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 103.90805600000004,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 221.85813900000002,
+        "total_ms": 508.73261
+      },
+      "proof_bytes": 214800,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/false-wrong-add.proof",
+      "prove_ms": 513.22009,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.13023099999999999,
+      "witness_ms": 35.022791999999995,
+      "backend": "candidate"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_nonce",
+      "id": "false-wrong-nonce",
+      "profile": {
+        "batching_and_transpose_ms": 287.82021299999997,
+        "commitment_and_ood_ms": 54.794608000000004,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 55.78167
+          }
+        ],
+        "layout_compile_ms": 0.0050100000000000006,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.041652,
+        "opening": {
+          "claim_preparation_ms": 0.0056110000000000005,
+          "cleanup_ms": 12.443689000000001,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.555179,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 54.811039,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 83.32674499999999,
+          "total_ms": 227.143212,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.8492630000000005,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.006860000000000001,
+        "permutation_preparation_ms": 0.0107,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 227.144961,
+        "total_ms": 649.493098
+      },
+      "proof_bytes": 214736,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/reference/false-wrong-nonce.proof",
+      "prove_ms": 654.51287,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.0275,
+      "witness_ms": 34.074470000000005,
+      "backend": "reference"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_nonce",
+      "id": "false-wrong-nonce",
+      "profile": {
+        "batching_and_transpose_ms": 150.472101,
+        "commitment_and_ood_ms": 55.41493,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 56.301750999999996
+          }
+        ],
+        "layout_compile_ms": 0.0065,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 18.830164,
+        "opening": {
+          "claim_preparation_ms": 0.0067599999999999995,
+          "cleanup_ms": 13.302931000000001,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 78.295603,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.156819000000006,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 90.556572,
+          "total_ms": 237.31940500000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.9024339999999995,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.008280000000000001,
+        "permutation_preparation_ms": 0.01178,
+        "primary_words": 3145729,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.000751,
+          "constant_only_rows": 0,
+          "generated_weight_values": 4194306,
+          "input_terms": 7,
+          "output_allocation_ms": 28.887567,
+          "output_capacity_bytes": 50331664,
+          "plan_ms": 0.0044,
+          "public_rows": 7,
+          "scratch_allocation_ms": 0.011260000000000001,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 3145729,
+          "transpose_ms": 17.481592999999986,
+          "transposed_values": 6291458,
+          "weight_generation_ms": 103.96365400000003,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 0,
+          "zero_weight_values_avoided": 1048576
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 237.320965,
+        "total_ms": 524.308706
+      },
+      "proof_bytes": 214736,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-adjoint-paired-v1/million_add/candidate/false-wrong-nonce.proof",
+      "prove_ms": 529.5313590000001,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.0282,
+      "witness_ms": 35.125452,
+      "backend": "candidate"
+    }
+  ],
+  "orders": [
+    {
+      "salt": 0,
+      "order": [
+        "candidate",
+        "reference"
+      ]
+    },
+    {
+      "salt": 1,
+      "order": [
+        "reference",
+        "candidate"
+      ]
+    },
+    {
+      "salt": 2,
+      "order": [
+        "candidate",
+        "reference"
+      ]
+    },
+    {
+      "salt": 3,
+      "order": [
+        "reference",
+        "candidate"
+      ]
+    },
+    {
+      "salt": 4,
+      "order": [
+        "candidate",
+        "reference"
+      ]
+    }
+  ],
+  "child_usage": {
+    "reference": {
+      "returncode": 0,
+      "peak_rss_kib": 436712
+    },
+    "candidate": {
+      "returncode": 0,
+      "peak_rss_kib": 437360
+    }
+  },
+  "warmups_per_runtime": 1,
+  "measurements_per_runtime": 4
+}

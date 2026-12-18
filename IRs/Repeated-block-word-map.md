@@ -150,9 +150,9 @@ field coefficients. The two remeasured arithmetic workloads remain slower than
 their controls; dense coefficient preparation and opening remain next targets.
 The EVM timings above refer to the initial runtime, before this follow-up.
 
-## Next coefficient preparation proposal
+## Direct coefficient preparation
 
-The next proposed change prepares the adjoint from existing terminal
+The checked direct path prepares the adjoint from existing terminal
 functionals directly. It preserves their complete target T, the existing
 challenges and the same final source coefficient vector. Only structurally
 zero affine rows may be omitted: their constant is zero and their term list
@@ -175,6 +175,10 @@ its fallback.
 For a constant-only row, its live-range contribution can use
 Σₜ Phi(α e(t)) = Phi(α Σₜ e(t)), with its K constant outside Phi. The interval
 sum must retain every high-coordinate selector for the live range. These
-identities suggest removing dense image-weight arrays and their native copy;
-the source coefficient array and existing opening costs remain. This section
-is a source-analysis proposal, with no implementation or timing claim.
+identities permit removing dense image-weight arrays and their native copy;
+the source coefficient array and existing opening costs remain. The
+[implemented row-stream path and paired measurements](../benchmarks/word-chiplets/results/2026-12-18-functional-adjoint-comparison/README.md)
+omit weight generation for zero rows, fold constant-only rows into the affine
+correction, and stream the other rows using bounded scratch. They reduce two measured complete-prover medians by 17.1% and 22.2%
+against the prior repeated-map implementation. Nonzero unit-column grouping
+remains a proposal, not part of those results. No closing protocol changed.

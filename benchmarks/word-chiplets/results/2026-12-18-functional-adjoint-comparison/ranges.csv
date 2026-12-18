@@ -1,0 +1,13 @@
+condition,runtime,metric,min,median,max
+few_large,reference,prove_ms,331.178554,339.6786545,363.53930099999997
+few_large,reference,verify_ms,122.026016,123.662269,124.884122
+few_large,reference,proof_bytes,206400,206668.0,207960
+few_large,candidate,prove_ms,271.38807399999996,281.669808,305.243974
+few_large,candidate,verify_ms,78.784275,79.570141,79.71399699999999
+few_large,candidate,proof_bytes,206400,206668.0,207960
+million_add,reference,prove_ms,658.49896,663.139856,748.970722
+million_add,reference,verify_ms,273.88016999999996,294.8840395,304.161941
+million_add,reference,proof_bytes,214320,215472.0,216144
+million_add,candidate,prove_ms,509.48816100000005,515.735066,589.261198
+million_add,candidate,verify_ms,159.881974,162.27525500000002,186.377176
+million_add,candidate,proof_bytes,214320,215472.0,216144
