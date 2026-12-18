@@ -55,22 +55,32 @@ def forwarding (registerPrefix : String) (available requestedView valuePresent :
   let emit := fun suffix role operation => instruction s!"{registerPrefix}_{suffix}" role operation
   let cap := localWord "cap"
   let forwarded := cap.xor (localWord "selected_difference")
+  let knownZero := valuePresent.terms.isEmpty && valuePresent.constant == 0
+  let knownOne := valuePresent.terms.isEmpty && valuePresent.constant == 1
+  let mut instructions := #[
+    emit "available_low" "Low six available-gas bits for exact division by 64"
+      (.slice available 0 6),
+    emit "cap" "EIP-150 cap: available gas minus its floor division by 64"
+      (.sub64 available ((available.xor (localWord "available_low")).scale
+        (inverseBasisPower 6)) (some false)),
+    emit "request_is_smaller" "Canonical unsigned requested-view/cap comparison"
+      (.lessThan #[requestedView] #[cap]),
+    emit "selected_difference" "Select the smaller bounded forwarding amount"
+      (.fieldMul (localWord "request_is_smaller") (requestedView.xor cap)),
+    emit "retained" "Parent gas after subtracting only the forwarded amount"
+      (.sub64 available forwarded (some false))]
+  let mut assertions := #[Assertion.range available 32]
+  let mut childGas := forwarded
+  -- With public zero stipend, the exact comparison/selection already gives
+  -- childGas <= cap <= available < 2^32. Keep this result as an affine view.
+  if !knownZero then
+    instructions := instructions.push (emit "child_gas"
+      "Forwarded gas plus the value stipend; result must fit 32 bits"
+      (.add64 forwarded (valuePresent.scale 2300) (some false)))
+    childGas := localWord "child_gas"
+    assertions := assertions.push (.range childGas 32)
+    if !knownOne then assertions := assertions.push (.range valuePresent 1)
   return {
-    instructions := #[
-      emit "available_low" "Low six available-gas bits for exact division by 64"
-        (.slice available 0 6),
-      emit "cap" "EIP-150 cap: available gas minus its floor division by 64"
-        (.sub64 available ((available.xor (localWord "available_low")).scale
-          (inverseBasisPower 6)) (some false)),
-      emit "request_is_smaller" "Canonical unsigned requested-view/cap comparison"
-        (.lessThan #[requestedView] #[cap]),
-      emit "selected_difference" "Select the smaller bounded forwarding amount"
-        (.fieldMul (localWord "request_is_smaller") (requestedView.xor cap)),
-      emit "retained" "Parent gas after subtracting only the forwarded amount"
-        (.sub64 available forwarded (some false)),
-      emit "child_gas" "Forwarded gas plus the value stipend; result must fit 32 bits"
-        (.add64 forwarded (valuePresent.scale 2300) (some false))]
-    assertions := #[.range available 32,.range valuePresent 1,.range (localWord "child_gas") 32]
-    cap, forwarded, retained := localWord "retained", childGas := localWord "child_gas" }
+    instructions, assertions, cap, forwarded, retained := localWord "retained", childGas }
 
 end ZkEvm.WordDsl.CallGas
