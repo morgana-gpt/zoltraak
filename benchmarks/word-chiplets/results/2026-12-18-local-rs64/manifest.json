@@ -1,0 +1,40 @@
+{
+  "scope": "isolated stage timing, not complete proof benchmark",
+  "runtime_source": "ca7f61532c73a9b829cf632693a5244de7cb42f1",
+  "frozen_manifest_sha256": "2408cce1a6a04d0a88fb196b1ce5c7f95ca0922f577f8a581d997acc3816b366",
+  "compile": [
+    "rustc",
+    "--edition",
+    "2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/word-local-rs64-audit/benchmarks/word-chiplets/ring_map_profile.rs",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/runtime/librcs-07b3b61d9654adfa.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/runtime/librayon-649b1e4da63347fb.rlib",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-opening-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-rs64-map-audit-v1/ring-map-profile"
+  ],
+  "compile_returncode": 0,
+  "driver_sha256": "9de90b1a33543f38dfe13ea7a02469171c11232223e000ae04185ea9c0577e6c",
+  "run_command": [
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-rs64-map-audit-v1/ring-map-profile",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-rs64-map-audit-v1/samples.json"
+  ],
+  "environment": {
+    "RAYON_NUM_THREADS": "4"
+  },
+  "started_utc": "2026-12-18T02:47:45.754098+00:00",
+  "run_returncode": 0,
+  "wall_seconds": 0.17636398796457797,
+  "finished_utc": "2026-12-18T02:47:45.930538+00:00"
+}
