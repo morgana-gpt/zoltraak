@@ -117,6 +117,8 @@ fn append(saved: &mut Frames, produced: Frames) -> Result<()> {
 struct Ledger {
     memory: BTreeMap<Key, Vec<u64>>,
     control: Vec<u64>,
+    /// An actual owned phase packet replaces consumed hot control during CALL.
+    pending: Option<Vec<u64>>,
     audits: Vec<Value>,
 }
 impl Ledger {
@@ -165,12 +167,21 @@ impl Ledger {
     }
     // Exact cancellation removes dormant resource ports before enforcing one
     // current history per actual read. No unknown key receives a zero default.
-    fn apply(&mut self, messages: &validate::WordMessages, label: &str) -> Result<()> {
+    fn apply(
+        &mut self,
+        messages: &validate::WordMessages,
+        label: &str,
+        next_tag: u64,
+    ) -> Result<()> {
+        require(
+            self.pending.is_none(),
+            "hot kernel cannot consume an already suspended control",
+        )?;
         require(
             unique(&messages.receives, 2)? == self.control,
             "kernel consumes a different control record",
         )?;
-        let outgoing = unique(&messages.sends, 2)?;
+        let outgoing = unique(&messages.sends, next_tag)?;
         let mut delta = BTreeMap::<Vec<u64>, i64>::new();
         for (rows, sign) in [(&messages.receives, 1), (&messages.sends, -1)] {
             for row in rows.iter().filter(|r| r.len() == 9 && r[0] == 1) {
@@ -217,9 +228,13 @@ impl Ledger {
             self.memory.insert(key, new);
         }
         require(outputs.is_empty(), "unconsumed active RAM output")?;
-        self.control = outgoing;
-        self.audits
-            .push(json!({"component":label,"resource_changes":changes,"control":self.control}));
+        if next_tag == 2 {
+            self.control = outgoing;
+        } else {
+            self.pending = Some(outgoing);
+        }
+        self.audits.push(json!({"component":label,"resource_changes":changes,
+            "control":if self.pending.is_none(){Some(&self.control)}else{None},"pending_phase":self.pending}));
         Ok(())
     }
 }
@@ -280,6 +295,104 @@ fn audit_gathered(gathered: &GatheredInputs, messages: &validate::WordMessages) 
         }
     }
     Ok(())
+}
+
+fn observed_call_boundary(
+    packet: &[u64],
+    c: &ExecutionControl,
+    sequence: usize,
+    resources: &Value,
+    l: &Ledger,
+) -> Result<Value> {
+    require(
+        packet.len() == 33
+            && packet[..3] == [28, c.run, c.clock]
+            && packet[3] == c.clock + 1
+            && packet[4] == 0xf1
+            && packet[5] == c.frame
+            && packet[6] == c.code
+            && packet[32] == 0,
+        "actual successful CALL preparation shape",
+    )?;
+    let records = resources["records"]
+        .as_array()
+        .ok_or_else(|| invalid("resource records missing"))?;
+    let calls: Vec<_> = records
+        .iter()
+        .filter(|r| {
+            r["event"] == "call_start"
+                && r["origin"]["sequence"] == sequence
+                && r["origin"]["opcode"] == "0xf1"
+                && r["parent_host_frame_id"] == 0
+        })
+        .collect();
+    require(
+        calls.len() == 1,
+        "actual CALL has no unique captured child start",
+    )?;
+    let child = calls[0];
+    let context = &packet[13..17];
+    let caller = limbs(&child["caller"])?;
+    require(
+        child["scheme"] == "Call"
+            && child["is_static"] == false
+            && caller[..2] == context[..2]
+            && caller[2] == context[2] & u64::from(u32::MAX)
+            && limbs(&child["code_address"])?[..3] == packet[17..20]
+            && child["storage_address"] == child["code_address"]
+            && limbs(&child["value"])? == packet[24..28],
+        "prepared CALL target/value differs from actual child",
+    )?;
+    let hash = child["calldata_blob"]["sha256"]
+        .as_str()
+        .ok_or_else(|| invalid("child input blob missing"))?;
+    let bytes = hex(&resources["blobs"][hash])?;
+    require(
+        sha(&bytes) == hash
+            && bytes.len() as u64 == packet[29]
+            && num(&child["calldata_blob"]["bytes"])? == packet[29],
+        "actual child calldata size/hash",
+    )?;
+    // The blob is a comparison target. Each byte on the source side comes
+    // from a real generated RAM0 word, never from the host capture as advice.
+    for (index, expected) in bytes.iter().enumerate() {
+        let address = packet[28]
+            .checked_add(index as u64)
+            .ok_or_else(|| invalid("CALL input address overflow"))?;
+        let row = l.read(0, c.frame, address / 32)?;
+        let offset = address % 32;
+        let actual = (row[5 + (3 - offset / 8) as usize] >> (8 * (7 - offset % 8))) as u8;
+        require(
+            actual == *expected,
+            "prepared CALL input differs from generated parent memory",
+        )?;
+    }
+    require(
+        num(&child["return_memory_length"])? == packet[31]
+            && (packet[31] == 0 || num(&child["return_memory_offset"])? == packet[30]),
+        "actual CALL return view differs",
+    )?;
+    let generation = (context[2] >> 32) | (context[3] << 32);
+    let target = &packet[17..20];
+    // No resolution is fabricated. These exact next-stage resource classes
+    // need their existing account/catalogue/warmth/history producers first.
+    Ok(
+        json!({"phase":"call_prepared","packet":packet,"circuit_parent_frame":c.frame,
+        "observed_child_host_frame":child["host_frame_id"],"observed_origin":child["origin"],
+        "source_input_bytes_checked":bytes.len(),"calldata_sha256":hash,
+        "observed_child_gas_unbound_until_entry":child["gas_in"],
+        "next_component":"call_resolve_target","next_raw_input_words":74,
+        "provider_gap":[
+            {"kind":"account metadata KV16","owner":target,"scope":generation,"key":[2,0,0,0],
+                "needs":"authenticated P0 account plus actual code catalogue handle/size"},
+            {"kind":"account warmth KV14","owner":target,"scope":generation,"key":[0,0,0,0],
+                "needs":"actual normalized-public warmth provider and generated current history"},
+            {"kind":"code property RAM7","index":0,"needs":"owner from generated account metadata; actual scanner/hash/catalogue provider"},
+            {"kind":"return descriptor RAM4","owner":c.frame,"index":257,"needs":"actual fresh-scratch declaration/current history"},
+            {"kind":"journal head21","needs":"actual generated root journal frontier, then coupled resolver port"}],
+        "current_balance_authority":"generated KV histories after actual root transfer; no host/P0 snapshot substitution",
+        "child_launched":false}),
+    )
 }
 
 // Retained six-step reference for independently checking the generic gatherer.
@@ -685,6 +798,7 @@ pub fn generate(
     let mut l = Ledger {
         memory: p.memory.clone(),
         control: p.control.clone(),
+        pending: None,
         audits: vec![],
     };
     for row in provider_messages
@@ -717,9 +831,11 @@ pub fn generate(
     let mut index = 0;
     while index + 1 < trace.len() {
         let step = &trace[index];
+        let preparing_call =
+            step["instruction_result"] == "CallOrCreate" && step["opcode"] == "0xf1";
         if step["host_frame_id"] != 0
             || step["depth"] != 1
-            || step["instruction_result"] != "Continue"
+            || (step["instruction_result"] != "Continue" && !preparing_call)
         {
             stopped = json!({"sequence":index,"trace":step,"reason":"requires a child-frame or terminal outcome coordinator"});
             break;
@@ -856,6 +972,26 @@ pub fn generate(
         };
         let name = &names[id];
         let messages = validate::word_messages(&program.source, &frames)?;
+        if preparing_call {
+            require(
+                messages.sends.iter().all(|r| r.first() != Some(&2)),
+                "CALL preparation fabricated a hot successor",
+            )?;
+            let packet = unique(&messages.sends, 28)?;
+            let boundary = observed_call_boundary(&packet, &c, index, resources, &l)?;
+            l.apply(&messages, name, 28)?;
+            gather_audits.push(
+                json!({"sequence":index,"component":id,"name":name,"phase":"prepare_only",
+                "pure_advice":pure_advice,"matched_reads":gathered.reads.iter().map(|r|
+                    json!({"receive_index":r.receive_index,"tuple":r.tuple})).collect::<Vec<_>>()}),
+            );
+            body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
+            append(&mut body_frames, frames)?;
+            stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
+                "reason":"actual parent CALL prepared; resolver requires the recorded owned resource providers",
+                "owned_phase":boundary});
+            break;
+        }
         if messages
             .sends
             .iter()
@@ -867,7 +1003,7 @@ pub fn generate(
                 "reason":"ready source requires a terminal/helper completion coordinator","component":name});
             break;
         }
-        l.apply(&messages, name)?;
+        l.apply(&messages, name, 2)?;
         let after = ExecutionControl::from_tuple(&l.control)?;
         require(
             after.clock
@@ -949,16 +1085,25 @@ pub fn generate(
         .filter(|(_, n)| **n != 0)
         .map(|(tuple, n)| json!({"tuple":tuple,"sends_minus_receives":n}))
         .collect();
+    let frontier = l.pending.as_ref().unwrap_or(&l.control);
     require(
-        balance.get(&l.control) == Some(&1),
-        "final control is not an actual open generated sender",
+        balance.get(frontier) == Some(&1),
+        "current frontier is not an actual open generated sender",
     )?;
+    if l.pending.is_some() {
+        require(
+            balance.get(&l.control).copied().unwrap_or(0) == 0,
+            "suspended parent control was not consumed exactly once",
+        )?;
+    }
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":[{"host_frame_id":0,"circuit_frame":final_control.frame}],
         "source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
-        "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,"final_control":l.control,
-        "audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
+        "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
+        "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
+        "completed_immediate_steps":index,"pending_phase":l.pending,
+        "current_frontier":frontier,"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
         "closed_message":false,"trie_authenticated":false,"full_transaction_validity":false,
