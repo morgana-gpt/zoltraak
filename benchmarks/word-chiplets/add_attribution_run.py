@@ -19,7 +19,7 @@ for record in original['libraries']:
     target=runtime/source.name;shutil.copy2(source,target);libraries[record['target']]=target
     records.append(dict(record,frozen=str(target)))
 command=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native','benchmarks/word-chiplets/add_attribution.rs']
-for alias,target in [('rcs','rcs'),('parallel','experimental_parallel'),('primitives','experimental_primitives'),('rayon','rayon'),('serde_json','serde_json'),('tracing','tracing')]:
+for alias,target in [('rcs','rcs'),('parallel','experimental_parallel'),('primitives','experimental_primitives'),('rayon','rayon'),('serde_json','serde_json'),('tracing','tracing'),('leanvm_verifier','verifier')]:
     command+=['--extern',f'{alias}={libraries[target]}']
 command+=['-L',f'dependency={runtime}','-o',str(out/'comparison')]
 build=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(out/'build.log').write_text(build.stdout)
