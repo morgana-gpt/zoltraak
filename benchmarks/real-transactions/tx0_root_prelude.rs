@@ -5,7 +5,7 @@
 //! message must regenerate their final timestamps, not add private endpoints.
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use rcs::dsl::Program;
-use rcs::programs::evm::{admitted_message, copy::MemoryWord, hash_slices, integers, validate};
+use rcs::programs::evm::{admitted_message, control::ExecutionControl, copy::MemoryWord, hash_slices, integers, validate};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -219,9 +219,9 @@ pub fn generate(program: &Program, names: &[String], bundle: &Value, facts: &Val
     let mut inputs = pending[1..].to_vec(); inputs.extend(&raw[5..9]); inputs.push(raw[4]);
     let messages = builder.kernel("root_launch_code", inputs, None)?;
     builder.prelude.control = unique(&messages.sends, 2)?;
-    let control = &builder.prelude.control;
-    require(control[1] == 0x73 && control[2] == run && control[4] == FRAME && control[6] == 1
-        && control[7] == 126_817 && control[8] == 0 && control[9] == code.len() as u64 && control[10] == 0,
+    let control = ExecutionControl::from_tuple(&builder.prelude.control)?;
+    require(control.dispatch == 0x73 && control.run == run && control.frame == FRAME && control.pc == 1
+        && control.gas == 126_817 && control.height == 0 && control.code_size == code.len() as u64 && control.memory_words == 0,
         "generated tx0 initial execution control differs from actual entry")?;
     // Standalone provider promise is replaced with final timestamps when the
     // eventual RootAuxiliary job is assembled; it is not extra public authority.
