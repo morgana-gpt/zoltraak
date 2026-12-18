@@ -37,6 +37,7 @@ import ZkEvm.WordDsl.CallFault
 import ZkEvm.WordDsl.CallAccessFault
 import ZkEvm.WordDsl.RootMessage
 import ZkEvm.WordDsl.AccountReads
+import ZkEvm.WordDsl.CallDepthSoftFailure
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -93,6 +94,9 @@ def main (arguments : List String) : IO Unit := do
   let accountReadSources ← match ZkEvm.WordDsl.AccountReads.components with
     | .ok sources => pure sources
     | .error message => throw (IO.userError message)
+  let callDepthFailureSources ← match ZkEvm.WordDsl.CallDepthSoftFailure.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
   let sources := ZkEvm.WordDsl.ArithmeticLibrary.components ++
     ZkEvm.WordDsl.Memory.components ++ ZkEvm.WordDsl.Copy.components ++
     ZkEvm.WordDsl.Control.components ++ ZkEvm.WordDsl.Stack.components ++
@@ -109,7 +113,7 @@ def main (arguments : List String) : IO Unit := do
     ZkEvm.WordDsl.ColdFrameDeclarations.components ++ accountDeclarationSources ++
     ZkEvm.WordDsl.Keccak.components ++ ZkEvm.WordDsl.CallResolutionZero.components ++
     callPreparationSources ++ callFaultSources ++ ZkEvm.WordDsl.CallAccessFault.components ++
-    ZkEvm.WordDsl.RootMessage.components ++ accountReadSources
+    ZkEvm.WordDsl.RootMessage.components ++ accountReadSources ++ callDepthFailureSources
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
