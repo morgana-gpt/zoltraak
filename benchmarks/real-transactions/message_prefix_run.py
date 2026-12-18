@@ -13,6 +13,7 @@ import time
 from tx29_message_run import ROOT, SOURCE_SHA, digest, interrupted
 
 CORE_SOURCE = '40975fb1eab0be883f924073c25b926482462bd1'
+RUNTIME_SHA = '91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48'
 ALIASES = {'rcs': 'rcs', 'parallel': 'experimental_parallel',
            'serde_json': 'serde_json', 'sha2': 'sha2'}
 RESOLVER_SHA = '1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421'
@@ -84,8 +85,11 @@ def checked_worker(path, expected):
 
 
 def checked_runtime(path):
+    pin(path, RUNTIME_SHA)
     runtime = json.loads(Path(path).read_bytes())
-    require(runtime['completed'] and runtime['source_commit'] == CORE_SOURCE,
+    require(runtime['completed'] and runtime['source_commit'] == CORE_SOURCE
+        and runtime['compiled_source_commit'] == CORE_SOURCE
+        and len(runtime['libraries']) == 92,
         'Runtime source mismatch')
     for relative, expected in runtime['source_sha256'].items():
         pin(ROOT / relative, expected)
