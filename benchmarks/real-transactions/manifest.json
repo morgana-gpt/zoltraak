@@ -1,5 +1,5 @@
 {
-  "status": "Corpus extraction in progress; no workload proof or throughput measurement",
+  "status": "Extraction complete: 33 signed envelopes/3 original execution traces; no corpus workload proof or throughput measurement",
   "branch": "experimental-real-transaction-corpus",
   "local_fixture_audit": "Existing local storage/call/loop recipes are synthetic, not an imported historical transaction corpus.",
   "sources": [
@@ -15,7 +15,10 @@
       "specific_fixture_use": {
         "commit": "1e948620cbad74ac0e8d5cd4df4e2cffac42e138",
         "path": "eth-types/src/l2_types.rs",
-        "lines": [506, 515],
+        "lines": [
+          506,
+          515
+        ],
         "kind": "Ignored V1-to-V2 conversion test explicitly loads this fixture"
       },
       "chain_id": 534352,
@@ -63,11 +66,121 @@
       "osaka_floor_reservation": 21160,
       "osaka_envelope_valid": false,
       "gas_per_second": null
+    },
+    {
+      "path": "vectors/rsp-mainnet-18884864-tx0-header.json",
+      "bytes": 14785,
+      "sha256": "5f8b55bb08c74b450d10f3010e32ecb7aa39daf174e82fbc756501de64703cea",
+      "transaction_hash": "0xad29c34823f2520465bb1e02280da53eb97d860aa101d741ff3ef29f7bcb1023",
+      "sender_signature_recovery_verified": false,
+      "parent_state_trie_proof_verified": false,
+      "intended_use": "Unchanged mainnet index-zero EIP-1559 header arithmetic input; raw parent-state proof directly applies without a preceding transaction prefix"
+    },
+    {
+      "path": "vectors/scroll-5224657-tx2.json",
+      "bytes": 166844,
+      "sha256": "50aee182a7ac0de0a354afa3b58a2eb480ca76f41d7e085bd40abc2b305f7c9b",
+      "transaction_hash": "0xe34313277c8c8416b90d67772f27ee183d11023d03c4a66c27f50d34db5f06cf",
+      "license": "MIT; Scroll notice retained",
+      "intended_use": "Unchanged 332-step approval workload input; blocked on DIV/LOG3 plus full fork/admission adapters; not replayed"
     }
   ],
   "canonical_source_coverage_input": {
     "published_commit": "7b35ef7ac4a0484178eb31c2ac3b7c1f8ceb1cb2",
     "source_bodies": 379,
-    "availability_is_not_semantic_domain_completeness": true
+    "availability_is_not_semantic_domain_completeness": true,
+    "sha256": "feb634219afc41b02619c0b723b71331cd81c51e2f953d0a96fbe5819d846f3f"
+  },
+  "extraction_results": {
+    "canonical_source_catalogue": {
+      "bodies": 379,
+      "published_commit": "7b35ef7ac4a0484178eb31c2ac3b7c1f8ceb1cb2",
+      "sha256": "feb634219afc41b02619c0b723b71331cd81c51e2f953d0a96fbe5819d846f3f"
+    },
+    "evidence": "Project fixtures and their documented execution/proving input pipelines; no independently verified external cryptographic proof fetched",
+    "gas_per_second": null,
+    "rsp_mainnet": {
+      "block_hash": "0x856a86b8144c68fe2888298ceec7c156a338aac13d92d5e3c2460ca49793ed69",
+      "block_number": 18884864,
+      "bundle": {
+        "bytes": 5361626,
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+        "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad"
+      },
+      "chain_id": 1,
+      "execution_traces_present": false,
+      "first_header_input": {
+        "bytes": 13939,
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-first-header-input.json",
+        "sha256": "1bd72501bb5469d4f6ecd76b731a044e517987d6d30e0911ff112d7c9143c274"
+      },
+      "individual_receipts_present": false,
+      "parent_accounts": 113,
+      "parent_code_blobs": 67,
+      "parent_storage_slots": 372,
+      "post_accounts": 113,
+      "recorded_block_gas_used": 4266500,
+      "rpc_methods_in_pinned_mainnet_cache": {
+        "eth_chainId": 1,
+        "eth_getBlockByNumber": 6,
+        "eth_getCode": 601,
+        "eth_getProof": 1434,
+        "eth_getStorageAt": 1733
+      },
+      "source_profile": "Ethereum mainnet historical Shanghai; not Osaka",
+      "transactions": 30
+    },
+    "scroll_vectors": [
+      {
+        "bytes": 1424209,
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/scroll-5224657-tx0.json",
+        "sha256": "6ffe8e7c534682985b2e551ec36b2e657e1038d4a849d26de128bcf1d96f9f45"
+      },
+      {
+        "bytes": 22342,
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/scroll-5224657-tx1.json",
+        "sha256": "e63911a72a9bb490a2367c149f2efe25268f3f7fc8d795000c68fcce711e3764"
+      },
+      {
+        "bytes": 166844,
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/scroll-5224657-tx2.json",
+        "sha256": "50aee182a7ac0de0a354afa3b58a2eb480ca76f41d7e085bd40abc2b305f7c9b"
+      }
+    ],
+    "sources": [
+      {
+        "bytes": 2412013,
+        "cap": 4194304,
+        "commit": "18f5bc268ca11988690c7cf59fc4615372ce99f2",
+        "license": "MIT",
+        "path": "eth-types/src/testdata/trace_v1_5224657.json",
+        "repo": "scroll-tech/zkevm-circuits",
+        "sha256": "a3d12469cc91fd0fe740ce5496c23a2ea27777b6295700154fed9d0b8f73c71e"
+      },
+      {
+        "bytes": 37392218,
+        "cap": 41943040,
+        "commit": "506351502d7ad101f8d1406877e2663742a2219f",
+        "license": "No license file found at this pin; archive is not vendored",
+        "path": "data/dump.rdb",
+        "repo": "succinctlabs/rsp-tests",
+        "sha256": "6e053034a6ba1e1e99320c610dec9ff1751aac97e587fd251a978ba95e1b75a6"
+      }
+    ],
+    "workload_proofs_run": 0
+  },
+  "inventory": {
+    "json": "inventory.json",
+    "csv": "inventory.csv",
+    "transactions": 33,
+    "unfiltered": true,
+    "empty_numeric_cells_mean": "unknown/not supplied, never zero"
+  },
+  "proof_status": {
+    "corpus_evm_workload_proofs_run": 0,
+    "independently_verified_external_proofs": 0,
+    "signature_recovery_checks": 0,
+    "gas_per_second": null,
+    "no_historical_fork_is_reinterpreted_as_osaka": true
   }
 }

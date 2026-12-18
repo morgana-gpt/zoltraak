@@ -59,7 +59,7 @@ def strings(data):
     header=reader.take(9)
     if header[:5]!=b'REDIS' or not header[5:].isdigit():raise ValueError('invalid RDB header')
     version=int(header[5:])
-    if version>12:raise ValueError(f'unsupported RDB version {version}')
+    if version!=12:raise ValueError(f'expected pinned RDB version12, got {version}')
     database=0
     while True:
         opcode=reader.byte()
