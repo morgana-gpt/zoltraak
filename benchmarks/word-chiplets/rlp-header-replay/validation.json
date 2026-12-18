@@ -1,0 +1,365 @@
+{
+  "source_commit": "359717bea1690d3fac3187cae04cfb4da1713d81",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/rlp-header-v1",
+  "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+  "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+  "source_file_sha256": {
+    "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+    "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+    "benchmarks/word-chiplets/rlp-header-replay/export-rlp-header.lean": "b3de682c6b22e1479c05036eb30bd41960d2a87c04fc2118f791c3aec458ad31",
+    "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+    "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "18b5ea33283e56b1e1f1bf6bfca671ab22578c27dcdc2e718da947ba0df42479"
+  },
+  "artifacts": {
+    "sources.json": {
+      "bytes": 283908,
+      "sha256": "1af21efeb5d6a9868bcb0936deba1bb94f94cb9e4b02e8ddb5d8e8629de54bd5"
+    },
+    "fixtures.json": {
+      "bytes": 66853,
+      "sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde"
+    },
+    "positive-rows.json": {
+      "bytes": 116197,
+      "sha256": "39d739ac477bbb49f22634080cbb472f4e43c2e33312ea668c72b1cd02c3e8c1"
+    },
+    "positive-boundary.json": {
+      "bytes": 16018,
+      "sha256": "744ca75133e25bd76117797f712f96de713606275f27156cc428ebd56e77f5f2"
+    },
+    "positive.proof": {
+      "bytes": 99544,
+      "sha256": "6c58325519db3f4f49746e11d5134c451a3a0041aca04628752f990d100becb4"
+    },
+    "report.json": {
+      "bytes": 7433,
+      "sha256": "a914b468f083de06d5f85da29f1500f240656f6f238ed2d4ec73f8d77c0b9405"
+    }
+  },
+  "validation": {
+    "lean_new_modules": [
+      "ZkEvm.WordDsl.RlpHeader",
+      "ZkEvm.WordDsl.Type2Header"
+    ],
+    "lean_existing_dependencies_recompiled": [
+      "ZkEvm.WordDsl.WordWindow",
+      "ZkEvm.WordDsl.ImmutableInputDeclarations"
+    ],
+    "lean_base_dependencies": "Precompiled WordDsl/StackStep from the matching header272 worktree",
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "convenience_wrapper_first_run": "Pending a separately coordinated from-Git wrapper check; the same source/export/fixture/driver commands passed manually"
+  },
+  "report": {
+    "actual_input_histories_closed": true,
+    "corpus_vector_sha256": "5f8b55bb08c74b450d10f3010e32ecb7aa39daf174e82fbc756501de64703cea",
+    "inventory": [
+      {
+        "name": "rlp_item_header_singleton_alignment_0",
+        "primary_words_per_visit": 50,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_1",
+        "primary_words_per_visit": 50,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_2",
+        "primary_words_per_visit": 50,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_3",
+        "primary_words_per_visit": 50,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_short_alignment_0",
+        "primary_words_per_visit": 62,
+        "visits": 5
+      },
+      {
+        "name": "rlp_item_header_short_alignment_1",
+        "primary_words_per_visit": 62,
+        "visits": 4
+      },
+      {
+        "name": "rlp_item_header_short_alignment_2",
+        "primary_words_per_visit": 62,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_short_alignment_3",
+        "primary_words_per_visit": 62,
+        "visits": 5
+      },
+      {
+        "name": "rlp_item_header_long_alignment_0",
+        "primary_words_per_visit": 67,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_long_alignment_1",
+        "primary_words_per_visit": 67,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_long_alignment_2",
+        "primary_words_per_visit": 67,
+        "visits": 2
+      },
+      {
+        "name": "rlp_item_header_long_alignment_3",
+        "primary_words_per_visit": 67,
+        "visits": 2
+      },
+      {
+        "name": "type2_header_sequence",
+        "primary_words_per_visit": 121,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_anchor",
+        "primary_words_per_visit": 6,
+        "visits": 18
+      },
+      {
+        "name": "declare_immutable_input_1",
+        "primary_words_per_visit": 15,
+        "visits": 43
+      },
+      {
+        "name": "declare_immutable_input_16",
+        "primary_words_per_visit": 150,
+        "visits": 1
+      }
+    ],
+    "mode": "proof",
+    "negative_cases": 19,
+    "original_raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+    "original_type2_result": [
+      114,
+      4,
+      1,
+      6,
+      2,
+      9,
+      5,
+      15,
+      5,
+      21,
+      3,
+      25,
+      20,
+      46,
+      4,
+      52,
+      59,
+      114,
+      783,
+      898,
+      0,
+      899,
+      32,
+      932,
+      32,
+      0
+    ],
+    "positive_cases": 18,
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 99544
+    },
+    "rejection_controls": [
+      {
+        "failed_local_sources": [
+          "rlp_item_header_short_alignment_3"
+        ],
+        "generated_false_proof": true,
+        "label": "one-byte-short-string-must-be-singleton",
+        "proof_bytes": 72696,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_long_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "long-string-length-below56",
+        "proof_bytes": 93936,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_long_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "long-list-leading-zero-length",
+        "proof_bytes": 94752,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_long_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "long-length-of-length-zero",
+        "proof_bytes": 94832,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_short_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "short-shape-cannot-claim-long-prefix",
+        "proof_bytes": 70184,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_singleton_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "singleton-cannot-claim-prefixed-empty",
+        "proof_bytes": 71920,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_long_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "truncated-header-length",
+        "proof_bytes": 93544,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_long_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "overflowing-full64-payload-end",
+        "proof_bytes": 92600,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_short_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "item-exceeds-containing-payload",
+        "proof_bytes": 72728,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "rlp_item_header_singleton_alignment_0"
+        ],
+        "generated_false_proof": true,
+        "label": "container-exceeds-original-envelope",
+        "proof_bytes": 72344,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "integer-zero-must-use-empty-string",
+        "proof_bytes": 96672,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "nonce-leading-zero",
+        "proof_bytes": 96624,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "nonce-more-than-eight-bytes",
+        "proof_bytes": 98064,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "destination-length19",
+        "proof_bytes": 97680,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "parity-is-not-two",
+        "proof_bytes": 97968,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "fee-cannot-be-list",
+        "proof_bytes": 96448,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "signature-r-must-be-nonempty",
+        "proof_bytes": 96880,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "type-byte-must-be02",
+        "proof_bytes": 98032,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [
+          "type2_header_sequence"
+        ],
+        "generated_false_proof": true,
+        "label": "outer-list-must-exhaust-envelope",
+        "proof_bytes": 97312,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [],
+        "generated_false_proof": true,
+        "label": "changed admitted envelope byte",
+        "proof_bytes": 95552,
+        "rejected": true
+      },
+      {
+        "failed_local_sources": [],
+        "generated_false_proof": true,
+        "label": "changed public data field length",
+        "proof_bytes": 98320,
+        "rejected": true
+      }
+    ],
+    "scope": "Canonical item headers and bounded type-2 field views only; child access-list traversal, complete integer decoding, chain/signature/state/admission remain separate",
+    "source_bodies": 16
+  }
+}
