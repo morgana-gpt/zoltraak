@@ -1,0 +1,267 @@
+{
+  "source_commit": "83d135615341c9341000c766aa2e41de2b07fd1e",
+  "source_status": "Published draft source passed subsequent Lean and connected gate unchanged",
+  "scope": "Zero-explicit-transfer one-hop designation resolution for ordinary original and destination addresses. Genuine CodeFinalization property is linked to direct allocation/scanning; account/warmth/journal providers and existing entry/empty/depth/return bodies are connected. Both access charges precede EIP-150; self history is sequential; second designation is executed raw. Native destination, delegated-access OOG, account/code-root authority and actual hash accelerator remain external or missing.",
+  "validation": {
+    "valid_complete_proofs": 10,
+    "fresh_false_proof_controls_rejected": 16,
+    "source_guard_rejections": 187,
+    "selected_native_guard_rejections": 72,
+    "preserved_prior_source_records": 24
+  },
+  "geometry": [
+    {
+      "arithmetic_images": 87,
+      "primary_words": 56,
+      "source": "call_resolve_zero_value_warm_delegation_indicator"
+    },
+    {
+      "arithmetic_images": 102,
+      "primary_words": 62,
+      "source": "call_resolve_zero_value_cold_delegation_indicator"
+    },
+    {
+      "arithmetic_images": 70,
+      "primary_words": 50,
+      "source": "call_resolve_delegated_zero_value_warm_ordinary_destination"
+    },
+    {
+      "arithmetic_images": 85,
+      "primary_words": 56,
+      "source": "call_resolve_delegated_zero_value_cold_ordinary_destination"
+    }
+  ],
+  "proofs": [
+    {
+      "eip150_cap_case": true,
+      "first_cold": false,
+      "kind": "ordinary",
+      "observed_child_gas": 9844,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "proof_bytes": 93200,
+      "second_cold": false,
+      "selected_code_owner": 7,
+      "selected_code_size": 1
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": true,
+      "kind": "ordinary",
+      "observed_child_gas": 3000,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "proof_bytes": 118928,
+      "second_cold": true,
+      "selected_code_owner": 7,
+      "selected_code_size": 1
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": false,
+      "kind": "ordinary",
+      "observed_child_gas": 3000,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "proof_bytes": 93720,
+      "second_cold": true,
+      "selected_code_owner": 7,
+      "selected_code_size": 1
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": true,
+      "kind": "ordinary",
+      "observed_child_gas": 3000,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "proof_bytes": 119312,
+      "second_cold": false,
+      "selected_code_owner": 7,
+      "selected_code_size": 3
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": false,
+      "kind": "ordinary",
+      "observed_child_gas": 3000,
+      "opcode": 244,
+      "parent_next_fault": true,
+      "proof_bytes": 93256,
+      "second_cold": false,
+      "selected_code_owner": 7,
+      "selected_code_size": 3
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": true,
+      "kind": "self",
+      "observed_child_gas": 0,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "proof_bytes": 92888,
+      "second_cold": false,
+      "selected_code_owner": 99,
+      "selected_code_size": 23
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": true,
+      "kind": "chain",
+      "observed_child_gas": 0,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "proof_bytes": 92952,
+      "second_cold": true,
+      "selected_code_owner": 7,
+      "selected_code_size": 23
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": false,
+      "kind": "empty",
+      "observed_child_gas": null,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "proof_bytes": 93808,
+      "second_cold": false,
+      "selected_code_owner": 0,
+      "selected_code_size": 0
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": true,
+      "kind": "empty",
+      "observed_child_gas": null,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "proof_bytes": 119576,
+      "second_cold": true,
+      "selected_code_owner": 0,
+      "selected_code_size": 0
+    },
+    {
+      "eip150_cap_case": false,
+      "first_cold": false,
+      "kind": "empty",
+      "observed_child_gas": null,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "proof_bytes": 94056,
+      "second_cold": false,
+      "selected_code_owner": 0,
+      "selected_code_size": 0
+    }
+  ],
+  "preserved_sources": [
+    {
+      "source": "call_resolve_zero_value_warm_empty_code_no_touch",
+      "canonical_json_sha256": "fd2b31b4a0a1a5e7dbde760f264b485b3f4da3a3d7172a75f4ae7b300aa3badf"
+    },
+    {
+      "source": "call_resolve_zero_value_cold_empty_code_no_touch",
+      "canonical_json_sha256": "7c7697e748a3f88578719b90443da93278240e15bd0bc568758bc1223bbe51f8"
+    },
+    {
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_empty_code_complete_no_touch",
+      "canonical_json_sha256": "55d486723b3a26901da3632cc0779382c3014839177327337b0a4184219e700d"
+    },
+    {
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_depth_limit_soft_failure",
+      "canonical_json_sha256": "bde8ec1c28ef3524dc8e673c2340d860f271cbc0b5b39807f69c10e2115d8ab2"
+    },
+    {
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_within",
+      "canonical_json_sha256": "267ad11de7664cef1bdcb18c0da19826d9764420d8802d99990ce023432e9a64"
+    },
+    {
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_grow",
+      "canonical_json_sha256": "1276ab5963912f8b50510d6acaeb9861659e3167af67c3c7bd7c0dcc093f6368"
+    },
+    {
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within",
+      "canonical_json_sha256": "02e4a32449dc503ddf864a910a757c66975a93a67271b61552081e14d95c00b2"
+    },
+    {
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow",
+      "canonical_json_sha256": "c755e230ece3007b95e63dbb9bad3d6c3426fab78e7ce9852855f8541fb72499"
+    },
+    {
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_completed_next_fault",
+      "canonical_json_sha256": "2310f8b681530ad648b5d338771444baef4a5fac94d92a3117086e4f233c22b5"
+    },
+    {
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault",
+      "canonical_json_sha256": "3c072361378051f2598fb787be61b25aa55973b906675d00a91ee063e7eea690"
+    },
+    {
+      "source": "call_resolve_zero_value_warm_code_high_address",
+      "canonical_json_sha256": "faf0592c547c1a2aab4b1c30c93f7911e2d525dee708987f097decb043cc91a9"
+    },
+    {
+      "source": "call_resolve_zero_value_cold_code_high_address",
+      "canonical_json_sha256": "0fe2a1e1f03a2c4a6ae9d45fdccbbf45ec08823085bf6803119c4cb7a707ac4d"
+    },
+    {
+      "source": "call_resolve_zero_value_warm_code_low_address",
+      "canonical_json_sha256": "de4907f2ab6b8439031670343547f6b4eb3e052ec123e9dd0febf57a82f73bb8"
+    },
+    {
+      "source": "call_resolve_zero_value_cold_code_low_address",
+      "canonical_json_sha256": "4e18d6420403f95696c2c2f6a58821848335057eece4079ff767fde932f1740f"
+    },
+    {
+      "source": "declare_account_fields_1",
+      "canonical_json_sha256": "85dd8d2e02a3a8dc96a027d3fdffd6dea266e24d8cfd5f2a6a87df69ffd2a8a4"
+    },
+    {
+      "source": "declare_account_warmth_1",
+      "canonical_json_sha256": "86469d21940365932c18c231bef399a1555fb2746554307f576e3cb68a84df8c"
+    },
+    {
+      "source": "declare_journal_head_anchor",
+      "canonical_json_sha256": "da78d38051623ecfa26cfc6448db0e0e442bdfb3dc0d05bff694f79f5c24487d"
+    },
+    {
+      "source": "declare_journal_anchor",
+      "canonical_json_sha256": "ca5913a59bae526a85058497844755ff630e551d72c9303ea7760165cf9a872a"
+    },
+    {
+      "source": "declare_journal_1",
+      "canonical_json_sha256": "803f4803ad091b2e190e011cdbc99922bc10f7c5728b2502263adf3e47d37195"
+    },
+    {
+      "source": "memory_empty",
+      "canonical_json_sha256": "fc0c73189983d7ebd8c093b60ce9e9f74ba2833510c6f78e3bd109e21f893e81"
+    },
+    {
+      "source": "memory_within",
+      "canonical_json_sha256": "08c455e1f664464e708559b23742a3cee8747711be753d5244699d244d877059"
+    },
+    {
+      "source": "memory_grow",
+      "canonical_json_sha256": "2cef5e46dda999fbbfba593ac5d3bbbc6082f444a3f1ff5f93ffe9e0c9246e11"
+    },
+    {
+      "source": "opcode_STOP_0x00_variant_1",
+      "canonical_json_sha256": "70c71142199833363e8fce22171dbe96048e47a2a171d856a15e05b8610d867a"
+    },
+    {
+      "source": "shared_fault",
+      "canonical_json_sha256": "0ef31b02b420a88971f99c3e9e9045b018c10a4486f5e389fb1c66e4ca224e06"
+    }
+  ],
+  "runtime": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+    "source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+    "sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529"
+  },
+  "retained_artifacts": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-one-hop-v1",
+  "boundaries": [
+    "Original and destination addresses exclude the complete selected native set",
+    "Native destination and delegated-access OOG are missing guarded outcomes",
+    "Real code-property producer and allocator chain are internal",
+    "Actual hash request/completion remains external, with byte-consistent fixture digests",
+    "Account/code-root authority, admission/settlement and formal refinement remain outside this pass"
+  ]
+}
