@@ -4,18 +4,20 @@ These are complete-prover arithmetic fixtures, not full EVM or transaction-valid
 
 ## Old Rs64 versus secondary tiling on ADD
 
-The fresh matched pair uses one frozen runtime, 1,048,576 nonoverflowing u64 additions, and identical actual entry receipts. One warmup and three measured salts are retained per backend.
+The latest matched pair uses the combined packed-primary image evaluator and factored cubic reducer, one frozen runtime, 1,048,576 nonoverflowing u64 additions and identical actual entry receipts. One warmup and three measured salts are retained per backend.
 
 | Implementation | Chiplet secondary tiling | Prover median ms [min, max] |
 |---|---|---:|
-| Old Boolean R1CS, Rs64 | No | 207.34 [200.60, 220.19] |
-| Current word direct, deferred projection images | Yes | 268.65 [251.89, 321.00] |
+| Old Boolean R1CS, Rs64 | No | 211.55 [200.48, 230.32] |
+| Current word direct, both optimizations | Yes | 230.24 [215.37, 271.27] |
 
-[Fresh exact-runtime pair and phase attribution](https://github.com/morgana-gpt/zoltraak/blob/5046ed0ec278ef3bb0e98a5327a20e4a14fe6331/benchmarks/word-chiplets/results/2026-12-18-add-attribution/README.md#L3-L58).
+[Current matched comparison and exact proof controls](https://github.com/morgana-gpt/zoltraak/blob/afb8dbd0eb881f2b315b46f633c88dd1d5c9562c/benchmarks/word-chiplets/results/2026-12-18-combined-images-cubic/README.md#L3-L21).
 
-The best measured word path is still about 1.30 times old Rs64 prover time in this run. The diagnostic pair identifies cubic materialization/weight-folding and fused matrix/T2 data generation as substantial differences; final opening times are comparable. Fused data generation is not an isolated T2 measurement. A nontrivial remainder inside commitment preparation remains unassigned.
+The word median is about 8.8% above old Rs64; ranges overlap. Complete proof streams are unchanged. Fused matrix/secondary data generation takes 4.56 ms; this includes matrix evaluation, allocations and secondary scattering, rather than T2 alone. A row-grain RS64 fold follow-up and finer commitment spans remain pending.
 
-Earlier measurements reported 208 versus 263 ms in a paired run; a later direct-only implementation comparison reported 258 versus 261 ms. Both columns of that direct-only comparison already have T1, M and T2; it isolates deferred projection images, not the architecture. The staged path measured 456 ms on the same ADD workload in a separate experiment. Native bypass cannot remove that ring-only additive frontier. These older reports are retained: [original pair](https://github.com/morgana-gpt/zoltraak/blob/fa0c27987fed7a46fbdc634f698c7cf941ce03a2/benchmarks/word-chiplets/results/2026-12-18-staged-transport/comparison/README.md#L5-L12), [direct implementation change](https://github.com/morgana-gpt/zoltraak/blob/1bd3c7266bedac12eb055bffe6abf3c2a1ae99ae/benchmarks/word-chiplets/results/2026-12-18-lazy-projections/README.md#L5-L16), [staged ADD](https://github.com/morgana-gpt/zoltraak/blob/80417b76a3d053ee75dc1ab2ad3b5ed202cba68f/benchmarks/word-chiplets/results/2026-12-18-packed-frontier-comparison/README.md#L3-L14).
+The earlier [exact-runtime phase attribution](https://github.com/morgana-gpt/zoltraak/blob/5046ed0ec278ef3bb0e98a5327a20e4a14fe6331/benchmarks/word-chiplets/results/2026-12-18-add-attribution/README.md#L3-L58) measured 207.34 versus 268.65 ms. Independent experiments measured the [image-generation change](https://github.com/morgana-gpt/zoltraak/blob/6cb0a134b04f3ced8aad97ae08eafbccfd19798d/benchmarks/word-chiplets/results/2026-12-18-packed-images/README.md#L3-L22) at 260.32 to 244.96 ms complete word proving and the [arithmetic-only change](https://github.com/morgana-gpt/zoltraak/blob/74f5586b0920fe2aa89df9b4671fc1969ac4659c/benchmarks/word-chiplets/results/2026-12-18-factored-cubic/README.md#L40-L68) at 243.96 ms versus its 211.64 ms old control. These are separate experiments; their gains are not added. The current table measures both changes together.
+
+Older reports remain available: [original pair](https://github.com/morgana-gpt/zoltraak/blob/fa0c27987fed7a46fbdc634f698c7cf941ce03a2/benchmarks/word-chiplets/results/2026-12-18-staged-transport/comparison/README.md#L5-L12), [direct implementation change](https://github.com/morgana-gpt/zoltraak/blob/1bd3c7266bedac12eb055bffe6abf3c2a1ae99ae/benchmarks/word-chiplets/results/2026-12-18-lazy-projections/README.md#L5-L16), [staged ADD](https://github.com/morgana-gpt/zoltraak/blob/80417b76a3d053ee75dc1ab2ad3b5ed202cba68f/benchmarks/word-chiplets/results/2026-12-18-packed-frontier-comparison/README.md#L3-L14). Both columns of the direct implementation comparison already have T1, M and T2. It isolates deferred projection images, not the architecture.
 
 ## Fragmented mixed fixtures
 
