@@ -114,6 +114,7 @@ fn check_ledger(trace:&Trace<'_>,boundary:&Boundary){
  if expected!=actual{let keys=expected.keys().chain(actual.keys()).cloned().collect::<BTreeSet<_>>();let differences=keys.into_iter().filter_map(|m|{let a=actual.get(&m).copied().unwrap_or(0);let e=expected.get(&m).copied().unwrap_or(0);if a==e{None}else{Some((m,a,e))}}).collect::<Vec<_>>();panic!("unmatched owned messages: {differences:?}");}
 }
 fn main()->Result<(),Box<dyn std::error::Error>>{
+ parallel::set_num_threads(4);parallel::init();
  let arguments=std::env::args().skip(1).collect::<Vec<_>>();assert!(arguments.len()==3||arguments.len()==4,"source-json fixture-json report-json [--generate-only]");
  let sources=word::compile_library(&std::fs::read_to_string(&arguments[0])?,&BTreeMap::new())?;
  let cases:Vec<Value>=serde_json::from_str(&std::fs::read_to_string(&arguments[1])?)?;
@@ -131,7 +132,7 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  }
  let sponge=compiled.iter().position(|s|s.source().name.starts_with("keccak_be_tail_one_to_32")).unwrap();let source=&compiled[sponge];
  for name in ["sponge_lane_0","source_cell_0_0"]{let mut bad=frames.clone();let column=source.layout().iter().find(|w|w.name.as_deref()==Some(name)).unwrap().column as usize;bad[sponge][0]=frame_change(source,&bad[sponge][0],name,bad[sponge][0][column]^1);assert!(reject(&baseline,&bad));controls+=1;}
- for column in [source.layout().iter().find(|w|w.name.as_deref()==Some("permuted_lane_0")).unwrap().column as usize,source.layout().iter().find(|w|w.name.is_none()&&format!("{:?}",w.auxiliary_kind).contains("KeccakMidpointBE")).unwrap().column as usize]{let mut bad=frames.clone();bad[sponge][0][column]^=1;assert!(reject(&baseline,&bad));controls+=1;}
+ for column in [source.layout().iter().find(|w|w.name.as_deref()==Some("permuted_lane_0")).unwrap().column as usize,source.layout().iter().find(|w|w.name.is_none()&&matches!(w.auxiliary_kind.as_ref(),Some(word::AuxiliaryKind::KeccakMidpointBE{..}))).unwrap().column as usize]{let mut bad=frames.clone();bad[sponge][0][column]^=1;assert!(reject(&baseline,&bad));controls+=1;}
  let mut changed=small_case.boundary.clone();changed.resources.sends.iter_mut().find(|m|m.starts_with(&[1,0])).unwrap()[5]^=1;assert!(reject(&link::program(&compiled,&counts,&changed)?,&frames));controls+=1;
  let mut changed=small_case.boundary.clone();changed.resources.receives.iter_mut().find(|m|m[0]==16).unwrap()[5]^=1;assert!(reject(&link::program(&compiled,&counts,&changed)?,&frames));controls+=1;
  // Exact-rate messages must keep the additional zero-data padding permutation.

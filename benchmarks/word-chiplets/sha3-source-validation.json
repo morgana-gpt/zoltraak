@@ -1,5 +1,5 @@
 {
-  "status": "Lean/export/fixed-registry layouts passed; connected execution proofs pending",
+  "status": "Lean/export/fixed-registry layouts passed; subsequent connected proof gate is recorded in sha3-validation.json",
   "new_source_bodies": 24,
   "exported_fixture_bodies": 37,
   "isolated_lean_modules": 9,

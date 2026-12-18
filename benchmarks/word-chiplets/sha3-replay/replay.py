@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import resource
 import subprocess
 
 HERE=Path(__file__).resolve().parent
@@ -27,6 +28,14 @@ def main():
     parser.add_argument('--lean',type=Path,default=Path.home()/'.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean')
     parser.add_argument('--generate-only',action='store_true')
     args=parser.parse_args()
+    resource.setrlimit(resource.RLIMIT_AS,(24<<30,24<<30))
+    metadata=HERE/'frozen-gate.json'
+    recorded=json.loads(metadata.read_text()) if metadata.exists() else None
+    def check_hash(path,expected):
+        actual=hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        if actual!=expected:raise SystemExit(f'Hash mismatch for {path}: {actual} != {expected}')
+    if recorded:
+        for name,digest in recorded['source_files'].items():check_hash(HERE/name,digest)
     work=args.work_dir.resolve()
     if work==REPO or REPO in work.parents: raise SystemExit('Use an artifact directory outside the checkout')
     work.mkdir(parents=True,exist_ok=True)
@@ -51,14 +60,20 @@ def main():
     sources=work/'sha3-sources.json';fixtures=work/'sha3-fixtures.json';report=work/'sha3-proof-report.json'
     run([args.lean,'--run',exporter,sources],cwd=source_root,env=env)
     run(['python3',HERE/'make-fixtures.py',fixtures])
+    if recorded:
+        check_hash(sources,recorded['export_sha256'])
+        check_hash(fixtures,recorded['fixtures_sha256'])
     runtime=args.runtime_dir/'librcs-3faf0d42e8ceb841.rlib'
     expected='d6152636142ec71eb94579d9dd224f8a94907af929ac62ae79465f0e017cd2f2'
     if hashlib.sha256(runtime.read_bytes()).hexdigest()!=expected:raise SystemExit('Frozen BE runtime hash mismatch')
     serde=args.runtime_dir/'libserde_json-b82b5f58e6e842d8.rlib'
     driver=work/'check-sha3'
-    run(['rustc','--edition=2024','-O',HERE/'check-sha3.rs','--extern',f'rcs={runtime}','--extern',f'serde_json={serde}','-L',f'dependency={args.runtime_dir}','-o',driver])
+    run(['rustc','--edition=2024','-O',HERE/'check-sha3.rs','--extern',f'rcs={runtime}','--extern',f'serde_json={serde}','--extern',f'parallel={args.runtime_dir}/libexperimental_parallel-33bb48ff5bbc9159.rlib','-L',f'dependency={args.runtime_dir}','-o',driver])
     command=[driver,sources,fixtures,report]
     if args.generate_only:command.append('--generate-only')
     run(command,cwd=work,env=env)
+    if recorded and not args.generate_only:
+        if json.loads(report.read_text())!=recorded['report']:raise SystemExit('Replay report differs from the recorded gate')
+        print('Exact report reproduced: 34 connected cases, complete proof, ten actual false proofs and four guards.',flush=True)
 
 if __name__=='__main__':main()
