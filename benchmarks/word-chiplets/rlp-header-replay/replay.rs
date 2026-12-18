@@ -47,7 +47,7 @@ impl<'a> Batch<'a>{
             cells[i]=(tuple[4],tuple[5..9].try_into().unwrap());
         }}
     }
-    fn item(&mut self,case:&Value,start:u64,end:u64,clock:u64,shape:&str,cells:&mut[(u64,Word)])->Outcome<Execution>{
+    pub(crate) fn item(&mut self,case:&Value,start:u64,end:u64,clock:u64,shape:&str,cells:&mut[(u64,Word)])->Outcome<Execution>{
         let owner=number(case,"owner");let bytes=data(case)?;let index=(start/32)as usize;
         let(first_time,first_word)=cells[index];
         let(second_time,second_word)=if index+1<cells.len(){cells[index+1]}else if case["inactive_max"]==true{(u64::MAX,[u64::MAX;4])}else{(0,[0;4])};

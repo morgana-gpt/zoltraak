@@ -2,6 +2,8 @@
 #[allow(dead_code)]
 #[path="replay.rs"]
 pub(crate) mod rlp;
+#[path="access-trace.rs"]
+pub(crate) mod access;
 use rcs::dsl::word::{self,Compiled,Execution,link::{self,Boundary,PublicCall}};
 use serde_json::{Value,json};
 use std::{collections::BTreeMap,path::Path};
@@ -53,10 +55,11 @@ pub(crate) struct FullFields {
     pub(crate) priority:Option<Word>,pub(crate) fee:Option<Word>,
     pub(crate) value:Option<Word>,pub(crate) chain:Option<Word>,
     pub(crate) authorization_count:Option<u64>,pub(crate) expect_all_local:bool,
+    pub(crate) parse_access:bool,pub(crate) access_counts:Option<(u64,u64)>,
 }
 impl Default for FullFields{
     fn default()->Self{Self{expected_chain:[1,0,0,0],priority:None,fee:None,value:None,chain:None,
-        authorization_count:None,expect_all_local:true}}
+        authorization_count:None,expect_all_local:true,parse_access:false,access_counts:None}}
 }
 pub(crate) fn build_fee_value<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,settings:&FullFields)->Outcome<(Batch<'a>,Value)>{
     build_impl(all,case,fee_fixture,None,false,true,None,None,Some(settings))
@@ -104,6 +107,11 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         assert_eq!([priority.returns[0],fee.returns[0],value.returns[0],chain.returns[0]],[117,118,119,120]);
         request_clock=chain.returns[0];Some((priority,fee,value,chain))
     }else{None};
+    let access=if full.is_some_and(|settings|settings.parse_access){
+        let access_end=parsed.results[17].checked_add(parsed.results[18]).unwrap();
+        let result=access::list(&mut batch,case,parsed.results[17],access_end,request_clock,&mut cells)?;
+        assert_eq!(result.returns,[161,5,20]);request_clock=result.returns[0];Some(result)
+    }else{None};
     let common=Inputs::from_iter([("run".into(),run),("count_ticket".into(),ticket),("input_owner".into(),owner),
         ("source_start".into(),start),("total_length".into(),length)]);
     let mut input=common.clone();input.insert("clock".into(),request_clock);
@@ -128,8 +136,8 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         read_clocks.push(clock);cursor=execution.sends[0].clone();
         if last{assert_eq!(cursor[0],121);break cursor;}
     };
-    let completion_clock=if full.is_some(){124}else if bind_nonce_gas{120}else{118};
-    assert_eq!(read_clocks,if full.is_some(){vec![121,122,123]}else if bind_nonce_gas{vec![117,118,119]}else{vec![115,116,117]});
+    let completion_clock=request_clock+4;
+    assert_eq!(read_clocks,vec![request_clock+1,request_clock+2,request_clock+3]);
     assert_eq!(&completion[3..],[completion_clock,owner,52,59,2,57]);
     let(zero_count,nonzero_count)=forged_counts.unwrap_or((completion[7],completion[8]));
     let mut fee_inputs=fee_fixture["inputs"].as_object().unwrap().iter().map(|(name,value)|(name.clone(),value.as_u64().unwrap())).collect::<Inputs>();
@@ -146,8 +154,12 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         assign(&mut fee_inputs,"fee_cap",settings.fee.unwrap_or(actual_fee));
         fee_inputs.insert("authorization_count".into(),settings.authorization_count.unwrap_or(0));
     }
+    if let Some(result)=&access{
+        let(addresses,keys)=full.unwrap().access_counts.unwrap_or((result.returns[1],result.returns[2]));
+        fee_inputs.insert("access_addresses".into(),addresses);fee_inputs.insert("access_storage_keys".into(),keys);
+    }
     let fee=batch.add("helper_transaction_header_fee_gas",fee_inputs.clone())?;
-    let price_forgery=full.is_some_and(|settings|settings.priority.is_some()||settings.fee.is_some()||settings.authorization_count.is_some());
+    let price_forgery=full.is_some_and(|settings|settings.priority.is_some()||settings.fee.is_some()||settings.authorization_count.is_some()||settings.access_counts.is_some());
     if forged_counts.is_none()&&forged_nonce.is_none()&&forged_gas.is_none()&&!price_forgery{assert_eq!(serde_json::to_value(&fee.returns)?,fee_fixture["expected_results"]);}
     let arithmetic=&all[find(all,"helper_transaction_header_fee_gas")];
     let mut bound_inputs=fee_inputs.clone();bound_inputs.extend(common.clone());bound_inputs.insert("clock".into(),completion[3]);
@@ -169,17 +181,18 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         assign(&mut caller,"expected_chain_id",settings.expected_chain);
         assign(&mut caller,"decoded_value",bound_value);assign(&mut caller,"decoded_chain",bound_chain);
         for(name,time)in[("priority_clock_next",priority.returns[0]),("fee_clock_next",maximum.returns[0]),
-            ("value_clock_next",value.returns[0]),("clock",chain.returns[0])]{caller.insert(name.into(),time);}
+            ("value_clock_next",value.returns[0]),(if access.is_some(){"chain_clock_next"}else{"clock"},chain.returns[0])]{caller.insert(name.into(),time);}
         caller_returns.extend(bound_value);caller_returns.extend(bound_chain);
     }
+    if let Some(result)=&access{caller.insert("clock".into(),result.returns[0]);}
     for(output,value)in arithmetic.source().outputs.iter().zip(&fee.returns){caller.insert(format!("checked_{}",output.name),*value);}
-    let source_name=if full.is_some(){"helper_type2_fee_value_counted_data"}else if bind_nonce_gas{"helper_type2_nonce_gas_counted_data"}else{"helper_type2_header_counted_data"};
+    let source_name=if access.is_some(){"helper_type2_access_counted_data"}else if full.is_some(){"helper_type2_fee_value_counted_data"}else if bind_nonce_gas{"helper_type2_nonce_gas_counted_data"}else{"helper_type2_header_counted_data"};
     let source_index=find(all,source_name);
     let public_arguments=logical_arguments(&all[source_index],&caller);
     let caller_execution=batch.add(source_name,caller)?;
     assert_eq!(caller_execution.sends,vec![vec![119,run,ticket,request_clock,owner,52,59]]);
     assert_eq!(caller_execution.returns,caller_returns);
-    batch.boundary.calls.push(PublicCall{callee:if full.is_some(){"type2_fee_value_counted_data".into()}else if bind_nonce_gas{"type2_nonce_gas_counted_data".into()}else{"type2_header_counted_data".into()},arguments:public_arguments,results:caller_returns.clone()});
+    batch.boundary.calls.push(PublicCall{callee:if access.is_some(){"type2_access_counted_data".into()}else if full.is_some(){"type2_fee_value_counted_data".into()}else if bind_nonce_gas{"type2_nonce_gas_counted_data".into()}else{"type2_header_counted_data".into()},arguments:public_arguments,results:caller_returns.clone()});
     batch.declare_input(case,&cells)?;
     if exercise_prefixes{
         for data in [[0;4],[u64::MAX;4],[0x8080808080808080;4],
@@ -207,6 +220,12 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         summary["actual_priority_limbs"]=json!(priority.returns[1..5]);summary["actual_fee_limbs"]=json!(maximum.returns[1..5]);
         summary["actual_value_limbs"]=json!(value.returns[1..5]);summary["actual_chain_limbs"]=json!(chain.returns[1..5]);
         summary["caller_results"]=json!(caller_returns);summary["type2_authorization_count_is_literal_zero"]=json!(true);
+    }
+    if let Some(result)=&access{
+        summary["access_payload_start"]=json!(parsed.results[17]);summary["access_payload_length"]=json!(parsed.results[18]);
+        summary["actual_access_addresses"]=json!(result.returns[1]);summary["actual_access_storage_keys"]=json!(result.returns[2]);
+        summary["access_clock_next"]=json!(result.returns[0]);
+        summary["bound_access_addresses"]=json!(fee_inputs["access_addresses"]);summary["bound_access_storage_keys"]=json!(fee_inputs["access_storage_keys"]);
     }
     Ok((batch,summary))
 }
