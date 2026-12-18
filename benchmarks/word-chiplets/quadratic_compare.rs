@@ -211,8 +211,10 @@ fn controls(relation: &str) -> Outcome<Value> {
             iv2,
             context2
         ));
+        controls.push("word: generated false result with matching endpoint data".into());
+    } else {
+        controls.push("word: false result refused by producer before a complete proof".into());
     }
-    controls.push("word: generated false result with matching endpoint data".into());
     // A valid local transcript cannot be attached to different original data.
     assert!(!old_accepts(&invalid, &old_proof, iv, context));
     assert!(!word_accepts(
@@ -237,8 +239,10 @@ fn controls(relation: &str) -> Outcome<Value> {
                     iv2,
                     context2
                 ));
+                controls.push(format!("word: generated false carry/residual port {port}"));
+            } else {
+                controls.push(format!("word: false carry/residual port {port} refused by producer before a complete proof"));
             }
-            controls.push(format!("word: generated false carry/residual port {port}"));
         }
     }
     Ok(json!({"count":count,"accepted_valid_old_and_word":true,"rejecting_controls":controls}))
