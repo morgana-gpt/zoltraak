@@ -1,0 +1,24 @@
+{"iterations":3072,"summary":[{"mode":"direct_default","prove_ms":{"all_sorted":[428.93474799999996,442.054728,444.312363,466.125342],"max":466.125342,"median":443.18354550000004,"min":428.93474799999996},"verify_ms":{"all_sorted":[175.64816,175.756761,175.96334099999999,175.976521],"max":175.976521,"median":175.860051,"min":175.64816}},{"mode":"direct_factored","prove_ms":{"all_sorted":[718.133557,746.625692,785.795011,798.2954199999999],"max":798.2954199999999,"median":766.2103515,"min":718.133557},"verify_ms":{"all_sorted":[22.299941,22.979722000000002,23.152063000000002,45.524384],"max":45.524384,"median":23.065892500000004,"min":22.299941}},{"mode":"staged","prove_ms":{"all_sorted":[362.899887,382.824133,391.525423,391.527152],"max":391.527152,"median":387.174778,"min":362.899887},"verify_ms":{"all_sorted":[45.639194,45.844044000000004,45.899644,46.072215],"max":46.072215,"median":45.871844,"min":45.639194}},{"mode":"fused","prove_ms":{"all_sorted":[393.479657,399.540011,401.381305,418.087453],"max":418.087453,"median":400.46065799999997,"min":393.479657},"verify_ms":{"all_sorted":[47.523888,47.561189,47.743029,48.219159999999995],"max":48.219159999999995,"median":47.652108999999996,"min":47.523888}}]}
+	Command being timed: "/home/codex/work/evm-message-proof-artifacts/word-chiplets/evm-loop-matrix-v1/evm-loop-matrix /home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-344-v1/catalogue.json /home/codex/work/evm-message-proof-artifacts/word-chiplets/evm-loop-matrix-v1/3072 3072"
+	User time (seconds): 26.24
+	System time (seconds): 2.18
+	Percent of CPU this job got: 178%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:15.91
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 684920
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 814601
+	Voluntary context switches: 3253
+	Involuntary context switches: 117
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 10512
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
