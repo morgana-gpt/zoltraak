@@ -1,0 +1,26 @@
+{
+  "scope": "Lean export and complete source-directory/matrix-registry validation after importing arithmetic/window dependencies. This is not an aggregate execution proof.",
+  "lean_modules_compiled": 14,
+  "source_bodies": 41,
+  "arithmetic_conformations": 34,
+  "other_sources": 7,
+  "export_sha256": "3395c0fa3f7de4f546bb40e47c3bcdb1072bd6262f880d554970228661b3e262",
+  "runtime_artifact": {
+    "manifest": "/home/codex/work/lean-agents/word-chiplets/.local/word-scalar-combined-build.jsonl",
+    "artifacts": {
+      "serde": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+      "serde_json": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "rcs": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib"
+    },
+    "frozen_rcs": ".local/scalar-combined-native-core/librcs-263a2de857d38033.rlib",
+    "sha256": "a87434fda1436113ee925d3a308d1a04697c3f6dd46930c7072da3fbdf405bb9"
+  },
+  "checks": "Every exported source parsed and compiled, source/call names remained valid, and every local affine matrix/invocation descriptor was accepted by the actual seven-tag WordProgram registry with zero visit counts for this shape-only check.",
+  "execution_evidence": "Arithmetic/window execution and aggregate WHIR are recorded in arithmetic-migration-validation.json. Control and DUP/SWAP nonzero-visit local WHIR evidence is recorded in their family reports. No zero-visit shape check is counted as execution coverage.",
+  "local_artifacts": [
+    ".local/word-dsl-v2-catalogue.json",
+    ".local/check-word-catalogue.rs",
+    ".local/check-word-catalogue",
+    ".local/scalar-combined-native-core/manifest.json"
+  ]
+}
