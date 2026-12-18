@@ -23,7 +23,7 @@ Access-list child traversal/counts, complete integer decoding, chain equality, s
 
 ## Actual data counts and fee/gas composition
 
-The counted replay extends the same history builder after the real RLP reads and before input declaration closure. It binds the parser's actual data view [52,111) and next clock114 to an owned count request, actual input-cell reads at115/116/117, completion118, and the existing arithmetic receipt. Z2/N57 is produced by those reads rather than trusted as a logical argument. Other scalar values and access-list counts remain explicit external inputs.
+The counted replay extends the same history builder after the real RLP reads and before input declaration closure. It binds the parser's actual data view [52,111) and next clock 114 to an owned count request, actual input-cell reads at 115/116/117, completion 118, and the existing arithmetic receipt. Z = 2 / N = 57 is produced by those reads rather than trusted as a logical argument. Other scalar values and access-list counts remain explicit external inputs.
 
 ```
 python3 benchmarks/word-chiplets/rlp-header-replay/counted-run.py \
@@ -32,4 +32,4 @@ python3 benchmarks/word-chiplets/rlp-header-replay/counted-run.py \
   --mode proof
 ```
 
-The wrapper exports twenty-four bodies and checks both original signed-envelope records refer to identical bytes. The original sixteen RLP/provider source records are unchanged. One complete116,896-byte proof and seven actual false-proof controls pass; the strongest control recomputes valid local fee equations for forgedZ3/N56 and still rejects at the actual count-completion binding. All generated files stay outside Git, except ignored local Lean build artifacts. Scalar decoding, access-list children/signature/state admission and transaction validity remain outside this composition.
+The wrapper exports twenty-four bodies and checks both original signed-envelope records refer to identical bytes. The original sixteen RLP/provider source records are unchanged. One complete 116,896-byte proof and seven actual false-proof controls pass; the strongest control recomputes valid local fee equations for forged Z = 3 / N = 56 and still rejects at the actual count-completion binding. All generated files stay outside Git, except ignored local Lean build artifacts. Scalar decoding, access-list children/signature/state admission and transaction validity remain outside this composition.

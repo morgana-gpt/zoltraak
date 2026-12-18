@@ -1,0 +1,269 @@
+{
+  "source_commit": "57c2beec6b788817396c89e3840044099052b08c",
+  "counter_source_leaf": "d79e25e74c06b5578a53fb0f0fd77f07eecc6fbb",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-counted-input-v1",
+  "from_git_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-counted-from-git-v1",
+  "all_six_retained_files_byte_identical": true,
+  "prior_rlp_provider_source_records_exact": 16,
+  "source_export_bodies": 24,
+  "from_git_lean_modules_rebuilt": 11,
+  "replay_manifest": {
+    "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+    "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+    "sources_sha256": "67d8c632876ab5c8cd1246123490fb2b6e0c8a5c4a1c05b88b53510f49b4f6d9",
+    "fixtures_sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde",
+    "fee_fixture_sha256": "1964171aab9c67b5cffbb11a8dbaf6da2421f15ffe8c8909c65d2eb6fecde464",
+    "source_file_sha256": {
+      "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+      "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "47fb1ab878722132adcaea2d938368b4640d1877d21b640ac898102f78d74eb7",
+      "benchmarks/word-chiplets/rlp-header-replay/counted-replay.rs": "45a0e6472c1147e011d2f6a3f954996048bbf1c6c8fe0ff413255df6f26f424e",
+      "benchmarks/word-chiplets/rlp-header-replay/counted-run.py": "18c5e148e0d0c91f79ff0c671653ca2b59c07f313166778567fa964b741aeff1",
+      "benchmarks/word-chiplets/rlp-header-replay/export-counted-header.lean": "25c5273d0f7c2f5032240d1bf7ca77f9f4d17570f00d8f3ccf7e66bcfe45ecf9",
+      "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+      "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+      "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+      "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+      "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+      "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+      "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+      "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+      "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+      "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+      "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152"
+    },
+    "report_sha256": "eb9f5291e596eeffb44d147bd6cb835639dd21f2b3b2141c50eda955ce15a22b",
+    "mode": "proof",
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776
+  },
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 375611,
+      "sha256": "67d8c632876ab5c8cd1246123490fb2b6e0c8a5c4a1c05b88b53510f49b4f6d9"
+    },
+    "fixtures.json": {
+      "bytes": 66853,
+      "sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde"
+    },
+    "rows.json": {
+      "bytes": 104891,
+      "sha256": "36a1373ecdce8d2e0639c4cd771111f533b9ad954b100f323609034b739bd491"
+    },
+    "boundary.json": {
+      "bytes": 36117,
+      "sha256": "9f77632aac712e2b3be7eab5d8caaaf9f43f6ab407ddc82c8a34ea1b4939c2f7"
+    },
+    "counted.proof": {
+      "bytes": 116896,
+      "sha256": "81e70c2390d03bd34860fdd2180aa8dcbd21f8553a4e2f72bb2c4ab105153a85"
+    },
+    "report.json": {
+      "bytes": 4937,
+      "sha256": "eb9f5291e596eeffb44d147bd6cb835639dd21f2b3b2141c50eda955ce15a22b"
+    }
+  },
+  "report": {
+    "inventory": [
+      {
+        "name": "rlp_item_header_singleton_alignment_0",
+        "primary_words_per_visit": 50,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_1",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_2",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_3",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_short_alignment_0",
+        "primary_words_per_visit": 62,
+        "visits": 4
+      },
+      {
+        "name": "rlp_item_header_short_alignment_1",
+        "primary_words_per_visit": 62,
+        "visits": 3
+      },
+      {
+        "name": "rlp_item_header_short_alignment_2",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_short_alignment_3",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_0",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_1",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_2",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_3",
+        "primary_words_per_visit": 67,
+        "visits": 0
+      },
+      {
+        "name": "type2_header_sequence",
+        "primary_words_per_visit": 121,
+        "visits": 1
+      },
+      {
+        "name": "helper_input_nonzero_prefix",
+        "primary_words_per_visit": 71,
+        "visits": 138
+      },
+      {
+        "name": "input_byte_count_begin_empty",
+        "primary_words_per_visit": 6,
+        "visits": 0
+      },
+      {
+        "name": "input_byte_count_begin_nonempty",
+        "primary_words_per_visit": 11,
+        "visits": 1
+      },
+      {
+        "name": "input_byte_count_more_cells",
+        "primary_words_per_visit": 29,
+        "visits": 2
+      },
+      {
+        "name": "input_byte_count_final_cell",
+        "primary_words_per_visit": 29,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_counted_data",
+        "primary_words_per_visit": 36,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_fee_gas",
+        "primary_words_per_visit": 87,
+        "visits": 1
+      },
+      {
+        "name": "helper_type2_header_counted_data",
+        "primary_words_per_visit": 58,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_anchor",
+        "primary_words_per_visit": 6,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_1",
+        "primary_words_per_visit": 15,
+        "visits": 15
+      },
+      {
+        "name": "declare_immutable_input_16",
+        "primary_words_per_visit": 150,
+        "visits": 1
+      }
+    ],
+    "original_raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 116896
+    },
+    "rejection_controls": [
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged Z3/N56 with all local fee equations and public results recomputed",
+        "proof_bytes": 96352,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "forged data length after actual RLP receipt",
+        "proof_bytes": 115968,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "forged prefix helper result",
+        "proof_bytes": 117504,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "missing actual final input-cell read",
+        "proof_bytes": 116192,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "count job with a foreign ticket",
+        "proof_bytes": 114624,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed authenticated raw envelope word",
+        "proof_bytes": 116128,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public counted intrinsic gas",
+        "proof_bytes": 116128,
+        "rejected": true
+      }
+    ],
+    "scope": "Actual type2 RLP data view, immutable-input byte counts and fee/gas receipt. Scalar integer decoding, access-list children/counts, chain/signature/state/prepayment/transaction validity remain separate.",
+    "source_bodies": 24,
+    "summary": {
+      "actual_nonzero_bytes": 57,
+      "actual_zero_bytes": 2,
+      "bridge_nonzero_bytes": 57,
+      "bridge_zero_bytes": 2,
+      "cell_read_clocks": [
+        115,
+        116,
+        117
+      ],
+      "completion_clock": 118,
+      "data_length": 59,
+      "data_start": 52,
+      "fee_gas_results": [
+        20208,
+        126817,
+        71920,
+        23300,
+        59,
+        54387353197,
+        0,
+        0,
+        0
+      ],
+      "request_clock": 114,
+      "standalone_prefix_public_calls": 132
+    }
+  }
+}
