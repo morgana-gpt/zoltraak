@@ -70,15 +70,15 @@
     }
   ],
   "completed": false,
-  "stop": "Forced-only mapping rejected component49 opcode_SHL_0x1B_variant_1 with3 unmapped used words; no arbitrary correspondence accepted",
+  "stop": "Forced-only mapping rejected component 49 opcode_SHL_0x1B_variant_1 with 3 unmapped used words; no arbitrary correspondence accepted",
   "passed_before_stop": [
     "Rust driver compilation",
-    "independent855raw original gate/output/zero/port/call/return-prefix checks",
-    "all897original compiled names/order"
+    "independent raw prefix checks for all 855 original Lean definitions: gates, outputs, zeros, ports, calls and returns",
+    "all 897 original compiled names and their ordering"
   ],
   "not_reached": [
     "whole original equation/port mapping",
-    "42Rust-tail/tag acceptance",
+    "42 Rust-tail and tag acceptance",
     "complete cost delta",
     "paired kernel controls",
     "actual-byte local native fragments",
