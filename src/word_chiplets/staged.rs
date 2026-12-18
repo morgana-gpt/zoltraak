@@ -15,6 +15,14 @@ pub struct WordEvaluation {
     pub point: Vec<E>,
     pub value: E,
 }
+/// Independently bound ordinary local claims routed directly into T2.
+/// A caller must retain a whole local claim in the frontier if it has any
+/// additive term; this interface does not split one local scalar target.
+pub struct NativeEvaluations<'a> {
+    pub terms: &'a [Rank1Term],
+    pub target: E,
+}
+
 #[derive(Clone, Debug, serde::Serialize, Default)]
 pub struct StagedProfile {
     pub plan_compile_ms: f64,
@@ -33,6 +41,7 @@ pub struct StagedProfile {
     pub secondary_tiles: usize,
     pub matrix_nonzeros: usize,
     pub frontier_ports: usize,
+    pub native_direct_terms: usize,
     pub frontier_prefix_capacity_bytes: usize,
     pub frontier_word_copy_bytes_avoided: usize,
     pub image_prefix_capacity_bytes: usize,
@@ -260,6 +269,38 @@ fn groups(layout: &WordLayout<'_>, terms: &[ImageTerm]) -> Result<(Vec<(usize, u
     }
     Ok((keys.into_iter().collect(), record_bits))
 }
+fn validate_native(layout: &WordLayout<'_>, native: &NativeEvaluations<'_>) -> Result<()> {
+    if native.terms.is_empty() && native.target != E::ZERO {
+        return Err(invalid("empty native staged claim has nonzero target"));
+    }
+    for term in native.terms {
+        let shape = &layout.shapes[layout.shape_index(term.chiplet)?];
+        if term.port >= shape.signature.ports
+            || shape.live_instances == 0
+            || term.point.len() < bits(shape.live_instances)
+            || term.point.len() > 24
+        {
+            return Err(invalid("invalid native staged image term"));
+        }
+        // A valid public layout guarantees these bounds from live_instances,
+        // but check explicitly before secondary kernels slice the point.
+        for tile in &shape.tiles {
+            let free = tile.visit_log as usize;
+            if free > term.point.len()
+                || tile
+                    .dense_offset
+                    .checked_add(1usize << free)
+                    .is_none_or(|end| end > (1usize << term.point.len()))
+            {
+                return Err(invalid(
+                    "native staged point does not cover its secondary tile",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn coefficient_at(
     layout: &WordLayout<'_>,
     terms: &[ImageTerm],
@@ -314,6 +355,34 @@ pub fn read(
     target: E,
     t: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<WordEvaluation> {
+    read_impl(layout, terms, target, None, t)
+}
+
+/// Read a separately keyed staged mode which sends whole ordinary local claims
+/// directly to T2. The original staged reader and wire format remain available.
+pub fn read_native_bypass(
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+    target: E,
+    native: NativeEvaluations<'_>,
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<WordEvaluation> {
+    read_impl(layout, terms, target, Some(native), t)
+}
+
+fn read_impl(
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+    target: E,
+    native: Option<NativeEvaluations<'_>>,
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<WordEvaluation> {
+    if let Some(native) = &native {
+        validate_native(layout, native)?;
+        if terms.is_empty() && target != E::ZERO {
+            return Err(invalid("empty staged frontier has nonzero target"));
+        }
+    }
     let plan = Plan::compile(layout);
     let (keys, record_bits) = groups(layout, terms)?;
     let mut claim = target;
@@ -337,6 +406,17 @@ pub fn read(
             scale,
             point: frontier.clone(),
         });
+    }
+    if let Some(native) = native {
+        if !native.terms.is_empty() {
+            // Raw frontier values were fixed before this new transport batch.
+            let scale = t.sample();
+            target += mul(scale, native.target);
+            ordinary.extend(native.terms.iter().map(|term| Rank1Term {
+                scale: mul(scale, term.scale),
+                ..term.clone()
+            }));
+        }
     }
     let image = read_rounds(
         t,
@@ -687,8 +767,15 @@ mod prover {
         dense: Vec<DenseChiplet>,
         terms: &[ImageTerm],
         target: E,
+        native: Option<NativeEvaluations<'_>>,
         ps: &mut ProverState,
     ) -> Result<(WordEvaluation, StagedProfile)> {
+        if let Some(native) = &native {
+            validate_native(layout, native)?;
+            if terms.is_empty() && target != E::ZERO {
+                return Err(invalid("empty staged frontier has nonzero target"));
+            }
+        }
         let stage = Instant::now();
         let plan = Plan::compile(layout);
         let mut profile = StagedProfile {
@@ -714,8 +801,19 @@ mod prover {
             ..Default::default()
         };
         let stage = Instant::now();
-        let (ordinary, ports, capacity, copy_avoided) =
+        let (mut ordinary, ports, capacity, copy_avoided) =
             frontier(layout, &dense, terms, target, ps)?;
+        if let Some(native) = native {
+            profile.native_direct_terms = native.terms.len();
+            if !native.terms.is_empty() {
+                // All raw frontier values are already transcript-bound.
+                let scale = scalar(ps.sample());
+                ordinary.extend(native.terms.iter().map(|term| Rank1Term {
+                    scale: mul(scale, term.scale),
+                    ..term.clone()
+                }));
+            }
+        }
         profile.frontier_word_copy_bytes_avoided = copy_avoided;
         profile.frontier_ports = ports;
         profile.frontier_prefix_capacity_bytes = capacity;
@@ -810,5 +908,32 @@ pub fn prove(
     target: E,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<(WordEvaluation, StagedProfile)> {
-    prover::prove(layout, frames, words, dense, terms, target, transcript)
+    prover::prove(
+        layout, frames, words, dense, terms, target, None, transcript,
+    )
+}
+
+/// Prove the separately keyed whole-claim native bypass. Additive or mixed
+/// local claims retain the complete target and list in `terms`.
+#[cfg(feature = "prover")]
+pub fn prove_native_bypass(
+    layout: &WordLayout<'_>,
+    frames: &[Vec<Vec<u64>>],
+    words: Vec<u64>,
+    dense: Vec<DenseChiplet>,
+    terms: &[ImageTerm],
+    target: E,
+    native: NativeEvaluations<'_>,
+    transcript: &mut primitives::transcript::ProverState,
+) -> Result<(WordEvaluation, StagedProfile)> {
+    prover::prove(
+        layout,
+        frames,
+        words,
+        dense,
+        terms,
+        target,
+        Some(native),
+        transcript,
+    )
 }

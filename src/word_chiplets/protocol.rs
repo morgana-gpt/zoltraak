@@ -44,6 +44,7 @@ pub struct WordProgram {
     permutation: Option<PermutationPlan>,
     factored_opening: bool,
     staged_opening: bool,
+    staged_native_bypass: bool,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -194,6 +195,36 @@ impl FamilyClaim {
     }
 }
 
+struct StagedInputs {
+    frontier: Vec<ImageTerm>,
+    frontier_target: E,
+    native: Vec<Rank1Term>,
+    native_target: E,
+}
+fn staged_inputs(claims: &[FamilyClaim], batches: &[E], bypass_native: bool) -> StagedInputs {
+    let mut out = StagedInputs {
+        frontier: vec![],
+        frontier_target: E::ZERO,
+        native: vec![],
+        native_target: E::ZERO,
+    };
+    for (claim, &batch) in claims.iter().zip(batches) {
+        let terms = claim.image_terms(batch);
+        let whole_target = mul(claim.target(), batch);
+        if bypass_native && terms.iter().all(|term| matches!(term, ImageTerm::Point(_))) {
+            out.native_target += whole_target;
+            out.native.extend(terms.into_iter().map(|term| match term {
+                ImageTerm::Point(term) => term,
+                ImageTerm::Additive { .. } => unreachable!("all-ordinary local claim"),
+            }));
+        } else {
+            out.frontier_target += whole_target;
+            out.frontier.extend(terms);
+        }
+    }
+    out
+}
+
 impl WordProgram {
     pub fn new(components: Vec<ComponentImages>, counts: Vec<u32>) -> Result<Self> {
         Self::build(components, counts, None)
@@ -285,6 +316,7 @@ impl WordProgram {
             permutation,
             factored_opening: false,
             staged_opening: false,
+            staged_native_bypass: false,
         })
     }
 
@@ -309,6 +341,21 @@ impl WordProgram {
             bytes.extend_from_slice(&self.context.0);
             self.context = Digest(keccak256::hash(&bytes));
             self.staged_opening = true;
+        }
+        self
+    }
+
+    /// Route whole ordinary local claims directly into T2. A local claim with
+    /// any additive term retains its complete original target in the frontier.
+    /// The new schedule is key-bound before W; old staged proofs stay supported
+    /// only by their original program key, without verifier fallback.
+    pub fn with_staged_native_bypass(mut self) -> Self {
+        self = self.with_staged_opening();
+        if !self.staged_native_bypass {
+            let mut bytes = b"ZoltraaK.word-chiplets.staged-native-bypass.v1".to_vec();
+            bytes.extend_from_slice(&self.context.0);
+            self.context = Digest(keccak256::hash(&bytes));
+            self.staged_native_bypass = true;
         }
         self
     }
@@ -472,20 +519,32 @@ impl WordProgram {
         if self.staged_opening {
             let primary_words = words.len();
             let padded_image_words = dense.iter().flat_map(|d| &d.ports).map(Vec::len).sum();
-            let terms: Vec<_> = claims
-                .iter()
-                .zip(&batches)
-                .flat_map(|(claim, &batch)| claim.image_terms(batch))
-                .collect();
-            let (point, staged) = super::staged::prove(
-                &layout,
-                frames,
-                words,
-                dense,
-                &terms,
-                target,
-                session.transcript_mut(),
-            )?;
+            let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
+            let (point, staged) = if self.staged_native_bypass {
+                super::staged::prove_native_bypass(
+                    &layout,
+                    frames,
+                    words,
+                    dense,
+                    &inputs.frontier,
+                    inputs.frontier_target,
+                    super::staged::NativeEvaluations {
+                        terms: &inputs.native,
+                        target: inputs.native_target,
+                    },
+                    session.transcript_mut(),
+                )?
+            } else {
+                super::staged::prove(
+                    &layout,
+                    frames,
+                    words,
+                    dense,
+                    &inputs.frontier,
+                    target,
+                    session.transcript_mut(),
+                )?
+            };
             let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
             let stage = Instant::now();
             let (proof, opening) = session.finish_point_profiled(&point.point, point.value)?;
@@ -712,13 +771,23 @@ impl WordProgram {
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
         if self.staged_opening {
-            let terms: Vec<_> = claims
-                .iter()
-                .zip(&batches)
-                .flat_map(|(claim, &batch)| claim.image_terms(batch))
-                .collect();
-            let point =
-                super::staged::read(&layout, &terms, target, session.transcript_mut()).ok()?;
+            let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
+            let point = if self.staged_native_bypass {
+                super::staged::read_native_bypass(
+                    &layout,
+                    &inputs.frontier,
+                    inputs.frontier_target,
+                    super::staged::NativeEvaluations {
+                        terms: &inputs.native,
+                        target: inputs.native_target,
+                    },
+                    session.transcript_mut(),
+                )
+                .ok()?
+            } else {
+                super::staged::read(&layout, &inputs.frontier, target, session.transcript_mut())
+                    .ok()?
+            };
             return session
                 .finish_point(&point.point, point.value)
                 .then_some(());
