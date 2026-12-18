@@ -2,6 +2,8 @@
 
 The dense chiplet prover is largely insensitive to the tested source component visit distributions. Public tiling is a small prover cost in this baseline. Two substantial implementation costs remain: dense terminal field-weight generation on the prover, and repeated Frobenius-term contraction across public source tiles on the verifier.
 
+The [follow-up comparison](../2026-12-18-native-weights/README.md) measures native terminal weights and a separate affine-constant pass on the same matrix, preserving all 22 retained full round-one proofs byte for byte. The numbers in this baseline report remain unchanged.
+
 These are complete proofs of mock FieldMul64, And64 and Add64 programs, including the primary witness commitment, chiplet checks, matrix/tiling binding, final sumcheck, WHIR opening and successful verification. They are not EVM throughput measurements or a comparison with the old R1CS backend.
 
 ## Frozen implementation and execution
