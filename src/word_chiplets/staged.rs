@@ -374,10 +374,10 @@ fn read_impl(
     layout: &WordLayout<'_>,
     terms: &[ImageTerm],
     target: E,
-    native: Option<NativeEvaluations<'_>>,
+    native_claims: Option<NativeEvaluations<'_>>,
     t: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<WordEvaluation> {
-    if let Some(native) = &native {
+    if let Some(native) = &native_claims {
         validate_native(layout, native)?;
         if terms.is_empty() && target != E::ZERO {
             return Err(invalid("empty staged frontier has nonzero target"));
@@ -407,7 +407,7 @@ fn read_impl(
             point: frontier.clone(),
         });
     }
-    if let Some(native) = native {
+    if let Some(native) = native_claims {
         if !native.terms.is_empty() {
             // Raw frontier values were fixed before this new transport batch.
             let scale = t.sample();
@@ -767,10 +767,10 @@ mod prover {
         dense: Vec<DenseChiplet>,
         terms: &[ImageTerm],
         target: E,
-        native: Option<NativeEvaluations<'_>>,
+        native_claims: Option<NativeEvaluations<'_>>,
         ps: &mut ProverState,
     ) -> Result<(WordEvaluation, StagedProfile)> {
-        if let Some(native) = &native {
+        if let Some(native) = &native_claims {
             validate_native(layout, native)?;
             if terms.is_empty() && target != E::ZERO {
                 return Err(invalid("empty staged frontier has nonzero target"));
@@ -803,7 +803,7 @@ mod prover {
         let stage = Instant::now();
         let (mut ordinary, ports, capacity, copy_avoided) =
             frontier(layout, &dense, terms, target, ps)?;
-        if let Some(native) = native {
+        if let Some(native) = native_claims {
             profile.native_direct_terms = native.terms.len();
             if !native.terms.is_empty() {
                 // All raw frontier values are already transcript-bound.
