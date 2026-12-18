@@ -1,7 +1,9 @@
 import ZkEvm.WordDsl.PackedArithmetic
+import ZkEvm.WordDsl.Memory
 
 def main (arguments : List String) : IO Unit := do
-  let text := (Lean.toJson ZkEvm.WordDsl.PackedArithmetic.components).compress ++ "\n"
+  let sources := ZkEvm.WordDsl.PackedArithmetic.components.push ZkEvm.WordDsl.Memory.grow
+  let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
   | [path] => IO.FS.writeFile path text

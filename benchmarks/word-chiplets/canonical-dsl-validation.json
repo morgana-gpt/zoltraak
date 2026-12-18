@@ -4,7 +4,7 @@
   "export_sha256": "60c5d0acad49ed014c3a3a778f9a23f2ded3ed8a53e9c3a46e1cfe03a2f9c235",
   "native_core_artifact": ".local/canonical-native-core/librcs-263a2de857d38033.rlib",
   "native_core_sha256": "a0fdd970aab667166f2ee05e11f4fd4ef12fc432018ce98f018c2abf68aa7e01",
-  "lean_source_compilation": "WordDsl and PackedArithmetic compiled; export parsed by Rust. Last coefficient input canonicalization edit is source-only pending integration recheck.",
+  "lean_source_compilation": "WordDsl, PackedArithmetic and Memory compiled; the direct canonical export was parsed by Rust, including coefficient input canonicalization.",
   "canonical_cases": 352,
   "admitted_cases": 138,
   "changed_result_native_rejections": 1932,

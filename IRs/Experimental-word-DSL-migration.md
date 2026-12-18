@@ -35,13 +35,21 @@ Fixed slices do not claim that arbitrary bit projection is F64-linear. For r = s
 
 ## Direct packed ADD/SUB
 
-The source declares 22 input carriers: run, frame, code, clock, PC, packed hot context, code size, four code limbs, eight stack-value limbs and three previous timestamps. The hot carrier contains gas32, height11 and paid-memory21. The source uses the existing nine-word control tuple directly.
+The source declares 22 input carriers: run, frame, code, clock, PC, packed hot context, code size, four code limbs, eight stack-value limbs and three previous timestamps. The hot carrier contains remaining gas (32 bits), stack height (11 bits) and paid memory extent (21 bits). The source uses the existing nine-word control tuple directly.
 
 Instructions are the four-limb arithmetic operation, checked clock/PC increments, a packed hot subtraction, a height slice, a checked index subtraction, the low-PC slice, CodeByte and three checked timestamp subtractions. Assertions check the hot subtraction's gas/height carry taps and the successor height range. These declarations produce the 36-word layout directly. No legacy matcher or rewrite from a 59-word imported program is involved.
 
 CodeByte takes `[code_word_0, code_word_1, code_word_2, code_word_3, byte_index, result]`. Packed arithmetic supplies byte_index = 31 XOR low_PC. The five-stage byte-selection tree has 248 products. Intermediate mux wires stay in local chiplet workspace rather than the global witness.
 
 `IRs/Experimental-packed-arithmetic.md` records the packed arithmetic construction and its earlier baseline layout. Canonical authoring is now the direct schema-v2 source above. The current scope is executable correctness checks, protocol integration and measurements. Formal equivalence obligations may be recorded, but proving them is outside this pass.
+
+## Direct memory expansion
+
+The nonempty growing-range source is `ZkEvm.WordDsl.Memory.grow`. Its 10 inputs are remaining gas, old paid extent, four offset limbs and four count limbs. It returns remaining gas and the new paid extent. Empty ranges and ranges inside the paid extent retain separate paths; this source does not constrain the arbitrary offset allowed on an empty-range path.
+
+The source computes required extent as the complete `(offset + count + 31) >> 5`, then uses Narrow21 on that extent. This checks the high bits rather than discarding them. It uses two exact squares and computes C(w) = 3w + floor(w²/512) for each extent. It subtracts C(new) − C(old) from gas only after retaining the full cost. The source checks nonempty count, strict growth, input ranges and affordability.
+
+With the current fixed chiplet collection, the alternative difference-product route needs one 21×21 product for the 21×22 wrapper and another Narrow21 invocation for the old nine-bit square, in addition to selection/split plumbing. The direct two-square construction uses the same number of actual multiplication-family invocations and has simpler data flow. Its provisional inventory is 25 primary words, 10 AddCarry, 12 AND and two Narrow21 invocations, with 82 raw image words; execution and proof timing remain to be checked.
 
 ## Rewriting further families
 
