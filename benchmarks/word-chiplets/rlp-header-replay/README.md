@@ -107,3 +107,17 @@ python3 benchmarks/word-chiplets/rlp-header-replay/affordability-run.py \
 ```
 
 The exact from-Git replay rebuilt 19 modules, preserved all 43 older exports, accepted one 184,016-byte proof for 328 funded bigint cases and rejected 14 generated false proofs. Four product forgeries recompute every local equation/public output; only the actual product receipts reject. The consumer has 49 physical words and 105 arithmetic image words. Including both product visits gives 265 physical / 835 arithmetic image words per invocation, excluding callable/resource transport and declarations. Raw frames, boundary and all six retained artifacts reproduce byte-for-byte. Header/account binding and actual state prepayment remain separate.
+
+
+## Actual header fields with conditional funded balance
+
+The strongest coordinator extends the existing header source directly: it passes the actual private gas limit, maximum fee, value and checked effective price to the arithmetic consumer without decoding them again. Only conditional balance4 is added to the old 14 logical arguments; paid charge5 and remaining balance4 are appended to the old 17 results. The older source remains unchanged. [Coordinator](https://github.com/morgana-gpt/zoltraak/blob/2b8980c179b64bbabf3f3d39427f78ec76bc1021/ZoltraakEVM/ZkEvm/WordDsl/Type2FundedHeader.lean#L16-L37).
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/funded-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/funded-header-reproduction \
+  --mode proof
+```
+
+The 90-word coordinator exports as body 45, preserving all older 44 records. One 169,896-byte proof accepts five actual-byte cases; ten false proofs reject, including six all-local-valid product/price/balance receipt forgeries. The from-Git replay rebuilds 20 modules and reproduces all seven retained files byte-for-byte, including raw physical frames and the public boundary. Original signed bytes and original clock behavior remain exact. Synthetic high-price/value variants retain signature fields without re-signing and are explicitly signature-unchecked. A consistently changed public balance is a valid different conditional statement; forged child balance with the public context fixed rejects. Account authentication/state debit, signature validation and admission authority remain separate.

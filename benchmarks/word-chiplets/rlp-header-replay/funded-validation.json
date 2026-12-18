@@ -1,0 +1,774 @@
+{
+  "source_commit": "2b8980c179b64bbabf3f3d39427f78ec76bc1021",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/funded-header-from-git-v1",
+  "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+  "prior_source_records_exact": 44,
+  "source_bodies": 45,
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 645359,
+      "sha256": "f9f3f5962f62d0e258e85aa91ba7aac97b60fd74e20022b849ea38971f7bb903"
+    },
+    "funded-fixtures.json": {
+      "bytes": 72017,
+      "sha256": "df6878f89f4c9cd577084e50685433b897825c20365983601f136a30f5d86640"
+    },
+    "frames.json": {
+      "bytes": 401670,
+      "sha256": "258b2b0de9d770b102755174a5bb7f4b3eb5b1763b80eb7788969f0f44d749a2"
+    },
+    "rows.json": {
+      "bytes": 679185,
+      "sha256": "c6566cce83a354bf2d1ef1425dae4ba4d1d1386b3409cb193489d2b0e202f477"
+    },
+    "boundary.json": {
+      "bytes": 30106,
+      "sha256": "4133e5a581ff3beddb1f4374e424459b85c54408c5ed49cac7c342194c56992e"
+    },
+    "funded-header.proof": {
+      "bytes": 169896,
+      "sha256": "d858914579ff55740c7662062a540bcabddef5ddc726be28d62cce048d39a765"
+    },
+    "report.json": {
+      "bytes": 16357,
+      "sha256": "404c6a30c78a65fff1a3d66e47222c114158fc22df370c6be7637743f484f1bd"
+    }
+  },
+  "validation": {
+    "from_git_wrapper_passed": true,
+    "lean_modules_rebuilt": 20,
+    "seven_retained_files_byte_identical": true,
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "replay_manifest": {
+      "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+      "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+      "sources_sha256": "f9f3f5962f62d0e258e85aa91ba7aac97b60fd74e20022b849ea38971f7bb903",
+      "fixtures_sha256": "df6878f89f4c9cd577084e50685433b897825c20365983601f136a30f5d86640",
+      "source_file_sha256": {
+        "benchmarks/word-chiplets/rlp-header-replay/make-funded-fixtures.py": "886e44fbb07c0ddcf85c143e69e2b7d6d2e71f6868372728b486e3a13e2b2912",
+        "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+        "benchmarks/word-chiplets/rlp-header-replay/make-access-fixtures.py": "b220a13139302e4a386c95cfe5bd3e902a2eb9c263d8e2d2f3e0e5de20d40be3",
+        "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "4ebbf0db315603ee67306953ef70ff134f2a6074a5a87f8be0079da6ece2a09c",
+        "benchmarks/word-chiplets/rlp-header-replay/access-trace.rs": "3b0a0abd32122e321174504e93647247d0932ceb83ab89e6d8bf4f79cdbf75da",
+        "benchmarks/word-chiplets/rlp-header-replay/counted-replay.rs": "22a2b1ac3dfe0297d4947ab1b68d037f95e0123f881cde84e279b6be5393fed7",
+        "benchmarks/word-chiplets/rlp-header-replay/funded-replay.rs": "1bc690f92468d33eb9de535821dbd481307df677a426b0dcc60cf4282410af85",
+        "benchmarks/word-chiplets/rlp-header-replay/funded-run.py": "da9d3dcf330bc7589f65910850565fab885314e65bdd13d897e19551fe69b0cd",
+        "benchmarks/word-chiplets/rlp-header-replay/export-funded-header.lean": "6d9fd47228fba8db39e143c7226e0cb2da890486ed800c5a89f41a19f1776539",
+        "benchmarks/word-chiplets/rlp-header-replay/export-fee-affordability.lean": "2e382dc43562250d18970be6b892b46251339f39ee6fd3a8f4773e823ff597da",
+        "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+        "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+        "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+        "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+        "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+        "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+        "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+        "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt64.lean": "b0016d0dea7978caf766a2e6487c205357d4708543fbc4c7f9143fabd929e6bd",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2NonceGas.lean": "d2de86d79dd84b98f9debb75ec486c281d618248b77025070d4da76ba0cb738b",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt256.lean": "27379a0a94834ec071da64c14e18b03af1fdff334a9918f8443dcf60be353ef8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2FeeValue.lean": "b81cd8af6dfd54a2951ed9d39c73abe8c542fe7f6b6f278f1d15ab870756b9c8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessList.lean": "3653fbf7498a6a09a9ca30430f8bbfa4c5f9e80658e146873f5867c92b02209f",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessCounted.lean": "ec1452a3c9d028219bbd0ea2e2e002fb1e29a54f13d93b2932ce47f9cbe270f0",
+        "ZoltraakEVM/ZkEvm/WordDsl/GasPriceProduct.lean": "a8ffc22a06a88830d992ade37ce5027366151b695fea546e339baeca89a2e3a8",
+        "ZoltraakEVM/ZkEvm/WordDsl/FeeAffordability.lean": "2860c21e2adcc89542c43108770abeec2fc2d25e9d7c1b64b0126dc3303e95f1",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2FundedHeader.lean": "5eed43a2837f96433c2c19d4451b832e1e9ea06c4e99901d618a0a08355e34e8"
+      },
+      "report_sha256": "404c6a30c78a65fff1a3d66e47222c114158fc22df370c6be7637743f484f1bd",
+      "mode": "proof",
+      "native_workers": 4,
+      "rayon_workers": 4,
+      "address_space_cap_bytes": 25769803776
+    }
+  },
+  "report": {
+    "coordinator_logical_arguments": 18,
+    "coordinator_primary_words": 90,
+    "coordinator_returns": 26,
+    "negative_cases": 4,
+    "one_actual_header_parse_per_case": true,
+    "original_raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+    "positive_cases": 5,
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 169896
+    },
+    "preserved_prior_source_bodies": 44,
+    "rejection_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "original-envelope-one-unit-underfunded",
+        "proof_bytes": 132496,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "actual-full32-byte-effective-price-unfunded",
+        "proof_bytes": 131136,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "actual-full32-byte-cap-unfunded-even-with-low-effective-price",
+        "proof_bytes": 131024,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "actual-cost-plus-value-crosses-bit256",
+        "proof_bytes": 131392,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged maximum product with recomputed local/public outputs",
+        "proof_bytes": 131584,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged paid product with recomputed local/public outputs",
+        "proof_bytes": 131184,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged child effective price with recomputed local/public outputs",
+        "proof_bytes": 131328,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged child balance while public conditional context stays fixed",
+        "proof_bytes": 132240,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged byte-bound fee cap with recomputed fee and funding outputs",
+        "proof_bytes": 132064,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged away complete high products despite actual high-price bytes",
+        "proof_bytes": 132384,
+        "rejected": true
+      }
+    ],
+    "scope": "Actual immutable envelope bytes bind funding arithmetic against explicit balance context. Synthetic high-value/price variants retain signature fields without re-signing; neither signatures, account state nor transaction validity are claimed.",
+    "source_bodies": 45,
+    "summaries": [
+      {
+        "label": "original-signed-envelope-funded",
+        "original_signed_bytes_unchanged": true,
+        "raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+        "summary": {
+          "access_clock_next": 161,
+          "access_payload_length": 783,
+          "access_payload_start": 114,
+          "account_balance_authenticated": false,
+          "actual_access_addresses": 5,
+          "actual_access_storage_keys": 20,
+          "actual_chain_limbs": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "actual_fee_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_nonzero_bytes": 57,
+          "actual_priority_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_value_limbs": [
+            1510139554,
+            0,
+            0,
+            0
+          ],
+          "actual_zero_bytes": 2,
+          "bound_access_addresses": 5,
+          "bound_access_storage_keys": 20,
+          "bridge_nonzero_bytes": 57,
+          "bridge_zero_bytes": 2,
+          "caller_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0,
+            1510139554,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            1633596343,
+            0,
+            0,
+            0
+          ],
+          "cell_read_clocks": [
+            162,
+            163,
+            164
+          ],
+          "chain_read_clock": 119,
+          "completion_clock": 165,
+          "conditional_balance": [
+            10808781045908532,
+            0,
+            0,
+            0
+          ],
+          "data_length": 59,
+          "data_start": 52,
+          "decoded_gas_limit": 198737,
+          "decoded_nonce": 20207,
+          "fee_gas_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "fee_read_clock": 117,
+          "funding_receipt_results": [
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            1633596343,
+            0,
+            0,
+            0
+          ],
+          "gas_read_clock": 115,
+          "nonce_gas_bound_to_actual_views": true,
+          "nonce_read_clock": 114,
+          "priority_read_clock": 116,
+          "request_clock": 161,
+          "standalone_prefix_public_calls": 0,
+          "type2_authorization_count_is_literal_zero": true,
+          "value_read_clock": 118
+        },
+        "synthetic_variant_signature_unchecked": false
+      },
+      {
+        "label": "original-signed-envelope-consistently-changed-conditional-balance",
+        "original_signed_bytes_unchanged": true,
+        "raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+        "summary": {
+          "access_clock_next": 161,
+          "access_payload_length": 783,
+          "access_payload_start": 114,
+          "account_balance_authenticated": false,
+          "actual_access_addresses": 5,
+          "actual_access_storage_keys": 20,
+          "actual_chain_limbs": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "actual_fee_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_nonzero_bytes": 57,
+          "actual_priority_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_value_limbs": [
+            1510139554,
+            0,
+            0,
+            0
+          ],
+          "actual_zero_bytes": 2,
+          "bound_access_addresses": 5,
+          "bound_access_storage_keys": 20,
+          "bridge_nonzero_bytes": 57,
+          "bridge_zero_bytes": 2,
+          "caller_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0,
+            1510139554,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            1633597342,
+            0,
+            0,
+            0
+          ],
+          "cell_read_clocks": [
+            162,
+            163,
+            164
+          ],
+          "chain_read_clock": 119,
+          "completion_clock": 165,
+          "conditional_balance": [
+            10808781045909531,
+            0,
+            0,
+            0
+          ],
+          "data_length": 59,
+          "data_start": 52,
+          "decoded_gas_limit": 198737,
+          "decoded_nonce": 20207,
+          "fee_gas_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "fee_read_clock": 117,
+          "funding_receipt_results": [
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            1633597342,
+            0,
+            0,
+            0
+          ],
+          "gas_read_clock": 115,
+          "nonce_gas_bound_to_actual_views": true,
+          "nonce_read_clock": 114,
+          "priority_read_clock": 116,
+          "request_clock": 161,
+          "standalone_prefix_public_calls": 0,
+          "type2_authorization_count_is_literal_zero": true,
+          "value_read_clock": 118
+        },
+        "synthetic_variant_signature_unchecked": false
+      },
+      {
+        "label": "actual-high-price-bytes-funded",
+        "original_signed_bytes_unchanged": false,
+        "raw_sha256": "97bc2724b9d768cc857de070a12ac955d6810c22b62ccbc1a98c8314b100b0a1",
+        "summary": {
+          "access_clock_next": 161,
+          "access_payload_length": 783,
+          "access_payload_start": 162,
+          "account_balance_authenticated": false,
+          "actual_access_addresses": 5,
+          "actual_access_storage_keys": 20,
+          "actual_chain_limbs": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "actual_fee_limbs": [
+            0,
+            0,
+            0,
+            4294967296
+          ],
+          "actual_nonzero_bytes": 57,
+          "actual_priority_limbs": [
+            0,
+            0,
+            0,
+            4294967296
+          ],
+          "actual_value_limbs": [
+            1510139554,
+            0,
+            0,
+            0
+          ],
+          "actual_zero_bytes": 2,
+          "bound_access_addresses": 5,
+          "bound_access_storage_keys": 20,
+          "bridge_nonzero_bytes": 57,
+          "bridge_zero_bytes": 2,
+          "caller_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            0,
+            0,
+            0,
+            4294967296,
+            1510139554,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            853568915505152,
+            0,
+            1633596343,
+            0,
+            0,
+            0
+          ],
+          "cell_read_clocks": [
+            162,
+            163
+          ],
+          "chain_read_clock": 119,
+          "completion_clock": 164,
+          "conditional_balance": [
+            1633596343,
+            0,
+            0,
+            853568915505152
+          ],
+          "data_length": 59,
+          "data_start": 100,
+          "decoded_gas_limit": 198737,
+          "decoded_nonce": 20207,
+          "fee_gas_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            0,
+            0,
+            0,
+            4294967296
+          ],
+          "fee_read_clock": 117,
+          "funding_receipt_results": [
+            0,
+            0,
+            0,
+            853568915505152,
+            0,
+            1633596343,
+            0,
+            0,
+            0
+          ],
+          "gas_read_clock": 115,
+          "nonce_gas_bound_to_actual_views": true,
+          "nonce_read_clock": 114,
+          "priority_read_clock": 116,
+          "request_clock": 161,
+          "standalone_prefix_public_calls": 0,
+          "type2_authorization_count_is_literal_zero": true,
+          "value_read_clock": 118
+        },
+        "synthetic_variant_signature_unchecked": true
+      },
+      {
+        "label": "actual-high-cap-bytes-low-effective-price-funded",
+        "original_signed_bytes_unchanged": false,
+        "raw_sha256": "4b8293f1e2f36c29728d6234dd8f2b24cc34d3144e2e0d8c8db48e70a0c1c441",
+        "summary": {
+          "access_clock_next": 161,
+          "access_payload_length": 783,
+          "access_payload_start": 133,
+          "account_balance_authenticated": false,
+          "actual_access_addresses": 5,
+          "actual_access_storage_keys": 20,
+          "actual_chain_limbs": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "actual_fee_limbs": [
+            0,
+            0,
+            0,
+            4294967296
+          ],
+          "actual_nonzero_bytes": 57,
+          "actual_priority_limbs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "actual_value_limbs": [
+            1510139554,
+            0,
+            0,
+            0
+          ],
+          "actual_zero_bytes": 2,
+          "bound_access_addresses": 5,
+          "bound_access_storage_keys": 20,
+          "bridge_nonzero_bytes": 57,
+          "bridge_zero_bytes": 2,
+          "caller_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0,
+            1510139554,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            18435935295930835770,
+            18446744073709551615,
+            18446744073709551615,
+            853568915505151
+          ],
+          "cell_read_clocks": [
+            162,
+            163,
+            164
+          ],
+          "chain_read_clock": 119,
+          "completion_clock": 165,
+          "conditional_balance": [
+            1633596343,
+            0,
+            0,
+            853568915505152
+          ],
+          "data_length": 59,
+          "data_start": 71,
+          "decoded_gas_limit": 198737,
+          "decoded_nonce": 20207,
+          "fee_gas_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "fee_read_clock": 117,
+          "funding_receipt_results": [
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            18435935295930835770,
+            18446744073709551615,
+            18446744073709551615,
+            853568915505151
+          ],
+          "gas_read_clock": 115,
+          "nonce_gas_bound_to_actual_views": true,
+          "nonce_read_clock": 114,
+          "priority_read_clock": 116,
+          "request_clock": 161,
+          "standalone_prefix_public_calls": 0,
+          "type2_authorization_count_is_literal_zero": true,
+          "value_read_clock": 118
+        },
+        "synthetic_variant_signature_unchecked": true
+      },
+      {
+        "label": "actual-high-message-value-bytes-funded",
+        "original_signed_bytes_unchanged": false,
+        "raw_sha256": "47fc258d7303c2c5535f365dbb2c4da5517e79c706c7683b95a7decb27092f4d",
+        "summary": {
+          "access_clock_next": 161,
+          "access_payload_length": 783,
+          "access_payload_start": 139,
+          "account_balance_authenticated": false,
+          "actual_access_addresses": 5,
+          "actual_access_storage_keys": 20,
+          "actual_chain_limbs": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "actual_fee_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_nonzero_bytes": 57,
+          "actual_priority_limbs": [
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "actual_value_limbs": [
+            0,
+            0,
+            0,
+            4294967296
+          ],
+          "actual_zero_bytes": 2,
+          "bound_access_addresses": 5,
+          "bound_access_storage_keys": 20,
+          "bridge_nonzero_bytes": 57,
+          "bridge_zero_bytes": 2,
+          "caller_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4294967296,
+            1,
+            0,
+            0,
+            0,
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            123456789,
+            0,
+            0,
+            4294967296
+          ],
+          "cell_read_clocks": [
+            162,
+            163,
+            164
+          ],
+          "chain_read_clock": 119,
+          "completion_clock": 165,
+          "conditional_balance": [
+            10808779535768978,
+            0,
+            0,
+            4294967296
+          ],
+          "data_length": 59,
+          "data_start": 77,
+          "decoded_gas_limit": 198737,
+          "decoded_nonce": 20207,
+          "fee_gas_results": [
+            20208,
+            126817,
+            71920,
+            23300,
+            59,
+            54387353197,
+            0,
+            0,
+            0
+          ],
+          "fee_read_clock": 117,
+          "funding_receipt_results": [
+            10808779412312189,
+            0,
+            0,
+            0,
+            0,
+            123456789,
+            0,
+            0,
+            4294967296
+          ],
+          "gas_read_clock": 115,
+          "nonce_gas_bound_to_actual_views": true,
+          "nonce_read_clock": 114,
+          "priority_read_clock": 116,
+          "request_clock": 161,
+          "standalone_prefix_public_calls": 0,
+          "type2_authorization_count_is_literal_zero": true,
+          "value_read_clock": 118
+        },
+        "synthetic_variant_signature_unchecked": true
+      }
+    ],
+    "two_actual_product_receipts_per_case": true
+  }
+}
