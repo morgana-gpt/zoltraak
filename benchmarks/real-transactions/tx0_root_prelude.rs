@@ -76,14 +76,28 @@ struct Builder<'a> {
     prelude: RootPrelude,
 }
 impl Builder<'_> {
-    fn record(&mut self, operation: Value, replacement_key: Option<String>, frames: Frames) -> Result<validate::WordMessages> {
+    fn record(&mut self, operation: Value, replacement_key: Option<String>, frames: Frames,
+        declares_memory: bool) -> Result<validate::WordMessages> {
         validate::local_frames(&self.program.source, &frames)?;
         let messages = validate::word_messages(&self.program.source, &frames)?;
         for (rows, delta) in [(&messages.sends, 1), (&messages.receives, -1)] {
             for row in rows { *self.prelude.balance.entry(row.clone()).or_default() += delta; }
         }
+        let mut receives = BTreeMap::<Vec<u64>, usize>::new();
+        for row in &messages.receives {
+            if row.len() == 9 && row[0] == 1 { *receives.entry(row.clone()).or_default() += 1; }
+        }
         for row in &messages.sends {
             if row.len() == 9 && row[0] == 1 {
+                let cancels = receives.get_mut(row).is_some_and(|count| {
+                    if *count == 0 { false } else { *count -= 1; true }
+                });
+                // Equal read/write packets have no history effect. Only the
+                // explicit owned declaration producers below may seed such a
+                // provisional zero-clock history. An inactive partial tail
+                // must never replace the scanner's actual last code word.
+                if cancels && (!declares_memory || self.prelude.memory
+                    .get(&(row[1], row[2], row[3])).is_some_and(|old| old != row)) { continue; }
                 // Packet enumeration is by physical component, not execution
                 // order. Strict resource clocks select the final history.
                 let key = (row[1], row[2], row[3]);
@@ -105,7 +119,9 @@ impl Builder<'_> {
             .ok_or_else(|| invalid(format!("missing root-prelude component {component}")))?;
         let execution = self.program.run(id as u32, &inputs, |_, site, context, count|
             integers::witness_advice(site, context, count))?;
-        self.record(json!({"kind":"kernel","component":component,"inputs":inputs}), replacement_key, execution.frames)
+        let declares_memory = matches!(component, "code_scan_direct_first" | "code_scan_direct_rest"
+            | "code_scan_done" | "root_environment_declare");
+        self.record(json!({"kind":"kernel","component":component,"inputs":inputs}), replacement_key, execution.frames, declares_memory)
     }
     fn account_endpoint(&self, owner: &[u64; 3], key: u64) -> Result<Vec<u64>> {
         let rows: Vec<_> = self.prelude.balance.iter().filter(|(row, count)|
@@ -146,7 +162,7 @@ impl Builder<'_> {
         require(execution.report.request == request && execution.report.completion[4..8] == digest,
             "actual code Keccak does not match authenticated account hash")?;
         let completion = execution.report.completion.clone();
-        self.record(json!({"kind":"hash","job":job}), None, execution.frames)?;
+        self.record(json!({"kind":"hash","job":job}), None, execution.frames, false)?;
         let mut inputs = pending[1..].to_vec(); inputs.extend(&completion[3..8]); inputs.push(0);
         let messages = self.kernel("code_load_hash_complete", inputs, Some(format!("tx0:code-manifest:{handle}")))?;
         unique(&messages.sends, 40)
