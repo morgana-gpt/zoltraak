@@ -7,6 +7,7 @@ use rcs::programs::evm::{admitted_message, declarations, message_plan, message_w
     root_auxiliary, root_public, trie_accounts, validate};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{collections::{BTreeMap, BTreeSet}, path::PathBuf};
 
 const BLOCK: u64 = 18_884_864;
@@ -16,6 +17,8 @@ const FRAME: u64 = 1;
 const INPUT_OWNER: u64 = (1 << 48) + 29;
 const FINAL_CLOCK: u64 = 1_000_000;
 const TX_HASH: &str = "0x47c3f96f6b7485c3d95c997c55d705f176c1d2564fad36fa9e094348df571b02";
+const BUNDLE_SHA: &str = "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad";
+const SOURCE_SHA: &str = "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd";
 const CALLER: [u64; 3] = [13_970_677_754_229_403_621, 15_956_949_102_304_770_204, 2_502_042_256];
 const TARGET: [u64; 3] = [4_442_463_761_353_200_708, 3_748_493_853_119_996_023, 2_858_704_610];
 const EMPTY_HASH: [u64; 4] = [0x7bfad8045d85a470, 0xe500b653ca82273b,
@@ -54,7 +57,9 @@ struct Node {
 #[serde(deny_unknown_fields)]
 struct Input {
     schema_version: u32,
+    bundle_sha256: String,
     transaction_hash: String,
+    scope: String,
     admission: admitted_message::AdmittedMessage,
     old_root: [u64; 4],
     new_root: [u64; 4],
@@ -83,7 +88,8 @@ fn add(a: [u64; 4], b: [u64; 4]) -> Result<[u64; 4]> {
 }
 fn check(input: &Input) -> Result<(&AccountPair, &AccountPair)> {
     let a = &input.admission;
-    require(input.schema_version == 1 && input.transaction_hash == TX_HASH, "tx29 input identity")?;
+    require(input.schema_version == 1 && input.transaction_hash == TX_HASH
+        && input.bundle_sha256 == BUNDLE_SHA && !input.scope.is_empty(), "tx29 input identity")?;
     require(matches!(a.kind, admitted_message::MessageKind::Call)
         && a.run == RUN && a.generation == RUN && a.initial_clock == CLOCK,
         "tx29 admitted namespace/kind")?;
@@ -315,8 +321,12 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     if args.len() != 3 { return Err("SOURCE_JSON TX29_INPUT_JSON FRESH_OUTPUT_DIR".into()); }
     let out = PathBuf::from(&args[2]); if out.exists() { return Err("fresh output required".into()); }
-    let (program, names) = rcs::programs::evm::circuit::compile(&std::fs::read_to_string(&args[0])?, 0)?;
-    let input: Input = serde_json::from_slice(&std::fs::read(&args[1])?)?;
+    let source = std::fs::read(&args[0])?;
+    if format!("{:x}", Sha256::digest(&source)) != SOURCE_SHA { return Err("tx29 original source hash mismatch".into()); }
+    let (program, names) = rcs::programs::evm::circuit::compile(&String::from_utf8(source)?, 0)?;
+    let input_bytes = std::fs::read(&args[1])?;
+    let provenance: Value = serde_json::from_slice(&input_bytes)?;
+    let input: Input = serde_json::from_slice(&input_bytes)?;
     let plan = build(&program, &names, input)?;
     let execution = message_plan::execute(&program, &names, serde_json::from_value(plan.clone())?)?;
     for (name, frames) in names.iter().zip(&execution.witness.frames) {
@@ -331,6 +341,11 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     std::fs::write(out.join("message-plan.json"), serde_json::to_vec_pretty(&plan)?)?;
     std::fs::write(out.join("message-witness.json"), serde_json::to_vec(&execution.witness)?)?;
     std::fs::write(out.join("validation.json"), serde_json::to_vec_pretty(&execution.report)?)?;
+    std::fs::write(out.join("input-provenance.json"), serde_json::to_vec_pretty(&json!({
+        "bundle_sha256":provenance["bundle_sha256"],"input_scope":provenance["scope"],
+        "input_sha256":format!("{:x}",Sha256::digest(&input_bytes)),"source_sha256":SOURCE_SHA,
+        "arithmetic_scope":"P29/Q29 account balances checked; preparation and fees are separately authenticated",
+        "no_new_proof":true,"history_admission_controls":4}))?)?;
     println!("{}", json!({"completed":true,"no_new_proof":true,"scope":"actualtx29 admitted-message conditional on authenticated P29/Q29, not full block proof","output":out}));
     Ok(())
 }
