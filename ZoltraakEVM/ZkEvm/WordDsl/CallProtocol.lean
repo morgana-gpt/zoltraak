@@ -51,14 +51,14 @@ def Prepared.fields (prepared : Prepared) : Array Expr :=
 def Prepared.message (prepared : Prepared) : Array Expr :=
   #[literal 28] ++ prepared.fields
 
-/-- Resolved CALL payload, 36 words. childStorageEpoch names the selected
-storage owner: the parent's epoch for CALLCODE/DELEGATECALL and the target
-account's authenticated kind-16/key-3 value for CALL/STATICCALL. It must
-never be replaced by an executed or delegated code owner's epoch.
+/-- Resolved CALL payload, 35 words. The original recipient metadata carries
+the target owner's epoch. Entry selects that epoch for CALL/STATICCALL and
+the parent's epoch for CALLCODE/DELEGATECALL. It must never substitute an
+executed or delegated code owner's epoch.
 
-recipientMetadata is the original target's [nonce,code handle,size,exists]
-record, used by value-transfer/touch effects; it is independent of execution
-code selection. isNative and emptyTouch are canonical source-derived flags.
+recipientMetadata is the original target's packed account metadata, used
+by value-transfer/touch effects and epoch selection. It is independent of
+execution code selection. isNative and emptyTouch are canonical flags.
 -/
 structure Resolved where
   prepared : Prepared
@@ -66,30 +66,27 @@ structure Resolved where
   executedCodeSize : Expr
   isNative : Expr
   emptyTouch : Expr
-  childStorageEpoch : Expr
   recipientMetadata : Word256
 
 def Resolved.fields (resolved : Resolved) : Array Expr :=
   resolved.prepared.fields ++ #[resolved.executedCodeOwner,resolved.executedCodeSize,
-    resolved.isNative,resolved.emptyTouch,resolved.childStorageEpoch] ++ resolved.recipientMetadata.toArray
+    resolved.isNative,resolved.emptyTouch] ++ resolved.recipientMetadata.toArray
 
 def Resolved.message (resolved : Resolved) : Array Expr :=
   #[literal 29] ++ resolved.fields
 
-/-- One-level delegated-code lookup, 35 words. The selected storage epoch
-is inherited from the original target resolution, before code delegation.
-Only code metadata is read at the delegate address; its account epoch is
-irrelevant. No reserved code/touch fields are overloaded with address limbs.
+/-- One-level delegated-code lookup, 34 words. The original target metadata
+is preserved across delegation. Only code metadata is read at the delegate
+address; its account epoch is irrelevant to child storage. No reserved
+code/touch fields are overloaded with address limbs.
 -/
 structure Delegated where
   prepared : Prepared
   delegateAddress : Owner160
-  childStorageEpoch : Expr
   recipientMetadata : Word256
 
 def Delegated.fields (delegated : Delegated) : Array Expr :=
-  delegated.prepared.fields ++ delegated.delegateAddress.toArray ++
-    #[delegated.childStorageEpoch] ++ delegated.recipientMetadata.toArray
+  delegated.prepared.fields ++ delegated.delegateAddress.toArray ++ delegated.recipientMetadata.toArray
 
 def Delegated.message (delegated : Delegated) : Array Expr :=
   #[literal 31] ++ delegated.fields
