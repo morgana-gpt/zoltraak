@@ -216,7 +216,7 @@ impl ResourceAdvice {
             let mut range = |role, offset, length| {
                 let captured=covering(offset,length).map_err(|e|format!("{e:#}"));
                 let before=match &captured {
-                    Ok(&(at,n))=>memory(i,at,n,true).map_err(|e|format!("{e:#}")),
+                    Ok((at,n))=>memory(i,*at,*n,true).map_err(|e|format!("{e:#}")),
                     Err(e)=>Err(e.clone()),
                 };
                 p.ranges.push(Range {role,offset,length,captured,before});
