@@ -1,0 +1,91 @@
+     Locking 25 packages to latest Rust 1.98.1 compatible versions
+    Checking tracing v0.1.45
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/dsl-macros)
+    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/witness-runtime)
+    Checking rcs v0.1.0 (/home/codex/work/lean-agents/word-fused-t2)
+warning: unused import: `DenseChiplet`
+  --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/permutation.rs:21:42
+   |
+21 |     tiling::{ChipletId, ComponentImages, DenseChiplet, Invocation, Signature},
+   |                                          ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `DyadicChipletShape`
+ --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/protocol.rs:8:14
+  |
+8 |     dyadic::{DyadicChipletShape, WordLayout},
+  |              ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::and64`
+ --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/raw_gkr.rs:6:5
+  |
+6 | use super::and64;
+  |     ^^^^^^^^^^^^
+
+warning: unused import: `PackedBits`
+ --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/raw_gkr.rs:8:49
+  |
+8 | use super::boolean_gkr::{self, NormalizedClaim, PackedBits, QuadraticLayer};
+  |                                                 ^^^^^^^^^^
+
+warning: unused import: `DenseChiplet`
+ --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/staged.rs:8:25
+  |
+8 |     tiling::{ChipletId, DenseChiplet},
+  |                         ^^^^^^^^^^^^
+
+warning: method `at` is never used
+  --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/boolean_gkr.rs:48:8
+   |
+17 | impl LinearBits {
+   | --------------- method in this implementation
+...
+48 |     fn at(&self, words: &[Vec<u64>], pack: usize) -> u64 {
+   |        ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `row_pieces` is never read
+  --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/fused_coefficients.rs:70:5
+   |
+64 | pub struct RoutedCoefficients {
+   |            ------------------ field in this struct
+...
+70 |     row_pieces: Vec<Vec<usize>>,
+   |     ^^^^^^^^^^
+   |
+   = note: `RoutedCoefficients` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `arithmetic_words` is never used
+   --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/mask64.rs:138:4
+    |
+138 | fn arithmetic_words(amount: u64, mask: u64, mode: MaskMode) -> [u64; 3] {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+  --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/protocol.rs:82:11
+   |
+82 |     Empty(ChipletId),
+   |     ----- ^^^^^^^^^
+   |     |
+   |     field in this variant
+   |
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+82 -     Empty(ChipletId),
+82 +     Empty(()),
+   |
+
+warning: field `index` is never read
+  --> /home/codex/work/lean-agents/word-fused-t2/src/word_chiplets/staged.rs:80:5
+   |
+78 | struct Plan {
+   |        ---- field in this struct
+79 |     rows: Vec<(usize, usize)>,
+80 |     index: BTreeMap<(usize, usize), usize>,
+   |     ^^^^^
+
+warning: `rcs` (lib) generated 10 warnings (run `cargo fix --lib -p rcs` to apply 5 suggestions)
+    Checking fused-verifier-feature-check v0.0.0 (/home/codex/work/lean-agents/word-fused-t2/.local/fused-verifier)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.64s
