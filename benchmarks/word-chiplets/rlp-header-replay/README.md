@@ -79,3 +79,17 @@ python3 benchmarks/word-chiplets/rlp-header-replay/access-run.py \
 The exact from-Git gate rebuilt all 17 modules, accepted one 157,704-byte proof for the real original envelope plus 37 positive payloads, and rejected 24 actual false proofs. Three false count receipts recompute all locally valid fee/public outputs; the parsing receipt still rejects. The independent reference checks canonical RLP children; fixed-width byte payloads are never treated as integers. [Replay wrapper](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/benchmarks/word-chiplets/rlp-header-replay/access-run.py#L40-L107), [reference parser](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/benchmarks/word-chiplets/rlp-header-replay/make-access-fixtures.py#L13-L79).
 
 The real payload is `[114,897)`, with five entries and twenty key occurrences. Its parser starts at clock 120 and returns 161; data counting uses reads 162–164 and completion 165. Intrinsic gas remains 71,920. The 17-word public result contract is unchanged, and both independent access-count logical arguments are removed. Warm-set population from the actual values, signature validation, authenticated context/state, affordability/prepayment, root launch and settlement remain separate. The original Shanghai fixture is unchanged; no timing or full transaction-validity claim is made.
+
+
+## Complete gas × price integer multiplication
+
+The pure callable takes 32-bit gas plus four full price limbs and returns all five product limbs, including the high bits above 255. It uses one generic radix-2²¹ body with 26 Narrow21 products, 25 checked additions and exact digit/carry slices. No state or prepayment is performed. [Source](https://github.com/morgana-gpt/zoltraak/blob/bc1bed065179ce4188dfefbbc60b5df88badda41/ZoltraakEVM/ZkEvm/WordDsl/GasPriceProduct.lean#L15-L119).
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/gas-product-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/gas-price-product-reproduction \
+  --mode proof
+```
+
+The from-Git replay rebuilt all 18 dependencies and preserved all 42 earlier export records. One 166,576-byte complete proof covers 362 independent integer-oracle products; eight generated false proofs reject, including dropping a nonzero fifth limb. Actual geometry is 108 named/physical primary words and 365 arithmetic image words. Raw frames are saved for future same-witness backend comparisons; all six retained source/fixture/frame/boundary/proof/report files reproduce byte-for-byte. No backend build, timing or transaction-admission claim is included.

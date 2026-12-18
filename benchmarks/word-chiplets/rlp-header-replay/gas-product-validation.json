@@ -1,0 +1,149 @@
+{
+  "source_commit": "bc1bed065179ce4188dfefbbc60b5df88badda41",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/gas-price-product-from-git-v1",
+  "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+  "prior_source_records_exact": 42,
+  "source_bodies": 43,
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 601921,
+      "sha256": "ee0862e142e956d8276c928a5042901f9ab8a1fc3c88b6c9b91ad5a38b0bed2e"
+    },
+    "gas-product-fixtures.json": {
+      "bytes": 106887,
+      "sha256": "41199532eb8a41071a1553bcf8ffa632e2775a1a612d572401b5e7e480500126"
+    },
+    "frames.json": {
+      "bytes": 451647,
+      "sha256": "8761e9c6fb605f6878a6ed135e7508563a51640cce8654af5ce8e34032f7d9a3"
+    },
+    "boundary.json": {
+      "bytes": 103362,
+      "sha256": "00de03a0a90f94c2ae478f2da29dabc146355dd1b9f96420c091d70463cac1a5"
+    },
+    "gas-product.proof": {
+      "bytes": 166576,
+      "sha256": "949b52809c283b7a5953ece1411898c3aba5d473c75a0fa017cc203a900229b2"
+    },
+    "report.json": {
+      "bytes": 76982,
+      "sha256": "2b3a48a62d9caeb72e55966d952da4c9bb50ef993a2b0fdabe41c2766e5554db"
+    }
+  },
+  "validation": {
+    "from_git_wrapper_passed": true,
+    "lean_modules_rebuilt": 18,
+    "six_retained_files_byte_identical": true,
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "replay_manifest": {
+      "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+      "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+      "sources_sha256": "ee0862e142e956d8276c928a5042901f9ab8a1fc3c88b6c9b91ad5a38b0bed2e",
+      "fixtures_sha256": "41199532eb8a41071a1553bcf8ffa632e2775a1a612d572401b5e7e480500126",
+      "source_file_sha256": {
+        "benchmarks/word-chiplets/rlp-header-replay/make-gas-product-fixtures.py": "65154aa7fc73bfd4a7e6675f5a41217e8fc55fb233fb2539a93492f03d12ef90",
+        "benchmarks/word-chiplets/rlp-header-replay/gas-product-replay.rs": "17c5349506bd70687b24c4aaaf0ede2b0ec7cfd5a17a8d633aeb9a0c44344c0d",
+        "benchmarks/word-chiplets/rlp-header-replay/gas-product-run.py": "24495dfdd7bdffed9702ff63c03dbd40db2c3851fef9f3f62d8983c36ee6cf00",
+        "benchmarks/word-chiplets/rlp-header-replay/export-gas-product.lean": "77397a2a8739a394fd358f0368769dc0a84af3bdeaac9ae283749c09714615eb",
+        "benchmarks/word-chiplets/rlp-header-replay/export-access-header.lean": "0623f491efbfd07518cd6e1ae48bb411d85a26011eb09488c94581d1f3225648",
+        "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+        "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+        "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+        "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+        "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+        "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+        "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+        "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt64.lean": "b0016d0dea7978caf766a2e6487c205357d4708543fbc4c7f9143fabd929e6bd",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2NonceGas.lean": "d2de86d79dd84b98f9debb75ec486c281d618248b77025070d4da76ba0cb738b",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt256.lean": "27379a0a94834ec071da64c14e18b03af1fdff334a9918f8443dcf60be353ef8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2FeeValue.lean": "b81cd8af6dfd54a2951ed9d39c73abe8c542fe7f6b6f278f1d15ab870756b9c8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessList.lean": "3653fbf7498a6a09a9ca30430f8bbfa4c5f9e80658e146873f5867c92b02209f",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessCounted.lean": "ec1452a3c9d028219bbd0ea2e2e002fb1e29a54f13d93b2932ce47f9cbe270f0",
+        "ZoltraakEVM/ZkEvm/WordDsl/GasPriceProduct.lean": "a8ffc22a06a88830d992ade37ce5027366151b695fea546e339baeca89a2e3a8"
+      },
+      "report_sha256": "2b3a48a62d9caeb72e55966d952da4c9bb50ef993a2b0fdabe41c2766e5554db",
+      "mode": "proof",
+      "native_workers": 4,
+      "rayon_workers": 4,
+      "address_space_cap_bytes": 25769803776
+    }
+  },
+  "report_summary": {
+    "arithmetic_image_words": 365,
+    "chiplet_counts": {
+      "AddCarry64": 25,
+      "And64": 54,
+      "NarrowMul21": 26
+    },
+    "named_source_words": 108,
+    "negative_cases": 2,
+    "positive_cases": 362,
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 166576
+    },
+    "preserved_prior_source_bodies": 42,
+    "primary_words_per_visit": 108,
+    "rejection_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "gas-bit32-is-not-silently-truncated",
+        "proof_bytes": 92024,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "gas-high-word-bits-are-not-silently-truncated",
+        "proof_bytes": 93712,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "discarding the complete high product limb",
+        "proof_bytes": 165952,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "altering the top retained 256-bit limb",
+        "proof_bytes": 165584,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "altering the complete low product limb",
+        "proof_bytes": 164648,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "phantom high bits in the final radix column",
+        "proof_bytes": 166168,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "truncated carry at the 256-bit boundary",
+        "proof_bytes": 165120,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "incorrect product crossing a physical price limb",
+        "proof_bytes": 165208,
+        "rejected": true
+      }
+    ],
+    "scope": "Exact ordinary gas_u32 \u00d7 price_u256 \u2192 five complete little-endian 64-bit limbs; no state, affordability or prepayment",
+    "source_bodies": 43
+  }
+}
