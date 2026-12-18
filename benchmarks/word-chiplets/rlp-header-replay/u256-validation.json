@@ -1,0 +1,421 @@
+{
+  "source_commit": "f62ce18a62d2586382d46525e24b8301daaf2357",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u256-v1",
+  "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+  "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+  "prior_source_records_exact": 30,
+  "source_bodies": 36,
+  "source_file_sha256": {
+    "ZoltraakEVM/ZkEvm/WordDsl/InputUInt256.lean": "27379a0a94834ec071da64c14e18b03af1fdff334a9918f8443dcf60be353ef8",
+    "ZoltraakEVM/ZkEvm/WordDsl/Type2FeeValue.lean": "b81cd8af6dfd54a2951ed9d39c73abe8c542fe7f6b6f278f1d15ab870756b9c8",
+    "benchmarks/word-chiplets/rlp-header-replay/counted-replay.rs": "c6c54386aaf0130a5a4010b6f89b2e37442eba0e4b242ad355801e5e61dd8cba",
+    "benchmarks/word-chiplets/rlp-header-replay/export-u256-header.lean": "cda2181b5d129c0b6c78f08255ac91bc5df43ea5ae8ce81d2d60a7bd8ad01454",
+    "benchmarks/word-chiplets/rlp-header-replay/make-u256-fixtures.py": "3a9c7505435c5437bce8fb32bd9ac4e96afdeedd6fe26926c8a59a8877184bd9",
+    "benchmarks/word-chiplets/rlp-header-replay/u256-replay.rs": "94aa6a3aedd5e87740da2274f45bb0bc095958a3c0c9ab640b3e20b91f961ec4"
+  },
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 522142,
+      "sha256": "cffee9d7891e64bc8a1e82aaabbbcb660493f731a79baf0af90a70e5e7d42da1"
+    },
+    "rlp-fixtures.json": {
+      "bytes": 66853,
+      "sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde"
+    },
+    "u256-fixtures.json": {
+      "bytes": 483830,
+      "sha256": "58b7a0f1e60b0a2ad89f6f89105774f7b8d4c0053cffbfe6c50bd2cbfb1710c5"
+    },
+    "rows.json": {
+      "bytes": 4707038,
+      "sha256": "7e1ed333075e2eaac812bb18e7e524f6c380c2611dba33ef1414234dfbd78f55"
+    },
+    "boundary.json": {
+      "bytes": 763700,
+      "sha256": "2bf63565614ee400d6303f13141db7542e7a98d66f8be32103bd85335fa9bda2"
+    },
+    "fee-value.proof": {
+      "bytes": 199640,
+      "sha256": "e35cb19c1648bcb9fa771794c2f8165dc0edc679531bab4ac6b42dba4a513705"
+    },
+    "report.json": {
+      "bytes": 8644,
+      "sha256": "57b9a9faa0ffd901a5315efc14a4f23780fea10b588cad5d5fd9cfcde2909e07"
+    }
+  },
+  "validation": {
+    "new_lean_modules_compiled": [
+      "ZkEvm.WordDsl.InputUInt256",
+      "ZkEvm.WordDsl.Type2FeeValue"
+    ],
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "source_export_fixture_driver_full_proof": "passed",
+    "from_git_wrapper": "Packaged source; first replay queued after the higher-priority quadratic-only native window"
+  },
+  "report": {
+    "independent_fee_and_authorization_arguments_removed": true,
+    "inventory": [
+      {
+        "name": "rlp_item_header_singleton_alignment_0",
+        "primary_words_per_visit": 50,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_1",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_2",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_3",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_short_alignment_0",
+        "primary_words_per_visit": 62,
+        "visits": 4
+      },
+      {
+        "name": "rlp_item_header_short_alignment_1",
+        "primary_words_per_visit": 62,
+        "visits": 3
+      },
+      {
+        "name": "rlp_item_header_short_alignment_2",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_short_alignment_3",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_0",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_1",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_2",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_3",
+        "primary_words_per_visit": 67,
+        "visits": 0
+      },
+      {
+        "name": "type2_header_sequence",
+        "primary_words_per_visit": 121,
+        "visits": 1
+      },
+      {
+        "name": "helper_input_nonzero_prefix",
+        "primary_words_per_visit": 71,
+        "visits": 6
+      },
+      {
+        "name": "input_byte_count_begin_empty",
+        "primary_words_per_visit": 6,
+        "visits": 0
+      },
+      {
+        "name": "input_byte_count_begin_nonempty",
+        "primary_words_per_visit": 11,
+        "visits": 1
+      },
+      {
+        "name": "input_byte_count_more_cells",
+        "primary_words_per_visit": 29,
+        "visits": 2
+      },
+      {
+        "name": "input_byte_count_final_cell",
+        "primary_words_per_visit": 29,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_counted_data",
+        "primary_words_per_visit": 36,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_fee_gas",
+        "primary_words_per_visit": 87,
+        "visits": 1
+      },
+      {
+        "name": "helper_type2_header_counted_data",
+        "primary_words_per_visit": 58,
+        "visits": 0
+      },
+      {
+        "name": "input_uint64_view_empty",
+        "primary_words_per_visit": 6,
+        "visits": 0
+      },
+      {
+        "name": "input_uint64_view_alignment_0",
+        "primary_words_per_visit": 26,
+        "visits": 1
+      },
+      {
+        "name": "input_uint64_view_alignment_1",
+        "primary_words_per_visit": 26,
+        "visits": 0
+      },
+      {
+        "name": "input_uint64_view_alignment_2",
+        "primary_words_per_visit": 26,
+        "visits": 1
+      },
+      {
+        "name": "input_uint64_view_alignment_3",
+        "primary_words_per_visit": 44,
+        "visits": 0
+      },
+      {
+        "name": "helper_type2_nonce_gas_counted_data",
+        "primary_words_per_visit": 60,
+        "visits": 0
+      },
+      {
+        "name": "input_uint256_view_empty",
+        "primary_words_per_visit": 6,
+        "visits": 5
+      },
+      {
+        "name": "input_uint256_view_alignment_0",
+        "primary_words_per_visit": 66,
+        "visits": 261
+      },
+      {
+        "name": "input_uint256_view_alignment_1",
+        "primary_words_per_visit": 66,
+        "visits": 259
+      },
+      {
+        "name": "input_uint256_view_alignment_2",
+        "primary_words_per_visit": 66,
+        "visits": 256
+      },
+      {
+        "name": "input_uint256_view_alignment_3",
+        "primary_words_per_visit": 66,
+        "visits": 259
+      },
+      {
+        "name": "helper_type2_fee_value_counted_data",
+        "primary_words_per_visit": 75,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_anchor",
+        "primary_words_per_visit": 6,
+        "visits": 1037
+      },
+      {
+        "name": "declare_immutable_input_1",
+        "primary_words_per_visit": 15,
+        "visits": 2077
+      },
+      {
+        "name": "declare_immutable_input_16",
+        "primary_words_per_visit": 150,
+        "visits": 1
+      }
+    ],
+    "original_raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 199640
+    },
+    "rejection_controls": [
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged high fee limb with valid recomputed price",
+        "proof_bytes": 100056,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged priority and fee receipts with valid recomputed price",
+        "proof_bytes": 98904,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged high transaction-value limb",
+        "proof_bytes": 99568,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged high decoded chain and matching context",
+        "proof_bytes": 100680,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "phantom type2 authorization count with valid recomputed fees",
+        "proof_bytes": 99440,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "wrong expected chain context",
+        "proof_bytes": 98400,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "nonzero high expected-chain limb",
+        "proof_bytes": 99096,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "length33-is-not-projected",
+        "proof_bytes": 74744,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "high-length-bits-are-not-projected",
+        "proof_bytes": 75240,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "selected-range-exceeds-exact-image",
+        "proof_bytes": 75584,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "empty-view-past-exact-image",
+        "proof_bytes": 67888,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "altered actual priority input word",
+        "proof_bytes": 199960,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "missing actual maximum-fee reader",
+        "proof_bytes": 199368,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public high value limb",
+        "proof_bytes": 200384,
+        "rejected": true
+      }
+    ],
+    "scope": "Actual nonce/gas/priority/fee/value/chain byte views bind counted arithmetic; authorization count is literal zero. Chain equality is against explicit caller context, not authenticated configuration. Access-list children/counts, signatures, state, affordability/prepayment and transaction validity remain separate.",
+    "summary": {
+      "actual_chain_limbs": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "actual_fee_limbs": [
+        54387353197,
+        0,
+        0,
+        0
+      ],
+      "actual_nonzero_bytes": 57,
+      "actual_priority_limbs": [
+        54387353197,
+        0,
+        0,
+        0
+      ],
+      "actual_value_limbs": [
+        1510139554,
+        0,
+        0,
+        0
+      ],
+      "actual_zero_bytes": 2,
+      "bridge_nonzero_bytes": 57,
+      "bridge_zero_bytes": 2,
+      "caller_results": [
+        20208,
+        126817,
+        71920,
+        23300,
+        59,
+        54387353197,
+        0,
+        0,
+        0,
+        1510139554,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "cell_read_clocks": [
+        121,
+        122,
+        123
+      ],
+      "chain_read_clock": 119,
+      "completion_clock": 124,
+      "data_length": 59,
+      "data_start": 52,
+      "decoded_gas_limit": 198737,
+      "decoded_nonce": 20207,
+      "fee_gas_results": [
+        20208,
+        126817,
+        71920,
+        23300,
+        59,
+        54387353197,
+        0,
+        0,
+        0
+      ],
+      "fee_read_clock": 117,
+      "gas_read_clock": 115,
+      "nonce_gas_bound_to_actual_views": true,
+      "nonce_read_clock": 114,
+      "priority_read_clock": 116,
+      "request_clock": 120,
+      "standalone_prefix_public_calls": 0,
+      "type2_authorization_count_is_literal_zero": true,
+      "value_read_clock": 118
+    },
+    "word_negative_cases": 4,
+    "word_positive_cases": 1036
+  }
+}
