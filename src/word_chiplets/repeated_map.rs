@@ -70,7 +70,11 @@ pub struct NativeAdjoint {
 }
 
 fn invalid(detail: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Description, detail)
+    Error::new(
+        ErrorPath::Description,
+        crate::ErrorType::MustNotHappen,
+        detail,
+    )
 }
 
 fn end(offset: u64, stride: u64, count: u64, width: u64) -> Result<u64> {
