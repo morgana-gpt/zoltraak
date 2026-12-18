@@ -301,6 +301,64 @@ fn validate_native(layout: &WordLayout<'_>, native: &NativeEvaluations<'_>) -> R
     Ok(())
 }
 
+fn routed_coefficients(
+    plan: &Plan,
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+) -> Result<super::fused_coefficients::RoutedCoefficients> {
+    use super::fused_coefficients::{
+        Dimensions, LocalFunctional, RoutePiece, RoutedCoefficients, RowShape,
+    };
+    groups(layout, terms)?;
+    let dimensions = Dimensions {
+        visit_bits: u8::try_from(plan.visit_bits)
+            .map_err(|_| invalid("fused visit width overflow"))?,
+        row_bits: u8::try_from(plan.row_bits).map_err(|_| invalid("fused row width overflow"))?,
+        component_bits: u8::try_from(plan.component_bits)
+            .map_err(|_| invalid("fused component width overflow"))?,
+    };
+    let rows = plan
+        .rows
+        .iter()
+        .map(|&(component, row)| RowShape {
+            component: component as u32,
+            row: row as u32,
+            live_visits: layout.primary.counts()[component],
+        })
+        .collect();
+    let mut functions = Vec::with_capacity(terms.len());
+    let mut pieces = vec![];
+    for term in terms {
+        let (id, port, point) = term_location(term);
+        let function = functions.len();
+        functions.push(match term {
+            ImageTerm::Point(term) => LocalFunctional::ordinary(point.to_vec(), term.scale),
+            ImageTerm::Additive {
+                scale, functional, ..
+            } => LocalFunctional {
+                point: point.to_vec(),
+                scale: *scale,
+                coefficients: *functional.coefficients(),
+            },
+        });
+        let shape = &layout.shapes[layout.shape_index(id)?];
+        for tile in &shape.tiles {
+            let call =
+                &layout.components[tile.component as usize].invocations[tile.invocation as usize];
+            pieces.push(RoutePiece {
+                functional: function,
+                component: tile.component,
+                row: call.image_rows[port as usize],
+                local_visit_start: tile.visit_start,
+                dense_start: u64::try_from(tile.dense_offset)
+                    .map_err(|_| invalid("fused dense offset overflow"))?,
+                visit_log: tile.visit_log,
+            });
+        }
+    }
+    RoutedCoefficients::new(dimensions, rows, functions, pieces)
+}
+
 fn coefficient_at(
     layout: &WordLayout<'_>,
     terms: &[ImageTerm],
@@ -370,6 +428,45 @@ pub fn read_native_bypass(
     read_impl(layout, terms, target, Some(native), t)
 }
 
+/// One quadratic public-T2/ring reduction into the unchanged image suffix.
+/// The caller binds this distinct format before the base word commitment.
+pub fn read_fused_secondary(
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+    target: E,
+    native: NativeEvaluations<'_>,
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<WordEvaluation> {
+    validate_native(layout, &native)?;
+    if terms.is_empty() && target != E::ZERO {
+        return Err(invalid("empty fused ring aggregate has nonzero target"));
+    }
+    let mut terms = terms.to_vec();
+    let mut target = target;
+    if !native.terms.is_empty() {
+        // Both original aggregate targets and all terms are fixed before this
+        // new mixture. Whole mixed local claims stay together in `terms`.
+        let batch = t.sample();
+        target += mul(batch, native.target);
+        terms.extend(native.terms.iter().map(|term| {
+            ImageTerm::Point(Rank1Term {
+                scale: mul(batch, term.scale),
+                ..term.clone()
+            })
+        }));
+    }
+    let plan = Plan::compile(layout);
+    let coefficients = routed_coefficients(&plan, layout, &terms)?;
+    let image = read_rounds(t, &mut target, coefficients.dimensions().coordinates())?;
+    let image_value = t.next_scalar()?;
+    if target != mul(coefficients.evaluate(&image)?, image_value) {
+        return Err(rejected("fused canonical-image coefficient mismatch"));
+    }
+    // The terminal image value is authenticated by this mandatory suffix,
+    // even if the routed coefficient happens to vanish at its query.
+    read_image_suffix(&plan, layout, image, image_value, t)
+}
+
 fn read_impl(
     layout: &WordLayout<'_>,
     terms: &[ImageTerm],
@@ -427,6 +524,16 @@ fn read_impl(
     if target != mul(plan.secondary_at(layout, &ordinary, &image)?, image_value) {
         return Err(rejected("staged secondary tiling mismatch"));
     }
+    read_image_suffix(&plan, layout, image, image_value, t)
+}
+
+fn read_image_suffix(
+    plan: &Plan,
+    layout: &WordLayout<'_>,
+    image: Vec<E>,
+    image_value: E,
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<WordEvaluation> {
     let mut target = image_value + plan.affine_at(layout, &image);
     let matrix_point = read_rounds(t, &mut target, plan.column_bits + plan.component_bits)?;
     let source_value = t.next_scalar()?;
@@ -882,11 +989,24 @@ mod prover {
             ps,
         );
         profile.secondary_sumcheck_ms = ms(stage);
+        let result = image_suffix(&plan, layout, frames, words, image, ps, &mut profile)?;
+        Ok((result, profile))
+    }
+
+    fn image_suffix(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        frames: &[Vec<Vec<u64>>],
+        words: Vec<u64>,
+        image: Vec<E>,
+        ps: &mut ProverState,
+        profile: &mut StagedProfile,
+    ) -> Result<WordEvaluation> {
         let stage = Instant::now();
-        let values = project(&plan, layout, frames, &image[..plan.visit_bits]);
+        let values = project(plan, layout, frames, &image[..plan.visit_bits]);
         profile.visit_projection_ms = ms(stage);
         let stage = Instant::now();
-        let weights = matrix_weights(&plan, layout, &image);
+        let weights = matrix_weights(plan, layout, &image);
         let pairs: Vec<_> = weights
             .into_iter()
             .zip(values)
@@ -895,12 +1015,12 @@ mod prover {
         profile.projected_capacity_bytes = pairs.iter().map(Pair::capacity_bytes).sum();
         profile.matrix_coefficients_ms = ms(stage);
         let stage = Instant::now();
-        let (matrix_point, _) = matrix(&plan, pairs, ps);
+        let (matrix_point, _) = matrix(plan, pairs, ps);
         profile.matrix_sumcheck_ms = ms(stage);
         let mut source = image[..plan.visit_bits].to_vec();
         source.extend(matrix_point);
         let stage = Instant::now();
-        let pieces = primary_pieces(&plan, layout, &source);
+        let pieces = primary_pieces(plan, layout, &source);
         profile.primary_prefix_capacity_bytes = words.capacity() * 8
             + pieces.capacity() * std::mem::size_of::<crate::verifier::prover::tiles::Piece>()
             + pieces
@@ -923,7 +1043,7 @@ mod prover {
         let value = scalar(value);
         ps.add_scalar(native(value));
         profile.primary_sumcheck_ms = ms(stage);
-        Ok((WordEvaluation { point, value }, profile))
+        Ok(WordEvaluation { point, value })
     }
 }
 #[cfg(feature = "prover")]
