@@ -1,0 +1,59 @@
+{
+  "scope": "Exact repeated functional row-stream implementation and complete retained proof gate; no timing/adoption claim.",
+  "compiled_source_commit": "6e76228a60c9d9e8301d9d367de0d2d4b3a33788",
+  "implementation_commit": "0b4cd01def88ebd6ce7922b964c4f2c6547b5ca8",
+  "canonical_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1",
+  "actual_frozen_libraries": 92,
+  "runtime_manifest_sha256": "4a35595f20c4a2ff95a0f5771382185f6ba5190cd3d467f06565bef8dd671ec1",
+  "release_build_seconds": 56.92,
+  "repeated": {
+    "cross_mode_rejections": 2,
+    "generated_false_proof_rejections": 14,
+    "idempotent_selector_stream_equal": true,
+    "incompatible_selector_rejections": 5,
+    "malformed_controls": 100,
+    "native_workers": 4,
+    "public_map_count_or_arity_key_rejections": 4,
+    "rayon_workers": 4,
+    "scope": "complete repeated-block transport, exact compact description with enumerating verifier; no timing claim",
+    "valid_full_proofs": 28
+  },
+  "repeated_streams_byte_identical_to_frozen_map_candidate": 42,
+  "retained_comparator_streams": {
+    "short_staged": 20,
+    "large_staged": 4,
+    "legacy_anchors": 2,
+    "fused_valid_false_corrupt": 63,
+    "BE_valid_false": 18,
+    "LE_side17": 12
+  },
+  "verifier_only_consumer": {
+    "passed": true,
+    "seconds": 7.78,
+    "scope": "Cargo feature check only, no portable full-proof execution claimed",
+    "log_sha256": "70b24d5abf70d0396834ecc7e1eb417c6e953197b404460cd02638cb450500a4"
+  },
+  "range_oracle": {
+    "manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/functional-ranges-v1/manifest.json",
+    "manifest_sha256": "cc305812d84bf781ab141a05f9579aeb9004117853981b57ae806ad10804f058",
+    "source_commit": "c26cc954eadf0a38a51278e8ff5419b2979787ec",
+    "native_passed": true,
+    "portable_passed": true,
+    "equality_or_Rank1_intervals_per_configuration": 1984,
+    "WordFunctional_intervals_per_configuration": 7936,
+    "partition_checks_per_configuration": 160,
+    "invalid_range_checks_per_configuration": 7
+  },
+  "old_mode_optional_profile_checked_None": true,
+  "scratch_bound_E_cells": 4096,
+  "scratch_bound_bytes": 65536,
+  "controls_manifest_sha256": "644e55294ff80196463c295377e48060b27084fb5495b3a369f5e3714c8cac65",
+  "build_log_sha256": "b9aa443b74835a0c8103b499c093121673d5449ddabd5497288f0087aa444648",
+  "large_60_stream_gate": "Pending root-owned paired worker at publication; this leaf does not claim it has run.",
+  "limitations": [
+    "No unit grouping, Phi change or final opening change.",
+    "The existing full-primary closing tables remain.",
+    "The canonical small mixed fixture uses an actual carry word; the large matched ADD fixture exercises the literal-zero outgoing row.",
+    "No matched performance or end-to-end EVM result is inferred from this correctness gate."
+  ]
+}
