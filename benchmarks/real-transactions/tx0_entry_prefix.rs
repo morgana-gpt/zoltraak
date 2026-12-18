@@ -2925,7 +2925,31 @@ fn load(path: &Path) -> std::result::Result<(Vec<u8>, Value), Box<dyn std::error
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     parallel::set_num_threads(4);
     parallel::init();
-    let raw_args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let mut raw_args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let source_pin = if raw_args
+        .first()
+        .is_some_and(|arg| arg.to_str() == Some("--source-sha256"))
+    {
+        require(
+            raw_args.len() >= 2,
+            "--source-sha256 requires an explicit reviewed source hash",
+        )?;
+        let pin = raw_args[1]
+            .to_str()
+            .ok_or_else(|| invalid("source SHA must be ASCII"))?
+            .to_owned();
+        require(
+            pin.len() == 64
+                && pin
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
+            "source SHA must be 64 lowercase hexadecimal digits",
+        )?;
+        raw_args.drain(..2);
+        pin
+    } else {
+        SOURCE_SHA.to_owned()
+    };
     let indexed = raw_args
         .first()
         .is_some_and(|arg| arg.to_str() == Some("--indexed"));
@@ -2956,8 +2980,8 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     require(!args[6].exists(), "fresh fragment output required")?;
     let source = std::fs::read_to_string(&args[0])?;
     require(
-        sha(source.as_bytes()) == SOURCE_SHA,
-        "original maintained source SHA mismatch",
+        sha(source.as_bytes()) == source_pin,
+        "explicit/default maintained source SHA mismatch",
     )?;
     let (bundle_bytes, bundle) = load(&args[1])?;
     require(
@@ -3061,7 +3085,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         std::fs::write(args[6].join(name), serde_json::to_vec(&value)?)?;
     }
     report["checked_trie_input_sha256"] = json!(trie_input_sha256);
-    report["input_sha256"] = json!({"source":SOURCE_SHA,"bundle":sha(&bundle_bytes),"facts":sha(&facts_bytes),
+    report["input_sha256"] = json!({"source":source_pin,"bundle":sha(&bundle_bytes),"facts":sha(&facts_bytes),
         "boundaries":sha(&boundary_bytes),"host_trace":sha(&host_bytes),"resources":sha(&resource_bytes)});
     std::fs::write(
         args[6].join("report.json"),
