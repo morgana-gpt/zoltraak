@@ -46,6 +46,7 @@ pub struct WordProgram {
     factored_opening: bool,
     staged_opening: bool,
     staged_native_bypass: bool,
+    fused_frontier_secondary: bool,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -347,6 +348,7 @@ impl WordProgram {
             factored_opening: false,
             staged_opening: false,
             staged_native_bypass: false,
+            fused_frontier_secondary: false,
         })
     }
 
@@ -386,6 +388,20 @@ impl WordProgram {
             bytes.extend_from_slice(&self.context.0);
             self.context = Digest(keccak256::hash(&bytes));
             self.staged_native_bypass = true;
+        }
+        self
+    }
+
+    /// Fuse only the local word-functional and public T2 reductions. The
+    /// canonical-image claim still passes through the matrix, T1 and PCS.
+    /// This is a distinct pre-commitment key; no old-format fallback occurs.
+    pub fn with_fused_frontier_secondary(mut self) -> Self {
+        self = self.with_staged_native_bypass();
+        if !self.fused_frontier_secondary {
+            let mut bytes = b"ZoltraaK.word-chiplets.fused-frontier-secondary.v1".to_vec();
+            bytes.extend_from_slice(&self.context.0);
+            self.context = Digest(keccak256::hash(&bytes));
+            self.fused_frontier_secondary = true;
         }
         self
     }
@@ -558,7 +574,21 @@ impl WordProgram {
             let primary_words = words.len();
             let padded_image_words = dense.iter().flat_map(|d| &d.ports).map(Vec::len).sum();
             let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
-            let (point, staged) = if self.staged_native_bypass {
+            let (point, staged) = if self.fused_frontier_secondary {
+                super::staged::prove_fused_secondary(
+                    &layout,
+                    frames,
+                    words,
+                    dense,
+                    &inputs.frontier,
+                    inputs.frontier_target,
+                    super::staged::NativeEvaluations {
+                        terms: &inputs.native,
+                        target: inputs.native_target,
+                    },
+                    session.transcript_mut(),
+                )?
+            } else if self.staged_native_bypass {
                 super::staged::prove_native_bypass(
                     &layout,
                     frames,
@@ -826,7 +856,19 @@ impl WordProgram {
             .sum();
         if self.staged_opening {
             let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
-            let point = if self.staged_native_bypass {
+            let point = if self.fused_frontier_secondary {
+                super::staged::read_fused_secondary(
+                    &layout,
+                    &inputs.frontier,
+                    inputs.frontier_target,
+                    super::staged::NativeEvaluations {
+                        terms: &inputs.native,
+                        target: inputs.native_target,
+                    },
+                    session.transcript_mut(),
+                )
+                .ok()?
+            } else if self.staged_native_bypass {
                 super::staged::read_native_bypass(
                     &layout,
                     &inputs.frontier,
