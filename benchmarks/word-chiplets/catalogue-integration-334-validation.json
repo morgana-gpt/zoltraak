@@ -1,0 +1,3118 @@
+{
+  "layouts": [
+    {
+      "arithmetic_image_words": 73,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_ADD_0x01_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 73,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_SUB_0x03_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 65,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_AND_0x16_variant_1",
+      "primary_words": 36,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 65,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_OR_0x17_variant_1",
+      "primary_words": 36,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 53,
+      "calls": 0,
+      "chiplet_invocations": 12,
+      "name": "opcode_XOR_0x18_variant_1",
+      "primary_words": 32,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 48,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "opcode_NOT_0x19_variant_1",
+      "primary_words": 26,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_LT_0x10_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_GT_0x11_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_SLT_0x12_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_SGT_0x13_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 68,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_EQ_0x14_variant_1",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 63,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_ISZERO_0x15_variant_1",
+      "primary_words": 31,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 68,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_BYTE_0x1A_in_range",
+      "primary_words": 33,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 79,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "opcode_BYTE_0x1A_out_of_range",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 94,
+      "calls": 0,
+      "chiplet_invocations": 26,
+      "name": "opcode_SHL_0x1B_words_0",
+      "primary_words": 42,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 88,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_SHL_0x1B_words_1",
+      "primary_words": 40,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 82,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SHL_0x1B_words_2",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_SHL_0x1B_words_3",
+      "primary_words": 36,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 79,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "opcode_SHL_0x1B_out_of_range",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 94,
+      "calls": 0,
+      "chiplet_invocations": 26,
+      "name": "opcode_SHR_0x1C_words_0",
+      "primary_words": 42,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 88,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_SHR_0x1C_words_1",
+      "primary_words": 40,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 82,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SHR_0x1C_words_2",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_SHR_0x1C_words_3",
+      "primary_words": 36,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 79,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "opcode_SHR_0x1C_out_of_range",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 100,
+      "calls": 0,
+      "chiplet_invocations": 28,
+      "name": "opcode_SAR_0x1D_words_0",
+      "primary_words": 44,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 94,
+      "calls": 0,
+      "chiplet_invocations": 26,
+      "name": "opcode_SAR_0x1D_words_1",
+      "primary_words": 42,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 88,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_SAR_0x1D_words_2",
+      "primary_words": 40,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 82,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SAR_0x1D_words_3",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 82,
+      "calls": 0,
+      "chiplet_invocations": 19,
+      "name": "opcode_SAR_0x1D_out_of_range",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 85,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SIGNEXTEND_0x0B_word_0",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 85,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SIGNEXTEND_0x0B_word_1",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 85,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SIGNEXTEND_0x0B_word_2",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 85,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SIGNEXTEND_0x0B_word_3",
+      "primary_words": 38,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 79,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "opcode_SIGNEXTEND_0x0B_out_of_range",
+      "primary_words": 37,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 3,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "frame_gas_admit",
+      "primary_words": 1,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 18,
+      "calls": 0,
+      "chiplet_invocations": 6,
+      "name": "memory_empty",
+      "primary_words": 10,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 53,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "memory_within",
+      "primary_words": 15,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 92,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "memory_grow",
+      "primary_words": 25,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 43,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "memory_grow_one",
+      "primary_words": 11,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 18,
+      "calls": 0,
+      "chiplet_invocations": 6,
+      "name": "memory_quote_empty",
+      "primary_words": 10,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 53,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "memory_quote_within",
+      "primary_words": 15,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 92,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "memory_quote_grow",
+      "primary_words": 25,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 92,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "memory_quote_unfunded",
+      "primary_words": 25,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 90,
+      "calls": 0,
+      "chiplet_invocations": 28,
+      "name": "memory_quote_geometry",
+      "primary_words": 34,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 126,
+      "calls": 0,
+      "chiplet_invocations": 42,
+      "name": "copy_tail_source_words_0_target_words_0",
+      "primary_words": 53,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 120,
+      "calls": 0,
+      "chiplet_invocations": 40,
+      "name": "copy_tail_source_words_0_target_words_1",
+      "primary_words": 51,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 114,
+      "calls": 0,
+      "chiplet_invocations": 38,
+      "name": "copy_tail_source_words_0_target_words_2",
+      "primary_words": 49,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 108,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_tail_source_words_0_target_words_3",
+      "primary_words": 47,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 126,
+      "calls": 0,
+      "chiplet_invocations": 42,
+      "name": "copy_tail_source_words_1_target_words_0",
+      "primary_words": 53,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 120,
+      "calls": 0,
+      "chiplet_invocations": 40,
+      "name": "copy_tail_source_words_1_target_words_1",
+      "primary_words": 51,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 114,
+      "calls": 0,
+      "chiplet_invocations": 38,
+      "name": "copy_tail_source_words_1_target_words_2",
+      "primary_words": 49,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 108,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_tail_source_words_1_target_words_3",
+      "primary_words": 47,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 126,
+      "calls": 0,
+      "chiplet_invocations": 42,
+      "name": "copy_tail_source_words_2_target_words_0",
+      "primary_words": 53,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 120,
+      "calls": 0,
+      "chiplet_invocations": 40,
+      "name": "copy_tail_source_words_2_target_words_1",
+      "primary_words": 51,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 114,
+      "calls": 0,
+      "chiplet_invocations": 38,
+      "name": "copy_tail_source_words_2_target_words_2",
+      "primary_words": 49,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 108,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_tail_source_words_2_target_words_3",
+      "primary_words": 47,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 126,
+      "calls": 0,
+      "chiplet_invocations": 42,
+      "name": "copy_tail_source_words_3_target_words_0",
+      "primary_words": 53,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 120,
+      "calls": 0,
+      "chiplet_invocations": 40,
+      "name": "copy_tail_source_words_3_target_words_1",
+      "primary_words": 51,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 114,
+      "calls": 0,
+      "chiplet_invocations": 38,
+      "name": "copy_tail_source_words_3_target_words_2",
+      "primary_words": 49,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 108,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_tail_source_words_3_target_words_3",
+      "primary_words": 47,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 183,
+      "calls": 0,
+      "chiplet_invocations": 60,
+      "name": "copy_fragment_source_words_0_target_words_0",
+      "primary_words": 70,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 177,
+      "calls": 0,
+      "chiplet_invocations": 58,
+      "name": "copy_fragment_source_words_0_target_words_1",
+      "primary_words": 68,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 171,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "copy_fragment_source_words_0_target_words_2",
+      "primary_words": 66,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 165,
+      "calls": 0,
+      "chiplet_invocations": 54,
+      "name": "copy_fragment_source_words_0_target_words_3",
+      "primary_words": 64,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 183,
+      "calls": 0,
+      "chiplet_invocations": 60,
+      "name": "copy_fragment_source_words_1_target_words_0",
+      "primary_words": 70,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 177,
+      "calls": 0,
+      "chiplet_invocations": 58,
+      "name": "copy_fragment_source_words_1_target_words_1",
+      "primary_words": 68,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 171,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "copy_fragment_source_words_1_target_words_2",
+      "primary_words": 66,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 165,
+      "calls": 0,
+      "chiplet_invocations": 54,
+      "name": "copy_fragment_source_words_1_target_words_3",
+      "primary_words": 64,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 183,
+      "calls": 0,
+      "chiplet_invocations": 60,
+      "name": "copy_fragment_source_words_2_target_words_0",
+      "primary_words": 70,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 177,
+      "calls": 0,
+      "chiplet_invocations": 58,
+      "name": "copy_fragment_source_words_2_target_words_1",
+      "primary_words": 68,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 171,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "copy_fragment_source_words_2_target_words_2",
+      "primary_words": 66,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 165,
+      "calls": 0,
+      "chiplet_invocations": 54,
+      "name": "copy_fragment_source_words_2_target_words_3",
+      "primary_words": 64,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 183,
+      "calls": 0,
+      "chiplet_invocations": 60,
+      "name": "copy_fragment_source_words_3_target_words_0",
+      "primary_words": 70,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 177,
+      "calls": 0,
+      "chiplet_invocations": 58,
+      "name": "copy_fragment_source_words_3_target_words_1",
+      "primary_words": 68,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 171,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "copy_fragment_source_words_3_target_words_2",
+      "primary_words": 66,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 165,
+      "calls": 0,
+      "chiplet_invocations": 54,
+      "name": "copy_fragment_source_words_3_target_words_3",
+      "primary_words": 64,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 38,
+      "calls": 0,
+      "chiplet_invocations": 9,
+      "name": "opcode_POP_0x50_variant_1",
+      "primary_words": 19,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 40,
+      "calls": 0,
+      "chiplet_invocations": 9,
+      "name": "opcode_JUMPDEST_0x5B_variant_1",
+      "primary_words": 20,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 3,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "opcode_STOP_0x00_variant_1",
+      "primary_words": 8,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "shared_fault",
+      "primary_words": 7,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 66,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "opcode_family_DUP1_0x80_to_DUP16_0x8F_variant_1",
+      "primary_words": 35,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 71,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_family_SWAP1_0x90_to_SWAP16_0x9F_variant_1",
+      "primary_words": 36,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 81,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_family_CODESIZE_0x38__PC_0x58__MSIZE_0x59__GAS_0x5A__PUSH0_0x5F_variant_1",
+      "primary_words": 37,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 96,
+      "calls": 0,
+      "chiplet_invocations": 27,
+      "name": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A_variant_1",
+      "primary_words": 47,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 9,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "declare_scratch_anchor",
+      "primary_words": 8,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 20,
+      "calls": 0,
+      "chiplet_invocations": 4,
+      "name": "declare_scratch_1",
+      "primary_words": 16,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 245,
+      "calls": 0,
+      "chiplet_invocations": 49,
+      "name": "declare_scratch_16",
+      "primary_words": 151,
+      "resource_receives": 17,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 65,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "opcode_JUMP_0x56_variant_1",
+      "primary_words": 26,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 108,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_JUMPI_0x57_variant_1",
+      "primary_words": 45,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 189,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+      "primary_words": 74,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 189,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_1",
+      "primary_words": 74,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 189,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_2",
+      "primary_words": 74,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 189,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_3",
+      "primary_words": 74,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 75,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_family_POP_0x50__JUMPDEST_0x5B_completed_next_fault",
+      "primary_words": 29,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 148,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "opcode_BLOCKHASH_0x40_variant_1",
+      "primary_words": 60,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 102,
+      "calls": 0,
+      "chiplet_invocations": 25,
+      "name": "opcode_BLOBHASH_0x49_variant_1",
+      "primary_words": 49,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 91,
+      "calls": 0,
+      "chiplet_invocations": 27,
+      "name": "opcode_family_ADD_0x01__SUB_0x03__LT_0x10__GT_0x11__SLT_0x12__SGT_0x13__EQ_0x14__AND_0x16__OR_0x17__XOR_0x18__BYTE_0x1A__SHL_0x1B__SHR_0x1C__SAR_0x1D_source_fault",
+      "primary_words": 33,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 58,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_family_ISZERO_0x15__NOT_0x19__CALLDATALOAD_0x35_source_fault",
+      "primary_words": 22,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 58,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_family_MUL_0x02__SIGNEXTEND_0x0B__CLZ_0x1E_source_fault",
+      "primary_words": 22,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 98,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__CODESIZE_0x38__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A__PC_0x58__MSIZE_0x59__GAS_0x5A__PUSH0_0x5F_source_fault",
+      "primary_words": 36,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 41,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_source_fault",
+      "primary_words": 17,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 63,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_family_DUP1_0x80_to_SWAP16_0x9F_source_fault",
+      "primary_words": 23,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 55,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "opcode_family_JUMP_0x56__JUMPI_0x57_source_fault",
+      "primary_words": 21,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 55,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "opcode_family_BLOCKHASH_0x40__BLOBHASH_0x49_source_fault",
+      "primary_words": 21,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 55,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "opcode_family_POP_0x50__JUMPDEST_0x5B_source_fault",
+      "primary_words": 21,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 239,
+      "calls": 0,
+      "chiplet_invocations": 66,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_0",
+      "primary_words": 92,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 239,
+      "calls": 0,
+      "chiplet_invocations": 66,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_1",
+      "primary_words": 92,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 239,
+      "calls": 0,
+      "chiplet_invocations": 66,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_2",
+      "primary_words": 92,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 239,
+      "calls": 0,
+      "chiplet_invocations": 66,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_3",
+      "primary_words": 92,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 93,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_MLOAD_0x51_aligned_within",
+      "primary_words": 39,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 144,
+      "calls": 0,
+      "chiplet_invocations": 40,
+      "name": "opcode_MLOAD_0x51_window_0_within",
+      "primary_words": 59,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 135,
+      "calls": 0,
+      "chiplet_invocations": 37,
+      "name": "opcode_MLOAD_0x51_window_1_within",
+      "primary_words": 57,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 135,
+      "calls": 0,
+      "chiplet_invocations": 37,
+      "name": "opcode_MLOAD_0x51_window_2_within",
+      "primary_words": 57,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 135,
+      "calls": 0,
+      "chiplet_invocations": 37,
+      "name": "opcode_MLOAD_0x51_window_3_within",
+      "primary_words": 57,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 99,
+      "calls": 1,
+      "chiplet_invocations": 26,
+      "name": "opcode_MLOAD_0x51_aligned_grow_one",
+      "primary_words": 40,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 150,
+      "calls": 1,
+      "chiplet_invocations": 42,
+      "name": "opcode_MLOAD_0x51_window_0_grow_one",
+      "primary_words": 60,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_1_grow_one",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_2_grow_one",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_3_grow_one",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 99,
+      "calls": 1,
+      "chiplet_invocations": 26,
+      "name": "opcode_MLOAD_0x51_aligned_grow",
+      "primary_words": 40,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 150,
+      "calls": 1,
+      "chiplet_invocations": 42,
+      "name": "opcode_MLOAD_0x51_window_0_grow",
+      "primary_words": 60,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_1_grow",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_2_grow",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 141,
+      "calls": 1,
+      "chiplet_invocations": 39,
+      "name": "opcode_MLOAD_0x51_window_3_grow",
+      "primary_words": 58,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 98,
+      "calls": 0,
+      "chiplet_invocations": 25,
+      "name": "opcode_MSTORE_0x52_aligned_within",
+      "primary_words": 45,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 157,
+      "calls": 0,
+      "chiplet_invocations": 44,
+      "name": "opcode_MSTORE_0x52_window_0_within",
+      "primary_words": 68,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 148,
+      "calls": 0,
+      "chiplet_invocations": 41,
+      "name": "opcode_MSTORE_0x52_window_1_within",
+      "primary_words": 66,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 148,
+      "calls": 0,
+      "chiplet_invocations": 41,
+      "name": "opcode_MSTORE_0x52_window_2_within",
+      "primary_words": 66,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 148,
+      "calls": 0,
+      "chiplet_invocations": 41,
+      "name": "opcode_MSTORE_0x52_window_3_within",
+      "primary_words": 66,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 104,
+      "calls": 1,
+      "chiplet_invocations": 27,
+      "name": "opcode_MSTORE_0x52_aligned_grow_one",
+      "primary_words": 46,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 163,
+      "calls": 1,
+      "chiplet_invocations": 46,
+      "name": "opcode_MSTORE_0x52_window_0_grow_one",
+      "primary_words": 69,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_1_grow_one",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_2_grow_one",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_3_grow_one",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 104,
+      "calls": 1,
+      "chiplet_invocations": 27,
+      "name": "opcode_MSTORE_0x52_aligned_grow",
+      "primary_words": 46,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 163,
+      "calls": 1,
+      "chiplet_invocations": 46,
+      "name": "opcode_MSTORE_0x52_window_0_grow",
+      "primary_words": 69,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_1_grow",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_2_grow",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 1,
+      "chiplet_invocations": 43,
+      "name": "opcode_MSTORE_0x52_window_3_grow",
+      "primary_words": 67,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 112,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_MSTORE8_0x53_window_0_within",
+      "primary_words": 50,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 112,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_MSTORE8_0x53_window_1_within",
+      "primary_words": 50,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 112,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_MSTORE8_0x53_window_2_within",
+      "primary_words": 50,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 112,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "opcode_MSTORE8_0x53_window_3_within",
+      "primary_words": 50,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_0_grow_one",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_1_grow_one",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_2_grow_one",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_3_grow_one",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_0_grow",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_1_grow",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_2_grow",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 1,
+      "chiplet_invocations": 32,
+      "name": "opcode_MSTORE8_0x53_window_3_grow",
+      "primary_words": 51,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 84,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "copy_resource_full_aligned_separate",
+      "primary_words": 38,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 73,
+      "calls": 0,
+      "chiplet_invocations": 21,
+      "name": "copy_resource_full_aligned_first",
+      "primary_words": 28,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 149,
+      "calls": 0,
+      "chiplet_invocations": 44,
+      "name": "copy_resource_full_window_0_separate",
+      "primary_words": 61,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 123,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_resource_full_window_0_first",
+      "primary_words": 47,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 123,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "copy_resource_full_window_0_second",
+      "primary_words": 47,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 144,
+      "calls": 0,
+      "chiplet_invocations": 43,
+      "name": "copy_resource_full_window_1_separate",
+      "primary_words": 60,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_1_first",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_1_second",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 144,
+      "calls": 0,
+      "chiplet_invocations": 43,
+      "name": "copy_resource_full_window_2_separate",
+      "primary_words": 60,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_2_first",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_2_second",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 144,
+      "calls": 0,
+      "chiplet_invocations": 43,
+      "name": "copy_resource_full_window_3_separate",
+      "primary_words": 60,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_3_first",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 118,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "copy_resource_full_window_3_second",
+      "primary_words": 46,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 9,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "copy_resource_full_done",
+      "primary_words": 7,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 95,
+      "calls": 0,
+      "chiplet_invocations": 29,
+      "name": "copy_resource_fragment_zero_source_0_target_0",
+      "primary_words": 39,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 290,
+      "calls": 0,
+      "chiplet_invocations": 89,
+      "name": "copy_resource_fragment_separate_source_0_target_0",
+      "primary_words": 105,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_first_source_0_target_0",
+      "primary_words": 91,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_second_source_0_target_0",
+      "primary_words": 90,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 290,
+      "calls": 0,
+      "chiplet_invocations": 89,
+      "name": "copy_resource_fragment_separate_source_1_target_0",
+      "primary_words": 105,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_first_source_1_target_0",
+      "primary_words": 91,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_second_source_1_target_0",
+      "primary_words": 90,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 290,
+      "calls": 0,
+      "chiplet_invocations": 89,
+      "name": "copy_resource_fragment_separate_source_2_target_0",
+      "primary_words": 105,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_first_source_2_target_0",
+      "primary_words": 91,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_second_source_2_target_0",
+      "primary_words": 90,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 290,
+      "calls": 0,
+      "chiplet_invocations": 89,
+      "name": "copy_resource_fragment_separate_source_3_target_0",
+      "primary_words": 105,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_first_source_3_target_0",
+      "primary_words": 91,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 264,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "copy_resource_fragment_second_source_3_target_0",
+      "primary_words": 90,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 95,
+      "calls": 0,
+      "chiplet_invocations": 29,
+      "name": "copy_resource_fragment_zero_source_0_target_1",
+      "primary_words": 39,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 284,
+      "calls": 0,
+      "chiplet_invocations": 87,
+      "name": "copy_resource_fragment_separate_source_0_target_1",
+      "primary_words": 103,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_first_source_0_target_1",
+      "primary_words": 89,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 284,
+      "calls": 0,
+      "chiplet_invocations": 87,
+      "name": "copy_resource_fragment_separate_source_1_target_1",
+      "primary_words": 103,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_first_source_1_target_1",
+      "primary_words": 89,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_second_source_1_target_1",
+      "primary_words": 88,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 284,
+      "calls": 0,
+      "chiplet_invocations": 87,
+      "name": "copy_resource_fragment_separate_source_2_target_1",
+      "primary_words": 103,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_first_source_2_target_1",
+      "primary_words": 89,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_second_source_2_target_1",
+      "primary_words": 88,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 284,
+      "calls": 0,
+      "chiplet_invocations": 87,
+      "name": "copy_resource_fragment_separate_source_3_target_1",
+      "primary_words": 103,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_first_source_3_target_1",
+      "primary_words": 89,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 258,
+      "calls": 0,
+      "chiplet_invocations": 79,
+      "name": "copy_resource_fragment_second_source_3_target_1",
+      "primary_words": 88,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 95,
+      "calls": 0,
+      "chiplet_invocations": 29,
+      "name": "copy_resource_fragment_zero_source_0_target_2",
+      "primary_words": 39,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 278,
+      "calls": 0,
+      "chiplet_invocations": 85,
+      "name": "copy_resource_fragment_separate_source_0_target_2",
+      "primary_words": 101,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_first_source_0_target_2",
+      "primary_words": 87,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 278,
+      "calls": 0,
+      "chiplet_invocations": 85,
+      "name": "copy_resource_fragment_separate_source_1_target_2",
+      "primary_words": 101,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_first_source_1_target_2",
+      "primary_words": 87,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 278,
+      "calls": 0,
+      "chiplet_invocations": 85,
+      "name": "copy_resource_fragment_separate_source_2_target_2",
+      "primary_words": 101,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_first_source_2_target_2",
+      "primary_words": 87,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_second_source_2_target_2",
+      "primary_words": 86,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 278,
+      "calls": 0,
+      "chiplet_invocations": 85,
+      "name": "copy_resource_fragment_separate_source_3_target_2",
+      "primary_words": 101,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_first_source_3_target_2",
+      "primary_words": 87,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 252,
+      "calls": 0,
+      "chiplet_invocations": 77,
+      "name": "copy_resource_fragment_second_source_3_target_2",
+      "primary_words": 86,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 95,
+      "calls": 0,
+      "chiplet_invocations": 29,
+      "name": "copy_resource_fragment_zero_source_0_target_3",
+      "primary_words": 39,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 272,
+      "calls": 0,
+      "chiplet_invocations": 83,
+      "name": "copy_resource_fragment_separate_source_0_target_3",
+      "primary_words": 99,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 246,
+      "calls": 0,
+      "chiplet_invocations": 75,
+      "name": "copy_resource_fragment_first_source_0_target_3",
+      "primary_words": 85,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 272,
+      "calls": 0,
+      "chiplet_invocations": 83,
+      "name": "copy_resource_fragment_separate_source_1_target_3",
+      "primary_words": 99,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 246,
+      "calls": 0,
+      "chiplet_invocations": 75,
+      "name": "copy_resource_fragment_first_source_1_target_3",
+      "primary_words": 85,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 272,
+      "calls": 0,
+      "chiplet_invocations": 83,
+      "name": "copy_resource_fragment_separate_source_2_target_3",
+      "primary_words": 99,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 246,
+      "calls": 0,
+      "chiplet_invocations": 75,
+      "name": "copy_resource_fragment_first_source_2_target_3",
+      "primary_words": 85,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 272,
+      "calls": 0,
+      "chiplet_invocations": 83,
+      "name": "copy_resource_fragment_separate_source_3_target_3",
+      "primary_words": 99,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 246,
+      "calls": 0,
+      "chiplet_invocations": 75,
+      "name": "copy_resource_fragment_first_source_3_target_3",
+      "primary_words": 85,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 246,
+      "calls": 0,
+      "chiplet_invocations": 75,
+      "name": "copy_resource_fragment_second_source_3_target_3",
+      "primary_words": 84,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 84,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "copy_resource_dispatch_bulk_forward",
+      "primary_words": 26,
+      "resource_receives": 1,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 87,
+      "calls": 0,
+      "chiplet_invocations": 23,
+      "name": "copy_resource_dispatch_bulk_backward",
+      "primary_words": 26,
+      "resource_receives": 1,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 145,
+      "calls": 0,
+      "chiplet_invocations": 39,
+      "name": "copy_resource_dispatch_fragment_forward",
+      "primary_words": 43,
+      "resource_receives": 1,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 112,
+      "calls": 0,
+      "chiplet_invocations": 30,
+      "name": "copy_resource_dispatch_fragment_backward",
+      "primary_words": 33,
+      "resource_receives": 1,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 82,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "copy_resource_dispatch_zero_bulk",
+      "primary_words": 25,
+      "resource_receives": 1,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 10,
+      "calls": 0,
+      "chiplet_invocations": 2,
+      "name": "copy_resource_slice_next",
+      "primary_words": 14,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "copy_resource_slice_done",
+      "primary_words": 9,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 38,
+      "calls": 0,
+      "chiplet_invocations": 10,
+      "name": "copy_resource_zero_full",
+      "primary_words": 18,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "copy_resource_zero_done",
+      "primary_words": 5,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "copy_resource_resume",
+      "primary_words": 9,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 64,
+      "calls": 0,
+      "chiplet_invocations": 15,
+      "name": "opcode_TLOAD_0x5C_variant_1",
+      "primary_words": 40,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 69,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_SLOAD_0x54_warm",
+      "primary_words": 42,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 84,
+      "calls": 0,
+      "chiplet_invocations": 19,
+      "name": "opcode_SLOAD_0x54_cold",
+      "primary_words": 48,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 52,
+      "calls": 0,
+      "chiplet_invocations": 14,
+      "name": "revert_word",
+      "primary_words": 36,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 3,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "revert_done",
+      "primary_words": 5,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 32,
+      "calls": 0,
+      "chiplet_invocations": 8,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_empty",
+      "primary_words": 16,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 92,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_within",
+      "primary_words": 33,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 50,
+      "calls": 1,
+      "chiplet_invocations": 12,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_grow",
+      "primary_words": 31,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 41,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_source_fault",
+      "primary_words": 17,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 181,
+      "calls": 0,
+      "chiplet_invocations": 46,
+      "name": "opcode_MCOPY_0x5E_within",
+      "primary_words": 59,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 187,
+      "calls": 1,
+      "chiplet_invocations": 48,
+      "name": "opcode_MCOPY_0x5E_grow",
+      "primary_words": 60,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 347,
+      "calls": 1,
+      "chiplet_invocations": 96,
+      "name": "opcode_MCOPY_0x5E_pessimistic",
+      "primary_words": 122,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 184,
+      "calls": 0,
+      "chiplet_invocations": 45,
+      "name": "opcode_CODECOPY_0x39_within",
+      "primary_words": 64,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 190,
+      "calls": 1,
+      "chiplet_invocations": 47,
+      "name": "opcode_CODECOPY_0x39_grow",
+      "primary_words": 65,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 341,
+      "calls": 1,
+      "chiplet_invocations": 94,
+      "name": "opcode_CODECOPY_0x39_pessimistic",
+      "primary_words": 122,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 209,
+      "calls": 0,
+      "chiplet_invocations": 52,
+      "name": "opcode_CALLDATACOPY_0x37_within",
+      "primary_words": 74,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 215,
+      "calls": 1,
+      "chiplet_invocations": 54,
+      "name": "opcode_CALLDATACOPY_0x37_grow",
+      "primary_words": 75,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 392,
+      "calls": 1,
+      "chiplet_invocations": 109,
+      "name": "opcode_CALLDATACOPY_0x37_pessimistic",
+      "primary_words": 139,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 183,
+      "calls": 0,
+      "chiplet_invocations": 46,
+      "name": "opcode_RETURNDATACOPY_0x3E_within",
+      "primary_words": 63,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 189,
+      "calls": 1,
+      "chiplet_invocations": 48,
+      "name": "opcode_RETURNDATACOPY_0x3E_grow",
+      "primary_words": 64,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 386,
+      "calls": 1,
+      "chiplet_invocations": 107,
+      "name": "opcode_RETURNDATACOPY_0x3E_pessimistic",
+      "primary_words": 137,
+      "resource_receives": 6,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 57,
+      "calls": 0,
+      "chiplet_invocations": 14,
+      "name": "opcode_family_MCOPY_0x5E__CODECOPY_0x39__CALLDATACOPY_0x37_empty",
+      "primary_words": 25,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 97,
+      "calls": 0,
+      "chiplet_invocations": 24,
+      "name": "opcode_RETURNDATACOPY_0x3E_empty",
+      "primary_words": 40,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 89,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_TSTORE_0x5D_variant_1",
+      "primary_words": 53,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 129,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "frame_call_return_success",
+      "primary_words": 59,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 130,
+      "calls": 0,
+      "chiplet_invocations": 36,
+      "name": "frame_call_return_failure",
+      "primary_words": 54,
+      "resource_receives": 9,
+      "resource_sends": 8
+    },
+    {
+      "arithmetic_image_words": 5,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "frame_call_return_after_rollback",
+      "primary_words": 16,
+      "resource_receives": 2,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 15,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "declare_journal_head_anchor",
+      "primary_words": 9,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "declare_journal_anchor",
+      "primary_words": 4,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 20,
+      "calls": 0,
+      "chiplet_invocations": 4,
+      "name": "declare_journal_1",
+      "primary_words": 22,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 245,
+      "calls": 0,
+      "chiplet_invocations": 49,
+      "name": "declare_journal_16",
+      "primary_words": 277,
+      "resource_receives": 49,
+      "resource_sends": 49
+    },
+    {
+      "arithmetic_image_words": 129,
+      "calls": 0,
+      "chiplet_invocations": 41,
+      "name": "helper_SSTORE_0x55_pricing",
+      "primary_words": 54,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 87,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_SSTORE_0x55_warm_unchanged",
+      "primary_words": 46,
+      "resource_receives": 7,
+      "resource_sends": 7
+    },
+    {
+      "arithmetic_image_words": 102,
+      "calls": 0,
+      "chiplet_invocations": 23,
+      "name": "opcode_SSTORE_0x55_cold_unchanged",
+      "primary_words": 52,
+      "resource_receives": 11,
+      "resource_sends": 11
+    },
+    {
+      "arithmetic_image_words": 132,
+      "calls": 1,
+      "chiplet_invocations": 31,
+      "name": "opcode_SSTORE_0x55_warm_changed",
+      "primary_words": 72,
+      "resource_receives": 13,
+      "resource_sends": 13
+    },
+    {
+      "arithmetic_image_words": 142,
+      "calls": 1,
+      "chiplet_invocations": 33,
+      "name": "opcode_SSTORE_0x55_cold_changed",
+      "primary_words": 75,
+      "resource_receives": 16,
+      "resource_sends": 16
+    },
+    {
+      "arithmetic_image_words": 45,
+      "calls": 1,
+      "chiplet_invocations": 11,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_memory_fault",
+      "primary_words": 29,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 5,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "declare_immutable_input_anchor",
+      "primary_words": 6,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 23,
+      "calls": 0,
+      "chiplet_invocations": 5,
+      "name": "declare_immutable_input_1",
+      "primary_words": 15,
+      "resource_receives": 3,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 293,
+      "calls": 0,
+      "chiplet_invocations": 65,
+      "name": "declare_immutable_input_16",
+      "primary_words": 150,
+      "resource_receives": 33,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 8,
+      "calls": 0,
+      "chiplet_invocations": 2,
+      "name": "declare_persistent_kv_anchor",
+      "primary_words": 13,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 36,
+      "calls": 0,
+      "chiplet_invocations": 8,
+      "name": "declare_persistent_kv_1",
+      "primary_words": 32,
+      "resource_receives": 3,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 576,
+      "calls": 0,
+      "chiplet_invocations": 128,
+      "name": "declare_persistent_kv_16",
+      "primary_words": 332,
+      "resource_receives": 33,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 11,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "declare_transient_kv_anchor",
+      "primary_words": 13,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 36,
+      "calls": 0,
+      "chiplet_invocations": 8,
+      "name": "declare_transient_kv_1",
+      "primary_words": 28,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 576,
+      "calls": 0,
+      "chiplet_invocations": 128,
+      "name": "declare_transient_kv_16",
+      "primary_words": 268,
+      "resource_receives": 17,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 11,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "declare_slot_warmth_anchor",
+      "primary_words": 13,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 42,
+      "calls": 0,
+      "chiplet_invocations": 10,
+      "name": "declare_slot_warmth_1",
+      "primary_words": 26,
+      "resource_receives": 3,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 672,
+      "calls": 0,
+      "chiplet_invocations": 160,
+      "name": "declare_slot_warmth_16",
+      "primary_words": 236,
+      "resource_receives": 33,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 16,
+      "calls": 0,
+      "chiplet_invocations": 4,
+      "name": "declare_original_snapshot_anchor",
+      "primary_words": 15,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 41,
+      "calls": 0,
+      "chiplet_invocations": 9,
+      "name": "declare_original_snapshot_1",
+      "primary_words": 31,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 656,
+      "calls": 0,
+      "chiplet_invocations": 144,
+      "name": "declare_original_snapshot_16",
+      "primary_words": 301,
+      "resource_receives": 33,
+      "resource_sends": 33
+    },
+    {
+      "arithmetic_image_words": 8,
+      "calls": 0,
+      "chiplet_invocations": 2,
+      "name": "declare_fresh_zero_persistent_kv_anchor",
+      "primary_words": 13,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 36,
+      "calls": 0,
+      "chiplet_invocations": 8,
+      "name": "declare_fresh_zero_persistent_kv_1",
+      "primary_words": 28,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 576,
+      "calls": 0,
+      "chiplet_invocations": 128,
+      "name": "declare_fresh_zero_persistent_kv_16",
+      "primary_words": 268,
+      "resource_receives": 17,
+      "resource_sends": 17
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "code_empty_anchor",
+      "primary_words": 1,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 3,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "code_load_empty",
+      "primary_words": 6,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 0,
+      "calls": 0,
+      "chiplet_invocations": 0,
+      "name": "code_load_scan_only_empty",
+      "primary_words": 5,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 15,
+      "calls": 0,
+      "chiplet_invocations": 3,
+      "name": "code_load_direct",
+      "primary_words": 8,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 53,
+      "calls": 0,
+      "chiplet_invocations": 13,
+      "name": "code_load_snapshot",
+      "primary_words": 17,
+      "resource_receives": 2,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 53,
+      "calls": 0,
+      "chiplet_invocations": 13,
+      "name": "code_load_scan_only_snapshot",
+      "primary_words": 17,
+      "resource_receives": 2,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 5,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "code_load_after_copy",
+      "primary_words": 8,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 318,
+      "calls": 0,
+      "chiplet_invocations": 90,
+      "name": "code_scan_direct_full",
+      "primary_words": 98,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 392,
+      "calls": 0,
+      "chiplet_invocations": 115,
+      "name": "code_scan_direct_partial",
+      "primary_words": 116,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 323,
+      "calls": 0,
+      "chiplet_invocations": 91,
+      "name": "code_scan_snapshot_full",
+      "primary_words": 101,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 397,
+      "calls": 0,
+      "chiplet_invocations": 116,
+      "name": "code_scan_snapshot_partial",
+      "primary_words": 119,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 72,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "code_scan_done",
+      "primary_words": 36,
+      "resource_receives": 5,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 69,
+      "calls": 0,
+      "chiplet_invocations": 21,
+      "name": "code_scan_only_done",
+      "primary_words": 35,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 5,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "code_load_hash_complete",
+      "primary_words": 12,
+      "resource_receives": 3,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 166,
+      "calls": 0,
+      "chiplet_invocations": 43,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__STATICCALL_0xFA_entry_zero_value",
+      "primary_words": 80,
+      "resource_receives": 18,
+      "resource_sends": 22
+    },
+    {
+      "arithmetic_image_words": 155,
+      "calls": 0,
+      "chiplet_invocations": 38,
+      "name": "opcode_DELEGATECALL_0xF4_entry",
+      "primary_words": 83,
+      "resource_receives": 20,
+      "resource_sends": 24
+    },
+    {
+      "arithmetic_image_words": 65,
+      "calls": 0,
+      "chiplet_invocations": 13,
+      "name": "declare_cold_frame_profile",
+      "primary_words": 81,
+      "resource_receives": 14,
+      "resource_sends": 13
+    },
+    {
+      "arithmetic_image_words": 49,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "declare_account_fields_1",
+      "primary_words": 43,
+      "resource_receives": 4,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 784,
+      "calls": 0,
+      "chiplet_invocations": 176,
+      "name": "declare_account_fields_16",
+      "primary_words": 643,
+      "resource_receives": 64,
+      "resource_sends": 48
+    },
+    {
+      "arithmetic_image_words": 22,
+      "calls": 0,
+      "chiplet_invocations": 6,
+      "name": "declare_account_warmth_1",
+      "primary_words": 12,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 307,
+      "calls": 0,
+      "chiplet_invocations": 81,
+      "name": "declare_account_warmth_16",
+      "primary_words": 132,
+      "resource_receives": 32,
+      "resource_sends": 16
+    },
+    {
+      "arithmetic_image_words": 58,
+      "calls": 0,
+      "chiplet_invocations": 14,
+      "name": "declare_account_lifecycle_1",
+      "primary_words": 23,
+      "resource_receives": 5,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 883,
+      "calls": 0,
+      "chiplet_invocations": 209,
+      "name": "declare_account_lifecycle_16",
+      "primary_words": 308,
+      "resource_receives": 80,
+      "resource_sends": 64
+    },
+    {
+      "arithmetic_image_words": 75,
+      "calls": 0,
+      "chiplet_invocations": 1,
+      "name": "keccak_f1600",
+      "primary_words": 75,
+      "resource_receives": 0,
+      "resource_sends": 0
+    },
+    {
+      "arithmetic_image_words": 74,
+      "calls": 0,
+      "chiplet_invocations": 18,
+      "name": "call_resolve_zero_value_warm_code_high_address",
+      "primary_words": 49,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 89,
+      "calls": 0,
+      "chiplet_invocations": 21,
+      "name": "call_resolve_zero_value_cold_code_high_address",
+      "primary_words": 55,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 89,
+      "calls": 0,
+      "chiplet_invocations": 23,
+      "name": "call_resolve_zero_value_warm_code_low_address",
+      "primary_words": 51,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 104,
+      "calls": 0,
+      "chiplet_invocations": 26,
+      "name": "call_resolve_zero_value_cold_code_low_address",
+      "primary_words": 57,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 261,
+      "calls": 0,
+      "chiplet_invocations": 68,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_within",
+      "primary_words": 98,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 267,
+      "calls": 1,
+      "chiplet_invocations": 70,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_grow",
+      "primary_words": 101,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 251,
+      "calls": 0,
+      "chiplet_invocations": 66,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within",
+      "primary_words": 95,
+      "resource_receives": 9,
+      "resource_sends": 9
+    },
+    {
+      "arithmetic_image_words": 257,
+      "calls": 1,
+      "chiplet_invocations": 68,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow",
+      "primary_words": 98,
+      "resource_receives": 9,
+      "resource_sends": 9
+    },
+    {
+      "arithmetic_image_words": 273,
+      "calls": 1,
+      "chiplet_invocations": 72,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_completed_next_fault",
+      "primary_words": 103,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 263,
+      "calls": 1,
+      "chiplet_invocations": 70,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault",
+      "primary_words": 100,
+      "resource_receives": 9,
+      "resource_sends": 9
+    },
+    {
+      "arithmetic_image_words": 47,
+      "calls": 0,
+      "chiplet_invocations": 13,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_source_fault",
+      "primary_words": 19,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 56,
+      "calls": 1,
+      "chiplet_invocations": 14,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_output_memory_fault",
+      "primary_words": 32,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 76,
+      "calls": 2,
+      "chiplet_invocations": 18,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_input_memory_fault",
+      "primary_words": 48,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 60,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_CALL_0xF1_static_value_fault",
+      "primary_words": 31,
+      "resource_receives": 3,
+      "resource_sends": 3
+    },
+    {
+      "arithmetic_image_words": 24,
+      "calls": 0,
+      "chiplet_invocations": 6,
+      "name": "call_resolve_zero_value_account_access_gas_fault",
+      "primary_words": 29,
+      "resource_receives": 2,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 43,
+      "calls": 0,
+      "chiplet_invocations": 9,
+      "name": "root_message_success",
+      "primary_words": 24,
+      "resource_receives": 4,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 36,
+      "calls": 0,
+      "chiplet_invocations": 8,
+      "name": "root_message_failure_begin",
+      "primary_words": 21,
+      "resource_receives": 3,
+      "resource_sends": 2
+    },
+    {
+      "arithmetic_image_words": 10,
+      "calls": 0,
+      "chiplet_invocations": 2,
+      "name": "root_message_after_rollback",
+      "primary_words": 15,
+      "resource_receives": 2,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 72,
+      "calls": 0,
+      "chiplet_invocations": 17,
+      "name": "opcode_BALANCE_0x31_warm",
+      "primary_words": 43,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 87,
+      "calls": 0,
+      "chiplet_invocations": 20,
+      "name": "opcode_BALANCE_0x31_cold",
+      "primary_words": 49,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 78,
+      "calls": 0,
+      "chiplet_invocations": 19,
+      "name": "opcode_EXTCODESIZE_0x3B_warm",
+      "primary_words": 44,
+      "resource_receives": 6,
+      "resource_sends": 6
+    },
+    {
+      "arithmetic_image_words": 93,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_EXTCODESIZE_0x3B_cold",
+      "primary_words": 50,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 121,
+      "calls": 0,
+      "chiplet_invocations": 32,
+      "name": "opcode_EXTCODEHASH_0x3F_warm",
+      "primary_words": 67,
+      "resource_receives": 8,
+      "resource_sends": 8
+    },
+    {
+      "arithmetic_image_words": 136,
+      "calls": 0,
+      "chiplet_invocations": 35,
+      "name": "opcode_EXTCODEHASH_0x3F_cold",
+      "primary_words": 73,
+      "resource_receives": 12,
+      "resource_sends": 12
+    },
+    {
+      "arithmetic_image_words": 56,
+      "calls": 0,
+      "chiplet_invocations": 13,
+      "name": "opcode_SELFBALANCE_0x47_variant_1",
+      "primary_words": 38,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 58,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_source_fault",
+      "primary_words": 22,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 41,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "opcode_SELFBALANCE_0x47_source_fault",
+      "primary_words": 17,
+      "resource_receives": 1,
+      "resource_sends": 1
+    },
+    {
+      "arithmetic_image_words": 60,
+      "calls": 0,
+      "chiplet_invocations": 16,
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_access_gas_fault",
+      "primary_words": 33,
+      "resource_receives": 4,
+      "resource_sends": 4
+    },
+    {
+      "arithmetic_image_words": 154,
+      "calls": 0,
+      "chiplet_invocations": 41,
+      "name": "opcode_BALANCE_0x31_completed_next_fault",
+      "primary_words": 67,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 160,
+      "calls": 0,
+      "chiplet_invocations": 43,
+      "name": "opcode_EXTCODESIZE_0x3B_completed_next_fault",
+      "primary_words": 68,
+      "resource_receives": 10,
+      "resource_sends": 10
+    },
+    {
+      "arithmetic_image_words": 203,
+      "calls": 0,
+      "chiplet_invocations": 56,
+      "name": "opcode_EXTCODEHASH_0x3F_completed_next_fault",
+      "primary_words": 91,
+      "resource_receives": 12,
+      "resource_sends": 12
+    },
+    {
+      "arithmetic_image_words": 85,
+      "calls": 0,
+      "chiplet_invocations": 22,
+      "name": "opcode_SELFBALANCE_0x47_completed_next_fault",
+      "primary_words": 45,
+      "resource_receives": 5,
+      "resource_sends": 5
+    },
+    {
+      "arithmetic_image_words": 39,
+      "calls": 0,
+      "chiplet_invocations": 11,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_depth_limit_soft_failure",
+      "primary_words": 37,
+      "resource_receives": 2,
+      "resource_sends": 2
+    }
+  ],
+  "scope": "complete catalogue name/call resolution and fixed builtin image validation; no full EVM execution claim",
+  "source_count": 334,
+  "source_commit": "3936f6f6c799e7e77c68dc37a751e4917e438897",
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-334-v1",
+  "parent_validation": "benchmarks/word-chiplets/catalogue-integration-328-validation.json",
+  "affected_lean_modules": [
+    "StackStep",
+    "AccountReads",
+    "CallResolutionZero"
+  ],
+  "unchanged_prior_source_records": 328,
+  "added_source_names": [
+    "call_resolve_zero_value_cold_code_low_address",
+    "call_resolve_zero_value_warm_code_low_address",
+    "opcode_BALANCE_0x31_completed_next_fault",
+    "opcode_EXTCODEHASH_0x3F_completed_next_fault",
+    "opcode_EXTCODESIZE_0x3B_completed_next_fault",
+    "opcode_SELFBALANCE_0x47_completed_next_fault"
+  ],
+  "source_sha256": {
+    "ZoltraakEVM/ExportWordDsl.lean": "53bbeb4df2e60e1bbb45c0c7ba687948de299c8c259010955af89082205a05a3",
+    "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+    "ZoltraakEVM/ZkEvm/WordDsl/AccountReads.lean": "c4467a02cf4cff2b007bb35ded4b7356c0533fadb725b420ea9ce5fe6887537b",
+    "ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean": "a944c404f758b53a584f4935e4f25999940c3c1f8065bedcffe0cf11f50c50eb",
+    "src/dsl/word/kv.rs": "74ce8b428684d7cc8a93be1ad39fdc06425ca9b4436d0000c5e1e05bb40b52f9"
+  },
+  "artifacts": [
+    {
+      "name": "catalogue.json",
+      "sha256": "c8662143825f465d326a9b51428379488b8121dd6d27ffcb191d9ab7fe65bf43",
+      "bytes": 5894144
+    },
+    {
+      "name": "layouts.json",
+      "sha256": "7146f44aa3eedab10cd46c92165ee94d1276c0521cbcb42163dfc7e52c87b202",
+      "bytes": 80071
+    },
+    {
+      "name": "lean.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "name": "lean-commands.json",
+      "sha256": "9c3f278c0622f2d1cfeb7d8680113b95e0e765c40d53fc1cedd152e901094b36",
+      "bytes": 989
+    },
+    {
+      "name": "layout.log",
+      "sha256": "86c84b086439842bdde489725ba3461aceac93d648bac997c9d38c3ee06322fd",
+      "bytes": 66
+    }
+  ],
+  "runtime_source_commit": "662f894f4f5d15e6a8b65d6d8451178a6a8e4e67",
+  "runtime_note": "Reuses the verified Keccak-capable 297-source layout tool; no new source operation or image schema.",
+  "catalogue_note": "Source/image integration is not execution traffic or complete EVM validation. Conditional family proofs retain their named admission/authentication boundaries.",
+  "family_evidence": [
+    "benchmarks/word-chiplets/account-reads-next-fault.metadata.json",
+    "experimental-results/word-chiplets-call-low-address-v1.json"
+  ],
+  "scope_limits": [
+    "Account and code facts remain admitted inputs; no MPT/state-root or signed-transaction claim.",
+    "Empty/native/delegated/nonzero-transfer CALL paths, EXTCODECOPY and other unfinished EVM families remain outside this checkpoint."
+  ],
+  "rust_feature_checks": [
+    {
+      "name": "verifier",
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--manifest-path",
+        "tools/evm-components/Cargo.toml",
+        "--features",
+        "rcs/word-chiplets"
+      ],
+      "returncode": 0,
+      "seconds": 5.080406015040353
+    },
+    {
+      "name": "prover",
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--manifest-path",
+        "tools/evm-message-proof/Cargo.toml",
+        "--features",
+        "experimental-word-chiplets"
+      ],
+      "returncode": 0,
+      "seconds": 3.3363875469658524
+    }
+  ],
+  "backend_source_identity": {
+    "validated_compiled_source": "86caf2041c0b8350b341576876c2486d1685307e",
+    "paths": [
+      "src",
+      "Cargo.toml",
+      "Cargo.lock",
+      "witness-runtime",
+      "bitz",
+      "dsl-macros",
+      "tools/evm-message-proof/Cargo.toml",
+      "tools/evm-message-proof/Cargo.lock"
+    ],
+    "git_diff_exit_code": 0
+  }
+}

@@ -4,7 +4,7 @@
 
 This is a direct [Word DSL component family](Word-DSL.md#component-and-visit). Its instructions lower to the existing fixed chiplets; stack, code, context, account and warmth accesses are inline [resource ports](Word-DSL.md#outputs-resource-ports-and-calls). No native account-lookup predicate, separate read component or new chiplet is introduced.
 
-Ten source bodies pass Lean typechecking, export and fixed-registry image compilation. One complete conditional provider-backed proof accepts all ten bodies over 16 scenarios and 18 client visits. Twelve generated false proofs and twelve native guards reject. This checkpoint does not claim EVM equivalence, authenticated account initialization, completed-next-fault coverage or EXTCODECOPY.
+Ten source bodies pass Lean typechecking, export and fixed-registry image compilation. One complete conditional provider-backed proof accepts all ten bodies over 16 scenarios and 18 client visits. Twelve generated false proofs and twelve native guards reject. This ten-body checkpoint does not claim EVM equivalence, authenticated account initialization or EXTCODECOPY. The [four completed-next-fault bodies](Word-DSL-account-next-fault.md) are a separately validated extension.
 
 ## Definition 1. Account record
 
@@ -41,7 +41,7 @@ Two source-fault bodies cover invalid stack bounds or insufficient minimum gas: 
 
 The [shared account-access-gas body](https://github.com/morgana-gpt/zoltraak/blob/09188e55e668758adab45ec2c246a7c8800a7136/ZoltraakEVM/ZkEvm/WordDsl/AccountReads.lean#L134-L172) handles a valid address-taking stack with insufficient actual warm/cold price. It authenticates the stack operand, storage context and warmth, preserves their payloads, advances their timestamps, and enters shared fault with zero gas. It reads no account balance/metadata/hash, fetches no successor and appends no undo record.
 
-A successful operation followed by an undefined successor must preserve that operation's actual effects before faulting. Such completed-next-fault bodies are not included in these ten sources; an unmatched successor control is not claimed as a complete execution.
+A successful operation followed by an undefined successor must preserve that operation's actual effects before faulting. Such bodies are additional to these ten sources; the [validated extension](Word-DSL-account-next-fault.md) supplies them. An unmatched successor control alone is not claimed as a complete execution.
 
 ## Physical layout checkpoint
 
