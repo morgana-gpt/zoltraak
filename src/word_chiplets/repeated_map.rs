@@ -7,7 +7,7 @@
 #[cfg(not(feature = "prover"))]
 use crate::K as WordField;
 use crate::{
-    E, Error, ErrorPath, Result, description::FieldAffine, word_chiplets::matrix::MatrixPullback,
+    description::FieldAffine, word_chiplets::matrix::MatrixPullback, Error, ErrorPath, Result, E,
 };
 #[cfg(feature = "prover")]
 use primitives::field::F64 as WordField;
@@ -163,12 +163,22 @@ trait MapScalar: Copy + Add<Output = Self> + AddAssign + Mul<Output = Self> {
     const ZERO: Self;
     const ONE: Self;
     fn coefficient(value: [u64; 2]) -> Self;
+    fn scale(self, coefficient: [u64; 2]) -> Self;
 }
 impl MapScalar for E {
     const ZERO: Self = E::ZERO;
     const ONE: Self = E::ONE;
     fn coefficient([low, high]: [u64; 2]) -> Self {
         E::new(low, high)
+    }
+    #[inline]
+    fn scale(self, coefficient: [u64; 2]) -> Self {
+        match coefficient {
+            [0, 0] => Self::ZERO,
+            [1, 0] => self,
+            [low, 0] => self * crate::K(low),
+            [low, high] => self * E::new(low, high),
+        }
     }
 }
 #[cfg(feature = "prover")]
@@ -177,6 +187,15 @@ impl MapScalar for primitives::field::F128 {
     const ONE: Self = Self::ONE;
     fn coefficient([low, high]: [u64; 2]) -> Self {
         Self::new(low, high)
+    }
+    #[inline]
+    fn scale(self, coefficient: [u64; 2]) -> Self {
+        match coefficient {
+            [0, 0] => Self::ZERO,
+            [1, 0] => self,
+            [low, 0] => self.mul_base(primitives::field::F64(low)),
+            [low, high] => self * Self::new(low, high),
+        }
     }
 }
 
@@ -194,8 +213,7 @@ fn apply<F: MapScalar>(map: &RepeatedMap, source: &[F]) -> Result<Vec<F>> {
             for (row_index, row) in block.rows.iter().enumerate() {
                 let mut value = F::coefficient(row.constant);
                 for &(column, coefficient) in &row.terms {
-                    value += F::coefficient(coefficient)
-                        * source[(source_base + u64::from(column)) as usize];
+                    value += source[(source_base + u64::from(column)) as usize].scale(coefficient);
                 }
                 target[(target_base + row_index as u64 * block.target_row_stride) as usize] +=
                     value;
@@ -218,10 +236,11 @@ fn adjoint<F: MapScalar>(map: &RepeatedMap, weights: &[F]) -> Result<(Vec<F>, F)
             for (row_index, row) in block.rows.iter().enumerate() {
                 let weight =
                     weights[(target_base + row_index as u64 * block.target_row_stride) as usize];
-                constant += weight * F::coefficient(row.constant);
+                if row.constant != [0, 0] {
+                    constant += weight.scale(row.constant);
+                }
                 for &(column, coefficient) in &row.terms {
-                    words[(source_base + u64::from(column)) as usize] +=
-                        weight * F::coefficient(coefficient);
+                    words[(source_base + u64::from(column)) as usize] += weight.scale(coefficient);
                 }
             }
         }
@@ -372,20 +391,36 @@ impl PreparedKMap<'_> {
             segment.fill(0);
         }
         for block in &map.blocks {
-            for visit in 0..u64::from(block.visits) {
-                let source_base = block.source_offset + visit * block.source_visit_stride;
-                let target_base = block.target_offset + visit * block.target_visit_stride;
-                for (row_index, row) in block.rows.iter().enumerate() {
-                    let mut value = row.constant[0];
-                    for &(column, coefficient) in &row.terms {
-                        value ^= (WordField(coefficient[0])
-                            * WordField(source[(source_base + u64::from(column)) as usize]))
-                        .0;
+            if block.visits == 0 {
+                continue;
+            }
+            for (row_index, row) in block.rows.iter().enumerate() {
+                if row.constant == [0, 0] && row.terms.is_empty() {
+                    continue;
+                }
+                let first = block.target_offset + row_index as u64 * block.target_row_stride;
+                let last = first + u64::from(block.visits - 1) * block.target_visit_stride;
+                let segment = offsets[1..].partition_point(|&end| end <= first as usize);
+                if last < offsets[segment + 1] as u64 {
+                    // A transport row stays inside one final port buffer.
+                    // Resolve that buffer once, rather than once per scalar.
+                    let destination = &mut segments[segment];
+                    let first = first as usize - offsets[segment];
+                    for visit in 0..u64::from(block.visits) {
+                        let source_base = block.source_offset + visit * block.source_visit_stride;
+                        destination[first + (visit * block.target_visit_stride) as usize] ^=
+                            evaluate_k_row(row, source, source_base);
                     }
-                    let address =
-                        (target_base + row_index as u64 * block.target_row_stride) as usize;
-                    let segment = offsets[1..].partition_point(|&end| end <= address);
-                    segments[segment][address - offsets[segment]] ^= value;
+                } else {
+                    // General public maps may stride across buffer boundaries.
+                    // Preserve their additive/overlapping semantics exactly.
+                    for visit in 0..u64::from(block.visits) {
+                        let source_base = block.source_offset + visit * block.source_visit_stride;
+                        let address = (first + visit * block.target_visit_stride) as usize;
+                        let segment = offsets[1..].partition_point(|&end| end <= address);
+                        segments[segment][address - offsets[segment]] ^=
+                            evaluate_k_row(row, source, source_base);
+                    }
                 }
             }
         }
@@ -401,4 +436,18 @@ impl PreparedKMap<'_> {
     pub fn adjoint_native(&self, weights: &[primitives::field::F128]) -> Result<NativeAdjoint> {
         self.prepared.adjoint_native(weights)
     }
+}
+
+#[inline]
+fn evaluate_k_row(row: &FieldAffine, source: &[u64], source_base: u64) -> u64 {
+    row.terms
+        .iter()
+        .fold(row.constant[0], |value, &(column, coefficient)| {
+            let word = source[(source_base + u64::from(column)) as usize];
+            value
+                ^ match coefficient[0] {
+                    1 => word,
+                    scalar => (WordField(scalar) * WordField(word)).0,
+                }
+        })
 }
