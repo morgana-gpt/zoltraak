@@ -9,7 +9,7 @@ m=json.loads(a.runtime_manifest.read_text());libs={};records=[]
 for r in m['libraries']:
  source=Path(r['frozen']);assert sha(source)==r['sha256'];dest=runtime/source.name;shutil.copy2(source,dest);libs[r['target']]=dest;records.append(dict(r,frozen=str(dest)))
 source=root/'benchmarks/word-chiplets/staged_compare.rs';cmd=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native',str(source)]
-for alias,name in [('rcs','rcs'),('parallel','experimental_parallel'),('serde_json','serde_json'),('rayon','rayon'),('primitives','experimental_primitives'),('tracing','tracing')]:cmd+=['--extern',f'{alias}={libs[name]}']
+for alias,name in [('rcs','rcs'),('parallel','experimental_parallel'),('serde_json','serde_json'),('rayon','rayon'),('primitives','experimental_primitives'),('tracing','tracing'),('leanvm_verifier','verifier')]:cmd+=['--extern',f'{alias}={libs[name]}']
 cmd+=['-L',f'dependency={runtime}','-o',str(out/'comparison')]
 r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(out/'build.log').write_text(r.stdout);assert r.returncode==0,r.stdout
 manifest={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'runtime_source_commit':m['source_commit'],'runtime_manifest_sha256':sha(a.runtime_manifest),'driver_sha256':sha(source),'compile':cmd,'libraries':records,'environment':{'RAYON_NUM_THREADS':'4'},'address_space_limit_bytes':24<<30,'jobs':[]}
