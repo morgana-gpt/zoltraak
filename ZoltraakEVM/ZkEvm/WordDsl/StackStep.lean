@@ -83,7 +83,23 @@ private def commonInputs (binary : Bool) : Array NamedWord :=
     (if binary then #[named "lower_time" "Previous timestamp of the second stack cell"] else #[]) ++
     #[named "code_time" "Previous timestamp of the code cell"]
 
-private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body : Body) : Source := Id.run do
+private inductive ContinuationPolicy where
+  | fetchedOpcode | completedNextFault
+  deriving DecidableEq
+
+private def continuationInstructions (continuation : ContinuationPolicy) : Array Instruction :=
+  if continuation = .completedNextFault then #[
+    instruction "completed_remaining_gas" "Real remaining gas discarded only after the completed opcode"
+      (.slice (word "hot_next") 0 32)] else #[]
+
+private def continuationMessage (continuation : ContinuationPolicy) : Array Expr :=
+  if continuation = .completedNextFault then
+    control (literal 65536) (word "clock_next") (word "pc_next")
+      ((word "hot_next").xor (word "completed_remaining_gas"))
+  else control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next")
+
+private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body : Body)
+    (continuation : ContinuationPolicy) : Source := Id.run do
   let heightCharge := if binary then 2 ^ 32 else 0
   -- The charge is integer addition because the low gas field and height
   -- decrement occupy disjoint bits. Dynamic gas costs are range constrained.
@@ -108,7 +124,8 @@ private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body 
     (if binary then #[instruction "lower_difference" "Strict previous second-cell timestamp subtraction"
       (.sub64 (word "lower_time") (word "clock") (some true))] else #[]) ++
     #[instruction "code_difference" "Strict previous code-cell timestamp subtraction"
-      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping
+      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping ++
+    continuationInstructions continuation
   let incomingCarries := ((word "hot").xor (packedCharge.xor (literal (2 ^ 64 - 1)))).xor (word "hot_next")
   let carryTaps := if binary then 2 ^ 32 + 2 ^ 43 else 2 ^ 32
   let heightBound := if binary then word "successor_height" else word "result_index"
@@ -123,7 +140,7 @@ private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body 
     control opcode (word "clock") (word "pc") (word "hot"),
     memory 3 (word "frame") topIndex (word "top_time") (Word256.ofPrefix "stack_top")]
   let mut sends := #[
-    control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
+    continuationMessage continuation,
     memory 3 (word "frame") topIndex (word "clock")
       (if binary then Word256.ofPrefix "stack_top" else body.result)]
   if binary then
@@ -144,16 +161,23 @@ private def build (binary : Bool) (name : String) (opcode gasCost : Expr) (body 
 
 /-- Binary body inputs use stack_top/stack_lower; two entries become one. -/
 def binary (name : String) (opcode gasCost : Expr) (body : Body) : Source :=
-  build true name opcode gasCost body
+  build true name opcode gasCost body .fetchedOpcode
 
 /-- Unary body inputs use stack_top; the single entry is replaced in place. -/
 def unary (name : String) (opcode gasCost : Expr) (body : Body) : Source :=
-  build false name opcode gasCost body
+  build false name opcode gasCost body .fetchedOpcode
+
+/-- Complete the unary operation, then clear gas and enter shared fault.
+The supplied body must validate the actual fetched undefined byte, normally
+in afterBookkeeping. This source factory is not a validity/permission flag. -/
+def unaryCompletedNextFault (name : String) (opcode gasCost : Expr) (body : Body) : Source :=
+  build false name opcode gasCost body .completedNextFault
 
 /-- Push one value without consuming a stack entry. The old destination
 cell is authenticated even though its previous value is overwritten.
 -/
-def push (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source := Id.run do
+private def buildPush (name : String) (opcode : Expr) (gasCost : Nat) (body : Body)
+    (continuation : ContinuationPolicy) : Source := Id.run do
   let heightCredit := 2 ^ 32 - gasCost
   let incomingGasCarry := if gasCost = 0 then 0 else 2 ^ 32
   let instructions := body.instructions ++ #[
@@ -172,7 +196,8 @@ def push (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source 
     instruction "destination_difference" "Previous destination timestamp must be strictly earlier"
       (.sub64 (word "destination_time") (word "clock") (some true)),
     instruction "code_difference" "Previous code timestamp must be strictly earlier"
-      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping
+      (.sub64 (word "code_time") (word "clock") (some true))] ++ body.afterBookkeeping ++
+    continuationInstructions continuation
   let incomingCarries := ((word "hot").xor (literal heightCredit)).xor (word "hot_next")
   let mut assertions := body.assertions ++ #[
     Assertion.range (word "old_height") 10,
@@ -191,9 +216,18 @@ def push (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source 
     receives := #[control opcode (word "clock") (word "pc") (word "hot"),
       memory 3 (word "frame") (word "old_height") (word "destination_time") (Word256.ofPrefix "stack_destination"),
       memory 5 (word "code") codeIndex (word "code_time") (Word256.ofPrefix "code_word")] ++ body.extraReceives
-    sends := #[control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
+    sends := #[continuationMessage continuation,
       memory 3 (word "frame") (word "old_height") (word "clock") body.result,
       memory 5 (word "code") codeIndex (word "clock") (Word256.ofPrefix "code_word")] ++ body.extraSends
     calls := body.calls }
+
+/-- Push one value and dispatch the actual fetched successor opcode. -/
+def push (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source :=
+  buildPush name opcode gasCost body .fetchedOpcode
+
+/-- Preserve the completed push and its actual histories before entering
+shared fault. The body must validate that its fetched successor is undefined. -/
+def pushCompletedNextFault (name : String) (opcode : Expr) (gasCost : Nat) (body : Body) : Source :=
+  buildPush name opcode gasCost body .completedNextFault
 
 end ZkEvm.WordDsl.StackStep
