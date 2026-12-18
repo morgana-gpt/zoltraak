@@ -16,7 +16,7 @@ for label,runtime in [('reference',reference),('candidate',candidate)]:
  for directory in sorted({str(Path(r['frozen']).parent)for r in runtime['libraries']}):command+=['-L',f'dependency={directory}']
  binary=out/f'{label}-prover';command+=['-o',str(binary)];binaries[label]=binary
  build=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(out/f'{label}-build.log').write_text(build.stdout)
- manifest['runtimes'].append({'label':label,'libraries':runtime['libraries'],'compile':command,'returncode':build.returncode})
+ manifest['runtimes'].append({'label':label,'libraries':runtime['libraries'],'compile':command,'returncode':build.returncode,'executable_sha256':sha(binary) if build.returncode==0 else None})
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');assert build.returncode==0,build.stdout
 names=['old_rs64','reference_fused','candidate_fused'];environment=os.environ.copy();environment['RAYON_NUM_THREADS']='4'
 def cap():resource.setrlimit(resource.RLIMIT_AS,(24<<30,24<<30))
@@ -61,7 +61,9 @@ for ordinal,condition in enumerate(['few_large','many_small','skewed','million_a
    assert Path(current['reference_fused']['proof_file']).read_bytes()==Path(current['candidate_fused']['proof_file']).read_bytes();all_pairs+=1
  finally:
   for process in processes.values():
-   if process.stdin and not process.stdin.closed:process.stdin.close()
+   if process.stdin and not process.stdin.closed:
+    try:process.stdin.close()
+    except (BrokenPipeError,OSError):pass
   for name,process in processes.items():
    _,status,info=os.wait4(process.pid,0);process.returncode=os.waitstatus_to_exitcode(status)
    usage[name]={'returncode':process.returncode,'peak_rss_kib':info.ru_maxrss};process.stdout.close();logs[name].close()
