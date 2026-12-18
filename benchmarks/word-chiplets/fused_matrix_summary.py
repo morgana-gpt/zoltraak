@@ -21,7 +21,9 @@ for condition in ['few_large','many_small','skewed','million_add']:
         else:
             cell['profile']=numeric_tree([s['profile']for s in samples])
             cell['family_local_ms']={str(f['chiplet']):stats([next(x for x in s['profile']['families']if x['chiplet']==f['chiplet'])['prove_ms']for s in samples])for f in samples[0]['profile']['families']}
-        cell['salt1_diagnostic']=next(d for d in report['diagnostics']if d['backend']==backend)
+        diagnostic=next(d for d in report['diagnostics']if d['backend']==backend)
+        cell['salt1_diagnostic']={'outer_ms':diagnostic['outer_ms'],'span_totals':diagnostic['span_totals'],'profile':diagnostic['profile']}
+        if diagnostic['header']:cell['salt1_diagnostic']['header_geometry']={'word_bits':diagnostic['header']['word_bits'],'instance_bits':diagnostic['header']['instance_bits'],'tile_count':len(diagnostic['header']['tiles'])}
         out['cells'][backend]=cell
     summary['conditions'][condition]=out
 (base/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')

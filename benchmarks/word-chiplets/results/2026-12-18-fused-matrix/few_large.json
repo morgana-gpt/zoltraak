@@ -1,0 +1,7080 @@
+{
+  "actual_false_proof_rejections": 12,
+  "allocator": "system",
+  "batch_grinding_bits": 13,
+  "challenge_field_bits": 128,
+  "condition": "few_large",
+  "cyclic_backend_orders": [
+    {
+      "order": [
+        "old_rs64",
+        "direct_word",
+        "staged_word",
+        "fused_word"
+      ],
+      "salt": 0
+    },
+    {
+      "order": [
+        "direct_word",
+        "staged_word",
+        "fused_word",
+        "old_rs64"
+      ],
+      "salt": 1
+    },
+    {
+      "order": [
+        "staged_word",
+        "fused_word",
+        "old_rs64",
+        "direct_word"
+      ],
+      "salt": 2
+    },
+    {
+      "order": [
+        "fused_word",
+        "old_rs64",
+        "direct_word",
+        "staged_word"
+      ],
+      "salt": 3
+    },
+    {
+      "order": [
+        "old_rs64",
+        "direct_word",
+        "staged_word",
+        "fused_word"
+      ],
+      "salt": 4
+    }
+  ],
+  "diagnostic_byte_identical": 4,
+  "diagnostics": [
+    {
+      "backend": "old_rs64",
+      "byte_identical": true,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 139.097307,
+      "packing_ms": 7.196816,
+      "profile": null,
+      "span_fields": [
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 6,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "group": 0
+          },
+          "id": 267,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 0
+          },
+          "id": 270,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "group": 1
+          },
+          "id": 271,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 1
+          },
+          "id": 277,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "group": 2
+          },
+          "id": 278,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 2
+          },
+          "id": 281,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 288,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 289,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 290,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 291,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 292,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 293,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 294,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 295,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 296,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 297,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 298,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 299,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 300,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 302,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 303,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 305,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 306,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 307,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 308,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 309,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 310,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 311,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 312,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 313,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 314,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 316,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 317,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 318,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 319,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 320,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 321,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 322,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 323,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 324,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 326,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 327,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 328,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 329,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 330,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 331,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 332,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 335,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 336,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 337,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006659999999982347,
+          "inclusive_ms": 139.087177,
+          "path": [
+            "Matched complete old direct staged fused proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 7.193525999999999,
+          "inclusive_ms": 7.193525999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old primary packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.7760720000000276,
+          "inclusive_ms": 131.88699100000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 13.975161,
+          "inclusive_ms": 13.975161,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Initial tiling"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0007899999999999999,
+          "inclusive_ms": 0.0007899999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Mul256 reduction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.382581,
+          "inclusive_ms": 0.382581,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 10.685642000000009,
+          "inclusive_ms": 58.238012999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.461883,
+          "inclusive_ms": 1.490123,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02824,
+          "inclusive_ms": 0.02824,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10347100000000009,
+          "inclusive_ms": 7.7979579999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0031200000000000004,
+          "inclusive_ms": 0.0031200000000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 7.691367,
+          "inclusive_ms": 7.691367,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 6.354244,
+          "inclusive_ms": 6.362374,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00502,
+          "inclusive_ms": 0.00813,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00311,
+          "inclusive_ms": 0.00311,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.4411740000000013,
+          "inclusive_ms": 17.129599000000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 15.688424999999999,
+          "inclusive_ms": 15.688424999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.102171,
+          "inclusive_ms": 0.102171,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.856483,
+          "inclusive_ms": 1.189014,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.332531,
+          "inclusive_ms": 0.332531,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.21977,
+          "inclusive_ms": 0.21977,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.24382099999999998,
+          "inclusive_ms": 0.24382099999999998,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 12.518559999999999,
+          "inclusive_ms": 12.518559999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.498981,
+          "inclusive_ms": 0.498981,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04613999999999763,
+          "inclusive_ms": 28.963706,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0012,
+          "inclusive_ms": 0.0012,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 28.916366,
+          "inclusive_ms": 28.916366,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01015899999999803,
+          "inclusive_ms": 25.046387,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02354100000000159,
+          "inclusive_ms": 10.840155000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.1895620000000005,
+          "inclusive_ms": 10.816614,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 2.077425999999999,
+          "inclusive_ms": 2.077425999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean binds"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 8.377057999999996,
+          "inclusive_ms": 8.377057999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.049290999999999995,
+          "inclusive_ms": 0.049290999999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 21,
+          "exclusive_ms": 0.04380999999999999,
+          "inclusive_ms": 0.04380999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus binds"
+          ]
+        },
+        {
+          "calls": 21,
+          "exclusive_ms": 0.008979000000000001,
+          "inclusive_ms": 0.008979000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.028290000000000003,
+          "inclusive_ms": 0.028290000000000003,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native binds"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.005069000000000001,
+          "inclusive_ms": 0.005069000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.037128999999999995,
+          "inclusive_ms": 0.037128999999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common transcript"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000049999999999999996,
+          "inclusive_ms": 0.000049999999999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02046099999999962,
+          "inclusive_ms": 2.5796959999999998,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.559235,
+          "inclusive_ms": 2.559235,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization",
+            "Common RS64 normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.048710000000001585,
+          "inclusive_ms": 11.187136,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.07275099999999846,
+          "inclusive_ms": 11.138425999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.878064,
+          "inclusive_ms": 1.878064,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 9.187611,
+          "inclusive_ms": 9.187611,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.035739999999999994,
+          "inclusive_ms": 0.429191,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.393451,
+          "inclusive_ms": 0.393451,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation",
+            "Tiled upper product tree"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00045,
+          "inclusive_ms": 0.00045,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled paired Keccak rounds 11 through 1"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.4049340000000001,
+          "inclusive_ms": 1.4049340000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled scatter and linear maps"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.019780000000000353,
+          "inclusive_ms": 3.098897,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02101,
+          "inclusive_ms": 0.02101,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.574596,
+          "inclusive_ms": 2.574596,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active projections"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.011770000000000001,
+          "inclusive_ms": 0.011770000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction component product"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01892999999999999,
+          "inclusive_ms": 0.10618999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02675,
+          "inclusive_ms": 0.02675,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph node evaluation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00908,
+          "inclusive_ms": 0.00908,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph reachability"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.004690000000000001,
+          "inclusive_ms": 0.004690000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph root validation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00023,
+          "inclusive_ms": 0.00023,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph values allocation"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0006099999999999999,
+          "inclusive_ms": 0.0006099999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive graph point conversion"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.04048,
+          "inclusive_ms": 0.04048,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive matrix aggregation"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0054199999999999995,
+          "inclusive_ms": 0.0054199999999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive matrix root selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00498,
+          "inclusive_ms": 0.00498,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction row weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.360521,
+          "inclusive_ms": 0.360521,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction source folds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000049999999999999996,
+          "inclusive_ms": 0.000049999999999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction support ranges"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          1.490123
+        ],
+        "Commit": [
+          3,
+          7.7979579999999995
+        ],
+        "Common Boolean binds": [
+          28,
+          2.077425999999999
+        ],
+        "Common Boolean messages": [
+          28,
+          8.377057999999996
+        ],
+        "Common RS64 normalization": [
+          1,
+          2.559235
+        ],
+        "Common RS64 skip": [
+          1,
+          11.138425999999999
+        ],
+        "Common after Keccak base": [
+          1,
+          10.840155000000001
+        ],
+        "Common axis transitions": [
+          29,
+          0.049340999999999996
+        ],
+        "Common bus binds": [
+          21,
+          0.04380999999999999
+        ],
+        "Common bus messages": [
+          21,
+          0.008979000000000001
+        ],
+        "Common finalization": [
+          1,
+          2.5796959999999998
+        ],
+        "Common native binds": [
+          28,
+          0.028290000000000003
+        ],
+        "Common native messages": [
+          28,
+          0.005069000000000001
+        ],
+        "Common reduction round": [
+          28,
+          10.816614
+        ],
+        "Common row and weight setup": [
+          1,
+          11.187136
+        ],
+        "Common transcript": [
+          28,
+          0.037128999999999995
+        ],
+        "Contraction active matrices": [
+          1,
+          0.02101
+        ],
+        "Contraction active projections": [
+          1,
+          2.574596
+        ],
+        "Contraction component product": [
+          1,
+          0.011770000000000001
+        ],
+        "Contraction inactive matrices": [
+          1,
+          0.10618999999999999
+        ],
+        "Contraction row weights": [
+          1,
+          0.00498
+        ],
+        "Contraction source folds": [
+          1,
+          0.360521
+        ],
+        "Contraction support ranges": [
+          1,
+          0.000049999999999999996
+        ],
+        "Final level": [
+          1,
+          6.362374
+        ],
+        "Fold round": [
+          18,
+          17.129599000000002
+        ],
+        "Glue": [
+          3,
+          0.102171
+        ],
+        "Graph node evaluation": [
+          1,
+          0.02675
+        ],
+        "Graph reachability": [
+          1,
+          0.00908
+        ],
+        "Graph root validation": [
+          3,
+          0.004690000000000001
+        ],
+        "Graph values allocation": [
+          1,
+          0.00023
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.0006099999999999999
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          0.04048
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.0054199999999999995
+        ],
+        "Induce": [
+          3,
+          1.189014
+        ],
+        "Initial tiling": [
+          1,
+          13.975161
+        ],
+        "Lanes": [
+          1,
+          0.21977
+        ],
+        "Lift": [
+          1,
+          0.24382099999999998
+        ],
+        "Matched complete old direct staged fused proof": [
+          1,
+          139.087177
+        ],
+        "Merkle": [
+          4,
+          0.00432
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0007899999999999999
+        ],
+        "NTT": [
+          5,
+          36.940264000000006
+        ],
+        "OOD": [
+          1,
+          0.382581
+        ],
+        "Old primary packing": [
+          1,
+          7.193525999999999
+        ],
+        "Old proof after packing": [
+          1,
+          131.88699100000002
+        ],
+        "Open": [
+          3,
+          12.518559999999999
+        ],
+        "Project": [
+          6,
+          15.688424999999999
+        ],
+        "RS64 fold": [
+          1,
+          1.878064
+        ],
+        "RS64 message": [
+          1,
+          9.187611
+        ],
+        "Repeats": [
+          1,
+          0.02824
+        ],
+        "Ring switch": [
+          1,
+          0.498981
+        ],
+        "Tail": [
+          1,
+          0.00813
+        ],
+        "Tail round": [
+          3,
+          0.00311
+        ],
+        "Tiled PCS opening": [
+          1,
+          58.238012999999995
+        ],
+        "Tiled commitment": [
+          1,
+          28.963706
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          25.046387
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          0.00045
+        ],
+        "Tiled product preparation": [
+          1,
+          0.429191
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          1.4049340000000001
+        ],
+        "Tiled universal contraction": [
+          1,
+          3.098897
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.393451
+        ]
+      }
+    },
+    {
+      "backend": "direct_word",
+      "byte_identical": true,
+      "header": null,
+      "outer_ms": 133.633234,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.12282,
+        "commitment_and_ood_ms": 35.25023,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.086707
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.95652
+          }
+        ],
+        "layout_compile_ms": 0.05677,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.940907,
+        "opening": {
+          "claim_preparation_ms": 0.00664,
+          "cleanup_ms": 0.471041,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 48.807421,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 49.285242,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.136042,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00466,
+        "permutation_preparation_ms": 0.176051,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 49.285892,
+        "total_ms": 127.05561900000001
+      },
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 1572865
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 1605632,
+            "capacity_before": 1605632,
+            "length_after": 1605632,
+            "length_before": 1572865,
+            "written_words": 1605632
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 21,
+            "stack_capacity": 1605632,
+            "written_words": 1605632
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 114,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 115,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 116,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 117,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 118,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 119,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 120,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 121,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 122,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 123,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 124,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 125,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 126,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 128,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 129,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 131,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 132,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 133,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 134,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 135,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 136,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 137,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 138,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 139,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 140,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 142,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 143,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 144,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 145,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 146,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 147,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 148,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 149,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 150,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 152,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 153,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 154,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 155,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 156,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 157,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 158,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 161,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 162,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 163,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 24.865576000000004,
+          "inclusive_ms": 133.627044,
+          "path": [
+            "Matched complete old direct staged fused proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.002999999999999999,
+          "inclusive_ms": 0.0055899999999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0025900000000000003,
+          "inclusive_ms": 0.0025900000000000003,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct claim preparation",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01895,
+          "inclusive_ms": 0.01895,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct descriptor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.06303,
+          "inclusive_ms": 0.06303,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct projection images preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0021199999999999995,
+          "inclusive_ms": 0.00609,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0039700000000000004,
+          "inclusive_ms": 0.0039700000000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Direct public basis selection",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.103791,
+          "inclusive_ms": 0.103791,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.813362,
+          "inclusive_ms": 0.813362,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.2710809999999988,
+          "inclusive_ms": 19.906876,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 6.112014,
+          "inclusive_ms": 6.112014,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 8.080678,
+          "inclusive_ms": 8.080678,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.00122,
+          "inclusive_ms": 0.00122,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.0774480000000004,
+          "inclusive_ms": 5.441883000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.583749,
+          "inclusive_ms": 2.583749,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.7806859999999998,
+          "inclusive_ms": 2.7806859999999998,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04458999999999946,
+          "inclusive_ms": 23.477103,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00095,
+          "inclusive_ms": 0.00095,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 23.431563,
+          "inclusive_ms": 23.431563,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 3.0208570000000003,
+          "inclusive_ms": 3.0208570000000003,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00231,
+          "inclusive_ms": 0.00231,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 11.112397000000016,
+          "inclusive_ms": 48.805951,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10013999999999879,
+          "inclusive_ms": 7.407457,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0016099999999999999,
+          "inclusive_ms": 0.0016099999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 7.305707000000001,
+          "inclusive_ms": 7.305707000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.19414,
+          "inclusive_ms": 0.19414,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Direct OOD batching grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.829405,
+          "inclusive_ms": 1.8538649999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Factored linear basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02446,
+          "inclusive_ms": 0.02446,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Factored linear basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.0733770000000002,
+          "inclusive_ms": 3.081347,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00447,
+          "inclusive_ms": 0.00797,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0035,
+          "inclusive_ms": 0.0035,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.4969319999999988,
+          "inclusive_ms": 17.009237000000006,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 15.512305000000001,
+          "inclusive_ms": 15.512305000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10739000000000001,
+          "inclusive_ms": 0.10739000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.8835220000000001,
+          "inclusive_ms": 1.2353230000000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.351801,
+          "inclusive_ms": 0.351801,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.11325,
+          "inclusive_ms": 0.11325,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.43446100000000004,
+          "inclusive_ms": 0.43446100000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 6.257084,
+          "inclusive_ms": 6.257084,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word factored PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.5624339999999999,
+          "inclusive_ms": 1.887994,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.32556,
+          "inclusive_ms": 0.32556,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 9.681452,
+          "inclusive_ms": 9.681452,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.44633,
+          "inclusive_ms": 0.44633,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.343671,
+          "inclusive_ms": 0.343671,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.178111,
+          "inclusive_ms": 0.178111,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Commit": [
+          3,
+          7.407457
+        ],
+        "Direct OOD batching grind": [
+          1,
+          0.19414
+        ],
+        "Direct claim preparation": [
+          1,
+          0.0055899999999999995
+        ],
+        "Direct descriptor preparation": [
+          1,
+          0.01895
+        ],
+        "Direct factor geometry": [
+          2,
+          0.006560000000000001
+        ],
+        "Direct projection images preparation": [
+          1,
+          0.06303
+        ],
+        "Direct public basis selection": [
+          1,
+          0.00609
+        ],
+        "Factored linear basis": [
+          1,
+          1.8538649999999999
+        ],
+        "Final level": [
+          1,
+          3.081347
+        ],
+        "Fold round": [
+          18,
+          17.009237000000006
+        ],
+        "Glue": [
+          3,
+          0.10739000000000001
+        ],
+        "Induce": [
+          3,
+          1.2353230000000002
+        ],
+        "Lanes": [
+          1,
+          0.11325
+        ],
+        "Lift": [
+          1,
+          0.43446100000000004
+        ],
+        "Matched complete old direct staged fused proof": [
+          1,
+          133.627044
+        ],
+        "Merkle": [
+          4,
+          0.00256
+        ],
+        "NTT": [
+          5,
+          31.089071000000004
+        ],
+        "OOD": [
+          1,
+          0.32556
+        ],
+        "Open": [
+          3,
+          6.257084
+        ],
+        "Project": [
+          6,
+          15.512305000000001
+        ],
+        "Repeats": [
+          1,
+          0.02446
+        ],
+        "Tail": [
+          1,
+          0.00797
+        ],
+        "Tail round": [
+          3,
+          0.0035
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          6.112014
+        ],
+        "Word AND RS64 message": [
+          2,
+          8.080678
+        ],
+        "Word Add claim construction": [
+          1,
+          0.103791
+        ],
+        "Word Add packed affine operands": [
+          1,
+          0.813362
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          19.906876
+        ],
+        "Word base PCS commitment": [
+          1,
+          23.477103
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.0208570000000003
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.00231
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.00122
+        ],
+        "Word factored PCS opening": [
+          1,
+          48.805951
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.583749
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          5.441883000000001
+        ],
+        "Word factored cubic response": [
+          36,
+          2.7806859999999998
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.887994
+        ],
+        "Word primary stack collection": [
+          1,
+          9.681452
+        ],
+        "Word ring map construction": [
+          2,
+          0.44633
+        ],
+        "Word ring map grind": [
+          2,
+          0.343671
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.178111
+        ]
+      }
+    },
+    {
+      "backend": "staged_word",
+      "byte_identical": true,
+      "header": null,
+      "outer_ms": 177.531515,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 53.660123,
+        "commitment_and_ood_ms": 35.265249999999995,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.481518000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.530659
+          }
+        ],
+        "layout_compile_ms": 0.040639999999999996,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.2084399999999995,
+        "opening": {
+          "claim_preparation_ms": 0.001811,
+          "cleanup_ms": 0.370251,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 52.725899999999996,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 53.098132,
+          "word_count": 1572865
+        },
+        "pack_ms": 5.955954,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00579,
+        "permutation_preparation_ms": 0.16464,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.05139,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 34.265848,
+          "matrix_coefficients_ms": 0.071661,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.130491,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.06612,
+          "primary_coefficients_ms": 0.00229,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 4.676271,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.030809999999999997,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 8.617889,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.694763
+        },
+        "sumcheck_and_pcs_opening_ms": 53.098821,
+        "total_ms": 177.44100500000002
+      },
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 1572865
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 1605632,
+            "capacity_before": 1605632,
+            "length_after": 1605632,
+            "length_before": 1572865,
+            "written_words": 1605632
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 21,
+            "stack_capacity": 1605632,
+            "written_words": 1605632
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "prefix_cache_hits": 6,
+            "prefix_cache_misses": 2,
+            "prefix_cache_peak_retained_bytes": 2097152
+          },
+          "id": 115,
+          "name": "Word frontier first bind"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 249,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 250,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 251,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 252,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 253,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 254,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 255,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 256,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 257,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 258,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 259,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 260,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 261,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 263,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 264,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 266,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 267,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 268,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 269,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 270,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 271,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 272,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 273,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 274,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 275,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 277,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 278,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 279,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 280,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 281,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 282,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 283,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 284,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 285,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 287,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 288,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 289,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 290,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 291,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 292,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 293,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 296,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 297,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 298,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 45.93108200000003,
+          "inclusive_ms": 177.52338500000002,
+          "path": [
+            "Matched complete old direct staged fused proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.025160000000000002,
+          "inclusive_ms": 0.06019,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03503,
+          "inclusive_ms": 0.03503,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.09430199999999955,
+          "inclusive_ms": 7.486687,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0020889999999999997,
+          "inclusive_ms": 0.0020889999999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 7.390296,
+          "inclusive_ms": 7.390296,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 4.04455,
+          "inclusive_ms": 4.05226,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.004180000000000001,
+          "inclusive_ms": 0.007710000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0035299999999999997,
+          "inclusive_ms": 0.0035299999999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 0.8567709999999998,
+          "inclusive_ms": 8.100438,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 7.243666999999999,
+          "inclusive_ms": 7.243666999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.09988999999999999,
+          "inclusive_ms": 0.09988999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.8861419999999999,
+          "inclusive_ms": 1.1941929999999998,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.308051,
+          "inclusive_ms": 0.308051,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.201571,
+          "inclusive_ms": 0.201571,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.07432000000000001,
+          "inclusive_ms": 0.07432000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.557985,
+          "inclusive_ms": 15.557985,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.44853200000000004,
+          "inclusive_ms": 0.44853200000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 23,
+          "exclusive_ms": 0.059121000000000014,
+          "inclusive_ms": 0.059121000000000014,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 23,
+          "exclusive_ms": 0.175991,
+          "inclusive_ms": 0.175991,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10507,
+          "inclusive_ms": 0.10507,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.8317220000000001,
+          "inclusive_ms": 0.8317220000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.24391099999999533,
+          "inclusive_ms": 19.711194999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 6.107813,
+          "inclusive_ms": 6.107813,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 8.068019,
+          "inclusive_ms": 8.068019,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.00132,
+          "inclusive_ms": 0.00132,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.0845839999999991,
+          "inclusive_ms": 5.290132,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.478433,
+          "inclusive_ms": 2.478433,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.727115,
+          "inclusive_ms": 2.727115,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.046090999999996995,
+          "inclusive_ms": 23.726325,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00071,
+          "inclusive_ms": 0.00071,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 23.679524,
+          "inclusive_ms": 23.679524,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 3.0395569999999994,
+          "inclusive_ms": 3.0395569999999994,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00257,
+          "inclusive_ms": 0.00257,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.056366999999994505,
+          "inclusive_ms": 17.534000000000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 3.1819580000000003,
+          "inclusive_ms": 3.1819580000000003,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind equality prefix"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 0.06731999999999999,
+          "inclusive_ms": 0.06731999999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind map images"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 0.013380000000000001,
+          "inclusive_ms": 0.013380000000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind nibble tables"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 2.7558369999999996,
+          "inclusive_ms": 2.7558369999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind values"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 7.194186,
+          "inclusive_ms": 7.194186,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind weight allocation"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 4.264952,
+          "inclusive_ms": 4.264952,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first bind",
+            "Word frontier first-bind weight application"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05152000000000001,
+          "inclusive_ms": 8.948701,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first response"
+          ]
+        },
+        {
+          "calls": 8,
+          "exclusive_ms": 8.897181,
+          "inclusive_ms": 8.897181,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier first response",
+            "Word frontier paired slice projection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03789000000000087,
+          "inclusive_ms": 7.756048,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier later rounds"
+          ]
+        },
+        {
+          "calls": 17,
+          "exclusive_ms": 5.7517119999999995,
+          "inclusive_ms": 5.7517119999999995,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier later rounds",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 17,
+          "exclusive_ms": 1.9664459999999997,
+          "inclusive_ms": 1.9664459999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier later rounds",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00166,
+          "inclusive_ms": 0.00166,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier packed port preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00161,
+          "inclusive_ms": 0.00161,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier public grouping"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00478,
+          "inclusive_ms": 0.00478,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word frontier terminal values and batching"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.591603,
+          "inclusive_ms": 1.9484540000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.356851,
+          "inclusive_ms": 0.356851,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 9.382551,
+          "inclusive_ms": 9.382551,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.451791,
+          "inclusive_ms": 0.451791,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.45219100000000007,
+          "inclusive_ms": 0.45219100000000007,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.1829,
+          "inclusive_ms": 0.1829,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.06019
+        ],
+        "Commit": [
+          3,
+          7.486687
+        ],
+        "Final level": [
+          1,
+          4.05226
+        ],
+        "Fold round": [
+          18,
+          8.100438
+        ],
+        "Glue": [
+          3,
+          0.09988999999999999
+        ],
+        "Induce": [
+          3,
+          1.1941929999999998
+        ],
+        "Lanes": [
+          1,
+          0.201571
+        ],
+        "Lift": [
+          1,
+          0.07432000000000001
+        ],
+        "Matched complete old direct staged fused proof": [
+          1,
+          177.52338500000002
+        ],
+        "Merkle": [
+          4,
+          0.0027990000000000003
+        ],
+        "NTT": [
+          5,
+          31.377871
+        ],
+        "OOD": [
+          1,
+          0.356851
+        ],
+        "Open": [
+          3,
+          15.557985
+        ],
+        "Project": [
+          6,
+          7.243666999999999
+        ],
+        "Repeats": [
+          1,
+          0.03503
+        ],
+        "Ring switch": [
+          1,
+          0.44853200000000004
+        ],
+        "Staged prefix quadratic bind": [
+          40,
+          5.810832999999998
+        ],
+        "Staged prefix quadratic response": [
+          40,
+          2.142437
+        ],
+        "Tail": [
+          1,
+          0.007710000000000001
+        ],
+        "Tail round": [
+          3,
+          0.0035299999999999997
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          6.107813
+        ],
+        "Word AND RS64 message": [
+          2,
+          8.068019
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10507
+        ],
+        "Word Add packed affine operands": [
+          1,
+          0.8317220000000001
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          19.711194999999996
+        ],
+        "Word base PCS commitment": [
+          1,
+          23.726325
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.0395569999999994
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.00257
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.00132
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.478433
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          5.290132
+        ],
+        "Word factored cubic response": [
+          36,
+          2.727115
+        ],
+        "Word frontier first bind": [
+          1,
+          17.534000000000002
+        ],
+        "Word frontier first response": [
+          1,
+          8.948701
+        ],
+        "Word frontier first-bind equality prefix": [
+          8,
+          3.1819580000000003
+        ],
+        "Word frontier first-bind map images": [
+          8,
+          0.06731999999999999
+        ],
+        "Word frontier first-bind nibble tables": [
+          8,
+          0.013380000000000001
+        ],
+        "Word frontier first-bind values": [
+          8,
+          2.7558369999999996
+        ],
+        "Word frontier first-bind weight allocation": [
+          8,
+          7.194186
+        ],
+        "Word frontier first-bind weight application": [
+          8,
+          4.264952
+        ],
+        "Word frontier later rounds": [
+          1,
+          7.756048
+        ],
+        "Word frontier packed port preparation": [
+          1,
+          0.00166
+        ],
+        "Word frontier paired slice projection": [
+          8,
+          8.897181
+        ],
+        "Word frontier public grouping": [
+          1,
+          0.00161
+        ],
+        "Word frontier terminal values and batching": [
+          1,
+          0.00478
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.9484540000000001
+        ],
+        "Word primary stack collection": [
+          1,
+          9.382551
+        ],
+        "Word ring map construction": [
+          2,
+          0.451791
+        ],
+        "Word ring map grind": [
+          2,
+          0.45219100000000007
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.1829
+        ]
+      }
+    },
+    {
+      "backend": "fused_word",
+      "byte_identical": true,
+      "header": null,
+      "outer_ms": 232.69731,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 90.946757,
+        "commitment_and_ood_ms": 37.601356,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.624539
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.359218
+          }
+        ],
+        "layout_compile_ms": 0.04096,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.218437,
+        "opening": {
+          "claim_preparation_ms": 0.001741,
+          "cleanup_ms": 0.370171,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 61.222059,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 61.59435,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.041992,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00459,
+        "permutation_preparation_ms": 0.13785,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.8688530000000005,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 55.717327,
+            "coefficient_plan_ms": 0.07647000000000001,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.8688530000000005,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 18.373782000000002,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.07939,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.12510000000000002,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.062751,
+          "primary_coefficients_ms": 0.00243,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 6.218254,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 55.717327,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 18.373782000000002,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 4.23156
+        },
+        "sumcheck_and_pcs_opening_ms": 61.594969999999996,
+        "total_ms": 232.59805
+      },
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 1572865
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 1605632,
+            "capacity_before": 1605632,
+            "length_after": 1605632,
+            "length_before": 1572865,
+            "written_words": 1605632
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 21,
+            "stack_capacity": 1605632,
+            "written_words": 1605632
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 189,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 190,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 191,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 192,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 193,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 194,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 195,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 196,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 197,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 198,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 199,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 200,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 201,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 203,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 204,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 206,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 207,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 208,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 209,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 210,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 211,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 212,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 213,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 214,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 215,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 217,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 218,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 219,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 220,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 221,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 222,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 223,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 224,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 225,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 227,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 228,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 229,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 230,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 231,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 232,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 233,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 236,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 237,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 238,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 104.84214199999998,
+          "inclusive_ms": 232.68817,
+          "path": [
+            "Matched complete old direct staged fused proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02099,
+          "inclusive_ms": 0.05253,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03154,
+          "inclusive_ms": 0.03154,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10450100000000018,
+          "inclusive_ms": 12.493279,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00217,
+          "inclusive_ms": 0.00217,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 12.386607999999999,
+          "inclusive_ms": 12.386607999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 4.50776,
+          "inclusive_ms": 4.51496,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00402,
+          "inclusive_ms": 0.0072,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0031799999999999997,
+          "inclusive_ms": 0.0031799999999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 0.9951319999999995,
+          "inclusive_ms": 11.779716999999994,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 10.784585000000002,
+          "inclusive_ms": 10.784585000000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 30,
+          "exclusive_ms": 10.500382000000004,
+          "inclusive_ms": 10.500382000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fused canonical quadratic bind"
+          ]
+        },
+        {
+          "calls": 30,
+          "exclusive_ms": 7.789785999999999,
+          "inclusive_ms": 7.789785999999999,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Fused canonical quadratic response"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.09904,
+          "inclusive_ms": 0.09904,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.8836019999999999,
+          "inclusive_ms": 1.184953,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.301351,
+          "inclusive_ms": 0.301351,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.27835099999999996,
+          "inclusive_ms": 0.27835099999999996,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08074,
+          "inclusive_ms": 0.08074,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 16.145896,
+          "inclusive_ms": 16.145896,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.691081,
+          "inclusive_ms": 0.691081,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 11,
+          "exclusive_ms": 0.023989999999999997,
+          "inclusive_ms": 0.023989999999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 11,
+          "exclusive_ms": 0.06850999999999997,
+          "inclusive_ms": 0.06850999999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10496,
+          "inclusive_ms": 0.10496,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.8256920000000001,
+          "inclusive_ms": 0.8256920000000001,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.24222999999999928,
+          "inclusive_ms": 20.033786,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 6.174574,
+          "inclusive_ms": 6.174574,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 8.083389,
+          "inclusive_ms": 8.083389,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.00156,
+          "inclusive_ms": 0.00156,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.07775100000000013,
+          "inclusive_ms": 5.532033,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.494716,
+          "inclusive_ms": 2.494716,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.9595659999999997,
+          "inclusive_ms": 2.9595659999999997,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04502000000000095,
+          "inclusive_ms": 23.890985,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00073,
+          "inclusive_ms": 0.00073,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 23.845235,
+          "inclusive_ms": 23.845235,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 3.011417,
+          "inclusive_ms": 3.011417,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00255,
+          "inclusive_ms": 0.00255,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.537738,
+          "inclusive_ms": 3.871509,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.33377100000000004,
+          "inclusive_ms": 0.33377100000000004,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 9.631572,
+          "inclusive_ms": 9.631572,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.452602,
+          "inclusive_ms": 0.452602,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.13923000000000002,
+          "inclusive_ms": 0.13923000000000002,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.17851,
+          "inclusive_ms": 0.17851,
+          "path": [
+            "Matched complete old direct staged fused proof",
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.05253
+        ],
+        "Commit": [
+          3,
+          12.493279
+        ],
+        "Final level": [
+          1,
+          4.51496
+        ],
+        "Fold round": [
+          18,
+          11.779716999999994
+        ],
+        "Fused canonical quadratic bind": [
+          30,
+          10.500382000000004
+        ],
+        "Fused canonical quadratic response": [
+          30,
+          7.789785999999999
+        ],
+        "Glue": [
+          3,
+          0.09904
+        ],
+        "Induce": [
+          3,
+          1.184953
+        ],
+        "Lanes": [
+          1,
+          0.27835099999999996
+        ],
+        "Lift": [
+          1,
+          0.08074
+        ],
+        "Matched complete old direct staged fused proof": [
+          1,
+          232.68817
+        ],
+        "Merkle": [
+          4,
+          0.0029
+        ],
+        "NTT": [
+          5,
+          36.533194
+        ],
+        "OOD": [
+          1,
+          0.33377100000000004
+        ],
+        "Open": [
+          3,
+          16.145896
+        ],
+        "Project": [
+          6,
+          10.784585000000002
+        ],
+        "Repeats": [
+          1,
+          0.03154
+        ],
+        "Ring switch": [
+          1,
+          0.691081
+        ],
+        "Staged prefix quadratic bind": [
+          11,
+          0.023989999999999997
+        ],
+        "Staged prefix quadratic response": [
+          11,
+          0.06850999999999997
+        ],
+        "Tail": [
+          1,
+          0.0072
+        ],
+        "Tail round": [
+          3,
+          0.0031799999999999997
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          6.174574
+        ],
+        "Word AND RS64 message": [
+          2,
+          8.083389
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10496
+        ],
+        "Word Add packed affine operands": [
+          1,
+          0.8256920000000001
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          20.033786
+        ],
+        "Word base PCS commitment": [
+          1,
+          23.890985
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.011417
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.00255
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.00156
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.494716
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          5.532033
+        ],
+        "Word factored cubic response": [
+          36,
+          2.9595659999999997
+        ],
+        "Word initial OOD sample": [
+          1,
+          3.871509
+        ],
+        "Word primary stack collection": [
+          1,
+          9.631572
+        ],
+        "Word ring map construction": [
+          2,
+          0.452602
+        ],
+        "Word ring map grind": [
+          2,
+          0.13923000000000002
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.17851
+        ]
+      }
+    }
+  ],
+  "entry_tuple": [
+    0,
+    1,
+    18364758544493064720
+  ],
+  "fresh_measured_salts_per_backend": 4,
+  "log_inv_rate": 1,
+  "metadata": {
+    "ADD": 262144,
+    "AND": 262144,
+    "counts": [
+      262144,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      262144,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "direct_key": {
+      "addition_ports": [
+        "a",
+        "b",
+        "sum",
+        "literal_zero",
+        "a_xor_b_xor_sum"
+      ],
+      "and_ports": [
+        "a",
+        "b",
+        "a_and_b"
+      ],
+      "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry": 1,
+      "geometry": {
+        "arithmetic_chiplet_shapes": [
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 1,
+              "ports": 3
+            },
+            "tiles": [
+              {
+                "component": 129,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          },
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 2,
+              "ports": 5
+            },
+            "tiles": [
+              {
+                "component": 0,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          }
+        ],
+        "arithmetic_only": true,
+        "primary_tiles": [
+          {
+            "component": 0,
+            "source_offset": 0,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 129,
+            "source_offset": 524288,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 0,
+            "source_offset": 1048576,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 129,
+            "source_offset": 1310720,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 1,
+            "source_offset": 1572864,
+            "visit_log": 0,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 0
+          }
+        ]
+      },
+      "prepare_key_ms": 0.388511,
+      "source_and_geometry_build_ms": 0.21350000000000002,
+      "source_components": 257
+    },
+    "entry_component": 1,
+    "fused_key": {
+      "addition_ports": [
+        "a",
+        "b",
+        "sum",
+        "literal_zero",
+        "a_xor_b_xor_sum"
+      ],
+      "and_ports": [
+        "a",
+        "b",
+        "a_and_b"
+      ],
+      "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry": 1,
+      "geometry": {
+        "arithmetic_chiplet_shapes": [
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 1,
+              "ports": 3
+            },
+            "tiles": [
+              {
+                "component": 129,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          },
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 2,
+              "ports": 5
+            },
+            "tiles": [
+              {
+                "component": 0,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          }
+        ],
+        "arithmetic_only": true,
+        "primary_tiles": [
+          {
+            "component": 0,
+            "source_offset": 0,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 129,
+            "source_offset": 524288,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 0,
+            "source_offset": 1048576,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 129,
+            "source_offset": 1310720,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 1,
+            "source_offset": 1572864,
+            "visit_log": 0,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 0
+          }
+        ]
+      },
+      "prepare_key_ms": 0.384301,
+      "source_and_geometry_build_ms": 0.17403000000000002,
+      "source_components": 257
+    },
+    "old_key": {
+      "boolean_rows_per_component": {
+        "ADD": 65,
+        "AND": 64
+      },
+      "components": 257,
+      "entry": 1,
+      "padded_boolean_rows_per_component": {
+        "ADD": 128,
+        "AND": 64
+      },
+      "prepare_key_ms": 127.63097100000002,
+      "profile": {
+        "boolean": "Rs64",
+        "chunk_bits": 8,
+        "x_max": 24,
+        "y_max": 24,
+        "z_max": 16
+      },
+      "program_id": "Digest([215, 121, 50, 83, 86, 240, 245, 173, 73, 203, 108, 136, 232, 191, 6, 120, 136, 15, 92, 191, 45, 219, 7, 219, 209, 71, 22, 10, 114, 9, 212, 167])",
+      "source_build_ms": 15.782476
+    },
+    "source_components": 257,
+    "staged_key": {
+      "addition_ports": [
+        "a",
+        "b",
+        "sum",
+        "literal_zero",
+        "a_xor_b_xor_sum"
+      ],
+      "and_ports": [
+        "a",
+        "b",
+        "a_and_b"
+      ],
+      "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry": 1,
+      "geometry": {
+        "arithmetic_chiplet_shapes": [
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 1,
+              "ports": 3
+            },
+            "tiles": [
+              {
+                "component": 129,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          },
+          {
+            "live_instances": 262144,
+            "padded_instances": 262144,
+            "signature": {
+              "id": 2,
+              "ports": 5
+            },
+            "tiles": [
+              {
+                "component": 0,
+                "dense_offset": 0,
+                "invocation": 0,
+                "visit_log": 18,
+                "visit_start": 0
+              }
+            ]
+          }
+        ],
+        "arithmetic_only": true,
+        "primary_tiles": [
+          {
+            "component": 0,
+            "source_offset": 0,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 129,
+            "source_offset": 524288,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 1,
+            "word_start": 0
+          },
+          {
+            "component": 0,
+            "source_offset": 1048576,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 129,
+            "source_offset": 1310720,
+            "visit_log": 18,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 2
+          },
+          {
+            "component": 1,
+            "source_offset": 1572864,
+            "visit_log": 0,
+            "visit_start": 0,
+            "word_log": 0,
+            "word_start": 0
+          }
+        ]
+      },
+      "prepare_key_ms": 0.377641,
+      "source_and_geometry_build_ms": 0.173361,
+      "source_components": 257
+    }
+  },
+  "native_workers": 4,
+  "negative_controls": [
+    {
+      "backend": "old_rs64",
+      "generated_proof_rejected": true,
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "direct_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "staged_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "fused_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "old_rs64",
+      "generated_proof_rejected": true,
+      "reason": "wrong_and"
+    },
+    {
+      "backend": "direct_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_and"
+    },
+    {
+      "backend": "staged_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_and"
+    },
+    {
+      "backend": "fused_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_and"
+    },
+    {
+      "backend": "old_rs64",
+      "generated_proof_rejected": true,
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "direct_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "staged_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "fused_word",
+      "generated_proof_rejected": true,
+      "reason": "wrong_nonce"
+    }
+  ],
+  "ood_grinding_bits": 15,
+  "pinned_round_target_bits": 125,
+  "primary_words": 1572865,
+  "rayon_workers": 4,
+  "sampled_complete_proofs": 20,
+  "samples": [
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 44.783112,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 163.467823,
+      "packing_ms": 6.314585,
+      "position": 0,
+      "profile": null,
+      "proof_bytes": 216625,
+      "salt": 0,
+      "verify_ms": 4.855631,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "direct_word",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 44.783112,
+      "header": null,
+      "outer_ms": 135.322319,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 0.1076,
+        "commitment_and_ood_ms": 34.458068000000004,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.87668
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.07263
+          }
+        ],
+        "layout_compile_ms": 0.056111,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.0738570000000003,
+        "opening": {
+          "claim_preparation_ms": 0.00395,
+          "cleanup_ms": 0.501051,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.045468,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 56.550639,
+          "word_count": 1572865
+        },
+        "pack_ms": 8.327788,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0050100000000000006,
+        "permutation_preparation_ms": 0.17068000000000003,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 56.551349,
+        "total_ms": 128.73493399999998
+      },
+      "proof_bytes": 207664,
+      "salt": 0,
+      "verify_ms": 4.905190999999999,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "staged_word",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 44.783112,
+      "header": null,
+      "outer_ms": 175.52207,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 53.889892,
+        "commitment_and_ood_ms": 35.920972,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.217738
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.516167999999999
+          }
+        ],
+        "layout_compile_ms": 0.03933,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.216629,
+        "opening": {
+          "claim_preparation_ms": 0.0012,
+          "cleanup_ms": 0.424601,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 50.003054,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 50.429125,
+          "word_count": 1572865
+        },
+        "pack_ms": 6.052254,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00535,
+        "permutation_preparation_ms": 0.128291,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.03697,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 33.445166,
+          "matrix_coefficients_ms": 0.06787,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10636000000000001,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.058741,
+          "primary_coefficients_ms": 0.00213,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 4.795441,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.026520000000000002,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 9.530912,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.765363
+        },
+        "sumcheck_and_pcs_opening_ms": 50.429795,
+        "total_ms": 175.44498
+      },
+      "proof_bytes": 211168,
+      "salt": 0,
+      "verify_ms": 6.761846,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "fused_word",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 44.783112,
+      "header": null,
+      "outer_ms": 230.213155,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 91.02297700000001,
+        "commitment_and_ood_ms": 34.084038,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.662709
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.1191
+          }
+        ],
+        "layout_compile_ms": 0.039631,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.874037,
+        "opening": {
+          "claim_preparation_ms": 0.0022500000000000003,
+          "cleanup_ms": 0.352851,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 62.217662,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 62.573142999999995,
+          "word_count": 1572865
+        },
+        "pack_ms": 13.575280000000001,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00474,
+        "permutation_preparation_ms": 0.1369,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.809753,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 56.8296,
+            "coefficient_plan_ms": 0.07692,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.809753,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 18.210411999999998,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.07929,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10998,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.06151999999999999,
+          "primary_coefficients_ms": 0.002771,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.536593,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 56.8296,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 18.210411999999998,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 4.125989
+        },
+        "sumcheck_and_pcs_opening_ms": 62.57376300000001,
+        "total_ms": 230.122795
+      },
+      "proof_bytes": 207808,
+      "salt": 0,
+      "verify_ms": 5.256772,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "direct_word",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 35.686441,
+      "header": null,
+      "outer_ms": 143.405727,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 0.10766099999999999,
+        "commitment_and_ood_ms": 40.086591,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.938442
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.949142
+          }
+        ],
+        "layout_compile_ms": 0.07974,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.34316,
+        "opening": {
+          "claim_preparation_ms": 0.0042710000000000005,
+          "cleanup_ms": 0.399451,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 49.027362,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 49.431233,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.297043,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0041400000000000005,
+        "permutation_preparation_ms": 0.19667099999999998,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 49.431883000000006,
+        "total_ms": 136.463221
+      },
+      "proof_bytes": 206576,
+      "salt": 1,
+      "verify_ms": 4.863121,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "staged_word",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 35.686441,
+      "header": null,
+      "outer_ms": 180.01613,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 53.455292,
+        "commitment_and_ood_ms": 36.332073,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.524428
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.689449
+          }
+        ],
+        "layout_compile_ms": 0.048751,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.54702,
+        "opening": {
+          "claim_preparation_ms": 0.00148,
+          "cleanup_ms": 0.49777199999999994,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 53.712391999999994,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 54.211824,
+          "word_count": 1572865
+        },
+        "pack_ms": 5.932083,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.005029,
+        "permutation_preparation_ms": 0.14087,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.03254,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 33.470527,
+          "matrix_coefficients_ms": 0.05899,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10497000000000001,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.0576,
+          "primary_coefficients_ms": 0.0022110000000000003,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.457313,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.01354,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 8.469028999999999,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.736753
+        },
+        "sumcheck_and_pcs_opening_ms": 54.212564,
+        "total_ms": 179.939291
+      },
+      "proof_bytes": 209592,
+      "salt": 1,
+      "verify_ms": 6.729735,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "fused_word",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 35.686441,
+      "header": null,
+      "outer_ms": 231.857178,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 89.477134,
+        "commitment_and_ood_ms": 37.340285,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.326351
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.736199000000001
+          }
+        ],
+        "layout_compile_ms": 0.039709999999999995,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.0013499999999995,
+        "opening": {
+          "claim_preparation_ms": 0.00128,
+          "cleanup_ms": 0.534201,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 59.548496,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 60.084267,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.611803,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00502,
+        "permutation_preparation_ms": 0.12358000000000001,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.968992999999999,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 55.367996000000005,
+            "coefficient_plan_ms": 0.07583,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.968992999999999,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 17.883731,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.06507,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10992,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0655,
+          "primary_coefficients_ms": 0.0020710000000000004,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.830494000000001,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 55.367996000000005,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 17.883731,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 3.9414089999999997
+        },
+        "sumcheck_and_pcs_opening_ms": 60.084987,
+        "total_ms": 231.77590800000002
+      },
+      "proof_bytes": 209144,
+      "salt": 1,
+      "verify_ms": 5.285482,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 35.686441,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 130.43991699999998,
+      "packing_ms": 6.449244,
+      "position": 3,
+      "profile": null,
+      "proof_bytes": 218881,
+      "salt": 1,
+      "verify_ms": 4.8770109999999995,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "staged_word",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.295202,
+      "header": null,
+      "outer_ms": 177.004314,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 53.651652,
+        "commitment_and_ood_ms": 33.721537000000005,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.387967999999999
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.928172
+          }
+        ],
+        "layout_compile_ms": 0.0679,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.2278279999999997,
+        "opening": {
+          "claim_preparation_ms": 0.0011099999999999999,
+          "cleanup_ms": 0.435061,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 45.529974,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 45.966375,
+          "word_count": 1572865
+        },
+        "pack_ms": 13.757282,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0044,
+        "permutation_preparation_ms": 0.2031,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.02292,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 33.286116,
+          "matrix_coefficients_ms": 0.05529,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10521,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.044320000000000005,
+          "primary_coefficients_ms": 0.00239,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 6.1083739999999995,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.0239,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 8.310849000000001,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.647113
+        },
+        "sumcheck_and_pcs_opening_ms": 45.967005,
+        "total_ms": 176.944664
+      },
+      "proof_bytes": 209440,
+      "salt": 2,
+      "verify_ms": 6.787265,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "fused_word",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.295202,
+      "header": null,
+      "outer_ms": 238.660824,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 91.206358,
+        "commitment_and_ood_ms": 35.41458,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.052807
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.562489
+          }
+        ],
+        "layout_compile_ms": 0.03984,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.9940089999999997,
+        "opening": {
+          "claim_preparation_ms": 0.00175,
+          "cleanup_ms": 0.31865099999999996,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 68.453796,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 68.774607,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.379693000000001,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00468,
+        "permutation_preparation_ms": 0.12135,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.845444,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 56.295277999999996,
+            "coefficient_plan_ms": 0.0727,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.845444,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 18.634313,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.06309,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.11,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0516,
+          "primary_coefficients_ms": 0.0025,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.890384,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 56.295277999999996,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 18.634313,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 4.053659000000001
+        },
+        "sumcheck_and_pcs_opening_ms": 68.77515700000001,
+        "total_ms": 238.580094
+      },
+      "proof_bytes": 208928,
+      "salt": 2,
+      "verify_ms": 5.309342,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.295202,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 129.46801499999998,
+      "packing_ms": 6.417025,
+      "position": 2,
+      "profile": null,
+      "proof_bytes": 216929,
+      "salt": 2,
+      "verify_ms": 4.909782,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "direct_word",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.295202,
+      "header": null,
+      "outer_ms": 147.29684600000002,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 0.104361,
+        "commitment_and_ood_ms": 37.062874,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.164918
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.33135
+          }
+        ],
+        "layout_compile_ms": 0.058820000000000004,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.678678,
+        "opening": {
+          "claim_preparation_ms": 0.00362,
+          "cleanup_ms": 0.47048100000000004,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 57.733571999999995,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 58.207833,
+          "word_count": 1572865
+        },
+        "pack_ms": 15.143595,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0046700000000000005,
+        "permutation_preparation_ms": 0.140061,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 58.208492,
+        "total_ms": 139.95223900000002
+      },
+      "proof_bytes": 206544,
+      "salt": 2,
+      "verify_ms": 4.903101,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "fused_word",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 21.805680000000002,
+      "header": null,
+      "outer_ms": 228.276931,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 91.593669,
+        "commitment_and_ood_ms": 35.52413,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.083267
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.897769
+          }
+        ],
+        "layout_compile_ms": 0.040720000000000006,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.119647,
+        "opening": {
+          "claim_preparation_ms": 0.0016899999999999999,
+          "cleanup_ms": 0.5181209999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 62.507892,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 63.028103,
+          "word_count": 1572865
+        },
+        "pack_ms": 9.743813000000001,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00474,
+        "permutation_preparation_ms": 0.1517,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.941784,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 56.443739,
+            "coefficient_plan_ms": 0.07677999999999999,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.941784,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 18.613052,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.06791000000000001,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10843,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.08504,
+          "primary_coefficients_ms": 0.00268,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.936634,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 56.443739,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 18.613052,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 4.141030000000001
+        },
+        "sumcheck_and_pcs_opening_ms": 63.028893000000004,
+        "total_ms": 228.21723
+      },
+      "proof_bytes": 208096,
+      "salt": 3,
+      "verify_ms": 5.358842,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 21.805680000000002,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 124.047233,
+      "packing_ms": 6.559024999999999,
+      "position": 1,
+      "profile": null,
+      "proof_bytes": 218177,
+      "salt": 3,
+      "verify_ms": 4.908511,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "direct_word",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 21.805680000000002,
+      "header": null,
+      "outer_ms": 135.474928,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 0.11464,
+        "commitment_and_ood_ms": 34.097058,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.954139
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.843529
+          }
+        ],
+        "layout_compile_ms": 0.06962,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.336048,
+        "opening": {
+          "claim_preparation_ms": 0.00433,
+          "cleanup_ms": 0.450571,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 50.075054,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 50.530274999999996,
+          "word_count": 1572865
+        },
+        "pack_ms": 14.658493,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00485,
+        "permutation_preparation_ms": 0.17296,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 50.530955000000006,
+        "total_ms": 128.81193299999998
+      },
+      "proof_bytes": 206096,
+      "salt": 3,
+      "verify_ms": 4.884310999999999,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "staged_word",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 21.805680000000002,
+      "header": null,
+      "outer_ms": 172.828154,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 55.725046999999996,
+        "commitment_and_ood_ms": 33.778598,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.031827999999999
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.380878
+          }
+        ],
+        "layout_compile_ms": 0.04103,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.713218,
+        "opening": {
+          "claim_preparation_ms": 0.00138,
+          "cleanup_ms": 0.512551,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 48.593970999999996,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 49.108202,
+          "word_count": 1572865
+        },
+        "pack_ms": 5.802403,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00496,
+        "permutation_preparation_ms": 0.116411,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.04348,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 35.795392,
+          "matrix_coefficients_ms": 0.066889,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10907,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.0625,
+          "primary_coefficients_ms": 0.0022800000000000003,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.263732,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.011389999999999999,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 8.660289,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.655864
+        },
+        "sumcheck_and_pcs_opening_ms": 49.108772,
+        "total_ms": 172.73002400000001
+      },
+      "proof_bytes": 208416,
+      "salt": 3,
+      "verify_ms": 6.684455,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "generation_ms": 42.736477,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 134.535167,
+      "packing_ms": 6.540495,
+      "position": 0,
+      "profile": null,
+      "proof_bytes": 217057,
+      "salt": 4,
+      "verify_ms": 4.908570999999999,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "direct_word",
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "generation_ms": 42.736477,
+      "header": null,
+      "outer_ms": 133.713655,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 0.10963,
+        "commitment_and_ood_ms": 35.27717,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 11.901058
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.373137
+          }
+        ],
+        "layout_compile_ms": 0.06055,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.799668,
+        "opening": {
+          "claim_preparation_ms": 0.00324,
+          "cleanup_ms": 0.467341,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 47.362758,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 47.83350900000001,
+          "word_count": 1572865
+        },
+        "pack_ms": 15.243245,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0049099999999999994,
+        "permutation_preparation_ms": 0.20411100000000001,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 47.834139,
+        "total_ms": 126.85090900000002
+      },
+      "proof_bytes": 207632,
+      "salt": 4,
+      "verify_ms": 4.859271,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "staged_word",
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "generation_ms": 42.736477,
+      "header": null,
+      "outer_ms": 184.850382,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 53.068870999999994,
+        "commitment_and_ood_ms": 34.940459,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.091427999999999
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.413558
+          }
+        ],
+        "layout_compile_ms": 0.04122,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 4.131509,
+        "opening": {
+          "claim_preparation_ms": 0.0012,
+          "cleanup_ms": 0.541061,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 61.072239,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 61.61468,
+          "word_count": 1572865
+        },
+        "pack_ms": 6.268775,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00488,
+        "permutation_preparation_ms": 0.153881,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 0.032241,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 8,
+          "frontier_prefix_capacity_bytes": 33554432,
+          "frontier_word_copy_bytes_avoided": 16777216,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 16781504,
+          "local_frontier_ms": 33.412616,
+          "matrix_coefficients_ms": 0.06363999999999999,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.10558000000000001,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.05402,
+          "primary_coefficients_ms": 0.00208,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.441392,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 16777232,
+          "secondary_coefficients_ms": 0.01042,
+          "secondary_dense_coefficient_bytes_avoided": 33554464,
+          "secondary_field_capacity_bound_bytes": 25165952,
+          "secondary_sumcheck_ms": 8.344779,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 5.546412
+        },
+        "sumcheck_and_pcs_opening_ms": 61.615291,
+        "total_ms": 184.75967200000002
+      },
+      "proof_bytes": 209856,
+      "salt": 4,
+      "verify_ms": 6.766605,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "fused_word",
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "generation_ms": 42.736477,
+      "header": null,
+      "outer_ms": 239.628856,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 90.76131699999999,
+        "commitment_and_ood_ms": 35.2092,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.402649
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.382378
+          }
+        ],
+        "layout_compile_ms": 0.042181,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.713198,
+        "opening": {
+          "claim_preparation_ms": 0.00181,
+          "cleanup_ms": 0.525751,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 67.834034,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 68.361986,
+          "word_count": 1572865
+        },
+        "pack_ms": 16.505987,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0050100000000000006,
+        "permutation_preparation_ms": 0.13105,
+        "primary_words": 1572865,
+        "staged": {
+          "canonical_gather_ms": 5.794114,
+          "canonical_image_words": 2097154,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 56.099287,
+            "coefficient_plan_ms": 0.07622999999999999,
+            "component_rounds": 9,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 5.794114,
+            "initial_image_capacity_bytes": 33554496,
+            "initial_weight_capacity_bytes": 33554496,
+            "live_image_words": 2097154,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 10,
+            "retained_state_bytes": 67108992,
+            "round_degree": 2,
+            "routing_pieces": 10,
+            "row_rounds": 3,
+            "sumcheck_ms": 18.328822000000002,
+            "visit_rounds": 18
+          },
+          "image_prefix_capacity_bytes": 67108992,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.06824,
+          "matrix_nonzeros": 1154,
+          "matrix_sumcheck_ms": 0.12048,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.05267,
+          "primary_coefficients_ms": 0.00227,
+          "primary_dense_coefficient_bytes_avoided": 25165840,
+          "primary_field_capacity_bound_bytes": 18874432,
+          "primary_prefix_capacity_bytes": 12584344,
+          "primary_sumcheck_ms": 5.943604,
+          "primary_tiles": 5,
+          "projected_capacity_bytes": 24608,
+          "projected_source_words": 769,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 56.099287,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 18.328822000000002,
+          "secondary_tiles": 3,
+          "visit_projection_ms": 4.11331
+        },
+        "sumcheck_and_pcs_opening_ms": 68.36268600000001,
+        "total_ms": 239.546466
+      },
+      "proof_bytes": 209952,
+      "salt": 4,
+      "verify_ms": 5.305362,
+      "warmup": false
+    }
+  ],
+  "scope": "matched complete old RCS/Rs64 vs direct factored vs staged native bypass vs fused local-functional/T2; no EVM or call-tree claim",
+  "warmups_per_backend": 1
+}
