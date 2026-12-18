@@ -1,7 +1,10 @@
 //! Actual first-bind kernel versus independently evaluated dense word weights.
 //! Source extraction omits only the unchanged first packed response helper.
+pub use rcs::E;
+#[path = "../../src/word_chiplets/weight_table.rs"]
+mod weight_table;
 mod check {
-    pub use rcs::word_chiplets::weight_table;
+    use crate::weight_table;
     mod actual {
         include!(env!("FRONTIER_KERNEL_SOURCE"));
     }

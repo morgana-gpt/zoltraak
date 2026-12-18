@@ -24,8 +24,8 @@ core=text[text.index('struct NibbleMap'):text.index('pub(super) struct PackedFro
 port=item('pub(super) struct PackedFrontierPort')+'\n'+item("impl<'a> PackedFrontierPort")
 first=item('    pub fn first_coefficients(');port=port.replace(first,'')
 source=out/'actual.rs';source.write_text(head+functions+'\n'+core+'\n'+port)
-command=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native',str(root/'benchmarks/word-chiplets/frontier_kernel_math.rs')]
-for alias,target in [('rcs','rcs'),('primitives','experimental_primitives'),('parallel','experimental_parallel'),('serde_json','serde_json')]:command+=['--extern',f'{alias}={libraries[target]}']
+command=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native','--cfg','feature="prover"',str(root/'benchmarks/word-chiplets/frontier_kernel_math.rs')]
+for alias,target in [('rcs','rcs'),('primitives','experimental_primitives'),('parallel','experimental_parallel'),('serde_json','serde_json'),('tracing','tracing')]:command+=['--extern',f'{alias}={libraries[target]}']
 command+=['-L',f'dependency={libraries["rcs"].parent}','-o',str(out/'check')]
 env=os.environ.copy();env.update(FRONTIER_KERNEL_SOURCE=str(source),RAYON_NUM_THREADS='4')
 build=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(out/'build.log').write_text(build.stdout)
