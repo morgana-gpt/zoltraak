@@ -17,7 +17,7 @@ def aligned (alignment : Fin 4) : Source := Id.run do
   let first := Word256.ofPrefix "source_first"
   let second := Word256.ofPrefix "source_second"
   let window := WordWindow.fragment "calldata_window" first second (word "source_offset") alignment
-  let prefixMask := BytePrefix.fragment "calldata_prefix" (word "take")
+  let prefixMask := BytePrefix.boundedFragment "calldata_prefix" (word "take")
   let minimum := (literal 32).xor (word "minimum_difference")
   let mut instructions := #[
     instruction "slice_end" "Descriptor byte base plus length must not overflow"
