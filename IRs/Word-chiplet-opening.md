@@ -1,6 +1,6 @@
 # Opening chiplet claims against the word commitment
 
-This document specifies the transport between the committed word vector and chiplet claims. It sits below the [Word DSL](Word-DSL.md): it does not define EVM transitions or introduce another execution component. The current implementation offers a dense closing reduction and an opt-in factored closing reduction. Both authenticate the two public tilings and the affine matrix against the original commitment.
+This document specifies the transport between the committed word vector and chiplet claims. It sits below the [Word DSL](Word-DSL.md): it does not define EVM transitions or introduce another execution component. The implementation offers a dense closing reduction, a direct factored reduction and an experimental staged reduction. Each authenticates the two public tilings and the affine matrix against the original commitment. The latter two modes are explicit key choices before commitment.
 
 ## Definition 1. Committed vector and image vector
 
@@ -50,8 +50,20 @@ This initial A matrix has 2ᵐ + 1 columns, independent of the number of source 
 
 Selection compares public factor geometry with the identity allocation bound. It changes an internal representation of the same functional, not the verifier's coefficient polynomial, target or challenge order. Few large sources retain their smaller sparse basis. Seven retained complete proof streams remain byte-identical; the [identity-basis evidence](../benchmarks/word-chiplets/results/2026-12-18-identity-basis/README.md) records the checks and timing limits.
 
+## Definition 8. Separate staged transport
+
+The staged reduction first finishes the existing local chiplet protocols. An additional quadratic sumcheck turns their additive word functionals into a bounded collection of ordinary port evaluations. It then authenticates three public maps separately: T₂ reduces to one matrix-image evaluation, M reduces to one component-source evaluation, and T₁ reduces to one ordinary committed-word evaluation. The last evaluation and the initial out-of-domain claim use the existing PCS. Intermediate tables need no independent commitments: the sequential transcript reduces every obligation to the already committed W.
+
+The [staged transport plan](../docs/word-chiplets-staged-transport-plan.md) defines the coefficient identities, affine masks and scalar handoffs. Its proposed common-round scheduler is still unimplemented; the current experiment pays for the additional frontier pass after the local protocols. No claim is passed directly to the PCS while skipping the intervening maps.
+
+The [implicit T₁/T₂ kernels](../docs/word-chiplets-staged-kernel-plan.md) avoid full coefficient tables, read image data through segment views and bind packed K words before materializing half-sized E values. They preserve the staged proof stream. The [matched measurement](../benchmarks/word-chiplets/results/2026-12-18-implicit-tiles-comparison/README.md) reports a 743 to 566 ms reduction for 1,048,576 additions, with the extra frontier still about 227 ms. This remains slower than the separately measured old-RS64/direct-opening baselines. The whole-process memory peak does not improve. Subsequent packed-frontier work is evaluated separately.
+
+The staged verifier evaluates each separate public plan. A bounded scalar handoff does not imply logarithmic verification in the matrix or tile-description size.
+
 ## Current costs and limits
 
 The default dense closing mode and opt-in direct closing mode are keyed choices before commitment. Within direct mode, sparse factorization avoids the full-stack coefficient table; the identity basis caps fragmentation at linear space while retaining that table. Both bypass the preliminary dense closing sumcheck. The current implementation still prepares the factored descriptor before selecting its basis, so the identity path retains that preparation cost.
 
 The [earlier distribution measurements](../benchmarks/word-chiplets/results/2026-12-18-factored-distribution/README.md) include the unfavorable pre-optimization results. Sharing complete lane weights and then adding the identity basis substantially reduces those regressions, but the retained identity diagnostics still trail the dense baseline on fragmented workloads. Direct mode remains opt-in. These are executable checks and measurements of an experimental protocol. They do not establish a completed Lean soundness theorem or complete EVM execution.
+
+The direct verifier now shares Boolean-suffix equality factors among source points with a common challenge prefix and skips unused prover-only coordinate images. The [exact identity](../docs/word-chiplets-fused-coefficients.md) holds off the Boolean cube and is computed entirely by the verifier. It adds no hint or proof bytes. The [warmed comparison](../benchmarks/word-chiplets/results/2026-12-18-fused-coefficients/README.md) verifies the same retained proofs; it does not measure proving-time gains or establish logarithmic public-plan traversal.
