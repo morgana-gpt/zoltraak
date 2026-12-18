@@ -11,6 +11,27 @@ from eth_encoding import hex_bytes, keccak, number
 from reconstruct_state_root import UpdatableTrie, apply_account_changes
 
 
+def apply_withdrawals(database, updater, initial_root, withdrawals):
+    current = initial_root
+    credits = {}
+    for withdrawal in withdrawals:
+        address = '0x' + hex_bytes(withdrawal['address'], 20).hex()
+        if address not in credits:
+            original = database.lookup(current, keccak(hex_bytes(address, 20)))
+            account = decode_rlp(original) if original is not None else None
+            require(account is None or isinstance(account, list) and len(account) == 4, 'withdrawal account leaf')
+            nonce = int.from_bytes(account[0], 'big') if account else 0
+            balance = int.from_bytes(account[1], 'big') if account else 0
+            code_hash = account[3] if account else EMPTY_CODE_HASH
+            credits[address] = dict(exists=True, nonce=hex(nonce), balance=hex(balance),
+                code_hash='0x' + code_hash.hex(), storage_reset=False, storage_changes={})
+        amount = number(withdrawal['amount'])
+        require(0 < amount < 2**64, 'this pinned withdrawal fixture requires a positive uint64 amount')
+        credits[address]['balance'] = hex(number(credits[address]['balance']) + amount * 10**9)
+    current, withdrawal_counts = apply_account_changes(database, updater, current, credits)
+    return current, withdrawal_counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, required=True)
@@ -45,22 +66,7 @@ def main():
             before_root='0x' + before.hex(), after_root='0x' + current.hex(),
             delta_sha256=hashlib.sha256(delta_raw).hexdigest(), **counts))
     transaction_final = current
-    credits = {}
-    for withdrawal in bundle['block']['withdrawals']:
-        address = '0x' + hex_bytes(withdrawal['address'], 20).hex()
-        if address not in credits:
-            original = database.lookup(current, keccak(hex_bytes(address, 20)))
-            account = decode_rlp(original) if original is not None else None
-            require(account is None or isinstance(account, list) and len(account) == 4, 'withdrawal account leaf')
-            nonce = int.from_bytes(account[0], 'big') if account else 0
-            balance = int.from_bytes(account[1], 'big') if account else 0
-            code_hash = account[3] if account else EMPTY_CODE_HASH
-            credits[address] = dict(exists=True, nonce=hex(nonce), balance=hex(balance),
-                code_hash='0x' + code_hash.hex(), storage_reset=False, storage_changes={})
-        amount = number(withdrawal['amount'])
-        require(0 < amount < 2**64, 'this pinned withdrawal fixture requires a positive uint64 amount')
-        credits[address]['balance'] = hex(number(credits[address]['balance']) + amount * 10**9)
-    current, withdrawal_counts = apply_account_changes(database, updater, current, credits)
+    current, withdrawal_counts = apply_withdrawals(database, updater, current, bundle['block']['withdrawals'])
     require(current == target, 'sequential deltas plus withdrawals differ from full target state root')
     project = Path(__file__).resolve().parents[2]
     report = dict(schema_version=1,
