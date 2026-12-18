@@ -24,6 +24,7 @@ pub mod immutable_input;
 pub mod kv;
 pub mod link;
 pub mod single_local;
+pub mod single_tiling;
 
 const MAX_WORDS: usize = 1 << 20;
 
