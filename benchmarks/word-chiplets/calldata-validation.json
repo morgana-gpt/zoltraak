@@ -1,0 +1,58 @@
+{
+  "scope": "Four successful CALLDATALOAD alignment bodies using direct immutable-slice histories. No eager copy or helper receipts. Global descriptor/source authentication and pessimistic variants remain outside this check.",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "canonical_export_sha256": "c165336738f9517801fa06ec2dbe493d55a92d1ea30fca520ed7b7a67f50c929",
+  "exported_sources": 4,
+  "verified_local_proofs": 4,
+  "local_visits": 260,
+  "cases": [
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 96,
+      "proof_bytes": 101136,
+      "raw_image_words": 253,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_0"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 96,
+      "proof_bytes": 101552,
+      "raw_image_words": 253,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_1"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 96,
+      "proof_bytes": 101288,
+      "raw_image_words": 253,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_2"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 96,
+      "proof_bytes": 100944,
+      "raw_image_words": 253,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_3"
+    }
+  ],
+  "local_artifacts": [
+    ".local/word-dsl-v2-calldata.json",
+    ".local/calldata-family-proof-report.json"
+  ],
+  "native_boundary_cases": 6000,
+  "native_semantic_cases": 14336,
+  "semantic_coverage": "Independent byte reference for bases 0..31, indices 0..63 and lengths 0,1,16,32,33,63,64, plus 6,000 descriptor/namespace/overflow/high-index/timestamp boundary cases. Missing tail bytes are zeroed; invalid index allows arbitrary canceled source timestamps."
+}
