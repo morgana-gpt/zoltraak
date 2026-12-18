@@ -1,0 +1,29 @@
+{
+  "bridge_components": 912,
+  "bridge_receipt_tag_audit_passed": true,
+  "complete_original_equation_mapping_checked": true,
+  "cryptographic_checks_executed_here": false,
+  "fragments": [
+    {
+      "actual_bytes_conditional_context": true,
+      "expected_pending_outer_checks": 1,
+      "gas_clock_padding_negatives_rejected": 3,
+      "locally_valid": true,
+      "locally_valid_forged_output_persisted": true,
+      "transaction_index": 16
+    },
+    {
+      "actual_bytes_conditional_context": true,
+      "expected_pending_outer_checks": 1,
+      "gas_clock_padding_negatives_rejected": 3,
+      "locally_valid": true,
+      "locally_valid_forged_output_persisted": true,
+      "transaction_index": 22
+    }
+  ],
+  "original_components": 897,
+  "paired_kernel_resource_tuple_controls": 1710,
+  "proofs_executed_here": false,
+  "restricted_components": 898,
+  "scope": "Compiled geometry and locally valid owned fragments only; outer secp and complete message proof remain mandatory"
+}
