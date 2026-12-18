@@ -21,6 +21,8 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use crate::verifier::raw_single::{RawWordProgram, RawWordProof};
+
 /// Unlike the legacy entry tag 0, this domain always denotes a DSL packet.
 const PACKET_DOMAIN: u64 = 0x5a4b_5354_315f_5631;
 const RESOURCE_PACKET: u64 = 1;

@@ -76,15 +76,15 @@ pub(super) fn reduce_to_opening<T: CommitmentTranscript>(
     ))
 }
 
-struct Contraction<F> {
-    tensor: TemplateClaim<F>,
-    witness_point: LocalPoint<F>,
-    witness_value: F,
+pub(super) struct Contraction<F> {
+    pub tensor: TemplateClaim<F>,
+    pub witness_point: LocalPoint<F>,
+    pub witness_value: F,
 }
 
 /// Contract the eight channels against their operand weights. Coordinate zero
 /// of `source` selects the ordinary witness or the virtual affine column.
-fn contract<T: Transcript>(
+pub(super) fn contract<T: Transcript>(
     t: &mut T,
     shape: &Shape,
     target: T::F,
