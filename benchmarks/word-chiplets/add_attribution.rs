@@ -116,7 +116,7 @@ fn main() -> Outcome<()> {
         });
         diagnostics.push(
             json!({"mode":mode,"salt":1,"outer_ms":outer_ms,"byte_identical_to_measured":true,
-            "profile":profile,"span_totals":trace.report(),"span_paths":trace.tree_report()}),
+            "profile":profile,"span_totals":trace.report(),"span_paths":trace.tree_report(),"span_fields":trace.field_report()}),
         );
     }
     let (mut bad, _, _) = fixture::witness(COUNT, 1);
