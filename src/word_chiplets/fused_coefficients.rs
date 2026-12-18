@@ -337,13 +337,15 @@ mod materialize {
                     // diagnostics, never an additive decomposition of wall time.
                     tracing::dispatcher::with_default(&dispatcher, || {
                         let live = self.rows[row_index].live_visits as usize;
-                        let _row = tracing::info_span!(
+                        let row_started = std::time::Instant::now();
+                        let row_span = tracing::info_span!(
                             "Fused coefficient worker row",
                             row = row_index,
                             live_words = live,
-                            routing_pieces = self.row_pieces[row_index].len()
-                        )
-                        .entered();
+                            routing_pieces = self.row_pieces[row_index].len(),
+                            elapsed_ms = tracing::field::Empty
+                        );
+                        let _row = row_span.enter();
                         let mut weights = tracing::info_span!("Fused coefficient row allocation")
                             .in_scope(|| {
                                 let mut weights = Vec::with_capacity(live.next_multiple_of(2));
@@ -389,6 +391,7 @@ mod materialize {
                                 }
                             });
                         }
+                        row_span.record("elapsed_ms", row_started.elapsed().as_secs_f64() * 1000.);
                         weights
                     })
                 })
