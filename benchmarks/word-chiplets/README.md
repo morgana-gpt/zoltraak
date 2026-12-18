@@ -2,6 +2,8 @@
 
 The current matched arithmetic comparison and connected-EVM comparison have different scopes. Both measure complete proving, including primary packing, commitment/OOD, active local protocols, permutation and final WHIR opening. Witness generation and source/key preparation are reported separately. Four native and four Rayon workers and System allocation are used.
 
+Every word-backend column includes both tilings. "Direct" means the public maps are composed when opening chiplet claims against the original commitment. Factored direct opens the resulting coefficient functional through the PCS; default direct first uses a dense closing sumcheck. Staged transport authenticates the maps separately. The old Boolean RCS/Rs64 arithmetic control has one tiling. [Definitions](../../IRs/Word-chiplet-opening.md).
+
 ## Current matched arithmetic comparison
 
 The latest run uses one frozen runtime, one warmup and four measured salts per backend, with all four measured order positions balanced.
@@ -22,6 +24,8 @@ The [fused-mode gate](results/2026-12-18-fused-transport-full/README.md) separat
 The subsequent [paired global-block comparison](results/2026-12-18-fused-global-blocks-comparison/README.md) isolates the fused coefficient producer on the checked BE runtime. Its complete-proving medians improve from 220.21 to 189.81 ms (few large), 161.63 to 139.44 ms (many small), 182.37 to 172.50 ms (skewed) and 326.37 to 298.84 ms (million ADD). This fixes the earlier per-row scheduler's fragmented-case regression. Several ranges overlap and some salts regress; the whole-proof difference is not all assigned to coefficient construction. These are separate paired measurements, not replacement cells for the four-mode table above. Factored direct still has the fastest measured homogeneous word result, 213.84 ms; it includes secondary tiling. The global kernel is integrated into the opt-in fused path, with no transport default change.
 
 ## Connected EVM execution
+
+The latest [374-source comparison](results/2026-12-18-connected-evm-current-374/README.md) uses the combined native witness generator/global coefficient kernel and retains seventeen declared, unvisited BE source bodies. At 4,096 iterations (180,232 execution gas), complete proving medians are 517.01 / 500.23 / 418.90 / 555.00 ms for default direct / factored direct / staged / fused. Separate witness generation is 572.59 ms. All eighty samples verify, sixteen diagnostic streams are exact, and 48 actual generated false proofs reject. The 3,072-iteration factored result remains unfavorable at 773.29 ms. These measurements do not choose an architecture; further transport tuning is parked in favor of connected EVM coverage and realistic transaction fixtures.
 
 [The connected-EVM comparison](results/2026-12-18-connected-evm-timings/README.md) executes actual arithmetic/stack/PUSH/JUMPI bytecode and one linked control/history chain, with all 344 source bodies declared and twelve visited. It measures default direct, factored direct, staged and fused word transport at 1,024/2,048/3,072/4,096 loop iterations. All 80 sampled complete proofs verify, and each four-mode measured order is balanced.
 
