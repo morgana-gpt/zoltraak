@@ -27,6 +27,30 @@ private def startPrefix (registerPrefix : String) (rank : Fin 4) (lowByte : Expr
     assertions := #[]
     result := ⟨resultAt 0, resultAt 1, resultAt 2, resultAt 3⟩ }
 
+/-- Zero a checked target interval without constructing a source window,
+shifted data, or any source-side mask. -/
+def zeroFragment (registerPrefix : String) (old : Word256) (targetOffset count : Expr)
+    (targetWords : Fin 4) : WordWindow.Fragment := Id.run do
+  let localWord := fun suffix => word s!"{registerPrefix}_{suffix}"
+  let start := startPrefix s!"{registerPrefix}_start" targetWords (localWord "byte_in_limb")
+  let finish := BytePrefix.fragment s!"{registerPrefix}_end_mask" (localWord "end")
+  let masks := (finish.result.zipWith start.result Expr.xor).toArray
+  let mut instructions := #[
+    instruction s!"{registerPrefix}_end" "Exact end of the zeroed target interval"
+      (.add64 targetOffset count (some false)),
+    instruction s!"{registerPrefix}_limit" "Zeroed interval ends no later than byte 32"
+      (.sub64 (literal 32) (localWord "end") (some false)),
+    instruction s!"{registerPrefix}_byte_in_limb" "Checked residual target byte position"
+      (.slice targetOffset 0 3)] ++ start.instructions ++ finish.instructions
+  for limb in [:4] do
+    instructions := instructions.push (instruction s!"{registerPrefix}_keep_{limb}" "Keep only bytes outside the target interval"
+      (.and64 (old.toArray[limb]?.getD (literal 0))
+        ((masks[limb]?.getD (literal 0)).xor (literal (2 ^ 64 - 1)))))
+  return {
+    instructions
+    assertions := #[.equal targetOffset ((literal (8 * targetWords.val)).xor (localWord "byte_in_limb"))]
+    result := ⟨localWord "keep_0", localWord "keep_1", localWord "keep_2", localWord "keep_3"⟩ }
+
 def fragment (registerPrefix : String) (old first second : Word256)
     (sourceOffset targetOffset count : Expr) (validCount : Option Expr)
     (sourceWords targetWords : Fin 4) : WordWindow.Fragment := Id.run do
