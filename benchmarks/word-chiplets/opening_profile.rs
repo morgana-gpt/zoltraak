@@ -82,7 +82,9 @@ impl Fixture {
     }
     pub(crate) fn with_layout(base: u32, composition: &str, layout: &str) -> Outcome<Self> {
         let mut totals = [base; 3];
-        if composition != "equal" {
+        if composition == "field_only" {
+            totals = [base, 0, 0];
+        } else if composition != "equal" {
             let dominant = match composition {
                 "field_dominant" => 0,
                 "and_dominant" => 1,
