@@ -1,0 +1,126 @@
+{
+  "anchorLimitOver2Pow59Rejected": 1,
+  "calldataloadVisits": 25,
+  "completeConnectedWhirProofsAccepted": 1,
+  "connectedCalldataloadCases": 10,
+  "locallyValidForgedDataWorldRejected": 1,
+  "normalizationBoundsFreshnessRejections": 15,
+  "normalizationCases": 203,
+  "proofBytes": 94544,
+  "providerSources": 3,
+  "scope": "exact public byte-derived facts and canonical descriptors with private readonly histories; namespace2 owners unique across combined images; only valid readonly clients included; transaction/block/hash admission remains external",
+  "trailingZeroDescriptorLengthForgeryRejectedSeparately": 1,
+  "schemaVersion": 2,
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "calldataloadSourceCommit": "10ff05c2233adf69bb9f7599880d242eb7060b56",
+  "storageStopSourceCommit": "dc2081db410fb6a8929a3b38f8e46575cea3af47",
+  "productionCatalogue": "ZkEvm.WordDsl.ImmutableInputDeclarations.components",
+  "normalizationApi": "dsl::word::immutable_input::from_images",
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/immutable-inputs-v1",
+  "normalizerSnapshotNote": "immutable_input_compiled.rs is the exact pre-rustfmt source; immutable_input.rs is its formatting-only final version.",
+  "rootObligations": [
+    "derive exact facts from real admitted bytes",
+    "bind canonical owner/base/exact byte-length/namespace descriptor independently",
+    "check owner freshness across all canonical namespace-2 images/runs in one combined admission",
+    "compose only valid readonly namespace-2 clients",
+    "supply real transaction/block/hash authentication later"
+  ],
+  "primaryWords": {
+    "declare_immutable_input_anchor": 6,
+    "declare_immutable_input_1": 15,
+    "declare_immutable_input_16": 150
+  },
+  "artifacts": [
+    {
+      "name": "ExportWordImmutableInputs.lean",
+      "bytes": 486,
+      "sha256": "ec59c9e38bd7f529a89bc5c42e2e22ab159dac4c0dc40dedffdc91e03736bc2f"
+    },
+    {
+      "name": "ImmutableInputDeclarations.lean",
+      "bytes": 4639,
+      "sha256": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d"
+    },
+    {
+      "name": "calldataload-sources.json",
+      "bytes": 100598,
+      "sha256": "086fa20559c15d8874f96a0a55f1f567143f30bcc0d4196e49eaaf9ae578cee2"
+    },
+    {
+      "name": "check_immutable_inputs",
+      "bytes": 7701592,
+      "sha256": "59411baae2fe154a53c0275cacf965cf22c99cd3103ae67dca993c48d76f2d33"
+    },
+    {
+      "name": "check_immutable_inputs.rs",
+      "bytes": 11058,
+      "sha256": "a5a5e7c722035104b220dff05260ddf3481822ea8834afdbc33ac27d62106748"
+    },
+    {
+      "name": "immutable-input-build-command.json",
+      "bytes": 780,
+      "sha256": "b2cc9344cf9ac8ea45f88de267ac9de3d0897af2c2edc6cd6068233156e85440"
+    },
+    {
+      "name": "immutable-input-build.log",
+      "bytes": 2730,
+      "sha256": "b449ce72ed0142f16e990b64981ee7c0b6b97ab42b6b56a0ad88124598d996d9"
+    },
+    {
+      "name": "immutable-input-calldataload.proof",
+      "bytes": 94544,
+      "sha256": "573205c4ebf9eca7de9c22619d87ff742e9c41cc840fbd17132e4733d8e62220"
+    },
+    {
+      "name": "immutable-input-check.log",
+      "bytes": 576,
+      "sha256": "a53b7940b42c0455adf8a53b3ce283e5a0617ea32792b3e96056d2e279852a21"
+    },
+    {
+      "name": "immutable-input-layouts.csv",
+      "bytes": 337,
+      "sha256": "8126134d3cd4bcb47f7a4b847b80818787c4d2ffea387fe7e3a5a023d40a93b4"
+    },
+    {
+      "name": "immutable-input-layouts.json",
+      "bytes": 103198,
+      "sha256": "5720cac2fbfc39f791dc6d5fe7065d58e0928a5fd28fff674bc2d06ac475c08a"
+    },
+    {
+      "name": "immutable-input-sources.json",
+      "bytes": 55323,
+      "sha256": "f1da3f4ec976ef538c895f621d87c747d8f2cc11a3fed0be84661672e31a1a83"
+    },
+    {
+      "name": "immutable-input-validation.json",
+      "bytes": 620,
+      "sha256": "81fbcd71f7738fe3bb9b0671a5eb8f1156d44f918344fd6195aa4c9d78148631"
+    },
+    {
+      "name": "immutable_input.rs",
+      "bytes": 5423,
+      "sha256": "9cdaa81dbb80e2c1ae602da35c68e7972497a06b5efa66225f1ab4ea92a40093"
+    },
+    {
+      "name": "immutable_input_compiled.rs",
+      "bytes": 5342,
+      "sha256": "ea862d9c28a308a79ea09f403cfd951f81b0b024c1bbd64fe2585e24caa83c2a"
+    },
+    {
+      "name": "storage-stop-sources.json",
+      "bytes": 66798,
+      "sha256": "5ab9e40370a3a03824c40b95f9d13a412324509e37ab0860a5fbc1785ae487c4"
+    },
+    {
+      "name": "word_current.rs",
+      "bytes": 45876,
+      "sha256": "e521bc34efed6ba2bc2c6e71380c5c5384c8635dbdb234808c6f43f1fb44cbb5"
+    },
+    {
+      "name": "word_link.rs",
+      "bytes": 8136,
+      "sha256": "632b6f5f8d3a2412a534e486e5adffc63015cb698d3f4451276402143eee732a"
+    }
+  ]
+}

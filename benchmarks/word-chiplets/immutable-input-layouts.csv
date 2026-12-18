@@ -1,0 +1,4 @@
+source,primary_words,arithmetic_image_words,resource_tuple_count,linked_live_image_words,receives,sends,fieldMul64,and64,addCarry64,narrowMul21,mask64,codeByte64
+declare_immutable_input_anchor,6,5,3,11,2,1,0,0,1,0,0,0
+declare_immutable_input_1,15,23,5,33,3,2,0,1,4,0,0,0
+declare_immutable_input_16,150,293,50,393,33,17,0,16,49,0,0,0

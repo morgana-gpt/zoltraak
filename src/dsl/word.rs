@@ -15,6 +15,7 @@ use crate::{Error, ErrorPath, ErrorType, K, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod immutable_input;
 pub mod link;
 
 const MAX_WORDS: usize = 1 << 20;
