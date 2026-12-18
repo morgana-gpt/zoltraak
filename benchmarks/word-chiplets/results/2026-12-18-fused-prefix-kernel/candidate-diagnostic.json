@@ -1,0 +1,1535 @@
+{
+  "actual_false_sum_proof_rejected": true,
+  "allocator": "system",
+  "checksum_noncryptographic": "190ac33b42839530",
+  "count": 1048576,
+  "entry_nonce": 18364758544493064720,
+  "generation_ms": 58.965999,
+  "metadata": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.03746,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.04728,
+    "source_primary_words_per_addition": 3
+  },
+  "native_workers": 4,
+  "outer_ms": 350.288231,
+  "profile": {
+    "batching_and_transpose_ms": 135.649908,
+    "commitment_and_ood_ms": 69.012742,
+    "families": [
+      {
+        "chiplet": 2,
+        "live_invocations": 1048576,
+        "prove_ms": 61.129103
+      }
+    ],
+    "layout_compile_ms": 0.00726,
+    "live_image_words": 5242882,
+    "matrix_and_secondary_tiling_ms": 8.679071,
+    "opening": {
+      "claim_preparation_ms": 0.00122,
+      "cleanup_ms": 0.323551,
+      "pcs_additive_groups": 0,
+      "pcs_additive_maps": 0,
+      "pcs_basis_a_payload_bytes": 2048,
+      "pcs_basis_kind": "staged_point",
+      "pcs_basis_lane_rows": 64,
+      "pcs_domain_words": 4194304,
+      "pcs_identity_columns": 0,
+      "pcs_input_point_terms": 2,
+      "pcs_opening_ms": 57.399494000000004,
+      "pcs_point_terms": 2,
+      "pcs_scalar_basis_terms": 2,
+      "pcs_written_words": 3211264,
+      "product_domain_words": 0,
+      "product_sumcheck_ms": 0.0,
+      "sumcheck_rounds": 0,
+      "sumcheck_table_capacity_bytes": 0,
+      "table_preparation_ms": 0.0,
+      "total_ms": 57.724625,
+      "word_count": 3145729
+    },
+    "pack_ms": 17.738481,
+    "padded_image_words": 5242903,
+    "permutation_argument_ms": 0.00533,
+    "permutation_preparation_ms": 0.01175,
+    "primary_words": 3145729,
+    "staged": {
+      "canonical_gather_ms": 17.995701999999998,
+      "canonical_image_words": 5242882,
+      "frontier_ports": 0,
+      "frontier_prefix_capacity_bytes": 0,
+      "frontier_word_copy_bytes_avoided": 0,
+      "fused_secondary": {
+        "coefficient_materialization_ms": 67.47157800000001,
+        "coefficient_plan_ms": 0.006319999999999999,
+        "component_rounds": 1,
+        "extra_grinding_bits": 0,
+        "image_materialization_ms": 17.995701999999998,
+        "initial_image_capacity_bytes": 83886144,
+        "initial_weight_capacity_bytes": 83886144,
+        "live_image_words": 5242882,
+        "native_aggregate_batch_challenges": 1,
+        "original_functionals": 7,
+        "retained_state_bytes": 167772288,
+        "round_degree": 2,
+        "routing_pieces": 7,
+        "row_rounds": 3,
+        "sumcheck_ms": 27.600545,
+        "visit_rounds": 20
+      },
+      "image_prefix_capacity_bytes": 167772288,
+      "local_frontier_ms": 0.0,
+      "matrix_coefficients_ms": 0.0031709999999999998,
+      "matrix_nonzeros": 8,
+      "matrix_sumcheck_ms": 0.017529,
+      "native_direct_terms": 0,
+      "plan_compile_ms": 0.004,
+      "primary_coefficients_ms": 0.00132,
+      "primary_dense_coefficient_bytes_avoided": 50331664,
+      "primary_field_capacity_bound_bytes": 37748800,
+      "primary_prefix_capacity_bytes": 25166632,
+      "primary_sumcheck_ms": 9.043460999999999,
+      "primary_tiles": 3,
+      "projected_capacity_bytes": 128,
+      "projected_source_words": 4,
+      "secondary_canonical_copy_bytes_avoided": 0,
+      "secondary_coefficients_ms": 67.47157800000001,
+      "secondary_dense_coefficient_bytes_avoided": 0,
+      "secondary_field_capacity_bound_bytes": 0,
+      "secondary_sumcheck_ms": 27.600545,
+      "secondary_tiles": 2,
+      "visit_projection_ms": 13.476072
+    },
+    "sumcheck_and_pcs_opening_ms": 57.725305,
+    "total_ms": 350.267701
+  },
+  "rayon_workers": 4,
+  "retained_stream_identical": true,
+  "salt": 1,
+  "scope": "one warmed complete homogeneous ADD diagnostic; trace-neutral byte checks, not medians",
+  "span_fields": [
+    {
+      "fields": {
+        "word_count": 3145729
+      },
+      "id": 2,
+      "name": "Word primary stack collection"
+    },
+    {
+      "fields": {
+        "capacity_after": 3211264,
+        "capacity_before": 3211264,
+        "length_after": 3211264,
+        "length_before": 3145729,
+        "written_words": 3211264
+      },
+      "id": 3,
+      "name": "Word stack written-lane padding"
+    },
+    {
+      "fields": {
+        "log_words": 22,
+        "stack_capacity": 3211264,
+        "written_words": 3211264
+      },
+      "id": 4,
+      "name": "Word base PCS commitment"
+    },
+    {
+      "fields": {
+        "kind": "\"base encode\"",
+        "lanes": 56,
+        "log_domain": 17
+      },
+      "id": 5,
+      "name": "NTT"
+    },
+    {
+      "fields": {
+        "cache_limit_bytes": 16777216,
+        "generated_prefix_words": 5242882,
+        "low_prefix_groups": 2,
+        "original_functionals": 7,
+        "routing_pieces": 7,
+        "unique_prefix_words": 1048577
+      },
+      "id": 64,
+      "name": "Fused coefficient prefix geometry"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "row": 0
+      },
+      "id": 68,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "row": 1
+      },
+      "id": 69,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "row": 2
+      },
+      "id": 70,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "row": 3
+      },
+      "id": 71,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "row": 4
+      },
+      "id": 72,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1,
+        "row": 5
+      },
+      "id": 73,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1,
+        "row": 6
+      },
+      "id": 74,
+      "name": "Fused coefficient allocation worker row"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "routing_pieces": 1,
+        "row": 0
+      },
+      "id": 75,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 20,
+        "words": 1048576
+      },
+      "id": 77,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 0,
+        "words": 1048576
+      },
+      "id": 78,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "routing_pieces": 1,
+        "row": 1
+      },
+      "id": 79,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 20,
+        "words": 1048576
+      },
+      "id": 81,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 1,
+        "words": 1048576
+      },
+      "id": 82,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "routing_pieces": 1,
+        "row": 2
+      },
+      "id": 83,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 20,
+        "words": 1048576
+      },
+      "id": 85,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 2,
+        "words": 1048576
+      },
+      "id": 86,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "routing_pieces": 1,
+        "row": 3
+      },
+      "id": 87,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 20,
+        "words": 1048576
+      },
+      "id": 89,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 3,
+        "words": 1048576
+      },
+      "id": 90,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1048576,
+        "routing_pieces": 1,
+        "row": 4
+      },
+      "id": 91,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 20,
+        "words": 1048576
+      },
+      "id": 93,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 4,
+        "words": 1048576
+      },
+      "id": 94,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1,
+        "routing_pieces": 1,
+        "row": 5
+      },
+      "id": 95,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 0,
+        "words": 1
+      },
+      "id": 97,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 5,
+        "words": 1
+      },
+      "id": 98,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "live_words": 1,
+        "routing_pieces": 1,
+        "row": 6
+      },
+      "id": 99,
+      "name": "Fused coefficient filled row wall"
+    },
+    {
+      "fields": {
+        "visit_bits": 0,
+        "words": 1
+      },
+      "id": 101,
+      "name": "Fused coefficient low prefix"
+    },
+    {
+      "fields": {
+        "functional": 6,
+        "words": 1
+      },
+      "id": 102,
+      "name": "Fused coefficient scale map accumulation"
+    },
+    {
+      "fields": {
+        "cache_hits": 5,
+        "cache_limit_bytes": 16777216,
+        "cache_misses": 2,
+        "peak_retained_bytes": 16777216
+      },
+      "id": 103,
+      "name": "Fused coefficient cache outcome"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 0
+      },
+      "id": 161,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 74
+      },
+      "id": 162,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 1
+      },
+      "id": 163,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 13
+      },
+      "id": 164,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 2
+      },
+      "id": 165,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 7
+      },
+      "id": 166,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 3
+      },
+      "id": 167,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 4
+      },
+      "id": 168,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 4
+      },
+      "id": 169,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 2
+      },
+      "id": 170,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "level": "0",
+        "round": 5
+      },
+      "id": 171,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "lanes": 1
+      },
+      "id": 172,
+      "name": "Project"
+    },
+    {
+      "fields": {
+        "len": 65542
+      },
+      "id": 173,
+      "name": "Lanes"
+    },
+    {
+      "fields": {
+        "level": 1
+      },
+      "id": 175,
+      "name": "Commit"
+    },
+    {
+      "fields": {
+        "kind": "\"extension encode\"",
+        "lanes": 16,
+        "log_domain": 16
+      },
+      "id": 176,
+      "name": "NTT"
+    },
+    {
+      "fields": {
+        "level": 0
+      },
+      "id": 178,
+      "name": "Open"
+    },
+    {
+      "fields": {
+        "level": 0
+      },
+      "id": 179,
+      "name": "Induce"
+    },
+    {
+      "fields": {
+        "kind": "\"transpose induce\"",
+        "log_domain": 17,
+        "nonzero": 218
+      },
+      "id": 180,
+      "name": "NTT"
+    },
+    {
+      "fields": {
+        "level": 0
+      },
+      "id": 181,
+      "name": "Glue"
+    },
+    {
+      "fields": {
+        "level": 1,
+        "round": 0
+      },
+      "id": 182,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 1,
+        "round": 1
+      },
+      "id": 183,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 1,
+        "round": 2
+      },
+      "id": 184,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 1,
+        "round": 3
+      },
+      "id": 185,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 2
+      },
+      "id": 186,
+      "name": "Commit"
+    },
+    {
+      "fields": {
+        "kind": "\"extension encode\"",
+        "lanes": 16,
+        "log_domain": 15
+      },
+      "id": 187,
+      "name": "NTT"
+    },
+    {
+      "fields": {
+        "level": 1
+      },
+      "id": 189,
+      "name": "Open"
+    },
+    {
+      "fields": {
+        "level": 1
+      },
+      "id": 190,
+      "name": "Induce"
+    },
+    {
+      "fields": {
+        "level": 1
+      },
+      "id": 191,
+      "name": "Glue"
+    },
+    {
+      "fields": {
+        "level": 2,
+        "round": 0
+      },
+      "id": 192,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 2,
+        "round": 1
+      },
+      "id": 193,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 2,
+        "round": 2
+      },
+      "id": 194,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 2,
+        "round": 3
+      },
+      "id": 195,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 3
+      },
+      "id": 196,
+      "name": "Commit"
+    },
+    {
+      "fields": {
+        "kind": "\"extension encode\"",
+        "lanes": 16,
+        "log_domain": 14
+      },
+      "id": 197,
+      "name": "NTT"
+    },
+    {
+      "fields": {
+        "level": 2
+      },
+      "id": 199,
+      "name": "Open"
+    },
+    {
+      "fields": {
+        "level": 2
+      },
+      "id": 200,
+      "name": "Induce"
+    },
+    {
+      "fields": {
+        "level": 2
+      },
+      "id": 201,
+      "name": "Glue"
+    },
+    {
+      "fields": {
+        "level": 3,
+        "round": 0
+      },
+      "id": 202,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 3,
+        "round": 1
+      },
+      "id": 203,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 3,
+        "round": 2
+      },
+      "id": 204,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "level": 3,
+        "round": 3
+      },
+      "id": 205,
+      "name": "Fold round"
+    },
+    {
+      "fields": {
+        "round": 0
+      },
+      "id": 208,
+      "name": "Tail round"
+    },
+    {
+      "fields": {
+        "round": 1
+      },
+      "id": 209,
+      "name": "Tail round"
+    },
+    {
+      "fields": {
+        "round": 2
+      },
+      "id": 210,
+      "name": "Tail round"
+    },
+    {
+      "fields": {
+        "round": 3
+      },
+      "id": 211,
+      "name": "Tail round"
+    }
+  ],
+  "span_paths": [
+    {
+      "calls": 1,
+      "exclusive_ms": 78.95593200000002,
+      "inclusive_ms": 350.278321,
+      "path": [
+        "Exact homogeneous fused complete proof"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.02456,
+      "inclusive_ms": 0.07958,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Basis"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.05502,
+      "inclusive_ms": 0.05502,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Basis",
+        "Repeats"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.11179999999999857,
+      "inclusive_ms": 15.142655999999999,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Commit"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.0020700000000000002,
+      "inclusive_ms": 0.0020700000000000002,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Commit",
+        "Merkle"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 15.028786,
+      "inclusive_ms": 15.028786,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Commit",
+        "NTT"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.657481,
+      "inclusive_ms": 0.6678609999999999,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Final level"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.00614,
+      "inclusive_ms": 0.01038,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Final level",
+        "Tail"
+      ]
+    },
+    {
+      "calls": 4,
+      "exclusive_ms": 0.004240000000000001,
+      "inclusive_ms": 0.004240000000000001,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Final level",
+        "Tail",
+        "Tail round"
+      ]
+    },
+    {
+      "calls": 18,
+      "exclusive_ms": 1.2550129999999997,
+      "inclusive_ms": 13.485892,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fold round"
+      ]
+    },
+    {
+      "calls": 6,
+      "exclusive_ms": 12.230879,
+      "inclusive_ms": 12.230879,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fold round",
+        "Project"
+      ]
+    },
+    {
+      "calls": 24,
+      "exclusive_ms": 15.448646000000002,
+      "inclusive_ms": 15.448646000000002,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused canonical quadratic bind"
+      ]
+    },
+    {
+      "calls": 24,
+      "exclusive_ms": 12.081809,
+      "inclusive_ms": 12.081809,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused canonical quadratic response"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.491521,
+      "inclusive_ms": 0.491521,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient map preparation"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.00428,
+      "inclusive_ms": 0.00428,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient prefix geometry"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.018219999999985248,
+      "inclusive_ms": 66.966377,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.000049999999999999996,
+      "inclusive_ms": 0.000049999999999999996,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient cache outcome"
+      ]
+    },
+    {
+      "calls": 7,
+      "exclusive_ms": 0.03142100000000259,
+      "inclusive_ms": 51.082980000000006,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient filled row wall"
+      ]
+    },
+    {
+      "calls": 7,
+      "exclusive_ms": 0.000469,
+      "inclusive_ms": 0.000469,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient filled row wall",
+        "Fused coefficient high selector"
+      ]
+    },
+    {
+      "calls": 7,
+      "exclusive_ms": 14.978615,
+      "inclusive_ms": 14.978615,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient filled row wall",
+        "Fused coefficient low prefix"
+      ]
+    },
+    {
+      "calls": 7,
+      "exclusive_ms": 36.072475,
+      "inclusive_ms": 36.072475,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient filled row wall",
+        "Fused coefficient scale map accumulation"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.014599999999997948,
+      "inclusive_ms": 15.865127,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient zero allocation wall"
+      ]
+    },
+    {
+      "calls": 2,
+      "exclusive_ms": 15.850527000000001,
+      "inclusive_ms": 15.850527000000001,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Fused coefficient rows wall",
+        "Fused coefficient zero allocation wall",
+        "Fused coefficient allocation worker row"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.1631,
+      "inclusive_ms": 0.1631,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Glue"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.965882,
+      "inclusive_ms": 1.4896230000000001,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Induce"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.523741,
+      "inclusive_ms": 0.523741,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Induce",
+        "NTT"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.383181,
+      "inclusive_ms": 0.383181,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Lanes"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.14551,
+      "inclusive_ms": 0.14551,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Lift"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 15.007785000000002,
+      "inclusive_ms": 15.007785000000002,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Open"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.40160100000000004,
+      "inclusive_ms": 0.40160100000000004,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Ring switch"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.000871,
+      "inclusive_ms": 0.000871,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Staged prefix quadratic bind"
+      ]
+    },
+    {
+      "calls": 3,
+      "exclusive_ms": 0.002711,
+      "inclusive_ms": 0.002711,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Staged prefix quadratic response"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.11,
+      "inclusive_ms": 0.11,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Add claim construction"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 9.080101,
+      "inclusive_ms": 9.080101,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Add packed affine operands"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 5.469623999999996,
+      "inclusive_ms": 44.149124,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 12.91826,
+      "inclusive_ms": 12.91826,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word AND RS64 field fold"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 16.058698,
+      "inclusive_ms": 16.058698,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word AND RS64 message"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.00092,
+      "inclusive_ms": 0.00092,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word cubic factor preparation"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.056179999999997676,
+      "inclusive_ms": 9.701622,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word factored cubic product sumcheck"
+      ]
+    },
+    {
+      "calls": 20,
+      "exclusive_ms": 4.36651,
+      "inclusive_ms": 4.36651,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word factored cubic product sumcheck",
+        "Word factored cubic binds"
+      ]
+    },
+    {
+      "calls": 20,
+      "exclusive_ms": 5.278932,
+      "inclusive_ms": 5.278932,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word Boolean RS64 arithmetic",
+        "Word factored cubic product sumcheck",
+        "Word factored cubic response"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.11993100000000823,
+      "inclusive_ms": 48.455074,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word base PCS commitment"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.00102,
+      "inclusive_ms": 0.00102,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word base PCS commitment",
+        "Merkle"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 48.334123,
+      "inclusive_ms": 48.334123,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word base PCS commitment",
+        "NTT"
+      ]
+    },
+    {
+      "calls": 5,
+      "exclusive_ms": 6.751807,
+      "inclusive_ms": 6.751807,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word chiplet direct slice normalization"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.00276,
+      "inclusive_ms": 0.00276,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word commitment transcript setup"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.691211,
+      "inclusive_ms": 1.413643,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word initial OOD sample"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.722432,
+      "inclusive_ms": 0.722432,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word initial OOD sample",
+        "OOD"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 18.671564,
+      "inclusive_ms": 18.671564,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word primary stack collection"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.222881,
+      "inclusive_ms": 0.222881,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word ring map construction"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.060399999999999995,
+      "inclusive_ms": 0.060399999999999995,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word ring map grind"
+      ]
+    },
+    {
+      "calls": 1,
+      "exclusive_ms": 0.442031,
+      "inclusive_ms": 0.442031,
+      "path": [
+        "Exact homogeneous fused complete proof",
+        "Word stack written-lane padding"
+      ]
+    },
+    {
+      "calls": 5,
+      "exclusive_ms": 41.966359,
+      "inclusive_ms": 41.966359,
+      "path": [
+        "Fused coefficient allocation worker row"
+      ]
+    }
+  ],
+  "span_totals": {
+    "Basis": [
+      1,
+      0.07958
+    ],
+    "Commit": [
+      3,
+      15.142655999999999
+    ],
+    "Exact homogeneous fused complete proof": [
+      1,
+      350.278321
+    ],
+    "Final level": [
+      1,
+      0.6678609999999999
+    ],
+    "Fold round": [
+      18,
+      13.485892
+    ],
+    "Fused canonical quadratic bind": [
+      24,
+      15.448646000000002
+    ],
+    "Fused canonical quadratic response": [
+      24,
+      12.081809
+    ],
+    "Fused coefficient allocation worker row": [
+      7,
+      57.816886
+    ],
+    "Fused coefficient cache outcome": [
+      1,
+      0.000049999999999999996
+    ],
+    "Fused coefficient filled row wall": [
+      7,
+      51.082980000000006
+    ],
+    "Fused coefficient high selector": [
+      7,
+      0.000469
+    ],
+    "Fused coefficient low prefix": [
+      7,
+      14.978615
+    ],
+    "Fused coefficient map preparation": [
+      1,
+      0.491521
+    ],
+    "Fused coefficient prefix geometry": [
+      1,
+      0.00428
+    ],
+    "Fused coefficient rows wall": [
+      1,
+      66.966377
+    ],
+    "Fused coefficient scale map accumulation": [
+      7,
+      36.072475
+    ],
+    "Fused coefficient zero allocation wall": [
+      1,
+      15.865127
+    ],
+    "Glue": [
+      3,
+      0.1631
+    ],
+    "Induce": [
+      3,
+      1.4896230000000001
+    ],
+    "Lanes": [
+      1,
+      0.383181
+    ],
+    "Lift": [
+      1,
+      0.14551
+    ],
+    "Merkle": [
+      4,
+      0.0030900000000000003
+    ],
+    "NTT": [
+      5,
+      63.886649999999996
+    ],
+    "OOD": [
+      1,
+      0.722432
+    ],
+    "Open": [
+      3,
+      15.007785000000002
+    ],
+    "Project": [
+      6,
+      12.230879
+    ],
+    "Repeats": [
+      1,
+      0.05502
+    ],
+    "Ring switch": [
+      1,
+      0.40160100000000004
+    ],
+    "Staged prefix quadratic bind": [
+      3,
+      0.000871
+    ],
+    "Staged prefix quadratic response": [
+      3,
+      0.002711
+    ],
+    "Tail": [
+      1,
+      0.01038
+    ],
+    "Tail round": [
+      4,
+      0.004240000000000001
+    ],
+    "Word AND RS64 field fold": [
+      1,
+      12.91826
+    ],
+    "Word AND RS64 message": [
+      1,
+      16.058698
+    ],
+    "Word Add claim construction": [
+      1,
+      0.11
+    ],
+    "Word Add packed affine operands": [
+      1,
+      9.080101
+    ],
+    "Word Boolean RS64 arithmetic": [
+      1,
+      44.149124
+    ],
+    "Word base PCS commitment": [
+      1,
+      48.455074
+    ],
+    "Word chiplet direct slice normalization": [
+      5,
+      6.751807
+    ],
+    "Word commitment transcript setup": [
+      1,
+      0.00276
+    ],
+    "Word cubic factor preparation": [
+      1,
+      0.00092
+    ],
+    "Word factored cubic binds": [
+      20,
+      4.36651
+    ],
+    "Word factored cubic product sumcheck": [
+      1,
+      9.701622
+    ],
+    "Word factored cubic response": [
+      20,
+      5.278932
+    ],
+    "Word initial OOD sample": [
+      1,
+      1.413643
+    ],
+    "Word primary stack collection": [
+      1,
+      18.671564
+    ],
+    "Word ring map construction": [
+      1,
+      0.222881
+    ],
+    "Word ring map grind": [
+      1,
+      0.060399999999999995
+    ],
+    "Word stack written-lane padding": [
+      1,
+      0.442031
+    ]
+  },
+  "trailing_rejected": true,
+  "verify_ms": 4.605891
+}
