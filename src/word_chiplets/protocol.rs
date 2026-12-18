@@ -287,12 +287,13 @@ impl WordProgram {
             },
         ]);
         // Keep the old registry and key for sources without Keccak.
-        if components.iter().any(|component| {
+        let has_keccak = components.iter().any(|component| {
             component
                 .invocations
                 .iter()
                 .any(|invocation| invocation.chiplet == KECCAK_F)
-        }) {
+        });
+        if has_keccak {
             signatures.push(Signature {
                 id: KECCAK_F,
                 ports: keccak::PORTS as u16,
@@ -310,9 +311,11 @@ impl WordProgram {
         {
             return Err(invalid("secondary chiplet size exceeds experimental limit"));
         }
-        if layout.shapes().iter().any(|shape| {
-            shape.signature.id == KECCAK_F && shape.live_instances > keccak::MAX_INSTANCES
-        }) {
+        if has_keccak
+            && layout.shapes().iter().any(|shape| {
+                shape.signature.id == KECCAK_F && shape.live_instances > keccak::MAX_INSTANCES
+            })
+        {
             return Err(invalid(
                 "Keccak local batch exceeds experimental cache limit",
             ));
