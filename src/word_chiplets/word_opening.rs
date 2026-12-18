@@ -105,7 +105,14 @@ impl WordProverSession {
         let written = lanes << (log_words - leanvm_verifier::INITIAL_FOLDING_FACTOR);
         let mut stack: Vec<F64> =
             tracing::info_span!("Word primary stack collection", word_count = words.len())
-                .in_scope(|| words.iter().copied().map(F64).collect());
+                .in_scope(|| {
+                    // The public written-lane length already includes the final zero
+                    // suffix. Reserving it first avoids amortized growth of a full
+                    // collected stack when only a short suffix remains to be added.
+                    let mut stack = Vec::with_capacity(written);
+                    stack.extend(words.iter().copied().map(F64));
+                    stack
+                });
         let padding_span = tracing::info_span!(
             "Word stack written-lane padding",
             length_before = stack.len(),
