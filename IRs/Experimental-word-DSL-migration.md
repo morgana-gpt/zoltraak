@@ -1,5 +1,7 @@
 # Canonical word DSL and direct EVM source rewriting
 
+The standalone [Word DSL reference](Word-DSL.md) defines the language, committed component frames, derived chiplet port images and the current resource-integration boundary.
+
 Schema v2 is the source language for the experimental word protocol. Components are authored directly in this language. Its runtime does not recognize old Boolean expressions, choose special lowerings by old component names, or fall back to the schema-v1 importer. The named schema, compiler and initial direct sources are published on the experimental task branch; further family rewrites are incremental.
 
 The Rust entry points are `dsl::word::Source::compile` and `dsl::word::compile_library`. Lean definitions live in `ZkEvm.WordDsl`; direct packed ADD/SUB/AND/OR/XOR source lives in `ZkEvm.WordDsl.PackedArithmetic`, exported by `ExportWordDsl.lean`. The schema-v1 importer and source matcher are historical baseline tools behind the separate `word-chiplets-baseline` feature. The canonical `word-chiplets` feature does not expose them.
