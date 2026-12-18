@@ -33,3 +33,18 @@ python3 benchmarks/word-chiplets/rlp-header-replay/counted-run.py \
 ```
 
 The wrapper exports twenty-four bodies and checks both original signed-envelope records refer to identical bytes. The original sixteen RLP/provider source records are unchanged. One complete 116,896-byte proof and seven actual false-proof controls pass; the strongest control recomputes valid local fee equations for forged Z = 3 / N = 56 and still rejects at the actual count-completion binding. All generated files stay outside Git, except ignored local Lean build artifacts. Scalar decoding, access-list children/signature/state admission and transaction validity remain outside this composition.
+
+## Actual nonce and gas-limit values
+
+The UInt replay extends the same parser/history/count builder with two actual byte-view reads. Nonce bytes [6,8) decode to 20,207 at clock 114; gas-limit bytes [21,24) decode to 198,737 at 115. Those values are removed from the stronger caller's logical arguments. Its count request moves to 116, data reads to 117–119 and completion to 120. Existing source aliases retain their earlier meaning.
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/u64-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u64-reproduction \
+  --mode proof
+```
+
+Five reader bodies share one callable: empty plus four checked word alignments, with every length from one through eight handled in each nonempty body. Only alignment three can have a next-cell interaction, and only for an actual selected-span crossing. A one-limb funnel and bounded right alignment lower through existing mask/conjunction/field constraints. Generic byte views can contain leading zeros; RLP integer minimality remains checked by the actual header caller.
+
+The thirty-body export preserves all twenty-four prior records exactly. One complete 131,360-byte proof covers the real nonce/gas/count chain plus 266 independent unsigned byte views. Ten generated false proofs reject. In two strong controls, nonce/gas arithmetic and public results are recomputed consistently for wrong scalar values, while the actual byte-view receipts still reject the claims. Other scalar decoding, access-list children/counts, chain/signature/state admission and transaction validity remain separate. No performance claim accompanies this gate.
