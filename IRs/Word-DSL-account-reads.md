@@ -31,13 +31,13 @@ Let G be remaining gas, h stack height, t the opcode timestamp and p the already
 
 Address-taking access costs are 100 for warm and 2600 for cold accounts, following [EIP-2929](https://eips.ethereum.org/EIPS/eip-2929#storage-read-changes). SELFBALANCE costs 5 and does not access warmth, following [EIP-1884](https://eips.ethereum.org/EIPS/eip-1884#specification). Each successful body requires sufficient G and immediately subtracts the complete cost. Paid memory is unchanged. The body advances t and p by one and fetches the actual successor byte from the current code history, using the shared stack-step convention.
 
-Every read preserves its payload and strictly advances its history timestamp. Cold successful access changes warmth from zero to one and appends exactly one kind-14 undo record at the owned journal head. Its owner is a and its scope is the transaction scope. Warm access and SELFBALANCE append no record.
+Account, storage-context and code reads preserve their payloads and strictly advance their history timestamps; stack changes are those in this definition. Cold successful access changes warmth from zero to one and appends exactly one kind-14 undo record at the owned journal head. Its owner is a and its scope is the transaction scope. Warm access and SELFBALANCE append no record.
 
 The [successful source constructor](https://github.com/morgana-gpt/zoltraak/blob/09188e55e668758adab45ec2c246a7c8800a7136/ZoltraakEVM/ZkEvm/WordDsl/AccountReads.lean#L59-L132) reads only the account keys needed for the selected result: balance, metadata, or balance/metadata/hash respectively.
 
 ## Definition 4. Exceptional transition
 
-Two source-fault bodies cover invalid stack bounds or insufficient minimum gas: one shared BALANCE/EXTCODESIZE/EXTCODEHASH body and one SELFBALANCE body. They read no resource histories and enter the shared fault dispatch with zero gas, unchanged height/paid memory/address and incremented timestamp.
+Two source-fault bodies cover invalid stack bounds or insufficient minimum gas: one shared BALANCE/EXTCODESIZE/EXTCODEHASH body and one SELFBALANCE body. They read no resource histories and enter the shared fault dispatch with zero gas, unchanged stack height, paid memory and successor byte address p from [Definition 3](#definition-3-successful-transition), and an incremented timestamp.
 
 The [shared account-access-gas body](https://github.com/morgana-gpt/zoltraak/blob/09188e55e668758adab45ec2c246a7c8800a7136/ZoltraakEVM/ZkEvm/WordDsl/AccountReads.lean#L134-L172) handles a valid address-taking stack with insufficient actual warm/cold price. It authenticates the stack operand, storage context and warmth, preserves their payloads, advances their timestamps, and enters shared fault with zero gas. It reads no account balance/metadata/hash, fetches no successor and appends no undo record.
 
