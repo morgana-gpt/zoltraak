@@ -1,0 +1,94 @@
+{
+  "scope": "Static and retained-record audit of the exact frozen 65,536-addition fixture; no new timing or protocol change",
+  "runtime_source": "829fda7e31cf7ec08c0e99d3152fb747b1ce71c3",
+  "count": 65536,
+  "salt": 1,
+  "old_actual_header": {
+    "final_times": [],
+    "instance_bits": 16,
+    "tiles": [
+      {
+        "component": 0,
+        "instance_bits": 16,
+        "local": {
+          "free_bits": 7,
+          "offset": 0
+        },
+        "source_offset": 0
+      },
+      {
+        "component": 0,
+        "instance_bits": 16,
+        "local": {
+          "free_bits": 6,
+          "offset": 128
+        },
+        "source_offset": 8388608
+      },
+      {
+        "component": 1,
+        "instance_bits": 0,
+        "local": {
+          "free_bits": 0,
+          "offset": 0
+        },
+        "source_offset": 12582912
+      }
+    ],
+    "word_bits": 18
+  },
+  "old_tile_word_counts": [
+    {
+      "component": 0,
+      "words": 131072
+    },
+    {
+      "component": 0,
+      "words": 65536
+    },
+    {
+      "component": 1,
+      "words": 1
+    }
+  ],
+  "old_proof": {
+    "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/old-new-add-v1/measured/old_n65536.proof",
+    "bytes": 168249,
+    "sha256": "011e6518d70abe444471ddeb9e0105cba13df49c68aba9c43f4311dddcc784ee",
+    "actual_trailing_lane_count": 49
+  },
+  "shared_primary_geometry": {
+    "logical_words": 196609,
+    "pcs_stack_log": 18,
+    "pcs_domain_words": 262144,
+    "written_lanes": 49,
+    "lane_words": 4096,
+    "written_words": 200704,
+    "written_zero_suffix_words": 4095,
+    "logical_cube_zero_suffix_words": 65535
+  },
+  "new_secondary_geometry": {
+    "live_words": 327682,
+    "padded_words": 327703,
+    "extra_padding_words": 21,
+    "literal_zero_outgoing_words": 65536,
+    "derived_residual_words": 65536
+  },
+  "new_closing_product": {
+    "product_domain_words": 262144,
+    "sumcheck_rounds": 18,
+    "sumcheck_table_capacity_bytes": 8388608
+  },
+  "old_closing_structure": "Project each active source column over instance coordinates, contract small source/matrix tables, then use initial bit tiling and its grouped bit-fold kernel before one ring claim plus OOD enters PCS.",
+  "interpretation": "No observed mismatch in commitment size or large secondary padding. New code adds dense primary coefficient/word tables and an explicit full-primary quadratic sumcheck; measured cost attribution is in the separate paired trace report.",
+  "evidence": [
+    {
+      "path": "benchmarks/word-chiplets/results/2026-12-18-old-new-add/raw-report.json",
+      "sha256": "7c72f5faa93d277cb585db84596c0a38aff0a46cbfc0fb104b43dcec5f92ee52"
+    },
+    {
+      "path": "benchmarks/word-chiplets/results/2026-12-18-old-new-add/diagnostic/profile.json",
+      "sha256": "54d91167cd16a7b44b74479b0c5256ae3ba73b092239e90ec175188a05cf4d34"
+    }
+  ]
+}
