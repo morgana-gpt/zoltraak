@@ -42,6 +42,14 @@ currently validates signed full blocks by itself.
    per-transaction counts across the real ordered block; this geometry
    calculation does not itself assert one authenticated batch.
 
+   [The implemented frame metrics exporter](../benchmarks/real-occupancy/frame-geometry.md)
+   now compiles and passes its sparse-matrix/Boolean-retention oracle. An
+   unchanged constructed CALL/storage recipe regenerated and fully validated
+   under the exact frozen compiler yields 79,939 nominal packs and 49,345
+   retained packs. This verifies the measurement path, not real-block
+   occupancy. Archived physical frames from another layout were rejected;
+   they were not padded or reinterpreted.
+
    The existing MessageProofBridge accepts one message claim and constructs
    one entry. A small aggregate boundary builder is still required to prove
    the block's combined frame sets under one fixed key, with uniquely addressed
