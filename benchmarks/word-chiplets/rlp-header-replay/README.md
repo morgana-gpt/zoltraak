@@ -1,0 +1,22 @@
+# Canonical RLP item-header replay
+
+This gate uses the unchanged 964-byte signed type-2 transaction zero from RSP's public fixture for mainnet block 18,884,864. It also covers all twelve item shape/alignment bodies, kind variants, boundary crossing and fully masked absent next-word advice. The source corpus commit and original signed bytes remain pinned in the fixture generator. The original block profile is Shanghai; no Osaka block-validity claim is introduced.
+
+The actual sources read namespace-2 input histories. Typed immutable-input providers bind every physical word to its exact admitted input fact and close the actual readonly timestamp histories. The type byte is read first, then the outer header and twelve ordered field headers at distinct clocks. The result is an exact field-view tuple, with integer-width/minimality, destination and parity checks. This is neither a host-decoder predicate nor a trusted admission flag.
+
+From a checkout with Lean 4.36.0 and the separately supplied frozen T2 runtime:
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/rlp-header-reproduction \
+  --mode proof
+```
+
+The wrapper compiles the six source dependencies, re-exports all sixteen source bodies, reconstructs deterministic fixtures from the pinned corpus object in Git, checks exact export/fixture/runtime library hashes, and compiles only the Rust replay driver. With an already exported source directory, `--sources PATH` skips the Lean step after checking the same export hash. The full runtime is not rebuilt. Generated proofs/binaries stay outside Git; Lean build files are ignored local build artifacts.
+
+One aggregate positive proof and twenty-one actual false proofs exercise local canonicality/containment/overflow/type/width rules, actual byte facts and public field-view binding. The independent host planner supplies implementation choices and expected offsets. The DSL constraints, resource matching and explicit helper receipts verify them; the host planner has no authority to make a statement true.
+
+The exact return tuple at base clock 100 is `[114,4,1,6,2,9,5,15,5,21,3,25,20,46,4,52,59,114,783,898,0,899,32,932,32,0]`. It is next clock, twelve start/length pairs in EIP-1559 field order, and is_creation. Data occupies return slots 15/16. No resource channel is reserved by these callable sources.
+
+Access-list child traversal/counts, complete integer decoding, chain equality, signature scalar/order rules and recovery, state admission, fee purchase, root launch and settlement remain separate producers. A list's canonical header and contained byte length do not establish canonical children. The gate report contains no throughput or transaction-validity claim.
