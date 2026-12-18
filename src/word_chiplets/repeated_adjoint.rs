@@ -4,15 +4,18 @@
 //! generate no weights, affine constants use exact live-range mass, and other
 //! rows stream through bounded scratch. K coefficients remain outside Phi.
 use crate::word_chiplets::{
+    bit_bridge::WordFunctional,
     dyadic::DyadicChipletShape,
     factored::ImageTerm,
     matrix::{multiply_extension_word, MatrixPullback},
-    repeated_map::RepeatedMap,
+    repeated_map::{RepeatedBlock, RepeatedMap},
     tiling::ChipletId,
     weight_table::multiply,
 };
 use crate::{Error, ErrorPath, Result, E};
 use std::{collections::BTreeMap, time::Instant};
+#[path = "repeated_column_groups.rs"]
+mod column_groups;
 
 const SCRATCH_WORDS: usize = 4096;
 
@@ -42,10 +45,25 @@ pub struct RepeatedAdjointProfile {
     pub source_words: usize,
     pub output_capacity_bytes: usize,
     pub scratch_capacity_bytes: usize,
+    pub grouping_plan_ms: f64,
+    pub grouping_terms_budget: usize,
+    pub grouping_selected_blocks: usize,
+    pub grouping_fallback_blocks: usize,
+    pub grouping_original_functions: u64,
+    pub grouping_generated_functions: u64,
+    pub grouping_function_values_avoided: u64,
+    pub grouping_original_scatter_values: u64,
+    pub grouping_scatter_values: u64,
+    pub grouping_plan_peak_nonzeros: usize,
+    pub grouping_plan_peak_payload_bytes: usize,
 }
 
 fn invalid(detail: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Description, detail)
+    Error::new(
+        ErrorPath::Description,
+        crate::ErrorType::MustNotHappen,
+        detail,
+    )
 }
 fn clock() -> Option<Instant> {
     cfg!(feature = "prover").then(Instant::now)
@@ -69,16 +87,22 @@ fn weights(term: &ImageTerm, first: usize, output: &mut [E]) -> Result<()> {
         ImageTerm::Point(term) => term.weights_range_into(first, output),
         ImageTerm::Additive {
             scale, functional, ..
-        } => {
-            functional
-                .weights_range_into(first, output)
-                .map_err(|_| invalid("repeated additive weight interval"))?;
-            for value in output {
-                *value = multiply(*value, *scale);
-            }
-            Ok(())
-        }
+        } => additive_weights(functional, *scale, first, output),
     }
+}
+fn additive_weights(
+    functional: &WordFunctional,
+    scale: E,
+    first: usize,
+    output: &mut [E],
+) -> Result<()> {
+    functional
+        .weights_range_into(first, output)
+        .map_err(|_| invalid("repeated additive weight interval"))?;
+    for value in output {
+        *value = multiply(*value, scale);
+    }
+    Ok(())
 }
 fn mass(term: &ImageTerm, first: usize, count: usize) -> Result<E> {
     match term {
@@ -92,6 +116,60 @@ fn mass(term: &ImageTerm, first: usize, count: usize) -> Result<E> {
                 .map_err(|_| invalid("repeated additive range mass"))?,
         )),
     }
+}
+
+fn stream<F, I>(
+    mut fill: F,
+    block: &RepeatedBlock,
+    first_dense: usize,
+    columns: I,
+    words: &mut [E],
+    scratch: &mut Vec<E>,
+    profile: &mut RepeatedAdjointProfile,
+) -> Result<()>
+where
+    F: FnMut(usize, &mut [E]) -> Result<()>,
+    I: Iterator<Item = (u32, u64)> + Clone,
+{
+    if scratch.is_empty() {
+        let stage = clock();
+        scratch.resize(SCRATCH_WORDS, E::ZERO);
+        profile.scratch_capacity_bytes = scratch.capacity() * std::mem::size_of::<E>();
+        profile.scratch_allocation_ms += elapsed(stage);
+    }
+    let destinations = columns.clone().count();
+    for first in (0..block.visits as usize).step_by(SCRATCH_WORDS) {
+        let length = (block.visits as usize - first).min(SCRATCH_WORDS);
+        let values = &mut scratch[..length];
+        let stage = clock();
+        #[cfg(feature = "prover")]
+        let span = tracing::info_span!("Repeated adjoint weight generation").entered();
+        fill(first_dense + first, values)?;
+        #[cfg(feature = "prover")]
+        drop(span);
+        profile.weight_generation_ms += elapsed(stage);
+        profile.generated_weight_values = profile
+            .generated_weight_values
+            .saturating_add(length as u64);
+        let stage = clock();
+        #[cfg(feature = "prover")]
+        let span = tracing::info_span!("Repeated adjoint transpose").entered();
+        for (column, coefficient) in columns.clone() {
+            for (offset, &value) in values.iter().enumerate() {
+                let address = block.source_offset
+                    + (first + offset) as u64 * block.source_visit_stride
+                    + u64::from(column);
+                words[address as usize] += multiply_extension_word(value, coefficient);
+            }
+        }
+        #[cfg(feature = "prover")]
+        drop(span);
+        profile.transpose_ms += elapsed(stage);
+        profile.transposed_values = profile
+            .transposed_values
+            .saturating_add((length as u64).saturating_mul(destinations as u64));
+    }
+    Ok(())
 }
 
 pub(super) fn pullback(
@@ -156,6 +234,7 @@ pub(super) fn pullback(
         input_terms: terms.len(),
         source_words,
         public_rows: map.blocks.iter().map(|block| block.rows.len()).sum(),
+        grouping_terms_budget: column_groups::MAX_TERMS,
         ..Default::default()
     };
     profile.plan_ms = elapsed(stage);
@@ -223,52 +302,79 @@ pub(super) fn pullback(
                     drop(span);
                     profile.affine_mass_ms += elapsed(stage);
                 }
+            }
+        }
+        let plan = if route.chiplet == crate::word_chiplets::protocol::ADD_CARRY {
+            let stage = clock();
+            #[cfg(feature = "prover")]
+            let span = tracing::info_span!("Repeated adjoint column grouping plan").entered();
+            let plan = column_groups::prepare(&block.rows, ports);
+            #[cfg(feature = "prover")]
+            drop(span);
+            profile.grouping_plan_ms += elapsed(stage);
+            if plan.is_none() {
+                profile.grouping_fallback_blocks += 1;
+            }
+            plan
+        } else {
+            None
+        };
+        if let Some(plan) = plan {
+            profile.grouping_selected_blocks += 1;
+            profile.grouping_original_functions = profile
+                .grouping_original_functions
+                .saturating_add(plan.original_functions as u64);
+            profile.grouping_generated_functions = profile
+                .grouping_generated_functions
+                .saturating_add(plan.groups.len() as u64);
+            profile.grouping_function_values_avoided =
+                profile.grouping_function_values_avoided.saturating_add(
+                    ((plan.original_functions - plan.groups.len()) as u64)
+                        .saturating_mul(count as u64),
+                );
+            profile.grouping_original_scatter_values =
+                profile.grouping_original_scatter_values.saturating_add(
+                    (plan.original_scatter_columns as u64).saturating_mul(count as u64),
+                );
+            profile.grouping_scatter_values = profile
+                .grouping_scatter_values
+                .saturating_add((plan.scatter_columns as u64).saturating_mul(count as u64));
+            profile.grouping_plan_peak_nonzeros = profile
+                .grouping_plan_peak_nonzeros
+                .max(plan.original_scatter_columns);
+            profile.grouping_plan_peak_payload_bytes = profile
+                .grouping_plan_peak_payload_bytes
+                .max(plan.payload_bytes);
+            for group in &plan.groups {
+                stream(
+                    |first, output| additive_weights(&group.functional, group.scale, first, output),
+                    block,
+                    route.first,
+                    group.columns.iter().map(|&column| (column, 1)),
+                    &mut words,
+                    &mut scratch,
+                    &mut profile,
+                )?;
+            }
+        } else {
+            for (row, row_terms) in block.rows.iter().zip(ports) {
                 if row.terms.is_empty() {
                     continue;
                 }
-                if scratch.is_empty() {
-                    let stage = clock();
-                    scratch.resize(SCRATCH_WORDS, E::ZERO);
-                    profile.scratch_capacity_bytes = scratch.capacity() * std::mem::size_of::<E>();
-                    profile.scratch_allocation_ms += elapsed(stage);
-                }
-                for first in (0..count).step_by(SCRATCH_WORDS) {
-                    let length = (count - first).min(SCRATCH_WORDS);
-                    let values = &mut scratch[..length];
-                    let stage = clock();
-                    #[cfg(feature = "prover")]
-                    let span = tracing::info_span!("Repeated adjoint weight generation").entered();
-                    weights(term, route.first + first, values)?;
-                    #[cfg(feature = "prover")]
-                    drop(span);
-                    profile.weight_generation_ms += elapsed(stage);
-                    profile.generated_weight_values = profile
-                        .generated_weight_values
-                        .saturating_add(length as u64);
-                    let stage = clock();
-                    #[cfg(feature = "prover")]
-                    let span = tracing::info_span!("Repeated adjoint transpose").entered();
-                    // Every contribution goes to the same primary coefficient
-                    // table. K coefficients and post-claim batching stay outside
-                    // Phi; no native challenge is truncated or moved through it.
-                    for &(column, coefficient) in &row.terms {
-                        for (offset, &value) in values.iter().enumerate() {
-                            let address = block.source_offset
-                                + (first + offset) as u64 * block.source_visit_stride
-                                + u64::from(column);
-                            words[address as usize] +=
-                                multiply_extension_word(value, coefficient[0]);
-                        }
-                    }
-                    #[cfg(feature = "prover")]
-                    drop(span);
-                    profile.transpose_ms += elapsed(stage);
-                    profile.transposed_values = profile
-                        .transposed_values
-                        .saturating_add((length as u64).saturating_mul(row.terms.len() as u64));
+                for &term in row_terms {
+                    stream(
+                        |first, output| weights(term, first, output),
+                        block,
+                        route.first,
+                        row.terms.iter().map(|&(column, k)| (column, k[0])),
+                        &mut words,
+                        &mut scratch,
+                        &mut profile,
+                    )?;
                 }
             }
         }
     }
+
     Ok((MatrixPullback { words, constant }, profile))
 }
