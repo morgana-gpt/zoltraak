@@ -1,0 +1,3354 @@
+{
+  "actual_false_proof_rejections": 6,
+  "allocator": "system",
+  "components_per_family": 128,
+  "counts": [
+    262144,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    262144,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "diagnostic_byte_identical": 2,
+  "diagnostic_complete_proofs": 2,
+  "diagnostics": [
+    {
+      "backend": "old",
+      "byte_identical": true,
+      "outer_ms": 120.235589,
+      "profile": null,
+      "span_fields": [
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 6,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "group": 0
+          },
+          "id": 267,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 0
+          },
+          "id": 270,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "group": 1
+          },
+          "id": 271,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 1
+          },
+          "id": 277,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "group": 2
+          },
+          "id": 278,
+          "name": "Inactive matrix root selection"
+        },
+        {
+          "fields": {
+            "group": 2
+          },
+          "id": 281,
+          "name": "Inactive matrix aggregation"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 288,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 289,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 290,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 291,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 292,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 293,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 294,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 295,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 296,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 297,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 298,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 299,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 300,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 302,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 303,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 305,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 306,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 307,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 308,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 309,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 310,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 311,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 312,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 313,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 314,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 316,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 317,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 318,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 319,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 320,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 321,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 322,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 323,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 324,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 326,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 327,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 328,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 329,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 330,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 331,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 332,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 335,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 336,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 337,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006200000000006867,
+          "inclusive_ms": 120.22395900000001,
+          "path": [
+            "Matched complete mixed ADD AND proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.893504,
+          "inclusive_ms": 5.893504,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old primary packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.7668399999999878,
+          "inclusive_ms": 114.324255,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 13.407682000000001,
+          "inclusive_ms": 13.407682000000001,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Initial tiling"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0008309999999999999,
+          "inclusive_ms": 0.0008309999999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Mul256 reduction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.339751,
+          "inclusive_ms": 0.339751,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 10.664518000000001,
+          "inclusive_ms": 51.139783,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.422724,
+          "inclusive_ms": 1.456774,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.034050000000000004,
+          "inclusive_ms": 0.034050000000000004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10604099999999972,
+          "inclusive_ms": 7.492457999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.002749,
+          "inclusive_ms": 0.002749,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 7.383668,
+          "inclusive_ms": 7.383668,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 6.348305,
+          "inclusive_ms": 6.356765,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.005170000000000001,
+          "inclusive_ms": 0.00846,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0032899999999999995,
+          "inclusive_ms": 0.0032899999999999995,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.5233400000000004,
+          "inclusive_ms": 16.260996000000006,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 14.737656,
+          "inclusive_ms": 14.737656,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.11876999999999999,
+          "inclusive_ms": 0.11876999999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.8758640000000001,
+          "inclusive_ms": 1.254324,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.37846,
+          "inclusive_ms": 0.37846,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.257831,
+          "inclusive_ms": 0.257831,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.24030100000000001,
+          "inclusive_ms": 0.24030100000000001,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 6.574335,
+          "inclusive_ms": 6.574335,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.462711,
+          "inclusive_ms": 0.462711,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.046929999999999694,
+          "inclusive_ms": 22.244243,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.001129,
+          "inclusive_ms": 0.001129,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 22.196184000000002,
+          "inclusive_ms": 22.196184000000002,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.008980000000001098,
+          "inclusive_ms": 22.114394,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02104699999999582,
+          "inclusive_ms": 9.301553,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.18532699999999894,
+          "inclusive_ms": 9.280506000000004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 1.662876,
+          "inclusive_ms": 1.662876,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean binds"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 7.269847999999999,
+          "inclusive_ms": 7.269847999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.04363400000000002,
+          "inclusive_ms": 0.04363400000000002,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 21,
+          "exclusive_ms": 0.048057,
+          "inclusive_ms": 0.048057,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus binds"
+          ]
+        },
+        {
+          "calls": 21,
+          "exclusive_ms": 0.008819,
+          "inclusive_ms": 0.008819,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.026142999999999993,
+          "inclusive_ms": 0.026142999999999993,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native binds"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.00436,
+          "inclusive_ms": 0.00436,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native messages"
+          ]
+        },
+        {
+          "calls": 28,
+          "exclusive_ms": 0.031442,
+          "inclusive_ms": 0.031442,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common transcript"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00004,
+          "inclusive_ms": 0.00004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.021230000000000082,
+          "inclusive_ms": 2.592566,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.571336,
+          "inclusive_ms": 2.571336,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization",
+            "Common RS64 normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.048351000000000255,
+          "inclusive_ms": 9.810774,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.07271000000000072,
+          "inclusive_ms": 9.762423,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.691664,
+          "inclusive_ms": 1.691664,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 7.998049,
+          "inclusive_ms": 7.998049,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03619,
+          "inclusive_ms": 0.400481,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.364291,
+          "inclusive_ms": 0.364291,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation",
+            "Tiled upper product tree"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00017999999999999998,
+          "inclusive_ms": 0.00017999999999999998,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled paired Keccak rounds 11 through 1"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.426484,
+          "inclusive_ms": 1.426484,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled scatter and linear maps"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.018820000000000725,
+          "inclusive_ms": 2.884067,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01313,
+          "inclusive_ms": 0.01313,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.372095,
+          "inclusive_ms": 2.372095,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active projections"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01138,
+          "inclusive_ms": 0.01138,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction component product"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01954800000000001,
+          "inclusive_ms": 0.106511,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02609,
+          "inclusive_ms": 0.02609,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph node evaluation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.009120000000000001,
+          "inclusive_ms": 0.009120000000000001,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph reachability"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.004832,
+          "inclusive_ms": 0.004832,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph root validation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00026,
+          "inclusive_ms": 0.00026,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Graph values allocation"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.000641,
+          "inclusive_ms": 0.000641,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive graph point conversion"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.04051,
+          "inclusive_ms": 0.04051,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive matrix aggregation"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.005509999999999999,
+          "inclusive_ms": 0.005509999999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction inactive matrices",
+            "Inactive matrix root selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006331,
+          "inclusive_ms": 0.006331,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction row weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.35574,
+          "inclusive_ms": 0.35574,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction source folds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000059999999999999995,
+          "inclusive_ms": 0.000059999999999999995,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction support ranges"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          1.456774
+        ],
+        "Commit": [
+          3,
+          7.492457999999999
+        ],
+        "Common Boolean binds": [
+          28,
+          1.662876
+        ],
+        "Common Boolean messages": [
+          28,
+          7.269847999999999
+        ],
+        "Common RS64 normalization": [
+          1,
+          2.571336
+        ],
+        "Common RS64 skip": [
+          1,
+          9.762423
+        ],
+        "Common after Keccak base": [
+          1,
+          9.301553
+        ],
+        "Common axis transitions": [
+          29,
+          0.04367400000000002
+        ],
+        "Common bus binds": [
+          21,
+          0.048057
+        ],
+        "Common bus messages": [
+          21,
+          0.008819
+        ],
+        "Common finalization": [
+          1,
+          2.592566
+        ],
+        "Common native binds": [
+          28,
+          0.026142999999999993
+        ],
+        "Common native messages": [
+          28,
+          0.00436
+        ],
+        "Common reduction round": [
+          28,
+          9.280506000000004
+        ],
+        "Common row and weight setup": [
+          1,
+          9.810774
+        ],
+        "Common transcript": [
+          28,
+          0.031442
+        ],
+        "Contraction active matrices": [
+          1,
+          0.01313
+        ],
+        "Contraction active projections": [
+          1,
+          2.372095
+        ],
+        "Contraction component product": [
+          1,
+          0.01138
+        ],
+        "Contraction inactive matrices": [
+          1,
+          0.106511
+        ],
+        "Contraction row weights": [
+          1,
+          0.006331
+        ],
+        "Contraction source folds": [
+          1,
+          0.35574
+        ],
+        "Contraction support ranges": [
+          1,
+          0.000059999999999999995
+        ],
+        "Final level": [
+          1,
+          6.356765
+        ],
+        "Fold round": [
+          18,
+          16.260996000000006
+        ],
+        "Glue": [
+          3,
+          0.11876999999999999
+        ],
+        "Graph node evaluation": [
+          1,
+          0.02609
+        ],
+        "Graph reachability": [
+          1,
+          0.009120000000000001
+        ],
+        "Graph root validation": [
+          3,
+          0.004832
+        ],
+        "Graph values allocation": [
+          1,
+          0.00026
+        ],
+        "Inactive graph point conversion": [
+          3,
+          0.000641
+        ],
+        "Inactive matrix aggregation": [
+          3,
+          0.04051
+        ],
+        "Inactive matrix root selection": [
+          3,
+          0.005509999999999999
+        ],
+        "Induce": [
+          3,
+          1.254324
+        ],
+        "Initial tiling": [
+          1,
+          13.407682000000001
+        ],
+        "Lanes": [
+          1,
+          0.257831
+        ],
+        "Lift": [
+          1,
+          0.24030100000000001
+        ],
+        "Matched complete mixed ADD AND proof": [
+          1,
+          120.22395900000001
+        ],
+        "Merkle": [
+          4,
+          0.0038780000000000004
+        ],
+        "Mul256 reduction": [
+          1,
+          0.0008309999999999999
+        ],
+        "NTT": [
+          5,
+          29.958312000000003
+        ],
+        "OOD": [
+          1,
+          0.339751
+        ],
+        "Old primary packing": [
+          1,
+          5.893504
+        ],
+        "Old proof after packing": [
+          1,
+          114.324255
+        ],
+        "Open": [
+          3,
+          6.574335
+        ],
+        "Project": [
+          6,
+          14.737656
+        ],
+        "RS64 fold": [
+          1,
+          1.691664
+        ],
+        "RS64 message": [
+          1,
+          7.998049
+        ],
+        "Repeats": [
+          1,
+          0.034050000000000004
+        ],
+        "Ring switch": [
+          1,
+          0.462711
+        ],
+        "Tail": [
+          1,
+          0.00846
+        ],
+        "Tail round": [
+          3,
+          0.0032899999999999995
+        ],
+        "Tiled PCS opening": [
+          1,
+          51.139783
+        ],
+        "Tiled commitment": [
+          1,
+          22.244243
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          22.114394
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          0.00017999999999999998
+        ],
+        "Tiled product preparation": [
+          1,
+          0.400481
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          1.426484
+        ],
+        "Tiled universal contraction": [
+          1,
+          2.884067
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.364291
+        ]
+      }
+    },
+    {
+      "backend": "word",
+      "byte_identical": true,
+      "outer_ms": 114.548295,
+      "profile": {
+        "batching_and_transpose_ms": 0.11523000000000001,
+        "commitment_and_ood_ms": 21.875543,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 11.564278000000002
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 11.538068
+          }
+        ],
+        "layout_compile_ms": 0.06138999999999999,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.068215,
+        "opening": {
+          "claim_preparation_ms": 0.00521,
+          "cleanup_ms": 0.642051,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 49.83483,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 50.482240999999995,
+          "word_count": 1572865
+        },
+        "pack_ms": 8.781471000000002,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00532,
+        "permutation_preparation_ms": 0.17196999999999998,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 50.482911,
+        "total_ms": 106.69366600000001
+      },
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 1572865
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 1605632,
+            "capacity_before": 1605632,
+            "length_after": 1605632,
+            "length_before": 1572865,
+            "written_words": 1605632
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 21,
+            "stack_capacity": 1605632,
+            "written_words": 1605632
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 16
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 114,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 115,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 116,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 117,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 118,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 119,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 120,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 121,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 122,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 123,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 124,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 125,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 32774
+          },
+          "id": 126,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 128,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 129,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 131,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 132,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 16,
+            "nonzero": 218
+          },
+          "id": 133,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 134,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 135,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 136,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 137,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 138,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 139,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 140,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 142,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 143,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 144,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 145,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 146,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 147,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 148,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 149,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 13
+          },
+          "id": 150,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 152,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 153,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 154,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 155,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 156,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 157,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 158,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 161,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 162,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 163,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 20.091277000000005,
+          "inclusive_ms": 114.54131500000001,
+          "path": [
+            "Matched complete mixed ADD AND proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0024599999999999995,
+          "inclusive_ms": 0.0038399999999999997,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00138,
+          "inclusive_ms": 0.00138,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct claim preparation",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02037,
+          "inclusive_ms": 0.02037,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct descriptor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05391,
+          "inclusive_ms": 0.05391,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct projection images preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0024000000000000002,
+          "inclusive_ms": 0.00627,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00387,
+          "inclusive_ms": 0.00387,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Direct public basis selection",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10648099999999999,
+          "inclusive_ms": 0.10648099999999999,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.728152,
+          "inclusive_ms": 0.728152,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.25161300000000075,
+          "inclusive_ms": 18.036253000000002,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 4.5439799999999995,
+          "inclusive_ms": 4.5439799999999995,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 8.084959000000001,
+          "inclusive_ms": 8.084959000000001,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.00123,
+          "inclusive_ms": 0.00123,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.08255400000000135,
+          "inclusive_ms": 5.154471,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.3424509999999996,
+          "inclusive_ms": 2.3424509999999996,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 36,
+          "exclusive_ms": 2.7294660000000004,
+          "inclusive_ms": 2.7294660000000004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04279099999999758,
+          "inclusive_ms": 18.025644,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0012,
+          "inclusive_ms": 0.0012,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 17.981653,
+          "inclusive_ms": 17.981653,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 3.011776,
+          "inclusive_ms": 3.011776,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0018,
+          "inclusive_ms": 0.0018,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 11.168997999999988,
+          "inclusive_ms": 49.833299999999994,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.09499900000000061,
+          "inclusive_ms": 7.567357,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0019700000000000004,
+          "inclusive_ms": 0.0019700000000000004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 7.470388,
+          "inclusive_ms": 7.470388,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.196291,
+          "inclusive_ms": 0.196291,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Direct OOD batching grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.462883,
+          "inclusive_ms": 1.489493,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Factored linear basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02661,
+          "inclusive_ms": 0.02661,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Factored linear basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.088257,
+          "inclusive_ms": 3.096207,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.004600000000000001,
+          "inclusive_ms": 0.00795,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0033499999999999997,
+          "inclusive_ms": 0.0033499999999999997,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.530375,
+          "inclusive_ms": 17.908754000000005,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 16.378379000000002,
+          "inclusive_ms": 16.378379000000002,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10725,
+          "inclusive_ms": 0.10725,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.855052,
+          "inclusive_ms": 1.182293,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.327241,
+          "inclusive_ms": 0.327241,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.257351,
+          "inclusive_ms": 0.257351,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.431221,
+          "inclusive_ms": 0.431221,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 6.428085,
+          "inclusive_ms": 6.428085,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word factored PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.556124,
+          "inclusive_ms": 1.895665,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.339541,
+          "inclusive_ms": 0.339541,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.885714,
+          "inclusive_ms": 1.885714,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.444971,
+          "inclusive_ms": 0.444971,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 2,
+          "exclusive_ms": 0.350512,
+          "inclusive_ms": 0.350512,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.045380000000000004,
+          "inclusive_ms": 0.045380000000000004,
+          "path": [
+            "Matched complete mixed ADD AND proof",
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Commit": [
+          3,
+          7.567357
+        ],
+        "Direct OOD batching grind": [
+          1,
+          0.196291
+        ],
+        "Direct claim preparation": [
+          1,
+          0.0038399999999999997
+        ],
+        "Direct descriptor preparation": [
+          1,
+          0.02037
+        ],
+        "Direct factor geometry": [
+          2,
+          0.00525
+        ],
+        "Direct projection images preparation": [
+          1,
+          0.05391
+        ],
+        "Direct public basis selection": [
+          1,
+          0.00627
+        ],
+        "Factored linear basis": [
+          1,
+          1.489493
+        ],
+        "Final level": [
+          1,
+          3.096207
+        ],
+        "Fold round": [
+          18,
+          17.908754000000005
+        ],
+        "Glue": [
+          3,
+          0.10725
+        ],
+        "Induce": [
+          3,
+          1.182293
+        ],
+        "Lanes": [
+          1,
+          0.257351
+        ],
+        "Lift": [
+          1,
+          0.431221
+        ],
+        "Matched complete mixed ADD AND proof": [
+          1,
+          114.54131500000001
+        ],
+        "Merkle": [
+          4,
+          0.00317
+        ],
+        "NTT": [
+          5,
+          25.779282000000002
+        ],
+        "OOD": [
+          1,
+          0.339541
+        ],
+        "Open": [
+          3,
+          6.428085
+        ],
+        "Project": [
+          6,
+          16.378379000000002
+        ],
+        "Repeats": [
+          1,
+          0.02661
+        ],
+        "Tail": [
+          1,
+          0.00795
+        ],
+        "Tail round": [
+          3,
+          0.0033499999999999997
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          4.5439799999999995
+        ],
+        "Word AND RS64 message": [
+          2,
+          8.084959000000001
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10648099999999999
+        ],
+        "Word Add packed affine operands": [
+          1,
+          0.728152
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          18.036253000000002
+        ],
+        "Word base PCS commitment": [
+          1,
+          18.025644
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.011776
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0018
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.00123
+        ],
+        "Word factored PCS opening": [
+          1,
+          49.833299999999994
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.3424509999999996
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          5.154471
+        ],
+        "Word factored cubic response": [
+          36,
+          2.7294660000000004
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.895665
+        ],
+        "Word primary stack collection": [
+          1,
+          1.885714
+        ],
+        "Word ring map construction": [
+          2,
+          0.444971
+        ],
+        "Word ring map grind": [
+          2,
+          0.350512
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.045380000000000004
+        ]
+      }
+    }
+  ],
+  "entry_component": 1,
+  "entry_tuple": [
+    0,
+    1,
+    18364758544493064720
+  ],
+  "family_totals": {
+    "ADD": 262144,
+    "AND": 262144
+  },
+  "fresh_measured_salts_per_backend": 3,
+  "layout": "few_large",
+  "log_inv_rate": 1,
+  "native_workers": 4,
+  "negative_controls": [
+    {
+      "old_rejected": true,
+      "reason": "wrong_add",
+      "word_rejected": true
+    },
+    {
+      "old_rejected": true,
+      "reason": "wrong_and",
+      "word_rejected": true
+    },
+    {
+      "old_rejected": true,
+      "reason": "wrong_nonce",
+      "word_rejected": true
+    }
+  ],
+  "old_key": {
+    "boolean_rows_per_component": {
+      "ADD": 65,
+      "AND": 64
+    },
+    "components": 257,
+    "entry": 1,
+    "padded_boolean_rows_per_component": {
+      "ADD": 128,
+      "AND": 64
+    },
+    "prepare_key_ms": 127.89588800000001,
+    "profile": {
+      "boolean": "Rs64",
+      "chunk_bits": 8,
+      "x_max": 24,
+      "y_max": 24,
+      "z_max": 16
+    },
+    "program_id": "Digest([215, 121, 50, 83, 86, 240, 245, 173, 73, 203, 108, 136, 232, 191, 6, 120, 136, 15, 92, 191, 45, 219, 7, 219, 209, 71, 22, 10, 114, 9, 212, 167])",
+    "source_build_ms": 15.523717
+  },
+  "old_padded_boolean_row_instances": 50331648,
+  "primary_words": 1572865,
+  "rayon_workers": 4,
+  "relation_row_instances": 33816576,
+  "sampled_complete_proofs": 8,
+  "samples": [
+    {
+      "accepted": true,
+      "backend": "old",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 42.689763,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 158.313932,
+      "packing_ms": 6.122074,
+      "profile": null,
+      "proof_bytes": 216625,
+      "salt": 0,
+      "verify_ms": 4.835412,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "word",
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "generation_ms": 42.689763,
+      "header": null,
+      "outer_ms": 132.028997,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.10181,
+        "commitment_and_ood_ms": 32.199147999999994,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.177362
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.278880000000001
+          }
+        ],
+        "layout_compile_ms": 0.054981,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.577947,
+        "opening": {
+          "claim_preparation_ms": 0.00336,
+          "cleanup_ms": 0.45671,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.242005999999996,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 56.702227,
+          "word_count": 1572865
+        },
+        "pack_ms": 7.791868,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00588,
+        "permutation_preparation_ms": 0.1754,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 56.702777000000005,
+        "total_ms": 125.11096099999999
+      },
+      "proof_bytes": 207664,
+      "salt": 0,
+      "verify_ms": 4.949152,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "backend": "word",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 44.629557,
+      "header": null,
+      "outer_ms": 124.144369,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.10775,
+        "commitment_and_ood_ms": 33.059919,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 11.814028
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.41529
+          }
+        ],
+        "layout_compile_ms": 0.07554,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.927907,
+        "opening": {
+          "claim_preparation_ms": 0.00363,
+          "cleanup_ms": 0.544791,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 49.635909999999996,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 50.184531,
+          "word_count": 1572865
+        },
+        "pack_ms": 5.596513,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00522,
+        "permutation_preparation_ms": 0.190941,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 50.184900999999996,
+        "total_ms": 116.40773
+      },
+      "proof_bytes": 206576,
+      "salt": 1,
+      "verify_ms": 4.863411,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old",
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "generation_ms": 44.629557,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 127.475647,
+      "packing_ms": 5.917184,
+      "profile": null,
+      "proof_bytes": 218881,
+      "salt": 1,
+      "verify_ms": 4.877841,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.848477,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 126.34758400000001,
+      "packing_ms": 5.976485,
+      "profile": null,
+      "proof_bytes": 216929,
+      "salt": 2,
+      "verify_ms": 4.948052,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "word",
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "generation_ms": 31.848477,
+      "header": null,
+      "outer_ms": 139.125684,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.101321,
+        "commitment_and_ood_ms": 35.472146,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 11.564328
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.8027
+          }
+        ],
+        "layout_compile_ms": 0.06443099999999999,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 2.8026969999999998,
+        "opening": {
+          "claim_preparation_ms": 0.00348,
+          "cleanup_ms": 0.391261,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 55.916524,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 56.311565,
+          "word_count": 1572865
+        },
+        "pack_ms": 13.183921,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0052499999999999995,
+        "permutation_preparation_ms": 0.18597,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 56.312084999999996,
+        "total_ms": 132.525989
+      },
+      "proof_bytes": 206544,
+      "salt": 2,
+      "verify_ms": 4.871022,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "word",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 22.986905,
+      "header": null,
+      "outer_ms": 127.886528,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.10344,
+        "commitment_and_ood_ms": 31.715086000000003,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.126322
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.226370000000001
+          }
+        ],
+        "layout_compile_ms": 0.079251,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 3.646948,
+        "opening": {
+          "claim_preparation_ms": 0.00366,
+          "cleanup_ms": 0.456701,
+          "pcs_additive_groups": 2,
+          "pcs_additive_maps": 6,
+          "pcs_basis_a_payload_bytes": 264192,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 57.019317,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 258,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.479878,
+          "word_count": 1572865
+        },
+        "pack_ms": 9.207302,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0056110000000000005,
+        "permutation_preparation_ms": 0.208091,
+        "primary_words": 1572865,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 57.480888,
+        "total_ms": 127.83123800000001
+      },
+      "proof_bytes": 206096,
+      "salt": 3,
+      "verify_ms": 4.8441220000000005,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "backend": "old",
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "generation_ms": 22.986905,
+      "header": {
+        "final_times": [],
+        "instance_bits": 18,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 33554432
+          },
+          {
+            "component": 0,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 67108864
+          },
+          {
+            "component": 129,
+            "instance_bits": 18,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 83886080
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 100663296
+          }
+        ],
+        "word_bits": 21
+      },
+      "outer_ms": 118.572276,
+      "packing_ms": 4.827421999999999,
+      "profile": null,
+      "proof_bytes": 218177,
+      "salt": 3,
+      "verify_ms": 4.872291,
+      "warmup": false
+    }
+  ],
+  "scope": "matched complete old RCS/Rs64 versus direct word ADD/AND bags and identical entry receipt; no EVM/call-tree claim",
+  "security": {
+    "batch_grinding_bits": 13,
+    "challenge_field_bits": 128,
+    "ood_grinding_bits": 15,
+    "pinned_target_bits": 125
+  },
+  "source_components": 257,
+  "warmups_per_backend": 1,
+  "word_key": {
+    "addition_ports": [
+      "a",
+      "b",
+      "sum",
+      "literal_zero",
+      "a_xor_b_xor_sum"
+    ],
+    "and_ports": [
+      "a",
+      "b",
+      "a_and_b"
+    ],
+    "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry": 1,
+    "geometry": {
+      "arithmetic_chiplet_shapes": [
+        {
+          "live_instances": 262144,
+          "padded_instances": 262144,
+          "signature": {
+            "id": 1,
+            "ports": 3
+          },
+          "tiles": [
+            {
+              "component": 129,
+              "dense_offset": 0,
+              "invocation": 0,
+              "visit_log": 18,
+              "visit_start": 0
+            }
+          ]
+        },
+        {
+          "live_instances": 262144,
+          "padded_instances": 262144,
+          "signature": {
+            "id": 2,
+            "ports": 5
+          },
+          "tiles": [
+            {
+              "component": 0,
+              "dense_offset": 0,
+              "invocation": 0,
+              "visit_log": 18,
+              "visit_start": 0
+            }
+          ]
+        }
+      ],
+      "arithmetic_only": true,
+      "primary_tiles": [
+        {
+          "component": 0,
+          "source_offset": 0,
+          "visit_log": 18,
+          "visit_start": 0,
+          "word_log": 1,
+          "word_start": 0
+        },
+        {
+          "component": 129,
+          "source_offset": 524288,
+          "visit_log": 18,
+          "visit_start": 0,
+          "word_log": 1,
+          "word_start": 0
+        },
+        {
+          "component": 0,
+          "source_offset": 1048576,
+          "visit_log": 18,
+          "visit_start": 0,
+          "word_log": 0,
+          "word_start": 2
+        },
+        {
+          "component": 129,
+          "source_offset": 1310720,
+          "visit_log": 18,
+          "visit_start": 0,
+          "word_log": 0,
+          "word_start": 2
+        },
+        {
+          "component": 1,
+          "source_offset": 1572864,
+          "visit_log": 0,
+          "visit_start": 0,
+          "word_log": 0,
+          "word_start": 0
+        }
+      ]
+    },
+    "prepare_key_ms": 0.391911,
+    "source_and_geometry_build_ms": 0.212231,
+    "source_components": 257
+  }
+}
