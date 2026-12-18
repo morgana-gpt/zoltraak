@@ -213,7 +213,8 @@ fn main() -> Outcome<()> {
         assert!(StockMixedProgram::new(&compiled, &[count], &unknown, 1).is_err());
         assert!(program.project_frames(&[]).is_err());
         let mut wrong_count = frames.clone();
-        wrong_count[0].push(wrong_count[0][0].clone());
+        let extra = wrong_count[0][0].clone();
+        wrong_count[0].push(extra);
         assert!(program.project_frames(&wrong_count).is_err());
     }
     let report = json!({"scope":"Intermediate stock mixed Rs64 proof; whole-opening ring switch, NOT the final Boolean-only ring endpoint",
