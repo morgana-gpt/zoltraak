@@ -170,8 +170,8 @@ The actual replay sources are published with the
 
 ## Explicit remaining boundaries
 
-Ordinary original addresses and ordinary destinations are the implemented
-domain. The deterministic reference examines delegation before checking
+Original addresses remain ordinary; destinations use the ordinary-code
+phase or the warm-only native-empty outcome above. The deterministic reference examines delegation before checking
 original native status, while the legacy circuit excludes original native
 addresses from the property read. Compare
 [reference ordering](https://github.com/morgana-gpt/zoltraak/blob/83d135615341c9341000c766aa2e41de2b07fd1e/ZoltraakEVM/ZkEvm/EVM/Frames.lean#L42-L50)
