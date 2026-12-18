@@ -142,6 +142,13 @@ pub struct WordFunctional {
 }
 
 impl WordFunctional {
+    /// The additive map whose Boolean address weights are
+    /// `apply_input(eq(point, address))`. This is not its MLE at a field point.
+    pub fn apply_input(&self, value: E) -> E {
+        self.map
+            .apply(super::weight_table::multiply(self.input_scale, value))
+    }
+
     pub fn point(&self) -> &[E] {
         &self.point
     }

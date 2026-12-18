@@ -124,6 +124,81 @@ impl WordProverSession {
             .map(|(proof, _)| proof)
     }
 
+    /// Direct factored opening. This protocol has no preliminary full-primary
+    /// product sumcheck; the caller must select it in its pre-commitment key.
+    pub fn finish_factored_profiled(
+        mut self,
+        functional: &super::factored::FactoredPullback,
+        target: E,
+    ) -> Result<(Vec<u8>, WordOpeningProfile)> {
+        use primitives::field::F128;
+        use std::time::Instant;
+        let started = Instant::now();
+        functional.validate()?;
+        if functional.stack_log != self.log_words {
+            return Err(invalid("factored opening stack width mismatch"));
+        }
+        let word_count = self.word_count;
+        let pcs_written_words = self.stack.len();
+        let points: Vec<_> = functional
+            .points
+            .iter()
+            .map(|term| pcs::stack_open::ScaledPointWeight {
+                point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
+                scale: F128::new(term.scale.c0, term.scale.c1),
+            })
+            .collect();
+        let additive: Vec<_> = functional
+            .additive
+            .iter()
+            .map(|term| pcs::stack_open::AdditivePointWeight {
+                point: term.point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
+                coordinate_images: term.coordinate_images.map(|x| F128::new(x.c0, x.c1)),
+            })
+            .collect();
+        let config = leanvm_verifier::derive_config(self.log_words, 1)
+            .map_err(|_| invalid("unsupported factored PCS configuration"))?;
+        let claim_preparation_ms = started.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word factored PCS opening").entered();
+        pcs::stack_open::open_factored_whir_stacked(
+            &mut self.transcript,
+            self.log_words,
+            self.stack,
+            self.data,
+            &config,
+            &points,
+            &additive,
+            F128::new(target.c0, target.c1),
+            &self.ood,
+        );
+        drop(span);
+        let pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        let proof = self.transcript.into_proof();
+        drop(config);
+        drop(points);
+        drop(additive);
+        let cleanup_ms = stage.elapsed().as_secs_f64() * 1000.;
+        Ok((
+            proof,
+            WordOpeningProfile {
+                word_count,
+                product_domain_words: 0,
+                pcs_written_words,
+                pcs_domain_words: 1usize << self.log_words,
+                sumcheck_rounds: 0,
+                sumcheck_table_capacity_bytes: 0,
+                table_preparation_ms: 0.,
+                product_sumcheck_ms: 0.,
+                claim_preparation_ms,
+                pcs_opening_ms,
+                cleanup_ms,
+                total_ms: started.elapsed().as_secs_f64() * 1000.,
+            },
+        ))
+    }
+
     /// The same proof stream as `finish`, with nonoverlapping diagnostic times.
     /// Table setup and cleanup are separate from the arithmetic sumcheck. The
     /// PCS timer includes its transcript batching and recursive WHIR opening.
@@ -318,6 +393,45 @@ impl<'proof> WordVerifierSession<'proof> {
     /// point. Structured matrix/tiling contraction need not materialize weights.
     pub fn finish_functional(self, evaluate: impl FnMut(&[E]) -> Option<E>, target: E) -> bool {
         self.checked_finish(evaluate, target).is_some()
+    }
+
+    /// Reader for the separately keyed direct factored opening. Every term and
+    /// target is derived before its fresh OOD batching challenge.
+    pub fn finish_factored(
+        mut self,
+        functional: &super::factored::FactoredPullback,
+        target: E,
+    ) -> bool {
+        if functional.validate().is_err() || functional.stack_log != self.log_words {
+            return false;
+        }
+        if self
+            .transcript
+            .grind_check(leanvm_verifier::BATCH_GRINDING_BITS)
+            .is_err()
+        {
+            return false;
+        }
+        let lambda = self.transcript.sample();
+        let combined = target + lambda * self.ood.1;
+        let basis = |point: &[E]| {
+            // verify_whir supplies exactly log_words coordinates.
+            functional.evaluate(point).unwrap_or(E::ZERO) + lambda * (self.ood.0)(point)
+        };
+        if leanvm_verifier::whir::verify_whir(
+            &mut self.transcript,
+            self.log_words,
+            self.lanes,
+            1,
+            combined,
+            self.root,
+            &basis,
+        )
+        .is_err()
+        {
+            return false;
+        }
+        self.transcript.finish().is_ok()
     }
 
     fn checked_finish(

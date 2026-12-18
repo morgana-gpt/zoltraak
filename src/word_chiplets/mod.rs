@@ -10,6 +10,7 @@ pub mod boolean_gkr;
 pub mod challenge;
 pub mod code_byte;
 pub mod dyadic;
+pub mod factored;
 pub mod functional;
 pub mod mask64;
 pub mod matrix;

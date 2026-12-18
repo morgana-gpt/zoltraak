@@ -430,7 +430,7 @@ dependencies = [
 [[package]]
 name = "experimental_pcs"
 version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+source = "git+https://github.com/morgana-gpt/leanVM?rev=fcb474d481facee5baa19e6dba99dd872db66db5#fcb474d481facee5baa19e6dba99dd872db66db5"
 dependencies = [
  "experimental_parallel",
  "experimental_primitives",
