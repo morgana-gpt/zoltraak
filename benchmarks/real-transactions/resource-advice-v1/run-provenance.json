@@ -1,0 +1,35 @@
+{
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "authenticated_parent_sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+  "files": {
+    "Cargo.toml": "a701169b0c830192565646c98e720f8b4fca4007a45cbe957ca5c7d5f09a0bd4",
+    "Cargo.lock": "1ae16b1e5501549a341d4e773f1ea7dcc647775d24d83a75bbf0dbf3cabd09b6",
+    "run.py": "e5693fbc305d51ed114fb4ac584a913844538fab6f60a35679f8b239a7f3445e",
+    "src/main.rs": "9e2a25dfb7ce9eaad4af4d72a063e49919ebbacc370483af90af40b31e3db6e5",
+    "src/resource_advice.rs": "412598e1d732a6ccf3b345dbfe113f538d2140c81eab04baaacc5d8ae2ba1ed4",
+    "check_resource_advice.py": "f3fe7812a4e0b423ded348dc8c4cb6d6b96c4b69f6778390c3f38a1da1de525a"
+  },
+  "binary_sha256": "369dd9cd6858195024082c7f04416ad98c0d3f19adc8a6baadb275eb77ab85fe",
+  "build_command": [
+    "cargo",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--jobs",
+    "4",
+    "--manifest-path",
+    "/home/codex/work/lean-agents/block-message-accounting/tools/rsp-offline-replay/Cargo.toml",
+    "--target-dir",
+    "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-build-v1"
+  ],
+  "build_seconds": 7.1310904930578545,
+  "native_workers_limit": 4,
+  "address_space_limit_bytes": 25769803776,
+  "rustflags": "",
+  "steps_per_tx": 0,
+  "resource_advice": true,
+  "source_commit": "b130fdabaa6ee1776f2253265a7c6ac0d9969eae",
+  "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "resource_comparison_sha256": "5d577a38afab857d10b2b083f158c4dc6bce1df6ee4b8e5fee87b297b0417ab7"
+}
