@@ -196,7 +196,7 @@ returns. It accepts only a strictly monotone injective old-word→new-word map
 preserving within-word bit offsets. Port expressions seed forced bindings;
 Boolean-row candidates propagate only bindings shared by every compatible
 candidate. Unresolved correspondence ambiguity rejects. Every original row,
-including constants, must then occur exactly once under the final map, and
+including constants and its full multiplicity, must then occur under the final map, and
 every original port bit expression must match exactly. Non-Boolean original
 components and all 42 Rust-tail components must remain byte-exact.
 
