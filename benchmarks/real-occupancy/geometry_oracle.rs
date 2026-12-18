@@ -140,15 +140,27 @@ fn main() -> Outcome<()> {
     assert_eq!(parallel::num_threads(), 4); assert_eq!(rayon::current_num_threads(), 4);
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     if args.is_empty() { return oracle(); }
-    if args.len() != 4 || args[0] != "extract" { return Err("[extract SOURCE_JSON MESSAGE_WITNESS_JSON FRESH_OUTPUT]".into()); }
+    if args.len() != 4 || !matches!(args[0].as_str(), "extract" | "regenerate-plan") {
+        return Err("[(extract|regenerate-plan) SOURCE_JSON (MESSAGE_WITNESS_JSON|PLAN_JSON) FRESH_OUTPUT]".into());
+    }
     let output = PathBuf::from(&args[3]); if output.exists() { return Err("fresh output required".into()); }
     std::fs::create_dir_all(&output)?;
     let started = Instant::now(); let (program, names) = rcs::programs::evm::circuit::compile(&std::fs::read_to_string(&args[1])?, 0)?;
     let compile_ms = started.elapsed().as_secs_f64() * 1000.;
-    let witness: rcs::programs::evm::message_witness::MessageWitness = serde_json::from_slice(&std::fs::read(&args[2])?)?;
-    // Never label unchecked or shape-repaired frames as a validated execution.
-    let started = Instant::now(); let validation = rcs::programs::evm::message_witness::validate(&program, &names, &witness.claim, &witness.frames)?;
-    let validation_ms = started.elapsed().as_secs_f64() * 1000.;
+    // Archived frames are checked literally. A retained recipe is instead
+    // executed unmodified by the frozen runtime, which checks every generated
+    // piece and the complete local/public boundary before returning frames.
+    let started = Instant::now();
+    let (witness, validation) = if args[0] == "extract" {
+        let witness: rcs::programs::evm::message_witness::MessageWitness = serde_json::from_slice(&std::fs::read(&args[2])?)?;
+        let validation = rcs::programs::evm::message_witness::validate(&program, &names, &witness.claim, &witness.frames)?;
+        (witness, validation)
+    } else {
+        let plan: rcs::programs::evm::message_plan::MessagePlan = serde_json::from_slice(&std::fs::read(&args[2])?)?;
+        let execution = rcs::programs::evm::message_plan::execute(&program, &names, plan)?;
+        (execution.witness, execution.report)
+    };
+    let generation_and_validation_ms = started.elapsed().as_secs_f64() * 1000.;
     let started = Instant::now(); let prepared = PreparedGeometry::new(&program.source, &names)?;
     let prepare_ms = started.elapsed().as_secs_f64() * 1000.;
     let started = Instant::now(); let geometry = prepared.collect(&witness.frames, Scan::BooleanRetention)?;
@@ -162,9 +174,13 @@ fn main() -> Outcome<()> {
     serde_json::to_writer_pretty(&mut file, &geometry)?;
     std::io::Write::flush(&mut file)?;
     std::fs::write(output.join("validation.json"), serde_json::to_vec_pretty(&validation)?)?;
+    if args[0] == "regenerate-plan" {
+        std::fs::write(output.join("message-witness.json"), serde_json::to_vec(&witness)?)?;
+    }
     std::fs::write(output.join("report.json"), serde_json::to_vec_pretty(&json!({
-        "scope":"existing complete admitted-message witness validated under supplied exact source; not signed block validity",
-        "source_path":args[1],"witness_path":args[2],"compile_ms":compile_ms,"validation_ms":validation_ms,
+        "scope":"constructed admitted-message witness validated under supplied exact source; not real block execution or a new proof",
+        "operation":args[0],"source_path":args[1],"input_path":args[2],"compile_ms":compile_ms,
+        "generation_and_validation_ms":generation_and_validation_ms,
         "geometry_prepare_ms":prepare_ms,"geometry_scan_ms":geometry_ms,"no_new_proof":true,"totals":geometry.totals}))?)?;
     println!("{}", json!({"validated_message":true,"output":output,"no_new_proof":true,"totals":geometry.totals}));
     Ok(())
