@@ -1,0 +1,72 @@
+{
+  "status": "Passed connected ordinary existing-empty CALL/STATICCALL touch source",
+  "new_source_bodies": 5,
+  "source_commit": "d9868b6d22e85d1575a16567516f889ac613995e",
+  "isolated_lean_modules": 26,
+  "valid_complete_proofs": 5,
+  "actual_false_proofs_rejected": 8,
+  "native_guard_rejections": 110,
+  "export_sha256": "ca84d10b36f0913ec9707f037292f8459e9ea8e1944797489255e7a8f8d839df",
+  "fixtures_sha256": "08d76daa0afda7dcb13521d488d7fd5a075ca1290afa40a49124e27220f87190",
+  "report": {
+    "actual_false_proofs_rejected": 8,
+    "geometry": [
+      {
+        "arithmetic_images": 85,
+        "primary_words": 52,
+        "source": "helper_family_CALL_0xF1__STATICCALL_0xFA_resolve_zero_value_warm_existing_empty_touch"
+      },
+      {
+        "arithmetic_images": 100,
+        "primary_words": 58,
+        "source": "helper_family_CALL_0xF1__STATICCALL_0xFA_resolve_zero_value_cold_existing_empty_touch"
+      },
+      {
+        "arithmetic_images": 78,
+        "primary_words": 45,
+        "source": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_first_mark"
+      },
+      {
+        "arithmetic_images": 68,
+        "primary_words": 42,
+        "source": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_already_marked"
+      },
+      {
+        "arithmetic_images": 28,
+        "primary_words": 30,
+        "source": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_depth_limit"
+      }
+    ],
+    "native_guard_rejections": 110,
+    "proofs": [
+      {
+        "bodies": 10,
+        "kind": "first",
+        "proof_bytes": 90336
+      },
+      {
+        "bodies": 10,
+        "kind": "static",
+        "proof_bytes": 89248
+      },
+      {
+        "bodies": 7,
+        "kind": "depth",
+        "proof_bytes": 90440
+      },
+      {
+        "bodies": 13,
+        "kind": "repeated",
+        "proof_bytes": 93952
+      },
+      {
+        "bodies": 12,
+        "kind": "rollback",
+        "proof_bytes": 115624
+      }
+    ],
+    "scope": "Five ordinary existing-empty zero-transfer CALL/STATICCALL bodies with typed zero-start account lifecycle facts, real repeated CALL+PUSH0/PUSH20 trace, actual depth failure and conditional cached-fault root-join/kind22 rollback. Account/code-root, initial control and lease issuer/settlement admission remain explicit. Checked prior source records and packet widths are unchanged.",
+    "valid_complete_proofs": 5
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-empty-touch-v1"
+}
