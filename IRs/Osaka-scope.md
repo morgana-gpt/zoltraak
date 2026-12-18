@@ -39,12 +39,13 @@ the transaction. The newer word DSL has the inclusive 2²⁴ transaction gas
 cap and calldata-floor admission arithmetic, but that does not install a
 complete signed-transaction/authorization/fee/block wrapper around the old
 message proof. A 32-bit internal execution-gas field does not replace the
-transaction admission cap.
+transaction admission cap. Applying the calldata floor after refunds remains
+transaction-settlement work; the checked byte-bound header caller is type 2
+and does not implement type-4 authorization processing.
 [Message-input scope](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/src/programs/evm/admitted_message.rs#L1-L3),
 [word-DSL cap and floor](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean#L65-L105).
 
-The historical host harness is explicitly Shanghai. Its old Revm dependency
-has an Osaka enum for a draft Prague+EOF profile; changing that enum would
-not establish final Osaka behavior. It does not select the Lean/RCS opcode
-semantics described above. Historical host replay, actual component witnesses
-and complete message proofs retain their stated scopes.
+The [historical host harness](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/tools/rsp-offline-replay/src/main.rs#L369-L395)
+is explicitly Shanghai. It does not select the Lean/RCS opcode semantics
+described above. Historical host replay, actual component witnesses and
+complete message proofs retain their stated scopes.

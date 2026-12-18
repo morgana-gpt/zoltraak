@@ -38,7 +38,7 @@ worker at ID 897; its source directory therefore has 898 definitions.
    resource ledger; reuse existing code/scanner, copy/hash, trie and boundary
    jobs. Existing Program::run records physical frames and pure callees, but
    MessagePlan accepts an explicit recipe rather than interpreting bytecode.
-   That execution-to-witness bridge is the main missing implementation. Record
+   Generalizing that execution-to-witness bridge remains the main frontend work. Record
    unsupported operations at their actual location; do not use a synthetic
    replacement for the prefix. [Exact APIs and gates](Original-EVM-full-block-path.md).
 
@@ -48,8 +48,8 @@ worker at ID 897; its source directory therefore has 898 definitions.
    gas prepayment; its output root precedes fee settlement. It has 1,720
    component visits and no opcode steps. A locally valid forged old-root
    frame produced a proof that the verifier rejected. This closes one real
-   message boundary, while bytecode-to-component witness generation remains
-   necessary for transactions 0–28.
+   message boundary. The contract-message checkpoints below extend the
+   bytecode-to-component path; remaining transactions still need witnesses.
    [Actual proof, geometry and scope](../benchmarks/real-transactions/tx29-message-v1/README.md),
    [all 30 preparation/message/settlement boundaries](../benchmarks/real-transactions/message-accounting-v1/README.md).
 
@@ -88,8 +88,12 @@ worker at ID 897; its source directory therefore has 898 definitions.
    of the preceding two settled state deltas. It supplies eight accounts,
    16 storage slots and six code images at the selected P2/Q2 roots, without
    assigning private history clocks or reusing parent balances as current
-   state. Its reusable component driver is the next execution gate.
+   state. Its indexed component driver now also closes the complete 4,513-step
+   message, with 12 child calls/returns, 19,047 visits and no private endpoints.
+   Initial allocator 295 continues the actual transaction-0 frontier, preparing
+   a two-message aggregate. That pair omits transaction 1 and is not a block proof.
    [Indexed state/code/storage input evidence](../benchmarks/real-transactions/indexed-inputs-tx02-v1/README.md).
+   [Complete indexed message witness](../benchmarks/real-transactions/indexed-message-tx02-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,

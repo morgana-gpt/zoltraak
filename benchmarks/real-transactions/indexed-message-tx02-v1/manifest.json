@@ -1,0 +1,107 @@
+{
+  "scope": "Bounded indexed witness regression for the historical Shanghai pilot; not Osaka.",
+  "compiled_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "driver_source_commit": "6c6875f3a75be02b15dab36356e31cda6dbb4d17",
+  "runtime_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "source_files": {
+    "benchmarks/real-transactions/tx0_entry_prefix.rs": "1c62bd23b13274847213ffb6b310eddfc8c300b686d849ad83acdf007ab3ae5a",
+    "benchmarks/real-transactions/tx0_root_prelude.rs": "4ea947bb8d2013397c59df1d7b90bb935051728d9c673bea2c08cb4b538b5965",
+    "benchmarks/real-transactions/component_inputs.rs": "a3af9ac9bf90cfec6d48aa7390abce34c929cfc06c10600ecd7aa7608e12526a",
+    "benchmarks/real-transactions/tx0_hash_fragment.rs": "deb6bb35b6b6be77f36e42d54a17af6cb9cb17b769fd049b43da05a7041b7023",
+    "benchmarks/real-transactions/tx0_journal_declarations.rs": "c3fe3da9619cd864da9d4d64e6e719fba8322cbe67f6ed066431a94f35909640",
+    "benchmarks/real-transactions/tx0_copy_fragment.rs": "00ab24b0d32a71322a4a684310576195a12b7401d02a17397d80beb769d7a5ac",
+    "benchmarks/real-transactions/tx0_return_fragment.rs": "bb02d15fcecf65dd4a87c4d688dac46cd6fd2160b2f402ac93560b3d3184b734",
+    "benchmarks/real-transactions/tx0_exp_power_two.rs": "95f97a25c98dcaaa91a64b966331af3d42a79b8c3030029c2a719378e3036b33",
+    "benchmarks/real-transactions/tx0_root_completion.rs": "678fb5e94b6eec9aa18f558c9a1c7664a101efc437c4116d9b3fe6f1ef462a07",
+    "benchmarks/real-transactions/tx0_message_claim.rs": "7bf788387409c683703b5f102ec6c8b15820f2bc43dd521325b55fec995936f9",
+    "benchmarks/real-transactions/message_prefix_run.py": "f61a67f572ddf507f0e4b1ca72165efef467abf5d41837e7e1f6c3f92e7e95a9",
+    "benchmarks/real-transactions/tx29_message_run.py": "e9dab57e4688a07378d9262045715bdc8dc69f88a0cd2b736b2c0ee811b05ee8",
+    "benchmarks/real-transactions/message_root_prelude.rs": "221d8fb1fefc2ec553dffec5ffde5c8b8022ccff190556c7a4e3668631ada92b",
+    "benchmarks/real-transactions/message_claim.rs": "0bdec20a3d5293a37f6186a27838ba57b33b419411d0828218fb679566889f3d"
+  },
+  "inputs": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+      "sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+      "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/input-audit-v1/authenticated-parent.json",
+      "sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-boundaries-v1/message-boundaries.json",
+      "sha256": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-02.json",
+      "sha256": "1c04a87e48a1a509d59f81a4131fa1f6ef99e7a66b79d2102a7aab3c93713267"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-02.json",
+      "sha256": "3bd69b288083e529f9a24dbe18b15ce80285e2a10860ec7334f1d341edb27727"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/indexed-message-inputs-tx02-v1/message-trie-inputs-02.json",
+      "sha256": "66ad6cef305161a0003cfa1b05fd38bbe0c9212cd17e50a47c039c215ec115fb"
+    }
+  ],
+  "checked_trie_inputs": true,
+  "transaction_index": 2,
+  "initial_owner": 295,
+  "input_manifest_sha256": "0daa4f84644d22219744fe845d73cde39ed09f7704da9316de83d80a3964bde1",
+  "require_closed_message": true,
+  "compile_command": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/tx0_entry_prefix.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/block-path/indexed-message-tx02-v3/indexed-message-prefix",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/librcs-40975fb1eab0be88.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "sha2=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libsha2-d49a0a255e9a3454.rlib"
+  ],
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "driver_only_compilation": true,
+  "no_proof": true,
+  "runs": [
+    {
+      "phase": "compile_driver",
+      "returncode": 0,
+      "peak_rss_kib": 592804
+    },
+    {
+      "phase": "generate_actual_entry",
+      "returncode": 0,
+      "peak_rss_kib": 2877836
+    }
+  ],
+  "executable_sha256": "fc9f85fcd6f1a0e35b613e6fc3dd49bbc7d552104f32f3af49b0e841ffed966b",
+  "outputs_sha256": {
+    "fragment/report.json": "fd4ffacfee482e01fb3a76ca4bb96d0e1a636acb2ecea23a97531694d94e7075",
+    "fragment/frames.json": "32d9c2c9e73719d884bfe4e0570ab65a80fda2a8873a2eba2cc3d4877b47f481",
+    "fragment/steps.json": "5629f734785987c9ffe22580e6c1a3cf13a2f2f6484e10223abe959b58c888f4",
+    "fragment/message-witness.json": "a25c95d042a71d5fbdb1f14eb311cf304c0e603a6ce5a29369d5d7e0d4ad630f",
+    "fragment/message-plan.json": "b4b80b37b98c84a1833ec85370f3133b5db50cfe849df52716c9718fabc7dcdf"
+  },
+  "closed_message": true,
+  "completed": true
+}
