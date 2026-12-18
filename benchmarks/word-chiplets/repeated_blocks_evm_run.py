@@ -43,6 +43,9 @@ def run_attached(command, log, environment):
 
 
 def main():
+    def interrupt(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupt)
     parser = argparse.ArgumentParser()
     parser.add_argument("runtime_manifest", type=Path)
     parser.add_argument("catalogue", type=Path)

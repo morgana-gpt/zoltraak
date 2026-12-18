@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import signal
 import statistics
 import subprocess
 import sys
@@ -24,6 +25,9 @@ def limit_memory():
 
 
 def main():
+    def interrupt(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupt)
     if len(sys.argv) != 3:
         raise SystemExit("usage: repeated_blocks_run.py RUNTIME_MANIFEST FRESH_OUTPUT")
     root = Path(__file__).resolve().parents[2]
