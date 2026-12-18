@@ -374,7 +374,7 @@ pub fn evaluate_word_ports(
                 let first = 4096 * block;
                 let end = words.len().min(first + 4096);
                 (first..end).fold(Z, |sum, i| {
-                        sum + native(functional.apply_input(scalar(weights[i]))).mul_base(F64(words[i]))
+                    sum + native(functional.apply_input(scalar(weights[i]))).mul_base(F64(words[i]))
                 })
             },
             |a, b| a + b,

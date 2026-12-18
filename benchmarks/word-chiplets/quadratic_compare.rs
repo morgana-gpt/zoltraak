@@ -15,6 +15,20 @@ type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 fn ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.
 }
+fn data_hash(rows: &[Vec<u64>]) -> String {
+    let mut hash = primitives::hash::Hasher::new();
+    hash.update(&(rows.len() as u64).to_le_bytes());
+    for row in rows {
+        hash.update(&(row.len() as u64).to_le_bytes());
+        for &word in row {
+            hash.update(&word.to_le_bytes());
+        }
+    }
+    hash.finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
 fn mix(mut x: u64) -> u64 {
     x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
@@ -257,12 +271,14 @@ fn main() -> Outcome<()> {
             let started = Instant::now();
             let rows = frames(relation, count, salt);
             let generation_ms = ms(started);
+            let source_data_keccak256 = data_hash(&rows);
             let source = layer(relation);
             assert_eq!(source.left.len(), if relation == "add" { 65 } else { 64 });
             let prepared = Prepared::new(&source, &rows, true)?;
             let started = Instant::now();
             let raw = ports(relation, &rows);
             let port_preparation_ms = ms(started);
+            let word_ports_keccak256 = data_hash(&raw);
             for mode in if salt % 2 == 0 {
                 ["old", "word"]
             } else {
@@ -311,6 +327,7 @@ fn main() -> Outcome<()> {
                 std::fs::write(out.join("proofs").join(&file), &proof)?;
                 let sample = json!({"relation":relation,"mode":mode,"count":count,"salt":salt,"warmup":salt==0,
                     "generation_ms":generation_ms,"old_preparation":prepared.preparation,"port_preparation_ms":port_preparation_ms,
+                    "source_data_keccak256":source_data_keccak256,"word_ports_keccak256":word_ports_keccak256,
                     "local_prove_ms":local_prove_ms,"local_verify_ms":local_verify_ms,"endpoint_oracle_ms":endpoint_oracle_ms,
                     "proof_bytes":proof.len(),"proof_file":file,"accepted":true,
                     "spans":profile.report(),"span_tree":profile.tree_report()});
@@ -339,6 +356,7 @@ fn main() -> Outcome<()> {
             "count":count,"field":"GF(2^128), same pinned production Rs64 security and grinding",
             "warmups":1,"measured_salts":4,"balanced_order":true,
             "old":{"packing":"64 instances per u64","and_rows":64,"add_rows":65,"add_padded_rows":128,
+            "physical_abc_note":"ragged storage retains real rows; padding128 is the logical row cube, not2x initial data",
                 "normalization_rounds":6,"common_native_bus_keccak_branches":"absent; Boolean production kernels retained"},
             "word":{"packing":"64 within-word bits per u64","and_products":64,"add_products":64,"add_linear_boundary_checks":1,
                 "normalization":"actual unmodified and64/add64 raw slice binding and local Phi/grind"},
