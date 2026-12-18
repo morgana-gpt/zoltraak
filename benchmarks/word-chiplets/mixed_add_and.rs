@@ -30,15 +30,15 @@ use std::{
 static ALLOCATOR: System = System;
 pub(crate) type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 pub(crate) type Frames = Vec<Vec<Vec<u64>>>;
-const TOTAL: u32 = 1 << 18;
-const PARTS: usize = 128;
-const COMPONENTS: usize = 2 * PARTS + 1;
-const ENTRY: usize = 1;
-const NONCE: u64 = 0xfedcba9876543210;
+pub(crate) const TOTAL: u32 = 1 << 18;
+pub(crate) const PARTS: usize = 128;
+pub(crate) const COMPONENTS: usize = 2 * PARTS + 1;
+pub(crate) const ENTRY: usize = 1;
+pub(crate) const NONCE: u64 = 0xfedcba9876543210;
 fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1000.
 }
-fn index(family: usize, ordinal: usize) -> usize {
+pub(crate) fn index(family: usize, ordinal: usize) -> usize {
     if family == 0 {
         if ordinal == 0 { 0 } else { ordinal + 1 }
     } else {
@@ -84,7 +84,7 @@ pub(crate) fn counts(layout: &str) -> Outcome<Vec<u32>> {
     }
     Ok(out)
 }
-fn statement(counts: &[u32]) -> Statement {
+pub(crate) fn statement(counts: &[u32]) -> Statement {
     Statement {
         counts: counts.to_vec(),
         public_input: vec![NONCE],
@@ -94,7 +94,7 @@ fn statement(counts: &[u32]) -> Statement {
         log_inv_rate: 1,
     }
 }
-fn old_key() -> Outcome<(Verifier, Value)> {
+pub(crate) fn old_key() -> Outcome<(Verifier, Value)> {
     let started = Instant::now();
     let definitions = (0..COMPONENTS)
         .map(|component| match family(component) {
