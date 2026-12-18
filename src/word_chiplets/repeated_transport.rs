@@ -4,7 +4,6 @@ use super::*;
 use crate::{
     description::FieldAffine,
     word_chiplets::{
-        factored::FactoredPullback,
         matrix::MatrixPullback,
         repeated_map::{RepeatedBlock, RepeatedMap},
     },
