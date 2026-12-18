@@ -1,0 +1,157 @@
+{
+  "scope": "Actual admitted messages 0 and 2 aggregated under original897 one fixed key; transaction1 omitted, no contiguous/full-block/Osaka validity claim",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/message-pair-0-2-proof-v1",
+  "native_session": 21803,
+  "session_terminal_and_reaped": true,
+  "accepted": true,
+  "active_definitions": 195,
+  "unbatched_source_totals_sum": {
+    "boolean_retention": {
+      "nonzero_abc_lanes": 20595216,
+      "nonzero_abc_packs": 614698,
+      "retained_live_lane_capacity": 26909932,
+      "retained_padding_lanes": 12685076,
+      "retained_row_pack_capacity": 618672,
+      "retained_rows": 275047,
+      "violated_boolean_cells": 0,
+      "zero_packs_inside_retained_rows": 3974
+    },
+    "cold_processed_row_packs": 290522,
+    "heavy_processed_row_packs": 488209,
+    "implicit_keccak_receipt_entry_invocations": 7323888,
+    "keccak_permutations": 2288,
+    "native_row_invocations": 0,
+    "nominal_declared_row_packs": 778731,
+    "nominal_processed_padding_lanes": 17404460,
+    "nominal_processed_row_packs": 778731,
+    "packet_slot_invocations": [
+      119408,
+      119480
+    ],
+    "packet_word_invocations": 2857344,
+    "scalar_boolean_cells": 32434324,
+    "source_bits": 97338560,
+    "source_matrix_entry_invocations": [
+      0,
+      0,
+      0,
+      132774168,
+      101330396,
+      32836408,
+      78542788,
+      64761604
+    ],
+    "source_words": 1520915,
+    "visits": 40109,
+    "wide_integer_products": 130
+  },
+  "combined_source_totals": {
+    "boolean_retention": {
+      "nonzero_abc_lanes": 20595216,
+      "nonzero_abc_packs": 500957,
+      "retained_live_lane_capacity": 26917643,
+      "retained_padding_lanes": 5349493,
+      "retained_row_pack_capacity": 504174,
+      "retained_rows": 138610,
+      "violated_boolean_cells": 0,
+      "zero_packs_inside_retained_rows": 3217
+    },
+    "cold_processed_row_packs": 130640,
+    "heavy_processed_row_packs": 490271,
+    "implicit_keccak_receipt_entry_invocations": 7323888,
+    "keccak_permutations": 2288,
+    "native_row_invocations": 0,
+    "nominal_declared_row_packs": 620911,
+    "nominal_processed_padding_lanes": 7303980,
+    "nominal_processed_row_packs": 620911,
+    "packet_slot_invocations": [
+      119408,
+      119480
+    ],
+    "packet_word_invocations": 2857344,
+    "scalar_boolean_cells": 32434324,
+    "source_bits": 97338560,
+    "source_matrix_entry_invocations": [
+      0,
+      0,
+      0,
+      132774168,
+      101330396,
+      32836408,
+      78542788,
+      64761604
+    ],
+    "source_words": 1520915,
+    "visits": 40109,
+    "wide_integer_products": 130
+  },
+  "committed_bridge_totals": {
+    "boolean_retention": {
+      "nonzero_abc_lanes": 20595216,
+      "nonzero_abc_packs": 500957,
+      "retained_live_lane_capacity": 26917643,
+      "retained_padding_lanes": 5349493,
+      "retained_row_pack_capacity": 504174,
+      "retained_rows": 138610,
+      "violated_boolean_cells": 0,
+      "zero_packs_inside_retained_rows": 3217
+    },
+    "cold_processed_row_packs": 130640,
+    "heavy_processed_row_packs": 490271,
+    "implicit_keccak_receipt_entry_invocations": 7323888,
+    "keccak_permutations": 2288,
+    "native_row_invocations": 0,
+    "nominal_declared_row_packs": 620911,
+    "nominal_processed_padding_lanes": 7303980,
+    "nominal_processed_row_packs": 620911,
+    "packet_slot_invocations": [
+      119497,
+      119604
+    ],
+    "packet_word_invocations": 2864782,
+    "scalar_boolean_cells": 32434324,
+    "source_bits": 97416192,
+    "source_matrix_entry_invocations": [
+      0,
+      0,
+      0,
+      132774168,
+      101330396,
+      32836408,
+      78588271,
+      64865207
+    ],
+    "source_words": 1522128,
+    "visits": 40216,
+    "wide_integer_products": 130
+  },
+  "cold_buckets": [
+    {
+      "at_most_visits": 1,
+      "active_definitions": 2,
+      "retained_row_pack_capacity": 1103,
+      "retained_capacity_fraction": 0.0021877367734155274
+    },
+    {
+      "at_most_visits": 4,
+      "active_definitions": 30,
+      "retained_row_pack_capacity": 15372,
+      "retained_capacity_fraction": 0.03048947387211558
+    },
+    {
+      "at_most_visits": 16,
+      "active_definitions": 64,
+      "retained_row_pack_capacity": 43142,
+      "retained_capacity_fraction": 0.08556966444124449
+    },
+    {
+      "at_most_visits": 64,
+      "active_definitions": 121,
+      "retained_row_pack_capacity": 94419,
+      "retained_capacity_fraction": 0.1872746313772626
+    }
+  ],
+  "retained_pack_capacity_removed": 114498,
+  "retained_pack_capacity_reduction_fraction": 0.18507060283963073,
+  "combined_padding_fraction": 0.1657876608571644
+}

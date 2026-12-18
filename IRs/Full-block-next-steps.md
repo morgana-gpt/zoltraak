@@ -90,10 +90,14 @@ worker at ID 897; its source directory therefore has 898 definitions.
    assigning private history clocks or reusing parent balances as current
    state. Its indexed component driver now also closes the complete 4,513-step
    message, with 12 child calls/returns, 19,047 visits and no private endpoints.
-   Initial allocator 295 continues the actual transaction-0 frontier, preparing
-   a two-message aggregate. That pair omits transaction 1 and is not a block proof.
+   Initial allocator 295 continues the actual transaction-0 frontier. One
+   genuine proof of the two messages now passes under the unchanged key, with
+   allocator 1→295→553 and one entry. Merging removes 18.51% of their separately
+   retained pack capacity; merged padding is 16.58%. That pair omits
+   transaction 1 and is not a contiguous or block proof.
    [Indexed state/code/storage input evidence](../benchmarks/real-transactions/indexed-inputs-tx02-v1/README.md).
    [Complete indexed message witness](../benchmarks/real-transactions/indexed-message-tx02-v1/README.md).
+   [Accepted two-message aggregate and geometry](../benchmarks/real-transactions/message-pair-0-2-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
@@ -114,8 +118,10 @@ worker at ID 897; its source directory therefore has 898 definitions.
    one entry, uniquely addresses public rows, checks distinct run ownership
    and concatenates one continuous allocator stream. With the actual
    transaction-29 claim, its statement equals the single-message statement
-   and the complete proof passes. A positive proof combining multiple actual
-   messages is still required. Separate transaction proofs are a functional
+   and the complete proof passes. A positive proof combining actual messages
+   0 and 2 also passes with its intermediate allocator canceled internally.
+   Remaining messages still need witnesses and full outer composition.
+   Separate transaction proofs are a functional
    fallback; they reset the batches and cannot measure the desired
    cross-transaction occupancy. No new tiling is needed for the aggregate.
    [Aggregate boundary contract](Original-EVM-block-batching-boundary.md).
