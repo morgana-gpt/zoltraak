@@ -1,0 +1,4128 @@
+{
+  "scope": "Cycle full proofs across two warmed BE runtimes, one active at a time.",
+  "condition": "million_add",
+  "ready": {
+    "reference_fused": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "counts": [
+        1048576,
+        1
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_image_ports": 5,
+        "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry_primary_words": 1,
+        "linear_initial_residual_bits": 1,
+        "nonlinear_carry_products": 64,
+        "prepare_key_ms": 0.040679999999999994,
+        "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+        "source_arithmetic_components": [
+          {
+            "invocations": [
+              {
+                "chiplet": 2,
+                "image_rows": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "matrix": {
+              "rows": [
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": []
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                }
+              ],
+              "witness_words": 3
+            }
+          },
+          {
+            "invocations": [],
+            "matrix": {
+              "rows": [],
+              "witness_words": 1
+            }
+          }
+        ],
+        "source_build_ms": 0.06821100000000001,
+        "source_primary_words_per_addition": 3
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 3145729,
+      "rayon_workers": 4,
+      "ready": true
+    },
+    "candidate_fused": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "counts": [
+        1048576,
+        1
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_image_ports": 5,
+        "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry_primary_words": 1,
+        "linear_initial_residual_bits": 1,
+        "nonlinear_carry_products": 64,
+        "prepare_key_ms": 0.02916,
+        "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+        "source_arithmetic_components": [
+          {
+            "invocations": [
+              {
+                "chiplet": 2,
+                "image_rows": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "matrix": {
+              "rows": [
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                },
+                {
+                  "constant": 0,
+                  "terms": []
+                },
+                {
+                  "constant": 0,
+                  "terms": [
+                    {
+                      "coefficient": 1,
+                      "column": 0
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 1
+                    },
+                    {
+                      "coefficient": 1,
+                      "column": 2
+                    }
+                  ]
+                }
+              ],
+              "witness_words": 3
+            }
+          },
+          {
+            "invocations": [],
+            "matrix": {
+              "rows": [],
+              "witness_words": 1
+            }
+          }
+        ],
+        "source_build_ms": 0.05736,
+        "source_primary_words_per_addition": 3
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 3145729,
+      "rayon_workers": 4,
+      "ready": true
+    }
+  },
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "corruption": null,
+      "generation_ms": 69.957026,
+      "header_file": null,
+      "id": "salt0",
+      "outer_ms": 433.33066399999996,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 184.54197,
+        "commitment_and_ood_ms": 72.006951,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 63.767012
+          }
+        ],
+        "layout_compile_ms": 0.007549999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.352358,
+        "opening": {
+          "claim_preparation_ms": 0.00175,
+          "cleanup_ms": 0.539231,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 79.54237,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 80.083691,
+          "word_count": 3145729
+        },
+        "pack_ms": 25.159319999999997,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01366,
+        "permutation_preparation_ms": 0.021759999999999998,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 26.827624,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 73.624655,
+            "coefficient_plan_ms": 0.00642,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 26.827624,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 45.385638,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00299,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.009989999999999999,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00831,
+          "primary_coefficients_ms": 0.00176,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 19.417176,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 73.624655,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 45.385638,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.225935999999997
+        },
+        "sumcheck_and_pcs_opening_ms": 80.084731,
+        "total_ms": 433.20840300000003
+      },
+      "proof_bytes": 216816,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/salt0.proof",
+      "salt": 0,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.716731,
+      "backend": "candidate_fused",
+      "position": 0,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "corruption": null,
+      "generation_ms": 70.808869,
+      "header_file": null,
+      "id": "salt0",
+      "outer_ms": 470.04713,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 220.269115,
+        "commitment_and_ood_ms": 66.85721,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 64.37467299999999
+          }
+        ],
+        "layout_compile_ms": 0.00586,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 6.979537,
+        "opening": {
+          "claim_preparation_ms": 0.00168,
+          "cleanup_ms": 0.502681,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 85.26648300000001,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 85.771174,
+          "word_count": 3145729
+        },
+        "pack_ms": 25.348679999999998,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01158,
+        "permutation_preparation_ms": 0.02344,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 29.533279999999998,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 105.294181,
+            "coefficient_plan_ms": 0.013519999999999999,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 29.533279999999998,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 45.857209000000005,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.0031200000000000004,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01102,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00428,
+          "primary_coefficients_ms": 0.00164,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 21.137501,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 105.294181,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 45.857209000000005,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 18.383044
+        },
+        "sumcheck_and_pcs_opening_ms": 85.772134,
+        "total_ms": 469.90882
+      },
+      "proof_bytes": 216816,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/salt0.proof",
+      "salt": 0,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.645611,
+      "backend": "reference_fused",
+      "position": 1,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "generation_ms": 54.48866,
+      "header_file": null,
+      "id": "salt1",
+      "outer_ms": 386.104631,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 162.050477,
+        "commitment_and_ood_ms": 77.718156,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 63.80797200000001
+          }
+        ],
+        "layout_compile_ms": 0.0065,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.829778000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00194,
+          "cleanup_ms": 0.32421099999999997,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.840835,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.167257,
+          "word_count": 3145729
+        },
+        "pack_ms": 17.209991000000002,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00556,
+        "permutation_preparation_ms": 0.01178,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 17.954883000000002,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 96.768841,
+            "coefficient_plan_ms": 0.0068000000000000005,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 17.954883000000002,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.835746,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00218,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00859,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00387,
+          "primary_coefficients_ms": 0.00152,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.957431,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 96.768841,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.835746,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 10.481445
+        },
+        "sumcheck_and_pcs_opening_ms": 57.167886,
+        "total_ms": 386.094011
+      },
+      "proof_bytes": 215728,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/salt1.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.610301,
+      "backend": "reference_fused",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "generation_ms": 34.739883,
+      "header_file": null,
+      "id": "salt1",
+      "outer_ms": 340.242431,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 130.937483,
+        "commitment_and_ood_ms": 65.990527,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 61.269096000000005
+          }
+        ],
+        "layout_compile_ms": 0.00718,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 8.085789,
+        "opening": {
+          "claim_preparation_ms": 0.00142,
+          "cleanup_ms": 0.31229100000000004,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.745675000000006,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.059716,
+          "word_count": 3145729
+        },
+        "pack_ms": 16.586229,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00609,
+        "permutation_preparation_ms": 0.01303,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 15.943817999999998,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 68.523393,
+            "coefficient_plan_ms": 0.00718,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 15.943817999999998,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.873276999999998,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.0022400000000000002,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.0162,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00463,
+          "primary_coefficients_ms": 0.00153,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.619451,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 68.523393,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.873276999999998,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.915853
+        },
+        "sumcheck_and_pcs_opening_ms": 57.060586,
+        "total_ms": 340.231451
+      },
+      "proof_bytes": 215728,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/salt1.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.6350810000000005,
+      "backend": "candidate_fused",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "corruption": null,
+      "generation_ms": 56.719474999999996,
+      "header_file": null,
+      "id": "salt2",
+      "outer_ms": 290.493813,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 107.55901700000001,
+        "commitment_and_ood_ms": 50.16979,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 57.212346
+          }
+        ],
+        "layout_compile_ms": 0.00584,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.524551,
+        "opening": {
+          "claim_preparation_ms": 0.00148,
+          "cleanup_ms": 0.378331,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 59.646342,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 60.026373,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.929086,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.005169999999999999,
+        "permutation_preparation_ms": 0.01286,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.705451999999999,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 57.775247,
+            "coefficient_plan_ms": 0.00836,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.705451999999999,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.674196000000002,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.0025,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01042,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0038500000000000006,
+          "primary_coefficients_ms": 0.0015600000000000002,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.542568,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 57.775247,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.674196000000002,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.804784
+        },
+        "sumcheck_and_pcs_opening_ms": 60.027313,
+        "total_ms": 290.483333
+      },
+      "proof_bytes": 216592,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/salt2.proof",
+      "salt": 2,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.623481,
+      "backend": "candidate_fused",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "corruption": null,
+      "generation_ms": 39.110363,
+      "header_file": null,
+      "id": "salt2",
+      "outer_ms": 312.924946,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 127.79262499999999,
+        "commitment_and_ood_ms": 54.52411,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 55.663841999999995
+          }
+        ],
+        "layout_compile_ms": 0.0073100000000000005,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.534171,
+        "opening": {
+          "claim_preparation_ms": 0.00143,
+          "cleanup_ms": 0.42064100000000004,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 59.159611,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 59.582002,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.755746,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00528,
+        "permutation_preparation_ms": 0.01078,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.662331,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 77.63800499999999,
+            "coefficient_plan_ms": 0.00824,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.662331,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.683676000000002,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00279,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01115,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0035,
+          "primary_coefficients_ms": 0.0022,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.102029,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 77.63800499999999,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.683676000000002,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.648703
+        },
+        "sumcheck_and_pcs_opening_ms": 59.583082000000005,
+        "total_ms": 312.914556
+      },
+      "proof_bytes": 216592,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/salt2.proof",
+      "salt": 2,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.622651,
+      "backend": "reference_fused",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "corruption": null,
+      "generation_ms": 41.053328,
+      "header_file": null,
+      "id": "salt3",
+      "outer_ms": 317.398297,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 127.881505,
+        "commitment_and_ood_ms": 48.852036,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 55.470791999999996
+          }
+        ],
+        "layout_compile_ms": 0.0069299999999999995,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.884202,
+        "opening": {
+          "claim_preparation_ms": 0.0014500000000000001,
+          "cleanup_ms": 0.44128100000000003,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 68.135083,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 68.578134,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.659908,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00558,
+        "permutation_preparation_ms": 0.01277,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.6566719999999995,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 77.851196,
+            "coefficient_plan_ms": 0.01432,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.6566719999999995,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.854836000000002,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.0025,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01032,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00426,
+          "primary_coefficients_ms": 0.0028799999999999997,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.079799,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 77.851196,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.854836000000002,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.379342000000001
+        },
+        "sumcheck_and_pcs_opening_ms": 68.578874,
+        "total_ms": 317.38789699999995
+      },
+      "proof_bytes": 216752,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/salt3.proof",
+      "salt": 3,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.55042,
+      "backend": "reference_fused",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "corruption": null,
+      "generation_ms": 35.777985,
+      "header_file": null,
+      "id": "salt3",
+      "outer_ms": 287.081464,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 101.079732,
+        "commitment_and_ood_ms": 49.597089,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.143626
+          }
+        ],
+        "layout_compile_ms": 0.006860000000000001,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.15683,
+        "opening": {
+          "claim_preparation_ms": 0.0015710000000000001,
+          "cleanup_ms": 0.37344,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 67.987042,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 68.362363,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.669825000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00515,
+        "permutation_preparation_ms": 0.01298,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.845212,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 49.505438,
+            "coefficient_plan_ms": 0.0074800000000000005,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.845212,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.921247,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.002591,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.010991,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0044,
+          "primary_coefficients_ms": 0.001469,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.484808,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 49.505438,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.921247,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 11.267487
+        },
+        "sumcheck_and_pcs_opening_ms": 68.36326199999999,
+        "total_ms": 287.07147399999997
+      },
+      "proof_bytes": 216752,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/salt3.proof",
+      "salt": 3,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.595052,
+      "backend": "candidate_fused",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "corruption": null,
+      "generation_ms": 45.84275,
+      "header_file": null,
+      "id": "salt4",
+      "outer_ms": 307.190452,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 98.940856,
+        "commitment_and_ood_ms": 50.563661,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.011326999999994
+          }
+        ],
+        "layout_compile_ms": 0.005339999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.559030000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00131,
+          "cleanup_ms": 0.397571,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 87.69457899999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 88.0938,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.953318,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00566,
+        "permutation_preparation_ms": 0.01269,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.685991,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 49.615879,
+            "coefficient_plan_ms": 0.0067399999999999995,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.685991,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.567105,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00253,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01151,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00418,
+          "primary_coefficients_ms": 0.00162,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.518848,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 49.615879,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.567105,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.494143
+        },
+        "sumcheck_and_pcs_opening_ms": 88.09471,
+        "total_ms": 307.180532
+      },
+      "proof_bytes": 215408,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/salt4.proof",
+      "salt": 4,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.559391000000001,
+      "backend": "candidate_fused",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "corruption": null,
+      "generation_ms": 38.741372000000005,
+      "header_file": null,
+      "id": "salt4",
+      "outer_ms": 335.34386,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 128.28124599999998,
+        "commitment_and_ood_ms": 48.081664,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.475818000000004
+          }
+        ],
+        "layout_compile_ms": 0.00626,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.549281,
+        "opening": {
+          "claim_preparation_ms": 0.00133,
+          "cleanup_ms": 0.5440510000000001,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 89.293833,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 89.839534,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.043127,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.005540000000000001,
+        "permutation_preparation_ms": 0.011260000000000001,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.6548609999999995,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 77.339705,
+            "coefficient_plan_ms": 0.006849999999999999,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.6548609999999995,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.771526,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00345,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01064,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00341,
+          "primary_coefficients_ms": 0.00171,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.16641,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 77.339705,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.771526,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 10.294064
+        },
+        "sumcheck_and_pcs_opening_ms": 89.84036400000001,
+        "total_ms": 335.33259999999996
+      },
+      "proof_bytes": 215408,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/salt4.proof",
+      "salt": 4,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 4.570341,
+      "backend": "reference_fused",
+      "position": 1,
+      "warmup": false
+    }
+  ],
+  "diagnostics": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "generation_ms": 41.89107,
+      "header_file": null,
+      "id": "diag1",
+      "outer_ms": 307.403073,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 129.80868,
+        "commitment_and_ood_ms": 48.611176,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.642698
+          }
+        ],
+        "layout_compile_ms": 0.00505,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 5.086803,
+        "opening": {
+          "claim_preparation_ms": 0.0014500000000000001,
+          "cleanup_ms": 0.375191,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 57.869668,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 58.246639,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.921968,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.004691,
+        "permutation_preparation_ms": 0.01302,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.831391,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 76.96494399999999,
+            "coefficient_plan_ms": 0.007471,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.831391,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 28.175977,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.0022299999999999998,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.02434,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.004351000000000001,
+          "primary_coefficients_ms": 0.0015099999999999998,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.17312,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 76.96494399999999,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 28.175977,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 11.597477
+        },
+        "sumcheck_and_pcs_opening_ms": 58.247519,
+        "total_ms": 307.381913
+      },
+      "proof_bytes": 215728,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/diag1.proof",
+      "salt": 1,
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 3145729
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 3211264,
+            "capacity_before": 3211264,
+            "length_after": 3211264,
+            "length_before": 3145729,
+            "written_words": 3211264
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 22,
+            "stack_capacity": 3211264,
+            "written_words": 3211264
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 17
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 121,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 122,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 123,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 124,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 125,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 126,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 127,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 128,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 129,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 130,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 131,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 132,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 65542
+          },
+          "id": 133,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 135,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 16
+          },
+          "id": 136,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 138,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 139,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 17,
+            "nonzero": 218
+          },
+          "id": 140,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 141,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 142,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 143,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 144,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 145,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 146,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 147,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 149,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 150,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 151,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 152,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 153,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 154,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 155,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 156,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 157,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 159,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 160,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 161,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 162,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 163,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 164,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 165,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 168,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 169,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 170,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 3
+          },
+          "id": 171,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 130.3343629999999,
+          "inclusive_ms": 307.391073,
+          "path": [
+            "Cyclic complete old reference candidate proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.024260000000000004,
+          "inclusive_ms": 0.07152,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.047259999999999996,
+          "inclusive_ms": 0.047259999999999996,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.11466899999999924,
+          "inclusive_ms": 15.094456000000001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.002761,
+          "inclusive_ms": 0.002761,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.977026,
+          "inclusive_ms": 14.977026,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.6473319999999999,
+          "inclusive_ms": 0.657982,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006579999999999999,
+          "inclusive_ms": 0.01065,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.004070000000000001,
+          "inclusive_ms": 0.004070000000000001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.4616239999999994,
+          "inclusive_ms": 14.036894000000004,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 12.575270000000002,
+          "inclusive_ms": 12.575270000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 24,
+          "exclusive_ms": 16.291475000000002,
+          "inclusive_ms": 16.291475000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused canonical quadratic bind"
+          ]
+        },
+        {
+          "calls": 24,
+          "exclusive_ms": 11.815220999999998,
+          "inclusive_ms": 11.815220999999998,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused canonical quadratic response"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.15366,
+          "inclusive_ms": 0.15366,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9732230000000001,
+          "inclusive_ms": 1.411324,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.43810099999999996,
+          "inclusive_ms": 0.43810099999999996,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.388421,
+          "inclusive_ms": 0.388421,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.14024,
+          "inclusive_ms": 0.14024,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.126526,
+          "inclusive_ms": 15.126526,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.431331,
+          "inclusive_ms": 0.431331,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00086,
+          "inclusive_ms": 0.00086,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00392,
+          "inclusive_ms": 0.00392,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10996,
+          "inclusive_ms": 0.10996,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.726226,
+          "inclusive_ms": 2.726226,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.553691999999998,
+          "inclusive_ms": 42.620160999999996,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 11.564537999999999,
+          "inclusive_ms": 11.564537999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 15.961888,
+          "inclusive_ms": 15.961888,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00117,
+          "inclusive_ms": 0.00117,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.056930999999996956,
+          "inclusive_ms": 9.538873,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.405158999999999,
+          "inclusive_ms": 4.405158999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 5.076783000000002,
+          "inclusive_ms": 5.076783000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04774000000000456,
+          "inclusive_ms": 45.726579,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.001,
+          "inclusive_ms": 0.001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.677839,
+          "inclusive_ms": 45.677839,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 7.107957,
+          "inclusive_ms": 7.107957,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0026,
+          "inclusive_ms": 0.0026,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.6931920000000001,
+          "inclusive_ms": 1.363023,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.669831,
+          "inclusive_ms": 0.669831,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.410234,
+          "inclusive_ms": 1.410234,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22200999999999999,
+          "inclusive_ms": 0.22200999999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.061110000000000005,
+          "inclusive_ms": 0.061110000000000005,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08302,
+          "inclusive_ms": 0.08302,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.07152
+        ],
+        "Commit": [
+          3,
+          15.094456000000001
+        ],
+        "Cyclic complete old reference candidate proof": [
+          1,
+          307.391073
+        ],
+        "Final level": [
+          1,
+          0.657982
+        ],
+        "Fold round": [
+          18,
+          14.036894000000004
+        ],
+        "Fused canonical quadratic bind": [
+          24,
+          16.291475000000002
+        ],
+        "Fused canonical quadratic response": [
+          24,
+          11.815220999999998
+        ],
+        "Glue": [
+          3,
+          0.15366
+        ],
+        "Induce": [
+          3,
+          1.411324
+        ],
+        "Lanes": [
+          1,
+          0.388421
+        ],
+        "Lift": [
+          1,
+          0.14024
+        ],
+        "Merkle": [
+          4,
+          0.003761
+        ],
+        "NTT": [
+          5,
+          61.092966000000004
+        ],
+        "OOD": [
+          1,
+          0.669831
+        ],
+        "Open": [
+          3,
+          15.126526
+        ],
+        "Project": [
+          6,
+          12.575270000000002
+        ],
+        "Repeats": [
+          1,
+          0.047259999999999996
+        ],
+        "Ring switch": [
+          1,
+          0.431331
+        ],
+        "Staged prefix quadratic bind": [
+          3,
+          0.00086
+        ],
+        "Staged prefix quadratic response": [
+          3,
+          0.00392
+        ],
+        "Tail": [
+          1,
+          0.01065
+        ],
+        "Tail round": [
+          4,
+          0.004070000000000001
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          11.564537999999999
+        ],
+        "Word AND RS64 message": [
+          1,
+          15.961888
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10996
+        ],
+        "Word Add packed affine operands": [
+          1,
+          2.726226
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          42.620160999999996
+        ],
+        "Word base PCS commitment": [
+          1,
+          45.726579
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          7.107957
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0026
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.00117
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.405158999999999
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.538873
+        ],
+        "Word factored cubic response": [
+          20,
+          5.076783000000002
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.363023
+        ],
+        "Word primary stack collection": [
+          1,
+          1.410234
+        ],
+        "Word ring map construction": [
+          1,
+          0.22200999999999999
+        ],
+        "Word ring map grind": [
+          1,
+          0.061110000000000005
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.08302
+        ]
+      },
+      "trace": true,
+      "verify_ms": 4.558541,
+      "backend": "reference_fused",
+      "byte_identical": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": null,
+      "generation_ms": 35.214363999999996,
+      "header_file": null,
+      "id": "diag1",
+      "outer_ms": 284.70033900000004,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 110.812935,
+        "commitment_and_ood_ms": 49.496458,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 53.637498
+          }
+        ],
+        "layout_compile_ms": 0.00718,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.21304,
+        "opening": {
+          "claim_preparation_ms": 0.001351,
+          "cleanup_ms": 0.39874099999999996,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 55.452332,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 55.852853,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.606215,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00516,
+        "permutation_preparation_ms": 0.01328,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.704691,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 59.761302,
+            "coefficient_plan_ms": 0.006971,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.704691,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 29.716020999999998,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.003940000000000001,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.02012,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.003989,
+          "primary_coefficients_ms": 0.00173,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.532588,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 59.761302,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 29.716020999999998,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.035111
+        },
+        "sumcheck_and_pcs_opening_ms": 55.853684,
+        "total_ms": 284.67996899999997
+      },
+      "proof_bytes": 215728,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/diag1.proof",
+      "salt": 1,
+      "span_fields": [
+        {
+          "fields": {
+            "word_count": 3145729
+          },
+          "id": 2,
+          "name": "Word primary stack collection"
+        },
+        {
+          "fields": {
+            "capacity_after": 3211264,
+            "capacity_before": 3211264,
+            "length_after": 3211264,
+            "length_before": 3145729,
+            "written_words": 3211264
+          },
+          "id": 3,
+          "name": "Word stack written-lane padding"
+        },
+        {
+          "fields": {
+            "log_words": 22,
+            "stack_capacity": 3211264,
+            "written_words": 3211264
+          },
+          "id": 4,
+          "name": "Word base PCS commitment"
+        },
+        {
+          "fields": {
+            "kind": "\"base encode\"",
+            "lanes": 56,
+            "log_domain": 17
+          },
+          "id": 5,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "cache_limit_bytes": 16777216,
+            "generated_prefix_words": 5242882,
+            "low_prefix_groups": 2,
+            "original_functionals": 7,
+            "retained_prefix_bytes": 16777216,
+            "routing_pieces": 7,
+            "selected_prefix_groups": 1,
+            "unique_prefix_words": 1048577
+          },
+          "id": 66,
+          "name": "Fused coefficient prefix geometry"
+        },
+        {
+          "fields": {
+            "live_words": 1048576,
+            "row": 0
+          },
+          "id": 70,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1048576,
+            "row": 1
+          },
+          "id": 71,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1048576,
+            "row": 2
+          },
+          "id": 72,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1048576,
+            "row": 3
+          },
+          "id": 73,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1048576,
+            "row": 4
+          },
+          "id": 74,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1,
+            "row": 5
+          },
+          "id": 75,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "live_words": 1,
+            "row": 6
+          },
+          "id": 76,
+          "name": "Fused coefficient allocation worker row"
+        },
+        {
+          "fields": {
+            "blocks": 1282,
+            "cache_limit_bytes": 16777216,
+            "cached_intersections": 1280,
+            "fallback_tensors": 2,
+            "fallback_words": 2,
+            "largest_fallback_words": 1,
+            "retained_prefix_bytes": 16777216
+          },
+          "id": 77,
+          "name": "Fused coefficient global block outcome"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 0
+          },
+          "id": 136,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 74
+          },
+          "id": 137,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 1
+          },
+          "id": 138,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 13
+          },
+          "id": 139,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 2
+          },
+          "id": 140,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 7
+          },
+          "id": 141,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 3
+          },
+          "id": 142,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 4
+          },
+          "id": 143,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 4
+          },
+          "id": 144,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 2
+          },
+          "id": 145,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "level": "0",
+            "round": 5
+          },
+          "id": 146,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "lanes": 1
+          },
+          "id": 147,
+          "name": "Project"
+        },
+        {
+          "fields": {
+            "len": 65542
+          },
+          "id": 148,
+          "name": "Lanes"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 150,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 16
+          },
+          "id": 151,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 153,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 154,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "kind": "\"transpose induce\"",
+            "log_domain": 17,
+            "nonzero": 218
+          },
+          "id": 155,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 0
+          },
+          "id": 156,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 0
+          },
+          "id": 157,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 1
+          },
+          "id": 158,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 2
+          },
+          "id": 159,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 1,
+            "round": 3
+          },
+          "id": 160,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 161,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 15
+          },
+          "id": 162,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 164,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 165,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 1
+          },
+          "id": 166,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 0
+          },
+          "id": 167,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 1
+          },
+          "id": 168,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 2
+          },
+          "id": 169,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 2,
+            "round": 3
+          },
+          "id": 170,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3
+          },
+          "id": 171,
+          "name": "Commit"
+        },
+        {
+          "fields": {
+            "kind": "\"extension encode\"",
+            "lanes": 16,
+            "log_domain": 14
+          },
+          "id": 172,
+          "name": "NTT"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 174,
+          "name": "Open"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 175,
+          "name": "Induce"
+        },
+        {
+          "fields": {
+            "level": 2
+          },
+          "id": 176,
+          "name": "Glue"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 0
+          },
+          "id": 177,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 1
+          },
+          "id": 178,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 2
+          },
+          "id": 179,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "level": 3,
+            "round": 3
+          },
+          "id": 180,
+          "name": "Fold round"
+        },
+        {
+          "fields": {
+            "round": 0
+          },
+          "id": 183,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 1
+          },
+          "id": 184,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 2
+          },
+          "id": 185,
+          "name": "Tail round"
+        },
+        {
+          "fields": {
+            "round": 3
+          },
+          "id": 186,
+          "name": "Tail round"
+        }
+      ],
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 47.68276100000003,
+          "inclusive_ms": 284.689939,
+          "path": [
+            "Cyclic complete old reference candidate proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.027239000000000013,
+          "inclusive_ms": 0.07432000000000001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.047081,
+          "inclusive_ms": 0.047081,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10751900000000081,
+          "inclusive_ms": 15.088646,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0017209999999999999,
+          "inclusive_ms": 0.0017209999999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.979406,
+          "inclusive_ms": 14.979406,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.616802,
+          "inclusive_ms": 0.627952,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0057,
+          "inclusive_ms": 0.01115,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.00545,
+          "inclusive_ms": 0.00545,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.1547830000000008,
+          "inclusive_ms": 13.316822000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 12.162038999999998,
+          "inclusive_ms": 12.162038999999998,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 24,
+          "exclusive_ms": 17.736233,
+          "inclusive_ms": 17.736233,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused canonical quadratic bind"
+          ]
+        },
+        {
+          "calls": 24,
+          "exclusive_ms": 11.90566,
+          "inclusive_ms": 11.90566,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused canonical quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.491131,
+          "inclusive_ms": 0.491131,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient map preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.002510000000008006,
+          "inclusive_ms": 49.360348,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0008500000000000001,
+          "inclusive_ms": 0.0008500000000000001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry",
+            "Fused coefficient piece setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02298999999999296,
+          "inclusive_ms": 49.356987999999994,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry",
+            "Fused coefficient rows wall"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 36.222246,
+          "inclusive_ms": 36.222246,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry",
+            "Fused coefficient rows wall",
+            "Fused coefficient global block application wall"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 10.592186000000002,
+          "inclusive_ms": 13.111752000000001,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry",
+            "Fused coefficient rows wall",
+            "Fused coefficient zero allocation wall"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.519566,
+          "inclusive_ms": 2.519566,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix geometry",
+            "Fused coefficient rows wall",
+            "Fused coefficient zero allocation wall",
+            "Fused coefficient allocation worker row"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 9.897703,
+          "inclusive_ms": 9.897703,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Fused coefficient prefix table preparation"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.137411,
+          "inclusive_ms": 0.137411,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9600219999999999,
+          "inclusive_ms": 1.403293,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.443271,
+          "inclusive_ms": 0.443271,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.20464100000000002,
+          "inclusive_ms": 0.20464100000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10983,
+          "inclusive_ms": 0.10983,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 13.776602,
+          "inclusive_ms": 13.776602,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.394021,
+          "inclusive_ms": 0.394021,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00097,
+          "inclusive_ms": 0.00097,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00325,
+          "inclusive_ms": 0.00325,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10921,
+          "inclusive_ms": 0.10921,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.706007,
+          "inclusive_ms": 2.706007,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.1862819999999985,
+          "inclusive_ms": 43.164093,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 12.651769999999999,
+          "inclusive_ms": 12.651769999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.038368000000002,
+          "inclusive_ms": 16.038368000000002,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.001271,
+          "inclusive_ms": 0.001271,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05137099999999606,
+          "inclusive_ms": 9.286401999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.257830999999999,
+          "inclusive_ms": 4.257830999999999,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.9772,
+          "inclusive_ms": 4.9772,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0507300000000086,
+          "inclusive_ms": 46.04057,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0012,
+          "inclusive_ms": 0.0012,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.98864,
+          "inclusive_ms": 45.98864,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 6.730527,
+          "inclusive_ms": 6.730527,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0027,
+          "inclusive_ms": 0.0027,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.6832619999999998,
+          "inclusive_ms": 1.3538929999999998,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.670631,
+          "inclusive_ms": 0.670631,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.037805,
+          "inclusive_ms": 2.037805,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22353,
+          "inclusive_ms": 0.22353,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.07887,
+          "inclusive_ms": 0.07887,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.031139999999999998,
+          "inclusive_ms": 0.031139999999999998,
+          "path": [
+            "Cyclic complete old reference candidate proof",
+            "Word stack written-lane padding"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 15.718608999999999,
+          "inclusive_ms": 15.718608999999999,
+          "path": [
+            "Fused coefficient allocation worker row"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.07432000000000001
+        ],
+        "Commit": [
+          3,
+          15.088646
+        ],
+        "Cyclic complete old reference candidate proof": [
+          1,
+          284.689939
+        ],
+        "Final level": [
+          1,
+          0.627952
+        ],
+        "Fold round": [
+          18,
+          13.316822000000002
+        ],
+        "Fused canonical quadratic bind": [
+          24,
+          17.736233
+        ],
+        "Fused canonical quadratic response": [
+          24,
+          11.90566
+        ],
+        "Fused coefficient allocation worker row": [
+          7,
+          18.238175
+        ],
+        "Fused coefficient global block application wall": [
+          1,
+          36.222246
+        ],
+        "Fused coefficient map preparation": [
+          1,
+          0.491131
+        ],
+        "Fused coefficient piece setup": [
+          1,
+          0.0008500000000000001
+        ],
+        "Fused coefficient prefix geometry": [
+          1,
+          49.360348
+        ],
+        "Fused coefficient prefix table preparation": [
+          1,
+          9.897703
+        ],
+        "Fused coefficient rows wall": [
+          1,
+          49.356987999999994
+        ],
+        "Fused coefficient zero allocation wall": [
+          1,
+          13.111752000000001
+        ],
+        "Glue": [
+          3,
+          0.137411
+        ],
+        "Induce": [
+          3,
+          1.403293
+        ],
+        "Lanes": [
+          1,
+          0.20464100000000002
+        ],
+        "Lift": [
+          1,
+          0.10983
+        ],
+        "Merkle": [
+          4,
+          0.002921
+        ],
+        "NTT": [
+          5,
+          61.411317000000004
+        ],
+        "OOD": [
+          1,
+          0.670631
+        ],
+        "Open": [
+          3,
+          13.776602
+        ],
+        "Project": [
+          6,
+          12.162038999999998
+        ],
+        "Repeats": [
+          1,
+          0.047081
+        ],
+        "Ring switch": [
+          1,
+          0.394021
+        ],
+        "Staged prefix quadratic bind": [
+          3,
+          0.00097
+        ],
+        "Staged prefix quadratic response": [
+          3,
+          0.00325
+        ],
+        "Tail": [
+          1,
+          0.01115
+        ],
+        "Tail round": [
+          4,
+          0.00545
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          12.651769999999999
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.038368000000002
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10921
+        ],
+        "Word Add packed affine operands": [
+          1,
+          2.706007
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          43.164093
+        ],
+        "Word base PCS commitment": [
+          1,
+          46.04057
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.730527
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0027
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.001271
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.257830999999999
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.286401999999999
+        ],
+        "Word factored cubic response": [
+          20,
+          4.9772
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.3538929999999998
+        ],
+        "Word primary stack collection": [
+          1,
+          2.037805
+        ],
+        "Word ring map construction": [
+          1,
+          0.22353
+        ],
+        "Word ring map grind": [
+          1,
+          0.07887
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.031139999999999998
+        ]
+      },
+      "trace": true,
+      "verify_ms": 4.581571,
+      "backend": "candidate_fused",
+      "byte_identical": true
+    }
+  ],
+  "negative_controls": [
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_add",
+      "generation_ms": 39.096703,
+      "header_file": null,
+      "id": "false-wrong-add",
+      "outer_ms": 330.539389,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 131.85386499999998,
+        "commitment_and_ood_ms": 49.978789000000006,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 55.058941
+          }
+        ],
+        "layout_compile_ms": 0.00758,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.9097919999999995,
+        "opening": {
+          "claim_preparation_ms": 0.00147,
+          "cleanup_ms": 0.471701,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.989393,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 77.462874,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.200956999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00514,
+        "permutation_preparation_ms": 0.011809,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.668292,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 79.79392,
+            "coefficient_plan_ms": 0.0070999999999999995,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.668292,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.974256999999998,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00217,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01065,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.004,
+          "primary_coefficients_ms": 0.00165,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 8.18324,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 79.79392,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.974256999999998,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 11.179876
+        },
+        "sumcheck_and_pcs_opening_ms": 77.46378399999999,
+        "total_ms": 330.527279
+      },
+      "proof_bytes": 215632,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/false-wrong-add.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 0.127751,
+      "backend": "reference_fused"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_add",
+      "generation_ms": 35.269504,
+      "header_file": null,
+      "id": "false-wrong-add",
+      "outer_ms": 300.825577,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 98.27554500000001,
+        "commitment_and_ood_ms": 52.306705,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.181199
+          }
+        ],
+        "layout_compile_ms": 0.006319999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.29093,
+        "opening": {
+          "claim_preparation_ms": 0.001489,
+          "cleanup_ms": 0.528671,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.545673,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 77.076194,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.624585000000002,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0049,
+        "permutation_preparation_ms": 0.01211,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.7032810000000005,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 47.118252,
+            "coefficient_plan_ms": 0.0071400000000000005,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.7032810000000005,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.733946,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.002209,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01136,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.004030000000000001,
+          "primary_coefficients_ms": 0.00164,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.520127,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 47.118252,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.733946,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 11.144117
+        },
+        "sumcheck_and_pcs_opening_ms": 77.077093,
+        "total_ms": 300.815297
+      },
+      "proof_bytes": 215632,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/false-wrong-add.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 0.125741,
+      "backend": "candidate_fused"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_nonce",
+      "generation_ms": 40.226606,
+      "header_file": null,
+      "id": "false-wrong-nonce",
+      "outer_ms": 303.59717400000005,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 126.79717200000002,
+        "commitment_and_ood_ms": 48.115463999999996,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 55.434461999999996
+          }
+        ],
+        "layout_compile_ms": 0.00829,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.7523219999999995,
+        "opening": {
+          "claim_preparation_ms": 0.002111,
+          "cleanup_ms": 0.5346609999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.618486000000004,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.155547,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.266917,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00631,
+        "permutation_preparation_ms": 0.012320000000000001,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.670471,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 77.29232499999999,
+            "coefficient_plan_ms": 0.00777,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.670471,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 27.653756,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00327,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00973,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.0035499999999999998,
+          "primary_coefficients_ms": 0.0015,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.733078,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 77.29232499999999,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 27.653756,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 9.391532
+        },
+        "sumcheck_and_pcs_opening_ms": 57.156207,
+        "total_ms": 303.586614
+      },
+      "proof_bytes": 214928,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/reference_fused/false-wrong-nonce.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 0.02875,
+      "backend": "reference_fused"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "corruption": "wrong_nonce",
+      "generation_ms": 35.409784,
+      "header_file": null,
+      "id": "false-wrong-nonce",
+      "outer_ms": 275.02551600000004,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 102.21611399999999,
+        "commitment_and_ood_ms": 48.956837,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 51.978364
+          }
+        ],
+        "layout_compile_ms": 0.00641,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.218799,
+        "opening": {
+          "claim_preparation_ms": 0.00141,
+          "cleanup_ms": 0.493871,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.808145999999994,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.303767,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.279245,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0058000000000000005,
+        "permutation_preparation_ms": 0.012071,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 4.698021,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 0,
+          "frontier_prefix_capacity_bytes": 0,
+          "frontier_word_copy_bytes_avoided": 0,
+          "fused_secondary": {
+            "coefficient_materialization_ms": 50.24272,
+            "coefficient_plan_ms": 0.00818,
+            "component_rounds": 1,
+            "extra_grinding_bits": 0,
+            "image_materialization_ms": 4.698021,
+            "initial_image_capacity_bytes": 83886144,
+            "initial_weight_capacity_bytes": 83886144,
+            "live_image_words": 5242882,
+            "native_aggregate_batch_challenges": 1,
+            "original_functionals": 7,
+            "retained_state_bytes": 167772288,
+            "round_degree": 2,
+            "routing_pieces": 7,
+            "row_rounds": 3,
+            "sumcheck_ms": 28.166907000000002,
+            "visit_rounds": 20
+          },
+          "image_prefix_capacity_bytes": 167772288,
+          "local_frontier_ms": 0.0,
+          "matrix_coefficients_ms": 0.00241,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01052,
+          "native_direct_terms": 0,
+          "plan_compile_ms": 0.00436,
+          "primary_coefficients_ms": 0.00167,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 7.5434079999999994,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 0,
+          "secondary_coefficients_ms": 50.24272,
+          "secondary_dense_coefficient_bytes_avoided": 0,
+          "secondary_field_capacity_bound_bytes": 0,
+          "secondary_sumcheck_ms": 28.166907000000002,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 11.507957
+        },
+        "sumcheck_and_pcs_opening_ms": 57.304666999999995,
+        "total_ms": 275.015276
+      },
+      "proof_bytes": 214928,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-global-blocks-be-v1/comparison/million_add/candidate_fused/false-wrong-nonce.proof",
+      "salt": 1,
+      "span_fields": null,
+      "span_paths": null,
+      "span_totals": null,
+      "trace": false,
+      "verify_ms": 0.02776,
+      "backend": "candidate_fused"
+    }
+  ],
+  "cyclic_backend_orders": [
+    {
+      "salt": 0,
+      "order": [
+        "candidate_fused",
+        "reference_fused"
+      ]
+    },
+    {
+      "salt": 1,
+      "order": [
+        "reference_fused",
+        "candidate_fused"
+      ]
+    },
+    {
+      "salt": 2,
+      "order": [
+        "candidate_fused",
+        "reference_fused"
+      ]
+    },
+    {
+      "salt": 3,
+      "order": [
+        "reference_fused",
+        "candidate_fused"
+      ]
+    },
+    {
+      "salt": 4,
+      "order": [
+        "candidate_fused",
+        "reference_fused"
+      ]
+    }
+  ],
+  "child_usage": {
+    "reference_fused": {
+      "returncode": 0,
+      "peak_rss_kib": 473308
+    },
+    "candidate_fused": {
+      "returncode": 0,
+      "peak_rss_kib": 456860
+    }
+  },
+  "warmups_per_backend": 1,
+  "measured_salts_per_backend": 4,
+  "sampled_complete_proofs": 10,
+  "byte_identical_diagnostics": 2,
+  "actual_false_proof_rejections": 4
+}
