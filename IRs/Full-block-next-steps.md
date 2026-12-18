@@ -56,20 +56,23 @@ worker at ID 897; its source directory therefore has 898 definitions.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 witness now follows trace steps 0–239, including
+   The actual transaction-0 witness now follows trace steps 0–297, including
    all six code images, account/storage and public auxiliary providers, the
-   first CALL, child DIV, two SHA3 phases and warm storage reads. The generated
-   child owner, code identity, gas, stack and context match the retained actual
-   execution. The independent first six input vectors also match. Execution
-   stops before SSTORE at sequence 240; actual journal declarations and owned
-   head binding are next, followed by LOG, child return and root closure.
-   The open fragment has 15,771 component visits across 151 active definitions
-   and 89 residual packet rows. Final histories remain open promises; this is
-   not a complete transaction witness or a full-block occupancy sample.
-   [Current executable child checkpoint](../benchmarks/real-transactions/tx0-child-hash-v1/README.md),
-   [first CALL entry and provider provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
-   [Concrete remaining helper and return phases](Original-EVM-tx0-remainder-map.md)
-   lists their first actual locations and existing implementations.
+   first CALL, child DIV, three SHA3 phases and two journal-backed SSTOREs.
+   Generated control, gas, stack and context match the retained execution.
+   Journal declarations consume the actual root demand once and preserve
+   existing undo histories. Execution stops before LOG3 at step 298, pending
+   six log metadata cells and snapshot copying; child return and complete
+   root/final-state closure follow.
+   The open fragment has 15,833 component visits across 156 active definitions
+   and 74 residual packet rows. This is not a complete transaction witness or
+   a full-block occupancy sample.
+   [Current executable journal checkpoint](../benchmarks/real-transactions/tx0-journal-v1/README.md),
+   [child DIV/hash checkpoint](../benchmarks/real-transactions/tx0-child-hash-v1/README.md),
+   [first CALL and provider provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
+   [Concrete remaining helper phases](Original-EVM-tx0-remainder-map.md) and
+   [all actual CALL-family sites](Original-EVM-tx0-call-sites.md) identify the
+   existing implementations and frontend changes for the remaining execution.
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,

@@ -5,7 +5,7 @@ All 12 sites use the existing 74-word `call_resolve_target` and 120-word
 ordinary and nonempty; explicit value is zero, memory is already paid, all
 children enter successfully, and all code properties are zero. This is an
 independent source/data map, not a new execution or proof. No driver changed.
-The 12 include the already reached sequence65 baseline; 11 later sites remain.
+The 12 include the already reached sequence 65 baseline; 11 later sites remain.
 
 Inputs are the retained full tx0 trace SHA256
 `798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb`,
@@ -17,7 +17,7 @@ Their paths are respectively `rsp-host-replay-v2/transaction-00.json`,
 `tx0-trie-inputs-v1/tx0-trie-inputs.json`.
 The existing v6 first-entry report SHA256
 `582b4fd6d080ef3597eac284c900f20ae54c445b9e5a4c50026dc9ad7a8d3823`
-also has all six generated namespace7/key0 property words zero. These data
+also has all six generated namespace 7/key 0 property words zero. These data
 are comparison targets; they do not supply current KV/ROM authority or owners.
 
 ## Identities and exact sites
@@ -64,14 +64,14 @@ is read from the real parent CALLVALUE cell, not inferred from “no transfer.�
 ## Minimal scheduler changes, existing source relations
 
 1. **Recognize every actual family event.** Replace the root 0 / first sequence 65 /
-   literal f1 frontend conditions with mapped current host frame and dispatch
-   f1/f4/fa. Match one call_start by origin sequence, PC, opcode and host frame,
-   plus parent_host_frame_id. Bind actual packet28 opcode to current dispatch;
+   literal 0xf1 frontend conditions with mapped current host frame and dispatch
+   0xf1/0xf4/0xfa. Match one call_start by origin sequence, PC, opcode and host frame,
+   plus parent_host_frame_id. Bind actual packet on channel 28 opcode to current dispatch;
    retain its exact run/ticket/frame/code/clock and success checks. The current
    first-call filters are visible in
    [observer:356–400](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L356-L400).
-2. **Use the existing six-argument prepare for f4/fa.** CALL uses seven stack
-   arguments; f4/fa use six and the source supplies literal explicit amount 0.
+2. **Use the existing six-argument prepare for 0xf4/0xfa.** CALL uses seven stack
+   arguments; 0xf4/0xfa use six and the source supplies literal explicit amount 0.
    All 12 choose a within-paid conformation. No new preparation body is needed:
    [family selection:28–40](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L28-L40),
    [shared names:142–161](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/CallOpcodes.lean#L142-L161).
@@ -79,27 +79,27 @@ is read from the real parent CALLVALUE cell, not inferred from “no transfer.�
    exists 1 / size > 0 and actual property 0, so the warm-only resolver journal pairs
    remain cancelling. Do not select a special transfer/touch/delegation entry.
    See [raw builders:954–1112](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L954-L1112).
-   Existing entry chooses f4 storage owner, caller, apparent value and static
+   Existing entry chooses 0xf4 storage owner, caller, apparent value and static
    inheritance from its opcode and real parent context:
    [entry:94–126](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/CallEntry.lean#L94-L126).
-   f4 is not the EIP-7702 property/packet31 path. Actual target I's code must be
-   resolved from I's KV16 metadata and catalogue, while storage remains P.
+   0xf4 is not the EIP-7702 property/packet on channel 31 path. Actual target I's code must be
+   resolved from I's KV kind 16 metadata and catalogue, while storage remains P.
    The call-start `target_account` snapshot for DELEGATECALL describes storage
    context P and must not be mistaken for I's code identity.
 4. **Generalize observation checks by scheme.** CALL/STATICCALL child CALLER
-   equals parent storage ADDRESS; f4 child CALLER equals actual parent cold field 0x33.
-   CALL/STATICCALL storage becomes target; f4 storage stays parent context.
-   Child static is parent static OR opcode fa. Apparent value is explicit CALL
-   amount, zero for fa, inherited actual cold field 0x34 for f4. Preserve the current
+   equals parent storage ADDRESS; 0xf4 child CALLER equals actual parent cold field 0x33.
+   CALL/STATICCALL storage becomes target; 0xf4 storage stays parent context.
+   Child static is parent static OR opcode 0xfa. Apparent value is explicit CALL
+   amount, zero for 0xfa, inherited actual cold field 0x34 for 0xf4. Preserve the current
    generic generated-context checker and code-hash→handle check; remove only
-   the observer's root/f1/false-static assumptions. Compare calldata blobs
+   the observer's root/0xf1/false-static assumptions. Compare calldata blobs
    against genuine parent RAM bytes; descriptors continue to borrow that RAM.
 5. **Retain frame routing and true allocation.** For every actual entry, map the
    unique observed child host ID to the freshly emitted circuit owner and keep
-   actual child25. Never derive owner from the host ID: intervening log snapshots
+   actual child lease on channel 25. Never derive owner from the host ID: intervening log snapshots
    consume the same allocator. At return, use the existing success/copy adapter
    and frame map to restore the parent, then continue the trace. Keep distinct
-   saved height and memory checks: f4 sites save H = 5 / M = 3; all four static sites
+   saved height and memory checks: 0xf4 sites save H = 5 / M = 3; all four static sites
    save H = 17 / M = 13, whereas the first H = 3 / M = 3 fixture hid a potential swap.
 
 No additional target code image is needed beyond the six already preloaded.
