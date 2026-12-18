@@ -43,6 +43,7 @@ pub struct WordProgram {
     word_count: usize,
     permutation: Option<PermutationPlan>,
     factored_opening: bool,
+    staged_opening: bool,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -62,6 +63,7 @@ pub struct ProvingProfile {
     pub batching_and_transpose_ms: f64,
     pub sumcheck_and_pcs_opening_ms: f64,
     pub opening: WordOpeningProfile,
+    pub staged: Option<super::staged::StagedProfile>,
     pub total_ms: f64,
 }
 
@@ -282,6 +284,7 @@ impl WordProgram {
             word_count,
             permutation,
             factored_opening: false,
+            staged_opening: false,
         })
     }
 
@@ -294,6 +297,18 @@ impl WordProgram {
             bytes.extend_from_slice(&self.context.0);
             self.context = Digest(keccak256::hash(&bytes));
             self.factored_opening = true;
+        }
+        self
+    }
+
+    /// Select separate local frontier, T2, matrix and T1 reductions before W.
+    /// This is a separately keyed proof format; no verifier fallback is used.
+    pub fn with_staged_opening(mut self) -> Self {
+        if !self.staged_opening {
+            let mut bytes = b"ZoltraaK.word-chiplets.staged-transport.v1".to_vec();
+            bytes.extend_from_slice(&self.context.0);
+            self.context = Digest(keccak256::hash(&bytes));
+            self.staged_opening = true;
         }
         self
     }
@@ -454,6 +469,51 @@ impl WordProgram {
             .zip(&batches)
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
+        if self.staged_opening {
+            let primary_words = words.len();
+            let padded_image_words = dense.iter().flat_map(|d| &d.ports).map(Vec::len).sum();
+            let terms: Vec<_> = claims
+                .iter()
+                .zip(&batches)
+                .flat_map(|(claim, &batch)| claim.image_terms(batch))
+                .collect();
+            let (point, staged) = super::staged::prove(
+                &layout,
+                frames,
+                words,
+                dense,
+                &terms,
+                session.transcript_mut(),
+            )?;
+            let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
+            let stage = Instant::now();
+            let (proof, opening) = session.finish_point_profiled(&point.point, point.value)?;
+            let sumcheck_and_pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
+            return Ok((
+                proof,
+                ProvingProfile {
+                    primary_words,
+                    layout_compile_ms,
+                    live_image_words: layout
+                        .shapes()
+                        .iter()
+                        .map(|s| usize::from(s.signature.ports) * s.live_instances)
+                        .sum(),
+                    padded_image_words,
+                    pack_ms,
+                    matrix_and_secondary_tiling_ms,
+                    commitment_and_ood_ms,
+                    permutation_preparation_ms,
+                    permutation_argument_ms,
+                    families,
+                    batching_and_transpose_ms,
+                    sumcheck_and_pcs_opening_ms,
+                    opening,
+                    staged: Some(staged),
+                    total_ms: started.elapsed().as_secs_f64() * 1000.,
+                },
+            ));
+        }
         let factored = if self.factored_opening {
             let _span = tracing::info_span!("Direct descriptor preparation").entered();
             let terms: Vec<_> = claims
@@ -542,6 +602,7 @@ impl WordProgram {
             batching_and_transpose_ms,
             sumcheck_and_pcs_opening_ms,
             opening,
+            staged: None,
             total_ms: started.elapsed().as_secs_f64() * 1000.,
         };
         Ok((proof, profile))
@@ -649,6 +710,18 @@ impl WordProgram {
             .zip(&batches)
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
+        if self.staged_opening {
+            let terms: Vec<_> = claims
+                .iter()
+                .zip(&batches)
+                .flat_map(|(claim, &batch)| claim.image_terms(batch))
+                .collect();
+            let point =
+                super::staged::read(&layout, &terms, target, session.transcript_mut()).ok()?;
+            return session
+                .finish_point(&point.point, point.value)
+                .then_some(());
+        }
         if self.factored_opening {
             let terms: Vec<_> = claims
                 .iter()

@@ -1,0 +1,714 @@
+//! Explicit local-word frontier -> T2 -> M -> T1 -> ordinary PCS reductions.
+//! This first version finishes existing local IOPs before the extra frontier
+//! sumcheck. It does not claim native/ring operation-checking rounds are shared.
+use super::{
+    dyadic::WordLayout,
+    factored::ImageTerm,
+    functional::Rank1Term,
+    tiling::{ChipletId, DenseChiplet},
+};
+use crate::{E, Error, ErrorPath, Result};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WordEvaluation {
+    pub point: Vec<E>,
+    pub value: E,
+}
+#[derive(Clone, Debug, serde::Serialize, Default)]
+pub struct StagedProfile {
+    pub plan_compile_ms: f64,
+    pub local_frontier_ms: f64,
+    pub canonical_gather_ms: f64,
+    pub secondary_coefficients_ms: f64,
+    pub secondary_sumcheck_ms: f64,
+    pub visit_projection_ms: f64,
+    pub matrix_coefficients_ms: f64,
+    pub matrix_sumcheck_ms: f64,
+    pub primary_coefficients_ms: f64,
+    pub primary_sumcheck_ms: f64,
+    pub canonical_image_words: usize,
+    pub projected_source_words: usize,
+    pub primary_tiles: usize,
+    pub secondary_tiles: usize,
+    pub matrix_nonzeros: usize,
+    pub frontier_ports: usize,
+    pub frontier_prefix_capacity_bytes: usize,
+    pub image_prefix_capacity_bytes: usize,
+    pub projected_capacity_bytes: usize,
+    pub primary_prefix_capacity_bytes: usize,
+}
+struct Plan {
+    rows: Vec<(usize, usize)>,
+    index: BTreeMap<(usize, usize), usize>,
+    used: Vec<BTreeSet<usize>>,
+    visit_bits: usize,
+    row_bits: usize,
+    column_bits: usize,
+    component_bits: usize,
+}
+fn bits(n: usize) -> usize {
+    n.max(1).next_power_of_two().ilog2() as usize
+}
+fn invalid(s: &'static str) -> Error {
+    Error::must_not_happen(ErrorPath::Statement, s)
+}
+fn rejected(s: &'static str) -> Error {
+    Error::new(ErrorPath::Verification, crate::ErrorType::ProofRejected, s)
+}
+fn mul(a: E, b: E) -> E {
+    super::weight_table::multiply(a, b)
+}
+fn eq(point: &[E], address: usize) -> E {
+    point.iter().enumerate().fold(E::ONE, |x, (i, &r)| {
+        mul(x, if address >> i & 1 == 0 { E::ONE + r } else { r })
+    })
+}
+fn kernel(a: &[E], b: &[E]) -> E {
+    assert_eq!(a.len(), b.len());
+    a.iter()
+        .zip(b)
+        .fold(E::ONE, |p, (&a, &b)| mul(p, E::ONE + a + b))
+}
+fn prefix_product(low: &[E], high: &[E], bound: usize) -> E {
+    if bound == 1usize << low.len() {
+        return low
+            .iter()
+            .zip(high)
+            .fold(E::ONE, |p, (&a, &b)| mul(p, a + b));
+    }
+    let (mut less, mut equal) = (E::ZERO, E::ONE);
+    for i in (0..low.len()).rev() {
+        less = mul(less, low[i] + high[i]);
+        if bound >> i & 1 != 0 {
+            less += mul(equal, low[i]);
+            equal = mul(equal, high[i]);
+        } else {
+            equal = mul(equal, low[i]);
+        }
+    }
+    less
+}
+fn prefix_mass(point: &[E], bound: usize) -> E {
+    prefix_product(
+        &point.iter().map(|&x| E::ONE + x).collect::<Vec<_>>(),
+        point,
+        bound,
+    )
+}
+fn point_prefix_mle(source: &[E], query: &[E], bound: usize) -> E {
+    assert!(query.len() >= source.len());
+    let lo: Vec<_> = source
+        .iter()
+        .zip(query)
+        .map(|(&a, &b)| mul(E::ONE + a, E::ONE + b))
+        .collect();
+    let hi: Vec<_> = source.iter().zip(query).map(|(&a, &b)| mul(a, b)).collect();
+    mul(
+        prefix_product(&lo, &hi, bound),
+        eq(&query[source.len()..], 0),
+    )
+}
+impl Plan {
+    fn compile(layout: &WordLayout<'_>) -> Self {
+        let mut used = vec![BTreeSet::new(); layout.components.len()];
+        for (c, component) in layout.components.iter().enumerate() {
+            for call in &component.invocations {
+                used[c].extend(call.image_rows.iter().map(|&r| r as usize));
+            }
+        }
+        let rows: Vec<_> = used
+            .iter()
+            .enumerate()
+            .flat_map(|(c, rows)| rows.iter().map(move |&r| (c, r)))
+            .collect();
+        let index = rows
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(i, key)| (key, i))
+            .collect();
+        Self {
+            rows,
+            index,
+            used,
+            visit_bits: bits(layout.primary.counts().iter().copied().max().unwrap_or(0) as usize),
+            row_bits: bits(
+                layout
+                    .components
+                    .iter()
+                    .map(|c| c.matrix.rows.len())
+                    .max()
+                    .unwrap_or(0),
+            ),
+            column_bits: bits(layout.primary.widths().iter().copied().max().unwrap_or(0) as usize),
+            component_bits: bits(layout.components.len()),
+        }
+    }
+    fn secondary_at(&self, layout: &WordLayout<'_>, terms: &[Rank1Term], point: &[E]) -> Result<E> {
+        let (visit, rest) = point.split_at(self.visit_bits);
+        let (row, component) = rest.split_at(self.row_bits);
+        let mut out = E::ZERO;
+        for term in terms {
+            let shape = &layout.shapes[layout.shape_index(term.chiplet)?];
+            for tile in &shape.tiles {
+                let free = tile.visit_log as usize;
+                let call = &layout.components[tile.component as usize].invocations
+                    [tile.invocation as usize];
+                let source_row = call.image_rows[term.port as usize] as usize;
+                let image_high = eq(&term.point[free..], tile.dense_offset >> free);
+                let source_high = eq(&visit[free..], tile.visit_start as usize >> free);
+                let weight = mul(
+                    kernel(&term.point[..free], &visit[..free]),
+                    mul(image_high, source_high),
+                );
+                out += mul(
+                    term.scale,
+                    mul(
+                        weight,
+                        mul(eq(row, source_row), eq(component, tile.component as usize)),
+                    ),
+                );
+            }
+        }
+        Ok(out)
+    }
+    fn affine_at(&self, layout: &WordLayout<'_>, image_point: &[E]) -> E {
+        let (visit, rest) = image_point.split_at(self.visit_bits);
+        let (row, component) = rest.split_at(self.row_bits);
+        let mut out = E::ZERO;
+        for (c, rows) in self.used.iter().enumerate() {
+            let live = prefix_mass(visit, layout.primary.counts()[c] as usize);
+            let scale = mul(eq(component, c), live);
+            for &r in rows {
+                out += mul(
+                    mul(scale, eq(row, r)),
+                    E::new(layout.components[c].matrix.rows[r].constant, 0),
+                );
+            }
+        }
+        out
+    }
+    fn matrix_at(&self, layout: &WordLayout<'_>, image_point: &[E], source_point: &[E]) -> E {
+        let row = &image_point[self.visit_bits..self.visit_bits + self.row_bits];
+        let output_component = &image_point[self.visit_bits + self.row_bits..];
+        let (column, input_component) = source_point.split_at(self.column_bits);
+        let mut out = E::ZERO;
+        for (c, rows) in self.used.iter().enumerate() {
+            let scale = mul(eq(output_component, c), eq(input_component, c));
+            for &r in rows {
+                let scale = mul(scale, eq(row, r));
+                for entry in &layout.components[c].matrix.rows[r].terms {
+                    out += mul(
+                        mul(scale, eq(column, entry.column as usize)),
+                        E::new(entry.coefficient, 0),
+                    );
+                }
+            }
+        }
+        out
+    }
+    fn primary_at(&self, layout: &WordLayout<'_>, source_point: &[E], compact: &[E]) -> E {
+        let (visit, rest) = source_point.split_at(self.visit_bits);
+        let (column, component) = rest.split_at(self.column_bits);
+        let mut out = E::ZERO;
+        for tile in layout.primary.tiles() {
+            let (v, w) = (tile.visit_log as usize, tile.word_log as usize);
+            let mut weight = eq(component, tile.component as usize);
+            weight = mul(weight, eq(&visit[v..], tile.visit_start as usize >> v));
+            weight = mul(weight, eq(&column[w..], tile.word_start as usize >> w));
+            weight = mul(weight, kernel(&visit[..v], &compact[..v]));
+            weight = mul(weight, kernel(&column[..w], &compact[v..v + w]));
+            weight = mul(weight, eq(&compact[v + w..], tile.source_offset >> (v + w)));
+            out += weight;
+        }
+        out
+    }
+}
+fn term_location(term: &ImageTerm) -> (ChipletId, u16, &[E]) {
+    match term {
+        ImageTerm::Point(t) => (t.chiplet, t.port, &t.point),
+        ImageTerm::Additive {
+            chiplet,
+            port,
+            functional,
+            ..
+        } => (*chiplet, *port, functional.point()),
+    }
+}
+fn groups(layout: &WordLayout<'_>, terms: &[ImageTerm]) -> Result<(Vec<(usize, u16)>, usize)> {
+    let mut keys = BTreeSet::new();
+    let mut record_bits = 0;
+    for term in terms {
+        let (id, port, point) = term_location(term);
+        let shape = layout.shape_index(id)?;
+        let s = &layout.shapes[shape];
+        if port >= s.signature.ports || point.len() < bits(s.live_instances) || point.len() > 24 {
+            return Err(invalid("invalid staged image term"));
+        }
+        if s.live_instances == 0 {
+            return Err(invalid("staged term refers to empty chiplet"));
+        }
+        keys.insert((shape, port));
+        record_bits = record_bits.max(point.len());
+    }
+    Ok((keys.into_iter().collect(), record_bits))
+}
+fn coefficient_at(
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+    key: (usize, u16),
+    point: &[E],
+) -> Result<E> {
+    let shape = &layout.shapes[key.0];
+    let mut out = E::ZERO;
+    for term in terms {
+        let (id, port, source) = term_location(term);
+        if id != shape.signature.id || port != key.1 {
+            continue;
+        }
+        out += match term {
+            ImageTerm::Point(t) => mul(
+                t.scale,
+                point_prefix_mle(source, point, shape.live_instances),
+            ),
+            ImageTerm::Additive {
+                scale, functional, ..
+            } => mul(
+                *scale,
+                mul(
+                    functional
+                        .prefix_mle_at(&point[..source.len()], shape.live_instances)
+                        .map_err(|_| invalid("staged ring prefix mismatch"))?,
+                    eq(&point[source.len()..], 0),
+                ),
+            ),
+        };
+    }
+    Ok(out)
+}
+fn read_rounds(
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+    claim: &mut E,
+    bits: usize,
+) -> Result<Vec<E>> {
+    let mut point = Vec::with_capacity(bits);
+    for _ in 0..bits {
+        let p = t.sumcheck_round_poly(3, *claim, None)?;
+        let r = t.sample();
+        *claim = crate::transcript::poly_eval(&p, r);
+        point.push(r);
+    }
+    Ok(point)
+}
+/// Read the separately keyed staged transport after all local family claims.
+pub fn read(
+    layout: &WordLayout<'_>,
+    terms: &[ImageTerm],
+    target: E,
+    t: &mut leanvm_verifier::transcript::Transcript<'_>,
+) -> Result<WordEvaluation> {
+    let plan = Plan::compile(layout);
+    let (keys, record_bits) = groups(layout, terms)?;
+    let mut claim = target;
+    let frontier = read_rounds(t, &mut claim, record_bits)?;
+    let values = t.next_scalars(keys.len())?;
+    let mut check = E::ZERO;
+    for (&key, &value) in keys.iter().zip(&values) {
+        check += mul(coefficient_at(layout, terms, key, &frontier)?, value);
+    }
+    if check != claim {
+        return Err(rejected("staged local word frontier mismatch"));
+    }
+    let mut ordinary = Vec::with_capacity(keys.len());
+    let mut target = E::ZERO;
+    for (&(shape, port), &value) in keys.iter().zip(&values) {
+        let scale = t.sample();
+        target += mul(scale, value);
+        ordinary.push(Rank1Term {
+            chiplet: layout.shapes[shape].signature.id,
+            port,
+            scale,
+            point: frontier.clone(),
+        });
+    }
+    let image = read_rounds(
+        t,
+        &mut target,
+        plan.visit_bits + plan.row_bits + plan.component_bits,
+    )?;
+    let image_value = t.next_scalar()?;
+    if target != mul(plan.secondary_at(layout, &ordinary, &image)?, image_value) {
+        return Err(rejected("staged secondary tiling mismatch"));
+    }
+    let mut target = image_value + plan.affine_at(layout, &image);
+    let matrix_point = read_rounds(t, &mut target, plan.column_bits + plan.component_bits)?;
+    let source_value = t.next_scalar()?;
+    if target != mul(plan.matrix_at(layout, &image, &matrix_point), source_value) {
+        return Err(rejected("staged word matrix mismatch"));
+    }
+    let mut source = image[..plan.visit_bits].to_vec();
+    source.extend_from_slice(&matrix_point);
+    let mut target = source_value;
+    let compact = read_rounds(t, &mut target, bits(layout.primary.word_count().max(1)))?;
+    let value = t.next_scalar()?;
+    if target != mul(plan.primary_at(layout, &source, &compact), value) {
+        return Err(rejected("staged primary tiling mismatch"));
+    }
+    Ok(WordEvaluation {
+        point: compact,
+        value,
+    })
+}
+
+#[cfg(feature = "prover")]
+mod prover {
+    use super::super::staged_prefix::{self, Pair};
+    use super::*;
+    use primitives::{
+        field::{F64, F128, F128Unreduced},
+        transcript::ProverState,
+    };
+    use std::time::Instant;
+    fn native(x: E) -> F128 {
+        F128::new(x.c0, x.c1)
+    }
+    fn scalar(x: F128) -> E {
+        E::new(x.c0, x.c1)
+    }
+    fn ms(t: Instant) -> f64 {
+        t.elapsed().as_secs_f64() * 1000.
+    }
+    fn weights(term: &ImageTerm, n: usize) -> Result<Vec<F128>> {
+        let w = match term {
+            ImageTerm::Point(t) => t.weights_prefix(n)?,
+            ImageTerm::Additive {
+                scale, functional, ..
+            } => functional
+                .weights_prefix(n)
+                .map_err(|_| invalid("staged ring weights mismatch"))?
+                .into_iter()
+                .map(|v| mul(*scale, v))
+                .collect(),
+        };
+        Ok(w.into_iter().map(native).collect())
+    }
+    fn frontier(
+        layout: &WordLayout<'_>,
+        dense: &[DenseChiplet],
+        terms: &[ImageTerm],
+        ps: &mut ProverState,
+    ) -> Result<(Vec<Rank1Term>, usize, usize)> {
+        let (keys, bits) = groups(layout, terms)?;
+        let mut pairs = Vec::with_capacity(keys.len());
+        for &(shape, port) in &keys {
+            let n = layout.shapes[shape].live_instances;
+            let mut sum = vec![F128::ZERO; n];
+            for term in terms {
+                let (id, p, _) = term_location(term);
+                if id == layout.shapes[shape].signature.id && p == port {
+                    for (out, w) in sum.iter_mut().zip(weights(term, n)?) {
+                        *out += w;
+                    }
+                }
+            }
+            pairs.push(Pair::words(
+                sum,
+                dense[shape].ports[port as usize][..n].to_vec(),
+            ));
+        }
+        let capacity = pairs.iter().map(Pair::capacity_bytes).sum();
+        let point = staged_prefix::prove(&mut pairs, bits, ps);
+        let values: Vec<_> = pairs.iter().map(|p| p.terminal().1).collect();
+        ps.add_scalars(&values);
+        // Values are all bound before independent transport batching weights.
+        let ordinary = keys
+            .iter()
+            .map(|&(shape, port)| Rank1Term {
+                chiplet: layout.shapes[shape].signature.id,
+                port,
+                scale: scalar(ps.sample()),
+                point: point.clone(),
+            })
+            .collect();
+        Ok((ordinary, keys.len(), capacity))
+    }
+    fn canonical(plan: &Plan, layout: &WordLayout<'_>, dense: &[DenseChiplet]) -> Vec<Vec<u64>> {
+        plan.rows
+            .iter()
+            .map(|&(c, row)| {
+                let mut out = vec![0; layout.primary.counts()[c] as usize];
+                let (invocation, port) = layout.components[c]
+                    .invocations
+                    .iter()
+                    .enumerate()
+                    .find_map(|(i, call)| {
+                        call.image_rows
+                            .iter()
+                            .position(|&r| r as usize == row)
+                            .map(|p| (i, p))
+                    })
+                    .unwrap();
+                let id = layout.components[c].invocations[invocation].chiplet;
+                let shape = layout.shape_index(id).unwrap();
+                for tile in &layout.shapes[shape].tiles {
+                    if tile.component as usize == c && tile.invocation as usize == invocation {
+                        let n = 1usize << tile.visit_log;
+                        out[tile.visit_start as usize..tile.visit_start as usize + n]
+                            .copy_from_slice(
+                                &dense[shape].ports[port][tile.dense_offset..tile.dense_offset + n],
+                            );
+                    }
+                }
+                out
+            })
+            .collect()
+    }
+    fn secondary_weights(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        terms: &[Rank1Term],
+    ) -> Result<Vec<Vec<F128>>> {
+        let mut out: Vec<_> = plan
+            .rows
+            .iter()
+            .map(|&(c, _)| vec![F128::ZERO; layout.primary.counts()[c] as usize])
+            .collect();
+        for term in terms {
+            let shape = &layout.shapes[layout.shape_index(term.chiplet)?];
+            let weights = term.weights_prefix(shape.live_instances)?;
+            for tile in &shape.tiles {
+                let call = &layout.components[tile.component as usize].invocations
+                    [tile.invocation as usize];
+                let row = call.image_rows[term.port as usize] as usize;
+                let index = plan.index[&(tile.component as usize, row)];
+                let start = tile.visit_start as usize;
+                for i in 0..1usize << tile.visit_log {
+                    out[index][start + i] += native(weights[tile.dense_offset + i]);
+                }
+            }
+        }
+        Ok(out)
+    }
+    fn secondary(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        pairs: &mut Vec<Pair>,
+        ps: &mut ProverState,
+    ) -> (Vec<E>, E) {
+        let mut point = staged_prefix::prove(pairs, plan.visit_bits, ps);
+        let mut row_weights: Vec<_> = layout
+            .components
+            .iter()
+            .map(|c| vec![F128::ZERO; c.matrix.rows.len()])
+            .collect();
+        let mut row_values = row_weights.clone();
+        for (&(c, row), pair) in plan.rows.iter().zip(pairs.iter()) {
+            let (a, b) = pair.terminal();
+            row_weights[c][row] = a;
+            row_values[c][row] = b;
+        }
+        pairs.clear();
+        for (a, b) in row_weights.into_iter().zip(row_values) {
+            pairs.push(Pair::field(a, b));
+        }
+        point.extend(staged_prefix::prove(pairs, plan.row_bits, ps));
+        let (a, b): (Vec<_>, Vec<_>) = pairs.iter().map(Pair::terminal).unzip();
+        pairs.clear();
+        pairs.push(Pair::field(a, b));
+        point.extend(staged_prefix::prove(pairs, plan.component_bits, ps));
+        let value = scalar(pairs[0].terminal().1);
+        ps.add_scalar(native(value));
+        (point, value)
+    }
+    fn project(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        frames: &[Vec<Vec<u64>>],
+        visit: &[E],
+    ) -> Vec<Vec<F128>> {
+        let n = layout.primary.counts().iter().copied().max().unwrap_or(0) as usize;
+        let weights: Vec<_> = super::super::weight_table::scaled_eq_prefix(visit, n, E::ONE)
+            .into_iter()
+            .map(native)
+            .collect();
+        layout
+            .primary
+            .widths()
+            .iter()
+            .enumerate()
+            .map(|(c, &width)| {
+                (0..width as usize)
+                    .map(|column| {
+                        parallel::fold_reduce(
+                            frames[c].len(),
+                            || F128Unreduced::ZERO,
+                            |sum, i| {
+                                *sum ^= weights[i].mul_base_unreduced(F64(frames[c][i][column]));
+                            },
+                            |a, b| a ^ b,
+                        )
+                        .reduce()
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+    fn matrix_weights(plan: &Plan, layout: &WordLayout<'_>, image: &[E]) -> Vec<Vec<F128>> {
+        let row = &image[plan.visit_bits..plan.visit_bits + plan.row_bits];
+        let component = &image[plan.visit_bits + plan.row_bits..];
+        layout
+            .primary
+            .widths()
+            .iter()
+            .enumerate()
+            .map(|(c, &width)| {
+                let mut out = vec![F128::ZERO; width as usize];
+                let component = native(eq(component, c));
+                for &r in &plan.used[c] {
+                    let scale = component * native(eq(row, r));
+                    for e in &layout.components[c].matrix.rows[r].terms {
+                        out[e.column as usize] += scale.mul_base(F64(e.coefficient));
+                    }
+                }
+                out
+            })
+            .collect()
+    }
+    fn matrix(plan: &Plan, mut pairs: Vec<Pair>, ps: &mut ProverState) -> (Vec<E>, E) {
+        let mut point = staged_prefix::prove(&mut pairs, plan.column_bits, ps);
+        let (a, b): (Vec<_>, Vec<_>) = pairs.iter().map(Pair::terminal).unzip();
+        let mut pairs = [Pair::field(a, b)];
+        point.extend(staged_prefix::prove(&mut pairs, plan.component_bits, ps));
+        let value = scalar(pairs[0].terminal().1);
+        ps.add_scalar(native(value));
+        (point, value)
+    }
+    fn primary_weights(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        source: &[E],
+        word_count: usize,
+    ) -> Vec<F128> {
+        let (visit, rest) = source.split_at(plan.visit_bits);
+        let (column, component) = rest.split_at(plan.column_bits);
+        let n = layout.primary.counts().iter().copied().max().unwrap_or(0) as usize;
+        let width = layout.primary.widths().iter().copied().max().unwrap_or(0) as usize;
+        let visits: Vec<_> = super::super::weight_table::scaled_eq_prefix(visit, n, E::ONE)
+            .into_iter()
+            .map(native)
+            .collect();
+        let columns: Vec<_> = super::super::weight_table::scaled_eq_prefix(column, width, E::ONE)
+            .into_iter()
+            .map(native)
+            .collect();
+        let mut out = vec![F128::ZERO; word_count];
+        for tile in layout.primary.tiles() {
+            let scale = native(eq(component, tile.component as usize));
+            let count = 1usize << tile.visit_log;
+            for w in 0..1usize << tile.word_log {
+                let scale = scale * columns[tile.word_start as usize + w];
+                for v in 0..count {
+                    out[tile.source_offset + w * count + v] =
+                        scale * visits[tile.visit_start as usize + v];
+                }
+            }
+        }
+        out
+    }
+    pub(super) fn prove(
+        layout: &WordLayout<'_>,
+        frames: &[Vec<Vec<u64>>],
+        words: Vec<u64>,
+        dense: Vec<DenseChiplet>,
+        terms: &[ImageTerm],
+        ps: &mut ProverState,
+    ) -> Result<(WordEvaluation, StagedProfile)> {
+        let stage = Instant::now();
+        let plan = Plan::compile(layout);
+        let mut profile = StagedProfile {
+            plan_compile_ms: ms(stage),
+            canonical_image_words: plan
+                .rows
+                .iter()
+                .map(|&(c, _)| layout.primary.counts()[c] as usize)
+                .sum(),
+            projected_source_words: layout.primary.widths().iter().map(|&x| x as usize).sum(),
+            primary_tiles: layout.primary.tiles().len(),
+            secondary_tiles: layout.shapes.iter().map(|s| s.tiles.len()).sum(),
+            matrix_nonzeros: plan
+                .used
+                .iter()
+                .enumerate()
+                .map(|(c, rs)| {
+                    rs.iter()
+                        .map(|&r| layout.components[c].matrix.rows[r].terms.len())
+                        .sum::<usize>()
+                })
+                .sum(),
+            ..Default::default()
+        };
+        let stage = Instant::now();
+        let (ordinary, ports, capacity) = frontier(layout, &dense, terms, ps)?;
+        profile.frontier_ports = ports;
+        profile.frontier_prefix_capacity_bytes = capacity;
+        profile.local_frontier_ms = ms(stage);
+        let stage = Instant::now();
+        let values = canonical(&plan, layout, &dense);
+        drop(dense);
+        profile.canonical_gather_ms = ms(stage);
+        let stage = Instant::now();
+        let weights = secondary_weights(&plan, layout, &ordinary)?;
+        let mut pairs: Vec<_> = weights
+            .into_iter()
+            .zip(values)
+            .map(|(a, b)| Pair::words(a, b))
+            .collect();
+        profile.image_prefix_capacity_bytes = pairs.iter().map(Pair::capacity_bytes).sum();
+        profile.secondary_coefficients_ms = ms(stage);
+        let stage = Instant::now();
+        let (image, _) = secondary(&plan, layout, &mut pairs, ps);
+        drop(pairs);
+        profile.secondary_sumcheck_ms = ms(stage);
+        let stage = Instant::now();
+        let values = project(&plan, layout, frames, &image[..plan.visit_bits]);
+        profile.visit_projection_ms = ms(stage);
+        let stage = Instant::now();
+        let weights = matrix_weights(&plan, layout, &image);
+        let pairs: Vec<_> = weights
+            .into_iter()
+            .zip(values)
+            .map(|(a, b)| Pair::field(a, b))
+            .collect();
+        profile.projected_capacity_bytes = pairs.iter().map(Pair::capacity_bytes).sum();
+        profile.matrix_coefficients_ms = ms(stage);
+        let stage = Instant::now();
+        let (matrix_point, _) = matrix(&plan, pairs, ps);
+        profile.matrix_sumcheck_ms = ms(stage);
+        let mut source = image[..plan.visit_bits].to_vec();
+        source.extend(matrix_point);
+        let stage = Instant::now();
+        let weights = primary_weights(&plan, layout, &source, words.len());
+        let mut pair = [Pair::words(weights, words)];
+        profile.primary_prefix_capacity_bytes = pair[0].capacity_bytes();
+        profile.primary_coefficients_ms = ms(stage);
+        let stage = Instant::now();
+        let point = staged_prefix::prove(&mut pair, bits(layout.primary.word_count().max(1)), ps);
+        let value = scalar(pair[0].terminal().1);
+        ps.add_scalar(native(value));
+        profile.primary_sumcheck_ms = ms(stage);
+        drop(pair);
+        Ok((WordEvaluation { point, value }, profile))
+    }
+}
+#[cfg(feature = "prover")]
+pub fn prove(
+    layout: &WordLayout<'_>,
+    frames: &[Vec<Vec<u64>>],
+    words: Vec<u64>,
+    dense: Vec<DenseChiplet>,
+    terms: &[ImageTerm],
+    transcript: &mut primitives::transcript::ProverState,
+) -> Result<(WordEvaluation, StagedProfile)> {
+    prover::prove(layout, frames, words, dense, terms, transcript)
+}

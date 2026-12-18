@@ -135,6 +135,81 @@ impl WordProverSession {
             .map(|(proof, _)| proof)
     }
 
+    /// Authenticate an ordinary point already returned by a staged reduction.
+    /// The caller has bound its value in this same transcript.
+    pub fn finish_point_profiled(
+        mut self,
+        point: &[E],
+        value: E,
+    ) -> Result<(Vec<u8>, WordOpeningProfile)> {
+        use primitives::field::F128;
+        use std::time::Instant;
+        let overall = Instant::now();
+        if point.len() != self.word_count.next_power_of_two().ilog2() as usize {
+            return Err(invalid("staged PCS point width mismatch"));
+        }
+        let word_count = self.word_count;
+        let pcs_written_words = self.stack.len();
+        let stage = Instant::now();
+        let point_claim = pcs::stack_open::StackClaim::Point {
+            offset: 0,
+            low_point: point.iter().map(|x| F128::new(x.c0, x.c1)).collect(),
+            value: F128::new(value.c0, value.c1),
+        };
+        let config = leanvm_verifier::derive_config(self.log_words, 1)
+            .map_err(|_| invalid("unsupported staged PCS configuration"))?;
+        let lanes = 1usize << config.folds[0];
+        let claims = [point_claim, self.ood];
+        let ring = pcs::stack_open::RingSwitchOpen {
+            offset: 0,
+            claims: vec![],
+        };
+        let claim_preparation_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        pcs::stack_open::open_batch_mixed_whir_stacked(
+            &mut self.transcript,
+            self.log_words,
+            self.stack,
+            self.data,
+            &config,
+            &claims,
+            &ring,
+        );
+        let pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        drop(claims);
+        drop(ring);
+        drop(config);
+        let proof = self.transcript.into_proof();
+        let cleanup_ms = stage.elapsed().as_secs_f64() * 1000.;
+        Ok((
+            proof,
+            WordOpeningProfile {
+                word_count,
+                product_domain_words: 0,
+                pcs_written_words,
+                pcs_domain_words: 1usize << self.log_words,
+                sumcheck_rounds: 0,
+                sumcheck_table_capacity_bytes: 0,
+                pcs_basis_kind: "staged_point",
+                pcs_identity_columns: 0,
+                pcs_input_point_terms: 2,
+                pcs_point_terms: 2,
+                pcs_additive_maps: 0,
+                pcs_additive_groups: 0,
+                pcs_scalar_basis_terms: 2,
+                pcs_basis_lane_rows: lanes,
+                pcs_basis_a_payload_bytes: 2 * lanes * 16,
+                table_preparation_ms: 0.,
+                product_sumcheck_ms: 0.,
+                claim_preparation_ms,
+                pcs_opening_ms,
+                cleanup_ms,
+                total_ms: overall.elapsed().as_secs_f64() * 1000.,
+            },
+        ))
+    }
+
     /// Direct factored opening. This protocol has no preliminary full-primary
     /// product sumcheck; the caller must select it in its pre-commitment key.
     pub fn finish_factored_profiled(
@@ -526,6 +601,43 @@ impl<'proof> WordVerifierSession<'proof> {
     /// point. Structured matrix/tiling contraction need not materialize weights.
     pub fn finish_functional(self, evaluate: impl FnMut(&[E]) -> Option<E>, target: E) -> bool {
         self.checked_finish(evaluate, target).is_some()
+    }
+
+    /// Close one ordinary point from the explicitly staged transport.
+    pub fn finish_point(mut self, point: &[E], value: E) -> bool {
+        if point.len() != self.word_count.next_power_of_two().ilog2() as usize {
+            return false;
+        }
+        if self
+            .transcript
+            .grind_check(leanvm_verifier::BATCH_GRINDING_BITS)
+            .is_err()
+        {
+            return false;
+        }
+        for _ in 0..PCS_RESERVED_MAP_SCALARS {
+            self.transcript.sample();
+        }
+        let evaluation: leanvm_verifier::StackClaim = (
+            Box::new(move |x| {
+                crate::transcript::eq_eval(point, &x[..point.len()])
+                    * crate::transcript::eq_index(&x[point.len()..], 0)
+            }),
+            value,
+        );
+        if leanvm_verifier::verify_stacked_opening(
+            &mut self.transcript,
+            self.root,
+            self.log_words,
+            self.lanes,
+            1,
+            &[evaluation, self.ood],
+        )
+        .is_err()
+        {
+            return false;
+        }
+        self.transcript.finish().is_ok()
     }
 
     /// Reader for the separately keyed direct factored opening. Every term and
