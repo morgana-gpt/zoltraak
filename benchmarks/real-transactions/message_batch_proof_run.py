@@ -25,6 +25,8 @@ def main():
                  'boundaries', 'witness-batch-manifest', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--witness-batch-manifest-sha256', required=True)
+    parser.add_argument('--benchmark', action='store_true',
+        help='One warmup, three untraced complete producers and one separate exact diagnostic')
     parser.add_argument('--compile-timeout-seconds', type=int, default=900)
     parser.add_argument('--proof-timeout-seconds', type=int, default=1800)
     args = parser.parse_args()
@@ -63,16 +65,22 @@ def main():
         info = item['outputs']['message-witness.json']
         witness_inputs.append(common.pin(info['path'], info['sha256']))
     runtime, libraries = common.checked_runtime(args.runtime_manifest)
+    tracing = [record for record in runtime['libraries'] if record['target'] == 'tracing']
+    common.require(len(tracing) == 1, 'Require the unique frozen tracing library')
+    tracing = common.pin(tracing[0]['frozen'], tracing[0]['sha256'])
     driver = common.ROOT / 'benchmarks/real-transactions/message_batch_proof.rs'
     helper = common.ROOT / 'benchmarks/real-transactions/message_claim.rs'
     source_files = {str(path.relative_to(common.ROOT)): common.digest(path)
-        for path in (driver, helper, Path(__file__), Path(common.__file__),
+        for path in (driver, helper, common.ROOT / 'benchmarks/real-transactions/message_batch_metrics.rs',
+            common.ROOT / 'benchmarks/common-layer-profile/support/profile.rs', Path(__file__), Path(common.__file__),
             common.ROOT / 'benchmarks/real-transactions/tx29_message_run.py')}
     output.mkdir(parents=True)
     executable = output / 'actual-message-batch-proof'
     compile_command = common.compile_command(executable, libraries)
     compile_command[compile_command.index(str(common.ROOT / 'benchmarks/real-transactions/tx0_entry_prefix.rs'))] = str(driver)
-    produce = [str(executable), inputs['base']['path'], inputs['guarded']['path'],
+    compile_command += ['--extern', f"tracing={tracing['path']}"]
+    produce = [str(executable), *(['--benchmark'] if args.benchmark else []),
+        inputs['base']['path'], inputs['guarded']['path'],
         inputs['worker']['path'], inputs['guard_manifest']['path'], inputs['boundaries']['path'],
         inputs['witness_batch_manifest']['path'], args.witness_batch_manifest_sha256,
         str(output / 'proof')]
@@ -83,6 +91,13 @@ def main():
         runtime_policy=common.runtime_identity(common.digest(args.runtime_manifest)),
         retained_producer_runtimes=list(producer_runtimes.values()),
         retained_witnesses_require_actual_program_validation=True,
+        benchmark=args.benchmark, sample_plan=dict(warmup=1 if args.benchmark else 0,
+            measured_untraced=3 if args.benchmark else 1, separate_diagnostic=1 if args.benchmark else 0),
+        witness_generation=dict(measured_here=False, source_manifest=inputs['witness_batch_manifest'],
+            completed_runs=[dict(transaction_index=item['transaction_index'], run=item['run'])
+                for item in batch['completed']],
+            scope='External genuine WG runs; unavailable elapsed counters are not inferred or mixed with proof latency'),
+        tracing_library=tracing,
         libraries=runtime['libraries'], compiler_environment=runtime['compiler_environment'],
         commands=dict(compile_driver=compile_command, validate_pack_prove_verify=produce),
         workers=4, total_address_space_cap_bytes=24 << 30,
@@ -120,10 +135,22 @@ def main():
             and report['bridge_components'] == 912 and report['one_entry_count'] == 1
             and report['pending_native_checks'] == 2 and report['native_crypto_checked'] is False,
             'Actual aggregate proof report has a different conditional scope')
+        common.require(report['benchmark'] is args.benchmark
+            and len(report['untraced_samples']) == (4 if args.benchmark else 1)
+            and all(sample['accepted'] is True and sample['traced'] is False
+                and sample['warmup'] is (args.benchmark and index == 0)
+                for index, sample in enumerate(report['untraced_samples'])),
+            'Actual aggregate sample plan/acceptance differs')
+        if args.benchmark:
+            common.require(report['diagnostic']['excluded_from_primary'] is True
+                and report['diagnostic']['accepted'] is True
+                and report['diagnostic']['proof_bytes_exact'] is True
+                and report['diagnostic']['header_exact'] is True,
+                'Diagnostic must accept and preserve the exact untraced stream')
         manifest['outputs'] = {str(path.relative_to(output)): common.pin(path)
             for path in (output / 'proof').iterdir() if path.is_file()}
         manifest.update(completed=True, all_children_reaped=True, aggregate_proof_accepted=True,
-            pending_native_checks=2, timing_scope='single correctness gate; no throughput extrapolation')
+            pending_native_checks=2, timing_scope='Separate untraced producer latencies and optional diagnostic; no block forecast')
     except BaseException as error:
         active = manifest.pop('active', None)
         if active:
