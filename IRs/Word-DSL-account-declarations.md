@@ -152,6 +152,9 @@ histories but are not equated to active-world trie storage. Root completion,
 settlement coverage, allocation and zero-epoch authorization have not been
 replaced by a caller-chosen deletion flag or a hash predicate. Settlement
 request/completion channel IDs remain unassigned at this checkpoint.
+The proposed ownership and coverage protocol is specified in
+[Transaction settlement](Word-DSL-transaction-settlement-plan.md); it is
+still a design pending review and implementation.
 
 ## Compiled sizes
 
