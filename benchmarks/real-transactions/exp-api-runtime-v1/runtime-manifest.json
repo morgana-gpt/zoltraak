@@ -1,0 +1,1675 @@
+{
+  "completed": true,
+  "source_commit": "a2f4acc32abbbd20f17b0a5a070c1062bb5736a4",
+  "compiled_source_commit": "a2f4acc32abbbd20f17b0a5a070c1062bb5736a4",
+  "build_kind": "direct-rustc RCS-only EXP recipe API;91 unchanged frozen dependencies",
+  "source_root": "/home/codex/work/lean-agents/block-message-accounting",
+  "source_sha256": {
+    "src/description.rs": "e2c5ae6648fa5d2aec9c989571ccf6ceebf7f0b82abb8501c93325ea05f504f2",
+    "src/description/projection.rs": "6bf4c6493bb5ddb0bfa907b181384bc997b9a6c377a21e160aad8a10ef850918",
+    "src/dsl/README.md": "1b2343386be79cd2e428e220a92e272b94e2446ffe5d801f78265f0692f14d04",
+    "src/dsl/affine.rs": "d21536c8ecc6070e6cc8972980da36dba4e23eadbd640019e47556830d8f6e45",
+    "src/dsl/execute.rs": "a32dd44db24e3544779e6b235cbff0a44607e3bed54c0575dbb101072c09b2a4",
+    "src/dsl/field.rs": "77f62c7e1413c9c4190f5da4bb3ce4a11a07ec55888b3e528c1fef2de475dfa0",
+    "src/dsl/lower.rs": "d13b9a21b6e1f65388f36fb03ab362a06a386e37f90e007eaf09ade9d6f4aba3",
+    "src/dsl/mod.rs": "851f306cdde17536040cc8f5c8f79ae88294dc063e03c0f86cfb085a231463ff",
+    "src/dsl/native.rs": "878d0870a8a6e4bb2768945859d0a796f6eed8a112e1208cdb7cff73434c6d2a",
+    "src/dsl/program.rs": "d2f3e3714c89bb22c038ca911f27b8c27239587a3693c49514ae78d8c78c4b6f",
+    "src/dsl/registry.rs": "e4965923415ae56ca8a6bf3d58e702770bddbad3ff8fd4e77eca416d1d2fbaad",
+    "src/dsl/rust.rs": "70a03782b1d0f1808eee6ca0bf7b30477535c73bd17ee3050f197f046a416eba",
+    "src/dsl/subcircuit.rs": "372fe1d15f101721bc44c7a3d4083fd89b00fa9db3b7e35761094a923d9c0830",
+    "src/dsl/typed.rs": "761d735241308a86dbcc81023b78edb2d8fdc308b3a4a97627b2af47c2cede9e",
+    "src/dsl/typed_backend.rs": "a46841fe6633a9e66329c777102a16028081d37e93960b7c687ab34ffb014b83",
+    "src/dsl/typed_layout.rs": "9591e88d59dfa99067e42320a662674f408bb32f4541e2488f7c89d31b900973",
+    "src/dsl/witness_graph.rs": "0bcc2a93630805fed382c6c073a792e36da55ee64150146692f1c2b3640300f3",
+    "src/dsl/word.rs": "b88f6c820b469459c3e9d6a759728eb5a463761100515aa872d2f5608e8c4079",
+    "src/dsl/word/accounts.rs": "65b7e43a3a9d77ae04b361b2485998f7601be94c9f14913c8dc61f1dd998f2c4",
+    "src/dsl/word/immutable_input.rs": "9cdaa81dbb80e2c1ae602da35c68e7972497a06b5efa66225f1ab4ea92a40093",
+    "src/dsl/word/kv.rs": "74ce8b428684d7cc8a93be1ad39fdc06425ca9b4436d0000c5e1e05bb40b52f9",
+    "src/dsl/word/link.rs": "632b6f5f8d3a2412a534e486e5adffc63015cb698d3f4451276402143eee732a",
+    "src/error.rs": "f49258fc4176a99f49060762dfd91fa2d353dc88932f83be6a00943a40806cab",
+    "src/kernels/FLOCK-LICENSE-APACHE": "1451f14d812ac78a159791bdeaafc7d400d888f60a8502790042930c1c9be7ff",
+    "src/kernels/FLOCK-LICENSE-MIT": "ed21a0d573a473913534aa8462b410c4c03d899900096bf3bdeb8fea650a01b5",
+    "src/kernels/LICENSE-APACHE": "ef978bc43daeb1015261f2a57aaad1b76e564836209beca219f2f8d485950f37",
+    "src/kernels/LICENSE-MIT": "a6c93f24f002f1f83604f5b728f6f7ef58dcfd9ab4d7201971b0dc8ceb36e09f",
+    "src/kernels/UPSTREAM": "a1baeb434b3f9c83205f0829649bf5ea07da66fe620e6d7fb677332c006b287c",
+    "src/kernels/mod.rs": "0735ec352ea8faa3e2a1b3e8a5aca445ac7e36896cd2e6ad255ec6e43421b001",
+    "src/kernels/packed/clmul.rs": "a5cf155241da52465dd55ab7bfea0133be7b0679dfb3f864b560ab577e001c29",
+    "src/kernels/packed/column_fold.rs": "9e84815f5247b9aee6dd2b4e115a0b9bcb02c2bf4de28adc3b93c1fbb09bef50",
+    "src/kernels/packed/groups.rs": "ba3763184db40fdcf7e578f9f7155606c2147af3cf2fadec44a87d6cef01fcd9",
+    "src/kernels/packed/mod.rs": "b2f7b7b27c4e71eba28ec2ea7bd72a36dbc843316e92e723c52013db24b1573e",
+    "src/kernels/packed/products.rs": "966463af2a0098a1b739c711b650b477479f2a628bb2e819feffc0b728ae975c",
+    "src/kernels/packed/products_gfni.rs": "70e1fe31be4dbbe3d237c8551d0dd5f6091e7fb0063ed1219188b3d1f41ae702",
+    "src/kernels/packed/table_maps.rs": "395c9f8f6beadc2a1cdd9f0ed64db508fbff641cbbc53bfd61658987dd39e778",
+    "src/kernels/product_gkr.rs": "dd48b2052be9a040edd5ebf4d7da3e99b5b3bc7358c72a388d075033b7ed1099",
+    "src/kernels/product_gkr/layout.rs": "31e88afc6f3f955d5ac2c5f28f9602c4bbf2e83f94f9896caad166d2ff0ffcc4",
+    "src/kernels/sumcheck.rs": "5ef9acbba897023cf316807a8baeab5ae4ad8b40fbd26ef96d10682f0df816b6",
+    "src/lib.rs": "b0cf61bda8e65898d77604ca1234a6199b176e3ea0981aba088dca2c6f13a33c",
+    "src/programs/aggregate/child.rs": "8f742bde1f74bc2393d64bc79f398c4fd8e71fd122f6665d0f75c6de1ecf0b14",
+    "src/programs/aggregate/closing.rs": "22b0ce308de80876032c3d7cd14e98e72808aa05897e3f73e83eaecdbac7f8a3",
+    "src/programs/aggregate/common.rs": "0fb65abc609af835e01aac237d2f41181cbbc5c514b44100eb9f0409eb8cec4a",
+    "src/programs/aggregate/common/rs64.rs": "7aa5c71459fd1d16a04ad7b9f04ea17dd7494fe55e59e3096046f2a7a10bb592",
+    "src/programs/aggregate/field.rs": "adfc6f140e63c4c2690e9c07f256d3cafb8745d874a131015b6389b135ee4248",
+    "src/programs/aggregate/field/assembly.rs": "ce30aabc4fd74ab125b3fe8e6a18cab09af12859c0396918b426e14e8239455e",
+    "src/programs/aggregate/fold.rs": "e3c4087ff074b8856d8cf5c6aef8a8eadf5e3d35895a14e98eada13e6522686b",
+    "src/programs/aggregate/gate.rs": "f9e4f8f354ad3a1863b7e7affb1a2ad67ccc37aae570e83e631a283825780c8e",
+    "src/programs/aggregate/header.rs": "83e471ba48ff42722a37d6ba423b7275250ff59c71c1e6da33ab8f6c9f1727e1",
+    "src/programs/aggregate/header/descriptor.rs": "40c23732e3043dc53a24b6ad49fc134afc2493371186db101e0fe1fc301cfbc8",
+    "src/programs/aggregate/keccak.rs": "fcc011f582d1cd90d181eb3dd5d5a31efd187022821bea947bc222d5b632e282",
+    "src/programs/aggregate/merkle.rs": "1e9949f78001384eb58c75b84809c77527a0b1d709c25364b07ccc2bacc6443b",
+    "src/programs/aggregate/merkle/witness.rs": "88a78cc9eebc7c471a453ce4b94acf221bbd5788e07fc7ba17e6476e5dda26e2",
+    "src/programs/aggregate/mod.rs": "a8de0db9b6c2b4e8b4d29d92502c5ab29cec9c01bd0833b6c3f7dff03302e052",
+    "src/programs/aggregate/partition.rs": "d28d28939cb921e343a814c90d408b8ed1da6fe081a851d0899ac524c7baf859",
+    "src/programs/aggregate/prove.rs": "18caf4efeca15f590250ec463d3686bd5c766522949f76258089087c499ea643",
+    "src/programs/aggregate/prove/scheduled.rs": "a5d75b6917c72dd8f808ab6b5a1665e7d6e15422a4bc4f19c07ebfe7c697a563",
+    "src/programs/aggregate/prove/witness.rs": "e04641394ba967b9943e75e81fb610b7f4cf7a054a6ed64626f867481339e270",
+    "src/programs/aggregate/shape.rs": "eb614764a1c047627b5e9a4c183b7a181a2836a2596ab3e419131623c0e3f418",
+    "src/programs/aggregate/sponge.rs": "8b0e7872822ba86858100d7a48dacfb784d08d13b3efa9866565f2b1669fee61",
+    "src/programs/aggregate/tests.rs": "ebb4f1593705c0f6cf86dd8a8c29cd3c6caf7e9a189c5cfe38b045100185002a",
+    "src/programs/aggregate/tiling.rs": "f164c16b3026ff45785c274f23c6450a0e460c84aabf68ac0ea0a09b9102d324",
+    "src/programs/aggregate/tiling/address.rs": "e252cfa7e908b07ac20ec80c320b789d5e0182dd7fe05ec68c57d63da2ee6dc1",
+    "src/programs/aggregate/tiling/lookup.rs": "9a70bb73bc36468baff5351d79ba3af3c80412f64e3d30a3df32cc7e8af81d8a",
+    "src/programs/aggregate/tiling/tests.rs": "b966ff3ad526d9ce2a0fe838c6b42442597256781939a9ec7111167c7d58ed73",
+    "src/programs/aggregate/tiling/tile.rs": "feb0dd4f30178a0333389943c90e99014cd0096bb818479784452094a1d1186e",
+    "src/programs/aggregate/tiling/tree.rs": "c36177e819615a3435eb6b08549dca5ad1f2b65126de7b8400c0ef1fa62c5a74",
+    "src/programs/aggregate/transcript.rs": "014ade485a85a23f709fcaa0c0384e777ca53e549c5b3fd7b4f14b0aee9a426f",
+    "src/programs/aggregate/whir.rs": "c681915b697654ae8a6b41dc919622e82aac49dc109d55a861aa0aa6a9658445",
+    "src/programs/aggregate/whir/query.rs": "624d21fa111487b4aed2ebe4f48749aff05b55da4bc296e8cbd6fe6ddd870571",
+    "src/programs/evm/admitted_message.rs": "4655c36e46f2ab7169bb92fa789444020c57366837ac3001f9dcf8844a3e1745",
+    "src/programs/evm/blake2.rs": "c6bd0be403e1bdf01c39779f3e9180a49a4d39cdc65b16fc3e7c4b197b147aaa",
+    "src/programs/evm/blake2_driver.rs": "17b0b73e776a1e18777211a2ad866cb5c7692ee9ae04666c63c90f25811ef95c",
+    "src/programs/evm/circuit.rs": "f1204819817303fdc799e209c7e436507cff2ac66917f79e5aa23c8521860889",
+    "src/programs/evm/control.rs": "4c44a9fd3ad89b6d29a25e1bccc9c8e3b678c23a2472039735ae6b332bf0c841",
+    "src/programs/evm/copy.rs": "03840a4f010d1090d302cda29780c6707c13e376d22d8412d70c08f47f805e69",
+    "src/programs/evm/declarations.rs": "4741720d96933c7c21ac797bd0775e5afcafead56c4662de82a07ef487823cfa",
+    "src/programs/evm/division_buckets.rs": "bc5b9bd0ca1e21322d90fa78d84f01bb9e7cd171e468e1d032ca1a15f607d5f3",
+    "src/programs/evm/ecrecover.rs": "96876160d2606d36d0cbd84d4761598b8fd42e05b9ec95f17214f4d369fd9245",
+    "src/programs/evm/exponentiation.rs": "2a24e937e2dfaa80a28385bd51c5d221ce8a4816405362a53cb964db68534348",
+    "src/programs/evm/hash.rs": "65b9451b089ee792ec17c17ed262e6121b801511012f88da1b0e7c9a8cde0b86",
+    "src/programs/evm/hash_precompiles.rs": "b8585817ed502a8fbde35505baddeb0b90f5db64e0f559dbf4492fbb19c29ee9",
+    "src/programs/evm/hash_slices.rs": "4bbdcdc48d40f677ff672c48239ca54f1e8f15e059571a8afa001a9c490128a7",
+    "src/programs/evm/hash_words.rs": "a9ee65f7ce9e7ec886b49a42c1fb06b22f3c2ccba4de2a972861e301051e7d3a",
+    "src/programs/evm/integer_products.rs": "e9637a24e205ce6b580958101806b82e3fdf222a6af163517b5f82274e048fe6",
+    "src/programs/evm/integers.rs": "e859b281029894318737d43956a56132e7862427e9f63742da44a8d13bc54e93",
+    "src/programs/evm/message_batch.rs": "d321690286e2fd3154dbc47d84a07a33f2a9c35da20a2c88cf1942f8e8bd3c55",
+    "src/programs/evm/message_plan.rs": "458771796203ea9794a175cbaa6b65e4230a9a5874b0aaa641d407a8e7243bdf",
+    "src/programs/evm/message_proof.rs": "7eef517a93c587d479cd4204c6e1bda26c904719b5608ebf55f245d012acca2f",
+    "src/programs/evm/message_witness.rs": "f65a374ff379c8b1688726ddbc87b4fd869a1a01c6b9a44fd35df8c3a1ef9a2d",
+    "src/programs/evm/mod.rs": "2b6f8f22fff308e5eb7b518e66f2378630ff46fe9c3f0b343529b1463e4de56e",
+    "src/programs/evm/modexp.rs": "00e5f02365c80637474443ad0daeee08ace240d9d4a517edc91b625d88213932",
+    "src/programs/evm/modexp_engine.rs": "bb732a9c9c394ab9691fb8dc2c3546a137716861586ce5a1d171d8af665da2c3",
+    "src/programs/evm/modular_integers.rs": "3d2fdd75d36025f245ccee9cb7f86cd2d5c746e347cafa5ddce962e4ba1448fa",
+    "src/programs/evm/native_products.rs": "49c714c13cc77733a85cb82a22f4e3034f6c8715c64a6b023e9da169a6ae08f3",
+    "src/programs/evm/native_receipt.rs": "b1b8735f1d939dc865686169d8ed4cfbe154c5097c5789266097914572930d36",
+    "src/programs/evm/node_hash.rs": "290dfd1c2346655dfac6f250ae530bf08cb72cde012302aa93024f2af2ad263f",
+    "src/programs/evm/restricted_shanghai.rs": "d39e488a2dc4f1abdc8843bf517980950d1f9e0991fa104e13269aff8d93c257",
+    "src/programs/evm/ripemd.rs": "5b85044a0bce6a81acb29f1b8c3c7f353f6ec7ee58cf88faa8e54a8f2a3c02cd",
+    "src/programs/evm/root_auxiliary.rs": "bcacdee9061559c759e1ac5e648181800650b85f7f609dfd559a3d6de600732b",
+    "src/programs/evm/root_public.rs": "4a4f148e5c6146b68196fb5804c64755523bcb2bdcc5878868ca2e5003c662cb",
+    "src/programs/evm/trie_accounts.rs": "3b2b00aa475a20faa8184db0f5627a7650dd0638d0621ed6d4b1013c96e7392b",
+    "src/programs/evm/trie_branch_pair.rs": "a91ef315c6c50a044643ba74f8e1eeebf78d5874e1a937e34cd7cf9995e4d977",
+    "src/programs/evm/trie_keys.rs": "39b837fe44ddd894f51395e778c63463ebeb119f4f65dcc8b90ba9a60f25e0ea",
+    "src/programs/evm/trie_leaf.rs": "66a2bf1810d791edb05ae27babb6ded35709d0b938d5848e99ba9aaf57b933d9",
+    "src/programs/evm/trie_nodes.rs": "a9d3d0ab77860026b3a014d7a490d4e2f222562be615592841f37cdcbf4a04c1",
+    "src/programs/evm/trie_shared.rs": "e65373e0fd2774e0dfdb8be6f63a4bbc1d93a4921136b56ac9d96de7372c0ca8",
+    "src/programs/evm/trie_storage.rs": "a7c00c24e8b10a5f0c4f70925e506065ab9f0df7a13629f56bdd4198279dd214",
+    "src/programs/evm/trie_traversal.rs": "b918727681ed476d186cf0c574a00385aa57c8a2f6d11025d106a97531df6a39",
+    "src/programs/evm/validate.rs": "a73af778dde1d6767e3d5963c9f58e228a4b9514f47cd7f47d58214610d2519b",
+    "src/programs/evm/visit_geometry.rs": "f70b5d32d005f4fba03deae39a09b73a6e3e912c71f96dd5d179deb0f0dcfa40",
+    "src/programs/evm/wide_products.rs": "b91d6e3bb46e4d183e6ec556076ba6e61b53bd06dc46181eeb5af25eabdc276f",
+    "src/programs/evm/wide_rect_products.rs": "784f1b0d66f6c84e55bdbb59b660a33c86e02c14a0ae3f28e8f3fe6ce2fc750c",
+    "src/programs/evm/wide_remainder.rs": "7e5c090b5b788a2fdb9587eb9b350765f1531e8634b62c4985ff33d3a216d0b0",
+    "src/programs/evm/word_circuit.rs": "8964f0c41e0c4db3e620274ee531e4163d53f60610d6e78d6380b9f04485cc52",
+    "src/programs/evm/word_circuit/packed.rs": "871974db099dab89c603f8fbcb961c1ff70c8e7d4bfbde527c672aeb01c03be4",
+    "src/programs/keccak.rs": "6e98dcb70c51dcc062ce1eed722df8c262b017fc7ffcd72523bd5c0e69cc6db3",
+    "src/programs/mod.rs": "60ff85e173cb3fd8c3863cb95fbb9c65d3190359b7e57cb394c977ca0fe41c4e",
+    "src/programs/mul256.rs": "ac11106c870025bd3e60d3d2dc4a039ecd31b33295a07acb5e3498a211b9a3be",
+    "src/programs/xmss_1_layer/mod.rs": "633c5b61018f4046838606d2f01e6ba73959237912e6a1ce267b93cfef5cb5af",
+    "src/programs/xmss_dsl/circuit.rs": "bd942a4fc5e4ad094fc2b6b59ac95a53d973d70b0254202ac2b5e468c4b56011",
+    "src/programs/xmss_dsl/layout.rs": "3a8c43270d1df482d4ce9d4015bef54ca92abcb3d2626ff574f6de3c353fbd9b",
+    "src/programs/xmss_dsl/mod.rs": "d3e12e7329f26fbb1dbf498f5341eed610fa2d3617fc26e17326b496ee94c0ef",
+    "src/programs/xmss_dsl/witness.rs": "57a6f21f5239f3716a5ce88b3837cc5fd92e250f976e366acce923000f923906",
+    "src/recursive_tensor.rs": "5d374fa7f3244bec8d8d9813245bc661a1320db002396f9ab4faf72f3e12c391",
+    "src/transcript.rs": "2b7c0adef1d890411280b4f14aa4777438d139204c87ae7f7219a6cb93fd6bd7",
+    "src/verifier/accumulation.rs": "ac6d475fb60ec07827ad9f263543e081625bdc119850f852557bb14e0a197a18",
+    "src/verifier/bitz.rs": "a54887a06071c2aa788baa3a69758d27a71c656517b32855ef2e06fcd1957b9e",
+    "src/verifier/component.rs": "4d5bc10c887b95dcd5e3d272955b1cef613a2d23d365b2001a6bf229ed07bddf",
+    "src/verifier/entries.rs": "9e18f3fa2aae374926f554caafe28d1307777dd388aefa013486bbf44e879c62",
+    "src/verifier/execution.rs": "b3bdabc80b49d01f1ac8f9c8959ef32ee30fbd94a198cd124e79e77d7de0ddaf",
+    "src/verifier/extract/mod.rs": "f18ffa8dc4ef73804685bc4578320b98a30eb174274d3aeffc66135d6a41e1a5",
+    "src/verifier/extract/scalar.rs": "b9355b6f6c7d59b03cfcf375ba5cd1ec25933ff367be760be0940efa2d6f8132",
+    "src/verifier/keccak.rs": "53e1e2fd83a8bda6e28d00c4939ec058568c0f6caa76d4476f89bb43f3f2e2b4",
+    "src/verifier/matrices.rs": "6c5ea872d7c777d357e34c2b5448ef3043129488ed34c4fef39bf510d4abec0d",
+    "src/verifier/matrices/tests.rs": "03536fe15b1db8074fc9176b6150c85891c744d9af688ac5765ce56521ca986d",
+    "src/verifier/matrices/validation_tests.rs": "2db787046aa675510bc98ac7ea09906f0f8036cfbf937c6441bb246a873d8a98",
+    "src/verifier/mod.rs": "ccf78b306f3c7d841bd4d327da9663ccf4aa283ff397a8c3d858950549dc1381",
+    "src/verifier/native.rs": "641fb07bf8aa82716ee12e24da7abc0469948aa617b29e54ef147fac40348fd2",
+    "src/verifier/opening.rs": "d30557cd7e934c868d2257b2726b9453a021de2dd8ad24e0a16e60e7e4caafc6",
+    "src/verifier/product.rs": "40216481078866817738f7bca7207ecee8a7e5ede9826108e5dd8ec3443274c6",
+    "src/verifier/program.rs": "12c99d144d8a93afb346d614a256dbca2de1f5a68444160d9537235ee165f26d",
+    "src/verifier/protocol.rs": "07ca035ba5ab2aa8bda58cd29ce801fae36d5a430eaccb80d500465b6c519474",
+    "src/verifier/prover/axis_bench.rs": "33aef109a9a01b96934ef914fc9d75fcdde9f54499206662917aa05752da7ece",
+    "src/verifier/prover/bitz_open.rs": "5266c8eceb69002c14b926706089158d8110f9e4bace0a46f529103b2bf90b75",
+    "src/verifier/prover/chi/cache.rs": "a0226f274d4aee5edc0afd2b9ec826dbd56f3ab0a821cdba74f137234c3f9fb8",
+    "src/verifier/prover/chi/mod.rs": "baddf81c14dbf9e5c48afc6a98a5da69a99e39d0e3d7d2386e341397f7719494",
+    "src/verifier/prover/chi/open.rs": "27b3052260756b632962d4bfd93890b910c28f2927374401d1cb9b8cdcbb1650",
+    "src/verifier/prover/chi/skip_clmul.rs": "c57ac206e40daf5e6d889848823fb8670f953982c96da3a9806b5952dcd9c473",
+    "src/verifier/prover/cubic.rs": "c0c6425123da82cd52022da4b4605cc8684cfa22e18ca25957894a9b62c978dd",
+    "src/verifier/prover/cubic/ranges.rs": "d106526f80ca63cbaa70065073d8a588dd5d0a3fa642ebc31c84389b0f31d938",
+    "src/verifier/prover/cubic/scheduling_tests.rs": "c7849a4357e43294b298d24ba3e168e7f58792238e3d212ccb1881f3864d055c",
+    "src/verifier/prover/fold.rs": "d69f6e051ae89579fc535b492688d8290b1078b32ebfedc8e2a29422d3ca22c9",
+    "src/verifier/prover/fold/axis.rs": "5a15664e5a0dfb9138e444007d5a323a292ecbbe9a9f3caff488dcd94f6bd23b",
+    "src/verifier/prover/fold/matrix.rs": "976944a8fea58ab6ca3463fb254d408c67466f255f96ebfb8d86acdeaa449659",
+    "src/verifier/prover/fold/tests.rs": "ff9c6c42272c3b880ccb239901d7d2db30c94ddb59eb2d00a4a913bd1cabf629",
+    "src/verifier/prover/fold/weights.rs": "aa935a5c03deccd25c0a00b41965c007db6aa76ec94e5dc163b7940359e1b392",
+    "src/verifier/prover/layer.rs": "173224810111ca57637b463a944372c62741801de85d9a5ec044319fc0a874b8",
+    "src/verifier/prover/mod.rs": "3c52d8724479022fc06ed0ce6464c90d51b509a8075ab4e982646e4688c0c4ee",
+    "src/verifier/prover/open.rs": "bc0ab3f6b77896be3eda2d869a15daa6f05513308d23ff6b6abf39ab0be06ac3",
+    "src/verifier/prover/open_bench.rs": "e731aa4680ae5415c36aed87a90f77e95364ccc2fb92d196f3308efb1bc2c6ff",
+    "src/verifier/prover/pack.rs": "eac0f3ee0d78010dd733ada871db2edc83da6f3e255d92069a07b60a831eb21a",
+    "src/verifier/prover/poly.rs": "472f0d89adad1bdaff17d56dae2167a8d767efa5d9672ae9a49e9beee3e667c1",
+    "src/verifier/prover/prefix.rs": "92f5adebf574676953b0df130702b73809290e11aefaa4068d7f4a574b5fd2a3",
+    "src/verifier/prover/rs64.rs": "d89737f0ecaf22e04bcdb01634ca89b070e953b5946876fd6be3aba6c580deb6",
+    "src/verifier/prover/tables.rs": "f848fc214186215ef0a5eeedc1edddb0d74f2d40e511b7dd0006bfa45ad3639d",
+    "src/verifier/prover/tiles.rs": "6dfae7953fb640f276eee64e0e922c1086261c2468f7b3a2f774421aa2ce35b0",
+    "src/verifier/prover/tiles/product.rs": "d6ae739592d7061bef3fe6b027efb66255fa4c0f168764ca282c24e35d4715bf",
+    "src/verifier/prover/tiles/slices.rs": "6f4b07c758a071e68015b50e6d01ab8a7cb9b71885ce77f13bf331796374b08f",
+    "src/verifier/quadratic.rs": "025131bdcc347d14f46358c29d4b47bf6b72a8162adbb82c8122151b58c4055d",
+    "src/verifier/rmfe.rs": "1c9bbdbd4f080457996cbe70cc2a959ecae474db09a113c2ae53086430e4e9b3",
+    "src/verifier/round_matrix.rs": "cb91ee869c261dc133a0eb855c50296355f4155370a4e2e44aad370e42a5a99d",
+    "src/verifier/rs64.rs": "dca1dd6048eb05bb7415abb4bc032a0e23cd56ce7f8fa250e32846f8ce09966c",
+    "src/verifier/shape.rs": "42b663dcdb839e16a91181dfebd080bcc5f1bd716c7402fa53167ac682e3fc12",
+    "src/verifier/sumcheck.rs": "8da60f33970b576633af3194458f1781fa31770e903613d3cd541ffa82f31478",
+    "src/verifier/tensor.rs": "09f0ec292423a1854172c5fbbfdc455ab50c5ace2e078725cf4fa116a7a97b2d",
+    "src/verifier/tiling.rs": "9b379384f4ffb8de0965e0ea4cfb795eade52c45491d48d838c027a79da60cb0",
+    "src/verifier/trace.rs": "9a2f54918e2791cdf52d218c42816664d4c3469a2bc875e61429a18103b6f214",
+    "src/verifier/whir_trace.rs": "59b84ebbc98f1534b61beaf7bfc795613e8a433bdeb91c3fc52932ae2dad330e",
+    "src/word_chiplets/add64.rs": "bf5268a0415979bbdb7312092f0b53e576727af22496b7752332f3fa202e1302",
+    "src/word_chiplets/and64.rs": "4d0fa7d27486bdf789d9b930e73cfede847360a421fe4aaed384716b6e388976",
+    "src/word_chiplets/bit_bridge.rs": "03711c6d857662551eb75e7549bf7c7f6929f0b5b39b274cd51318517ffbf9fc",
+    "src/word_chiplets/boolean_gkr.rs": "80012d8769746938c5ce17675b0a6b5ea08e75d80a6f0ec734895fa1efa4a9e2",
+    "src/word_chiplets/challenge.rs": "e90282df0b3bd82ac7a48584d42b3f9fbcff3ee2dfa84267951a9f2ec915eee4",
+    "src/word_chiplets/code_byte.rs": "6f390efa90fb650e435aee9535fc829c774c72007b6c5dab59b382f58ac6d9e4",
+    "src/word_chiplets/dyadic.rs": "aa7ba86b3d46a629d78b22b872e4ef1ba0745451fbe0391708d7fd0499a9dcda",
+    "src/word_chiplets/dyadic_checks.rs": "ec36fba44c9660493b9644b7c4b4e47eec40abba0b185546a5702bca4b616422",
+    "src/word_chiplets/factored.rs": "90c8fa4df46cc38d42b0ac02f0cbfac00799593275481accb78f164312c1de3f",
+    "src/word_chiplets/factored_cubic.rs": "829b9e51d35098ad76c2f835511cc09425a03d0123ecaabf6ca48d34eda70dd6",
+    "src/word_chiplets/functional.rs": "582f3abd9e00d62a6777d297db87502065dd50ce3941a733071be1f5b445274b",
+    "src/word_chiplets/fused_coefficients.rs": "418ec500cda8d177e3e22d19714c70fa17f4fa428d38932d76691db899fab296",
+    "src/word_chiplets/fused_prefix.rs": "5730e2129e3a6cd7369dd239b47ed797dfb44ce10494447f74dcc9dbb3ef7db9",
+    "src/word_chiplets/implicit_tiles.rs": "631d6dfeb7f2e26b6bf5032819f31ffbe09edee44e385f8c766057c6a254ade6",
+    "src/word_chiplets/keccak.rs": "15205e19daa9c9a14b525d0539742f8f2cf4a0b28d08d3f51a7d5770f35f7875",
+    "src/word_chiplets/keccak_be.rs": "6ce3b724445d0275762e2122340a362717a10beef1780f71b000f799838b82a4",
+    "src/word_chiplets/keccak_state.rs": "82a9bb61a50b55d2f04d6ed24cf5bea3e8f140e319cf3bb39685884db7c1f8c1",
+    "src/word_chiplets/mask64.rs": "ae4649f087ec3cb32607749e31baf4a33c0fab801353520ec20dd95e868e8779",
+    "src/word_chiplets/matrix.rs": "49ad5182c77763e3d5611e2cdb8e3818f9c84a300ecca44672079950c1f5bd48",
+    "src/word_chiplets/mod.rs": "2d57242d39bfe0c9f89501af7b4d9d9758a8d3561680b88480fdcb54d44ad2a8",
+    "src/word_chiplets/narrow21.rs": "b12bd5a7412eaec428ec40c7661995ac47386b307ceb74dfb8385d8dbb28aff0",
+    "src/word_chiplets/packed_frontier.rs": "68ff987879be8049350e4fd0b5ca10a92d9fba14f4005b354808e686a7450489",
+    "src/word_chiplets/permutation.rs": "3beedf8351206408b27db54e3d089622c7f923879d06f85b4b0e92b2438bf233",
+    "src/word_chiplets/primary.rs": "0a0561eac3442fb9fb34b09de44becb4bdf6be4b39e460b8e7af64c25553382a",
+    "src/word_chiplets/protocol.rs": "44344003b535309672186aeef966ef3ba38ca6fed329ca156f5e929a8f7e5f33",
+    "src/word_chiplets/raw_gkr.rs": "ee4b2f0b6bdd8f12141184c17d37bc78483901b39397c154c6f3d2f49b2e8afc",
+    "src/word_chiplets/relations.rs": "6f7448557018d9225e4f07c1b4c204c6d9e5968e09657f07fdfd563ef79ed9de",
+    "src/word_chiplets/repeated_adjoint.rs": "76b37e94c70b16e5a776cdb248c0549b50bbe9d4523d597c5e68e6db0e2984cb",
+    "src/word_chiplets/repeated_column_groups.rs": "b480a49025aa602d514254759bab9992c2607ca57d5aa19c312cf93485e1e9b0",
+    "src/word_chiplets/repeated_map.rs": "64a096eb15c4c17dc782e02d0f7aa146b64f6dfcbe301211bedfbe2e438d9f39",
+    "src/word_chiplets/repeated_transport.rs": "e8fd9caa39db2f9f2b1ba5069eb3f1b1714ce1c9822e82f90f410c04fbd7b492",
+    "src/word_chiplets/rs64_field.rs": "37fb08d45509514d39a31ad28afdec623983a2e49f0470f1e219ee14bf4a25a3",
+    "src/word_chiplets/shift64.rs": "b301a601fbebf9a72f234f33275c87655906ae3b94d937d26246b59e1934d119",
+    "src/word_chiplets/staged.rs": "363ff8a695d5d4cf6e3c8a0deaf53425e9dcf29bad12ff33be053b72fe1e79db",
+    "src/word_chiplets/staged_prefix.rs": "a11d96302367811a07b8d7a52518bac21c5b1ef6b8ad065f379bbf62627618be",
+    "src/word_chiplets/tiling.rs": "3bc631d3658655b4b6dd7f0c05d55202e66237a42525b7d4fee8134871bd91c2",
+    "src/word_chiplets/weight_table.rs": "e9ca17e5219b7093f979057f6624af013a50cb05a02e77ba3300a1e63a2f7b1a",
+    "src/word_chiplets/word_opening.rs": "8e908578c607848430253d3c23c3c67a735bb52e165cc4277720a52bda153de3"
+  },
+  "reviewed_api_commit": "b852ad36e1dc1cc22a50cdca0db69bcda974ebf8",
+  "source_changes": {
+    "src/programs/evm/exponentiation.rs": {
+      "before": "1ea16d9a3f93a82675510cd7c059f2b765f9f3be5b356db30c5f6f6b7dad0da8",
+      "after": "2a24e937e2dfaa80a28385bd51c5d221ce8a4816405362a53cb964db68534348"
+    },
+    "src/programs/evm/message_plan.rs": {
+      "before": "8f162e5efe8e3cf178b23d9cd54cc89397df200ca31764d62375a8388ea38720",
+      "after": "458771796203ea9794a175cbaa6b65e4230a9a5874b0aaa641d407a8e7243bdf"
+    }
+  },
+  "parent_runtime_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "parent_runtime_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "dependency_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "dependency_reference_source": "40975fb1eab0be883f924073c25b926482462bd1",
+  "dependency_tree_invariants": {
+    "Cargo.toml": "c320a2d75fae082b434b168da93a06220978aab9",
+    "Cargo.lock": "1858d8a261163f835026d64a9e70f5143ec52958",
+    "bitz": "981934a8dce6b8ba6ee278e972efb854b19310d6",
+    "dsl-macros": "527a3b5f909927d5b1711e3b8fec9b8ef669da11",
+    "witness-runtime": "11c4247e43663c31a4da114f77041cef87c78fbe"
+  },
+  "direct_aliases": {
+    "donor": "experimental_keccak_gkr",
+    "keccak256": "keccak256",
+    "lean_xmss": "lean_xmss",
+    "leanvm_verifier": "verifier",
+    "num_bigint": "num_bigint",
+    "parallel": "experimental_parallel",
+    "pcs": "experimental_pcs",
+    "primitives": "experimental_primitives",
+    "serde": "serde",
+    "serde_json": "serde_json",
+    "tracing": "tracing",
+    "zoltraak_bitz": "zoltraak_bitz",
+    "zoltraak_dsl_macros": "zoltraak_dsl_macros",
+    "zoltraak_witness_runtime": "zoltraak_witness_runtime"
+  },
+  "build_command": [
+    "/home/codex/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/rustc",
+    "--crate-name",
+    "rcs",
+    "--crate-type=rlib",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "-C",
+    "codegen-units=1",
+    "-C",
+    "lto=thin",
+    "-C",
+    "metadata=a2f4acc32abbbd20",
+    "/home/codex/work/lean-agents/block-message-accounting/src/lib.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librcs-a2f4acc32abbbd20.rlib",
+    "--cfg",
+    "feature=\"axis-bench\"",
+    "--cfg",
+    "feature=\"bitz\"",
+    "--cfg",
+    "feature=\"default\"",
+    "--cfg",
+    "feature=\"prover\"",
+    "--cfg",
+    "feature=\"word-chiplets\"",
+    "--extern",
+    "donor=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_keccak_gkr-8886c038d567b57f.rlib",
+    "--extern",
+    "keccak256=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+    "--extern",
+    "lean_xmss=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/liblean_xmss-073549955ab5a473.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+    "--extern",
+    "num_bigint=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libnum_bigint-73660260231ce8fd.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "pcs=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_pcs-b950d987c908e591.rlib",
+    "--extern",
+    "primitives=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+    "--extern",
+    "serde=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde-a9a5c9b911a1ce38.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "zoltraak_bitz=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_bitz-cf01433ea4274569.rlib",
+    "--extern",
+    "zoltraak_dsl_macros=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_dsl_macros-522389f6faffff08.so",
+    "--extern",
+    "zoltraak_witness_runtime=/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_witness_runtime-1d028a73d130238d.rlib"
+  ],
+  "package_environment": {
+    "CARGO_MANIFEST_DIR": "/home/codex/work/lean-agents/block-message-accounting",
+    "CARGO_MANIFEST_PATH": "/home/codex/work/lean-agents/block-message-accounting/Cargo.toml",
+    "CARGO_PKG_NAME": "rcs",
+    "CARGO_PKG_VERSION": "0.1.0",
+    "CARGO_PKG_VERSION_MAJOR": "0",
+    "CARGO_PKG_VERSION_MINOR": "1",
+    "CARGO_PKG_VERSION_PATCH": "0",
+    "CARGO_PKG_VERSION_PRE": "",
+    "CARGO_PKG_AUTHORS": "",
+    "CARGO_PKG_DESCRIPTION": "Recursive constraint systems over Boolean component circuits",
+    "CARGO_PKG_HOMEPAGE": "",
+    "CARGO_PKG_REPOSITORY": "",
+    "CARGO_PKG_LICENSE": "MIT OR Apache-2.0",
+    "CARGO_PKG_LICENSE_FILE": "",
+    "CARGO_PKG_README": "",
+    "CARGO_PKG_RUST_VERSION": "",
+    "CARGO_CRATE_NAME": "rcs",
+    "CARGO_BUILD_JOBS": "4",
+    "RAYON_NUM_THREADS": "4",
+    "RUSTFLAGS": "-C target-cpu=native",
+    "CARGO_ENCODED_RUSTFLAGS": "-C\u001ftarget-cpu=native"
+  },
+  "compiler_environment": {
+    "EVM_PROOF_CARGO_CFG_TARGET_FEATURE": "adx,aes,avx,avx2,bmi1,bmi2,cmpxchg16b,f16c,fma,fxsr,lzcnt,movbe,pclmulqdq,popcnt,rdrand,rdseed,sha,sse,sse2,sse3,sse4.1,sse4.2,sse4a,ssse3,vaes,vpclmulqdq,xsave,xsavec,xsaveopt,xsaves",
+    "EVM_PROOF_CARGO_ENCODED_RUSTFLAGS": "-C\u001ftarget-cpu=native"
+  },
+  "compiler_environment_origin": "Actual rustc version/cfg byte-identical to hash-pinned parent logs",
+  "compiler_binary": {
+    "path": "/home/codex/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "859254978c0a0402c32f949f6de0d99aee73be8d15f45aac00ae1448aac51e74"
+  },
+  "parent_compiler_logs": {
+    "compiler_version.log": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/compiler_version.log",
+      "sha256": "778fbc643a806f0dd123c056e66201d7e8a56a61928ec0a33171be8d6c2d5a37"
+    },
+    "compiler_cfg.log": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/compiler_cfg.log",
+      "sha256": "e2b72e2bfebe45eb72f20fc965f7c487a649869737083db4b1103c8cb7c1bdf6"
+    }
+  },
+  "libraries": [
+    {
+      "target": "unicode_ident",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-ident@1.0.27",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libunicode_ident-4ebb927eb458ccf6.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libunicode_ident-4ebb927eb458ccf6.rlib",
+      "sha256": "1d542cd3e4a65c95a4bc1dbfb6c1aadd3d03e1585ff7c96a3181a45346ff2e64",
+      "bytes": 52574
+    },
+    {
+      "target": "typenum",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#typenum@1.20.1",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "const-generics"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libtypenum-c954f7901cd70df9.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtypenum-c954f7901cd70df9.rlib",
+      "sha256": "7f7362f838401208726922acf86419414c783f8afba3b1390b7209797a5a30e3",
+      "bytes": 3686484
+    },
+    {
+      "target": "proc_macro2",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "proc-macro"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libproc_macro2-b93b7d9650a462f7.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libproc_macro2-b93b7d9650a462f7.rlib",
+      "sha256": "bd635920bdc5830c7de071022329b2d32ddf77ed34bd0749e0fa83eb2be2051d",
+      "bytes": 1166954
+    },
+    {
+      "target": "cfg_if",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcfg_if-2463d3fa79be519c.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcfg_if-2463d3fa79be519c.rlib",
+      "sha256": "1e00679af73f85b3448711b22d970aa5215fe1bfdb96c58819ffcd531b85b2e9",
+      "bytes": 8066
+    },
+    {
+      "target": "quote",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "proc-macro"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libquote-4c710874a8a8e42e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libquote-4c710874a8a8e42e.rlib",
+      "sha256": "a951daa95d4e512ab031ad57b84833add646d717e98ce9f1b2963cc0f4328d56",
+      "bytes": 505660
+    },
+    {
+      "target": "autocfg",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#autocfg@1.5.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libautocfg-b56ba0bfd4815fdb.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libautocfg-b56ba0bfd4815fdb.rlib",
+      "sha256": "84e6992b3952498958eea54b6b2ce8d240383cbbef21cb07da81e85d5888d43f",
+      "bytes": 668824
+    },
+    {
+      "target": "syn",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#syn@3.0.10",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "clone-impls",
+        "default",
+        "derive",
+        "extra-traits",
+        "full",
+        "parsing",
+        "printing",
+        "proc-macro",
+        "visit-mut"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libsyn-ce0585c7db6db6c3.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libsyn-ce0585c7db6db6c3.rlib",
+      "sha256": "10549ff6bb3d082245230577cd1b8bfbd873c9aa83bf33a1cc5f47a976575f09",
+      "bytes": 11816506
+    },
+    {
+      "target": "syn",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#syn@2.0.119",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "clone-impls",
+        "default",
+        "derive",
+        "extra-traits",
+        "full",
+        "parsing",
+        "printing",
+        "proc-macro",
+        "visit"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libsyn-db0b526a990a3db3.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libsyn-db0b526a990a3db3.rlib",
+      "sha256": "445bb98aa78a630047b62a2a6cade3dda8f927839c3a4cc8e08057e8a3e10372",
+      "bytes": 11792926
+    },
+    {
+      "target": "libc",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/liblibc-cb5e9c6e42c61929.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/liblibc-cb5e9c6e42c61929.rlib",
+      "sha256": "dc7668a1745697ef925c3a25c1ca7c89b13a2f076a39e88ac7d7f3a50cdedb7d",
+      "bytes": 4413984
+    },
+    {
+      "target": "hybrid_array",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.16",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libhybrid_array-e6cb8ae9943cc9b7.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libhybrid_array-e6cb8ae9943cc9b7.rlib",
+      "sha256": "da03bd1134ae69c13839780f6f3af4a0d3995be2122c760e9ad1dc60d3a35e81",
+      "bytes": 1267114
+    },
+    {
+      "target": "cpufeatures",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.3.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcpufeatures-252941bfe23cc730.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcpufeatures-252941bfe23cc730.rlib",
+      "sha256": "7f2e4ddb54f6572e6656ceb301874b55e98c7ccc85d67b2b5ea67b31662b3f05",
+      "bytes": 267828
+    },
+    {
+      "target": "zerocopy",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.66",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "simd"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzerocopy-0c359d9fd9b4de61.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzerocopy-0c359d9fd9b4de61.rlib",
+      "sha256": "2b6c04415f3e490191f65248954901d3e6bf27ea4593041d29c22d7e1ba55fc3",
+      "bytes": 15364262
+    },
+    {
+      "target": "num_traits",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-traits@0.2.19",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "i128",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libnum_traits-a65d47bc3d425a78.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libnum_traits-a65d47bc3d425a78.rlib",
+      "sha256": "64482e6b3ac2e97efc9f3fd1bcc396bc8d2d3cb26e44b000edfa5f3b015de7bc",
+      "bytes": 2010196
+    },
+    {
+      "target": "getrandom",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.2.17",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libgetrandom-0f12c41a6ee0aecf.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libgetrandom-0f12c41a6ee0aecf.rlib",
+      "sha256": "fc37772e0f2d9e1a74f0aa47838d7d3a4374a78693696fb422fd4a03087211f0",
+      "bytes": 96322
+    },
+    {
+      "target": "ppv_lite86",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#ppv-lite86@0.2.21",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "simd",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libppv_lite86-a479052c70904d60.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libppv_lite86-a479052c70904d60.rlib",
+      "sha256": "ff1c0bd1e950ffe02693cbace3f7ce49f75b437b44cc0718f2c29d85e9e994b8",
+      "bytes": 1153658
+    },
+    {
+      "target": "rand_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_core@0.6.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "getrandom",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librand_core-cc2b99d241e2898e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librand_core-cc2b99d241e2898e.rlib",
+      "sha256": "5b0c7a56456e09c3507a3acf13b0fc25bef06d7a3796f946425da484da23f57e",
+      "bytes": 178532
+    },
+    {
+      "target": "crypto_common",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.2.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_common-521658ffcc07104e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_common-521658ffcc07104e.rlib",
+      "sha256": "8111061e32cda8a07d7f417bec29b1801ada5ba3ed8f8ade6848041e0bbc5d8c",
+      "bytes": 538718
+    },
+    {
+      "target": "block_buffer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.12.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libblock_buffer-288e449a1c70da79.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libblock_buffer-288e449a1c70da79.rlib",
+      "sha256": "b395644d790aedcc544a7cbe65a6e46c805490f422b6df15eb359a33bade8df8",
+      "bytes": 125318
+    },
+    {
+      "target": "rand_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_core@0.10.1",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librand_core-25aff9d615f5e72d.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librand_core-25aff9d615f5e72d.rlib",
+      "sha256": "281d381de445fd7a26bf2109f4e9effe33113829bf3874151c69145091787d30",
+      "bytes": 141728
+    },
+    {
+      "target": "const_oid",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#const-oid@0.10.3",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libconst_oid-60e23f48d628be3e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libconst_oid-60e23f48d628be3e.rlib",
+      "sha256": "63de77b00b79f0f2245faa471f822606aa2a94a5a442707a8cf09d896816397f",
+      "bytes": 213534
+    },
+    {
+      "target": "digest",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#digest@0.11.3",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "block-api",
+        "default",
+        "oid"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libdigest-efbb232ab58ff2da.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libdigest-efbb232ab58ff2da.rlib",
+      "sha256": "98d862038e071fa39a33a08e64487553c206f1e089ee2047b7666cc000912fa1",
+      "bytes": 243482
+    },
+    {
+      "target": "crossbeam_utils",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-utils@0.8.23",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrossbeam_utils-8bd17e732262e121.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrossbeam_utils-8bd17e732262e121.rlib",
+      "sha256": "dd5c8d564ff020ca9ca68187a738e75e510397fdec03daaa7f455ed90b521ce7",
+      "bytes": 794890
+    },
+    {
+      "target": "rand_chacha",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_chacha@0.3.1",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librand_chacha-ee677466cca0fd0b.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librand_chacha-ee677466cca0fd0b.rlib",
+      "sha256": "61b95274cd69e8d6bb001b6b035b66e18fe125005e23c12ae447edc51aa2dffe",
+      "bytes": 181434
+    },
+    {
+      "target": "rustversion",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rustversion@1.0.23",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librustversion-580d0aa1c66b27f7.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librustversion-580d0aa1c66b27f7.so",
+      "sha256": "b74ae93c9cfc1062b2f9ca26ab834d1411f6e6b6fe0f09e783ee3ebc0af38544",
+      "bytes": 789048
+    },
+    {
+      "target": "keccak",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#keccak@0.2.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libkeccak-c31f90455975e899.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libkeccak-c31f90455975e899.rlib",
+      "sha256": "9232fb125dc704625af0ccaefe972ebe2b9e4344b7666d48f9f08141f74d30d6",
+      "bytes": 470334
+    },
+    {
+      "target": "zeroize_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zeroize_derive@1.5.0",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzeroize_derive-ed78ba3586d4e4a5.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzeroize_derive-ed78ba3586d4e4a5.so",
+      "sha256": "1a1177c262bb51b70fc88130ffa8d7a0b91cf98af3934e528ba70b29072fc832",
+      "bytes": 3561736
+    },
+    {
+      "target": "thiserror_impl",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror-impl@2.0.21",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libthiserror_impl-493fac17dd575efb.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libthiserror_impl-493fac17dd575efb.so",
+      "sha256": "ab24572d6ae23ed265c69a05503aa2616297ef43b841469b6f3e89921a101981",
+      "bytes": 3938792
+    },
+    {
+      "target": "shlex",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#shlex@2.0.1",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libshlex-e04f81ccf00cd8c4.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libshlex-e04f81ccf00cd8c4.rlib",
+      "sha256": "287ea3144dc51406f5fce440da0de0bde0633ebe913d794909274e98f5129882",
+      "bytes": 120968
+    },
+    {
+      "target": "version_check",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#version_check@0.9.5",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libversion_check-2c805ee20bef8587.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libversion_check-2c805ee20bef8587.rlib",
+      "sha256": "976665641b4f34b6be577fb2171e247e85c79794f78905e586d0c031ea2ef719",
+      "bytes": 424918
+    },
+    {
+      "target": "find_msvc_tools",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#find-msvc-tools@0.1.18",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libfind_msvc_tools-ec8992161589a5f7.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libfind_msvc_tools-ec8992161589a5f7.rlib",
+      "sha256": "203ca51f71f3c2adda07ee8c3b9d9ccad8577e4d267aab7f1dd31f30f8c3db02",
+      "bytes": 261700
+    },
+    {
+      "target": "zeroize",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zeroize@1.9.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "default",
+        "zeroize_derive"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzeroize-1a016900eb9b9c57.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzeroize-1a016900eb9b9c57.rlib",
+      "sha256": "6e4634e31485e174fc07b19864dbc2c478fde501079bcc0f2b13e2cd824578c5",
+      "bytes": 477850
+    },
+    {
+      "target": "cc",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cc@1.14.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcc-d16d13c44b631359.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcc-d16d13c44b631359.rlib",
+      "sha256": "59015d667b072edefb80c790ed79e2c7422cf933f1e77f8d1e0f16d00c4da59a",
+      "bytes": 4390064
+    },
+    {
+      "target": "thiserror",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libthiserror-6f95c72a3256aacd.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libthiserror-6f95c72a3256aacd.rlib",
+      "sha256": "7836378ffede0f7145a45d068ce23f1f09c7a389840d8ca08909d7d5d0de6ce3",
+      "bytes": 34856
+    },
+    {
+      "target": "rand",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand@0.8.8",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "default",
+        "getrandom",
+        "libc",
+        "rand_chacha",
+        "std",
+        "std_rng"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librand-af66cdda458f490d.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librand-af66cdda458f490d.rlib",
+      "sha256": "942a7ceb6452ee215b5afa2d79cd2253ca2d52935f610acb465ca227d217b348",
+      "bytes": 1435956
+    },
+    {
+      "target": "sha3",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#sha3@0.11.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "default",
+        "oid"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libsha3-0167ad90d9488074.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libsha3-0167ad90d9488074.rlib",
+      "sha256": "c81814ffd554c224d12c094a34870d460a13ae1c2139f8b88c2b36ac8cd96ebd",
+      "bytes": 367836
+    },
+    {
+      "target": "crossbeam_epoch",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-epoch@0.9.21",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrossbeam_epoch-2c54a7bb51e0d1f1.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrossbeam_epoch-2c54a7bb51e0d1f1.rlib",
+      "sha256": "b59f302e35b638d353b5fd6db9ef45a1b2dc35ba9c0f7af36ef7577751c07b58",
+      "bytes": 406178
+    },
+    {
+      "target": "rand",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand@0.10.5",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librand-b17ee4eac14433bd.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librand-b17ee4eac14433bd.rlib",
+      "sha256": "d581558af5c809c880303bbb1187fdffcc391faf204cfcf63bf67517befa715f",
+      "bytes": 1204550
+    },
+    {
+      "target": "crypto_primitives_proc_macros",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#crypto-primitives-proc-macros@0.1.0",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_primitives_proc_macros-f2c4e7481b125aa1.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_primitives_proc_macros-f2c4e7481b125aa1.so",
+      "sha256": "ab9646346d86cedeed44fd2b2e1b35c4b016907f3d5f3bdc5cc490e7e5babb28",
+      "bytes": 3138224
+    },
+    {
+      "target": "bytemuck_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck_derive@1.12.1",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libbytemuck_derive-0d17a2907350ba42.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libbytemuck_derive-0d17a2907350ba42.so",
+      "sha256": "ae23197f23c341ef184868d621cf8f006933212f3a66ddb8f841e5749a621f69",
+      "bytes": 3856104
+    },
+    {
+      "target": "pastey",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#pastey@0.2.3",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libpastey-65e4705c2498af3b.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libpastey-65e4705c2498af3b.so",
+      "sha256": "519bee5de378a5ffee0dac31e0fd1888ec8d5260602f22041384dcbbbc66665a",
+      "bytes": 759760
+    },
+    {
+      "target": "crypto_primitives",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#crypto-primitives@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "rand",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_primitives-e9d6fff728f56742.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_primitives-e9d6fff728f56742.rlib",
+      "sha256": "5b1ff90b4d150ce7c6c2bd0bd992b49a7610973f1888052eed370b15e6d4dfcc",
+      "bytes": 437892
+    },
+    {
+      "target": "bytemuck",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck@1.25.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "bytemuck_derive",
+        "derive",
+        "extern_crate_alloc"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libbytemuck-a22eb94cd0a85fda.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libbytemuck-a22eb94cd0a85fda.rlib",
+      "sha256": "07c3f009e2313e77fb8480e0d4b0afc02d0f0a66e9f0663f7a1edcfa11012c55",
+      "bytes": 650862
+    },
+    {
+      "target": "crossbeam_deque",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-deque@0.8.8",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrossbeam_deque-4db53e7726c7ffa9.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrossbeam_deque-4db53e7726c7ffa9.rlib",
+      "sha256": "c4e21f8b5c5b8883ca3cb5ebbfd8bdc2335d5cdcfeda546a147f05a61140ef10",
+      "bytes": 236724
+    },
+    {
+      "target": "spongefish",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#spongefish@0.7.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "sha3",
+        "zeroize"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libspongefish-a4de675ccd081117.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libspongefish-a4de675ccd081117.rlib",
+      "sha256": "531f0f18d8eed30ee82fdbd214e7c4280578b9e4846cf1c5aa5b78fcd32b5fb6",
+      "bytes": 397456
+    },
+    {
+      "target": "crypto_primitives_proc_macros",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b#crypto-primitives-proc-macros@0.1.0",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_primitives_proc_macros-c789efc29410f6ae.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_primitives_proc_macros-c789efc29410f6ae.so",
+      "sha256": "81eb750e603aaa47986b737f6cca53d7386b19d32f3107be0f49582b45193989",
+      "bytes": 3138064
+    },
+    {
+      "target": "keccak256",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#keccak256@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libkeccak256-e5582fb0e55b3a9e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+      "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a",
+      "bytes": 550664
+    },
+    {
+      "target": "generic_array",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#generic-array@0.14.7",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "more_lengths"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libgeneric_array-7138b573be44e912.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libgeneric_array-7138b573be44e912.rlib",
+      "sha256": "99498526eb16ec47176bb9f01760e45eb3f176db916014d17ae95e2237e5131a",
+      "bytes": 1009948
+    },
+    {
+      "target": "field",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#field@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "spongefish"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libfield-96aaaee78f378177.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libfield-96aaaee78f378177.rlib",
+      "sha256": "308f54f9e017a18b0f886ab4039a0402f125c833b756aa7e0d44dc5fa0399f24",
+      "bytes": 425820
+    },
+    {
+      "target": "constant_time_eq",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#constant_time_eq@0.6.2",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libconstant_time_eq-d598ca82731b773f.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libconstant_time_eq-d598ca82731b773f.rlib",
+      "sha256": "2d224ba232f787811680aaa21fd15cfb27cbbe41548ae1c14ccb4dd0fc270c5e",
+      "bytes": 338946
+    },
+    {
+      "target": "rayon_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rayon-core@1.13.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librayon_core-992352b354f76118.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librayon_core-992352b354f76118.rlib",
+      "sha256": "0e3f8a8fc2ab413bc36ea142ee61edc7d08d20e3c58c7f30a3c84126bc661633",
+      "bytes": 877060
+    },
+    {
+      "target": "tracing_attributes",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing-attributes@0.1.32",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libtracing_attributes-a508fa29e716aef1.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtracing_attributes-a508fa29e716aef1.so",
+      "sha256": "170c4a1612ee426e891bf524b79dce008849863bc3fe29b0d7a58fa5b26ddab0",
+      "bytes": 4318264
+    },
+    {
+      "target": "either",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#either@1.19.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libeither-cad5945ff1a09506.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libeither-cad5945ff1a09506.rlib",
+      "sha256": "d4beaa223e3629034d0fda4d7b38bd2f1395e279f51b02cee59976a2bc291d96",
+      "bytes": 257578
+    },
+    {
+      "target": "tracing_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing-core@0.1.37",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libtracing_core-3afd9df96618b2d5.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtracing_core-3afd9df96618b2d5.rlib",
+      "sha256": "d315b5d35d1f0fb7df2ca852d47c30287d03580aab57ce48d9196bb1c79b5ada",
+      "bytes": 814094
+    },
+    {
+      "target": "arrayvec",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#arrayvec@0.7.9",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libarrayvec-2f98d4cecf54635e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libarrayvec-2f98d4cecf54635e.rlib",
+      "sha256": "ab56171de82f6ca3f952ffb721fb9143a85337cdbf12fbbca7b596077e8774b9",
+      "bytes": 348540
+    },
+    {
+      "target": "pin_project_lite",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libpin_project_lite-03cb29033771b18f.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libpin_project_lite-03cb29033771b18f.rlib",
+      "sha256": "06f9a8b207f9d15f625ec3f34599b8eaf96410bdef3c7f05c510d20db3f7cb36",
+      "bytes": 107518
+    },
+    {
+      "target": "blake3",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#blake3@1.8.9",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libblake3-5706629a2f7c6b3c.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libblake3-5706629a2f7c6b3c.rlib",
+      "sha256": "29f17758a827234e372429f7ff86ddcda463e28bb6e7ffea1cac2383edd122e7",
+      "bytes": 552584
+    },
+    {
+      "target": "rayon",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rayon@1.12.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/librayon-649b1e4da63347fb.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librayon-649b1e4da63347fb.rlib",
+      "sha256": "de33eb3047fc7fdc74ad0c0a6243eba20efc0c8c5e2f0376bad24099191e80a1",
+      "bytes": 4541290
+    },
+    {
+      "target": "tracing",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing@0.1.45",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "attributes",
+        "default",
+        "std",
+        "tracing-attributes"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libtracing-c043eecb5da63947.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtracing-c043eecb5da63947.rlib",
+      "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe",
+      "bytes": 641226
+    },
+    {
+      "target": "verifier",
+      "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#verifier@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libverifier-d9082415921c0cd4.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+      "sha256": "31d9ab20e2837186d676fa9391db9e874bca6a49a4035dee81f68e38ed0a0fbf",
+      "bytes": 1584302
+    },
+    {
+      "target": "cmov",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cmov@0.5.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcmov-be88e33aed3615a3.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcmov-be88e33aed3615a3.rlib",
+      "sha256": "0efa56bd487b194c22958b9564e429b5d54a8d3116f9b08be4fda859b73c3151",
+      "bytes": 351454
+    },
+    {
+      "target": "transcript",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#transcript@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libtranscript-1a62b313244f1b2c.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libtranscript-1a62b313244f1b2c.rlib",
+      "sha256": "5bd794657ef39f1a4bd9c707c086ac00a754fe24efe69af96adace80f9e83e58",
+      "bytes": 131138
+    },
+    {
+      "target": "fiat_shamir_prover",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#fiat_shamir_prover@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libfiat_shamir_prover-2fd3fbe5f6c49c66.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libfiat_shamir_prover-2fd3fbe5f6c49c66.rlib",
+      "sha256": "953f3d76ab191c46a0db7ea96cf61d888dddad0d9aa8685499cd9544a9e133df",
+      "bytes": 100310
+    },
+    {
+      "target": "poly",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#poly@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "parallel"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libpoly-c5b9355609f809d9.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libpoly-c5b9355609f809d9.rlib",
+      "sha256": "af7b94fa2681b633db87865c20ed8d190529186ddf45893d8247a4e92190a5bc",
+      "bytes": 298820
+    },
+    {
+      "target": "ctutils",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#ctutils@0.4.9",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libctutils-abd93bf9ec58b018.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libctutils-abd93bf9ec58b018.rlib",
+      "sha256": "c81a1673677911d816a427e0e401a1f85d8af48b82666e21185479cef8c65acf",
+      "bytes": 508668
+    },
+    {
+      "target": "block_buffer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.10.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libblock_buffer-0441e260d1159c5e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libblock_buffer-0441e260d1159c5e.rlib",
+      "sha256": "320389fea34e7029c3069a923bfc5e89e18b3f54b2e4b60d8a4d294d6d14e8dc",
+      "bytes": 68310
+    },
+    {
+      "target": "crypto_common",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.1.7",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_common-6da9000b53ebab71.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_common-6da9000b53ebab71.rlib",
+      "sha256": "d421d1ea727b0fda4a572bcb646ccd1b411b5699ebf8b8c4da8f9f0b485f7b4f",
+      "bytes": 34234
+    },
+    {
+      "target": "num_integer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-integer@0.1.47",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "i128",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libnum_integer-16632829886df01e.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libnum_integer-16632829886df01e.rlib",
+      "sha256": "2302dc6b62814e8d84551a45bef5ce702fbac746e93925e98e1aae2d91f6c4e1",
+      "bytes": 369634
+    },
+    {
+      "target": "experimental_parallel",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_parallel@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d",
+      "bytes": 287166
+    },
+    {
+      "target": "cpubits",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpubits@0.1.1",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcpubits-f2b6b94574b57a75.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcpubits-f2b6b94574b57a75.rlib",
+      "sha256": "be3e570e39a132fd371cbb422c27a2e6c2dd9e21b690df4f378baf046e076483",
+      "bytes": 22572
+    },
+    {
+      "target": "digest",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#digest@0.10.7",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "block-buffer",
+        "core-api",
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libdigest-f25316098ddddbc8.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libdigest-f25316098ddddbc8.rlib",
+      "sha256": "922467e3275a170d11ed8bd125d4a9e3757dc464f262079fa54b7cfcbaf67973",
+      "bytes": 198496
+    },
+    {
+      "target": "crypto_bigint",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-bigint@0.7.12",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "rand_core"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcrypto_bigint-72bf0c79e9a150b4.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcrypto_bigint-72bf0c79e9a150b4.rlib",
+      "sha256": "e96fe4776d9c67ddd85388cf7c1cf6120e5a0f66e3741cae4518c427695fdc8a",
+      "bytes": 5309922
+    },
+    {
+      "target": "experimental_primitives",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_primitives@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libexperimental_primitives-877e548500bcb045.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+      "sha256": "ec9ae7ed59656985b4a67d21673b16f386b1246acea5c9b1774f7d3385cce0ff",
+      "bytes": 1618704
+    },
+    {
+      "target": "num_bigint",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-bigint@0.4.8",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libnum_bigint-73660260231ce8fd.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libnum_bigint-73660260231ce8fd.rlib",
+      "sha256": "b4baf53fb63934f26fc80e6a6706907be5d3f27bbd2d11c8b51bbd37d3f0b987",
+      "bytes": 3235468
+    },
+    {
+      "target": "common",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#common@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "parallel"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcommon-28d54f75c718a55d.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcommon-28d54f75c718a55d.rlib",
+      "sha256": "f9bf9a67cf46f9a2d9a36225739c91429a70922e9c615f50fe36a21067b966c4",
+      "bytes": 374470
+    },
+    {
+      "target": "cpufeatures",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.2.17",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcpufeatures-770ccac1d98bbcca.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcpufeatures-770ccac1d98bbcca.rlib",
+      "sha256": "f47a4456c5212de029612cfe3b4c84fdba2c481d0667f76a9c6c1cd6645579c5",
+      "bytes": 41548
+    },
+    {
+      "target": "serde_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.230",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "result",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libserde_core-3ab97d30f9d8aef4.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde_core-3ab97d30f9d8aef4.rlib",
+      "sha256": "dc6e6ffd840614054bc7cd1e20942ba307c6db30be9e9e41117a1a121dadeb39",
+      "bytes": 5468874
+    },
+    {
+      "target": "sha2",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#sha2@0.10.9",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libsha2-d49a0a255e9a3454.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libsha2-d49a0a255e9a3454.rlib",
+      "sha256": "21a25908db432b47d212d4429b50b1b52daa60fd3fdf5d604956882ac096f809",
+      "bytes": 668966
+    },
+    {
+      "target": "circuit",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#circuit@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libcircuit-59901796577e12b1.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libcircuit-59901796577e12b1.rlib",
+      "sha256": "abb6ce47924b65c60f1a865c2d98a3ef95400a5c9773c8dddd6e0f58c678dddc",
+      "bytes": 3020280
+    },
+    {
+      "target": "zmij",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zmij@1.0.23",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzmij-5c9e66ee5e871cac.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzmij-5c9e66ee5e871cac.rlib",
+      "sha256": "538ad763acb79599bec6aec99b7d657773dec78a5ad3bfbf7b87f385f0f3b834",
+      "bytes": 445614
+    },
+    {
+      "target": "spartan",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#spartan@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libspartan-b37c1f54a5e38dc8.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libspartan-b37c1f54a5e38dc8.rlib",
+      "sha256": "c7b27261e366c235950dd913968a29e452ce5717e2b66ddbdde063a08482e165",
+      "bytes": 660128
+    },
+    {
+      "target": "experimental_pcs",
+      "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_pcs@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libexperimental_pcs-b950d987c908e591.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_pcs-b950d987c908e591.rlib",
+      "sha256": "50cc1b5c47d890479e5123fce017b9fc61c82aa65a500fcf66463ee94378d0d9",
+      "bytes": 2727606
+    },
+    {
+      "target": "serde_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_derive@1.0.230",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [
+        "default"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libserde_derive-ecf455999d8877da.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde_derive-ecf455999d8877da.so",
+      "sha256": "5c9bdd80c4af147611e34ac33355fdd0d6ed7e4d1efdb10d9910f029a67ee385",
+      "bytes": 4927872
+    },
+    {
+      "target": "itoa",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.19",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libitoa-130b0bac6b3bb3e3.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libitoa-130b0bac6b3bb3e3.rlib",
+      "sha256": "038e44aafcc60debe50b15aa81a398dbe29c7592655f1f7f28464e8eeb8aea18",
+      "bytes": 85010
+    },
+    {
+      "target": "memchr",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.4",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "alloc",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libmemchr-820afb191c4b8df2.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libmemchr-820afb191c4b8df2.rlib",
+      "sha256": "c87e2694fca98233620c950433922a6938767d1b96f9a1fb392196e6de6ebebb",
+      "bytes": 1437108
+    },
+    {
+      "target": "serde",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "derive",
+        "serde_derive",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde-a9a5c9b911a1ce38.rlib",
+      "sha256": "b833b881ddaf142ec188d2207ea3b239e5d93ea58540fd265eabff1c9795839b",
+      "bytes": 996220
+    },
+    {
+      "target": "experimental_keccak_gkr",
+      "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_keccak_gkr@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libexperimental_keccak_gkr-8886c038d567b57f.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libexperimental_keccak_gkr-8886c038d567b57f.rlib",
+      "sha256": "9f7c1a135b83be1c41be4bc7afb8a3be7571f07467eb6326527329d1644d9c38",
+      "bytes": 2337302
+    },
+    {
+      "target": "serde_json",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "default",
+        "std"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+      "sha256": "affda36a4c2872fb9c450af25fe87cd618a8b26b37b9a9b2c11ebefca2059804",
+      "bytes": 2057786
+    },
+    {
+      "target": "lean_xmss",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#lean_xmss@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/liblean_xmss-073549955ab5a473.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/liblean_xmss-073549955ab5a473.rlib",
+      "sha256": "c4af3969bbc2952560f8950910fc4983adcf49f6a5abb1f49c5372f83dbd750a",
+      "bytes": 104020
+    },
+    {
+      "target": "zoltraak_dsl_macros",
+      "package_id": "path+file:///home/codex/work/lean-agents/repeated-block-adjoint/dsl-macros#zoltraak-dsl-macros@0.1.0",
+      "kind": [
+        "proc-macro"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzoltraak_dsl_macros-522389f6faffff08.so",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_dsl_macros-522389f6faffff08.so",
+      "sha256": "691e3cb86b2be58898dce6b80c45f1b4bb09f1a1e8e123163eec96131959c0e0",
+      "bytes": 2891672
+    },
+    {
+      "target": "zoltraak_witness_runtime",
+      "package_id": "path+file:///home/codex/work/lean-agents/repeated-block-adjoint/witness-runtime#zoltraak-witness-runtime@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "keccak"
+      ],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzoltraak_witness_runtime-1d028a73d130238d.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_witness_runtime-1d028a73d130238d.rlib",
+      "sha256": "560dfba937106fcc080a5399f580cc952a6b31a3c0783689389f0b61b1c3ab02",
+      "bytes": 209684
+    },
+    {
+      "target": "zoltraak_bitz",
+      "package_id": "path+file:///home/codex/work/lean-agents/repeated-block-adjoint/bitz#zoltraak-bitz@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [],
+      "source": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target/release/deps/libzoltraak_bitz-cf01433ea4274569.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/libzoltraak_bitz-cf01433ea4274569.rlib",
+      "sha256": "8308e12637838a98f94ea19e38c363872e7bfafdf0aba6bd45fe65cd41b50204",
+      "bytes": 2809356
+    },
+    {
+      "target": "rcs",
+      "package_id": "path+file:///home/codex/work/lean-agents/block-message-accounting#rcs@0.1.0",
+      "kind": [
+        "lib"
+      ],
+      "features": [
+        "axis-bench",
+        "bitz",
+        "default",
+        "prover",
+        "word-chiplets"
+      ],
+      "source": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librcs-a2f4acc32abbbd20.rlib",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-v1/runtime/librcs-a2f4acc32abbbd20.rlib",
+      "sha256": "51270c8cbb8e48567b723bbdf630b4021a954d378180d1ee4d01ed553c6b0972",
+      "bytes": 60747092
+    }
+  ],
+  "no_cargo": true,
+  "no_dependency_rebuild": true,
+  "no_backend_change": true,
+  "rustflags": "-C target-cpu=native",
+  "cargo_build_jobs": 4,
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "child_address_space_cap_bytes": 25501368320,
+  "compiled_key_equivalence_checked": false,
+  "runner_sha256": "9d5bc61112322e9d6158b9427d0ea73660d520d8080aff1691c1e1185ffb9caa",
+  "runs": [
+    {
+      "phase": "compiler_version",
+      "pid": 1201753,
+      "returncode": 0,
+      "peak_rss_kib": 52380,
+      "reaped": true,
+      "log_sha256": "778fbc643a806f0dd123c056e66201d7e8a56a61928ec0a33171be8d6c2d5a37"
+    },
+    {
+      "phase": "compiler_cfg",
+      "pid": 1201755,
+      "returncode": 0,
+      "peak_rss_kib": 61496,
+      "reaped": true,
+      "log_sha256": "e2b72e2bfebe45eb72f20fc965f7c487a649869737083db4b1103c8cb7c1bdf6"
+    },
+    {
+      "phase": "build_root_library",
+      "pid": 1201759,
+      "returncode": 0,
+      "peak_rss_kib": 1630904,
+      "reaped": true,
+      "log_sha256": "4db011d50c3dab55fd6563934dc80e02b1e23ae160a45fa599d5864d39c9bb91"
+    }
+  ],
+  "compiler_provenance_checked": true,
+  "all_children_reaped": true
+}

@@ -1,0 +1,104 @@
+{
+  "transactions": [
+    {
+      "index": 0,
+      "transaction_hash": "0xad29c34823f2520465bb1e02280da53eb97d860aa101d741ff3ef29f7bcb1023",
+      "before_root": "0x9ee106c5eea70228710b418f54807624b5f1fe88469a5297db814398f289a71e",
+      "prepared_root": "0xe0ca52bd16db97b3f9e49602540dd0f922dd09215b4404d42de25313f3a3ffe4",
+      "message_root": "0xa0dd5092261f0c623de4451b19434df239009839b33a5a3effb76491068ea8b9",
+      "settled_root": "0x44b38d6f46d51a2c815941c3b4663e89de6ac218a1540bc77be51b3dad2fb23a",
+      "intrinsic_gas": 71920,
+      "effective_gas_price": 54387353197,
+      "unused_gas": 54021,
+      "raw_refund": 5600,
+      "capped_refund": 5600,
+      "charged_gas": 139116,
+      "cumulative_charged_gas": 139116,
+      "preparation_changes": {
+        "0xe75ed6f453c602bd696ce27af11565edc9b46b0d": {
+          "exists": true,
+          "nonce": "0x4ef0",
+          "balance": "0x129351ca83c989c6",
+          "code_hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+          "storage_reset": false,
+          "storage_changes": {}
+        }
+      },
+      "settlement_changes": {
+        "0xe75ed6f453c602bd696ce27af11565edc9b46b0d": {
+          "exists": true,
+          "nonce": "0x4ef0",
+          "balance": "0x129ed6f16acccaa5",
+          "code_hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+          "storage_reset": false,
+          "storage_changes": {}
+        }
+      }
+    },
+    {
+      "index": 1,
+      "transaction_hash": "0x1472b6431daaf0113d9ed9b221f4748a92c998c32c0b5b10fd74aa886f2b7f20",
+      "before_root": "0x44b38d6f46d51a2c815941c3b4663e89de6ac218a1540bc77be51b3dad2fb23a",
+      "prepared_root": "0x92124368a4cf6b3ecda3be4442beb8e55fef50be607f8f16564ead4185d07da3",
+      "message_root": "0x0818881e69b11e7c9e69498a6aa17572fe95290005988fea6fb67e9534463f2e",
+      "settled_root": "0xaa1a306cb619a88536097d94da76388bb2bdb746ac33ede6a371704ca99e6b33",
+      "intrinsic_gas": 28248,
+      "effective_gas_price": 56860738012,
+      "unused_gas": 34763,
+      "raw_refund": 8400,
+      "capped_refund": 8400,
+      "charged_gas": 152590,
+      "cumulative_charged_gas": 291706,
+      "preparation_changes": {
+        "0x9900e3c26b55a71b0cd8bfb9c8bc5a4c119757fc": {
+          "exists": true,
+          "nonce": "0x2e",
+          "balance": "0x8a8b97af4457f469",
+          "code_hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+          "storage_reset": false,
+          "storage_changes": {}
+        }
+      },
+      "settlement_changes": {
+        "0x95222290dd7278aa3ddd389cc1e1d165cc4bafe5": {
+          "exists": true,
+          "nonce": "0x8b7f6",
+          "balance": "0x822a7ef100ba6ea5",
+          "code_hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+          "storage_reset": false,
+          "storage_changes": {}
+        },
+        "0x9900e3c26b55a71b0cd8bfb9c8bc5a4c119757fc": {
+          "exists": true,
+          "nonce": "0x2e",
+          "balance": "0x10fac9e27307b0e58",
+          "code_hash": "0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470",
+          "storage_reset": false,
+          "storage_changes": {}
+        }
+      }
+    }
+  ],
+  "settled_prefix_root": "0xaa1a306cb619a88536097d94da76388bb2bdb746ac33ede6a371704ca99e6b33",
+  "cumulative_charged_gas": 291706,
+  "new_trie_nodes": 20,
+  "scope": "Conditional accounting/public-byte checks of proof-verified historical prefix; NOT block acceptance",
+  "verifier_policy": "guarded898",
+  "verified_program_id": "Digest([177, 114, 169, 47, 4, 205, 143, 182, 68, 234, 231, 107, 82, 72, 192, 123, 186, 43, 219, 75, 99, 88, 108, 40, 206, 187, 13, 151, 27, 199, 217, 245])",
+  "verified_claims_sha256": "75dcf212a98fe93d1abcb5c8aca24e3672681c10b2ef86e198fb28903aabf278",
+  "prefix_length": 2,
+  "verified_public_native_receipts": 0,
+  "receipts_bloom_verified": false,
+  "withdrawals_applied": false,
+  "final_state_root_checked": false,
+  "full_block_accepted": false,
+  "fork_semantic_refinement_verified": false,
+  "missing": [
+    "historical source semantic compatibility",
+    "remaining fork/header checks",
+    "parent consensus authentication",
+    "full 30-message coverage",
+    "complete receipt/bloom/gas commitments",
+    "withdrawals/final state root"
+  ]
+}

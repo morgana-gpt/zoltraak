@@ -24,7 +24,7 @@ Sᵢ₊₁ by applying fees and refunds to Qᵢ. These are distinct obligations.
 | Remaining acceptance work | Existing pieces and exact gap |
 | --- | --- |
 | Signed admission | Canonical decoding/recovery and partial type-2 word-DSL header checks exist. The complete signature, nonce, balance, fee, calldata, environment and warm-set checks are not yet connected to the message proof. |
-| Ordered state and fees | Authenticated trie/account update utilities exist. A forward Sᵢ→Pᵢ→Qᵢ→Sᵢ₊₁ consumer is being implemented; reference deltas and candidate phase roots are not acceptance evidence. |
+| Ordered state and fees | Authenticated trie/account update utilities exist. The forward Sᵢ→Pᵢ→Qᵢ→Sᵢ₊₁ consumer now passes the actual first two transactions. Complete block coverage remains open; reference deltas and candidate phase roots are not acceptance evidence. |
 | Receipts, withdrawals and headers | The historical reference replay checks the complete block. Construction from proof-bound message results, exact log bytes and forward fee roots remains to be connected to the receipt/bloom, withdrawal, state-root and header checks. |
 | General Osaka coverage | Type-4 authorization processing and its refund baseline, blob admission/block rules, post-refund calldata-floor settlement and fork-required system transitions are not composed. Existing gas-cap/floor arithmetic is only part of that work. |
 | Native execution | Original BN254, BLS, KZG and P256 handlers are missing. The bounded ECRECOVER worker and outer recovery checker exist; genuine full-message integration is being gated. |
@@ -150,6 +150,17 @@ block path and its weighted occupancy/IOP measurements are completed.
    [Transaction-3 witness](../benchmarks/real-transactions/indexed-message-tx03-v1/README.md),
    [guarded final-verifier gate](../benchmarks/real-transactions/guarded-verifier-only-v1/README.md),
    [actual signed-envelope recovery](../benchmarks/real-transactions/signature-decoder-actual30-v1/README.md).
+
+   The outer consumer now also passes the actual guarded 0+1 prefix: exact
+   proof verification and signed recovery, authenticated preparation, forward
+   fees/refunds, proof-bound log/output bytes, canonical prefix receipts and
+   the withdrawal-list commitment. The next state is computed S₂, not a root
+   copied from a phase/delta file. It remains a two-transaction result.
+   [Actual forward-prefix evidence](../benchmarks/real-transactions/outer-prefix-0-1-v1/README.md).
+   The additive EXP recipe API rebuild preserves the fixed key and accepts
+   the exact earlier proof; source/core changes are limited to serialization
+   and dispatching the existing arithmetic coordinator.
+   [API/runtime compatibility evidence](../benchmarks/real-transactions/exp-api-runtime-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,

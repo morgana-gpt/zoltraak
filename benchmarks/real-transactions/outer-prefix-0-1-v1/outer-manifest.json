@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "completed": true,
+  "scope": "Forward accounting of a proof-verified contiguous historical message prefix.\n\nNo host trace/delta/phase input exists. This is NOT a complete block verifier.\nBoth verifier policies and the crypto executables have reviewed literal pins;\nthere is no executable/source/key hash override supplied by a proof producer.\n",
+  "source_pins": {
+    "benchmarks/real-transactions/audit_block_input.py": "0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd",
+    "benchmarks/real-transactions/derive_message_boundaries.py": "6a9be244f48d446187f5df5bcd700d1a9b62eaa947e97e8d3fbb284b8ca30c47",
+    "benchmarks/real-transactions/reconstruct_state_root.py": "c67ce7455922e6b9f87d16d65a22f67eb0ba0725e93a675c01d68344d7f4f68c",
+    "benchmarks/real-transactions/reconstruct_prefix_roots.py": "1bf2b8046396dfdae9264a7b43414130b317b927e400f168c6fc5c8993205f6e",
+    "benchmarks/real-transactions/eth_encoding.py": "4063f0b818d6bb61ff6f491e45ddc55c5f51a9cb281d5b25e8c89196d3760166",
+    "benchmarks/real-transactions/verify_message_batch_run.py": "4897ec89880f890c255b124c12b090f9ab09ecb40b96e4657ba4f5f22dee99c1",
+    "benchmarks/word-chiplets/sha3-replay/make-fixtures.py": "3fa91198adf39e2711447c9638ae0e761da32b4144b5d8abbac9b32aa646e00c",
+    "tools/rsp-offline-replay/Cargo.toml": "a701169b0c830192565646c98e720f8b4fca4007a45cbe957ca5c7d5f09a0bd4",
+    "tools/rsp-offline-replay/Cargo.lock": "1ae16b1e5501549a341d4e773f1ea7dcc647775d24d83a75bbf0dbf3cabd09b6",
+    "tools/rsp-offline-replay/src/bin/check_block_transaction_signatures.rs": "ea07b9ad57d728b08d482ed79c50837f2b429a5b2f3d59d5e7f5fe2e066ff436",
+    "tools/rsp-offline-replay/src/bin/check_native_receipts.rs": "d22f716ccd4fa6b620a85f97a0f4e6546de178b7a0627221eb0cbdeb0eda486c",
+    "benchmarks/real-transactions/outer_public_bytes.py": "dca5b64d7c5546f965dade4c829dabfd81cf2e3ab500ff4bdda77d595d15e6ef"
+  },
+  "controller_source": {
+    "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/outer_forward_accounting.py",
+    "sha256": "04d86467d6572f12e6956c368395089d252f6b7d165f18bdedd0b6a4059e37e4",
+    "bytes": 25131
+  },
+  "verifier_policy": {
+    "name": "guarded898",
+    "source": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/restricted-shanghai.json",
+      "sha256": "b97ccaaf7919986f81a8808a50f5c40df53d86291fb5ca93d2bd71ecb70b7322",
+      "bytes": 441684009
+    },
+    "worker": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v2/ecrecover-worker.json",
+      "sha256": "c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff",
+      "bytes": 433477
+    },
+    "executable": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-prefix-guarded-verifier-only-v1/verify-guarded-message-batch",
+      "sha256": "b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a",
+      "bytes": 6735952
+    },
+    "program_id": "Digest([177, 114, 169, 47, 4, 205, 143, 182, 68, 234, 231, 107, 82, 72, 192, 123, 186, 43, 219, 75, 99, 88, 108, 40, 206, 187, 13, 151, 27, 199, 217, 245])"
+  },
+  "executable_pins": {
+    "verifier": "b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a",
+    "signatures": "d6e3f31157e6e61ffee71bfb7d9c8aefec2c5894a93837def915fef04807e93f",
+    "native": "dfa8006a3f9c49321039bd47b10b44f1deaf954a1170d449bdeaa3cf7a3a6f93"
+  },
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "byte_preimages_sha256": "45762c3085202e98968d52caa0ed447b5800071ddac2c73e5b87616d3f23ac63",
+  "input_sha256": {
+    "claims": "2b2c8d34107a5472bf4a1e8f51355c7e94a1b1b9e1e28431170b1b993faf7e4a",
+    "counts": "f9b4d1b5ff216307d7a87c4778c2ac0fbdb17017e51d22b274f1f7e6b92586ac",
+    "header": "df7efb6c17057676cc765ecb9e9f00029cae921c67c7d075fcdf08f3d0bd5d27",
+    "proof": "75857894b34207640e02f5e19812e1af9bef2374d7ea52aeedba7d2b12032c4c"
+  },
+  "runs": [
+    {
+      "phase": "actual_final_proof_verification",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/message-prefix-guarded-verifier-only-v1/verify-guarded-message-batch",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/restricted-shanghai.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v2/ecrecover-worker.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/claims.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/counts.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/header.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/proof.bin",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified"
+      ],
+      "pid": 1203703,
+      "returncode": 0,
+      "peak_rss_kib": 2869180,
+      "elapsed_seconds": 25.82313057803549,
+      "reaped": true
+    },
+    {
+      "phase": "actual_transaction_signature_recovery",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/signature-decoder-build-v1/check-block-transaction-signatures",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/signed-envelopes.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/recovered-transactions.json"
+      ],
+      "pid": 1203745,
+      "returncode": 0,
+      "peak_rss_kib": 27780,
+      "elapsed_seconds": 0.10760014608968049,
+      "reaped": true
+    }
+  ],
+  "verified_outputs": {
+    "canonical-counts.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified/canonical-counts.json",
+      "sha256": "c8f0ea6949b8e7483745cbbfc5fb3da8729724dc954f9b298342c6f19cfa54a6",
+      "bytes": 3959
+    },
+    "verified-statement.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified/verified-statement.json",
+      "sha256": "defa98f7c640b1d5ef3700e1f81cbc546a61e2060f1f9aec9c8186ad9d92ef92",
+      "bytes": 25861
+    },
+    "verification.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified/verification.json",
+      "sha256": "d6ec9a3cbf2765e2392ec1c945c36f2b186ba24200ad5e31c20b5a69c48c9e54",
+      "bytes": 4162
+    },
+    "pending-native-receipts.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified/pending-native-receipts.json",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "bytes": 2
+    },
+    "verified-claims.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/verified/verified-claims.json",
+      "sha256": "75dcf212a98fe93d1abcb5c8aca24e3672681c10b2ef86e198fb28903aabf278",
+      "bytes": 13224
+    }
+  },
+  "signature_output": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-prefix-0-1-accounting-v1/recovered-transactions.json",
+    "sha256": "a57bfbc3e18e72e255b9b9d53fce1e9f507eef7d847677c25e8c0adaaefea98d",
+    "bytes": 91734
+  },
+  "providers": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-00/message-trie-inputs-00.json",
+      "sha256": "77b2e1a319b15d343d3f4156fe3081bac7b9fb73f59a9ddc56524827d11efe32"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-01/message-trie-inputs-01.json",
+      "sha256": "5b9bd7207258a001f7e9705d0ad3bb9099a87b63227348b5179e6b9ca511e997"
+    }
+  ],
+  "result_sha256": "4f18fb18e3c2baafd0f47d04eb54bcddbb649f29cbdd5a64a2c8dedd6494c24c",
+  "public_bytes_sha256": "894dba5b29fd07a2a40a2888d1977938834ab2ee58b2f2cd37aff1c92cb11e78",
+  "all_started_children_reaped": true
+}
