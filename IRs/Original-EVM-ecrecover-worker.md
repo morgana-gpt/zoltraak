@@ -1,0 +1,134 @@
+# Owned ECRECOVER worker and restricted Shanghai overlap key
+
+This is a source-first implementation checkpoint. No Lean export, Rust compile,
+guarded-catalogue generation or proof has run yet. It imports the separately
+published typed native/batch boundary at `8e58a09d745e0f9d90fac107f077f436398b2359`.
+The cryptographic checker remains a mandatory deterministic outer-verifier
+obligation; this worker does not implement secp256k1 in the IOP.
+
+## One owned success body
+
+`ZoltraakEVM/ZkEvm/Circuit/EcrecoverPrecompile.lean` defines one
+`native_ecrecover_success_aligned128_v1` body and `ExportEcrecover.lean` exports it
+separately. The actual calls in transactions 16 and 22 use STATICCALL to address
+1, gas 3,000, offset 0 and 128 bytes, followed by a successful 32-byte result.
+Their exact raw inputs/outputs are published in
+[native-receipts.json](https://github.com/morgana-gpt/zoltraak/blob/e51606a717b317b4010cdf715056219996cf5110/benchmarks/real-transactions/rsp-host-deltas-v1/native-receipts.json#L1-L32).
+
+The checked worker domain is deliberately bounded: child native control 30,
+address 1, namespace-0 suspended-parent input, byte offset divisible by 32,
+offset + 128 < 2²⁶, gas in [3,000, 2³²), strict history clocks and no clock wrap.
+Unaligned or other-length input, invalid-signature empty output, OOG and root
+immutable-input native entry remain unsupported. No zero padding/truncation or
+arbitrary success flag admits those cases.
+
+The 32 scalar input positions are:
+
+| Positions | Values |
+|---|---|
+| 0–5 | run, child, start clock, incoming gas, source owner, aligned byte offset |
+| 6–7 | Previous child cold-descriptor and output-RAM timestamps |
+| 8–23 | Four input words in byte order, each represented by four LE64 limbs of its BE integer |
+| 24–27 | Previous timestamps of the four actual source RAM words |
+| 28–31 | Output word limbs, with the high twelve bytes constrained to zero |
+
+The worker consumes actual native control and the child cold 0x100 descriptor,
+reads the four parent RAM words, and advances their genuine histories to the
+start clock. It writes the result into a literal-zero child RAM word at index
+0, so the result remains stable after the parent resumes. It emits ordinary
+successful halt 16 at end clock = start clock + 1, return view child/offset 0/
+length 32, and remaining gas = incoming gas − 3,000. Parent frame return and
+output-prefix copying use their existing bodies; no new continuation channel
+or private halt authority is introduced.
+
+The emitted 32-word `NativeReceiptV1` is exactly:
+
+```text
+[0x4e41544956453031, 1, run, child, start_clock, end_clock, 1,
+ gas_in, gas_out, 128, 32, 1] ++ input_words16 ++ output_words4
+```
+
+The tag reservation is subject to the typed bridge's actual prepared-port
+fixed-bit collision audit. It is not justified merely by a source-string
+search. The Rust coordinator `programs::evm::ecrecover` executes the real kernel,
+validates local relations and closes the exact owned fragment boundary, while
+reporting one pending outer native check. Its job cannot inject a private
+native result into a complete message boundary. The typed outer checker must
+accept valid high-s ECRECOVER, even though signed-transaction admission rejects
+high-s; output must equal the actual recovered address.
+
+## Preserve the 897 original component IDs
+
+Concatenating the new Lean worker into the original 855-definition JSON would
+move all 42 linked Rust component IDs. The new narrow compiler entrypoint
+`circuit::compile_with_appended_workers` instead compiles the entire historical
+table first, then appends this noncallable resource worker at physical ID 897.
+Appended workers cannot introduce pure exports or additional pure calls. The
+existing `compile` path still passes an empty extension. Every original
+component name, call target and ID is preserved; the backend and arithmetic
+relations are unchanged.
+
+## Real constraints for a fixed overlap domain
+
+`tools/evm-components/restricted_shanghai_overlay.py` is a deterministic
+append-only netlist overlay for the exact maintained JSON, SHA256
+`7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd`.
+The adjacent `restricted-shanghai-guard-spec.json` states the guard locations
+and policy before generation. It adds Boolean predicates to `zeroOutputs`,
+not an execution-time host fork flag or a private count assumption.
+
+The overlay examines both sides of every actual port, including selected tags:
+
+| Protocol | Appended constraint |
+|---|---|
+| Control 2 | Dispatch cannot be CLZ, blob getters, transient storage, MCOPY, CREATE/CREATE2 or SELFDESTRUCT; PUSH0 remains allowed |
+| Native control 30 | The complete 160-bit address is exactly 1 through 9 |
+| Prepared CALL 28 / root stage 91 | Exclude full ordinary target addresses 10 through 17 and 256, so the old classifier agrees with Shanghai on this admitted subset |
+| Delegation 31 | No packet can be emitted or consumed |
+| Root authorization 89 / stage 91 | Kind is CALL, with only direct root stages 0, 2, 7, 8 and 10; delegation/creation stages contradict a zero guard |
+| KV history namespace 22, keys 0/1 | Every actual created/destroyed payload is zero, including rollback and terminal histories |
+| Explicit CREATE/SELFDESTRUCT/delegate families | A literal 1 constrained to zero prevents every visit, including helpers and alternative stages |
+
+Original inputs, old output wire positions, ports and calls are unchanged.
+Added guards do not extend a pure helper's logical return prefix. Guards refer
+to actual source port expressions, before the existing compiler packs control
+fields; they do not assume physical witness positions survive lowering.
+
+This is a **fail-closed overlap key**, not full Shanghai completeness. If a
+program encounters a byte defined only in the later profile, the restricted
+key rejects the trace; it does not prove Shanghai's undefined-opcode fault for
+that byte. Ordinary addresses 10–17/256, delegation, CREATE/SELFDESTRUCT and
+unsupported native outcomes are excluded domains, not silently reinterpreted.
+The original `opcodeDefined` behavior is usable only inside this restricted
+no-later-opcode domain. Full fork-specific successor/fault completeness stays
+open. A matching host trace or final root does not prove that domain.
+
+The generated manifest records each original source index/name, before/after
+record hashes, every asserted guard's original port expressions/output word,
+exact added AND/XOR/constant gates and explicit pure return prefixes. These
+gate/guard counts must **not** be treated as compiled Boolean rows. The actual
+compiled G/B/M deltas and per-source matrix costs remain mandatory checks.
+`restricted_shanghai::audit_rust_tail` additionally requires a fixed differing
+bit to exclude all affected protocol paths and lifecycle 22 from every
+unchanged Rust-tail port. Ambiguous tags reject key construction.
+
+## Pending gate and remaining gas audit
+
+Before accepting this profile: build/export the focused worker; generate the
+guarded JSON and full guard manifest; compare all original interfaces/IDs;
+compile the 898-source program; check the unchanged Rust tail, tag collision,
+actual added rows/words/terms and all layout bounds. Then prove the real
+128→32 receipts in owned CALL/return contexts and reject changed input/output,
+gas/clocks/padding/missing receipt and every forbidden pooled selector. High-s
+native success must remain a positive outer-check case. No full library rebuild
+or new test framework is required by this source plan.
+
+Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
+opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
+account access, immediate memory expansion/copy, SSTORE current/original and
+EIP-3529 refund behavior, EXP/dynamic arithmetic and all scalar bounds.
+Shanghai sender/coinbase/native/access-list warmth, intrinsic gas, nonce,
+prepayment, capped refund, proposer tip/base-fee accounting and exclusion of
+EIP-7623/7702 admission rules belong to the real outer verifier. No statement
+of general Shanghai refinement, formal proof or finished full-block validation
+is made by this checkpoint.
