@@ -2,43 +2,48 @@
 
 This is the schema-v2 language for the experimental word-valued computation layer. It describes a component's local arithmetic and its intended resource/call interfaces. It sits below opcode semantics and above the fixed chiplet protocols. The current executable proof path authenticates local chiplet computations; resource matching, call matching and complete EVM execution are still separate integration work. In particular, successfully proving a local ADD component does not yet prove an EVM execution.
 
-The references below pin the [Lean schema](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl.lean#L12-L128) and [Rust frontend](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L36-L193) to the published DSL task commit. The four-form addition and mask-based shift adaptation is pending backend integration. Transport references pin the earlier published backend commit `3c16bd07ebfbe6aa67856529522fec0f07ce93a6`; they do not assert that its old registry already implements the selected replacement.
+The references below pin the [Lean schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L14-L130) and [Rust frontend](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L40-L195) to the published DSL task commit. The single-primitive addition and mask-based shift adaptation is pending backend integration. Transport references pin the earlier published backend commit `3c16bd07ebfbe6aa67856529522fec0f07ce93a6`; they do not assert that its old registry already implements the selected replacement.
 
 ## Definitions
 
 ### Word
 
-A **word** is a 64-bit value. For field operations it represents an element of F64 = GF(2⁶⁴), in the polynomial basis with modulus X⁶⁴ + X⁴ + X³ + X + 1. Field addition is XOR. A public coefficient whose bit j is set contains Xʲ; field multiplication is different from integer multiplication. Integer operations below state their own range and overflow rules. [Coefficient arithmetic](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl.lean#L39-L60).
+A **word** is a 64-bit value. For field operations it represents an element of F64 = GF(2⁶⁴), in the polynomial basis with modulus X⁶⁴ + X⁴ + X³ + X + 1. Field addition is XOR. A public coefficient whose bit j is set contains Xʲ; field multiplication is different from integer multiplication. Integer operations below state their own range and overflow rules. [Coefficient arithmetic](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L41-L62).
 
 ### Component and visit
 
-A **component** is a reusable source declaration: a name, named inputs, instructions, assertions, named outputs, resource sends/receives, calls and return expressions. A **visit** is one invocation of that component with one vector of input words. The source does not contain a witness-selected list of instructions. [Source declaration](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl.lean#L105-L128).
+A **component** is a reusable source declaration: a name, named inputs, instructions, assertions, named outputs, resource sends/receives, calls and return expressions. A **visit** is one invocation of that component with one vector of input words. The source does not contain a witness-selected list of instructions. [Source declaration](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L107-L130).
 
 ### Component frame and register
 
-A **component frame** is the vector of words for one [visit](#component-and-visit): all declared inputs, followed by all instruction results in declaration order. A **register** is a unique name for one position in that vector. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L615-L666).
+A **component frame** is the physical word vector for one [visit](#component-and-visit): all declared inputs, followed by each instruction's results and any compiler-owned implementation carry. A **register** is a unique source name for a declared input/result position in that vector. Compiler-owned carries have no source name. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L683-L746).
 
 The component frame is the primary committed data for that visit. The EVM input register named `frame` is instead a resource-owner identifier; it does not denote this vector or allocate an EVM call frame. [Primary packing and commitment](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L285-L302).
 
+### Source trace
+
+The **source trace** is the component frame projected to named input/result columns in declaration order. A compiler-owned **internal carry** is an unnamed implementation word for discarded modular carry. It appears in the physical frame but never in the source trace, source expressions, outputs or resource/call arguments. `Compiled::source_trace(frame)` checks physical frame length before projecting. The generator emits a canonical zero/one carry; verification constrains only its low bit and permits arbitrary unused upper bits. It is not a semantic Boolean result, so no unnecessary whole-word range assertion is added. [Internal allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L716-L743), [source projection](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L906-L917).
+
 ### Expression
 
-An **expression** is a word-affine function c XOR Σᵢ αᵢ·rᵢ, where c and αᵢ are public F64 elements and rᵢ are [registers](#component-frame-and-register). Serialized terms have distinct register names in increasing order and nonzero coefficients. An expression allocates no register. XOR and multiplication by a public field coefficient are expressions; general integer addition and arbitrary bit extraction are not. [Expression validation](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L316-L334).
+An **expression** is a word-affine function c XOR Σᵢ αᵢ·rᵢ, where c and αᵢ are public F64 elements and rᵢ are [registers](#component-frame-and-register). Serialized terms have distinct register names in increasing order and nonzero coefficients. An expression allocates no register. XOR and multiplication by a public field coefficient are expressions; general integer addition and arbitrary bit extraction are not. [Expression validation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L342-L360).
 
 ### Instruction
 
-An **instruction** applies one supported operation to [expressions](#expression), declares its result registers and introduces the corresponding chiplet constraints. Every declared result occupies one component-frame word. There are no implicit carry-vector registers. Every operation below returns one word, except `addChain`, which returns one word per limb, and semantic `shift64`, which requires three explicitly named results: shifted word, mask and conjunction. [Instruction schema](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L82-L143).
+An **instruction** applies one supported operation to [expressions](#expression), declares its result registers and introduces the corresponding chiplet constraints. Every declared result occupies one component-frame word. There are no implicit carry-vector registers. Every operation below returns one word, except `addChain`, which returns one word per limb, and semantic `shift64`, which requires three explicitly named results: shifted word, mask and conjunction. [Instruction schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L84-L145).
 
 ### Assertion
 
-An **assertion** imposes a supported relation on [expressions](#expression) without declaring another result register. Assertions do not invoke an unrestricted host predicate. [Assertion schema](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L146-L165).
+An **assertion** imposes a supported relation on [expressions](#expression) without declaring another result register. Assertions do not invoke an unrestricted host predicate. [Assertion schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L148-L167).
 
 ### Chiplet invocation and port image
 
-A **chiplet invocation** is one statically selected local relation check. Its family, public parameters and ordered ports are fixed by compilation. A **port image** is an [expression](#expression) evaluated on the [component frame](#component-frame-and-register) and assigned to one port of one chiplet invocation. A port image may be a register, a constant or an affine combination of registers. A chiplet invocation is distinct from the execution-call metadata described [below](#outputs-resource-ports-and-calls). [Invocation representation and construction](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L917-L946).
+A **chiplet invocation** is one statically selected local relation check. Its family, public parameters and ordered ports are fixed by compilation. A **port image** is an [expression](#expression) evaluated on the [component frame](#component-frame-and-register) and assigned to one port of one chiplet invocation. A port image may be a register, a constant or an affine combination of registers. A chiplet invocation is distinct from the execution-call metadata described [below](#outputs-resource-ports-and-calls). [Invocation representation and construction](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L1017-L1046).
 
 | Quantity | Allocates primary committed words? | Example |
 | --- | --- | --- |
 | Input/result register | Yes, one word per declaration | `arithmetic_result_0` |
+| Compiler-owned internal carry | Yes, one unnamed implementation word | Discarded final carry of modular AddChain |
 | Port image | No additional register | `stack_top_1 XOR stack_lower_1 XOR arithmetic_result_1` |
 | Named output or resource argument | No additional register | An OR result expressed from its inputs and AND overlap |
 | Internal chiplet circuit value | Not a DSL register | A CodeByte mux intermediate |
@@ -47,7 +52,7 @@ The public F64-affine matrix produces port images from committed component frame
 
 ## Supported instructions and assertions
 
-In the signatures below, a, b, v and each array entry are [expressions](#expression). Parameters k, w and direction are public source parameters; dynamic amount/index arguments are word expressions. Integers are unsigned. [Exact operation constructors](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl.lean#L62-L83), [parameter validation and deterministic evaluation](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L350-L432).
+In the signatures below, a, b, v and each array entry are [expressions](#expression). Parameters k, w and direction are public source parameters; dynamic amount/index arguments are word expressions. Integers are unsigned. [Exact operation constructors](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L64-L85), [parameter validation and deterministic evaluation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L376-L495).
 
 | Instruction signature | Result and admission condition |
 | --- | --- |
@@ -55,7 +60,7 @@ In the signatures below, a, b, v and each array entry are [expressions](#express
 | `and64(a,b)` | Bitwise a AND b over all 64 positions. |
 | `add64(a,b,carryOut)` | Result (a+b) mod 2⁶⁴. `none` discards final carry; `some false` requires a+b < 2⁶⁴; `some true` requires a+b ≥ 2⁶⁴. |
 | `sub64(a,b,borrowOut)` | Result (a−b) mod 2⁶⁴. `none` discards borrow; `some false` requires a ≥ b; `some true` requires a < b. Lowering uses a + bitwise-NOT(b) + 1, whose final carry is the complement of borrow. |
-| `addChain(a[],b[],subtract)` | Equal lengths n, with 1 ≤ n ≤ 64; little-endian limbs. Result is A+B or A−B modulo 2^(64·n). Final overflow/borrow is discarded. No independent carry registers. |
+| `addChain(a[],b[],subtract)` | Equal lengths n, with 1 ≤ n ≤ 64; little-endian limbs. Result is A+B or A−B modulo 2^(64·n). Final overflow/borrow is discarded. There is no per-bit carry vector; the final outgoing bit uses an unnamed implementation word. |
 | `narrowMul21(a,b)` | Exact integer a·b; requires a,b < 2²¹, so result < 2⁴². This is not F64 multiplication. |
 | `mask64(amount,kind)` | Requires amount < 64. `lowPrefix` returns 2^amount−1; `leftRetained` returns 2^(64−amount)−1. |
 | `slice(v,k,w)` | Low w bits of v >> k; requires 0 ≤ k ≤ 64 and 0 ≤ w ≤ 64−k. Width zero returns zero. Result range follows from the local constraint. |
@@ -63,7 +68,7 @@ In the signatures below, a, b, v and each array entry are [expressions](#express
 | `shift64(v,amount,direction)` | Three results `[shifted,mask,conjunction]`; logical shift with zero fill, left truncated modulo 2⁶⁴. Requires amount < 64. The extra two words are explicit deterministic auxiliaries, not hidden registers. |
 | `codeByte(code[4],index)` | Requires index < 32. Result is `(code[index/8] >> (8·(index mod 8))) AND 255`, with little-endian words; result < 256. |
 
-Fixed slices/shifts lower to local AND constraints with field-scaled result images; they do not treat bit projection as F64-linear. Semantic variable shifts use Mask64 + And64 + FieldMul64; dedicated Shift64 is retained only as baseline tooling. CodeByte remains its own shared Boolean GKR family. [Instruction lowering](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L445-L612).
+Fixed slices/shifts lower to local AND constraints with field-scaled result images; they do not treat bit projection as F64-linear. Semantic variable shifts use Mask64 + And64 + FieldMul64; dedicated Shift64 is absent from the runtime, with prior fixed-shifter comparisons retained as history. CodeByte remains its own shared Boolean GKR family. [Instruction lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L508-L680).
 
 | Assertion signature | Required relation |
 | --- | --- |
@@ -72,64 +77,59 @@ Fixed slices/shifts lower to local AND constraints with field-scaled result imag
 | `range(v,w)` | 0 ≤ w ≤ 64 and v < 2ʷ; width zero forces zero, width 64 admits every word. |
 | `equal(a,b)` | Equality of the two word values. |
 
-Range and equality assertions lower through AND. Even the vacuous width-64 assertion validates its expression. Narrow ranges always come from constraints, not role strings. [Assertion lowering](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L669-L718).
+Range and equality assertions lower through AND. Even the vacuous width-64 assertion validates its expression. Narrow ranges always come from constraints, not role strings. [Assertion lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L749-L798).
 
-## Selected backend: 10 batch tags, 6 families (integration pending)
+## Selected backend: 7 batch tags, 6 families (integration pending)
 
-These numbers identify chiplet batches, not EVM opcode components or component visits. The selected replacement has ten tags in six families. The source adaptation is published, while validation against the replacement backend is pending integration. The previously published backend had 17 tags in seven families; it is a baseline, not the selected registry.
+These numbers identify chiplet batches, not EVM opcode components or component visits. The selected replacement has seven tags in six families. The source adaptation is published, while validation against the replacement backend is pending integration. Earlier nine-mode and four-form addition implementations are historical checkpoints, not the selected registry.
 
 | Family | Selected batch tags | Ordered raw word ports | Relation |
 | --- | --- | --- | --- |
 | Field multiplication | 0 | a,b,product | F64 multiplication |
 | Bitwise AND | 1 | a,b,product | 64 bitwise conjunctions |
-| Addition | 2–5 | a,b,sum, optional initial word, optional outgoing word | Four structural forms below |
+| Addition | 2 | a,b,sum,outgoing,initial_residual | One fixed primitive below |
 | Narrow integer multiplication | 11 | a,b,product | Exact 21×21→42 bits |
 | Prefix masks | 12,13 | amount,mask | Low-prefix or left-retained mask, amount < 64 |
 | CodeByte | 16 | code0,code1,code2,code3,index,result | One byte selected from 32 bytes |
 
-The tag numbers remain sparse to preserve existing non-addition assignments. Dedicated left/right shifter tags 14/15 are excluded from the final runtime registry. Historical fixed-shifter comparison artifacts are retained separately; enabling baseline tooling does not register those tags in the replacement runtime. Keccak and BigMul are outside this six-family registry. The source `Signature` has these same six family choices; ordinary callers use the fixed `images()` binding rather than choose numeric IDs. [Source signatures and binding](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L195-L228). The new backend registry assignment is pending publication/integration; the [published 17-tag registry](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L18-L75) records the earlier baseline.
+The tag numbers remain sparse to preserve existing non-addition assignments. Dedicated left/right shifter tags 14/15 are excluded from the runtime registry; historical fixed-shifter comparison artifacts are retained separately. Keccak and BigMul are outside this six-family registry. The source `Signature` has the same six family choices; ordinary callers use the fixed `images()` binding rather than choose numeric IDs. [Source signatures and binding](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L197-L230). The replacement backend registry is pending publication/integration; the [published 17-tag registry](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L18-L75) records the older baseline.
 
-### Four addition boundary forms
+### Single addition primitive
 
-A public `AddBoundary` records only whether initial and outgoing links are present. Link values are port images, including ordinary public constants zero or one; they are not separate modes. Raw port order is `[a,b,sum,initial_if_bound,outgoing_if_bound]`.
+Every invocation has the fixed ports `[a,b,sum,outgoing,initial_residual]`; there are no runtime boundary modes. Let k = a XOR b XOR sum and g = ((a XOR k) AND (b XOR k)) XOR k. The relation checks carry propagation, g's top bit equals outgoing's low bit, and initial_residual's low bit is zero. Only the low bits of the last two ports have these boundary meanings.
 
-| Initial link present | Outgoing link present | Arity | Selected tag |
-| --- | --- | ---: | ---: |
-| No | No | 3 | 2 |
-| No | Yes | 4 | 3 |
-| Yes | No | 4 | 4 |
-| Yes | Yes | 5 | 5 |
+The compiler derives `initial_residual` as an expression, not an unbound witness. For the first/scalar limb it uses k XOR expectedCin: expectedCin is zero for ADD and one for SUB expressed as a+NOT(b)+1. On interior limbs it supplies literal zero, since the preceding outgoing link already binds that incoming carry. There is no extra public flag or residual register.
 
-For k = a XOR b XOR sum, the bits of k are incoming carries. A quadratic bitwise relation checks consecutive carry propagation. A present initial link binds k's low bit to the initial word's low bit. A present outgoing link binds outgoing carry to the outgoing word's low bit. An absent initial link leaves that boundary to another invocation; an absent outgoing link discards final carry for modular arithmetic. Higher bits of either link word are not implicitly forced to zero.
+The outgoing port is always linked. Nonfinal chain limbs use the next-k affine image. Checked scalar arithmetic uses its requested outgoing carry as literal zero/one. Modular Add64/Sub64 and the final AddChain limb instead use one [internal carry](#source-trace), outside named source results. Upper bits of that implementation word do not affect the decoded source behavior. [Single-primitive port construction](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L547-L613), [canonical carry generation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L383-L419).
 
-Scalar ADD supplies initial zero. Scalar SUB uses a+NOT(b)+1 and supplies initial one; a requested final borrow supplies its complementary carry as a literal zero or one. A multi-limb chain supplies its initial literal only on the first limb and links each nonfinal limb to the affine image a_next XOR b_next XOR sum_next. The final limb has no outgoing link. No carry-vector register is allocated. An actual variable Boolean carry result needs a separate `range(carry,1)` assertion; a full next-k image intentionally does not. [Scalar and chain port construction](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L483-L547).
+The source operation still says whether final carry/borrow is discarded or checked. It does not expose residual wiring or ask an author to supply an unconstrained carry result. Existing source results and output/resource expressions therefore retain their meanings.
 
 ### Variable shift construction
 
-The semantic `shift64` instruction requires explicitly named result, mask and conjunction registers. The helper `Instruction.shift64` exposes those names as arguments. Let m be the mask, c the conjunction, r the shifted result and p = 1 XOR K(3)·m. The public field-affine layer derives p; it is not a sixth committed word. [Explicit source helper](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl.lean#L85-L96).
+The semantic `shift64` instruction requires explicitly named result, mask and conjunction registers. The helper `Instruction.shift64` exposes those names as arguments. Let m be the mask, c the conjunction, r the shifted result and p = 1 XOR K(3)·m. The public field-affine layer derives p; it is not a sixth committed word. [Explicit source helper](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L87-L98).
 
 | Direction | Mask relation | AND relation | Field-product relation |
 | --- | --- | --- | --- |
 | Right | m = 2^amount−1 | c = input AND NOT(m) | p·r = c |
 | Left | m = 2^(64−amount)−1 | c = input AND m | p·r = K(0x1b)·c |
 
-Mask64 checks amount < 64. For right shift p = X^amount. For left shift p = X^(64−amount), with X⁶⁴ = K(0x1b), including amount zero. A scalar shift with two input registers therefore has five primary words and eight port images across Mask64, And64 and FieldMul64. Source authors can also use `mask64` directly and reuse its result in larger constructions. CodeByte keeps its dedicated protocol instead of expanding into this wrapper. [Shift lowering](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L581-L605).
+Mask64 checks amount < 64. For right shift p = X^amount. For left shift p = X^(64−amount), with X⁶⁴ = K(0x1b), including amount zero. A scalar shift with two input registers therefore has five primary words and eight port images across Mask64, And64 and FieldMul64. Source authors can also use `mask64` directly and reuse its result in larger constructions. CodeByte keeps its dedicated protocol instead of expanding into this wrapper. [Shift lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L649-L673).
 
 ## Outputs, resource ports and calls
 
-Named `outputs` are [expressions](#expression) returned to the host. `sends` and `receives` are nonempty tuples of expressions intended for resource/control matching. `calls` record a callee name, argument expressions and expected result expressions; `returns` describe the current component's callee-result interface. These declarations allocate no registers by themselves. [Source interfaces](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L168-L193).
+Named `outputs` are [expressions](#expression) returned to the host. `sends` and `receives` are nonempty tuples of expressions intended for resource/control matching. `calls` record a callee name, argument expressions and expected result expressions; `returns` describe the current component's callee-result interface. These declarations allocate no registers by themselves. [Source interfaces](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L170-L195).
 
-The current evaluator computes these interfaces as metadata. It does not execute a callee recursively. `compile_library` checks callee existence and argument/result arities. `Compiled::images()` emits only local chiplet invocations: it does not add permutation/resource matching, a call tree, or public-input/output binding for those metadata fields. Consequently the current WordProgram local proof does not establish those global properties. [Library checks](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L782-L811), [metadata evaluation](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L847-L878), [local image emission](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L917-L946).
+The current evaluator computes these interfaces as metadata. It does not execute a callee recursively. `compile_library` checks callee existence and argument/result arities. `Compiled::images()` emits only local chiplet invocations: it does not add permutation/resource matching, a call tree, or public-input/output binding for those metadata fields. Consequently the current WordProgram local proof does not establish those global properties. [Library checks](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L862-L891), [metadata evaluation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L948-L976), [local image emission](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L1017-L1046).
 
 ## Deterministic witness generation
 
-Given input words, `evaluate` executes the fixed instruction list in order, appends result words, evaluates output/interface expressions, and checks native chiplet relations. Its `admitted` flag concerns those local relations only. `generate` returns an error when they fail. Diagnostic evaluation can still produce a rejected component frame; such a frame is not an admitted execution. The native checker is an oracle for development, not a cryptographic verifier. [Evaluator and generator](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/src/dsl/word.rs#L832-L915).
+Given input words, `evaluate` executes the fixed instruction list in order, appends named result words and any canonical internal carry, projects the source trace, evaluates output/interface expressions, and checks native chiplet relations. Its `admitted` flag concerns those local relations only. `generate` returns an error when they fail. Diagnostic evaluation can still produce a rejected component frame; such a frame is not an admitted execution. The native checker is an oracle for development, not a cryptographic verifier. [Evaluator and generator](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L925-L1015).
 
 The executable backend separately commits primary words, proves the registered chiplet relations, and authenticates their port claims through the public matrix and tilings. Arbitrary external storage/call behavior is not established by running the deterministic generator. [Backend proof stages](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L285-L353).
 
 ## ADD/SUB construction walkthrough
 
-The direct source uses the shared successful binary-stack constructor. Its 22 input registers have these roles. The shown widths are constrained packed fields or actual carrier widths, not narrower assumptions inferred from a name. [Input declarations](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L60-L78).
+The direct source uses the shared successful binary-stack constructor. Its 22 input registers have these roles. The shown widths are constrained packed fields or actual carrier widths, not narrower assumptions inferred from a name. [Input declarations](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L60-L78).
 
 | Named input | Meaning |
 | --- | --- |
@@ -143,9 +143,9 @@ The direct source uses the shared successful binary-stack constructor. Its 22 in
 | `stack_lower_0` … `stack_lower_3` | Second 256-bit stack value, in little-endian limbs |
 | `top_time`, `lower_time`, `code_time` | Previous timestamps of the corresponding resource cells; one 64-bit word each |
 
-First, `addChain` declares four `arithmetic_result` limbs. ADD computes top+lower modulo 2²⁵⁶; SUB computes top−lower modulo 2²⁵⁶. For ADD's first limb the ports are `[stack_top_0, stack_lower_0, arithmetic_result_0, 0, stack_top_1 XOR stack_lower_1 XOR arithmetic_result_1]`. That is five port images but only one newly declared result register. SUB complements each right-input image and starts with carry one. [Arithmetic declarations](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L40-L44).
+First, `addChain` declares four `arithmetic_result` limbs. ADD computes top+lower modulo 2²⁵⁶; SUB computes top−lower modulo 2²⁵⁶. For ADD's first limb the ports are `[stack_top_0, stack_lower_0, arithmetic_result_0, next_k, current_k]`, where each k is the corresponding affine input XOR input XOR result. That is five port images but only one newly declared result register. The final limb links its outgoing bit to an unnamed internal carry. SUB complements each right-input image and starts with carry one. [Arithmetic declarations](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L40-L44).
 
-The common instructions then declare ten more result registers. [Bookkeeping and assertions](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L79-L104).
+The common instructions then declare ten more result registers. [Bookkeeping and assertions](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L79-L104).
 
 | Result register | Construction and purpose |
 | --- | --- |
@@ -159,6 +159,6 @@ The common instructions then declare ten more result registers. [Bookkeeping and
 
 Assertions inspect the packed subtraction's carry bits at positions 32 and 43, preventing borrowing between gas, height and memory fields. The checked height subtraction and successor-height range require an original height from 2 through 1024. The code-block index is the expression X⁻⁵·(pc XOR pc_low), equal to pc >> 5 because the low five bits have been removed. It is a port expression, not another result register.
 
-The component receives the old control tuple, two stack cells and a code cell. It sends the successor control tuple, the top stack cell at its updated timestamp, the arithmetic result in the second stack cell, and the unchanged code cell at its updated timestamp. These are intended resource semantics; their global matching remains the [metadata integration boundary](#outputs-resource-ports-and-calls). `code_size` is carried through; this local body alone does not prove code-boundary validity. [Tuple layouts](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L20-L24), [resource and output expressions](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L105-L120).
+The component receives the old control tuple, two stack cells and a code cell. It sends the successor control tuple, the top stack cell at its updated timestamp, the arithmetic result in the second stack cell, and the unchanged code cell at its updated timestamp. These are intended resource semantics; their global matching remains the [metadata integration boundary](#outputs-resource-ports-and-calls). `code_size` is carried through; this local body alone does not prove code-boundary validity. [Tuple layouts](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L20-L24), [resource and output expressions](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L105-L120).
 
-Each ADD/SUB visit therefore has 36 primary words: 22 inputs plus 14 results. Its four chain invocations have 5+4+4+3 = 16 port images; seven scalar bookkeeping invocations have five each, for 51 addition port images. Four AND invocations have 12 images and CodeByte has six. The total is 69 port images, not 69 extra committed registers. This new count awaits replacement-backend integration validation. AND/OR use the same constructor with four conjunction results instead; XOR uses affine outputs and needs no arithmetic-result registers. [Shared binary operations](https://github.com/morgana-gpt/zoltraak/blob/46cf8db4c6c5708dca1958f80e99c3bb95216671/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L26-L58).
+Each ADD/SUB visit therefore has 36 named source words: 22 inputs plus 14 results. One unnamed discarded carry brings the physical primary frame to 37 words. All eleven addition invocations have five port images, totaling 55; four AND invocations have 12 images and CodeByte has six. The total is 73 derived port images, not 73 extra committed registers. The source-trace projection still has exactly the original 36 named words. These replacement-backend counts await integration validation. AND/OR use the same constructor with four conjunction results instead; XOR uses affine outputs and needs no arithmetic-result registers. [Shared binary operations](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl/PackedArithmetic.lean#L26-L58).
