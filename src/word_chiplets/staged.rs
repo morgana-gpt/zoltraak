@@ -214,12 +214,7 @@ impl Plan {
         }
         Ok(out)
     }
-    fn affine_at(
-        &self,
-        layout: &WordLayout<'_>,
-        image_point: &[E],
-        weights: &mut ImageWeights<'_>,
-    ) -> E {
+    fn affine_at(&self, layout: &WordLayout<'_>, image_point: &[E], weights: &ImageWeights) -> E {
         let visit = &image_point[..self.visit_bits];
         let live = layout
             .primary
@@ -230,12 +225,7 @@ impl Plan {
             .map(|(component, &count)| (component, prefix_mass(visit, count as usize)));
         weights.affine_at(layout.components, &self.used, live)
     }
-    fn matrix_at(
-        &self,
-        layout: &WordLayout<'_>,
-        source_point: &[E],
-        weights: &mut ImageWeights<'_>,
-    ) -> E {
+    fn matrix_at(&self, layout: &WordLayout<'_>, source_point: &[E], weights: &ImageWeights) -> E {
         let (column, input_component) = source_point.split_at(self.column_bits);
         weights.matrix_at(layout.components, &self.used, column, input_component)
     }
@@ -551,13 +541,13 @@ fn read_image_suffix(
     t: &mut leanvm_verifier::transcript::Transcript<'_>,
 ) -> Result<WordEvaluation> {
     let (row, component) = image[plan.visit_bits..].split_at(plan.row_bits);
-    let mut weights = ImageWeights::new(row, component, layout.components.len());
-    let mut target = image_value + plan.affine_at(layout, &image, &mut weights);
+    let weights = ImageWeights::new(row, component, layout.components);
+    let mut target = image_value + plan.affine_at(layout, &image, &weights);
     let matrix_point = read_rounds(t, &mut target, plan.column_bits + plan.component_bits)?;
     let source_value = t.next_scalar()?;
     if target
         != mul(
-            plan.matrix_at(layout, &matrix_point, &mut weights),
+            plan.matrix_at(layout, &matrix_point, &weights),
             source_value,
         )
     {
