@@ -26,3 +26,6 @@ pub mod shift64;
 pub mod tiling;
 mod weight_table;
 pub mod word_opening;
+
+pub mod staged;
+mod staged_prefix;

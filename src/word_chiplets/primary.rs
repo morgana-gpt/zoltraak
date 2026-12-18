@@ -130,6 +130,12 @@ impl PrimaryLayout {
         })
     }
 
+    pub(super) fn counts(&self) -> &[u32] {
+        &self.counts
+    }
+    pub(super) fn widths(&self) -> &[u32] {
+        &self.widths
+    }
     pub fn tiles(&self) -> &[PrimaryTile] {
         &self.tiles
     }
