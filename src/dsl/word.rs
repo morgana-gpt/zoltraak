@@ -142,6 +142,14 @@ pub enum Operation {
         amount: Expr,
         direction: Direction,
     },
+    /// Share one mask across neighboring little-endian words. Results are
+    /// [shifted words, mask, retained words, optional retained boundary fill].
+    ShiftChain64 {
+        values: Vec<Expr>,
+        amount: Expr,
+        direction: Direction,
+        fill: Option<Expr>,
+    },
     CodeByte {
         code: Vec<Expr>,
         index: Expr,
@@ -394,6 +402,12 @@ impl Operation {
             }
             Self::Mask64 { amount, .. } => vec![amount],
             Self::Shift64 { value, amount, .. } => vec![value, amount],
+            Self::ShiftChain64 {
+                values,
+                amount,
+                fill,
+                ..
+            } => values.iter().chain([amount]).chain(fill.iter()).collect(),
             Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
         }
     }
@@ -401,6 +415,9 @@ impl Operation {
         match self {
             Self::AddChain { left, .. } => left.len(),
             Self::Shift64 { .. } => 3,
+            Self::ShiftChain64 { values, fill, .. } => {
+                2 * values.len() + 1 + usize::from(fill.is_some())
+            }
             _ => 1,
         }
     }
@@ -502,6 +519,9 @@ impl Operation {
             Self::CodeByte { code, .. } if code.len() != 4 => {
                 Err(invalid("CodeByte requires four code words"))
             }
+            Self::ShiftChain64 { values, .. } if values.is_empty() || values.len() > 64 => {
+                Err(invalid("word shift chain requires 1..64 limbs"))
+            }
             _ => Ok(()),
         }
     }
@@ -545,20 +565,21 @@ impl Operation {
                 Direction::Right => a[0].checked_shr(*amount).unwrap_or(0),
             },
             Self::Shift64 { direction, .. } => {
-                if a[1] >= 64 {
-                    return vec![0, 0, 0];
-                }
-                let (shifted, mask, conjunction) = match direction {
-                    Direction::Left => {
-                        let mask = MaskKind::LeftRetained.value(a[1]);
-                        (a[0] << a[1], mask, a[0] & mask)
-                    }
-                    Direction::Right => {
-                        let mask = MaskKind::LowPrefix.value(a[1]);
-                        (a[0] >> a[1], mask, a[0] & !mask)
-                    }
-                };
-                return vec![shifted, mask, conjunction];
+                return execute_shift_chain(&a[..1], a[1], *direction, None);
+            }
+            Self::ShiftChain64 {
+                values,
+                direction,
+                fill,
+                ..
+            } => {
+                let limbs = values.len();
+                return execute_shift_chain(
+                    &a[..limbs],
+                    a[limbs],
+                    *direction,
+                    fill.as_ref().map(|_| a[limbs + 1]),
+                );
             }
             Self::CodeByte { .. } => {
                 if a[4] >= 32 {
@@ -569,6 +590,64 @@ impl Operation {
             }
         }]
     }
+}
+
+fn execute_shift_chain(
+    values: &[u64],
+    amount: u64,
+    direction: Direction,
+    fill: Option<u64>,
+) -> Vec<u64> {
+    let limbs = values.len();
+    if amount >= 64 {
+        return vec![0; 2 * limbs + 1 + usize::from(fill.is_some())];
+    }
+    let mask = match direction {
+        Direction::Left => MaskKind::LeftRetained.value(amount),
+        Direction::Right => MaskKind::LowPrefix.value(amount),
+    };
+    let mut result: Vec<_> = (0..limbs)
+        .map(|i| {
+            if amount == 0 {
+                return values[i];
+            }
+            match direction {
+                Direction::Left => {
+                    (values[i] << amount)
+                        | (if i > 0 {
+                            values[i - 1]
+                        } else {
+                            fill.unwrap_or(0)
+                        } >> (64 - amount))
+                }
+                Direction::Right => {
+                    (values[i] >> amount)
+                        | (if i + 1 < limbs {
+                            values[i + 1]
+                        } else {
+                            fill.unwrap_or(0)
+                        } << (64 - amount))
+                }
+            }
+        })
+        .collect();
+    result.push(mask);
+    result.extend(values.iter().map(|value| {
+        value
+            & match direction {
+                Direction::Left => mask,
+                Direction::Right => !mask,
+            }
+    }));
+    if let Some(fill) = fill {
+        result.push(
+            fill & match direction {
+                Direction::Left => !mask,
+                Direction::Right => mask,
+            },
+        );
+    }
+    result
 }
 
 fn call(calls: &mut Vec<ChipletCall>, signature: Signature, ports: Vec<AffineWord>) {
@@ -623,6 +702,64 @@ fn add_chain(
                 outgoing,
                 residual,
             ],
+        );
+    }
+}
+fn shift_chain(
+    calls: &mut Vec<ChipletCall>,
+    values: &[AffineWord],
+    amount: AffineWord,
+    direction: Direction,
+    fill: Option<AffineWord>,
+    out: &[AffineWord],
+) {
+    let limbs = values.len();
+    let mask = &out[limbs];
+    let retained = &out[limbs + 1..2 * limbs + 1];
+    let (kind, retained_mask) = match direction {
+        Direction::Left => (MaskKind::LeftRetained, mask.clone()),
+        Direction::Right => (MaskKind::LowPrefix, xor(mask, &constant(u64::MAX))),
+    };
+    call(calls, Signature::Mask64(kind), vec![amount, mask.clone()]);
+    for (value, retained) in values.iter().zip(retained) {
+        call(
+            calls,
+            Signature::And64,
+            vec![value.clone(), retained_mask.clone(), retained.clone()],
+        );
+    }
+    let fill_part = if let Some(fill) = fill {
+        let fill_mask = xor(&retained_mask, &constant(u64::MAX));
+        let part = out[2 * limbs + 1].clone();
+        call(calls, Signature::And64, vec![fill, fill_mask, part.clone()]);
+        part
+    } else {
+        constant(0)
+    };
+    let power = xor(&constant(1), &scale(mask, 3));
+    for i in 0..limbs {
+        let target = match direction {
+            Direction::Left => {
+                let neighbor = if i > 0 {
+                    xor(&values[i - 1], &retained[i - 1])
+                } else {
+                    fill_part.clone()
+                };
+                xor(&scale(&retained[i], 0x1b), &neighbor)
+            }
+            Direction::Right => {
+                let neighbor = if i + 1 < limbs {
+                    xor(&values[i + 1], &retained[i + 1])
+                } else {
+                    fill_part.clone()
+                };
+                xor(&retained[i], &scale(&neighbor, 0x1b))
+            }
+        };
+        call(
+            calls,
+            Signature::FieldMul64,
+            vec![power.clone(), out[i].clone(), target],
         );
     }
 }
@@ -765,29 +902,22 @@ fn compile_operation(
             }
         }
         Operation::Shift64 { direction, .. } => {
-            let (kind, and_mask, product) = match direction {
-                Direction::Left => (MaskKind::LeftRetained, out[1].clone(), scale(&out[2], 0x1b)),
-                Direction::Right => (
-                    MaskKind::LowPrefix,
-                    xor(&out[1], &constant(u64::MAX)),
-                    out[2].clone(),
-                ),
-            };
-            call(
+            shift_chain(calls, &a[..1], a[1].clone(), *direction, None, out);
+        }
+        Operation::ShiftChain64 {
+            values,
+            direction,
+            fill,
+            ..
+        } => {
+            let limbs = values.len();
+            shift_chain(
                 calls,
-                Signature::Mask64(kind),
-                vec![a[1].clone(), out[1].clone()],
-            );
-            call(
-                calls,
-                Signature::And64,
-                vec![a[0].clone(), and_mask, out[2].clone()],
-            );
-            let power = xor(&constant(1), &scale(&out[1], 3));
-            call(
-                calls,
-                Signature::FieldMul64,
-                vec![power, out[0].clone(), product],
+                &a[..limbs],
+                a[limbs].clone(),
+                *direction,
+                fill.as_ref().map(|_| a[limbs + 1].clone()),
+                out,
             );
         }
         Operation::CodeByte { .. } => {
