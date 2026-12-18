@@ -1,0 +1,1242 @@
+{
+  "scope": "complete matched nonoverflowing u64 addition plus identical public nonce/entry receipt; one exact runtime; old Rs64 vs direct factored word transport; no EVM claim",
+  "count": 1048576,
+  "library_source_commit": "662f894f4f5d15e6a8b65d6d8451178a6a8e4e67",
+  "sampled_full_proofs_verified": 8,
+  "traced_streams_byte_identical": 2,
+  "retained_anchor_streams_byte_identical": 2,
+  "generated_complete_false_proof_rejections": 2,
+  "process_peak_rss_kib": 453828,
+  "samples": {
+    "old": {
+      "outer_ms": {
+        "median": 207.340088,
+        "min": 200.601102,
+        "max": 220.185609
+      },
+      "verify_ms": {
+        "median": 4.562611,
+        "min": 4.556221,
+        "max": 4.705591
+      },
+      "proof_bytes": {
+        "median": 222017,
+        "min": 220993,
+        "max": 222745
+      },
+      "packing_ms_median": 9.436643
+    },
+    "direct": {
+      "outer_ms": {
+        "median": 268.65324499999997,
+        "min": 251.88650499999997,
+        "max": 320.997891
+      },
+      "verify_ms": {
+        "median": 4.47235,
+        "min": 4.437931,
+        "max": 4.543901
+      },
+      "proof_bytes": {
+        "median": 214720,
+        "min": 213720,
+        "max": 215224
+      },
+      "packing_ms_median": 13.361452
+    }
+  },
+  "diagnostics": {
+    "old": {
+      "outer_ms": 220.07407800000001,
+      "profile": null,
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.007520999999968581,
+          "inclusive_ms": 220.064068,
+          "path": [
+            "Matched complete addition proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 11.569817,
+          "inclusive_ms": 11.569817,
+          "path": [
+            "Matched complete addition proof",
+            "Old primary packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.1382130000000075,
+          "inclusive_ms": 208.48673000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 18.425454000000002,
+          "inclusive_ms": 18.425454000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Initial tiling"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 8.999999999999999e-05,
+          "inclusive_ms": 8.999999999999999e-05,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Mul256 reduction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.656562,
+          "inclusive_ms": 0.656562,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.734610000000004,
+          "inclusive_ms": 90.318077,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.3427429999999998,
+          "inclusive_ms": 1.3891529999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04641,
+          "inclusive_ms": 0.04641,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.09883900000000057,
+          "inclusive_ms": 15.014896,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00185,
+          "inclusive_ms": 0.00185,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.914207000000001,
+          "inclusive_ms": 14.914207000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 14.547654999999999,
+          "inclusive_ms": 14.556695,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.004869999999999999,
+          "inclusive_ms": 0.00904,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.00417,
+          "inclusive_ms": 0.00417,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.673934000000002,
+          "inclusive_ms": 24.776780000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 23.102845999999996,
+          "inclusive_ms": 23.102845999999996,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.13641999999999999,
+          "inclusive_ms": 0.13641999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9406330000000002,
+          "inclusive_ms": 1.5342040000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.593571,
+          "inclusive_ms": 0.593571,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.390911,
+          "inclusive_ms": 0.390911,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.355221,
+          "inclusive_ms": 0.355221,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.741385000000001,
+          "inclusive_ms": 14.741385000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.687802,
+          "inclusive_ms": 0.687802,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04501999999999384,
+          "inclusive_ms": 45.085398999999995,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00141,
+          "inclusive_ms": 0.00141,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.038969,
+          "inclusive_ms": 45.038969,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.008089999999995712,
+          "inclusive_ms": 43.212423,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.014486000000005106,
+          "inclusive_ms": 18.396015000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.12481399999999687,
+          "inclusive_ms": 18.381528999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 3.1785099999999997,
+          "inclusive_ms": 3.1785099999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 14.800404000000007,
+          "inclusive_ms": 14.800404000000007,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.032996000000000004,
+          "inclusive_ms": 0.032996000000000004,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.13716100000000003,
+          "inclusive_ms": 0.13716100000000003,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus binds"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.007101,
+          "inclusive_ms": 0.007101,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.06771799999999999,
+          "inclusive_ms": 0.06771799999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.004149999999999999,
+          "inclusive_ms": 0.004149999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.028675,
+          "inclusive_ms": 0.028675,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common transcript"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 4.9999999999999996e-05,
+          "inclusive_ms": 4.9999999999999996e-05,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02411999999999992,
+          "inclusive_ms": 4.979201,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 4.955081,
+          "inclusive_ms": 4.955081,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization",
+            "Common RS64 normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05786099999999905,
+          "inclusive_ms": 19.504186999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.12957899999999967,
+          "inclusive_ms": 19.446326,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.223788,
+          "inclusive_ms": 3.223788,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.092959,
+          "inclusive_ms": 16.092959,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08922,
+          "inclusive_ms": 0.32488,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.23566,
+          "inclusive_ms": 0.23566,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation",
+            "Tiled upper product tree"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00019999999999999998,
+          "inclusive_ms": 0.00019999999999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled paired Keccak rounds 11 through 1"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.2410669999999997,
+          "inclusive_ms": 3.2410669999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled scatter and linear maps"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.012718999999999703,
+          "inclusive_ms": 6.409245,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.005469,
+          "inclusive_ms": 0.005469,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.382604,
+          "inclusive_ms": 5.382604,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active projections"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00086,
+          "inclusive_ms": 0.00086,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction component product"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0052510000000000005,
+          "inclusive_ms": 0.0052510000000000005,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction row weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.0022220000000002,
+          "inclusive_ms": 1.0022220000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction source folds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00011999999999999999,
+          "inclusive_ms": 0.00011999999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction support ranges"
+          ]
+        }
+      ]
+    },
+    "direct": {
+      "outer_ms": 264.763996,
+      "profile": {
+        "batching_and_transpose_ms": 0.0713,
+        "commitment_and_ood_ms": 67.162981,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 74.64038000000001
+          }
+        ],
+        "layout_compile_ms": 0.005,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.176928,
+        "opening": {
+          "claim_preparation_ms": 0.00423,
+          "cleanup_ms": 0.421821,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 86.028147,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 86.45432699999999,
+          "word_count": 3145729
+        },
+        "pack_ms": 16.176429,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00642,
+        "permutation_preparation_ms": 0.01165,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 86.454968,
+        "total_ms": 264.74262500000003
+      },
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0017799999999965621,
+          "inclusive_ms": 264.757536,
+          "path": [
+            "Matched complete addition proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 57.960009000000014,
+          "inclusive_ms": 264.755756,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00218,
+          "inclusive_ms": 0.003,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00082,
+          "inclusive_ms": 0.00082,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct claim preparation",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01473,
+          "inclusive_ms": 0.01473,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct descriptor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03511,
+          "inclusive_ms": 0.03511,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct projection images preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00181,
+          "inclusive_ms": 0.00562,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00381,
+          "inclusive_ms": 0.00381,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct public basis selection",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00104,
+          "inclusive_ms": 0.00104,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 46.068981,
+          "inclusive_ms": 46.068981,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.666642,
+          "inclusive_ms": 0.666642,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.12798099999999998,
+          "inclusive_ms": 0.12798099999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.196678,
+          "inclusive_ms": 3.196678,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 7.0274359999999945,
+          "inclusive_ms": 63.29011199999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.469888,
+          "inclusive_ms": 3.469888,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 15.959589,
+          "inclusive_ms": 15.959589,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 14.312155,
+          "inclusive_ms": 14.312155,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean cubic table preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.057130999999998267,
+          "inclusive_ms": 22.521044,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 11.521577000000002,
+          "inclusive_ms": 11.521577000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic binds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.242962,
+          "inclusive_ms": 5.242962,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic first response"
+          ]
+        },
+        {
+          "calls": 19,
+          "exclusive_ms": 5.699374,
+          "inclusive_ms": 5.699374,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic later responses"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 7.026605999999999,
+          "inclusive_ms": 7.026605999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 20.004559999999998,
+          "inclusive_ms": 86.026826,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.11346100000000203,
+          "inclusive_ms": 15.228497,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00218,
+          "inclusive_ms": 0.00218,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.112855999999999,
+          "inclusive_ms": 15.112855999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.24594100000000002,
+          "inclusive_ms": 0.24594100000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Direct OOD batching grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.1546720000000001,
+          "inclusive_ms": 1.1971720000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Factored linear basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0425,
+          "inclusive_ms": 0.0425,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Factored linear basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.6762779999999995,
+          "inclusive_ms": 3.6840979999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0037799999999999986,
+          "inclusive_ms": 0.007819999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.00404,
+          "inclusive_ms": 0.00404,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 4.723129999999999,
+          "inclusive_ms": 28.340037999999996,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 23.616908000000002,
+          "inclusive_ms": 23.616908000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.13394,
+          "inclusive_ms": 0.13394,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9339830000000001,
+          "inclusive_ms": 1.447154,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.5131709999999999,
+          "inclusive_ms": 0.5131709999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.381901,
+          "inclusive_ms": 0.381901,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.352391,
+          "inclusive_ms": 0.352391,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.011134000000002,
+          "inclusive_ms": 15.011134000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22178,
+          "inclusive_ms": 0.22178,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.110641,
+          "inclusive_ms": 0.110641,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word ring map grind"
+          ]
+        }
+      ]
+    }
+  },
+  "diagnostic_reconciliation": [
+    {
+      "stage": "Primary packing",
+      "old_ms": 11.569817,
+      "direct_ms": 16.176429,
+      "delta_ms": 4.606611999999998
+    },
+    {
+      "stage": "Old scatter/maps vs fused word M plus T2 data generation",
+      "old_ms": 3.2410669999999997,
+      "direct_ms": 20.176928,
+      "delta_ms": 16.935861
+    },
+    {
+      "stage": "Commitment preparation, commitment and OOD",
+      "old_ms": 45.741960999999996,
+      "direct_ms": 67.162981,
+      "delta_ms": 21.421020000000006
+    },
+    {
+      "stage": "Local reduction including normalization",
+      "old_ms": 43.212423,
+      "direct_ms": 74.64038000000001,
+      "delta_ms": 31.427957000000006
+    },
+    {
+      "stage": "Old universal contraction plus initial tiling vs direct descriptor and batching",
+      "old_ms": 24.834699,
+      "direct_ms": 0.0713,
+      "delta_ms": -24.763399
+    },
+    {
+      "stage": "Final opening",
+      "old_ms": 90.318077,
+      "direct_ms": 86.454968,
+      "delta_ms": -3.8631090000000086
+    },
+    {
+      "stage": "Remaining outer work",
+      "old_ms": 1.1560340000000053,
+      "direct_ms": 0.08100999999999203,
+      "delta_ms": -1.0750240000000133
+    }
+  ],
+  "diagnostic_total_delta_ms": 44.689918000000006,
+  "paired_salted_outer_deltas_ms": [
+    100.81228199999998,
+    61.31315699999996,
+    51.285402999999974
+  ]
+}
