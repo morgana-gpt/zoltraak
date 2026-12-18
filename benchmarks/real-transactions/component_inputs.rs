@@ -341,13 +341,18 @@ fn propagate(equations: Vec<Expr>, known: &mut [Option<bool>]) -> Result<bool> {
             return Err(invalid("received affine binding contradiction"));
         }
     }
-    let pivots: Vec<_> = basis.keys().copied().collect();
-    for &pivot in pivots.iter().rev() {
-        let row = basis[&pivot].clone();
-        for &earlier in pivots.iter().take_while(|&&at| at < pivot) {
-            if basis[&earlier].terms.contains(&pivot) {
-                let reduced = basis[&earlier].xor(&row);
-                basis.insert(earlier, reduced);
+    // Control/resource aliases normally yield independent singleton rows.
+    // Their distinct pivots cannot occur in another singleton, so the reverse
+    // pair scan has no effect. Keep exact back-substitution for coupled rows.
+    if basis.values().any(|row| row.terms.len() != 1) {
+        let pivots: Vec<_> = basis.keys().copied().collect();
+        for &pivot in pivots.iter().rev() {
+            let row = basis[&pivot].clone();
+            for &earlier in pivots.iter().take_while(|&&at| at < pivot) {
+                if basis[&earlier].terms.contains(&pivot) {
+                    let reduced = basis[&earlier].xor(&row);
+                    basis.insert(earlier, reduced);
+                }
             }
         }
     }
