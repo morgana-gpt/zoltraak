@@ -142,7 +142,7 @@ fn transaction_state_delta(changes: &EvmState, before: &StrictDb) -> Result<Valu
         let prior = before.accounts.get(address).context("transaction delta for an unknown initial account")?;
         let exists = !account.is_selfdestructed() && !account.info.is_empty();
         let info = if exists { account.info.clone() } else { AccountInfo::default() };
-        let writes: BTreeMap<String,String> = account.storage.iter().filter(|(_,slot)|slot.is_changed())
+        let writes: BTreeMap<String,String> = account.storage.iter().filter(|(_,slot)|exists && slot.is_changed())
             .map(|(key,slot)|(format!("0x{}",hex::encode(key.to_be_bytes::<32>())),format!("{:#x}",slot.present_value()))).collect();
         rows.insert(address_key(address),json!({"exists":exists,"nonce":format!("{:#x}",info.nonce),
             "balance":format!("{:#x}",info.balance),"code_hash":info.code_hash,
