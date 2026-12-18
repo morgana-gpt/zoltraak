@@ -389,6 +389,7 @@ fn observed_call_boundary(
     packet: &[u64],
     c: &ExecutionControl,
     sequence: usize,
+    parent_step: &Value,
     resources: &Value,
     l: &Ledger,
 ) -> Result<Value> {
@@ -396,12 +397,17 @@ fn observed_call_boundary(
         packet.len() == 33
             && packet[..3] == [28, c.run, c.clock]
             && packet[3] == c.clock + 1
-            && packet[4] == 0xf1
+            && matches!(packet[4], 0xf1 | 0xf4 | 0xfa)
+            && packet[4] == c.dispatch
             && packet[5] == c.frame
             && packet[6] == c.code
+            && packet[8] == u64::from(c.gas)
+            && packet[11] == u64::from(c.memory_words)
+            && packet[24..28] == [0; 4]
             && packet[32] == 0,
-        "actual successful CALL preparation shape",
+        "actual successful zero-explicit-value/no-growth CALL-family preparation shape",
     )?;
+    let parent_host = num(&parent_step["host_frame_id"])?;
     let records = resources["records"]
         .as_array()
         .ok_or_else(|| invalid("resource records missing"))?;
@@ -410,8 +416,10 @@ fn observed_call_boundary(
         .filter(|r| {
             r["event"] == "call_start"
                 && r["origin"]["sequence"] == sequence
-                && r["origin"]["opcode"] == "0xf1"
-                && r["parent_host_frame_id"] == 0
+                && r["origin"]["opcode"] == parent_step["opcode"]
+                && r["origin"]["pc"] == parent_step["pc"]
+                && r["origin"]["host_frame_id"] == parent_host
+                && r["parent_host_frame_id"] == parent_host
         })
         .collect();
     require(
@@ -420,16 +428,39 @@ fn observed_call_boundary(
     )?;
     let child = calls[0];
     let context = &packet[13..17];
-    let caller = limbs(&child["caller"])?;
+    let parent_address = [context[0], context[1], context[2] & u64::from(u32::MAX), 0];
+    let target_address = [packet[17], packet[18], packet[19], 0];
+    let delegate = c.dispatch == 0xf4;
+    let scheme = match c.dispatch {
+        0xf1 => "Call",
+        0xf4 => "DelegateCall",
+        0xfa => "StaticCall",
+        _ => unreachable!(),
+    };
+    let expected_caller = if delegate {
+        l.read(4, c.frame, 0x33)?[5..9].try_into().unwrap()
+    } else {
+        parent_address
+    };
+    let expected_value: [u64; 4] = if delegate {
+        l.read(4, c.frame, 0x34)?[5..9].try_into().unwrap()
+    } else {
+        packet[24..28].try_into().unwrap()
+    };
+    let expected_storage = if delegate {
+        parent_address
+    } else {
+        target_address
+    };
+    let expected_static = context[3] & (1u64 << 32) != 0 || c.dispatch == 0xfa;
     require(
-        child["scheme"] == "Call"
-            && child["is_static"] == false
-            && caller[..2] == context[..2]
-            && caller[2] == context[2] & u64::from(u32::MAX)
-            && limbs(&child["code_address"])?[..3] == packet[17..20]
-            && child["storage_address"] == child["code_address"]
-            && limbs(&child["value"])? == packet[24..28],
-        "prepared CALL target/value differs from actual child",
+        child["scheme"] == scheme
+            && child["is_static"].as_bool() == Some(expected_static)
+            && limbs(&child["caller"])? == expected_caller
+            && limbs(&child["code_address"])? == target_address
+            && limbs(&child["storage_address"])? == expected_storage
+            && limbs(&child["value"])? == expected_value,
+        "prepared CALL-family code/storage/caller/value/static differs from actual child",
     )?;
     let hash = child["calldata_blob"]["sha256"]
         .as_str()
@@ -462,10 +493,14 @@ fn observed_call_boundary(
     )?;
     let generation = (context[2] >> 32) | (context[3] << 32);
     let target = &packet[17..20];
+    let expected_context = json!({"code_address":target_address,"storage_address":expected_storage,
+        "caller":expected_caller,"apparent_value":expected_value,"static":expected_static});
     // No resolution is fabricated. These exact next-stage resource classes
     // need their existing account/catalogue/warmth/history producers first.
     Ok(
         json!({"phase":"call_prepared","packet":packet,"circuit_parent_frame":c.frame,
+        "observed_parent_host_frame":parent_host,"scheme":scheme,
+        "expected_child_context":expected_context,
         "observed_child_host_frame":child["host_frame_id"],"observed_origin":child["origin"],
         "source_input_bytes_checked":bytes.len(),"calldata_sha256":hash,
         "observed_child_gas_unbound_until_entry":child["gas_in"],
@@ -1123,7 +1158,7 @@ fn phase_kernel(
     let messages = validate::word_messages(&program.source, &frames)?;
     Ok((step, frames, messages))
 }
-fn resolve_and_enter_first_call(
+fn resolve_and_enter_call(
     program: &Program,
     names: &[String],
     p: &mut RootPrelude,
@@ -1139,9 +1174,9 @@ fn resolve_and_enter_first_call(
     require(
         prepared.len() == 33
             && prepared[0] == 28
-            && prepared[4] == 0xf1
+            && matches!(prepared[4], 0xf1 | 0xf4 | 0xfa)
             && prepared[24..28] == [0; 4],
-        "this scheduler phase handles the actual successful zero-value CALL only",
+        "this scheduler phase handles actual successful zero-explicit-value CALL/DELEGATECALL/STATICCALL only",
     )?;
     let parent = ExecutionControl::from_tuple(&l.control)?;
     let owner: [u64; 3] = prepared[17..20].try_into().unwrap();
@@ -1155,7 +1190,7 @@ fn resolve_and_enter_first_call(
     let warm = kv_word(l, 14, owner, scope, 0)?;
     require(
         warm[11..15] == [1, 0, 0, 0] && metadata[13] > 0 && metadata[14] == 1,
-        "first actual CALL requires genuine warm existing nonempty target metadata",
+        "CALL-family phase requires genuine warm existing nonempty target metadata",
     )?;
     let properties = l.read(7, metadata[12], 0)?.to_vec();
     require(
@@ -1522,6 +1557,9 @@ pub fn generate(
         "memory_grow",
         "memory_grow_one",
         "integer_divrem256_bucket_4",
+        "integer_divrem256_bucket_2",
+        "integer_divrem256_bucket_1",
+        "integer_mul256_low",
     ]
     .into_iter()
     .map(|name| {
@@ -1738,6 +1776,7 @@ pub fn generate(
     let mut materialized = vec![];
     let mut stopped = Value::Null;
     let mut child_entry = Value::Null;
+    let mut child_entries = vec![];
     let mut frame_map =
         BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
     let mut immediate_count = 0usize;
@@ -1749,10 +1788,8 @@ pub fn generate(
         let step = &trace[index];
         let host_frame = num(&step["host_frame_id"])?;
         let c = ExecutionControl::from_tuple(&l.control)?;
-        let preparing_call = host_frame == 0
-            && index == 65
-            && step["instruction_result"] == "CallOrCreate"
-            && step["opcode"] == "0xf1";
+        let preparing_call = step["instruction_result"] == "CallOrCreate"
+            && matches!(step["opcode"].as_str(), Some("0xf1" | "0xf4" | "0xfa"));
         let returning_child = host_frame != 0
             && step["instruction_result"] == "Return"
             && step["opcode"] == "0xf3"
@@ -1904,7 +1941,7 @@ pub fn generate(
                 "CALL preparation fabricated a hot successor",
             )?;
             let packet = unique(&messages.sends, 28)?;
-            let boundary = observed_call_boundary(&packet, &c, index, resources, &l)?;
+            let boundary = observed_call_boundary(&packet, &c, index, step, resources, &l)?;
             l.apply(&messages, name, 28)?;
             gather_audits.push(
                 json!({"sequence":index,"component":id,"name":name,"phase":"prepare_only",
@@ -1917,7 +1954,7 @@ pub fn generate(
             body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
             append(&mut body_frames, frames)?;
             if trie_data.is_some() {
-                let (phases, frames, entry) = resolve_and_enter_first_call(
+                let (phases, frames, entry) = resolve_and_enter_call(
                     program,
                     names,
                     &mut p,
@@ -1930,6 +1967,7 @@ pub fn generate(
                 body_steps.extend(phases);
                 append(&mut body_frames, frames)?;
                 child_entry = entry;
+                child_entries.push(child_entry.clone());
                 let host = num(&child_entry["child_host_frame"])?;
                 let circuit = num(&child_entry["child_circuit_frame"])?;
                 require(
@@ -2307,7 +2345,7 @@ pub fn generate(
         .collect::<Vec<_>>();
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let mut report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
-        "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,
+        "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,"child_entries":child_entries,
         "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
             json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
