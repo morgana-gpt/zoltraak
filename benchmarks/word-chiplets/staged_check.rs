@@ -9,7 +9,7 @@ use rcs::word_chiplets::{
     permutation::{
         ComponentPorts, PermutationPlan, PublicTuple, SchemaId, Side, TuplePort, TupleSchema,
     },
-    protocol::{FIELD_MUL, WordProgram},
+    protocol::{ADD_CARRY, BIT_AND, FIELD_MUL, WordProgram},
     tiling::{ChipletId, ComponentImages, Invocation},
 };
 use serde_json::json;
@@ -133,6 +133,64 @@ fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
         frames,
     ))
 }
+fn shared_rows(n: u32) -> Outcome<(WordProgram, Frames)> {
+    let component = ComponentImages {
+        matrix: ComponentMatrix {
+            witness_words: 5,
+            rows: vec![
+                AffineWord::column(0),
+                AffineWord::column(1),
+                AffineWord::column(2),
+                AffineWord::column(3),
+                AffineWord::column(4),
+                AffineWord::new(
+                    0,
+                    [0, 1, 3].map(|column| WordTerm {
+                        column,
+                        coefficient: 1,
+                    }),
+                ),
+            ],
+        },
+        invocations: vec![
+            Invocation {
+                chiplet: BIT_AND,
+                image_rows: vec![0, 1, 2],
+            },
+            Invocation {
+                chiplet: BIT_AND,
+                image_rows: vec![0, 1, 2],
+            },
+            Invocation {
+                chiplet: BIT_AND,
+                image_rows: vec![0, 0, 0],
+            },
+            Invocation {
+                chiplet: ADD_CARRY,
+                image_rows: vec![0, 1, 3, 4, 5],
+            },
+        ],
+    };
+    let frames = vec![
+        (0..n)
+            .map(|i| {
+                let a = (u64::from(i) + 9).wrapping_mul(0x9e3779b97f4a7c15);
+                let b = a.rotate_left(17);
+                vec![
+                    a,
+                    b,
+                    a & b,
+                    a.wrapping_add(b),
+                    ((a as u128 + b as u128) >> 64) as u64,
+                ]
+            })
+            .collect(),
+    ];
+    Ok((
+        WordProgram::new(vec![component], vec![n])?.with_staged_opening(),
+        frames,
+    ))
+}
 fn main() -> Outcome<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if !(2..=3).contains(&args.len()) {
@@ -171,6 +229,10 @@ fn main() -> Outcome<()> {
         let (key, frames) = wide(n)?;
         fixtures.push((format!("width5_{n}"), key, frames));
     }
+    for n in [3, 65] {
+        let (key, frames) = shared_rows(n)?;
+        fixtures.push((format!("shared_{n}"), key, frames));
+    }
     for (n, m) in [(0, 0), (1, 1), (3, 2), (65, 64)] {
         let (key, frames) = bus(n, m)?;
         fixtures.push((format!("paired_bus_{n}_{m}"), key, frames));
@@ -192,7 +254,7 @@ fn main() -> Outcome<()> {
         std::fs::write(out.join(format!("{name}.proof")), &proof)?;
         valid += 1;
         rejected += controls(&key, &proof);
-        if name == "width5_3" || name == "addition_receipt_3" {
+        if name == "width5_3" || name == "addition_receipt_3" || name == "shared_3" {
             let mut bad = frames.clone();
             bad[0][0][2] ^= 1;
             let badproof = key.prove(&bad)?;
