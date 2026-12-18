@@ -2,7 +2,7 @@
 
 This is a source-only protocol proposal. The measured skewed comparison takes 52.40 ms in the extra ring frontier and 27.80 ms in T2 rounds. It does not authorize deleting either relation or claim that fusion is faster. First split the current frontier's response, binding and materialization costs; a proof-neutral kernel improvement may be sufficient.
 
-The current frontier stores borrowed inputs during preparation, folds packed bit slices for its first response, then materializes half-sized F128 coefficient/data tables during the first binding. The updated-map application is serial across words, while data folding is parallel. [Current packed response and first binding](https://github.com/morgana-gpt/zoltraak/blob/623141c128405953ca2c55425e9e1c872ea20022/src/word_chiplets/packed_frontier.rs#L161-L286).
+The current frontier stores borrowed inputs during preparation, folds packed bit slices for its first response, then materializes half-sized F128 coefficient/data tables during the first binding. The updated-map application is serial across words, while data folding is parallel. [Current packed response and first binding](https://github.com/morgana-gpt/zoltraak/blob/623141c128405953ca2c55425e9e1c872ea20022/src/word_chiplets/packed_frontier.rs#L161-L268).
 
 ## Exact tables and initial scalar claim
 
