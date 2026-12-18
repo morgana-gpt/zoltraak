@@ -1,6 +1,6 @@
 //! Actual factored source versus an independent dense polynomial.
 //! General E-valued triples, nonzero claims and forced zero leaves are covered.
-pub use rcs::{Error, ErrorPath, Result};
+pub use rcs::{Error, ErrorPath, ErrorType, Result};
 #[path = "../../src/word_chiplets/factored_cubic.rs"]
 mod actual;
 use actual::{FactoredCubic, Triple};
