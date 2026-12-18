@@ -1,0 +1,8 @@
+component,primary_words,arithmetic_image_words,add_carry_calls,and_calls,field_mul_calls,code_byte_calls,mask_calls,receive_tuples,send_tuples
+opcode_EXTCODECOPY_0x3C_empty_warm,40,75,9,8,0,1,0,6,6
+opcode_EXTCODECOPY_0x3C_empty_cold,46,90,12,8,0,1,0,10,10
+opcode_EXTCODECOPY_0x3C_within_warm,87,219,27,15,11,1,0,9,10
+opcode_EXTCODECOPY_0x3C_within_cold,93,234,30,15,11,1,0,13,14
+opcode_EXTCODECOPY_0x3C_grow_warm,88,225,27,17,11,1,0,9,10
+opcode_EXTCODECOPY_0x3C_grow_cold,94,240,30,17,11,1,0,13,14
+opcode_EXTCODECOPY_0x3C_pessimistic,222,615,35,20,122,2,1,13,14

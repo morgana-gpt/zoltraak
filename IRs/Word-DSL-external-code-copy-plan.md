@@ -1,7 +1,9 @@
 # Direct EXTCODECOPY lowering proposal
 
-This is a source design for EXTCODECOPY (0x3C), not an implemented or proved
-family. It uses the current word DSL, account histories and shared copy
+This records the reviewed source design for EXTCODECOPY (0x3C). The
+implemented seven-body checkpoint and conditional executable evidence are
+described in [EXTCODECOPY in the word DSL](Word-DSL-external-code-copy.md).
+The design uses the current word DSL, account histories and shared copy
 engine. No chiplet, channel, resource-history format or hot-context field is
 added.
 
