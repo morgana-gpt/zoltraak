@@ -48,3 +48,18 @@ python3 benchmarks/word-chiplets/rlp-header-replay/u64-run.py \
 Five reader bodies share one callable: empty plus four checked word alignments, with every length from one through eight handled in each nonempty body. Only alignment three can have a next-cell interaction, and only for an actual selected-span crossing. A one-limb funnel and bounded right alignment lower through existing mask/conjunction/field constraints. Generic byte views can contain leading zeros; RLP integer minimality remains checked by the actual header caller.
 
 The thirty-body export preserves all twenty-four prior records exactly. One complete 131,360-byte proof covers the real nonce/gas/count chain plus 266 independent unsigned byte views. Ten generated false proofs reject. In two strong controls, nonce/gas arithmetic and public results are recomputed consistently for wrong scalar values, while the actual byte-view receipts still reject the claims. Other scalar decoding, access-list children/counts, chain/signature/state admission and transaction validity remain separate. No performance claim accompanies this gate.
+
+## Actual full-width prices, amount and chain
+
+The full reader uses one shared 32-byte window for all four limbs, rather than four scalar read jobs. Empty plus four start alignments cover every length zero through 32. A complete checked length ordinal, shared residual shift and two whole-word selection bits right-align the result through existing word primitives.
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/u256-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u256-reproduction \
+  --mode proof
+```
+
+The stronger caller binds actual priority/max-fee/value/chain spans, removes independent price and authorization-count arguments, passes literal zero for type-2 authorization count and compares four decoded chain limbs against four explicit context limbs. It returns nine fee/gas outputs, then four amount limbs and four chain limbs. Context agreement is conditional; authenticated chain configuration is not supplied by this source.
+
+The original 964-byte input keeps its exact signed bytes and Shanghai source profile. Field reads occur at nonce 114, gas 115, priority 116, maximum fee 117, amount 118 and chain 119; count request 120, reads 121–123 and completion 124 follow. All thirty old source records are preserved in the thirty-six-body export. One complete 199,640-byte proof covers the actual chain and 1,036 independent full-width views; fourteen actual false proofs reject, including five locally valid forged-receipt cases. Access-list traversal/counts, signatures, account/state, affordability/prepayment, launch and settlement remain separate. No throughput claim is made.

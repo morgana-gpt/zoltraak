@@ -30,7 +30,36 @@ fn result_name(name:&str)->String{
 }
 
 fn build<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts:Option<(u64,u64)>,exercise_prefixes:bool)->Outcome<(Batch<'a>,Value)>{
-    build_impl(all,case,fee_fixture,forged_counts,exercise_prefixes,false,None,None)
+    build_impl(all,case,fee_fixture,forged_counts,exercise_prefixes,false,None,None,None)
+}
+pub(crate) fn read_uint256(batch:&mut Batch<'_>,owner:u64,envelope_end:u64,start:u64,length:u64,clock:u64,
+    cells:&mut[(u64,Word)],inactive_max:bool)->Outcome<Execution>{
+    let mut inputs=Inputs::from_iter([("input_owner".into(),owner),("envelope_end".into(),envelope_end),
+        ("source_start".into(),start),("byte_length".into(),length),("clock".into(),clock)]);
+    let name=if length==0{"input_uint256_view_empty".into()}else{
+        let index=(start/32)as usize;let(time,value)=cells[index];
+        assign(&mut inputs,"first_word",value);inputs.insert("first_time".into(),time);
+        let crossing=start%32+length>32;
+        let(time,value)=if !crossing&&inactive_max{(u64::MAX,[u64::MAX;4])}
+            else{cells.get(index+1).copied().unwrap_or((0,[0;4]))};
+        assign(&mut inputs,"second_word",value);inputs.insert("second_time".into(),time);
+        format!("input_uint256_view_alignment_{}",start%32/8)
+    };
+    let execution=batch.add(&name,inputs)?;batch.apply(&execution,owner,cells);Ok(execution)
+}
+#[derive(Clone)]
+pub(crate) struct FullFields {
+    pub(crate) expected_chain:Word,
+    pub(crate) priority:Option<Word>,pub(crate) fee:Option<Word>,
+    pub(crate) value:Option<Word>,pub(crate) chain:Option<Word>,
+    pub(crate) authorization_count:Option<u64>,pub(crate) expect_all_local:bool,
+}
+impl Default for FullFields{
+    fn default()->Self{Self{expected_chain:[1,0,0,0],priority:None,fee:None,value:None,chain:None,
+        authorization_count:None,expect_all_local:true}}
+}
+pub(crate) fn build_fee_value<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,settings:&FullFields)->Outcome<(Batch<'a>,Value)>{
+    build_impl(all,case,fee_fixture,None,false,true,None,None,Some(settings))
 }
 pub(crate) fn read_uint64(batch:&mut Batch<'_>,owner:u64,envelope_end:u64,start:u64,length:u64,clock:u64,
     cells:&mut[(u64,Word)],inactive_max:bool)->Outcome<Execution>{
@@ -51,10 +80,10 @@ pub(crate) fn read_uint64(batch:&mut Batch<'_>,owner:u64,envelope_end:u64,start:
 }
 pub(crate) fn build_nonce_gas<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,
     forged_nonce:Option<u64>,forged_gas:Option<u64>)->Outcome<(Batch<'a>,Value)>{
-    build_impl(all,case,fee_fixture,None,false,true,forged_nonce,forged_gas)
+    build_impl(all,case,fee_fixture,None,false,true,forged_nonce,forged_gas,None)
 }
 fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts:Option<(u64,u64)>,exercise_prefixes:bool,
-    bind_nonce_gas:bool,forged_nonce:Option<u64>,forged_gas:Option<u64>)->Outcome<(Batch<'a>,Value)>{
+    bind_nonce_gas:bool,forged_nonce:Option<u64>,forged_gas:Option<u64>,full:Option<&FullFields>)->Outcome<(Batch<'a>,Value)>{
     let mut batch=Batch::new(all);
     let mut cells=batch.read_case(case,true)?;
     let parsed=batch.boundary.calls.pop().unwrap();assert_eq!(parsed.callee,"type2_header_sequence");
@@ -66,6 +95,14 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         let gas=read_uint64(&mut batch,owner,parsed.arguments[1],parsed.results[9],parsed.results[10],nonce.returns[0],&mut cells,true)?;
         assert_eq!(nonce.returns,[115,20207]);assert_eq!(gas.returns,[116,198737]);request_clock=gas.returns[0];
         Some((nonce,gas))
+    }else{None};
+    let fields=if full.is_some(){
+        let priority=read_uint256(&mut batch,owner,parsed.arguments[1],parsed.results[5],parsed.results[6],request_clock,&mut cells,true)?;
+        let fee=read_uint256(&mut batch,owner,parsed.arguments[1],parsed.results[7],parsed.results[8],priority.returns[0],&mut cells,true)?;
+        let value=read_uint256(&mut batch,owner,parsed.arguments[1],parsed.results[13],parsed.results[14],fee.returns[0],&mut cells,true)?;
+        let chain=read_uint256(&mut batch,owner,parsed.arguments[1],parsed.results[1],parsed.results[2],value.returns[0],&mut cells,true)?;
+        assert_eq!([priority.returns[0],fee.returns[0],value.returns[0],chain.returns[0]],[117,118,119,120]);
+        request_clock=chain.returns[0];Some((priority,fee,value,chain))
     }else{None};
     let common=Inputs::from_iter([("run".into(),run),("count_ticket".into(),ticket),("input_owner".into(),owner),
         ("source_start".into(),start),("total_length".into(),length)]);
@@ -91,8 +128,8 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         read_clocks.push(clock);cursor=execution.sends[0].clone();
         if last{assert_eq!(cursor[0],121);break cursor;}
     };
-    let completion_clock=if bind_nonce_gas{120}else{118};
-    assert_eq!(read_clocks,if bind_nonce_gas{vec![117,118,119]}else{vec![115,116,117]});
+    let completion_clock=if full.is_some(){124}else if bind_nonce_gas{120}else{118};
+    assert_eq!(read_clocks,if full.is_some(){vec![121,122,123]}else if bind_nonce_gas{vec![117,118,119]}else{vec![115,116,117]});
     assert_eq!(&completion[3..],[completion_clock,owner,52,59,2,57]);
     let(zero_count,nonzero_count)=forged_counts.unwrap_or((completion[7],completion[8]));
     let mut fee_inputs=fee_fixture["inputs"].as_object().unwrap().iter().map(|(name,value)|(name.clone(),value.as_u64().unwrap())).collect::<Inputs>();
@@ -102,8 +139,16 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         fee_inputs.insert("nonce".into(),forged_nonce.unwrap_or(nonce.returns[1]));
         fee_inputs.insert("gas_limit".into(),forged_gas.unwrap_or(gas.returns[1]));
     }
+    if let(Some(settings),Some((priority,maximum,_,_)))=(full,&fields){
+        let actual_priority:Word=priority.returns[1..5].try_into().unwrap();
+        let actual_fee:Word=maximum.returns[1..5].try_into().unwrap();
+        assign(&mut fee_inputs,"priority_cap",settings.priority.unwrap_or(actual_priority));
+        assign(&mut fee_inputs,"fee_cap",settings.fee.unwrap_or(actual_fee));
+        fee_inputs.insert("authorization_count".into(),settings.authorization_count.unwrap_or(0));
+    }
     let fee=batch.add("helper_transaction_header_fee_gas",fee_inputs.clone())?;
-    if forged_counts.is_none()&&forged_nonce.is_none()&&forged_gas.is_none(){assert_eq!(serde_json::to_value(&fee.returns)?,fee_fixture["expected_results"]);}
+    let price_forgery=full.is_some_and(|settings|settings.priority.is_some()||settings.fee.is_some()||settings.authorization_count.is_some());
+    if forged_counts.is_none()&&forged_nonce.is_none()&&forged_gas.is_none()&&!price_forgery{assert_eq!(serde_json::to_value(&fee.returns)?,fee_fixture["expected_results"]);}
     let arithmetic=&all[find(all,"helper_transaction_header_fee_gas")];
     let mut bound_inputs=fee_inputs.clone();bound_inputs.extend(common.clone());bound_inputs.insert("clock".into(),completion[3]);
     for(output,value)in arithmetic.source().outputs.iter().zip(&fee.returns){bound_inputs.insert(format!("checked_{}",output.name),*value);}
@@ -116,15 +161,25 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
     for(output,value)in parser.source().outputs.iter().zip(&parsed.results){
         caller.insert(if bind_nonce_gas&&output.name=="next_clock"{"parsed_clock_next".into()}else{result_name(&output.name)},*value);
     }
-    if let Some((nonce,gas))=&decoded{caller.insert("nonce_clock_next".into(),nonce.returns[0]);caller.insert("clock".into(),gas.returns[0]);}
+    if let Some((nonce,gas))=&decoded{caller.insert("nonce_clock_next".into(),nonce.returns[0]);caller.insert(if full.is_some(){"gas_clock_next".into()}else{"clock".into()},gas.returns[0]);}
+    let mut caller_returns=fee.returns.clone();
+    if let(Some(settings),Some((priority,maximum,value,chain)))=(full,&fields){
+        let actual_value:Word=value.returns[1..5].try_into().unwrap();let actual_chain:Word=chain.returns[1..5].try_into().unwrap();
+        let bound_value=settings.value.unwrap_or(actual_value);let bound_chain=settings.chain.unwrap_or(actual_chain);
+        assign(&mut caller,"expected_chain_id",settings.expected_chain);
+        assign(&mut caller,"decoded_value",bound_value);assign(&mut caller,"decoded_chain",bound_chain);
+        for(name,time)in[("priority_clock_next",priority.returns[0]),("fee_clock_next",maximum.returns[0]),
+            ("value_clock_next",value.returns[0]),("clock",chain.returns[0])]{caller.insert(name.into(),time);}
+        caller_returns.extend(bound_value);caller_returns.extend(bound_chain);
+    }
     for(output,value)in arithmetic.source().outputs.iter().zip(&fee.returns){caller.insert(format!("checked_{}",output.name),*value);}
-    let source_name=if bind_nonce_gas{"helper_type2_nonce_gas_counted_data"}else{"helper_type2_header_counted_data"};
+    let source_name=if full.is_some(){"helper_type2_fee_value_counted_data"}else if bind_nonce_gas{"helper_type2_nonce_gas_counted_data"}else{"helper_type2_header_counted_data"};
     let source_index=find(all,source_name);
     let public_arguments=logical_arguments(&all[source_index],&caller);
     let caller_execution=batch.add(source_name,caller)?;
     assert_eq!(caller_execution.sends,vec![vec![119,run,ticket,request_clock,owner,52,59]]);
-    assert_eq!(caller_execution.returns,fee.returns);
-    batch.boundary.calls.push(PublicCall{callee:if bind_nonce_gas{"type2_nonce_gas_counted_data".into()}else{"type2_header_counted_data".into()},arguments:public_arguments,results:fee.returns.clone()});
+    assert_eq!(caller_execution.returns,caller_returns);
+    batch.boundary.calls.push(PublicCall{callee:if full.is_some(){"type2_fee_value_counted_data".into()}else if bind_nonce_gas{"type2_nonce_gas_counted_data".into()}else{"type2_header_counted_data".into()},arguments:public_arguments,results:caller_returns.clone()});
     batch.declare_input(case,&cells)?;
     if exercise_prefixes{
         for data in [[0;4],[u64::MAX;4],[0x8080808080808080;4],
@@ -135,7 +190,8 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
             }
         }
     }
-    assert!(batch.admission.iter().all(|(_,ok)|*ok));
+    if full.is_none_or(|settings|settings.expect_all_local){assert!(batch.admission.iter().all(|(_,ok)|*ok));}
+    else{assert!(batch.admission.iter().any(|(_,ok)|!*ok));}
     let mut summary=json!({"request_clock":request_clock,"cell_read_clocks":read_clocks,"completion_clock":completion_clock,
         "data_start":52,"data_length":59,"actual_zero_bytes":completion[7],"actual_nonzero_bytes":completion[8],
         "bridge_zero_bytes":zero_count,"bridge_nonzero_bytes":nonzero_count,"fee_gas_results":fee.returns,
@@ -144,6 +200,13 @@ fn build_impl<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts
         summary["nonce_gas_bound_to_actual_views"]=json!(true);
         summary["decoded_nonce"]=json!(nonce.returns[1]);summary["decoded_gas_limit"]=json!(gas.returns[1]);
         summary["nonce_read_clock"]=json!(114);summary["gas_read_clock"]=json!(115);
+    }
+    if let Some((priority,maximum,value,chain))=&fields{
+        summary["priority_read_clock"]=json!(116);summary["fee_read_clock"]=json!(117);
+        summary["value_read_clock"]=json!(118);summary["chain_read_clock"]=json!(119);
+        summary["actual_priority_limbs"]=json!(priority.returns[1..5]);summary["actual_fee_limbs"]=json!(maximum.returns[1..5]);
+        summary["actual_value_limbs"]=json!(value.returns[1..5]);summary["actual_chain_limbs"]=json!(chain.returns[1..5]);
+        summary["caller_results"]=json!(caller_returns);summary["type2_authorization_count_is_literal_zero"]=json!(true);
     }
     Ok((batch,summary))
 }
