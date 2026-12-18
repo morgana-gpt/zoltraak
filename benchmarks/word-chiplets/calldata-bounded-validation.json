@@ -1,0 +1,67 @@
+{
+  "scope": "CALLDATALOAD bounded prefix replaces its generic saturating prefix; input/output/resource ABI remains unchanged. Local arithmetic/protocol regression only, not complete EVM authentication.",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "canonical_export_sha256": "086fa20559c15d8874f96a0a55f1f567143f30bcc0d4196e49eaaf9ae578cee2",
+  "baseline_export_sha256": "c165336738f9517801fa06ec2dbe493d55a92d1ea30fca520ed7b7a67f50c929",
+  "baseline_primary_words": 96,
+  "baseline_image_words": 253,
+  "new_primary_words": 92,
+  "new_image_words": 239,
+  "saved_primary_words_per_visit": 4,
+  "saved_image_words_per_visit": 14,
+  "verified_local_proofs": 4,
+  "local_visits": 260,
+  "native_semantic_cases": 14336,
+  "native_boundary_cases": 6000,
+  "cases": [
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 92,
+      "proof_bytes": 99536,
+      "raw_image_words": 239,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_0"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 92,
+      "proof_bytes": 98400,
+      "raw_image_words": 239,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_1"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 92,
+      "proof_bytes": 98096,
+      "raw_image_words": 239,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_2"
+    },
+    {
+      "local_visits": 65,
+      "malformed_result_rejected": true,
+      "native_boundary_cases": 1500,
+      "native_semantic_cases": 3584,
+      "physical_words": 92,
+      "proof_bytes": 98448,
+      "raw_image_words": 239,
+      "source": "opcode_CALLDATALOAD_0x35_alignment_3"
+    }
+  ],
+  "bound": "The constructor range6 plus q2*(count XOR32q2)=0 explicitly enforces0..32. The caller already obtains take from canonical valid/min flags; there is no trusted width annotation.",
+  "timing_claim": false,
+  "local_artifacts": [
+    ".local/word-dsl-v2-calldata.json",
+    ".local/word-dsl-v2-calldata-baseline-96.json",
+    ".local/check-calldata-family.rs",
+    ".local/calldata-family-proof-report.json"
+  ]
+}
