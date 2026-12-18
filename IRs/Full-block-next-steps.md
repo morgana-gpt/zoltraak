@@ -1,0 +1,77 @@
+# Fastest full-block path and the load-balancing decision
+
+The immediate target is the original 897-component EVM pipeline on the pinned
+30-transaction Ethereum Shanghai block 18,884,864, with 4,266,500 gas and 16
+withdrawals. Reusing that broader implementation avoids finishing the newer
+415-source rewrite before obtaining real block data. Neither catalogue
+currently validates signed full blocks by itself.
+
+## Delivery order
+
+1. **Reproduce the real block offline.** Authenticate parent/header/body and
+   MPT/code inputs; recover senders; execute original signed transactions in
+   order with normal nonce, fee and intrinsic-gas checks; apply withdrawals;
+   compare gas, typed receipts, bloom and the complete updated state root.
+   Missing state or legitimate BLOCKHASH history is a data gap, not a zero.
+   This is reference execution, without a Zoltraak proof. Input authentication
+   has passed: [evidence](../benchmarks/real-transactions/results/2026-12-18-input-audit/audit.json).
+
+2. **Generate the original components from that execution.** Start with the
+   actual transaction-0 prefix. Add conformation/input gatherers and a shared
+   resource ledger; reuse existing code/scanner, copy/hash, trie and boundary
+   jobs. Existing Program::run records physical frames and pure callees, but
+   MessagePlan accepts an explicit recipe rather than interpreting bytecode.
+   That execution-to-witness bridge is the main missing implementation. Record
+   unsupported operations at their actual location; do not use a synthetic
+   replacement for the prefix. [Exact APIs and gates](Original-EVM-full-block-path.md).
+
+3. **Measure real component geometry before more transport work.** Export
+   counts from generated, locally validated frames, including helpers,
+   providers and boundary adapters. Count actual retained Boolean packs and
+   all matrix/packet terms, not just opcodes or static gate totals. Aggregate
+   per-transaction counts across the real ordered block; this geometry
+   calculation does not itself assert one authenticated batch.
+
+4. **Close the block statement around the existing message proofs.** The
+   fastest prototype uses an explicit deterministic outer verifier for raw
+   signed envelopes, authenticated prepayment/fees, exact log bytes/receipts,
+   withdrawals and header commitments. It actually verifies those checks;
+   trusted admission flags are insufficient. It may be non-succinct and is
+   not claimed to preserve zero knowledge. Each message proof is linked at
+   its real post-preparation root, with fee transitions between messages.
+   [Typed composition and accounting](Original-EVM-block-composition.md).
+
+The original fixed later-fork circuit key cannot simply be labeled Shanghai.
+Fork-sensitive gas/opcodes, destruction and native dispatch need a correct
+specialization or an explicitly checked compatibility domain. An unsupported
+precompile that is actually invoked needs an implementation or a specified,
+proof-bound deterministic native adapter. A successful reference replay does
+not establish either obligation.
+
+## The measurements that decide whether to keep the old transport
+
+For component i, collect its actual visits nᵢ, Boolean rows Gᵢ, witness bits
+Bᵢ, complete matrix terms Mᵢ and special/native work. Nominal Boolean pack
+capacity is P = Σ Gᵢ ceil(nᵢ/64), versus L = Σ Gᵢ nᵢ live scalar rows.
+Also report the data-dependent retained-pack count: all-zero A/B/C rows can
+be elided, so P is not a timing or memory result.
+
+The cold tail is bounded additively: 0 ≤ 64P − L ≤ 63 Σ_active Gᵢ. Its relative
+importance can fall on realistic blocks even if a small message is badly
+underfilled. Measure total IOP and its nonlinear, contraction/permutation and
+transport stages on the same real frames; keep witness generation and
+commitment/PCS separate. Report heavy contributors and the share from
+components visited at most 1, 4, 16 and 64 times.
+
+The retained constructed CALL/CREATE/revert and unscaled storage witnesses
+show 1.9–27.4% nominal occupancy. The old large repeated benchmarks show
+99.5–100% because they deliberately repeat closed workloads. These are useful
+controls, not signed-block distributions. [Exact control data and limits](../benchmarks/real-occupancy/README.md).
+
+If the real cold tail is small, retain the old single-tiling Rs64 backend. If
+only a few large cold families dominate, first consider reuse of a shared
+checked helper or consolidation of conformations. Splitting a body into many
+distinct cold components does not improve batching. Revisit the new transport
+only against that same workload and include its extra transfer/linear work.
+The all-definitions-once stress comparison is an upper-tail calibration, not
+evidence that secondary tiling is necessary for a real block.

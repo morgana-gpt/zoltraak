@@ -1,8 +1,14 @@
 # IR and implementation reference
 
-Current performance work is described in the [prover design](Prover-design.md),
-with [controlled scaling measurements](Prover-scaling.md). Further opcode,
-precompile and resource-program optimization is shelved during this work.
+The current priority is the [fastest full-block path and load-balancing
+decision](Full-block-next-steps.md): reuse the broader original EVM pipeline,
+establish real signed-block execution, and measure its actual component frames
+before choosing another transport. The [block engineering inventory](Original-EVM-full-block-path.md)
+and [typed outer composition](Original-EVM-block-composition.md) separate the
+implemented message proof from the missing transaction/block work.
+
+Earlier performance work is described in the [prover design](Prover-design.md),
+with [controlled scaling measurements](Prover-scaling.md).
 
 For the current concrete EVM library, read:
 
