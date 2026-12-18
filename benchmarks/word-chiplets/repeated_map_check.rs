@@ -1,5 +1,6 @@
 //! Independent small dense oracle for the compact repeated-map description.
 //! No protocol, succinct-verifier or timing claim is made by this executable.
+#[cfg(feature = "prover")]
 use primitives::field::F128;
 use rcs::{
     E,
@@ -9,9 +10,11 @@ use rcs::{
 use serde_json::json;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 
+#[cfg(feature = "prover")]
 fn scalar(x: E) -> F128 {
     F128::new(x.c0, x.c1)
 }
+#[cfg(feature = "prover")]
 fn portable(x: F128) -> E {
     E::new(x.c0, x.c1)
 }
@@ -178,6 +181,7 @@ fn main() -> Outcome<()> {
             .map(|(row, &c)| c + row.iter().zip(&source).map(|(&m, &w)| m * w).sum::<E>())
             .collect::<Vec<_>>();
         assert_eq!(prepared.apply(&source)?, expected);
+        #[cfg(feature = "prover")]
         assert_eq!(
             prepared
                 .apply_native(&source.iter().copied().map(scalar).collect::<Vec<_>>())?
@@ -191,13 +195,16 @@ fn main() -> Outcome<()> {
             .map(|_| random(&mut seed))
             .collect::<Vec<_>>();
         let adjoint = prepared.adjoint(&weights)?;
-        let native =
-            prepared.adjoint_native(&weights.iter().copied().map(scalar).collect::<Vec<_>>())?;
-        assert_eq!(
-            native.words.into_iter().map(portable).collect::<Vec<_>>(),
-            adjoint.words
-        );
-        assert_eq!(portable(native.constant), adjoint.constant);
+        #[cfg(feature = "prover")]
+        {
+            let native = prepared
+                .adjoint_native(&weights.iter().copied().map(scalar).collect::<Vec<_>>())?;
+            assert_eq!(
+                native.words.into_iter().map(portable).collect::<Vec<_>>(),
+                adjoint.words
+            );
+            assert_eq!(portable(native.constant), adjoint.constant);
+        }
         for b in 0..map.source_len as usize {
             assert_eq!(
                 adjoint.words[b],
@@ -243,14 +250,17 @@ fn main() -> Outcome<()> {
             .sum::<E>();
         let actual = prepared.evaluate_mle(&r, &c)?;
         assert_eq!((actual.matrix, actual.affine), (expected, affine));
-        let native = prepared.evaluate_mle_native(
-            &r.iter().copied().map(scalar).collect::<Vec<_>>(),
-            &c.iter().copied().map(scalar).collect::<Vec<_>>(),
-        )?;
-        assert_eq!(
-            (portable(native.matrix), portable(native.affine)),
-            (expected, affine)
-        );
+        #[cfg(feature = "prover")]
+        {
+            let native = prepared.evaluate_mle_native(
+                &r.iter().copied().map(scalar).collect::<Vec<_>>(),
+                &c.iter().copied().map(scalar).collect::<Vec<_>>(),
+            )?;
+            assert_eq!(
+                (portable(native.matrix), portable(native.affine)),
+                (expected, affine)
+            );
+        }
         counts[2] += 1;
         let words = (0..map.source_len)
             .map(|_| next(&mut seed))
