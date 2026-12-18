@@ -1,0 +1,99 @@
+{
+  "fresh_forged_depth_result_gas_dispatch_warmth_or_missing_history_rejected": 6,
+  "geometry": {
+    "arithmetic_images": 39,
+    "primary_words": 37,
+    "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_depth_limit_soft_failure"
+  },
+  "proofs": [
+    {
+      "cold_account": false,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_depth": 1024,
+      "parent_next_fault": false,
+      "preserved_zero_result": true,
+      "proof_bytes": 90080
+    },
+    {
+      "cold_account": false,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_depth": 1024,
+      "parent_next_fault": true,
+      "preserved_zero_result": true,
+      "proof_bytes": 89352
+    },
+    {
+      "cold_account": true,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_depth": 1024,
+      "parent_next_fault": false,
+      "preserved_zero_result": true,
+      "proof_bytes": 114912
+    },
+    {
+      "cold_account": true,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_depth": 1024,
+      "parent_next_fault": true,
+      "preserved_zero_result": true,
+      "proof_bytes": 117064
+    },
+    {
+      "cold_account": true,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_depth": 1024,
+      "parent_next_fault": false,
+      "preserved_zero_result": true,
+      "proof_bytes": 116640
+    },
+    {
+      "cold_account": true,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_depth": 1024,
+      "parent_next_fault": true,
+      "preserved_zero_result": true,
+      "proof_bytes": 115352
+    },
+    {
+      "cold_account": false,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_depth": 1024,
+      "parent_next_fault": false,
+      "preserved_zero_result": true,
+      "proof_bytes": 88928
+    },
+    {
+      "cold_account": false,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_depth": 1024,
+      "parent_next_fault": true,
+      "preserved_zero_result": true,
+      "proof_bytes": 90312
+    }
+  ],
+  "scope": "Valid zero-explicit-value, ordinary nonempty/nonnative resolved domain. Actual opcode preparation, account/warmth providers and cold journal append precede exact-depth-1024 soft failure. Parent resumes cached dispatch/PC/hot without child allocation or a new result/return-data write. Existing reserved zero result and post-lookup gas are preserved; cached shared fault alone clears gas. Root/account/code admission and global reachability remain external.",
+  "source_guard_rejections": 64,
+  "source_commit": "6080ee46b8d0868abe1bff278476c38be2fbeec1",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "compiled_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+  "compiled_library_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "measured_performance": false,
+  "files": {
+    "sources.json": "bb9cf75b47544809a28518c2def1f53600c42b8f442f5c64c8112dd6ada13e97",
+    "report.json": "ff304253cb7f4a85e7f621a388cd3cebe815f39fa8276e66712696d549666c76",
+    "fixtures.json": "d869219dd4f4a85aa53def769a59fdf368bfca3438c1fc4eb1cb1028d1aabab8",
+    "base_delegate_fixtures.json": "d86b940dc8ebf1b8c52fb19b82dfdcc78c22884d3f89aa9a2a9acd4aa35883df",
+    "make_fixtures.py": "6a9b240c5b557497a8a653a9470b55d6422cd02fa6b86a606d9bef12cfb7dcf6",
+    "export.lean": "54454e4e5d2dfe39b7bee93c8a40c580d1bbc19ff74024826927abe80bb6e4b8",
+    "replay.rs": "0082f65a2f16e6839d5e5b3ec3c331b07da93c105f4c8f95fe66813148de743e"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-depth-soft-v1"
+}
