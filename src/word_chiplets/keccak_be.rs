@@ -122,7 +122,6 @@ impl KeccakWordClaims {
         }
         terms
     }
-    #[cfg(feature = "prover")]
     pub fn dense_weights(&self, instances: usize) -> Result<Vec<Vec<E>>> {
         if instances > MAX_INSTANCES || instances < self.count {
             return Err(invalid(
