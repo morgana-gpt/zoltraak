@@ -37,12 +37,27 @@ pub struct BlockedReceive {
     pub reason: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct CanceledResourcePair {
+    pub receive_index: usize,
+    pub send_index: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct CanonicalZeroChoice {
+    pub bits: Vec<usize>,
+    pub reason: String,
+}
+
 #[derive(Debug)]
 pub struct GatheredInputs {
     pub inputs: Vec<u64>,
     pub reads: Vec<MatchedRead>,
-    /// Only explicit zeroInputs and otherwise-unbound statically dead bits.
+    /// Explicit zeroInputs or unknown bits proved irrelevant to all remaining
+    /// obligations by static/checked partial dependency analysis.
     pub canonical_zero_bits: Vec<usize>,
+    pub canceled_pairs: Vec<CanceledResourcePair>,
+    pub canonical_choices: Vec<CanonicalZeroChoice>,
 }
 
 #[derive(Debug)]
@@ -50,6 +65,8 @@ pub struct UnresolvedInputs {
     pub raw_input_bits: Vec<usize>,
     pub blocked: Vec<BlockedReceive>,
     pub reasons: Vec<String>,
+    pub canceled_pairs: Vec<CanceledResourcePair>,
+    pub canonical_choices: Vec<CanonicalZeroChoice>,
 }
 
 #[derive(Debug)]
@@ -288,6 +305,243 @@ fn known_word(circuit: &NamedCircuit, wires: &[Expr], port: &PortWord) -> Result
     Ok(Some(word))
 }
 
+/// Equality is a proof in the current partial expressions, not an equality of
+/// missing values. Equal raw structures are also exact, even for an unknown
+/// Select. Its whole-word Boolean check is retained separately below.
+fn same_port_word(
+    circuit: &NamedCircuit,
+    wires: &[Expr],
+    left: &PortWord,
+    right: &PortWord,
+) -> Result<bool> {
+    if left == right {
+        return Ok(true);
+    }
+    for bit in 0..64 {
+        match (
+            port_bit(circuit, wires, left, bit)?,
+            port_bit(circuit, wires, right, bit)?,
+        ) {
+            (Some(left), Some(right)) if left == right => (),
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+fn cancel_resource_pairs(
+    circuit: &NamedCircuit,
+    wires: &[Expr],
+    pairs: &mut BTreeMap<usize, usize>,
+    used_sends: &mut [bool],
+) -> Result<()> {
+    for (receive_index, receive) in circuit.receives.iter().enumerate() {
+        if pairs.contains_key(&receive_index)
+            || !matches!(receive.len(), 9 | 15)
+            || known_word(circuit, wires, &receive[0])? != Some(1)
+        {
+            continue;
+        }
+        for (send_index, send) in circuit.sends.iter().enumerate() {
+            if used_sends[send_index]
+                || receive.len() != send.len()
+                || known_word(circuit, wires, &send[0])? != Some(1)
+            {
+                continue;
+            }
+            let mut equal = true;
+            for (left, right) in receive.iter().zip(send) {
+                if !same_port_word(circuit, wires, left, right)? {
+                    equal = false;
+                    break;
+                }
+            }
+            if equal {
+                // Proven equal for every remaining unknown raw assignment.
+                // Keep the pair locked as known bindings monotonically grow.
+                pairs.insert(receive_index, send_index);
+                used_sends[send_index] = true;
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn mark_expression(expression: &Expr, needed: &mut [bool]) -> Result<()> {
+    for &term in &expression.terms {
+        *needed
+            .get_mut(term)
+            .ok_or_else(|| invalid("partial dependency term index"))? = true;
+    }
+    Ok(())
+}
+
+fn mark_partial_value(
+    circuit: &NamedCircuit,
+    wires: &[Expr],
+    port: &PortWord,
+    bit: usize,
+    needed: &mut [bool],
+) -> Result<()> {
+    if let Some(expression) = port_bit(circuit, wires, port, bit)? {
+        return mark_expression(&expression, needed);
+    }
+    // An unresolved Select is NOT a missing dependency: both possible values
+    // remain live. ALL selector-word constraints are rooted independently.
+    let PortWord::Select { yes, no, .. } = port else {
+        return Err(invalid("unresolved non-Select port dependency"));
+    };
+    mark_partial_value(circuit, wires, yes, bit, needed)?;
+    mark_partial_value(circuit, wires, no, bit, needed)
+}
+
+fn mark_selector_checks(
+    circuit: &NamedCircuit,
+    wires: &[Expr],
+    port: &PortWord,
+    needed: &mut [bool],
+) -> Result<()> {
+    if let PortWord::Select { selector, yes, no } = port {
+        for bit in 0..64 {
+            let wire = output_wire(circuit, *selector, bit)?;
+            let expression = wires
+                .get(wire)
+                .ok_or_else(|| invalid("selector dependency wire"))?;
+            mark_expression(expression, needed)?;
+        }
+        // The compiler asserts these checks even in an unselected branch or
+        // an exactly canceled tuple. Do not condition their traversal.
+        mark_selector_checks(circuit, wires, yes, needed)?;
+        mark_selector_checks(circuit, wires, no, needed)?;
+    }
+    Ok(())
+}
+
+/// Exact simplification may remove dependencies, but opaque ANDs are expanded
+/// conservatively through BOTH operands. No nonlinear equation is inverted.
+/// A false output bit here means independence under ALL remaining raw inputs,
+/// holding every already-known binding fixed.
+fn partial_input_liveness(
+    circuit: &NamedCircuit,
+    wires: &[Expr],
+    pairs: &BTreeMap<usize, usize>,
+    used_sends: &[bool],
+) -> Result<Vec<bool>> {
+    let net = &circuit.circuit;
+    let mut needed = vec![false; wires.len()];
+    let pure = circuit.sends.is_empty() && circuit.receives.is_empty();
+    let returned_bits = circuit
+        .returns
+        .unwrap_or(if pure { net.outputs.len() / 64 } else { 0 })
+        .checked_mul(64)
+        .ok_or_else(|| invalid("partial return count overflow"))?;
+    let returns = net
+        .outputs
+        .get(..returned_bits)
+        .ok_or_else(|| invalid("partial return prefix"))?;
+    for &wire in returns
+        .iter()
+        .chain(circuit.zero_outputs.iter().map(|&at| &net.outputs[at]))
+    {
+        mark_expression(
+            wires
+                .get(wire)
+                .ok_or_else(|| invalid("partial output dependency wire"))?,
+            &mut needed,
+        )?;
+    }
+    for &bit in &circuit.zero_inputs {
+        needed[bit] = true;
+    }
+    let noncanceled_ports = circuit
+        .receives
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| !pairs.contains_key(index))
+        .map(|(_, tuple)| tuple)
+        .chain(
+            circuit
+                .sends
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| !used_sends[*index])
+                .map(|(_, tuple)| tuple),
+        );
+    for port in noncanceled_ports.flatten().chain(
+        circuit
+            .calls
+            .iter()
+            .flat_map(|call| call.arguments.iter().chain(&call.results)),
+    ) {
+        for bit in 0..64 {
+            mark_partial_value(circuit, wires, port, bit, &mut needed)?;
+        }
+    }
+    for port in circuit
+        .receives
+        .iter()
+        .chain(&circuit.sends)
+        .flatten()
+        .chain(
+            circuit
+                .calls
+                .iter()
+                .flat_map(|call| call.arguments.iter().chain(&call.results)),
+        )
+    {
+        mark_selector_checks(circuit, wires, port, &mut needed)?;
+    }
+    for (index, gate) in net.gates.iter().enumerate().rev() {
+        let at = net.input_bits + index;
+        if !needed[at] {
+            continue;
+        }
+        // evaluate() introduces opaque atoms only for unsimplified ANDs.
+        let Gate::And { left, right } = gate else {
+            return Err(invalid("non-AND opaque dependency atom"));
+        };
+        if *left >= at || *right >= at {
+            return Err(invalid("forward partial dependency"));
+        }
+        mark_expression(&wires[*left], &mut needed)?;
+        mark_expression(&wires[*right], &mut needed)?;
+    }
+    needed.truncate(net.input_bits);
+    Ok(needed)
+}
+
+fn pair_report(pairs: &BTreeMap<usize, usize>) -> Vec<CanceledResourcePair> {
+    pairs
+        .iter()
+        .map(|(&receive_index, &send_index)| CanceledResourcePair {
+            receive_index,
+            send_index,
+        })
+        .collect()
+}
+
+fn choice_report(
+    explicit: &[usize],
+    static_dead: &[usize],
+    partial_dead: &[usize],
+) -> Vec<CanonicalZeroChoice> {
+    [
+        (explicit, "explicit zeroInputs constraint"),
+        (static_dead, "statically dead under the full compiler dependency roots"),
+        (partial_dead, "checked partial independence after exact resource cancellation; all returns/calls/zero constraints/whole-word Select checks retained"),
+    ]
+    .into_iter()
+    .filter(|(bits, _)| !bits.is_empty())
+    .map(|(bits, reason)| {
+        let mut bits = bits.to_vec();
+        bits.sort_unstable();
+        bits.dedup();
+        CanonicalZeroChoice { bits, reason: reason.into() }
+    })
+    .collect()
+}
+
 fn bind_tuple(
     circuit: &NamedCircuit,
     wires: &[Expr],
@@ -488,6 +742,9 @@ fn pure_signature(
 /// no initial-zero, inactive-port or missing-history authority is synthesized.
 /// The initial target is calls-empty optimistic opcode families. Other calls
 /// or live nonlinear advice produce Unresolved rather than a fabricated value.
+/// Exact one-to-one held resource pairs are reported and need no lookup. A
+/// canonical raw zero choice never manufactures a resource row; all remaining
+/// dependencies and whole-word Select checks must first be proved unaffected.
 pub fn gather(
     circuit: &NamedCircuit,
     control: &ExecutionControl,
@@ -544,6 +801,8 @@ fn gather_impl(
             reasons: vec![
                 "requires an explicit pure-call/advice or pessimistic-handler provider".into(),
             ],
+            canceled_pairs: vec![],
+            canonical_choices: choice_report(&circuit.zero_inputs, &[], &[]),
         }));
     }
     let raw_control = [
@@ -561,6 +820,10 @@ fn gather_impl(
     ];
     let mut matched = BTreeMap::<usize, MatchedRead>::new();
     let mut cache = BTreeMap::<ResourceKey, Vec<u64>>::new();
+    let mut pairs = BTreeMap::<usize, usize>::new();
+    let mut used_sends = vec![false; circuit.sends.len()];
+    let mut static_choices = Vec::new();
+    let mut partial_choices = Vec::new();
     let mut pure_cache = BTreeMap::<(String, Vec<u64>), Vec<u64>>::new();
     let mut verified = BTreeMap::new();
     let call_checks: Vec<std::result::Result<(), String>> = circuit
@@ -582,11 +845,16 @@ fn gather_impl(
         .collect();
     loop {
         let wires = evaluate(circuit, &known)?;
+        cancel_resource_pairs(circuit, &wires, &mut pairs, &mut used_sends)?;
+        matched.retain(|receive, _| !pairs.contains_key(receive));
         let mut equations = Vec::new();
         let mut blocked = Vec::new();
         let mut call_reasons = Vec::new();
         let mut controls = 0;
         for (index, port) in circuit.receives.iter().enumerate() {
+            if pairs.contains_key(&index) {
+                continue;
+            }
             if port.len() == 11 && known_word(circuit, &wires, &port[0])? == Some(2) {
                 controls += 1;
                 if !bind_tuple(circuit, &wires, port, &raw_control, &mut equations)? {
@@ -712,8 +980,27 @@ fn gather_impl(
         if propagate(equations, &mut known)? {
             continue;
         }
+        // Bindings from real control/resources/pure calls have priority.
+        // Only after they stop changing may independent unknown bits receive
+        // a canonical value. Fixed known bits are never overwritten.
+        let partial_live = partial_input_liveness(circuit, &wires, &pairs, &used_sends)?;
+        let mut chose_zero = false;
+        for (bit, value) in known.iter_mut().enumerate() {
+            if value.is_none() && !partial_live[bit] {
+                *value = Some(false);
+                if live[bit] {
+                    partial_choices.push(bit);
+                } else {
+                    static_choices.push(bit);
+                }
+                chose_zero = true;
+            }
+        }
+        if chose_zero {
+            continue;
+        }
         let missing: Vec<_> = (0..known.len())
-            .filter(|&bit| live[bit] && known[bit].is_none())
+            .filter(|&bit| known[bit].is_none() && (live[bit] || partial_live[bit]))
             .collect();
         if !missing.is_empty() || !blocked.is_empty() || !call_reasons.is_empty() {
             call_reasons.push(if pure_callees.is_some() {
@@ -725,17 +1012,22 @@ fn gather_impl(
                 raw_input_bits: missing,
                 blocked,
                 reasons: call_reasons,
+                canceled_pairs: pair_report(&pairs),
+                canonical_choices: choice_report(
+                    &circuit.zero_inputs,
+                    &static_choices,
+                    &partial_choices,
+                ),
             }));
         }
         let mut inputs = vec![0; known.len() / 64];
         let mut canonical_zero_bits = circuit.zero_inputs.clone();
+        canonical_zero_bits.extend(&static_choices);
+        canonical_zero_bits.extend(&partial_choices);
         for (bit, value) in known.iter().enumerate() {
             match value {
                 Some(value) => inputs[bit / 64] |= u64::from(*value) << (bit % 64),
-                None => {
-                    debug_assert!(!live[bit]);
-                    canonical_zero_bits.push(bit);
-                }
+                None => return Err(invalid("Ready retained an unbound raw input bit")),
             }
         }
         canonical_zero_bits.sort_unstable();
@@ -744,6 +1036,12 @@ fn gather_impl(
             inputs,
             reads: matched.into_values().collect(),
             canonical_zero_bits,
+            canceled_pairs: pair_report(&pairs),
+            canonical_choices: choice_report(
+                &circuit.zero_inputs,
+                &static_choices,
+                &partial_choices,
+            ),
         }));
     }
 }
