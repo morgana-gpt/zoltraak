@@ -3,12 +3,13 @@
 import hashlib,json,subprocess,sys
 from pathlib import Path
 root=Path(__file__).resolve().parents[2];base=Path(sys.argv[1]).resolve();cargo=Path(sys.argv[2]).resolve();source=sys.argv[3]
+reference_manifest=Path(sys.argv[4]).resolve() if len(sys.argv)>4 else Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/runtime-manifest.json')
 compiled=subprocess.check_output(['git','rev-parse',source],cwd=root,text=True).strip()
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 steps=[]
 for command in [
  [sys.executable,str(root/'benchmarks/word-chiplets/fused_transport_check_run.py'),str(base/'full'),str(base/'keyed')],
- [sys.executable,str(root/'benchmarks/word-chiplets/fused_coefficient_profile_run.py'),'/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/runtime-manifest.json',str(cargo),str(base/'homogeneous'),compiled]
+ [sys.executable,str(root/'benchmarks/word-chiplets/fused_coefficient_profile_run.py'),str(reference_manifest),str(cargo),str(base/'homogeneous'),compiled]
 ]:
  result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
  steps.append({'command':command,'returncode':result.returncode});(base/f'step-{len(steps)}.log').write_text(result.stdout)
