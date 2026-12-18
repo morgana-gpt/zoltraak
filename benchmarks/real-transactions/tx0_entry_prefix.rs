@@ -923,7 +923,7 @@ fn install_initial_providers(
     });
     p.steps.push(json!({"replacement_key":"tx0:root-auxiliary","operation":{"kind":"root_auxiliary","job":auxiliary}}));
     Ok(
-        json!({"scope":"actual local provider frames; final-Q promises remain OPEN until execution closes",
+        json!({"scope":"validated PREVIEW reports used only to seed initial resources; retained recipe final timestamps are refreshed afterward; final-Q promises remain OPEN",
         "accounts":data["accounts"].as_object().unwrap().len(),"trie_report":trie.report,"auxiliary_report":aux.report}),
     )
 }
@@ -1150,8 +1150,8 @@ fn resolve_and_enter_first_call(
     let saved = l.read(4, child, 0x111)?;
     require(
         saved[5] == num(&parent_step["gas_remaining_after_opcode"])?
-            && saved[6] == resolved[11]
-            && saved[7] == resolved[9],
+            && saved[6] == resolved[9]
+            && saved[7] == resolved[11],
         "saved parent gas/memory/reserved-result height differs from actual continuation",
     )?;
     let mut frames = resolve_frames;
@@ -1818,7 +1818,7 @@ pub fn generate(
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
-        "completed_immediate_steps":index,"pending_phase":l.pending,"provider_reports":provider_reports,
+        "completed_immediate_steps":index,"call_phase_recipe_steps":body_count-index,"pending_phase":l.pending,"provider_reports":provider_reports,
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
