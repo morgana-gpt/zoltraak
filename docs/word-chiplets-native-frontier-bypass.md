@@ -27,12 +27,12 @@ The program key binds a new domain marker, for example `ZoltraaK.word-staged-nat
 1. Commit W and perform its existing OOD stage. Sample any full-E permutation challenges only after that commitment. Complete the existing local family protocols with their unchanged challenges and checks.
 2. After all family claims are fixed, sample the existing independent family weights β_f. Construct R = Σ frontier_f β_f target_f and N = Σ native_f β_f target_f, and scale the corresponding terms. Classification is public and part of family dispatch.
 3. Run the packed extra frontier on complete frontier-routed local claims only, starting from R. At its random terminal point r, send one raw D-port value v_p for each distinct frontier port. Verify the terminal relation against the combined ImageTerm coefficient evaluated at r. Bind all those values before any transport weights.
-4. Sample fresh independent ρ_p for the ring values and one fresh ξ for the already fixed native aggregate, if present. Start T2 from L = Σ_p ρ_p v_p + ξ N. Its ordinary term list is `(port p, point r, scale ρ_p)` for ring ports, together with each native Rank1Term scaled by ξ. Native terms keep their original distinct points.
+4. Sample fresh independent ρ_p for the frontier values and one fresh ξ for the already fixed native aggregate, if present. Start T2 from L = Σ_p ρ_p v_p + ξ N. Its ordinary term list is `(port p, point r, scale ρ_p)` for frontier ports, together with each native Rank1Term scaled by ξ. Native terms keep their original distinct points.
 5. Run the existing implicit T2, exact matrix, implicit T1 and ordinary PCS closure with their unchanged selectors and affine constant subtraction. No new intermediate commitment or unbound producer is introduced.
 
 The ξ batch is sampled after the ring terminal values, so a prover cannot adapt a ring terminal-value error to cancel a native aggregate error in T2. The original β_f batching still independently binds each local family target. An implementation may uniformly sample ξ even when native is empty, but must specify one deterministic public rule and mirror it exactly.
 
-When ring is empty, require R = 0 and skip every frontier round and terminal port value. Pure native programs enter T2 immediately. When native is empty, require N = 0 and omit its contribution. If all parts are empty, preserve the existing authenticated empty-program behavior. No meaningless scalar-division check is needed.
+When the frontier part is empty, require R = 0 and skip every frontier round and terminal port value. Pure native programs enter T2 immediately. When native is empty, require N = 0 and omit its contribution. If all parts are empty, preserve the existing authenticated empty-program behavior. No meaningless scalar-division check is needed.
 
 ## Prover work, verifier work and controls
 
