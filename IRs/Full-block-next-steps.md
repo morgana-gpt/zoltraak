@@ -13,6 +13,35 @@ currently validates signed full blocks by itself.
 The checked restricted source keeps those 897 IDs and appends one ECRECOVER
 worker at ID 897; its source directory therefore has 898 definitions.
 
+## Current validation boundary
+
+The message proof starts after transaction preparation. It takes an admitted
+message and proves the transition from its prepared account root Pᵢ to its
+message-result account root Qᵢ. A block verifier must also derive Pᵢ from the
+signed transaction and the preceding settled account root Sᵢ, then derive
+Sᵢ₊₁ by applying fees and refunds to Qᵢ. These are distinct obligations.
+
+| Remaining acceptance work | Existing pieces and exact gap |
+| --- | --- |
+| Signed admission | Canonical decoding/recovery and partial type-2 word-DSL header checks exist. The complete signature, nonce, balance, fee, calldata, environment and warm-set checks are not yet connected to the message proof. |
+| Ordered state and fees | Authenticated trie/account update utilities exist. A forward Sᵢ→Pᵢ→Qᵢ→Sᵢ₊₁ consumer is being implemented; reference deltas and candidate phase roots are not acceptance evidence. |
+| Receipts, withdrawals and headers | The historical reference replay checks the complete block. Construction from proof-bound message results, exact log bytes and forward fee roots remains to be connected to the receipt/bloom, withdrawal, state-root and header checks. |
+| General Osaka coverage | Type-4 authorization processing and its refund baseline, blob admission/block rules, post-refund calldata-floor settlement and fork-required system transitions are not composed. Existing gas-cap/floor arithmetic is only part of that work. |
+| Native execution | Original BN254, BLS, KZG and P256 handlers are missing. The bounded ECRECOVER worker and outer recovery checker exist; genuine full-message integration is being gated. |
+| All-message witness/proof coverage | Selected real messages and aggregates pass. The ordered 30-message witness set under one key, followed by the outer acceptance conjunction, is incomplete. |
+
+Code/storage trie authentication already runs inside message execution; it
+does not need to be replaced by the outer transaction accounting. The
+[implementation map](Original-EVM-outer-verifier-implementation.md#existing-functions-versus-required-glue)
+identifies reusable functions and missing connections. The
+[Osaka scope audit](Osaka-scope.md#coverage-and-composition-still-required)
+separates fork intent from completed coverage. Consensus authentication of
+the parent/payload is an external premise for execution-block validation.
+
+The current performance baseline is **the original single tiling with Rs64**.
+Secondary tiling/chiplet transport optimization is paused while the actual
+block path and its weighted occupancy/IOP measurements are completed.
+
 ## Delivery order
 
 1. **Reproduce the real block offline.** Authenticate parent/header/body and

@@ -61,7 +61,7 @@ raw hash-checked path preimages, not a fallback to cached account fields.
 | Header, body and parent authentication | `audit_block_input.header_hash`, `indexed_root`, `NodeDatabase`; its pinned main checks header hashes/link, parent-derived base fee, transaction and withdrawal roots. | Call the algorithms in-process on verifier-selected inputs; complete the chosen header/profile checks. A prior audit JSON is insufficient. |
 | Signed sender and transaction fields | `decode_transactions` uses Alloy canonical EIP-2718 decode/re-encode, protected chain ID, explicit low-s rejection and recovery. | Extract a signature/decoder-only entry point with no Revm call; return typed decoded fields and recovered sender rather than trusting body JSON. |
 | Preparation and fees | `account_at`, `adjust_accounts`, `intrinsic_gas`, `add_delta`; `UpdatableTrie` and `apply_account_changes`. | Compute preparation from current authenticated root; compute fees forward from the proof's Q root and result. Do not run the current phase-generator main. |
-| Aggregate message proof | `MessageProofBridge::new`, `statement_many`, `Verifier::from_rcs`, `Verifier::verify`. | A verifier-only executable must select the fixed source/key, decode exact claims/header/proof and rebuild the statement before the actual final decision. No witness frames or `prepare_many` are required. |
+| Aggregate message proof | `MessageProofBridge::new`, `statement_many`, `Verifier::from_rcs`, `Verifier::verify`; the original-key verifier-only gate now passes. | Extend the reviewed verifier policy to the corrected guarded/native key, then require every ordered claim in the outer consumer. No witness frames or `prepare_many` are required. |
 | Native recovery | `check_native_receipts::check_public` and `check_recovery`, plus typed claim shape checks. | Feed exactly the verified claims' receipt rows to the existing public-row checker, with runs/count derived from those claims. No separate unbound receipt file is accepted. |
 | Receipts and bloom | Alloy `Receipt`, `ReceiptEnvelope`, `with_bloom`, `calculate_receipt_root`, bloom OR, already used in replay. | Construct these from verified summary/events and matching raw log preimages, replacing every `execution.result` dependency. |
 | Withdrawals and final root | `apply_withdrawals` and `indexed_root`. | Invoke after the last forward fee root, not after applying host deltas; compare the computed root to the target header. |
@@ -252,9 +252,15 @@ No controller is added in this leaf: a shell wrapper around current reports
 would not perform the missing fixed-key/statement decision and forward state
 linking, so it could not honestly report block acceptance.
 
+The original-key [verifier-only executable now passes](../benchmarks/real-transactions/message-pair-verifier-only-v1/README.md)
+actual final verification and altered-claim rejection. It accepts only its
+fixed 897-source policy; accepting the guarded/native key requires a separately
+reviewed exact source/worker/key policy. This does not implement the rest of
+the outer consumer.
+
 Named unresolved obligations are: the selected historical source's semantic
 overlap/refinement and gas/native scope; complete genuine witnesses for all 30
-messages and native rows under one fixed key; the verifier-only executable;
+messages and native rows under one fixed key; the guarded-key verifier policy;
 forward preparation/fee/receipt glue; exact historical header/fork checks and
 authenticated ancestor availability; bounds/decoder review; and consensus
 authentication of the parent/payload. Published host root checks, provider
