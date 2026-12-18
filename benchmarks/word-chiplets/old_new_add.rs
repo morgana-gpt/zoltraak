@@ -59,7 +59,7 @@ pub(crate) fn witness(count: u32, salt: usize) -> (Frames, String, f64) {
     (frames, format!("{:016x}", hash.finish()), ms(started))
 }
 
-fn old_key() -> Outcome<(Verifier, Value)> {
+pub(crate) fn old_key() -> Outcome<(Verifier, Value)> {
     let started = Instant::now();
     let mut worker = Builder::new(3);
     worker.assert_add(worker.input(0), worker.input(1), worker.input(2), 64);
@@ -198,7 +198,7 @@ pub(crate) fn word_key(count: u32) -> Outcome<(WordProgram, Value)> {
     Ok((key, metadata))
 }
 
-fn statement(count: u32) -> Statement {
+pub(crate) fn statement(count: u32) -> Statement {
     Statement {
         counts: vec![count, 1],
         public_input: vec![NONCE],
