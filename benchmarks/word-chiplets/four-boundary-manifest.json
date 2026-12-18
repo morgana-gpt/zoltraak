@@ -1,0 +1,23 @@
+{
+  "source_commit": "bbde43262dd476918d258c9837f8e24de810cba4",
+  "artifacts": [
+    {
+      "name": "librcs-263a2de857d38033.rlib",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/four-boundary-checkpoint/librcs-263a2de857d38033.rlib",
+      "sha256": "b8a05939cabd05b61f17070072c7957d76681833c6b05156672c5724a5a554bd",
+      "bytes": 31129300
+    },
+    {
+      "name": "word-transport-proof",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/four-boundary-checkpoint/word-transport-proof",
+      "sha256": "eef235090aa5fb933e3ac648d0fecefe3da30cf0f6bf2a8d08c04afe8039512e",
+      "bytes": 3135928
+    }
+  ],
+  "build_source_note": "Compiled sources exactly match this source revision; source committed after the run.",
+  "proof_format": "dyadic.v3",
+  "canonical_batch_tags": 10,
+  "families": 6
+}
