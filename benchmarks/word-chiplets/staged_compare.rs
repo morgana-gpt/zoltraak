@@ -101,9 +101,7 @@ fn main() -> Outcome<()> {
         };
         assert!(accepted);
         let verify_ms = started.elapsed().as_secs_f64() * 1000.;
-        if round == 1 {
-            std::fs::write(out.join("salt1.proof"), &proof)?;
-        }
+        std::fs::write(out.join(format!("salt{round}.proof")), &proof)?;
         samples.push(json!({"round":round,"salt":round,"warmup":round==0,"checksum_noncryptographic":checksum,"generation_ms":generation_ms,"outer_ms":outer_ms,"verify_ms":verify_ms,"proof_bytes":proof.len(),"accepted":true,"profile":profile}));
         eprintln!(
             "{}",
