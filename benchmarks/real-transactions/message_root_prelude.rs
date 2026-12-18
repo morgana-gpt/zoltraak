@@ -187,6 +187,7 @@ impl Builder<'_> {
             execution.frames,
             declares_memory,
         )
+        .map_err(|error| invalid(format!("indexed prelude {component}: {error}")))
     }
     fn account_endpoint(&self, owner: &[u64; 3], key: u64) -> Result<Vec<u64>> {
         let rows: Vec<_> = self
@@ -493,12 +494,20 @@ pub fn generate(
         "tx0 resolver did not select ordinary code",
     )?;
     let metadata_endpoint = builder.account_endpoint(&builder.prelude.admission.target, 2)?;
-    let mut inputs = pending[1..].to_vec();
-    inputs.extend(sender_balance);
-    inputs.extend(target_balance);
-    inputs.extend(metadata);
-    inputs.extend([0, 0, metadata_endpoint[10], 0]);
-    let messages = builder.kernel("root_call_value_distinct", inputs, None)?;
+    let messages = if builder.prelude.admission.value == [0; 4] {
+        require(
+            pending[27] == 0,
+            "ordinary nonempty zero-value root unexpectedly needs empty touch",
+        )?;
+        builder.kernel("root_call_zero_plain", pending[1..].to_vec(), None)?
+    } else {
+        let mut inputs = pending[1..].to_vec();
+        inputs.extend(sender_balance);
+        inputs.extend(target_balance);
+        inputs.extend(metadata);
+        inputs.extend([0, 0, metadata_endpoint[10], 0]);
+        builder.kernel("root_call_value_distinct", inputs, None)?
+    };
     let messages = builder.kernel(
         "root_frame_call",
         unique(&messages.sends, 91)?[1..].to_vec(),
