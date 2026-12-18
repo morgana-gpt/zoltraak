@@ -68,6 +68,8 @@ worker at ID 897; its source directory therefore has 898 definitions.
    91 residual packet rows. Final state histories remain open promises; this
    is not a complete transaction witness or a full-block occupancy sample.
    [First actual CALL entry and exact provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
+   [Concrete remaining helper and return phases](Original-EVM-tx0-remainder-map.md)
+   lists their first actual locations and existing implementations.
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
