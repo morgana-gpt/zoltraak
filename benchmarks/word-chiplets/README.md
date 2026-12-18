@@ -4,6 +4,12 @@ The current matched arithmetic comparison and connected-EVM comparison have diff
 
 Every word-backend column includes both tilings. "Direct" means the public maps are composed when opening chiplet claims against the original commitment. Factored direct opens the resulting coefficient functional through the PCS; default direct first uses a dense closing sumcheck. Staged transport authenticates the maps separately. The old Boolean RCS/Rs64 arithmetic control has one tiling. [Definitions](../../IRs/Word-chiplet-opening.md).
 
+## Current EVM work
+
+Further transport tuning is parked. The [real-transaction corpus](https://github.com/morgana-gpt/zoltraak/blob/5d6c7abfdd1d5d49a5b8658d9702cb8abcfe2ee5/IRs/Real-transaction-corpus.md#L15-L38) contains thirty mainnet and three Scroll signed transactions, with pinned source/fork metadata and explicit replay gaps. No real-transaction gas/s is reported yet. The [header arithmetic checkpoint](https://github.com/morgana-gpt/zoltraak/blob/272ed796581105ed667b961af924cb1b905782ec/IRs/Word-DSL-transaction-header.md#L74-L105) proves nonce/gas/fee arithmetic, including one actual decoded mainnet header; envelope/count/signature/account admission remains separate.
+
+The [single-tiling compiler prototype](https://github.com/morgana-gpt/zoltraak/blob/12e5f941dfa668c62ceb613da08708c510e791fd/docs/word-single-local.md#L1-L107) connects existing EVM source to the old mixed Rs64 engine and records backend frame expansion. Its stock closing path still ring-switches the whole mixed opening. The requested alternative needs a raw-word commitment with a separate native-word and Boolean-bit closure, ring-switching only the Boolean obligation; that endpoint is active implementation work. These prototypes and current T2 modes do not select an architecture before representative execution data.
+
 ## Current matched arithmetic comparison
 
 The latest run uses one frozen runtime, one warmup and four measured salts per backend, with all four measured order positions balanced.
