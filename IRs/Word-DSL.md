@@ -50,6 +50,8 @@ A **chiplet invocation** is one statically selected local relation check. Its fa
 
 The public F64-affine matrix produces port images from committed component frames. A second public tiling gathers those images into dense batches by chiplet tag. Images may be materialized in prover memory, but they are authenticated as derived values rather than independently chosen primary registers. A register can feed many ports without being committed again. [Matrix representation](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/matrix.rs#L17-L24), [public tiling](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/dyadic.rs#L28-L50), [authentication back to primary words](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L360-L389).
 
+The [opening specification](Word-chiplet-opening.md) defines how claims on these images are transported through both tilings and the matrix to the original word commitment, including the dense and factored closing paths.
+
 ## Supported instructions and assertions
 
 In the signatures below, a, b, v and each array entry are [expressions](#expression). Parameters k, w and direction are public source parameters; dynamic amount/index arguments are word expressions. Integers are unsigned. [Exact operation constructors](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L64-L85), [parameter validation and deterministic evaluation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L376-L495).

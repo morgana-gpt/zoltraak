@@ -1,0 +1,49 @@
+# Opening chiplet claims against the word commitment
+
+This document specifies the transport between the committed word vector and chiplet claims. It sits below the [Word DSL](Word-DSL.md): it does not define EVM transitions or introduce another execution component. The current implementation offers a dense closing reduction and an opt-in factored closing reduction. Both authenticate the two public tilings and the affine matrix against the original commitment.
+
+## Definition 1. Committed vector and image vector
+
+Let K = GF(2⁶⁴) be the word field and E = GF(2¹²⁸) its challenge extension. The committed vector W has 2ⁿ entries in K, including public padding positions. A component visit contributes its physical component-frame words to W.
+
+The first public tiling T₁ places the component-frame columns. The public K-linear matrix M computes chiplet port expressions; b supplies their affine constants. The second public tiling T₂ gathers these expressions by chiplet and port. Thus the chiplet image vector is D = T₂(M(T₁W) + b). Layouts include their live ranges and padding rules. The prover cannot choose a new layout after seeing a challenge.
+
+M can include challenge-dependent permutation coefficients at the prescribed transcript stage. An E-valued permutation coefficient is represented by its paired K rows. It is not truncated to one K coefficient.
+
+## Definition 2. Image claim and coefficient vector
+
+An image claim is a scalar equation t = Σⱼ λⱼDⱼ in E. Its coefficient vector λ is public or derived from preceding reductions in the same transcript. Some terms are ordinary multilinear evaluations. Ring-switching also produces additive transforms of Boolean equality weights; these must retain their transforms during transport.
+
+For p ∈ Eᵐ and x ∈ {0,1}ᵐ, define eq(p,x) = ∏ᵢ ((1 + pᵢ)(1 + xᵢ) + pᵢxᵢ). Addition here is field addition. A transformed image weight has the form βΦ(α eq(p,x)), where Φ is a fixed additive map E → E. Its coefficients, α, β and p have been fixed by the preceding protocol when this claim is transported.
+
+## Definition 3. Pullback to committed words
+
+The pulled-back coefficient vector is q = T₁ᵗMᵗT₂ᵗλ. The affine contribution is d = ⟨λ,T₂b⟩. The image claim is therefore exactly ⟨q,W⟩ = t + d. Characteristic two makes subtraction and addition identical.
+
+This identity accounts for both tilings and the matrix. It does not turn the original image claim into an ordinary point evaluation of W. The dense closing implementation materializes q, proves its inner product with W by a preliminary full-stack sumcheck, then invokes the commitment opening.
+
+## Definition 4. Factored source term
+
+A public image tile preserves a prefix of f visit coordinates and fixes the remaining image-address coordinates. Write h = eq(p_high,image_address_high). Suppose its selected matrix row contains the source term c·W_source, with c ∈ K. For a transformed image claim, its weight on a source visit x is βcΦ(αh eq(p_low,x)). The matrix coefficient c remains outside Φ: an additive map need not be K-linear.
+
+Define Ψ(v) = βcΦ(αhv). Extend p_low with the fixed source-address bits, giving a full n-coordinate source point s. The tile contributes q_x = Ψ(eq(s,x)) on the committed domain. Fixed source-address factors make this weight zero outside the source tile because Ψ(0) = 0. Public row constants contribute βΦ(αh)·b_row separately to d. Ordinary point terms use the same construction without Φ.
+
+Terms with the same full source point can combine their additive maps. Terms with different fixed source selectors cannot simply be identified. The [implementation](https://github.com/morgana-gpt/zoltraak/blob/ca7f61532c73a9b829cf632693a5244de7cb42f1/src/word_chiplets/factored.rs#L101-L233) performs this pullback without materializing q.
+
+## Definition 5. Transparent coefficient polynomial
+
+The implementation represents Ψ(v) as Σᵢ₌₀⁶³ aᵢv^(2ⁱ). This covers the map class produced by its ring-switching interface. On Boolean x, Ψ(eq(s,x)) = Σᵢ aᵢeq(s^(2ⁱ),x), where the Frobenius power is applied coordinatewise to s.
+
+Consequently the multilinear extension of this coefficient vector at an arbitrary verifier point z is q̂(z) = Σᵢ aᵢeq(s^(2ⁱ),z). It is generally different from Ψ(eq(s,z)): the latter expression would also raise z to Frobenius powers and is not the required multilinear extension. The [verifier evaluator](https://github.com/morgana-gpt/zoltraak/blob/ca7f61532c73a9b829cf632693a5244de7cb42f1/src/word_chiplets/factored.rs#L71-L92) uses the former expression.
+
+## Definition 6. Direct factored opening
+
+The factored PCS entry point accepts this transparent coefficient functional and its aggregate target. It also accepts the existing out-of-domain claim for W. The commitment, functional, target and out-of-domain claim are fixed before a fresh batching challenge λ₀. It opens ⟨q + λ₀eq(p_ood,·),W⟩ = t + d + λ₀v_ood using the existing WHIR lane-projection machinery. The verifier evaluates the same combined transparent polynomial.
+
+The [PCS entry point](https://github.com/morgana-gpt/leanVM/blob/4b8eac759ef6cdeffdffb17e15ec5c5a4406bc32/crates/experimental_prover/pcs/src/stack_open.rs#L175-L242) bypasses the preliminary dense closing sumcheck. Ring-switching and the two tilings have already determined q; none is omitted. This interface does not implement the separately planned common-round scheduler for native chiplet, ring-switching and product-tree sumchecks.
+
+## Current costs and limits
+
+The dense and factored modes are keyed choices before commitment. Factoring removes the full-stack coefficient table and preliminary dense closing sumcheck, but its initial PCS basis can become expensive when many source fragments produce different supported lane weights. Sharing identical complete lane weights preserves the proof stream and reduces this cost; the [published diagnostics](../benchmarks/word-chiplets/results/2026-12-18-shared-basis/README.md) still show a substantial uneven-fragment regression.
+
+The corresponding [distribution measurements](../benchmarks/word-chiplets/results/2026-12-18-factored-distribution/README.md) include unfavorable results. Factored mode remains opt-in. These are executable checks and measurements of an experimental protocol. They do not establish a completed Lean soundness theorem or complete EVM execution.

@@ -1,0 +1,63 @@
+{
+  "complete_linked_proofs_accepted": 2,
+  "layouts": [
+    {
+      "chiplet_invocations": 15,
+      "name": "opcode_TLOAD_0x5C_variant_1",
+      "primary_words": 39,
+      "receives": 5,
+      "sends": 5
+    },
+    {
+      "chiplet_invocations": 1,
+      "name": "opcode_STOP_0x00_variant_1",
+      "primary_words": 8,
+      "receives": 1,
+      "sends": 1
+    }
+  ],
+  "locally_valid_forged_histories_rejected": 6,
+  "native_boundary_cases": 88,
+  "proof_bytes": [
+    84352,
+    84280
+  ],
+  "scope": "direct TLOAD/STOP linked histories; external initial KV/context; no Ethereum state authentication or complete transaction execution",
+  "trailing_proofs_rejected": 2,
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_rlib_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/storage-reads-v1",
+  "source_sha256": {
+    "ZoltraakEVM/ZkEvm/WordDsl/StorageContext.lean": "35a817a79345ef579bec8482403c6bb92075dfaad228d4252a529de53140ba82",
+    "ZoltraakEVM/ZkEvm/WordDsl/StorageReads.lean": "c07683e9a8e44a1e2d842b212af35164954acc74d77d5982f172139aafa05ec3",
+    "ZoltraakEVM/ExportWordStorageReads.lean": "b27aeb886c01e7e7c5cfc47e624275e239998d5164b1b45b9042ba0429d09882",
+    "benchmarks/word-chiplets/storage_reads_check.rs": "d0334daef139c1a49dd801d0b7d337c84ec688731e70b28475b32868c0a6e92f"
+  },
+  "artifacts": [
+    {
+      "name": "sources.json",
+      "bytes": 14515,
+      "sha256": "aadd6b8f249365d4f411a916e71262992a418b093289d19ef138d3bdb12b7e3c"
+    },
+    {
+      "name": "validation.json",
+      "bytes": 673,
+      "sha256": "577f3a1d34744f67ec4cb00d479038c48bf5cb688442b816e1d057f6f9705c74"
+    },
+    {
+      "name": "storage-reads-check",
+      "bytes": 7456840,
+      "sha256": "59ca491ed0b10593ad6395e46d0fa7d962c8ab61a27cfb526620e508a39cc088"
+    },
+    {
+      "name": "build-command.json",
+      "bytes": 764,
+      "sha256": "f6df1ab7a89db4049835abee2a3104981af8f81eeb2ca8cb24c77afcdd15dfc1"
+    },
+    {
+      "name": "build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}
