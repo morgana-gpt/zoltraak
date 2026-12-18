@@ -38,7 +38,7 @@
   },
   "process_memory": {
     "repeated_control_driver_peak_rss_kib": 24212,
-    "scope": "One small correctness suite through513Keccak; not a large-workload peak-memory estimate"
+    "scope": "One small correctness suite through 513 Keccak; not a large-workload peak-memory estimate"
   },
   "controls_manifest_sha256": "7d4a867ebacf8f98f0739a9b3bebd0ea983d55c0681ccd426dfe37a4fbdb3638",
   "build_log_sha256": "0b9ea731d80d31891871cde7de234758a57253f41338bf32bacbd734a951d0ad",
