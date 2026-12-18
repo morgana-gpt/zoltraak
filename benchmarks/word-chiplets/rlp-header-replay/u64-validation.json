@@ -1,0 +1,333 @@
+{
+  "source_commit": "2266c15882df8affa899aa7199c15aff52264a9b",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u64-v1",
+  "from_git_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/header-u64-from-git-v1",
+  "all_seven_retained_files_byte_identical": true,
+  "prior_source_records_exact": 24,
+  "source_bodies": 30,
+  "from_git_lean_dependencies_rebuilt": 13,
+  "replay_manifest": {
+    "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+    "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+    "sources_sha256": "56a1096c982581d7add2d3a87d771943a107c4f4221af83b5b83b2defda132ac",
+    "fixtures_sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde",
+    "uint_fixture_sha256": "ec4f572b42a3d9ff241fe419e355feab80c5bd5adf3e4015d7dd67cdf131e88d",
+    "fee_fixture_sha256": "1964171aab9c67b5cffbb11a8dbaf6da2421f15ffe8c8909c65d2eb6fecde464",
+    "source_file_sha256": {
+      "benchmarks/word-chiplets/rlp-header-replay/make-fixtures.py": "221f5c1712b3e742347320468429e2091ce6baad692b131425b3e2108ffa38bb",
+      "benchmarks/word-chiplets/rlp-header-replay/make-u64-fixtures.py": "5843cfb5de99f5a9e2e066d768966b8843d0b1d59848b1bf63dec7deceec2504",
+      "benchmarks/word-chiplets/rlp-header-replay/replay.rs": "47fb1ab878722132adcaea2d938368b4640d1877d21b640ac898102f78d74eb7",
+      "benchmarks/word-chiplets/rlp-header-replay/counted-replay.rs": "d99e93839c9d0591ea144a19abc6fd6cb20ef6702890106b825632b8b60734b5",
+      "benchmarks/word-chiplets/rlp-header-replay/u64-replay.rs": "ddf3757c6105c94cd03fbd1abc657d1bb6f00efc6a4c7a29f7242a0b309c6efd",
+      "benchmarks/word-chiplets/rlp-header-replay/u64-run.py": "c2ed6b843625b89fb0776ca6891a8eee412d0b5ff05d58852112fd168668b444",
+      "benchmarks/word-chiplets/rlp-header-replay/export-u64-header.lean": "68bee65684eeb4313fa66305f8249a0d129654b1a659af229c14884eb1188b3c",
+      "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+      "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+      "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+      "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+      "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+      "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+      "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+      "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+      "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+      "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+      "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152",
+      "ZoltraakEVM/ZkEvm/WordDsl/InputUInt64.lean": "b0016d0dea7978caf766a2e6487c205357d4708543fbc4c7f9143fabd929e6bd",
+      "ZoltraakEVM/ZkEvm/WordDsl/Type2NonceGas.lean": "d2de86d79dd84b98f9debb75ec486c281d618248b77025070d4da76ba0cb738b"
+    },
+    "report_sha256": "832d89e12db91bc1ab67d5f1f98ba50593a5682e4de4b5d15bee72822dabdab4",
+    "mode": "proof",
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776
+  },
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 424716,
+      "sha256": "56a1096c982581d7add2d3a87d771943a107c4f4221af83b5b83b2defda132ac"
+    },
+    "rlp-fixtures.json": {
+      "bytes": 66853,
+      "sha256": "7857da0bfec1e09406152bc016884fc6495fbcf5c04ed57197379e9331525cde"
+    },
+    "u64-fixtures.json": {
+      "bytes": 103476,
+      "sha256": "ec4f572b42a3d9ff241fe419e355feab80c5bd5adf3e4015d7dd67cdf131e88d"
+    },
+    "rows.json": {
+      "bytes": 1125623,
+      "sha256": "8127459c5ea53cb805469232befd88bac855f5eba99f062bef87a1e0b141b92d"
+    },
+    "boundary.json": {
+      "bytes": 182437,
+      "sha256": "23fcd622a2eecca9c72ae2e58a44c104eb37bafbd5c566553e4d6cfaad6675c6"
+    },
+    "nonce-gas.proof": {
+      "bytes": 131360,
+      "sha256": "934871d32d7bc5206c75b9a13fb3f36f8ebbdb062056de5ddd1ed8585007e631"
+    },
+    "report.json": {
+      "bytes": 6395,
+      "sha256": "832d89e12db91bc1ab67d5f1f98ba50593a5682e4de4b5d15bee72822dabdab4"
+    }
+  },
+  "report": {
+    "inventory": [
+      {
+        "name": "rlp_item_header_singleton_alignment_0",
+        "primary_words_per_visit": 50,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_1",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_2",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_singleton_alignment_3",
+        "primary_words_per_visit": 50,
+        "visits": 0
+      },
+      {
+        "name": "rlp_item_header_short_alignment_0",
+        "primary_words_per_visit": 62,
+        "visits": 4
+      },
+      {
+        "name": "rlp_item_header_short_alignment_1",
+        "primary_words_per_visit": 62,
+        "visits": 3
+      },
+      {
+        "name": "rlp_item_header_short_alignment_2",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_short_alignment_3",
+        "primary_words_per_visit": 62,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_0",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_1",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_2",
+        "primary_words_per_visit": 67,
+        "visits": 1
+      },
+      {
+        "name": "rlp_item_header_long_alignment_3",
+        "primary_words_per_visit": 67,
+        "visits": 0
+      },
+      {
+        "name": "type2_header_sequence",
+        "primary_words_per_visit": 121,
+        "visits": 1
+      },
+      {
+        "name": "helper_input_nonzero_prefix",
+        "primary_words_per_visit": 71,
+        "visits": 6
+      },
+      {
+        "name": "input_byte_count_begin_empty",
+        "primary_words_per_visit": 6,
+        "visits": 0
+      },
+      {
+        "name": "input_byte_count_begin_nonempty",
+        "primary_words_per_visit": 11,
+        "visits": 1
+      },
+      {
+        "name": "input_byte_count_more_cells",
+        "primary_words_per_visit": 29,
+        "visits": 2
+      },
+      {
+        "name": "input_byte_count_final_cell",
+        "primary_words_per_visit": 29,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_counted_data",
+        "primary_words_per_visit": 36,
+        "visits": 1
+      },
+      {
+        "name": "helper_transaction_header_fee_gas",
+        "primary_words_per_visit": 87,
+        "visits": 1
+      },
+      {
+        "name": "helper_type2_header_counted_data",
+        "primary_words_per_visit": 58,
+        "visits": 0
+      },
+      {
+        "name": "input_uint64_view_empty",
+        "primary_words_per_visit": 6,
+        "visits": 5
+      },
+      {
+        "name": "input_uint64_view_alignment_0",
+        "primary_words_per_visit": 26,
+        "visits": 67
+      },
+      {
+        "name": "input_uint64_view_alignment_1",
+        "primary_words_per_visit": 26,
+        "visits": 64
+      },
+      {
+        "name": "input_uint64_view_alignment_2",
+        "primary_words_per_visit": 26,
+        "visits": 65
+      },
+      {
+        "name": "input_uint64_view_alignment_3",
+        "primary_words_per_visit": 44,
+        "visits": 67
+      },
+      {
+        "name": "helper_type2_nonce_gas_counted_data",
+        "primary_words_per_visit": 60,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_anchor",
+        "primary_words_per_visit": 6,
+        "visits": 267
+      },
+      {
+        "name": "declare_immutable_input_1",
+        "primary_words_per_visit": 15,
+        "visits": 538
+      },
+      {
+        "name": "declare_immutable_input_16",
+        "primary_words_per_visit": 150,
+        "visits": 1
+      }
+    ],
+    "nonce_and_gas_absent_from_logical_arguments": true,
+    "original_raw_sha256": "dc81355e857270fbf6ab2dc85ac1f895b0ee5d7457c550f59242b800960cbd51",
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 131360
+    },
+    "rejection_controls": [
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged nonce with recomputed valid fee/public equations",
+        "proof_bytes": 98448,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged gas with recomputed valid fee/public equations",
+        "proof_bytes": 98360,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "length-nine-is-not-truncated",
+        "proof_bytes": 76512,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "high-length-bits-are-not-projected-away",
+        "proof_bytes": 75648,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "selected-range-exceeds-exact-image",
+        "proof_bytes": 74552,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "empty-view-past-exact-image",
+        "proof_bytes": 66120,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "forged loaded nonce result",
+        "proof_bytes": 133024,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "foreign immutable-input owner for nonce read",
+        "proof_bytes": 131136,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "missing actual gas byte-view implementation",
+        "proof_bytes": 133120,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed authenticated original header word",
+        "proof_bytes": 132448,
+        "rejected": true
+      }
+    ],
+    "scope": "Actual nonce/gas byte views and complete values now bind the counted fee/gas pipeline. Other scalar decoding, access-list traversal/counts, chain/signature/state/prepayment/transaction validity remain separate.",
+    "summary": {
+      "actual_nonzero_bytes": 57,
+      "actual_zero_bytes": 2,
+      "bridge_nonzero_bytes": 57,
+      "bridge_zero_bytes": 2,
+      "cell_read_clocks": [
+        117,
+        118,
+        119
+      ],
+      "completion_clock": 120,
+      "data_length": 59,
+      "data_start": 52,
+      "decoded_gas_limit": 198737,
+      "decoded_nonce": 20207,
+      "fee_gas_results": [
+        20208,
+        126817,
+        71920,
+        23300,
+        59,
+        54387353197,
+        0,
+        0,
+        0
+      ],
+      "gas_read_clock": 115,
+      "nonce_gas_bound_to_actual_views": true,
+      "nonce_read_clock": 114,
+      "request_clock": 116,
+      "standalone_prefix_public_calls": 0
+    },
+    "uint_negative_cases": 4,
+    "uint_positive_cases": 266
+  }
+}
