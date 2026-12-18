@@ -1,0 +1,226 @@
+{
+  "arithmetic": {
+    "negative_controls_rejected": 105,
+    "scope": "complete same-transcript arithmetic, matrix/tiling and WHIR integration; correctness run, not a performance comparison",
+    "verified_cases": [
+      {
+        "committed_words": 1,
+        "count": 0,
+        "expected_initial": null,
+        "family": "uniform_add64",
+        "proof_bytes": 56208
+      },
+      {
+        "committed_words": 4,
+        "count": 1,
+        "expected_initial": null,
+        "family": "uniform_add64",
+        "proof_bytes": 65144
+      },
+      {
+        "committed_words": 12,
+        "count": 3,
+        "expected_initial": null,
+        "family": "uniform_add64",
+        "proof_bytes": 62936
+      },
+      {
+        "committed_words": 260,
+        "count": 65,
+        "expected_initial": null,
+        "family": "uniform_add64",
+        "proof_bytes": 64216
+      },
+      {
+        "committed_words": 1,
+        "count": 0,
+        "expected_initial": 0,
+        "family": "uniform_add64",
+        "proof_bytes": 56104
+      },
+      {
+        "committed_words": 4,
+        "count": 1,
+        "expected_initial": 0,
+        "family": "uniform_add64",
+        "proof_bytes": 61720
+      },
+      {
+        "committed_words": 12,
+        "count": 3,
+        "expected_initial": 0,
+        "family": "uniform_add64",
+        "proof_bytes": 64400
+      },
+      {
+        "committed_words": 260,
+        "count": 65,
+        "expected_initial": 0,
+        "family": "uniform_add64",
+        "proof_bytes": 64736
+      },
+      {
+        "committed_words": 1,
+        "count": 0,
+        "expected_initial": 1,
+        "family": "uniform_add64",
+        "proof_bytes": 56176
+      },
+      {
+        "committed_words": 4,
+        "count": 1,
+        "expected_initial": 1,
+        "family": "uniform_add64",
+        "proof_bytes": 62816
+      },
+      {
+        "committed_words": 12,
+        "count": 3,
+        "expected_initial": 1,
+        "family": "uniform_add64",
+        "proof_bytes": 63512
+      },
+      {
+        "committed_words": 260,
+        "count": 65,
+        "expected_initial": 1,
+        "family": "uniform_add64",
+        "proof_bytes": 62488
+      },
+      {
+        "committed_words": 845,
+        "count": 65,
+        "family": "add256_affine_carry_links",
+        "proof_bytes": 63856
+      },
+      {
+        "committed_words": 3,
+        "count": 1,
+        "family": "narrow_mul21",
+        "proof_bytes": 83480
+      },
+      {
+        "committed_words": 9,
+        "count": 3,
+        "family": "narrow_mul21",
+        "proof_bytes": 83568
+      },
+      {
+        "committed_words": 189,
+        "count": 63,
+        "family": "narrow_mul21",
+        "proof_bytes": 83496
+      },
+      {
+        "committed_words": 192,
+        "count": 64,
+        "family": "narrow_mul21",
+        "proof_bytes": 81920
+      },
+      {
+        "committed_words": 195,
+        "count": 65,
+        "family": "narrow_mul21",
+        "proof_bytes": 83144
+      },
+      {
+        "committed_words": 387,
+        "count": 129,
+        "family": "narrow_mul21",
+        "proof_bytes": 84360
+      },
+      {
+        "committed_words": 771,
+        "count": 257,
+        "family": "narrow_mul21",
+        "proof_bytes": 84120
+      },
+      {
+        "committed_words": 2,
+        "count": 1,
+        "family": "low_prefix_mask64",
+        "proof_bytes": 60912
+      },
+      {
+        "committed_words": 6,
+        "count": 3,
+        "family": "low_prefix_mask64",
+        "proof_bytes": 60040
+      },
+      {
+        "committed_words": 128,
+        "count": 64,
+        "family": "low_prefix_mask64",
+        "proof_bytes": 61840
+      },
+      {
+        "committed_words": 130,
+        "count": 65,
+        "family": "low_prefix_mask64",
+        "proof_bytes": 60880
+      },
+      {
+        "committed_words": 2,
+        "count": 1,
+        "family": "left_retained_mask64",
+        "proof_bytes": 60080
+      },
+      {
+        "committed_words": 6,
+        "count": 3,
+        "family": "left_retained_mask64",
+        "proof_bytes": 59976
+      },
+      {
+        "committed_words": 128,
+        "count": 64,
+        "family": "left_retained_mask64",
+        "proof_bytes": 61560
+      },
+      {
+        "committed_words": 130,
+        "count": 65,
+        "family": "left_retained_mask64",
+        "proof_bytes": 60496
+      }
+    ]
+  },
+  "direct_add_checksum_noncryptographic": "190ac33b42839530",
+  "direct_add_count": 1048576,
+  "mask_streams": [
+    {
+      "count": 1,
+      "name": "mask-prefix-1.proof",
+      "proof_bytes": 60912
+    },
+    {
+      "count": 65,
+      "name": "mask-prefix-65.proof",
+      "proof_bytes": 60880
+    },
+    {
+      "count": 129,
+      "name": "mask-prefix-129.proof",
+      "proof_bytes": 60664
+    },
+    {
+      "count": 1,
+      "name": "mask-retained-1.proof",
+      "proof_bytes": 60080
+    },
+    {
+      "count": 65,
+      "name": "mask-retained-65.proof",
+      "proof_bytes": 60496
+    },
+    {
+      "count": 129,
+      "name": "mask-retained-129.proof",
+      "proof_bytes": 60368
+    }
+  ],
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "retained_direct_add_streams_byte_identical": 1,
+  "scope": "full-authentication correctness and exact bytes, not timing"
+}
