@@ -1,0 +1,19 @@
+{
+  "source_commit": "29332d5301f3965b969ab9dcb996ca79b67cfba3",
+  "scope": "complete old/direct pair on the same combined runtime; one million nonoverflowing u64 ADD operations and an actual entry receipt, not EVM",
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "allocator": "system",
+  "retained_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-images-cubic-v1",
+  "complete_valid_proofs": 10,
+  "generated_false_result_proofs_rejected": 2,
+  "all_eight_old_and_word_streams_match_prior_packed_image_runtime": true,
+  "prior_runtime_manifest_sha256": "fc10c8574af134ea4a3c2ff237502eff5ecec63bb047524987c9719da996d652",
+  "files": {
+    "build-manifest.json": "99560aabd8f9e748726291f5d12e2e216deafc8744c8cdec48220243bbde07a1",
+    "images.json": "0701b79fd02dc7ab2eb208fa1e8ce0cc03a410110128899b93aa436556f7f9d7",
+    "report.json": "3141ed72602db3a87dc0e9067752e03f8ed83b6f88052b112033bf19ba835af4",
+    "runtime-manifest.json": "fa9d266c378d8740f955a4a82f015932c19a077714b82663a7bd78f2b2742cd2",
+    "summary.json": "6eded69a43552d4a1091b00d17045057ad29ae3e32c929c9ac8173a895f8cf7e"
+  }
+}

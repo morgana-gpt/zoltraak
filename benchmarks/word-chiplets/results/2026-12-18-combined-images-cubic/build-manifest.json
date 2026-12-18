@@ -1,0 +1,23 @@
+{
+  "command": [
+    "cargo",
+    "build",
+    "--locked",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml",
+    "--release",
+    "--bin",
+    "word-transport-proof",
+    "--features",
+    "experimental-word-chiplets",
+    "--message-format=json"
+  ],
+  "source_commit": "29332d5301f3965b969ab9dcb996ca79b67cfba3",
+  "returncode": 0,
+  "seconds": 51.6622540979879,
+  "build_environment": {
+    "RUSTFLAGS": "-C target-cpu=native",
+    "CARGO_TARGET_DIR": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target",
+    "CARGO_BUILD_JOBS": "4"
+  }
+}
