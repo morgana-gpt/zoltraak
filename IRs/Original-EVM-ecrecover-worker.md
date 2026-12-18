@@ -218,6 +218,16 @@ source-only and has not been compiled or run yet. Full certificates and search
 work/limits are retained as hashed external artifacts; compact drift/cost
 summaries can be published without duplicating those large coordinate files.
 
+The bounded-search version compiled and resolved the prior three-word gap,
+but v6 stopped at MCOPY component 225 with 9 residual words above its cap of
+8. The next source-only correction first proposes identity and then the forced
+map completed by identity. Each fast path is accepted only by the same
+independent complete equation/port verifier. Its certificate kind is recorded;
+recursive search limits remain unchanged and apply only when `used_search`
+is true. No compiled-contradiction/vacuous mapping case is installed, and no
+unmapped old rows are labeled verified. This candidate-first correction has
+not yet been compiled or run.
+
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
 account access, immediate memory expansion/copy, SSTORE current/original and
