@@ -6,6 +6,8 @@
   "base_linked_definitions": 897,
   "appended_ecrecover_worker_id": 897,
   "control2_dispatch_position": 1,
+  "control2_full_dispatch_constraint": "normal byte0..255 or shared fault65536; forbidden membership also checked on low8bits",
+  "raw_port_widths_checked": {"2": 11, "28": 33, "30": 11, "89": 19, "91": 28},
   "forbidden_dispatch_hex": ["1e", "49", "4a", "5c", "5d", "5e", "f0", "f5", "ff"],
   "native30_address_positions": [4, 5, 6],
   "native30_allowed_addresses": [1, 2, 3, 4, 5, 6, 7, 8, 9],

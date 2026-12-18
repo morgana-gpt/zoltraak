@@ -94,25 +94,35 @@ class Guards:
         first=get(0)
         tag=self.eq(first,2)
         if tag is not False:
-            self.guard(self.binary('and',tag,self.member(get(1),FORBIDDEN_OPCODES)),
+            assert len(port)==11,('legacy control2 contract',location,len(port))
+            byte=self.all(self.neg(self.bit(get(1),i)) for i in range(8,64))
+            canonical=self.any([byte,self.eq(get(1),65536)])
+            self.guard(self.binary('and',tag,self.neg(canonical)),
+                'control_dispatch_canonical_byte_or_fault65536',location,[first,get(1)])
+            low_forbidden=self.any(self.eq(get(1),op,8) for op in FORBIDDEN_OPCODES)
+            self.guard(self.binary('and',tag,low_forbidden),
                 'no_post_shanghai_create_selfdestruct_dispatch',location,[first,get(1)])
         self.guard(self.eq(first,31),'no_child_delegation_packet',location,[first])
         tag=self.eq(first,30)
         if tag is not False:
+            assert len(port)==11,('native30 contract',location,len(port))
             words=[get(i) for i in (4,5,6)]
             self.guard(self.binary('and',tag,self.neg(self.address_member(words,tuple(range(1,10))))),
                 'native_control_address_1_through_9',location,[first]+words)
         tag=self.eq(first,28)
         if tag is not False:
+            assert len(port)==33,('prepared28 contract',location,len(port))
             words=[get(i) for i in (17,18,19)]
             self.guard(self.binary('and',tag,self.address_member(words,EXCLUDED_LOW_TARGETS)),
                 'prepared_call_excludes_ordinary_low_10_through_17_and_256',location,[first]+words)
         tag=self.eq(first,89)
         if tag is not False:
+            assert len(port)==19,('authorization89 contract',location,len(port))
             self.guard(self.binary('and',tag,self.nonzero(get(4))),
                 'admitted_root_kind_call_only',location,[first,get(4)])
         tag=self.eq(first,91)
         if tag is not False:
+            assert len(port)==28,('root91 contract',location,len(port))
             self.guard(self.binary('and',tag,self.nonzero(get(6))),
                 'root_packet_kind_call_only',location,[first,get(6)])
             self.guard(self.binary('and',tag,self.neg(self.member(get(1),ROOT_STAGES))),
