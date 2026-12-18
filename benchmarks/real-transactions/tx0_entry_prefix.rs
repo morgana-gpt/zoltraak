@@ -6,6 +6,10 @@
 //! computes their outputs and validates the actual Boolean/word constraints.
 #[path = "component_inputs.rs"]
 mod component_inputs;
+#[path = "message_claim.rs"]
+mod message_claim;
+#[path = "message_root_prelude.rs"]
+mod message_root_prelude;
 #[path = "tx0_copy_fragment.rs"]
 mod tx0_copy_fragment;
 #[path = "tx0_exp_power_two.rs"]
@@ -1387,6 +1391,8 @@ fn finish_root(
     circuits: &[(usize, NamedCircuit)],
     l: &mut Ledger,
     boundaries: &Value,
+    transaction_index: usize,
+    indexed: bool,
 ) -> Result<(Vec<Value>, Frames, Value)> {
     let c = ExecutionControl::from_tuple(&l.control)?;
     require(
@@ -1439,7 +1445,11 @@ fn finish_root(
         &halt,
         &lease,
         &head,
-        tx0_message_claim::public_claims(boundaries)?,
+        if indexed {
+            message_claim::public_claims(boundaries, transaction_index)?
+        } else {
+            tx0_message_claim::public_claims(boundaries)?
+        },
         |key| Ok(l.memory.get(&key).cloned()),
         |kind, owner, scope, key| {
             l.lookup(&ResourceKey::Kv {
@@ -1711,7 +1721,15 @@ pub fn generate(
     host: &Value,
     resources: &Value,
     trie_data: Option<&Value>,
+    transaction_index: usize,
+    initial_next_owner: u64,
+    indexed: bool,
 ) -> Result<(Frames, Vec<Value>, Value)> {
+    require(
+        indexed || (transaction_index == 0 && initial_next_owner == 1),
+        "legacy mode is pinned to transaction0 and initial allocator1",
+    )?;
+    let reference_prefix = !indexed;
     // Names locate roots only; all purity/ABI evidence comes from this Program.
     let pure_roots = [
         "memory_grow",
@@ -1738,15 +1756,18 @@ pub fn generate(
         })?;
     let mut images = vec![];
     if let Some(data) = trie_data {
+        let schema = if indexed { 2 } else { 1 };
         require(
-            data["schema_version"] == 1
-                && data["transaction_index"] == 0
+            data["schema_version"] == schema
+                && data["transaction_index"] == transaction_index
                 && data["bundle_sha256"] == tx0_root_prelude::BUNDLE_SHA
                 && data["transaction_hash"]
-                    == bundle["transactions"][0]["original_transaction"]["hash"]
-                && data["roots"]["P0"] == boundaries["transactions"][0]["prepared_root"]
-                && data["roots"]["Q0"] == boundaries["transactions"][0]["message_root"],
-            "checked tx0 trie/code input identity",
+                    == bundle["transactions"][transaction_index]["original_transaction"]["hash"]
+                && data["roots"][if indexed { "prepared_message" } else { "P0" }]
+                    == boundaries["transactions"][transaction_index]["prepared_root"]
+                && data["roots"][if indexed { "message_result" } else { "Q0" }]
+                    == boundaries["transactions"][transaction_index]["message_root"],
+            "checked indexed trie/code input identity",
         )?;
         for (digest, code) in data["codes"]
             .as_object()
@@ -1763,7 +1784,18 @@ pub fn generate(
             images.push(image);
         }
     }
-    let mut p = if trie_data.is_some() {
+    let mut p = if indexed {
+        message_root_prelude::generate(
+            program,
+            names,
+            bundle,
+            facts,
+            boundaries,
+            trie_data.ok_or_else(|| invalid("indexed mode requires checked trie/code inputs"))?,
+            transaction_index,
+            initial_next_owner,
+        )?
+    } else if trie_data.is_some() {
         tx0_root_prelude::generate_with_code_images(
             program, names, bundle, facts, boundaries, &images,
         )?
@@ -1776,11 +1808,11 @@ pub fn generate(
             "trie/code input admission differs from generated root admission",
         )?;
     }
-    let transaction = &bundle["transactions"][0]["original_transaction"];
+    let transaction = &bundle["transactions"][transaction_index]["original_transaction"];
     require(
-        host["index"] == 0
+        host["index"] == transaction_index
             && host["hash"] == transaction["hash"]
-            && resources["transaction_index"] == 0
+            && resources["transaction_index"] == transaction_index
             && resources["transaction_hash"] == transaction["hash"]
             && resources["bundle_sha256"] == tx0_root_prelude::BUNDLE_SHA
             && resources["complete"] == true
@@ -1820,8 +1852,11 @@ pub fn generate(
     let trace = host["trace"]["steps"]
         .as_array()
         .ok_or_else(|| invalid("full actual step trace missing"))?;
-    require(trace.len() >= 7, "entry-prefix trace is incomplete")?;
-    for (i, (_, pc, opcode)) in PREFIX.iter().enumerate() {
+    require(
+        !trace.is_empty() && (!reference_prefix || trace.len() >= 7),
+        "actual trace is incomplete",
+    )?;
+    for (i, (_, pc, opcode)) in PREFIX.iter().filter(|_| reference_prefix).enumerate() {
         let s = &trace[i];
         require(
             num(&s["sequence"])? == i as u64
@@ -1839,14 +1874,22 @@ pub fn generate(
         )?;
     }
     let initial_control = p.control.clone();
-    let provisional = scratch_provider(
-        &p,
-        3,
-        (0..2)
-            .map(|index| json!({"index":index,"timestamp":0,"value":[0,0,0,0]}))
-            .collect(),
-    )?;
-    let declarations = execute_step(program, names, provisional.clone())?;
+    let provisional = if reference_prefix {
+        Some(scratch_provider(
+            &p,
+            3,
+            (0..2)
+                .map(|index| json!({"index":index,"timestamp":0,"value":[0,0,0,0]}))
+                .collect(),
+        )?)
+    } else {
+        None
+    };
+    let declarations = if let Some(step) = &provisional {
+        execute_step(program, names, step.clone())?
+    } else {
+        vec![vec![]; names.len()]
+    };
     let provider_messages = validate::word_messages(&program.source, &declarations)?;
     let mut kv = BTreeMap::<ResourceKey, Vec<u64>>::new();
     let mut owned = BTreeMap::new();
@@ -1917,12 +1960,15 @@ pub fn generate(
         )?;
     }
     require(
-        l.memory.contains_key(&(3, tx0_root_prelude::FRAME, 0))
-            && l.memory.contains_key(&(3, tx0_root_prelude::FRAME, 1)),
+        !reference_prefix
+            || (l.memory.contains_key(&(3, tx0_root_prelude::FRAME, 0))
+                && l.memory.contains_key(&(3, tx0_root_prelude::FRAME, 1))),
         "stack provider omitted a live slot",
     )?;
     append(&mut p.frames, declarations)?;
-    p.steps.push(provisional);
+    if let Some(step) = provisional {
+        p.steps.push(step);
+    }
     let provider_reports = if let Some(data) = trie_data {
         Some(install_initial_providers(
             program, names, &mut p, &mut l, data,
@@ -1976,7 +2022,8 @@ pub fn generate(
             let mut diagnostics = vec![];
             let mut missing = BTreeSet::new();
             for (id, circuit) in circuits.iter().filter(|(id, circuit)| {
-                candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
+                candidate(circuit, c.dispatch)
+                    && (!reference_prefix || index >= PREFIX.len() || *id == PREFIX[index].0)
             }) {
                 let mut pure_advice = vec![];
                 let proposal = if circuit.name == tx0_exp_power_two::COMPONENT {
@@ -2054,7 +2101,7 @@ pub fn generate(
                         continue;
                     }
                 };
-                if index < PREFIX.len() {
+                if reference_prefix && index < PREFIX.len() {
                     require(
                         gathered.inputs == inputs(index, &c, &l)?,
                         format!(
@@ -2421,7 +2468,7 @@ pub fn generate(
         )?;
         control_matches(&after, &trace[index + 1])?;
         l.check_stack(&after, &step["top17_stack_after_opcode"])?;
-        if index + 1 == PREFIX.len() {
+        if reference_prefix && index + 1 == PREFIX.len() {
             require(
                 after.dispatch == 0x36
                     && after.pc == 60
@@ -2460,7 +2507,15 @@ pub fn generate(
         control_matches(&c, terminal)?;
         l.check_stack(&c, &terminal["top17_stack"])?;
         execution_context(&c, &l, terminal, &p, trie_data)?;
-        let (steps, frames, report) = finish_root(program, names, circuits, &mut l, boundaries)?;
+        let (steps, frames, report) = finish_root(
+            program,
+            names,
+            circuits,
+            &mut l,
+            boundaries,
+            transaction_index,
+            indexed,
+        )?;
         root_phase_count = steps.len() - 1; // STOP is one actual opcode body.
         body_steps.extend(steps);
         append(&mut body_frames, frames)?;
@@ -2469,7 +2524,7 @@ pub fn generate(
         index += 1;
     }
     require(
-        index >= PREFIX.len(),
+        !reference_prefix || index >= PREFIX.len(),
         "generic gatherer did not preserve all six validated entry steps",
     )?;
     let body_count = body_steps.len();
@@ -2536,6 +2591,16 @@ pub fn generate(
         .map(|(tuple, n)| json!({"tuple":tuple,"sends_minus_receives":n}))
         .collect();
     let (message_claim, message_validation) = if root_completion.is_some() {
+        let starting: Vec<_> = balance
+            .iter()
+            .filter(|(row, count)| row.first() == Some(&27) && **count < 0)
+            .collect();
+        require(
+            starting.len() == 1
+                && *starting[0].1 == -1
+                && starting[0].0.as_slice() == [27, initial_next_owner],
+            "replayed message does not consume the explicitly selected initial allocator27",
+        )?;
         let surviving: Vec<_> = balance
             .iter()
             .filter(|(row, count)| row.first() == Some(&27) && **count > 0)
@@ -2546,7 +2611,18 @@ pub fn generate(
                 && l.owned.get(&27) == Some(surviving[0].0),
             "replayed message has no unique actual surviving allocator27",
         )?;
-        let claim = tx0_message_claim::assemble(boundaries, p.admission, surviving[0].0)?;
+        let claim = if indexed {
+            message_claim::assemble(
+                boundaries,
+                transaction_index,
+                p.admission,
+                starting[0].0,
+                surviving[0].0,
+                vec![],
+            )?
+        } else {
+            tx0_message_claim::assemble(boundaries, p.admission, surviving[0].0)?
+        };
         let validation = message_witness::validate(program, names, &claim, &frames)?;
         (Some(claim), Some(validation))
     } else {
@@ -2580,14 +2656,14 @@ pub fn generate(
         .map(|(host, circuit)| json!({"host_frame_id":host,"circuit_frame":circuit}))
         .collect::<Vec<_>>();
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
-    let mut report = json!({"scope":if closed {"CLOSED actual tx0 admitted-message witness; no proof or full transaction-validity claim"}
-        else {"OPEN actual tx0 entry fragment; no global message validation/proof"},
+    let mut report = json!({"scope":if closed {"CLOSED actual original-component admitted-message witness; no proof or full transaction-validity claim"}
+        else {"OPEN actual original-component entry fragment; no global message validation/proof"},
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,"child_entries":child_entries,
         "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
             json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
-        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
+        "source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":reference_prefix,
         "returned_frames":returned_frames,"retained_child_leases":l.child_leases.values().collect::<Vec<_>>(),
         "return_phase_recipe_steps":return_phase_count});
     // Keep metadata construction below the json! macro recursion limit without
@@ -2607,6 +2683,7 @@ pub fn generate(
         "closed_message":closed,"trie_authenticated":false,"full_transaction_validity":false,
         "private_endpoints_used_as_claim_authority":false,"body_frames_sha256":sha(&serde_json::to_vec(&body_frames)?)}),
         json!({"root_phase_recipe_steps":root_phase_count,"root_completion":root_completion,
+            "transaction_index":transaction_index,"indexed_mode":indexed,"initial_next_owner":initial_next_owner,
             "root_terminal_generated":root_completion.is_some(),"trie_witness_validated":closed,
             "message_claim":message_claim,"message_validation":message_validation,
             "raw_packet_balance":raw_packet_balance,
@@ -2628,7 +2705,30 @@ fn load(path: &Path) -> std::result::Result<(Vec<u8>, Value), Box<dyn std::error
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     parallel::set_num_threads(4);
     parallel::init();
-    let args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let raw_args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let indexed = raw_args
+        .first()
+        .is_some_and(|arg| arg.to_str() == Some("--indexed"));
+    let (transaction_index, initial_next_owner, args) = if indexed {
+        require(
+            raw_args.len() == 11,
+            "usage: --indexed TRANSACTION_INDEX INITIAL_NEXT_OWNER SOURCE BUNDLE FACTS BOUNDARIES HOST RESOURCES FRESH_OUTPUT CHECKED_INPUTS",
+        )?;
+        let index = raw_args[1]
+            .to_str()
+            .ok_or_else(|| invalid("transaction index must be ASCII"))?
+            .parse::<usize>()
+            .map_err(|_| invalid("invalid transaction index"))?;
+        let initial = raw_args[2]
+            .to_str()
+            .ok_or_else(|| invalid("initial allocator must be ASCII"))?
+            .parse::<u64>()
+            .map_err(|_| invalid("invalid initial allocator"))?;
+        require(initial > 0, "initial allocator must be nonzero")?;
+        (index, initial, raw_args[3..].to_vec())
+    } else {
+        (0, 1, raw_args)
+    };
     require(
         matches!(args.len(), 7 | 8),
         "usage: tx0-entry-prefix SOURCE BUNDLE FACTS BOUNDARIES HOST_TX0 RESOURCES_TX0 FRESH_OUTPUT [CHECKED_TRIE_INPUTS]",
@@ -2640,23 +2740,46 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         "original maintained source SHA mismatch",
     )?;
     let (bundle_bytes, bundle) = load(&args[1])?;
+    require(
+        transaction_index
+            < bundle["transactions"]
+                .as_array()
+                .ok_or_else(|| invalid("bundle transactions missing"))?
+                .len(),
+        "selected transaction is outside the pinned block",
+    )?;
     let (facts_bytes, facts) = load(&args[2])?;
     let (boundary_bytes, boundaries) = load(&args[3])?;
     let (host_bytes, host) = load(&args[4])?;
     let (resource_bytes, resources) = load(&args[5])?;
-    let trie_data = if args.len() == 8 {
+    let (trie_data, trie_input_sha256) = if args.len() == 8 {
         let (bytes, data) = load(&args[7])?;
         require(
-            sha(&bytes) == TRIE_INPUTS_SHA,
-            "checked tx0 trie/code data SHA mismatch",
+            indexed || sha(&bytes) == TRIE_INPUTS_SHA,
+            "checked legacy tx0 trie/code data SHA mismatch",
         )?;
-        Some(data)
+        if indexed {
+            for (name, bytes) in [
+                ("bundle", &bundle_bytes),
+                ("facts", &facts_bytes),
+                ("phases", &boundary_bytes),
+                ("trace", &host_bytes),
+                ("resources", &resource_bytes),
+            ] {
+                require(
+                    data["provenance"][name]["sha256"] == sha(bytes),
+                    format!("indexed input provenance hash differs for {name}"),
+                )?;
+            }
+        }
+        (Some(data), Some(sha(&bytes)))
     } else {
-        None
+        (None, None)
     };
 
     require(
-        sha(&bundle_bytes) == tx0_root_prelude::BUNDLE_SHA && sha(&host_bytes) == STEPS_SHA,
+        sha(&bundle_bytes) == tx0_root_prelude::BUNDLE_SHA
+            && (indexed || sha(&host_bytes) == STEPS_SHA),
         "pinned actual input SHA mismatch",
     )?;
     // Retain exact original descriptors only for attempted opcode bodies and
@@ -2692,6 +2815,9 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         &host,
         &resources,
         trie_data.as_ref(),
+        transaction_index,
+        initial_next_owner,
+        indexed,
     );
     let (frames, steps, mut report) = match generated {
         Ok(value) => value,
@@ -2714,8 +2840,9 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     ] {
         std::fs::write(args[6].join(name), serde_json::to_vec(&value)?)?;
     }
+    report["checked_trie_input_sha256"] = json!(trie_input_sha256);
     report["input_sha256"] = json!({"source":SOURCE_SHA,"bundle":sha(&bundle_bytes),"facts":sha(&facts_bytes),
-        "boundaries":sha(&boundary_bytes),"host_tx0":sha(&host_bytes),"resources_tx0":sha(&resource_bytes)});
+        "boundaries":sha(&boundary_bytes),"host_trace":sha(&host_bytes),"resources":sha(&resource_bytes)});
     std::fs::write(
         args[6].join("report.json"),
         serde_json::to_vec_pretty(&report)?,
