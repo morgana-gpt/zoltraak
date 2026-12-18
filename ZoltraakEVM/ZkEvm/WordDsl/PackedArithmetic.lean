@@ -1,6 +1,6 @@
 import ZkEvm.WordDsl
 
-/-! Direct word-DSL source for packed optimistic ADD and SUB.
+/-! Direct word-DSL source for packed optimistic binary stack operations.
 The input and result names are the register/port layout documentation. This
 does not import or recognize the old BVExpr or Boolean circuit descriptors.
 -/
@@ -23,9 +23,44 @@ private def memory (space : Nat) (owner index timestamp : Expr) (values : Array 
 private def control (dispatch clock pc hot : Expr) : Array Expr :=
   #[literal 2, dispatch, word "run", clock, word "frame", word "code", pc, hot, word "code_size"]
 
-/-- One shared source constructor, with the arithmetic operation a public choice. -/
-def source (subtract : Bool) : Source := Id.run do
-  let opcode := if subtract then 3 else 1
+/-- The operation is a public source choice, with common stack and control ports. -/
+inductive BinaryOperation where
+  | add | sub | bitAnd | bitOr | bitXor
+
+def BinaryOperation.opcode : BinaryOperation → Nat
+  | .add => 0x01 | .sub => 0x03 | .bitAnd => 0x16 | .bitOr => 0x17 | .bitXor => 0x18
+
+def BinaryOperation.componentName : BinaryOperation → String
+  | .add => "opcode_ADD_0x01_variant_1"
+  | .sub => "opcode_SUB_0x03_variant_1"
+  | .bitAnd => "opcode_AND_0x16_variant_1"
+  | .bitOr => "opcode_OR_0x17_variant_1"
+  | .bitXor => "opcode_XOR_0x18_variant_1"
+
+private def operationInstructions : BinaryOperation → Array Instruction
+  | .add => #[⟨limbs "arithmetic_result" "Modular arithmetic result",
+      .addChain (words "stack_top") (words "stack_lower") false⟩]
+  | .sub => #[⟨limbs "arithmetic_result" "Modular arithmetic result",
+      .addChain (words "stack_top") (words "stack_lower") true⟩]
+  | .bitAnd | .bitOr => (Array.range 4).map fun index =>
+      instruction s!"overlap_{index}" s!"Bitwise conjunction of input limb {index}"
+        (.and64 (word s!"stack_top_{index}") (word s!"stack_lower_{index}"))
+  | .bitXor => #[]
+
+/-- XOR and the final OR value are affine expressions, not extra carriers. -/
+private def resultLimbs (operation : BinaryOperation) : Array Expr :=
+  match operation with
+  | .add | .sub => words "arithmetic_result"
+  | .bitAnd => words "overlap"
+  | .bitOr => (Array.range 4).map fun index =>
+      ((word s!"stack_top_{index}").xor (word s!"stack_lower_{index}")).xor (word s!"overlap_{index}")
+  | .bitXor => (Array.range 4).map fun index =>
+      (word s!"stack_top_{index}").xor (word s!"stack_lower_{index}")
+
+/-- One shared source constructor for the successful gas-three binary family. -/
+def source (operation : BinaryOperation) : Source := Id.run do
+  let opcode := operation.opcode
+  let result := resultLimbs operation
   let hotCharge := 3 + 2 ^ 32
   let inputs := #[
     named "run" "Execution identifier",
@@ -41,8 +76,7 @@ def source (subtract : Bool) : Source := Id.run do
       named "top_time" "Previous timestamp of the top stack cell",
       named "lower_time" "Previous timestamp of the second stack cell",
       named "code_time" "Previous timestamp of the code cell"]
-  let instructions := #[
-    ⟨limbs "sum" "Arithmetic result", .addChain (words "stack_top") (words "stack_lower") subtract⟩,
+  let instructions := operationInstructions operation ++ #[
     instruction "clock_next" "Next opcode timestamp; overflow forbidden"
       (.add64 (word "clock") (literal 1) (some false)),
     instruction "pc_next" "Sequential successor byte address; overflow forbidden"
@@ -77,14 +111,15 @@ def source (subtract : Bool) : Source := Id.run do
   let sends := #[
     control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
     memory 3 (word "frame") (word "height_one") (word "clock") (words "stack_top"),
-    memory 3 (word "frame") (word "height_two") (word "clock") (words "sum"),
+    memory 3 (word "frame") (word "height_two") (word "clock") result,
     memory 5 (word "code") codeIndex (word "clock") (words "code_word")]
   return {
-    name := if subtract then "opcode_SUB_0x03_variant_1" else "opcode_ADD_0x01_variant_1"
+    name := operation.componentName
     inputs, instructions, assertions, sends, receives
-    outputs := (Array.range 4).map fun index =>
-      ⟨s!"result_limb_{index}", "EVM arithmetic result, little-endian", word s!"sum_{index}"⟩ }
+    outputs := result.mapIdx fun index value =>
+      ⟨s!"result_limb_{index}", "EVM binary-operation result, little-endian", value⟩ }
 
-def components : Array Source := #[source false, source true]
+def components : Array Source :=
+  #[source .add, source .sub, source .bitAnd, source .bitOr, source .bitXor]
 
 end ZkEvm.WordDsl.PackedArithmetic

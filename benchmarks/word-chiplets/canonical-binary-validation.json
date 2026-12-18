@@ -1,0 +1,47 @@
+{
+  "scope": "Short Lean export and native compiler/witness diagnostics for direct binary-stack word-DSL source; no cryptographic timings or formal equivalence proofs.",
+  "source": "ZkEvm.WordDsl.PackedArithmetic.source with public BinaryOperation ADD/SUB/AND/OR/XOR",
+  "export_sha256": "3145c0083216fee3d70416edff28d4d78bd34cb176e8d584c3eba7fb89bc4cfc",
+  "retained_arithmetic_cases": 352,
+  "bitwise_cases": 528,
+  "admitted_bitwise_cases": 207,
+  "changed_result_native_rejections": 2622,
+  "comparison": "ADD/SUB retain complete native frames, outputs, admission and resource tuples against the previously exported direct canonical sources. Bitwise results match limb-wise unsigned AND/OR/XOR; common witness words and resource tuples match the same source skeleton with only the opcode and stack result changed. All cases use the retained canonical boundary corpus.",
+  "components": [
+    {
+      "name": "opcode_AND_0x16_variant_1",
+      "input_words": 22,
+      "primary_words": 36,
+      "add_carry_calls": 7,
+      "and_calls": 8,
+      "code_byte_calls": 1,
+      "chiplet_image_words": 58
+    },
+    {
+      "name": "opcode_OR_0x17_variant_1",
+      "input_words": 22,
+      "primary_words": 36,
+      "add_carry_calls": 7,
+      "and_calls": 8,
+      "code_byte_calls": 1,
+      "chiplet_image_words": 58
+    },
+    {
+      "name": "opcode_XOR_0x18_variant_1",
+      "input_words": 22,
+      "primary_words": 32,
+      "add_carry_calls": 7,
+      "and_calls": 4,
+      "code_byte_calls": 1,
+      "chiplet_image_words": 46
+    }
+  ],
+  "alias_design": "XOR has no arithmetic result carriers. OR commits only four conjunction overlaps; output and resource expressions use a XOR b XOR overlap directly.",
+  "lean_compilation": "PackedArithmetic and the six-component canonical exporter compiled/exported successfully.",
+  "local_artifacts": [
+    ".local/check-canonical-binary.rs",
+    ".local/check-canonical-binary",
+    ".local/word-dsl-v2-binary.json"
+  ],
+  "measurement_status": "End-to-end proving and timing remain for integration."
+}

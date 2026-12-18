@@ -1,8 +1,8 @@
 # Canonical word DSL and direct EVM source rewriting
 
-Schema v2 is the source language for the experimental word protocol. Components are authored directly in this language. Its runtime does not recognize old Boolean expressions, choose special lowerings by old component names, or fall back to the schema-v1 importer. The new schema, compiler and direct Lean source are unpublished until task-branch integration.
+Schema v2 is the source language for the experimental word protocol. Components are authored directly in this language. Its runtime does not recognize old Boolean expressions, choose special lowerings by old component names, or fall back to the schema-v1 importer. The named schema, compiler and initial direct sources are published on the experimental task branch; further family rewrites are incremental.
 
-The Rust entry points are `dsl::word::Source::compile` and `dsl::word::compile_library`. Lean definitions live in `ZkEvm.WordDsl`; direct packed ADD/SUB source lives in `ZkEvm.WordDsl.PackedArithmetic`, exported by `ExportWordDsl.lean`. The schema-v1 importer and source matcher are historical baseline tools behind the separate `word-chiplets-baseline` feature. The canonical `word-chiplets` feature does not expose them.
+The Rust entry points are `dsl::word::Source::compile` and `dsl::word::compile_library`. Lean definitions live in `ZkEvm.WordDsl`; direct packed ADD/SUB/AND/OR/XOR source lives in `ZkEvm.WordDsl.PackedArithmetic`, exported by `ExportWordDsl.lean`. The schema-v1 importer and source matcher are historical baseline tools behind the separate `word-chiplets-baseline` feature. The canonical `word-chiplets` feature does not expose them.
 
 ## Definitions
 
@@ -33,11 +33,19 @@ Assertions support AND, field multiplication, range and equality. There is no un
 
 Fixed slices do not claim that arbitrary bit projection is F64-linear. For r = slice(a,k,w), the local check is And64(a, windowMask, Xᵏr). Multiplication by nonzero Xᵏ is injective, and the actual masked word has the required unreduced quotient. Fixed left shifts use X⁻ᵏ on the result. These are genuine local AND checks with word-affine images.
 
-## Direct packed ADD/SUB
+## Direct packed binary stack operations
 
 The source declares 22 input carriers: run, frame, code, clock, PC, packed hot context, code size, four code limbs, eight stack-value limbs and three previous timestamps. The hot carrier contains remaining gas (32 bits), stack height (11 bits) and paid memory extent (21 bits). The source uses the existing nine-word control tuple directly.
 
-Instructions are the four-limb arithmetic operation, checked clock/PC increments, a packed hot subtraction, a height slice, a checked index subtraction, the low-PC slice, CodeByte and three checked timestamp subtractions. Assertions check the hot subtraction's gas/height carry taps and the successor height range. These declarations produce the 36-word layout directly. No legacy matcher or rewrite from a 59-word imported program is involved.
+The common instructions are checked clock/PC increments, a packed hot subtraction, a height slice, a checked index subtraction, the low-PC slice, CodeByte and three checked timestamp subtractions. Assertions check the hot subtraction's gas/height carry taps and the successor height range. ADD/SUB prepend a four-limb integer operation. AND/OR prepend four limb-wise conjunctions. XOR is an affine output expression and prepends no instruction. For OR, the conjunction result is reused in a XOR b XOR (a AND b); no separate OR output carrier is allocated. All five operations use one source constructor with the same gas-three charge and resource/control handling.
+
+| Source | Primary words | AddCarry64 invocations | And64 invocations | CodeByte invocations | Raw image words |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ADD / SUB | 36 | 11 | 4 | 1 | 62 |
+| AND / OR | 36 | 7 | 8 | 1 | 58 |
+| XOR | 32 | 7 | 4 | 1 | 46 |
+
+These layouts are authored directly. No legacy matcher or rewrite from an imported Boolean program is involved. Resource sends use the same affine result expressions as the named component outputs; no later adapter reconstructs them.
 
 CodeByte takes `[code_word_0, code_word_1, code_word_2, code_word_3, byte_index, result]`. Packed arithmetic supplies byte_index = 31 XOR low_PC. The five-stage byte-selection tree has 248 products. Intermediate mux wires stay in local chiplet workspace rather than the global witness.
 
