@@ -63,3 +63,19 @@ python3 benchmarks/word-chiplets/rlp-header-replay/u256-run.py \
 The stronger caller binds actual priority/max-fee/value/chain spans, removes independent price and authorization-count arguments, passes literal zero for type-2 authorization count and compares four decoded chain limbs against four explicit context limbs. It returns nine fee/gas outputs, then four amount limbs and four chain limbs. Context agreement is conditional; authenticated chain configuration is not supplied by this source.
 
 The original 964-byte input keeps its exact signed bytes and Shanghai source profile. Field reads occur at nonce 114, gas 115, priority 116, maximum fee 117, amount 118 and chain 119; count request 120, reads 121–123 and completion 124 follow. All thirty old source records are preserved in the thirty-six-body export. One complete 199,640-byte proof covers the actual chain and 1,036 independent full-width views; fourteen actual false proofs reject, including five locally valid forged-receipt cases. Access-list traversal/counts, signatures, account/state, affordability/prepayment, launch and settlement remain separate. No throughput claim is made.
+
+
+## Actual access-list structure and occurrence counts
+
+The stronger callable obtains both access counts from actual RLP child traversal. Each entry is exactly `[20-byte address, list of 32-byte keys]`; fixed-width leading zeros, all-zero payloads and duplicates remain valid. Recursion checks full endpoints, strict cursor/clock progress and unsigned count overflow. The prior 36 source records are preserved exactly in the 42-body replay export. [Parser source](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/ZoltraakEVM/ZkEvm/WordDsl/Type2AccessList.lean#L25-L164), [stronger caller](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/ZoltraakEVM/ZkEvm/WordDsl/Type2AccessCounted.lean#L14-L47).
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/access-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/header-access-list-reproduction \
+  --mode proof
+```
+
+The exact from-Git gate rebuilt all 17 modules, accepted one 157,704-byte proof for the real original envelope plus 37 positive payloads, and rejected 24 actual false proofs. Three false count receipts recompute all locally valid fee/public outputs; the parsing receipt still rejects. The independent reference checks canonical RLP children; fixed-width byte payloads are never treated as integers. [Replay wrapper](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/benchmarks/word-chiplets/rlp-header-replay/access-run.py#L40-L107), [reference parser](https://github.com/morgana-gpt/zoltraak/blob/ad71cedfd73c9f0ad5d8834191a32b71724309a2/benchmarks/word-chiplets/rlp-header-replay/make-access-fixtures.py#L13-L79).
+
+The real payload is `[114,897)`, with five entries and twenty key occurrences. Its parser starts at clock 120 and returns 161; data counting uses reads 162–164 and completion 165. Intrinsic gas remains 71,920. The 17-word public result contract is unchanged, and both independent access-count logical arguments are removed. Warm-set population from the actual values, signature validation, authenticated context/state, affordability/prepayment, root launch and settlement remain separate. The original Shanghai fixture is unchanged; no timing or full transaction-validity claim is made.
