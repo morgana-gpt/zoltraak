@@ -1,0 +1,724 @@
+{
+  "scope": "Actual 897-definition preword catalogue, old single-layer Rs64, deliberately rejecting once-each producer-cost probe",
+  "driver_source_commit": "1d48a44f7d154531703ff9e2b08bd30c82d17e8b",
+  "runtime_source_commit": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+  "runtime_manifest_sha256": "4d7f71b9fb2035344197305733ee04afc4c573f77234a569993b90ccb01677ac",
+  "input_export_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "historical_inventory_sha256": "591581b2915cffa6341c4be2c547fb3a28ed8fa6dd300e1c706cf7ec574302ee",
+  "no_backend_rebuild": true,
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "address_space_cap_bytes": 25769803776,
+  "primary_subscriber": "none",
+  "warmups_per_pattern": 1,
+  "measured_samples_per_pattern": 4,
+  "complete_proof_bytes_match_separate_traced_diagnostics": true,
+  "all_proofs_expected_to_reject": true,
+  "program_totals": [
+    {
+      "pattern": "zero_ordinary",
+      "components_once": 897,
+      "source_witness_bits": 2628608,
+      "defined_boolean_rows": 931121,
+      "support_span_rows": 931121,
+      "kept_row_packs": 459291,
+      "violated_boolean_rows": 32402,
+      "matrix_entries_before_canonical_combination": 10214328,
+      "median_ms": 1297.818922,
+      "minimum_ms": 1281.941604,
+      "maximum_ms": 1312.6569880000002,
+      "producer_after_pack_median_ms": 1296.1010685,
+      "packing_median_ms": 1.7648085,
+      "rejection_median_ms_not_valid_verifier_cost": 3.9221335,
+      "salt0_warmup_complete_producer_ms": 1937.123341,
+      "witness_generation_ms": 0.33363099999999996,
+      "actual_abc_scan_ms": 24.168039999999998,
+      "proof_bytes": 162129,
+      "compact_words": 41097,
+      "component_axis_bits": 10,
+      "encoded_domain_log": 17,
+      "header_instance_bits": 6,
+      "header_word_bits": 16,
+      "pcs_stack_log": 16,
+      "pcs_table_words": 65536,
+      "physically_written_lane_words": 41984,
+      "proof_lane_tag": 41,
+      "row_axis_bits": 13,
+      "rs64_minimum_instance_axis_bits": 6,
+      "source_input_axis_bits": 14,
+      "tuple_words": 52,
+      "words_per_lane": 1024,
+      "written_lanes": 41
+    },
+    {
+      "pattern": "deterministic_dense_ordinary",
+      "components_once": 897,
+      "source_witness_bits": 2628608,
+      "defined_boolean_rows": 931121,
+      "support_span_rows": 931121,
+      "kept_row_packs": 790973,
+      "violated_boolean_rows": 465598,
+      "matrix_entries_before_canonical_combination": 10214328,
+      "median_ms": 1752.02086,
+      "minimum_ms": 1744.88982,
+      "maximum_ms": 1772.2204769999998,
+      "producer_after_pack_median_ms": 1750.1151060000002,
+      "packing_median_ms": 1.8845990000000001,
+      "rejection_median_ms_not_valid_verifier_cost": 3.927988,
+      "salt0_warmup_complete_producer_ms": 1746.164353,
+      "witness_generation_ms": 0.28206,
+      "actual_abc_scan_ms": 24.589491000000002,
+      "proof_bytes": 162185,
+      "compact_words": 41097,
+      "component_axis_bits": 10,
+      "encoded_domain_log": 17,
+      "header_instance_bits": 6,
+      "header_word_bits": 16,
+      "pcs_stack_log": 16,
+      "pcs_table_words": 65536,
+      "physically_written_lane_words": 41984,
+      "proof_lane_tag": 41,
+      "row_axis_bits": 13,
+      "rs64_minimum_instance_axis_bits": 6,
+      "source_input_axis_bits": 14,
+      "tuple_words": 52,
+      "words_per_lane": 1024,
+      "written_lanes": 41
+    }
+  ],
+  "setup": {
+    "authored_subcircuits": 0,
+    "combined_matrix_entries_before_canonical_combination": 10214328,
+    "dedicated_keccak_fixed_entries_added_inside_compiler": 3201,
+    "fresh_context_actual_component": 4,
+    "fresh_context_name": "helper_XOR_0x18_word_256",
+    "fresh_context_no_local_boolean_or_native_rows": true,
+    "fresh_context_word": 0,
+    "key_build_ms": 18222.768713,
+    "key_description_bytes": 106970212,
+    "key_serialize_ms": 316.248509,
+    "no_bridge_no_remap_no_replacement_relations": true,
+    "source_compile_ms": 5004.570309,
+    "source_is_actual_catalogue_but_frames_are_deliberately_not_an_execution": true,
+    "source_rcs_description_bytes": 136634305,
+    "source_serialize_ms": 109.521258,
+    "sparse_entries_by_channel": {
+      "BitA": 1888577,
+      "BitB": 2185363,
+      "BitC": 1321952,
+      "Left": 2696635,
+      "Right": 2118600
+    },
+    "sparse_lower_ms": 429.67699700000003,
+    "sparse_nonzero_entries_before_canonical_combination": 10211127
+  },
+  "dimensions": {
+    "actual_boolean_rows": 931121,
+    "all_definitions_including_69_unused_helpers": true,
+    "allocated_boolean_channel_bytes": 22196672,
+    "allocated_boolean_channel_word_packs": 2774584,
+    "boolean_affine_terms": 5395892,
+    "boolean_support_span_rows": 931121,
+    "component_count": 897,
+    "entry": 0,
+    "frozen_compiler_geometry_is_authoritative": true,
+    "historical_csv_boolean_rows": 931121,
+    "historical_csv_boolean_terms": 5395892,
+    "historical_csv_witness_words": 41543,
+    "native_affine_terms": 0,
+    "native_rows": 0,
+    "nominal_processed_boolean_row_packs": 931121,
+    "ordinary_source_witness_bits": 2624384,
+    "ordinary_source_witness_words": 41006,
+    "other_boolean_rows": 66258,
+    "other_native_rows": 0,
+    "syntactic_nonlinear_boolean_rows": 864863,
+    "syntactic_nonlinear_native_rows": 0,
+    "total_source_witness_bits": 2628608,
+    "total_source_witness_words": 41072
+  },
+  "drift_component_count": 31,
+  "drift_fields": [
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 24,
+      "historical_csv": 28,
+      "id": 539,
+      "name": "trie_path_compact_buffer_1_single"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 3,
+      "historical_csv": 4,
+      "id": 539,
+      "name": "trie_path_compact_buffer_1_single"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 2,
+      "historical_csv": 3,
+      "id": 539,
+      "name": "trie_path_compact_buffer_1_single"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 24,
+      "historical_csv": 28,
+      "id": 541,
+      "name": "trie_path_compact_buffer_2_single"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 3,
+      "historical_csv": 4,
+      "id": 541,
+      "name": "trie_path_compact_buffer_2_single"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 2,
+      "historical_csv": 3,
+      "id": 541,
+      "name": "trie_path_compact_buffer_2_single"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 28,
+      "historical_csv": 33,
+      "id": 578,
+      "name": "trie_leaf_value_buffer_single"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 3,
+      "historical_csv": 4,
+      "id": 578,
+      "name": "trie_leaf_value_buffer_single"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 3,
+      "historical_csv": 4,
+      "id": 578,
+      "name": "trie_leaf_value_buffer_single"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 615,
+      "name": "trie_leaf_decode_account_buffer_0"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 615,
+      "name": "trie_leaf_decode_account_buffer_0"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 615,
+      "name": "trie_leaf_decode_account_buffer_0"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 616,
+      "name": "trie_leaf_decode_account_buffer_1"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 616,
+      "name": "trie_leaf_decode_account_buffer_1"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 616,
+      "name": "trie_leaf_decode_account_buffer_1"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 617,
+      "name": "trie_leaf_decode_account_buffer_2"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 617,
+      "name": "trie_leaf_decode_account_buffer_2"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 617,
+      "name": "trie_leaf_decode_account_buffer_2"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 618,
+      "name": "trie_leaf_decode_account_buffer_3"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 618,
+      "name": "trie_leaf_decode_account_buffer_3"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 618,
+      "name": "trie_leaf_decode_account_buffer_3"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 619,
+      "name": "trie_leaf_decode_account_buffer_4"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 619,
+      "name": "trie_leaf_decode_account_buffer_4"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 619,
+      "name": "trie_leaf_decode_account_buffer_4"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 620,
+      "name": "trie_leaf_decode_account_buffer_5"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 620,
+      "name": "trie_leaf_decode_account_buffer_5"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 620,
+      "name": "trie_leaf_decode_account_buffer_5"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 621,
+      "name": "trie_leaf_decode_account_buffer_6"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 621,
+      "name": "trie_leaf_decode_account_buffer_6"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 621,
+      "name": "trie_leaf_decode_account_buffer_6"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 622,
+      "name": "trie_leaf_decode_account_buffer_7"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 622,
+      "name": "trie_leaf_decode_account_buffer_7"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 622,
+      "name": "trie_leaf_decode_account_buffer_7"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 623,
+      "name": "trie_leaf_decode_account_buffer_8"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 623,
+      "name": "trie_leaf_decode_account_buffer_8"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 623,
+      "name": "trie_leaf_decode_account_buffer_8"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 624,
+      "name": "trie_leaf_decode_account_buffer_9"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 624,
+      "name": "trie_leaf_decode_account_buffer_9"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 624,
+      "name": "trie_leaf_decode_account_buffer_9"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 625,
+      "name": "trie_leaf_decode_account_buffer_10"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 625,
+      "name": "trie_leaf_decode_account_buffer_10"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 625,
+      "name": "trie_leaf_decode_account_buffer_10"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 626,
+      "name": "trie_leaf_decode_account_buffer_11"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 626,
+      "name": "trie_leaf_decode_account_buffer_11"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 626,
+      "name": "trie_leaf_decode_account_buffer_11"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 627,
+      "name": "trie_leaf_decode_account_buffer_12"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 627,
+      "name": "trie_leaf_decode_account_buffer_12"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 627,
+      "name": "trie_leaf_decode_account_buffer_12"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 628,
+      "name": "trie_leaf_decode_account_buffer_13"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 628,
+      "name": "trie_leaf_decode_account_buffer_13"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 628,
+      "name": "trie_leaf_decode_account_buffer_13"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 629,
+      "name": "trie_leaf_decode_account_buffer_14"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 629,
+      "name": "trie_leaf_decode_account_buffer_14"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 629,
+      "name": "trie_leaf_decode_account_buffer_14"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 630,
+      "name": "trie_leaf_decode_account_buffer_15"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 630,
+      "name": "trie_leaf_decode_account_buffer_15"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 630,
+      "name": "trie_leaf_decode_account_buffer_15"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 59,
+      "historical_csv": 64,
+      "id": 631,
+      "name": "trie_leaf_decode_account_buffer_16"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 631,
+      "name": "trie_leaf_decode_account_buffer_16"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 631,
+      "name": "trie_leaf_decode_account_buffer_16"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 60,
+      "historical_csv": 64,
+      "id": 632,
+      "name": "trie_leaf_decode_account_buffer_17"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 632,
+      "name": "trie_leaf_decode_account_buffer_17"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 632,
+      "name": "trie_leaf_decode_account_buffer_17"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 60,
+      "historical_csv": 64,
+      "id": 633,
+      "name": "trie_leaf_decode_account_buffer_18"
+    },
+    {
+      "field": "sends",
+      "frozen_74_compiler": 8,
+      "historical_csv": 9,
+      "id": 633,
+      "name": "trie_leaf_decode_account_buffer_18"
+    },
+    {
+      "field": "receives",
+      "frozen_74_compiler": 7,
+      "historical_csv": 8,
+      "id": 633,
+      "name": "trie_leaf_decode_account_buffer_18"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 72,
+      "historical_csv": 76,
+      "id": 869,
+      "name": "sha256_compress"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 41,
+      "historical_csv": 46,
+      "id": 870,
+      "name": "ripemd160_compress"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 32,
+      "historical_csv": 56,
+      "id": 890,
+      "name": "sha256_schedule16"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 48,
+      "historical_csv": 76,
+      "id": 891,
+      "name": "sha256_rounds8"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 75,
+      "historical_csv": 131,
+      "id": 892,
+      "name": "ripemd160_phase0"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 93,
+      "historical_csv": 157,
+      "id": 893,
+      "name": "ripemd160_phase1"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 93,
+      "historical_csv": 157,
+      "id": 894,
+      "name": "ripemd160_phase2"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 93,
+      "historical_csv": 157,
+      "id": 895,
+      "name": "ripemd160_phase3"
+    },
+    {
+      "field": "witness_words",
+      "frozen_74_compiler": 77,
+      "historical_csv": 133,
+      "id": 896,
+      "name": "ripemd160_phase4"
+    }
+  ],
+  "run_wall_seconds": 44.73449870804325,
+  "peak_rss_kib": 2936544,
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/original-evm-once-pilot-v1",
+  "artifact_hashes": {
+    "manifest.json": {
+      "bytes": 4612,
+      "sha256": "32d04154f06e1edddc1409f2e6c7240637c94b58607a7512f301e52eb6331320"
+    },
+    "result/deterministic_dense_ordinary.frames.json": {
+      "bytes": 840622,
+      "sha256": "db4efb249727721f70bf005c18ebf5f36336d7236c6fcd4b220659280ee53a4e"
+    },
+    "result/deterministic_dense_ordinary.header.json": {
+      "bytes": 267735,
+      "sha256": "e935d4463b975935596c923d5d4b51fa06aba8d44bb82b09305430c10d49a10e"
+    },
+    "result/deterministic_dense_ordinary.proof": {
+      "bytes": 162185,
+      "sha256": "3683b4f1a2b2680f592e119b1a31f6f2e5dc8d8a7a1d018c1b4b4b543e692c9e"
+    },
+    "result/geometry-audit.json": {
+      "bytes": 857043,
+      "sha256": "8fcccfe43fa0e445d6cf4a08f6d9bf13f1b78a2b0ebabc2cdad915d1f73b3cf1"
+    },
+    "result/reports.json": {
+      "bytes": 293006,
+      "sha256": "4084f2685334f9e59729a0116f54159d50681728f75e317fde4de1684ed8bc14"
+    },
+    "result/setup.json": {
+      "bytes": 857933,
+      "sha256": "8ceea3f9739fd1870aa78c7f0285835e1778a87b23db010404dc5f217a5ca3cc"
+    },
+    "result/statement.json": {
+      "bytes": 1888,
+      "sha256": "4156d06a12d4e6f846353012517d9bc2f22ab1c950615227f529f3fff0e397c4"
+    },
+    "result/zero_ordinary.frames.json": {
+      "bytes": 86214,
+      "sha256": "cb6420f9d6b68ce59ce4a4206a1c1a3dbadcc2bf7b43de7d697b9e320df60517"
+    },
+    "result/zero_ordinary.header.json": {
+      "bytes": 267735,
+      "sha256": "e935d4463b975935596c923d5d4b51fa06aba8d44bb82b09305430c10d49a10e"
+    },
+    "result/zero_ordinary.proof": {
+      "bytes": 162129,
+      "sha256": "d6da0b4d00ffa0b8da6879505b7209fa9db8290fdb7217e10d3428e2bd0e006a"
+    }
+  },
+  "limitations": [
+    "These frames are not a valid EVM execution; ordinary local rows and global balance deliberately fail.",
+    "Rejection latency is not valid-proof verification performance.",
+    "Unsubscribed whole-producer medians and traced same-salt phase diagnostics are separate repetitions.",
+    "The five IOP roots exclude scatter/OOD/residual overhead; inclusive-minus-commitment/PCS is reported separately.",
+    "No per-component multiplication, universal bits/gates cost model, EVM throughput or gas extrapolation."
+  ]
+}
