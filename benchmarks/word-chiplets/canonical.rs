@@ -86,9 +86,11 @@ pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
         );
         assert!(source.source_trace(&frames[0][1..]).is_err());
         let mut internal_carry_checks = 0;
-        for word in source.layout().iter().filter(|word| {
-            word.auxiliary_kind == Some(word::AuxiliaryKind::DiscardedCarry)
-        }) {
+        for word in source
+            .layout()
+            .iter()
+            .filter(|word| word.auxiliary_kind == Some(word::AuxiliaryKind::DiscardedCarry))
+        {
             let mut upper = frames.clone();
             upper[0][word.column as usize] ^= 1u64 << 63;
             assert_eq!(

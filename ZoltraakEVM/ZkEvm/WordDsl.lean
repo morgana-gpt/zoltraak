@@ -124,6 +124,13 @@ structure Call where
   results : Array Expr
   deriving ToJson, FromJson
 
+/-- Explicit logical argument projection; several source conformations may
+implement the same callable name. Physical advice is excluded unless named. -/
+structure Callable where
+  name : String
+  arguments : Array Expr
+  deriving ToJson, FromJson
+
 structure Source where
   schemaVersion : Nat := 2
   name : String
@@ -133,6 +140,7 @@ structure Source where
   outputs : Array NamedOutput
   sends : Array (Array Expr)
   receives : Array (Array Expr)
+  callable : Option Callable := none
   calls : Array Call := #[]
   returns : Array Expr := #[]
   deriving ToJson, FromJson

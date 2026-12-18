@@ -5,6 +5,7 @@ use serde_json::json;
 mod arithmetic;
 mod bus;
 mod canonical;
+mod dsl_link;
 mod transforms;
 
 fn chiplet_protocol_cases() -> Result<serde_json::Value, Box<dyn std::error::Error>> {
@@ -329,6 +330,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", transforms::run()?);
     println!("{}", bus::run()?);
     if let Some(source_path) = std::env::args().nth(1) {
+        println!(
+            "{}",
+            dsl_link::run(&std::fs::read_to_string(&source_path)?)?
+        );
         println!(
             "{}",
             canonical::run(&std::fs::read_to_string(source_path)?)?
