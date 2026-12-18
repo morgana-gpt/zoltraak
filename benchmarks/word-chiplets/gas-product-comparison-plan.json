@@ -1,0 +1,164 @@
+{
+  "status": "source-only design; no compilation, proof replay or timing executed for this task",
+  "base_commit": "31bbbd122af6cde46b6213df2c2e4578d4a1f70b",
+  "checked_product_source_commit": "bc1bed065179ce4188dfefbbc60b5df88badda41",
+  "checked_product_evidence_commit": "078304a2b9f4a4001fd404716e5f98e2da81d33d",
+  "source_export": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/gas-price-product-from-git-v1/sources.json",
+  "source_export_sha256": "ee0862e142e956d8276c928a5042901f9ab8a1fc3c88b6c9b91ad5a38b0bed2e",
+  "selected_source_name": "helper_gas_u32_price_u256_product",
+  "selected_callable": "gas_price_product",
+  "selected_source_record_sorted_json_sha256": "83a42fa07ed746cac03eb93179386d93d1e117e9a68d2315a9622e6b322c77fc",
+  "semantic_inputs": 5,
+  "logical_arguments": 5,
+  "logical_returns": 5,
+  "instructions": 103,
+  "checked_word_layout": {
+    "primary_words": 108,
+    "all_primary_words_named": true,
+    "arithmetic_image_words": 365,
+    "chiplet_invocations": {
+      "NarrowMul21": 26,
+      "AddCarry64": 25,
+      "And64": 54
+    }
+  },
+  "projected_old_layout_not_yet_executed": {
+    "original_words": 108,
+    "Narrow21_auxiliary_words_each": 14,
+    "Narrow21_calls": 26,
+    "expected_backend_only_words": 364,
+    "expected_backend_words": 472,
+    "additional_public_wrapper_words_total": 1,
+    "actual_boolean_rows_terms_packing_and_PCS_lengths": "require future native layout/gate"
+  },
+  "source_audit": {
+    "old_verifier_and_kernel_code_identical_to_word_runtime": true,
+    "common_DSL_generator_difference": "only two old single_local/single_tiling module exports",
+    "old_whole_opening_ring_switch_retained": true,
+    "raw_endpoint_9d7116_used": false,
+    "no_Keccak_operation_in_selected_body": true
+  },
+  "runtime_provenance": {
+    "old_stock": {
+      "manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime-manifest.json",
+      "manifest_sha256": "8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e",
+      "compiled_source_commit": "e32ca14e25309771142a339d761e86fd2f50236a",
+      "libraries": {
+        "experimental_primitives": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_primitives@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+          "sha256": "ec9ae7ed59656985b4a67d21673b16f386b1246acea5c9b1774f7d3385cce0ff"
+        },
+        "experimental_pcs": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_pcs@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libexperimental_pcs-b950d987c908e591.rlib",
+          "sha256": "50cc1b5c47d890479e5123fce017b9fc61c82aa65a500fcf66463ee94378d0d9"
+        },
+        "verifier": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#verifier@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+          "sha256": "31d9ab20e2837186d676fa9391db9e874bca6a49a4035dee81f68e38ed0a0fbf"
+        },
+        "experimental_keccak_gkr": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_keccak_gkr@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libexperimental_keccak_gkr-8886c038d567b57f.rlib",
+          "sha256": "9f7c1a135b83be1c41be4bc7afb8a3be7571f07467eb6326527329d1644d9c38"
+        },
+        "fiat_shamir_prover": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#fiat_shamir_prover@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libfiat_shamir_prover-2fd3fbe5f6c49c66.rlib",
+          "sha256": "953f3d76ab191c46a0db7ea96cf61d888dddad0d9aa8685499cd9544a9e133df"
+        },
+        "experimental_parallel": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_parallel@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+        },
+        "keccak256": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#keccak256@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+          "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a"
+        }
+      }
+    },
+    "word": {
+      "manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime-manifest.json",
+      "manifest_sha256": "4a35595f20c4a2ff95a0f5771382185f6ba5190cd3d467f06565bef8dd671ec1",
+      "compiled_source_commit": "6e76228a60c9d9e8301d9d367de0d2d4b3a33788",
+      "libraries": {
+        "experimental_primitives": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_primitives@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+          "sha256": "ec9ae7ed59656985b4a67d21673b16f386b1246acea5c9b1774f7d3385cce0ff"
+        },
+        "experimental_pcs": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_pcs@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libexperimental_pcs-b950d987c908e591.rlib",
+          "sha256": "50cc1b5c47d890479e5123fce017b9fc61c82aa65a500fcf66463ee94378d0d9"
+        },
+        "verifier": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#verifier@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+          "sha256": "31d9ab20e2837186d676fa9391db9e874bca6a49a4035dee81f68e38ed0a0fbf"
+        },
+        "experimental_keccak_gkr": {
+          "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#experimental_keccak_gkr@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libexperimental_keccak_gkr-8886c038d567b57f.rlib",
+          "sha256": "9f7c1a135b83be1c41be4bc7afb8a3be7571f07467eb6326527329d1644d9c38"
+        },
+        "fiat_shamir_prover": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#fiat_shamir_prover@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libfiat_shamir_prover-2fd3fbe5f6c49c66.rlib",
+          "sha256": "953f3d76ab191c46a0db7ea96cf61d888dddad0d9aa8685499cd9544a9e133df"
+        },
+        "experimental_parallel": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_parallel@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+          "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+        },
+        "keccak256": {
+          "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#keccak256@0.1.0",
+          "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-functional-adjoint-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+          "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a"
+        }
+      }
+    }
+  },
+  "selected_dependency_package_and_actual_file_hashes_identical": true,
+  "planned_modes": [
+    "old_stock_rs64",
+    "word_staged",
+    "word_repeated"
+  ],
+  "planned_repetitions": [
+    128,
+    512,
+    2048
+  ],
+  "planned_workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "planned_log_inverse_rate": 1,
+  "planned_memory_cap_bytes": 25769803776,
+  "sampling": "one warmup and four distinct deterministic measured salts; one native request active at a time",
+  "measurements_pending": true,
+  "RCS_feature_sets_identical": [
+    "axis-bench",
+    "bitz",
+    "default",
+    "prover",
+    "word-chiplets"
+  ],
+  "old_actual_compiler_environment": {
+    "EVM_PROOF_PROFILE": "release",
+    "EVM_PROOF_OPT_LEVEL": "3",
+    "EVM_PROOF_DEBUG": "false",
+    "EVM_PROOF_TARGET": "x86_64-unknown-linux-gnu",
+    "EVM_PROOF_CARGO_CFG_TARGET_FEATURE": "adx,aes,avx,avx2,bmi1,bmi2,cmpxchg16b,f16c,fma,fxsr,lzcnt,movbe,pclmulqdq,popcnt,rdrand,rdseed,sha,sse,sse2,sse3,sse4.1,sse4.2,sse4a,ssse3,vaes,vpclmulqdq,xsave,xsavec,xsaveopt,xsaves",
+    "EVM_PROOF_CARGO_ENCODED_RUSTFLAGS": "-C\u001ftarget-cpu=native"
+  },
+  "word_runtime_rustflags": "-C target-cpu=native",
+  "planned_semantic_vs_backend_counts": "5 logical input words;108 original named source-frame words;472 expected old backend words;actual layout/packing gate pending",
+  "retention_policy": "full original frames retained on both sides;no input-only retention optimization"
+}
