@@ -1,0 +1,70 @@
+{
+  "scope": "Native compiler/witness correctness checkpoint for four AddBoundary forms and mask-based semantic shifts; no timing claim or formal equivalence proof.",
+  "frontend_source_commit": "46cf8db4c6c5708dca1958f80e99c3bb95216671",
+  "runtime_artifact": {
+    "artifact_manifest": "/home/codex/work/lean-agents/word-chiplets/.local/word-canonical-set-build.jsonl",
+    "artifacts": {
+      "serde_json": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+      "serde": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+      "rcs": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib"
+    },
+    "frozen_rcs": ".local/four-boundary-native-core/librcs-263a2de857d38033.rlib",
+    "frozen_rcs_sha256": "b8a05939cabd05b61f17070072c7957d76681833c6b05156672c5724a5a554bd"
+  },
+  "runtime_source_publication": "Final ten-tag registry publication is owned by root; this record identifies the exact tested binary rather than guessing a source commit for an uncommitted integration tree.",
+  "canonical_export_sha256": "3145c0083216fee3d70416edff28d4d78bd34cb176e8d584c3eba7fb89bc4cfc",
+  "transform_export_sha256": "601e29d715df8d9fb3fea07ad3b70222198aa4dd4384730e7f0052169b9b0a19",
+  "retained_arithmetic_cases": 352,
+  "bitwise_cases": 528,
+  "admitted_bitwise_cases": 207,
+  "bitwise_changed_result_rejections": 2622,
+  "semantic_shift_cases": 768,
+  "mask_cases": 128,
+  "shift_mask_auxiliary_rejections": 2432,
+  "oversized_amount_rejections": 12,
+  "memory_formula_boundary_cases": 2401,
+  "admitted_memory_cases": 114,
+  "memory_changed_result_rejections": 1710,
+  "memory_high_limb_rejections": 6,
+  "comparison": "Binary cases retain arithmetic outputs, common witness values and resource tuples; admission also matches an independent gas/height/clock/timestamp condition. Both shift directions cover all amounts 0..63 and six input patterns. Memory admission/output matches exact C(w)=3*w+floor(w*w/512), retaining high extent/cost bits.",
+  "layouts": [
+    {
+      "family": "ADD/SUB",
+      "primary_words": 36,
+      "raw_image_words": 69
+    },
+    {
+      "family": "AND/OR",
+      "primary_words": 36,
+      "raw_image_words": 65
+    },
+    {
+      "family": "XOR",
+      "primary_words": 32,
+      "raw_image_words": 53
+    },
+    {
+      "family": "memory_grow",
+      "primary_words": 25,
+      "raw_image_words": 92
+    },
+    {
+      "family": "semantic_shift64",
+      "primary_words": 5,
+      "raw_image_words": 8
+    },
+    {
+      "family": "mask64",
+      "primary_words": 2,
+      "raw_image_words": 2
+    }
+  ],
+  "validation_status": "Native frontend checks passed. Full proof/verifier checks are separate root-owned integration work. Later Add API proposals do not retroactively change this four-form checkpoint.",
+  "local_artifacts": [
+    ".local/check-four-boundary-dsl.rs",
+    ".local/check-four-boundary-dsl",
+    ".local/check-four-boundary-memory.rs",
+    ".local/check-four-boundary-memory",
+    ".local/four-boundary-native-core/manifest.json"
+  ]
+}
