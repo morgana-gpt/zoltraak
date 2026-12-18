@@ -656,7 +656,7 @@ impl WordProgram {
                 .flat_map(|(claim, &batch)| claim.image_terms(batch))
                 .collect();
             let functional = layout
-                .factored_pullback(
+                .factored_pullback_for_verifier(
                     &terms,
                     (self.word_count.next_power_of_two().ilog2() as usize)
                         .max(leanvm_verifier::MIN_STACKED_LOG),

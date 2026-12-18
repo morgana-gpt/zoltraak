@@ -75,14 +75,25 @@ impl FactoredPullback {
         if point.len() != self.stack_log {
             return Err(invalid("factored opening point width mismatch"));
         }
-        let mut out = E::ZERO;
+        let mut groups: BTreeMap<PointKey, PrefixWeights> = BTreeMap::new();
         for term in &self.points {
-            out += multiply(term.scale, eq_eval(&term.point, point));
+            collect_prefix_weight(&mut groups, &term.point, point, &[term.scale]);
         }
         for term in &self.additive {
-            let mut frobenius = term.point.clone();
-            for &coefficient in &term.coefficients {
-                out += multiply(coefficient, eq_eval(&frobenius, point));
+            collect_prefix_weight(&mut groups, &term.point, point, &term.coefficients);
+        }
+        let mut out = E::ZERO;
+        for group in groups.into_values() {
+            let mut frobenius = group.prefix;
+            let active_coefficients = group
+                .coefficients
+                .iter()
+                .rposition(|&coefficient| coefficient != E::ZERO)
+                .map_or(0, |last| last + 1);
+            for &coefficient in &group.coefficients[..active_coefficients] {
+                if coefficient != E::ZERO {
+                    out += multiply(coefficient, eq_eval(&frobenius, &point[..frobenius.len()]));
+                }
                 for coordinate in &mut frobenius {
                     *coordinate = multiply(*coordinate, *coordinate);
                 }
@@ -97,6 +108,39 @@ fn key(point: &[E]) -> PointKey {
     point.iter().map(|r| (r.c0, r.c1)).collect()
 }
 
+/// Fixed source-address bits are unchanged by every Frobenius power. At a
+/// particular verifier query their equality factor is therefore a scalar
+/// common to all 64 coefficients. Only the remaining prefix needs squaring.
+struct PrefixWeights {
+    prefix: Vec<E>,
+    coefficients: [E; 64],
+}
+
+fn collect_prefix_weight(
+    groups: &mut BTreeMap<PointKey, PrefixWeights>,
+    source_point: &[E],
+    query_point: &[E],
+    coefficients: &[E],
+) {
+    let prefix_len = source_point
+        .iter()
+        .rposition(|&coordinate| coordinate != E::ZERO && coordinate != E::ONE)
+        .map_or(0, |last| last + 1);
+    let suffix_weight = eq_eval(&source_point[prefix_len..], &query_point[prefix_len..]);
+    if suffix_weight == E::ZERO {
+        return;
+    }
+    let group = groups
+        .entry(key(&source_point[..prefix_len]))
+        .or_insert_with(|| PrefixWeights {
+            prefix: source_point[..prefix_len].to_vec(),
+            coefficients: [E::ZERO; 64],
+        });
+    for (sum, &coefficient) in group.coefficients.iter_mut().zip(coefficients) {
+        *sum += multiply(suffix_weight, coefficient);
+    }
+}
+
 impl WordLayout<'_> {
     /// Compile a functional on the images into a sparse functional on the
     /// committed stack. `stack_log` includes the PCS minimum domain, so every
@@ -106,6 +150,27 @@ impl WordLayout<'_> {
         terms: &[ImageTerm],
         stack_log: usize,
     ) -> Result<FactoredPullback> {
+        self.factored_pullback_inner(terms, stack_log, true)
+    }
+
+    /// Verifier construction needs the Frobenius coefficients, not the
+    /// prover's 128-coordinate projection images. This also applies when
+    /// verification runs in a binary compiled with the prover feature.
+    pub fn factored_pullback_for_verifier(
+        &self,
+        terms: &[ImageTerm],
+        stack_log: usize,
+    ) -> Result<FactoredPullback> {
+        self.factored_pullback_inner(terms, stack_log, false)
+    }
+
+    fn factored_pullback_inner(
+        &self,
+        terms: &[ImageTerm],
+        stack_log: usize,
+        coordinate_images: bool,
+    ) -> Result<FactoredPullback> {
+        let _ = coordinate_images;
         if stack_log >= usize::BITS as usize || (1usize << stack_log) < self.primary.word_count() {
             return Err(invalid("factored opening stack is too short"));
         }
@@ -187,16 +252,18 @@ impl WordLayout<'_> {
                             high_power = multiply(high_power, high_power);
                         }
                         #[cfg(feature = "prover")]
-                        for (index, image) in term.coordinate_images.iter_mut().enumerate() {
-                            let basis = if index < 64 {
-                                E::new(1u64 << index, 0)
-                            } else {
-                                E::new(0, 1u64 << (index - 64))
-                            };
-                            *image += multiply(
-                                output_scale,
-                                functional.apply_input(multiply(high, basis)),
-                            );
+                        if coordinate_images {
+                            for (index, image) in term.coordinate_images.iter_mut().enumerate() {
+                                let basis = if index < 64 {
+                                    E::new(1u64 << index, 0)
+                                } else {
+                                    E::new(0, 1u64 << (index - 64))
+                                };
+                                *image += multiply(
+                                    output_scale,
+                                    functional.apply_input(multiply(high, basis)),
+                                );
+                            }
                         }
                     } else {
                         let term =
