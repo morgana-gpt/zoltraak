@@ -1,8 +1,10 @@
 # Verifier-only actual message-batch gate
 
 This leaf adds `benchmarks/real-transactions/verify_message_batch.rs` and
-`verify_message_batch_run.py`. They are source-only, uncompiled and unrun at
-publication. They implement the proof-binding step of the
+`verify_message_batch_run.py`. The initial source leaf was uncompiled and unrun. The root-owned gate now
+passes actual final verification and altered-claim rejection; see the
+[execution evidence](../benchmarks/real-transactions/message-pair-verifier-only-v1/README.md).
+They implement the proof-binding step of the
 [outer-verifier contract](https://github.com/morgana-gpt/zoltraak/blob/4c77e433bc456d7bd0945ae657eec6b005baf6db/IRs/Original-EVM-outer-verifier-implementation.md#L153-L189),
 not the complete outer block verifier.
 
