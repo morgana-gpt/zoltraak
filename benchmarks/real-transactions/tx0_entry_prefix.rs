@@ -28,6 +28,7 @@ use std::{
 use tx0_root_prelude::{Frames, RootPrelude};
 
 const SOURCE_SHA: &str = "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd";
+const TRIE_INPUTS_SHA: &str = "242eed96bd2f8c60c07e0f03aae5d6c21715bc44dec20575be5cb23c5350b412";
 const STEPS_SHA: &str = "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb";
 // Physical IDs are the maintained original source IDs, not opcode projections.
 const PREFIX: [(usize, u64, u64); 6] = [
@@ -775,8 +776,48 @@ pub fn generate(
     boundaries: &Value,
     host: &Value,
     resources: &Value,
+    trie_data: Option<&Value>,
 ) -> Result<(Frames, Vec<Value>, Value)> {
-    let mut p = tx0_root_prelude::generate(program, names, bundle, facts, boundaries)?;
+    let mut images = vec![];
+    if let Some(data) = trie_data {
+        require(
+            data["schema_version"] == 1
+                && data["transaction_index"] == 0
+                && data["bundle_sha256"] == tx0_root_prelude::BUNDLE_SHA
+                && data["transaction_hash"]
+                    == bundle["transactions"][0]["original_transaction"]["hash"]
+                && data["roots"]["P0"] == boundaries["transactions"][0]["prepared_root"]
+                && data["roots"]["Q0"] == boundaries["transactions"][0]["message_root"],
+            "checked tx0 trie/code input identity",
+        )?;
+        for (digest, code) in data["codes"]
+            .as_object()
+            .ok_or_else(|| invalid("actual code inventory missing"))?
+        {
+            let encoded = code["bytes"]
+                .as_str()
+                .ok_or_else(|| invalid("actual code bytes missing"))?;
+            let image = tx0_root_prelude::CodeImage::from_hex(digest, encoded)?;
+            require(
+                image.bytes.len() as u64 == num(&code["length"])?,
+                "actual code image length mismatch",
+            )?;
+            images.push(image);
+        }
+    }
+    let mut p = if trie_data.is_some() {
+        tx0_root_prelude::generate_with_code_images(
+            program, names, bundle, facts, boundaries, &images,
+        )?
+    } else {
+        tx0_root_prelude::generate(program, names, bundle, facts, boundaries)?
+    };
+    if let Some(data) = trie_data {
+        require(
+            data["candidate_message"]["admission"] == serde_json::to_value(&p.admission)?,
+            "trie/code input admission differs from generated root admission",
+        )?;
+    }
     let transaction = &bundle["transactions"][0]["original_transaction"];
     require(
         host["index"] == 0
@@ -1178,7 +1219,8 @@ pub fn generate(
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":[{"host_frame_id":0,"circuit_frame":final_control.frame}],
-        "source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
+        "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
+        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
         "completed_immediate_steps":index,"pending_phase":l.pending,
@@ -1200,8 +1242,8 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     parallel::init();
     let args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     require(
-        args.len() == 7,
-        "usage: tx0-entry-prefix SOURCE BUNDLE FACTS BOUNDARIES HOST_TX0 RESOURCES_TX0 FRESH_OUTPUT",
+        matches!(args.len(), 7 | 8),
+        "usage: tx0-entry-prefix SOURCE BUNDLE FACTS BOUNDARIES HOST_TX0 RESOURCES_TX0 FRESH_OUTPUT [CHECKED_TRIE_INPUTS]",
     )?;
     require(!args[6].exists(), "fresh fragment output required")?;
     let source = std::fs::read_to_string(&args[0])?;
@@ -1214,6 +1256,17 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let (boundary_bytes, boundaries) = load(&args[3])?;
     let (host_bytes, host) = load(&args[4])?;
     let (resource_bytes, resources) = load(&args[5])?;
+    let trie_data = if args.len() == 8 {
+        let (bytes, data) = load(&args[7])?;
+        require(
+            sha(&bytes) == TRIE_INPUTS_SHA,
+            "checked tx0 trie/code data SHA mismatch",
+        )?;
+        Some(data)
+    } else {
+        None
+    };
+
     require(
         sha(&bundle_bytes) == tx0_root_prelude::BUNDLE_SHA && sha(&host_bytes) == STEPS_SHA,
         "pinned actual input SHA mismatch",
@@ -1250,6 +1303,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         &boundaries,
         &host,
         &resources,
+        trie_data.as_ref(),
     )?;
     std::fs::create_dir(&args[6])?;
     for (name, value) in [
