@@ -297,23 +297,26 @@ fn main() -> Outcome<()> {
         let result = if trace {
             if warmup || salt != 1 { return Err("trace must replay measured salt 1".into()); }
             let expected = retained.get(name).ok_or("salt 1 untraced proof must precede diagnostic")?;
-            let projected = checked_projection(&program, &frames)?;
-            let (header, words) = pack_frames(program.verifier().program(), &projected, vec![])?;
-            let compact = words.len(); let profile = trace_profile::Profile::default(); let started = Instant::now();
-            let bytes = tracing::subscriber::with_default(profile.clone(), ||
-                program.verifier().prove_owned(program.statement(), &header, words))?;
-            let whole = ms(started); if bytes != *expected { return Err("traced proof differs from same-salt untraced proof".into()); }
-            let started = Instant::now(); let accepted = program.verifier().verify(program.statement(), &header, &bytes);
+            let profile = trace_profile::Profile::default();
+            let timed = tracing::subscriber::with_default(profile.clone(), || timed_producer(&program, &frames))?;
+            if timed.proof.bytes != *expected { return Err("traced proof differs from same-salt untraced proof".into()); }
+            let started = Instant::now(); let accepted = program.verify(&timed.proof);
             let rejection_ms = ms(started); if accepted { return Err("invalid calibration unexpectedly verified".into()); }
-            let diagnostic = json!({"scope": "only complete prove_owned after projection and packing outside timing",
+            let started = Instant::now(); let projected = checked_projection(&program, &frames)?;
+            let validation_ms = ms(started); drop(projected);
+            let diagnostic = json!({"scope": "complete source-frame producer including genuine projection, packing, full proof and projected-frame cleanup",
                 "proof_byte_identical": true, "expected_rejection": true,
-                "root_budget": root_budget(&profile, whole)?, "spans": profile.report(),
+                "complete_from_source_frames_ms": timed.complete, "projection_ms": timed.projection,
+                "packing_ms": timed.packing, "proof_ms": timed.proving, "backend_producer_ms": timed.backend,
+                "projection_cleanup_ms": timed.projection_cleanup,
+                "projection_restoration_validation_ms_outside_timing": validation_ms,
+                "root_budget": root_budget(&profile, timed.complete)?, "spans": profile.report(),
                 "span_paths": profile.tree_report(), "span_fields": profile.field_report(),
-                "geometry": geometry(&program, &header, compact, &bytes)});
+                "geometry": geometry(&program, &timed.proof.header, timed.compact, &timed.proof.bytes)});
             write_json(output.join(format!("{name}.diagnostic.json")), &diagnostic)?;
             json!({"event": "sample", "engine": "stock", "pattern": name, "salt": salt,
                 "warmup": false, "trace": true, "diagnostic": diagnostic, "accepted": false,
-                "source_frames_sha256": frames_hash, "proof_sha256": sha(&bytes), "proof_bytes": bytes.len(),
+                "source_frames_sha256": frames_hash, "proof_sha256": sha(&timed.proof.bytes), "proof_bytes": timed.proof.bytes.len(),
                 "rejection_ms": rejection_ms})
         } else {
             let timed = timed_producer(&program, &frames)?;
