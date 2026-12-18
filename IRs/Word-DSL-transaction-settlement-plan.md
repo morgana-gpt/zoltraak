@@ -3,7 +3,10 @@
 ## Status and level
 
 This is a design for direct word-DSL components and their owned permutation
-messages. It is not an implementation, a Lean refinement proof, an RLP
+messages. The small conditional fresh-zero provider described in
+[Definition 9](#definition-9-canonical-deletion-and-fresh-zero-authority) is
+implemented separately; the settlement control chain is not implemented.
+This document is not a Lean refinement proof, an RLP
 encoding or a state-root authentication predicate. New messages below have
 symbolic names; no new channel numbers are assigned by this document.
 
@@ -226,18 +229,17 @@ keys have the uniform zero interpretation. This authorization is necessary
 even if no storage key of the new epoch is accessed in the current transaction.
 The next original-value snapshot reads this settled active epoch.
 
-The existing persistent provider
-[always consumes admitted initial/final per-key facts](https://github.com/morgana-gpt/zoltraak/blob/6cc7af39ef14f63f67b8695a9e64f94331d218ae/ZoltraakEVM/ZkEvm/WordDsl/KvDeclarations.lean#L120-L151).
-It cannot derive zero initialization from deletion yet. The smallest proposed
-extension reuses the last, currently literal-zero word of kind-11 demand 111
-and cursor 112 as an explicit persistent-initialization mode: mode 0 retains
-the fact-backed provider; mode 1 is issued only by an owned fresh-epoch
-producer. Add a mode-1 anchor and batches of one/sixteen keys, with literal-zero
-initial values and actual private final histories. The original-value family
-continues to use its separately typed transaction-start epoch in that packet
-position; source constructors must name these meanings explicitly.
+The earlier persistent provider
+[consumes admitted initial/final per-key facts](https://github.com/morgana-gpt/zoltraak/blob/6cc7af39ef14f63f67b8695a9e64f94331d218ae/ZoltraakEVM/ZkEvm/WordDsl/KvDeclarations.lean#L120-L151).
+The separately implemented [fresh-zero extension](Word-DSL-kv-declarations.md#conditional-fresh-zero-persistent-initialization)
+reuses the last word of kind-11 demand 111 and cursor 112 as an explicit
+persistent-initialization mode. Mode 0 retains the fact-backed provider;
+mode 1 consumes authority issued only by an owned fresh-epoch producer.
+Its anchor and one/sixteen-row batches use literal-zero initial values and
+actual private final histories. The original-value family continues to use
+its separately typed transaction-start epoch in that packet position.
 
-This extension needs review before implementation. Its mode-1 demands cannot
+The settlement/reset producer still needs review and implementation. Mode-1 demands cannot
 be arbitrary external boundaries or be minted by another provider. CREATE
 must eventually issue the same authorization from its actual fresh allocation;
 no current CREATE producer is claimed here.
