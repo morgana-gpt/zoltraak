@@ -13,6 +13,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+MANIFEST_SHA = dict(stock='8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e', repeated='8fbd37c18b6e614a7027faf8a16ab9509007b2456363e74ed6f2d82a9c211d97')
 EXPECTED = dict(stock='e32ca14e25309771142a339d761e86fd2f50236a', repeated='376a3ce902e8df2a223516717d11df25ca85b7fc')
 
 
@@ -79,7 +80,12 @@ def command(child,value):
 
 
 def compile_driver(engine,manifest_path,source,output,env):
+    assert digest(manifest_path)==MANIFEST_SHA[engine],f'Unreviewed {engine} runtime manifest'
     manifest=json.loads(manifest_path.read_text())
+    if engine=='repeated':
+        assert manifest['rustflags']=='-C target-cpu=native'
+    else:
+        assert 'target-cpu=native' in manifest['compile_command']
     assert manifest.get('compiled_source_commit',manifest.get('source_commit'))==EXPECTED[engine]
     targets={'rcs','experimental_parallel','experimental_primitives','rayon','serde','serde_json','tracing','sha2','verifier'}
     libraries={}
@@ -98,7 +104,9 @@ def compile_driver(engine,manifest_path,source,output,env):
         attached_run(build,log,env)
     return executable,dict(source=str(source),source_sha256=digest(source),runtime_source=EXPECTED[engine],
         runtime_manifest_path=str(manifest_path),runtime_manifest_sha256=digest(manifest_path),
-        libraries_hash_checked=len(manifest['libraries']),build_command=build,executable_sha256=digest(executable))
+        libraries_hash_checked=len(manifest['libraries']),build_command=build,executable_sha256=digest(executable),
+        native_flag_evidence=(dict(frozen_rcs_rustflags=manifest['rustflags']) if engine=='repeated' else
+            dict(retained_driver_compile_command_has_native=True,frozen_rcs_rustflags_recorded=False)))
 
 
 def main():
@@ -125,6 +133,16 @@ def main():
     executables={}
     for engine,manifest,source in [('stock',args.old_runtime_manifest,args.stock_driver),('repeated',args.new_runtime_manifest,HERE/'covered_once_repeated.rs')]:
         executables[engine],build_info[engine]=compile_driver(engine,manifest.resolve(),source.resolve(),output,env)
+    runtime_manifests={engine:json.loads(path.read_text()) for engine,path in [('stock',args.old_runtime_manifest),('repeated',args.new_runtime_manifest)]}
+    by_target={engine:{row['target']:row['sha256'] for row in manifest['libraries']} for engine,manifest in runtime_manifests.items()}
+    shared=sorted(set(by_target['stock'])&set(by_target['repeated']))
+    changed=[name for name in shared if by_target['stock'][name]!=by_target['repeated'][name]]
+    assert len(shared)==84 and len(shared)-len(changed)==80
+    assert changed==['rcs','zoltraak_bitz','zoltraak_dsl_macros','zoltraak_witness_runtime']
+    runtime_comparison=dict(shared_named_targets=84,byte_identical_shared_named_targets=80,
+        different_targets={name:{engine:by_target[engine][name]for engine in ['stock','repeated']}for name in changed},
+        old_frozen_rcs_rustflags_not_recorded=True,unused_crypto_excluded_from_covered_workload=True)
+    (output/'runtime-comparison.json').write_text(json.dumps(runtime_comparison,indent=2)+'\n')
     children={}
     logs=[]
     timeline=[]
@@ -190,7 +208,7 @@ def main():
         for log in logs:
             log.close()
     record=dict(scope=__doc__,mode=args.mode,source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-        request_sha256=digest(request_path),builds=build_info,child_usage=usage,wall_seconds=time.monotonic()-started,
+        request_sha256=digest(request_path),builds=build_info,runtime_comparison=runtime_comparison,child_usage=usage,wall_seconds=time.monotonic()-started,
         only_one_proof_active_at_a_time=True,balanced_measured_order=args.mode=='pilot',native_workers_per_child=4,rayon_workers_per_child=4,
         address_space_cap_bytes_per_child=24<<30,no_backend_rebuild=True,expected_rejection_only=True,
         source_metadata_exact_equal=True,raw_source_frame_hash_equal_each_pair=True,traced_proof_bytes_equal=True,

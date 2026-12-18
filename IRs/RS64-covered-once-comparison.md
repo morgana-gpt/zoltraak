@@ -25,3 +25,5 @@ python3 benchmarks/word-chiplets/covered_once_run.py \
   --new-runtime-manifest /path/to/column-groups-v1/runtime-manifest.json \
   --mode smoke --output /fresh/artifact/path
 ```
+
+Runtime preflight pins the complete manifests, not only their claimed source commits: old `8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e`, latest `8fbd37c18b6e614a7027faf8a16ab9509007b2456363e74ed6f2d82a9c211d97`. All library files are independently hash-checked. Of 84 shared named targets, 80 have identical library hashes; only RCS, BitZ, DSL macros and witness runtime differ. The inactive crypto bodies are not measured. The latest manifest explicitly records `-C target-cpu=native`; the old manifest records that flag for its retained driver, but does not record the frozen RCS library's Rust flags. The comparison does not claim otherwise. Both newly compiled benchmark drivers explicitly use the native flag.
