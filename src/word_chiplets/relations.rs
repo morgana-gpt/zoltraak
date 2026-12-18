@@ -5,7 +5,67 @@
 //! openings of the committed K-word inputs and outputs. In particular, integer
 //! multiplication below is not multiplication in K.
 
-/// How an addition limb's outgoing carry is bound by the public layout.
+/// Four public addition forms, determined by which carry boundaries are bound.
+///
+/// Raw ports are `[a, b, sum, initial_if_bound, outgoing_if_bound]`. Only bit 0
+/// of either carry word is used; a full-word Boolean range is a separate source
+/// obligation when that is required. An interior limb may leave its initial
+/// carry unbound because its predecessor binds the same `a ^ b ^ sum` view.
+/// An unbound outgoing carry is discarded, giving a modular final limb.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AddBoundary {
+    pub bind_initial: bool,
+    pub bind_outgoing: bool,
+}
+
+impl AddBoundary {
+    pub const fn ports(self) -> usize {
+        3 + self.bind_initial as usize + self.bind_outgoing as usize
+    }
+
+    pub const fn initial_port(self) -> Option<usize> {
+        if self.bind_initial { Some(3) } else { None }
+    }
+
+    pub const fn outgoing_port(self) -> Option<usize> {
+        if self.bind_outgoing {
+            Some(3 + self.bind_initial as usize)
+        } else {
+            None
+        }
+    }
+}
+
+/// Native relation of the four-form Add64 chiplet, without a carry-vector word.
+///
+/// The low 63 majority bits link adjacent derived incoming carries. A bound
+/// initial or outgoing boundary checks only the corresponding carry word's
+/// low bit. Upper bits of a carry word have no effect on this relation.
+pub fn add64_boundary_holds(ports: &[u64], boundary: AddBoundary) -> bool {
+    if ports.len() != boundary.ports() {
+        return false;
+    }
+    let (a, b, sum) = (ports[0], ports[1], ports[2]);
+    let carries = a ^ b ^ sum;
+    let outgoing = ((a ^ carries) & (b ^ carries)) ^ carries;
+    if (outgoing & (u64::MAX >> 1)) != carries >> 1 {
+        return false;
+    }
+    if let Some(initial) = boundary.initial_port() {
+        if (carries ^ ports[initial]) & 1 != 0 {
+            return false;
+        }
+    }
+    if let Some(next) = boundary.outgoing_port() {
+        if (outgoing >> 63) != (ports[next] & 1) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Historical native relation metadata, retained for baseline-only consumers.
+/// Runtime Add64 uses the four forms in `AddBoundary` instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddExit {
     /// `next_carry_word` is the K-linear view `a_next ^ b_next ^ sum_next`.
