@@ -1,5 +1,5 @@
 {
-  "status": "historical CSV audit plus prepared extractor; current415 row extraction not yet run",
+  "status": "historical CSV audit and completed exact415 static stock-adapter extraction",
   "reference_commit": "c7d1865a60c506b88f20bc9905af337a88a29d97",
   "CSV_sha256": {
     "IRs/Concrete-components.csv": "c96ace69d9bdac7246d5ba597fa5f028040ec8f5cadd3e08ba6f2ed13e34023a",
@@ -72,14 +72,19 @@
     "catalogue": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-415-v1/catalogue.json",
     "catalogue_sha256": "9f706f85cdbbb9281ca1eb1ab7007d1d9725451318582121b86308572e117bb5",
     "source_records": 415,
-    "expected_ordinary_stock_sources_pending_extraction": 397,
-    "expected_unsupported_Keccak_sources_pending_extraction": 18,
-    "actual_boolean_row_total": null,
-    "unused_helper_flags": "not provided by current Source schema; do not transfer legacy69 flags by index"
+    "unused_helper_flags": "not provided by current Source schema; do not transfer legacy69 flags by index",
+    "ordinary_stock_sources": 397,
+    "unsupported_Keccak_sources": 18,
+    "ordinary_ragged_boolean_row_subtotal": 726544,
+    "ordinary_native_field_row_subtotal": 4884,
+    "full415_boolean_row_total": null
   },
   "planned_backend": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1/runtime-manifest.json",
   "planned_compiled_backend_source": "e32ca14e25309771142a339d761e86fd2f50236a",
   "planned_backend_manifest_sha256": "8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e",
-  "native_execution_for_this_task": false,
-  "scope": "legacy row sums are context only; no current415 total or cold-once timing bound has been inferred"
+  "native_execution_for_this_task": "tiny extractor compiled against frozen libraries and run once; no backend build, witness, proof or timing",
+  "scope": "legacy row sums are context only; current415 extraction gives the supported397 subtotal, excluding18 unsupported Keccak bodies",
+  "extractor_source_commit": "241f98d1fc79f869087a5c9fdaeb0b59121c0686",
+  "extraction_result_sha256": "763421d47716c80143c6d7cd867376d971f95feb0f707adefcd3184e8730f04d",
+  "extraction_manifest_sha256": "b972ab5c4f40b0f684e65953bfc5f7e6e056b4ef102849b5f769c42d5336979c"
 }
