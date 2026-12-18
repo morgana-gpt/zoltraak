@@ -69,11 +69,15 @@ fixed. Write the resulting combined claim as
 
     T = Σₖ q[k] D[k].
 
-The coefficients q are in the extension field E. Boolean chiplet bridges can
-produce additive-map coefficients, including Frobenius terms; the exact
-coefficient at each discrete address must be used. Evaluating a nonlinear
-bridge at an arbitrary point is not a substitute for extending its Boolean
-coefficient table multilinearly.
+The coefficients q are in E = GF(2¹²⁸), the challenge field containing K.
+A Boolean chiplet bridge uses a map Phi: E → E that is linear over GF(2),
+sampled after its Boolean slice claims have been fixed. In particular,
+Phi(x + y) = Phi(x) + Phi(y); Phi need not be linear over K. Its address
+weights can have the form Phi(α eq(r,t)). Such bridges can produce
+additive-map coefficients, including Frobenius terms; the exact
+coefficient at each discrete address must be used. Applying Phi to an equality
+evaluation at an arbitrary field point is not a substitute for extending its
+Boolean-address coefficient table multilinearly.
 
 The repeated map gives the equivalent linear-opening obligation
 
@@ -139,3 +143,38 @@ workload. The repeated layout is functional; its first implementation still
 performs expensive generic matrix loops, dense terminal-weight preparation
 and dense opening work. The comparison records those costs separately. Fast
 verifier evaluation remains outside this prototype's scope.
+
+A checked [map-loop follow-up](../benchmarks/word-chiplets/results/2026-12-18-repeated-map-loop-comparison/README.md)
+retains every measured proof stream while specializing row routing and trivial
+field coefficients. The two remeasured arithmetic workloads remain slower than
+their controls; dense coefficient preparation and opening remain next targets.
+The EVM timings above refer to the initial runtime, before this follow-up.
+
+## Next coefficient preparation proposal
+
+The next proposed change prepares the adjoint from existing terminal
+functionals directly. It preserves their complete target T, the existing
+challenges and the same final source coefficient vector. Only structurally
+zero affine rows may be omitted: their constant is zero and their term list
+is empty. A row that happens to evaluate to zero on a witness is not such a
+row. A nonzero constant-only row still contributes to the affine correction.
+
+For additive endpoints with the same point, Phi map and live invocation
+interval, write qₐ(t) = β Phi(αₐ e(t)), where e(t) is their shared address
+equality weight. Then source column j receives Σₐ M[a,j] qₐ(t). When the
+relevant coefficients are one, additivity gives
+
+    Σₐ qₐ(t) = β Phi((Σₐ αₐ) e(t)).
+
+A common K coefficient can remain outside this expression. General K
+coefficients cannot be moved inside Phi. Different points, maps or invocation
+intervals also require separate handling. A bounded implementation can group
+only the exact common cases and keep the existing row-stream computation as
+its fallback.
+
+For a constant-only row, its live-range contribution can use
+Σₜ Phi(α e(t)) = Phi(α Σₜ e(t)), with its K constant outside Phi. The interval
+sum must retain every high-coordinate selector for the live range. These
+identities suggest removing dense image-weight arrays and their native copy;
+the source coefficient array and existing opening costs remain. This section
+is a source-analysis proposal, with no implementation or timing claim.

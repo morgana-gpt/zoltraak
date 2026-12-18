@@ -33,6 +33,8 @@ active component per family; 128 × 2,048; or 196,608 + 4 × 517 + 123 × 516.
 There are 1,572,865 primary words in every mixed cell. The homogeneous anchor
 has 1,048,576 ADD invocations and the receipt, using 3,145,729 primary words.
 All backends use identical salted frames and public inputs.
+These arithmetic fixtures use nonoverflowing 64-bit integer ADD and 64-bit
+bitwise AND, rather than complete EVM opcode execution.
 
 The new layout does not save primary words: the existing dyadic primary also
 packs exactly the live word count. It changes ordering and linking. The

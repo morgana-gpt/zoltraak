@@ -1,0 +1,6104 @@
+{
+  "actual_false_proof_rejections": 8,
+  "allocator": "system",
+  "backends": [
+    "old_rs64",
+    "dyadic_factored",
+    "dyadic_staged",
+    "repeated_blocks"
+  ],
+  "batch_grinding_bits": 13,
+  "challenge_field_bits": 128,
+  "complete_valid_proofs": 20,
+  "condition": "million_add",
+  "diagnostic_byte_identical": 4,
+  "diagnostics": [
+    {
+      "backend": "old_rs64",
+      "packing_ms": 11.332428,
+      "profile": null,
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 20.055218999999997,
+          "inclusive_ms": 20.055218999999997,
+          "path": [
+            "Initial tiling"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00044,
+          "inclusive_ms": 0.00044,
+          "path": [
+            "Mul256 reduction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.660092,
+          "inclusive_ms": 0.660092,
+          "path": [
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.761860000000013,
+          "inclusive_ms": 90.349097,
+          "path": [
+            "Tiled PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.3495439999999999,
+          "inclusive_ms": 1.3979439999999999,
+          "path": [
+            "Tiled PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0484,
+          "inclusive_ms": 0.0484,
+          "path": [
+            "Tiled PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.11919000000000013,
+          "inclusive_ms": 15.137536,
+          "path": [
+            "Tiled PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00248,
+          "inclusive_ms": 0.00248,
+          "path": [
+            "Tiled PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.015865999999999,
+          "inclusive_ms": 15.015865999999999,
+          "path": [
+            "Tiled PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 14.522885,
+          "inclusive_ms": 14.533085,
+          "path": [
+            "Tiled PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00623,
+          "inclusive_ms": 0.0102,
+          "path": [
+            "Tiled PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.0039700000000000004,
+          "inclusive_ms": 0.0039700000000000004,
+          "path": [
+            "Tiled PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.7555929999999993,
+          "inclusive_ms": 24.343778,
+          "path": [
+            "Tiled PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 22.588185,
+          "inclusive_ms": 22.588185,
+          "path": [
+            "Tiled PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.170101,
+          "inclusive_ms": 0.170101,
+          "path": [
+            "Tiled PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.979742,
+          "inclusive_ms": 1.4842339999999998,
+          "path": [
+            "Tiled PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.504492,
+          "inclusive_ms": 0.504492,
+          "path": [
+            "Tiled PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.347981,
+          "inclusive_ms": 0.347981,
+          "path": [
+            "Tiled PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.35235099999999997,
+          "inclusive_ms": 0.35235099999999997,
+          "path": [
+            "Tiled PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.132305000000002,
+          "inclusive_ms": 15.132305000000002,
+          "path": [
+            "Tiled PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.687922,
+          "inclusive_ms": 0.687922,
+          "path": [
+            "Tiled PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.051930999999996175,
+          "inclusive_ms": 46.035832,
+          "path": [
+            "Tiled commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.001251,
+          "inclusive_ms": 0.001251,
+          "path": [
+            "Tiled commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.98265,
+          "inclusive_ms": 45.98265,
+          "path": [
+            "Tiled commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.008781999999996515,
+          "inclusive_ms": 43.528496,
+          "path": [
+            "Tiled common quadratic layer"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01378199999999552,
+          "inclusive_ms": 18.487963999999998,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.13746000000000014,
+          "inclusive_ms": 18.474182000000003,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 3.192618000000001,
+          "inclusive_ms": 3.192618000000001,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 14.855843999999998,
+          "inclusive_ms": 14.855843999999998,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.038019000000000004,
+          "inclusive_ms": 0.038019000000000004,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.141759,
+          "inclusive_ms": 0.141759,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus binds"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.007441,
+          "inclusive_ms": 0.007441,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.06745,
+          "inclusive_ms": 0.06745,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.005019999999999999,
+          "inclusive_ms": 0.005019999999999999,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.028571000000000003,
+          "inclusive_ms": 0.028571000000000003,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common transcript"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000059999999999999995,
+          "inclusive_ms": 0.000059999999999999995,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.02353000000000005,
+          "inclusive_ms": 5.071982,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common finalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.048452,
+          "inclusive_ms": 5.048452,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common finalization",
+            "Common RS64 normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05940999999999974,
+          "inclusive_ms": 19.635617,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common row and weight setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.12879000000000218,
+          "inclusive_ms": 19.576207,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.227538,
+          "inclusive_ms": 3.227538,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.219879,
+          "inclusive_ms": 16.219879,
+          "path": [
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08504099999999995,
+          "inclusive_ms": 0.32409099999999996,
+          "path": [
+            "Tiled common quadratic layer",
+            "Tiled product preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.23905,
+          "inclusive_ms": 0.23905,
+          "path": [
+            "Tiled common quadratic layer",
+            "Tiled product preparation",
+            "Tiled upper product tree"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000189,
+          "inclusive_ms": 0.000189,
+          "path": [
+            "Tiled paired Keccak rounds 11 through 1"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.159557,
+          "inclusive_ms": 3.159557,
+          "path": [
+            "Tiled scatter and linear maps"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.014270999999999923,
+          "inclusive_ms": 6.829427,
+          "path": [
+            "Tiled universal contraction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00673,
+          "inclusive_ms": 0.00673,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction active matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.476603,
+          "inclusive_ms": 5.476603,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction active projections"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0007999999999999999,
+          "inclusive_ms": 0.0007999999999999999,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction component product"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006039999999999999,
+          "inclusive_ms": 0.006039999999999999,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction row weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.324803,
+          "inclusive_ms": 1.324803,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction source folds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00017999999999999998,
+          "inclusive_ms": 0.00017999999999999998,
+          "path": [
+            "Tiled universal contraction",
+            "Contraction support ranges"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          1.3979439999999999
+        ],
+        "Commit": [
+          3,
+          15.137536
+        ],
+        "Common Boolean binds": [
+          22,
+          3.192618000000001
+        ],
+        "Common Boolean messages": [
+          22,
+          14.855843999999998
+        ],
+        "Common RS64 normalization": [
+          1,
+          5.048452
+        ],
+        "Common RS64 skip": [
+          1,
+          19.576207
+        ],
+        "Common after Keccak base": [
+          1,
+          18.487963999999998
+        ],
+        "Common axis transitions": [
+          23,
+          0.038079
+        ],
+        "Common bus binds": [
+          15,
+          0.141759
+        ],
+        "Common bus messages": [
+          15,
+          0.007441
+        ],
+        "Common finalization": [
+          1,
+          5.071982
+        ],
+        "Common native binds": [
+          22,
+          0.06745
+        ],
+        "Common native messages": [
+          22,
+          0.005019999999999999
+        ],
+        "Common reduction round": [
+          22,
+          18.474182000000003
+        ],
+        "Common row and weight setup": [
+          1,
+          19.635617
+        ],
+        "Common transcript": [
+          22,
+          0.028571000000000003
+        ],
+        "Contraction active matrices": [
+          1,
+          0.00673
+        ],
+        "Contraction active projections": [
+          1,
+          5.476603
+        ],
+        "Contraction component product": [
+          1,
+          0.0007999999999999999
+        ],
+        "Contraction row weights": [
+          1,
+          0.006039999999999999
+        ],
+        "Contraction source folds": [
+          1,
+          1.324803
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00017999999999999998
+        ],
+        "Final level": [
+          1,
+          14.533085
+        ],
+        "Fold round": [
+          18,
+          24.343778
+        ],
+        "Glue": [
+          3,
+          0.170101
+        ],
+        "Induce": [
+          3,
+          1.4842339999999998
+        ],
+        "Initial tiling": [
+          1,
+          20.055218999999997
+        ],
+        "Lanes": [
+          1,
+          0.347981
+        ],
+        "Lift": [
+          1,
+          0.35235099999999997
+        ],
+        "Merkle": [
+          4,
+          0.003731
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00044
+        ],
+        "NTT": [
+          5,
+          61.503007999999994
+        ],
+        "OOD": [
+          1,
+          0.660092
+        ],
+        "Open": [
+          3,
+          15.132305000000002
+        ],
+        "Project": [
+          6,
+          22.588185
+        ],
+        "RS64 fold": [
+          1,
+          3.227538
+        ],
+        "RS64 message": [
+          1,
+          16.219879
+        ],
+        "Repeats": [
+          1,
+          0.0484
+        ],
+        "Ring switch": [
+          1,
+          0.687922
+        ],
+        "Tail": [
+          1,
+          0.0102
+        ],
+        "Tail round": [
+          4,
+          0.0039700000000000004
+        ],
+        "Tiled PCS opening": [
+          1,
+          90.349097
+        ],
+        "Tiled commitment": [
+          1,
+          46.035832
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          43.528496
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          0.000189
+        ],
+        "Tiled product preparation": [
+          1,
+          0.32409099999999996
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          3.159557
+        ],
+        "Tiled universal contraction": [
+          1,
+          6.829427
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.23905
+        ]
+      },
+      "traced_untraced_byte_identical": true
+    },
+    {
+      "backend": "dyadic_factored",
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.07102,
+        "commitment_and_ood_ms": 49.502368999999995,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.238593
+          }
+        ],
+        "layout_compile_ms": 0.005699999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.734612,
+        "opening": {
+          "claim_preparation_ms": 0.00401,
+          "cleanup_ms": 0.49253100000000005,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 82.84801,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 83.34475099999999,
+          "word_count": 3145729
+        },
+        "pack_ms": 14.006884000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.005699999999999999,
+        "permutation_preparation_ms": 0.014110000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 83.34526100000001,
+        "total_ms": 210.957609
+      },
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00215,
+          "inclusive_ms": 0.00311,
+          "path": [
+            "Direct claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0009599999999999999,
+          "inclusive_ms": 0.0009599999999999999,
+          "path": [
+            "Direct claim preparation",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01515,
+          "inclusive_ms": 0.01515,
+          "path": [
+            "Direct descriptor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03535,
+          "inclusive_ms": 0.03535,
+          "path": [
+            "Direct projection images preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0016099999999999995,
+          "inclusive_ms": 0.00535,
+          "path": [
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0037400000000000003,
+          "inclusive_ms": 0.0037400000000000003,
+          "path": [
+            "Direct public basis selection",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.110691,
+          "inclusive_ms": 0.110691,
+          "path": [
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 7.652288,
+          "inclusive_ms": 7.652288,
+          "path": [
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.503562000000002,
+          "inclusive_ms": 43.599235,
+          "path": [
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 12.06218,
+          "inclusive_ms": 12.06218,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.121189,
+          "inclusive_ms": 16.121189,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00104,
+          "inclusive_ms": 0.00104,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04913999999999774,
+          "inclusive_ms": 9.911264,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.443621,
+          "inclusive_ms": 4.443621,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 5.418503000000001,
+          "inclusive_ms": 5.418503000000001,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05122000000000071,
+          "inclusive_ms": 45.64378,
+          "path": [
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00196,
+          "inclusive_ms": 0.00196,
+          "path": [
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.5906,
+          "inclusive_ms": 45.5906,
+          "path": [
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 6.868136,
+          "inclusive_ms": 6.868136,
+          "path": [
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0027700000000000003,
+          "inclusive_ms": 0.0027700000000000003,
+          "path": [
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 20.007319000000003,
+          "inclusive_ms": 82.8468,
+          "path": [
+            "Word factored PCS opening"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10753200000000063,
+          "inclusive_ms": 15.025757,
+          "path": [
+            "Word factored PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.0028799999999999997,
+          "inclusive_ms": 0.0028799999999999997,
+          "path": [
+            "Word factored PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.915345,
+          "inclusive_ms": 14.915345,
+          "path": [
+            "Word factored PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.247001,
+          "inclusive_ms": 0.247001,
+          "path": [
+            "Word factored PCS opening",
+            "Direct OOD batching grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.1443530000000002,
+          "inclusive_ms": 1.1897030000000002,
+          "path": [
+            "Word factored PCS opening",
+            "Factored linear basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.045349999999999994,
+          "inclusive_ms": 0.045349999999999994,
+          "path": [
+            "Word factored PCS opening",
+            "Factored linear basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.6834390000000004,
+          "inclusive_ms": 3.6925790000000003,
+          "path": [
+            "Word factored PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00484,
+          "inclusive_ms": 0.00914,
+          "path": [
+            "Word factored PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.004300000000000001,
+          "inclusive_ms": 0.004300000000000001,
+          "path": [
+            "Word factored PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.5548729999999997,
+          "inclusive_ms": 24.870759999999997,
+          "path": [
+            "Word factored PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 23.315887,
+          "inclusive_ms": 23.315887,
+          "path": [
+            "Word factored PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.16963999999999999,
+          "inclusive_ms": 0.16963999999999999,
+          "path": [
+            "Word factored PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.957762,
+          "inclusive_ms": 1.524463,
+          "path": [
+            "Word factored PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.566701,
+          "inclusive_ms": 0.566701,
+          "path": [
+            "Word factored PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.38104099999999996,
+          "inclusive_ms": 0.38104099999999996,
+          "path": [
+            "Word factored PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.34797,
+          "inclusive_ms": 0.34797,
+          "path": [
+            "Word factored PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.390566999999999,
+          "inclusive_ms": 15.390566999999999,
+          "path": [
+            "Word factored PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22313099999999997,
+          "inclusive_ms": 0.922342,
+          "path": [
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.699211,
+          "inclusive_ms": 0.699211,
+          "path": [
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.878027,
+          "inclusive_ms": 2.878027,
+          "path": [
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.222,
+          "inclusive_ms": 0.222,
+          "path": [
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.11048,
+          "inclusive_ms": 0.11048,
+          "path": [
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.032580000000000005,
+          "inclusive_ms": 0.032580000000000005,
+          "path": [
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Commit": [
+          3,
+          15.025757
+        ],
+        "Direct OOD batching grind": [
+          1,
+          0.247001
+        ],
+        "Direct claim preparation": [
+          1,
+          0.00311
+        ],
+        "Direct descriptor preparation": [
+          1,
+          0.01515
+        ],
+        "Direct factor geometry": [
+          2,
+          0.0047
+        ],
+        "Direct projection images preparation": [
+          1,
+          0.03535
+        ],
+        "Direct public basis selection": [
+          1,
+          0.00535
+        ],
+        "Factored linear basis": [
+          1,
+          1.1897030000000002
+        ],
+        "Final level": [
+          1,
+          3.6925790000000003
+        ],
+        "Fold round": [
+          18,
+          24.870759999999997
+        ],
+        "Glue": [
+          3,
+          0.16963999999999999
+        ],
+        "Induce": [
+          3,
+          1.524463
+        ],
+        "Lanes": [
+          1,
+          0.38104099999999996
+        ],
+        "Lift": [
+          1,
+          0.34797
+        ],
+        "Merkle": [
+          4,
+          0.00484
+        ],
+        "NTT": [
+          5,
+          61.072646000000006
+        ],
+        "OOD": [
+          1,
+          0.699211
+        ],
+        "Open": [
+          3,
+          15.390566999999999
+        ],
+        "Project": [
+          6,
+          23.315887
+        ],
+        "Repeats": [
+          1,
+          0.045349999999999994
+        ],
+        "Tail": [
+          1,
+          0.00914
+        ],
+        "Tail round": [
+          4,
+          0.004300000000000001
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          12.06218
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.121189
+        ],
+        "Word Add claim construction": [
+          1,
+          0.110691
+        ],
+        "Word Add packed affine operands": [
+          1,
+          7.652288
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          43.599235
+        ],
+        "Word base PCS commitment": [
+          1,
+          45.64378
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.868136
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0027700000000000003
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.00104
+        ],
+        "Word factored PCS opening": [
+          1,
+          82.8468
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.443621
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.911264
+        ],
+        "Word factored cubic response": [
+          20,
+          5.418503000000001
+        ],
+        "Word initial OOD sample": [
+          1,
+          0.922342
+        ],
+        "Word primary stack collection": [
+          1,
+          2.878027
+        ],
+        "Word ring map construction": [
+          1,
+          0.222
+        ],
+        "Word ring map grind": [
+          1,
+          0.11048
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.032580000000000005
+        ]
+      },
+      "traced_untraced_byte_identical": true
+    },
+    {
+      "backend": "dyadic_staged",
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 141.662741,
+        "commitment_and_ood_ms": 63.522754,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.151303000000006
+          }
+        ],
+        "layout_compile_ms": 0.0028499999999999997,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 5.881723999999999,
+        "opening": {
+          "claim_preparation_ms": 0.00153,
+          "cleanup_ms": 0.481921,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 58.421730999999994,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 58.905462,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.898727000000001,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0059900000000000005,
+        "permutation_preparation_ms": 0.0111,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.004,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 80.81749500000001,
+          "matrix_coefficients_ms": 0.00266,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.01163,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.00399,
+          "primary_coefficients_ms": 0.00183,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 14.236964,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.0031200000000000004,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 29.09362,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 17.468242
+        },
+        "sumcheck_and_pcs_opening_ms": 58.906062,
+        "total_ms": 340.07641
+      },
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.030040000000000004,
+          "inclusive_ms": 0.0809,
+          "path": [
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.050859999999999995,
+          "inclusive_ms": 0.050859999999999995,
+          "path": [
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10041100000000025,
+          "inclusive_ms": 15.237167,
+          "path": [
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00267,
+          "inclusive_ms": 0.00267,
+          "path": [
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.134086,
+          "inclusive_ms": 15.134086,
+          "path": [
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.058662,
+          "inclusive_ms": 1.068162,
+          "path": [
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00523,
+          "inclusive_ms": 0.0095,
+          "path": [
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.0042699999999999995,
+          "inclusive_ms": 0.0042699999999999995,
+          "path": [
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.3100939999999992,
+          "inclusive_ms": 13.624432999999998,
+          "path": [
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 12.314338999999999,
+          "inclusive_ms": 12.314338999999999,
+          "path": [
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.17121000000000003,
+          "inclusive_ms": 0.17121000000000003,
+          "path": [
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9875619999999999,
+          "inclusive_ms": 1.5378340000000001,
+          "path": [
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.550272,
+          "inclusive_ms": 0.550272,
+          "path": [
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.374161,
+          "inclusive_ms": 0.374161,
+          "path": [
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.13773,
+          "inclusive_ms": 0.13773,
+          "path": [
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.140464999999999,
+          "inclusive_ms": 15.140464999999999,
+          "path": [
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.231371,
+          "inclusive_ms": 0.231371,
+          "path": [
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 7,
+          "exclusive_ms": 0.00127,
+          "inclusive_ms": 0.00127,
+          "path": [
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 7,
+          "exclusive_ms": 0.00569,
+          "inclusive_ms": 0.00569,
+          "path": [
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.109291,
+          "inclusive_ms": 0.109291,
+          "path": [
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 8.11598,
+          "inclusive_ms": 8.11598,
+          "path": [
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 4.8777919999999995,
+          "inclusive_ms": 43.082424,
+          "path": [
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 12.062479,
+          "inclusive_ms": 12.062479,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.285949000000002,
+          "inclusive_ms": 16.285949000000002,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00089,
+          "inclusive_ms": 0.00089,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04646999999999757,
+          "inclusive_ms": 9.855314,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.628290000000001,
+          "inclusive_ms": 4.628290000000001,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 5.180554000000001,
+          "inclusive_ms": 5.180554000000001,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.045110000000001094,
+          "inclusive_ms": 45.879311,
+          "path": [
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00164,
+          "inclusive_ms": 0.00164,
+          "path": [
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.832561,
+          "inclusive_ms": 45.832561,
+          "path": [
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 6.9061449999999995,
+          "inclusive_ms": 6.9061449999999995,
+          "path": [
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0025900000000000003,
+          "inclusive_ms": 0.0025900000000000003,
+          "path": [
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04283800000001037,
+          "inclusive_ms": 43.122564000000004,
+          "path": [
+            "Word frontier first bind"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 3.684868,
+          "inclusive_ms": 3.684868,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind equality prefix"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 0.044722,
+          "inclusive_ms": 0.044722,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind map images"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 0.009741,
+          "inclusive_ms": 0.009741,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind nibble tables"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 7.348188,
+          "inclusive_ms": 7.348188,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind values"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 21.487903,
+          "inclusive_ms": 21.487903,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind weight allocation"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 10.504304000000001,
+          "inclusive_ms": 10.504304000000001,
+          "path": [
+            "Word frontier first bind",
+            "Word frontier first-bind weight application"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.030668999999997837,
+          "inclusive_ms": 12.298789,
+          "path": [
+            "Word frontier first response"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 12.268120000000001,
+          "inclusive_ms": 12.268120000000001,
+          "path": [
+            "Word frontier first response",
+            "Word frontier paired slice projection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.055125000000003865,
+          "inclusive_ms": 18.670406,
+          "path": [
+            "Word frontier later rounds"
+          ]
+        },
+        {
+          "calls": 19,
+          "exclusive_ms": 14.222681999999995,
+          "inclusive_ms": 14.222681999999995,
+          "path": [
+            "Word frontier later rounds",
+            "Staged prefix quadratic bind"
+          ]
+        },
+        {
+          "calls": 19,
+          "exclusive_ms": 4.392599,
+          "inclusive_ms": 4.392599,
+          "path": [
+            "Word frontier later rounds",
+            "Staged prefix quadratic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0014,
+          "inclusive_ms": 0.0014,
+          "path": [
+            "Word frontier packed port preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00148,
+          "inclusive_ms": 0.00148,
+          "path": [
+            "Word frontier public grouping"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.004430999999999999,
+          "inclusive_ms": 0.004430999999999999,
+          "path": [
+            "Word frontier terminal values and batching"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.8360120000000001,
+          "inclusive_ms": 1.5188540000000001,
+          "path": [
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.6828420000000001,
+          "inclusive_ms": 0.6828420000000001,
+          "path": [
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 15.796577999999998,
+          "inclusive_ms": 15.796577999999998,
+          "path": [
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.23037,
+          "inclusive_ms": 0.23037,
+          "path": [
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08195999999999999,
+          "inclusive_ms": 0.08195999999999999,
+          "path": [
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.309521,
+          "inclusive_ms": 0.309521,
+          "path": [
+            "Word stack written-lane padding"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.0809
+        ],
+        "Commit": [
+          3,
+          15.237167
+        ],
+        "Final level": [
+          1,
+          1.068162
+        ],
+        "Fold round": [
+          18,
+          13.624432999999998
+        ],
+        "Glue": [
+          3,
+          0.17121000000000003
+        ],
+        "Induce": [
+          3,
+          1.5378340000000001
+        ],
+        "Lanes": [
+          1,
+          0.374161
+        ],
+        "Lift": [
+          1,
+          0.13773
+        ],
+        "Merkle": [
+          4,
+          0.00431
+        ],
+        "NTT": [
+          5,
+          61.516919
+        ],
+        "OOD": [
+          1,
+          0.6828420000000001
+        ],
+        "Open": [
+          3,
+          15.140464999999999
+        ],
+        "Project": [
+          6,
+          12.314338999999999
+        ],
+        "Repeats": [
+          1,
+          0.050859999999999995
+        ],
+        "Ring switch": [
+          1,
+          0.231371
+        ],
+        "Staged prefix quadratic bind": [
+          26,
+          14.223951999999997
+        ],
+        "Staged prefix quadratic response": [
+          26,
+          4.398289
+        ],
+        "Tail": [
+          1,
+          0.0095
+        ],
+        "Tail round": [
+          4,
+          0.0042699999999999995
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          12.062479
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.285949000000002
+        ],
+        "Word Add claim construction": [
+          1,
+          0.109291
+        ],
+        "Word Add packed affine operands": [
+          1,
+          8.11598
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          43.082424
+        ],
+        "Word base PCS commitment": [
+          1,
+          45.879311
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.9061449999999995
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0025900000000000003
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.00089
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.628290000000001
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          9.855314
+        ],
+        "Word factored cubic response": [
+          20,
+          5.180554000000001
+        ],
+        "Word frontier first bind": [
+          1,
+          43.122564000000004
+        ],
+        "Word frontier first response": [
+          1,
+          12.298789
+        ],
+        "Word frontier first-bind equality prefix": [
+          5,
+          3.684868
+        ],
+        "Word frontier first-bind map images": [
+          5,
+          0.044722
+        ],
+        "Word frontier first-bind nibble tables": [
+          5,
+          0.009741
+        ],
+        "Word frontier first-bind values": [
+          5,
+          7.348188
+        ],
+        "Word frontier first-bind weight allocation": [
+          5,
+          21.487903
+        ],
+        "Word frontier first-bind weight application": [
+          5,
+          10.504304000000001
+        ],
+        "Word frontier later rounds": [
+          1,
+          18.670406
+        ],
+        "Word frontier packed port preparation": [
+          1,
+          0.0014
+        ],
+        "Word frontier paired slice projection": [
+          5,
+          12.268120000000001
+        ],
+        "Word frontier public grouping": [
+          1,
+          0.00148
+        ],
+        "Word frontier terminal values and batching": [
+          1,
+          0.004430999999999999
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.5188540000000001
+        ],
+        "Word primary stack collection": [
+          1,
+          15.796577999999998
+        ],
+        "Word ring map construction": [
+          1,
+          0.23037
+        ],
+        "Word ring map grind": [
+          1,
+          0.08195999999999999
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.309521
+        ]
+      },
+      "traced_untraced_byte_identical": true
+    },
+    {
+      "backend": "repeated_blocks",
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 300.250364,
+        "commitment_and_ood_ms": 50.750132,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 60.500506
+          }
+        ],
+        "layout_compile_ms": 0.0029000000000000002,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 19.115827,
+        "opening": {
+          "claim_preparation_ms": 0.00683,
+          "cleanup_ms": 13.647783,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 78.20953899999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.658524,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 82.64362899999999,
+          "total_ms": 230.166855,
+          "word_count": 3145729
+        },
+        "pack_ms": 8.784151,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.008209999999999999,
+        "permutation_preparation_ms": 0.008511000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 230.168055,
+        "total_ms": 669.621175
+      },
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 147.128205,
+          "inclusive_ms": 147.128205,
+          "path": [
+            "Direct dense chiplet weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 153.1055,
+          "inclusive_ms": 153.1055,
+          "path": [
+            "Direct primary adjoint"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.000451,
+          "inclusive_ms": 0.000451,
+          "path": [
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.116351,
+          "inclusive_ms": 0.116351,
+          "path": [
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 7.696428,
+          "inclusive_ms": 7.696428,
+          "path": [
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.513974000000005,
+          "inclusive_ms": 44.141707000000004,
+          "path": [
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 12.215529,
+          "inclusive_ms": 12.215529,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.24877,
+          "inclusive_ms": 16.24877,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00094,
+          "inclusive_ms": 0.00094,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word cubic factor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04984900000000003,
+          "inclusive_ms": 10.162493999999999,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 4.732133,
+          "inclusive_ms": 4.732133,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic binds"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 5.380511999999999,
+          "inclusive_ms": 5.380511999999999,
+          "path": [
+            "Word Boolean RS64 arithmetic",
+            "Word factored cubic product sumcheck",
+            "Word factored cubic response"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0027,
+          "inclusive_ms": 0.0027,
+          "path": [
+            "Word PCS claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 15.700417999999999,
+          "inclusive_ms": 78.207699,
+          "path": [
+            "Word PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.026359999999999988,
+          "inclusive_ms": 0.07716999999999999,
+          "path": [
+            "Word PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.05081,
+          "inclusive_ms": 0.05081,
+          "path": [
+            "Word PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10105099999999867,
+          "inclusive_ms": 19.390877,
+          "path": [
+            "Word PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.002209,
+          "inclusive_ms": 0.002209,
+          "path": [
+            "Word PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 19.287616999999997,
+          "inclusive_ms": 19.287616999999997,
+          "path": [
+            "Word PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.460832999999999,
+          "inclusive_ms": 5.471552999999999,
+          "path": [
+            "Word PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00668,
+          "inclusive_ms": 0.01072,
+          "path": [
+            "Word PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.00404,
+          "inclusive_ms": 0.00404,
+          "path": [
+            "Word PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.3708639999999992,
+          "inclusive_ms": 19.957378999999996,
+          "path": [
+            "Word PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 18.586515,
+          "inclusive_ms": 18.586515,
+          "path": [
+            "Word PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.152281,
+          "inclusive_ms": 0.152281,
+          "path": [
+            "Word PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9900520000000002,
+          "inclusive_ms": 1.431273,
+          "path": [
+            "Word PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.441221,
+          "inclusive_ms": 0.441221,
+          "path": [
+            "Word PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.434931,
+          "inclusive_ms": 0.434931,
+          "path": [
+            "Word PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.145,
+          "inclusive_ms": 0.145,
+          "path": [
+            "Word PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.542055,
+          "inclusive_ms": 14.542055,
+          "path": [
+            "Word PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.9047620000000001,
+          "inclusive_ms": 0.9047620000000001,
+          "path": [
+            "Word PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03993999999999431,
+          "inclusive_ms": 45.335099,
+          "path": [
+            "Word base PCS commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00099,
+          "inclusive_ms": 0.00099,
+          "path": [
+            "Word base PCS commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 45.294169000000004,
+          "inclusive_ms": 45.294169000000004,
+          "path": [
+            "Word base PCS commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 6.905256,
+          "inclusive_ms": 6.905256,
+          "path": [
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00213,
+          "inclusive_ms": 0.00213,
+          "path": [
+            "Word commitment transcript setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.163953,
+          "inclusive_ms": 1.836044,
+          "path": [
+            "Word initial OOD sample"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.672091,
+          "inclusive_ms": 0.672091,
+          "path": [
+            "Word initial OOD sample",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 13.645283,
+          "inclusive_ms": 13.645283,
+          "path": [
+            "Word opening cleanup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.458729,
+          "inclusive_ms": 3.458729,
+          "path": [
+            "Word primary stack collection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 55.651494,
+          "inclusive_ms": 55.651494,
+          "path": [
+            "Word product sumcheck"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22158,
+          "inclusive_ms": 0.22158,
+          "path": [
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.743582,
+          "inclusive_ms": 0.743582,
+          "path": [
+            "Word ring map grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.10647100000000001,
+          "inclusive_ms": 0.10647100000000001,
+          "path": [
+            "Word stack written-lane padding"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 82.634659,
+          "inclusive_ms": 82.634659,
+          "path": [
+            "Word sumcheck tables"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          0.07716999999999999
+        ],
+        "Commit": [
+          3,
+          19.390877
+        ],
+        "Direct dense chiplet weights": [
+          1,
+          147.128205
+        ],
+        "Direct primary adjoint": [
+          1,
+          153.1055
+        ],
+        "Direct public basis selection": [
+          1,
+          0.000451
+        ],
+        "Final level": [
+          1,
+          5.471552999999999
+        ],
+        "Fold round": [
+          18,
+          19.957378999999996
+        ],
+        "Glue": [
+          3,
+          0.152281
+        ],
+        "Induce": [
+          3,
+          1.431273
+        ],
+        "Lanes": [
+          1,
+          0.434931
+        ],
+        "Lift": [
+          1,
+          0.145
+        ],
+        "Merkle": [
+          4,
+          0.0031990000000000005
+        ],
+        "NTT": [
+          5,
+          65.023007
+        ],
+        "OOD": [
+          1,
+          0.672091
+        ],
+        "Open": [
+          3,
+          14.542055
+        ],
+        "Project": [
+          6,
+          18.586515
+        ],
+        "Repeats": [
+          1,
+          0.05081
+        ],
+        "Ring switch": [
+          1,
+          0.9047620000000001
+        ],
+        "Tail": [
+          1,
+          0.01072
+        ],
+        "Tail round": [
+          4,
+          0.00404
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          12.215529
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.24877
+        ],
+        "Word Add claim construction": [
+          1,
+          0.116351
+        ],
+        "Word Add packed affine operands": [
+          1,
+          7.696428
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          44.141707000000004
+        ],
+        "Word PCS claim preparation": [
+          1,
+          0.0027
+        ],
+        "Word PCS opening": [
+          1,
+          78.207699
+        ],
+        "Word base PCS commitment": [
+          1,
+          45.335099
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.905256
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.00213
+        ],
+        "Word cubic factor preparation": [
+          1,
+          0.00094
+        ],
+        "Word factored cubic binds": [
+          20,
+          4.732133
+        ],
+        "Word factored cubic product sumcheck": [
+          1,
+          10.162493999999999
+        ],
+        "Word factored cubic response": [
+          20,
+          5.380511999999999
+        ],
+        "Word initial OOD sample": [
+          1,
+          1.836044
+        ],
+        "Word opening cleanup": [
+          1,
+          13.645283
+        ],
+        "Word primary stack collection": [
+          1,
+          3.458729
+        ],
+        "Word product sumcheck": [
+          1,
+          55.651494
+        ],
+        "Word ring map construction": [
+          1,
+          0.22158
+        ],
+        "Word ring map grind": [
+          1,
+          0.743582
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.10647100000000001
+        ],
+        "Word sumcheck tables": [
+          1,
+          82.634659
+        ]
+      },
+      "traced_untraced_byte_identical": true
+    }
+  ],
+  "fresh_measured_salts_per_backend": 4,
+  "log_inv_rate": 1,
+  "metadata": {
+    "ADD": 1048576,
+    "AND": 0,
+    "counts": [
+      1048576,
+      1
+    ],
+    "default_key": {
+      "addition_image_ports": 5,
+      "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry_primary_words": 1,
+      "linear_initial_residual_bits": 1,
+      "nonlinear_carry_products": 64,
+      "prepare_key_ms": 0.01694,
+      "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+      "source_arithmetic_components": [
+        {
+          "invocations": [
+            {
+              "chiplet": 2,
+              "image_rows": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "matrix": {
+            "rows": [
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": []
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              }
+            ],
+            "witness_words": 3
+          }
+        },
+        {
+          "invocations": [],
+          "matrix": {
+            "rows": [],
+            "witness_words": 1
+          }
+        }
+      ],
+      "source_build_ms": 0.012700999999999999,
+      "source_primary_words_per_addition": 3
+    },
+    "entry_component": 1,
+    "old_key": {
+      "boolean_rows": 65,
+      "entry_primary_words": 1,
+      "padded_boolean_rows": 128,
+      "prepare_key_ms": 1.115113,
+      "profile": {
+        "boolean": "Rs64",
+        "chunk_bits": 8,
+        "x_max": 24,
+        "y_max": 24,
+        "z_max": 16
+      },
+      "program_id": "Digest([229, 80, 19, 214, 174, 9, 95, 167, 178, 255, 3, 2, 151, 64, 67, 139, 133, 125, 125, 133, 219, 144, 159, 117, 119, 199, 6, 203, 21, 71, 137, 53])",
+      "prover_api": "pack_frames then prove_owned; returned packed buffer is transferred without an avoidable clone",
+      "source": {
+        "components": [
+          {
+            "left": [],
+            "relation": {
+              "constraints": {
+                "add": [
+                  {
+                    "constant": false,
+                    "terms": [
+                      0,
+                      64,
+                      128
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      0,
+                      1,
+                      64,
+                      65,
+                      128,
+                      129
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      1,
+                      2,
+                      65,
+                      66,
+                      129,
+                      130
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      2,
+                      3,
+                      66,
+                      67,
+                      130,
+                      131
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      3,
+                      4,
+                      67,
+                      68,
+                      131,
+                      132
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      4,
+                      5,
+                      68,
+                      69,
+                      132,
+                      133
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      5,
+                      6,
+                      69,
+                      70,
+                      133,
+                      134
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      6,
+                      7,
+                      70,
+                      71,
+                      134,
+                      135
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      7,
+                      8,
+                      71,
+                      72,
+                      135,
+                      136
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      8,
+                      9,
+                      72,
+                      73,
+                      136,
+                      137
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      9,
+                      10,
+                      73,
+                      74,
+                      137,
+                      138
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      10,
+                      11,
+                      74,
+                      75,
+                      138,
+                      139
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      11,
+                      12,
+                      75,
+                      76,
+                      139,
+                      140
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      12,
+                      13,
+                      76,
+                      77,
+                      140,
+                      141
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      13,
+                      14,
+                      77,
+                      78,
+                      141,
+                      142
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      14,
+                      15,
+                      78,
+                      79,
+                      142,
+                      143
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      15,
+                      16,
+                      79,
+                      80,
+                      143,
+                      144
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      16,
+                      17,
+                      80,
+                      81,
+                      144,
+                      145
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      17,
+                      18,
+                      81,
+                      82,
+                      145,
+                      146
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      18,
+                      19,
+                      82,
+                      83,
+                      146,
+                      147
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      19,
+                      20,
+                      83,
+                      84,
+                      147,
+                      148
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      20,
+                      21,
+                      84,
+                      85,
+                      148,
+                      149
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      21,
+                      22,
+                      85,
+                      86,
+                      149,
+                      150
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      22,
+                      23,
+                      86,
+                      87,
+                      150,
+                      151
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      23,
+                      24,
+                      87,
+                      88,
+                      151,
+                      152
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      24,
+                      25,
+                      88,
+                      89,
+                      152,
+                      153
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      25,
+                      26,
+                      89,
+                      90,
+                      153,
+                      154
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      26,
+                      27,
+                      90,
+                      91,
+                      154,
+                      155
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      27,
+                      28,
+                      91,
+                      92,
+                      155,
+                      156
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      28,
+                      29,
+                      92,
+                      93,
+                      156,
+                      157
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      29,
+                      30,
+                      93,
+                      94,
+                      157,
+                      158
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      30,
+                      31,
+                      94,
+                      95,
+                      158,
+                      159
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      31,
+                      32,
+                      95,
+                      96,
+                      159,
+                      160
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      32,
+                      33,
+                      96,
+                      97,
+                      160,
+                      161
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      33,
+                      34,
+                      97,
+                      98,
+                      161,
+                      162
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      34,
+                      35,
+                      98,
+                      99,
+                      162,
+                      163
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      35,
+                      36,
+                      99,
+                      100,
+                      163,
+                      164
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      36,
+                      37,
+                      100,
+                      101,
+                      164,
+                      165
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      37,
+                      38,
+                      101,
+                      102,
+                      165,
+                      166
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      38,
+                      39,
+                      102,
+                      103,
+                      166,
+                      167
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      39,
+                      40,
+                      103,
+                      104,
+                      167,
+                      168
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      40,
+                      41,
+                      104,
+                      105,
+                      168,
+                      169
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      41,
+                      42,
+                      105,
+                      106,
+                      169,
+                      170
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      42,
+                      43,
+                      106,
+                      107,
+                      170,
+                      171
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      43,
+                      44,
+                      107,
+                      108,
+                      171,
+                      172
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      44,
+                      45,
+                      108,
+                      109,
+                      172,
+                      173
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      45,
+                      46,
+                      109,
+                      110,
+                      173,
+                      174
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      46,
+                      47,
+                      110,
+                      111,
+                      174,
+                      175
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      47,
+                      48,
+                      111,
+                      112,
+                      175,
+                      176
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      48,
+                      49,
+                      112,
+                      113,
+                      176,
+                      177
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      49,
+                      50,
+                      113,
+                      114,
+                      177,
+                      178
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      50,
+                      51,
+                      114,
+                      115,
+                      178,
+                      179
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      51,
+                      52,
+                      115,
+                      116,
+                      179,
+                      180
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      52,
+                      53,
+                      116,
+                      117,
+                      180,
+                      181
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      53,
+                      54,
+                      117,
+                      118,
+                      181,
+                      182
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      54,
+                      55,
+                      118,
+                      119,
+                      182,
+                      183
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      55,
+                      56,
+                      119,
+                      120,
+                      183,
+                      184
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      56,
+                      57,
+                      120,
+                      121,
+                      184,
+                      185
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      57,
+                      58,
+                      121,
+                      122,
+                      185,
+                      186
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      58,
+                      59,
+                      122,
+                      123,
+                      186,
+                      187
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      59,
+                      60,
+                      123,
+                      124,
+                      187,
+                      188
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      60,
+                      61,
+                      124,
+                      125,
+                      188,
+                      189
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      61,
+                      62,
+                      125,
+                      126,
+                      189,
+                      190
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      62,
+                      63,
+                      126,
+                      127,
+                      190,
+                      191
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      63,
+                      127,
+                      191
+                    ]
+                  }
+                ],
+                "left": [
+                  {
+                    "constant": false,
+                    "terms": []
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      64,
+                      128
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      65,
+                      129
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      66,
+                      130
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      67,
+                      131
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      68,
+                      132
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      69,
+                      133
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      70,
+                      134
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      71,
+                      135
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      72,
+                      136
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      73,
+                      137
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      74,
+                      138
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      75,
+                      139
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      76,
+                      140
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      77,
+                      141
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      78,
+                      142
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      79,
+                      143
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      80,
+                      144
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      81,
+                      145
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      82,
+                      146
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      83,
+                      147
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      84,
+                      148
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      85,
+                      149
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      86,
+                      150
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      87,
+                      151
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      88,
+                      152
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      89,
+                      153
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      90,
+                      154
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      91,
+                      155
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      92,
+                      156
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      93,
+                      157
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      94,
+                      158
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      95,
+                      159
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      96,
+                      160
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      97,
+                      161
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      98,
+                      162
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      99,
+                      163
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      100,
+                      164
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      101,
+                      165
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      102,
+                      166
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      103,
+                      167
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      104,
+                      168
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      105,
+                      169
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      106,
+                      170
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      107,
+                      171
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      108,
+                      172
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      109,
+                      173
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      110,
+                      174
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      111,
+                      175
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      112,
+                      176
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      113,
+                      177
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      114,
+                      178
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      115,
+                      179
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      116,
+                      180
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      117,
+                      181
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      118,
+                      182
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      119,
+                      183
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      120,
+                      184
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      121,
+                      185
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      122,
+                      186
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      123,
+                      187
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      124,
+                      188
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      125,
+                      189
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      126,
+                      190
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      127,
+                      191
+                    ]
+                  }
+                ],
+                "right": [
+                  {
+                    "constant": false,
+                    "terms": []
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      0,
+                      128
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      1,
+                      129
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      2,
+                      130
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      3,
+                      131
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      4,
+                      132
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      5,
+                      133
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      6,
+                      134
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      7,
+                      135
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      8,
+                      136
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      9,
+                      137
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      10,
+                      138
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      11,
+                      139
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      12,
+                      140
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      13,
+                      141
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      14,
+                      142
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      15,
+                      143
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      16,
+                      144
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      17,
+                      145
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      18,
+                      146
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      19,
+                      147
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      20,
+                      148
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      21,
+                      149
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      22,
+                      150
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      23,
+                      151
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      24,
+                      152
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      25,
+                      153
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      26,
+                      154
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      27,
+                      155
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      28,
+                      156
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      29,
+                      157
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      30,
+                      158
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      31,
+                      159
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      32,
+                      160
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      33,
+                      161
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      34,
+                      162
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      35,
+                      163
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      36,
+                      164
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      37,
+                      165
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      38,
+                      166
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      39,
+                      167
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      40,
+                      168
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      41,
+                      169
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      42,
+                      170
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      43,
+                      171
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      44,
+                      172
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      45,
+                      173
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      46,
+                      174
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      47,
+                      175
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      48,
+                      176
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      49,
+                      177
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      50,
+                      178
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      51,
+                      179
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      52,
+                      180
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      53,
+                      181
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      54,
+                      182
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      55,
+                      183
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      56,
+                      184
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      57,
+                      185
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      58,
+                      186
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      59,
+                      187
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      60,
+                      188
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      61,
+                      189
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      62,
+                      190
+                    ]
+                  },
+                  {
+                    "constant": false,
+                    "terms": [
+                      63,
+                      191
+                    ]
+                  }
+                ]
+              },
+              "kind": "r1cs"
+            },
+            "right": [],
+            "witness_words": 3
+          },
+          {
+            "left": [],
+            "relation": {
+              "kind": "field_r1cs",
+              "rows": [
+                [
+                  {
+                    "constant": [
+                      0,
+                      0
+                    ],
+                    "terms": []
+                  },
+                  {
+                    "constant": [
+                      0,
+                      0
+                    ],
+                    "terms": []
+                  },
+                  {
+                    "constant": [
+                      0,
+                      0
+                    ],
+                    "terms": []
+                  }
+                ]
+              ]
+            },
+            "right": [
+              [
+                {
+                  "constant": 0
+                },
+                {
+                  "constant": 1
+                },
+                {
+                  "witness": 0
+                }
+              ]
+            ],
+            "witness_words": 1
+          }
+        ],
+        "entry": 1,
+        "version": 14
+      },
+      "source_build_ms": 0.19933,
+      "source_primary_words_per_addition": 3
+    },
+    "repeated_key": {
+      "addition_image_ports": 5,
+      "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry_primary_words": 1,
+      "linear_initial_residual_bits": 1,
+      "nonlinear_carry_products": 64,
+      "prepare_key_ms": 0.00776,
+      "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+      "source_arithmetic_components": [
+        {
+          "invocations": [
+            {
+              "chiplet": 2,
+              "image_rows": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "matrix": {
+            "rows": [
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": []
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              }
+            ],
+            "witness_words": 3
+          }
+        },
+        {
+          "invocations": [],
+          "matrix": {
+            "rows": [],
+            "witness_words": 1
+          }
+        }
+      ],
+      "source_build_ms": 0.014039999999999999,
+      "source_primary_words_per_addition": 3
+    },
+    "source_components": 2,
+    "staged_key": {
+      "addition_image_ports": 5,
+      "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+      "bus_live_counts": [
+        0,
+        1
+      ],
+      "entry_primary_words": 1,
+      "linear_initial_residual_bits": 1,
+      "nonlinear_carry_products": 64,
+      "prepare_key_ms": 0.0059889999999999995,
+      "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+      "source_arithmetic_components": [
+        {
+          "invocations": [
+            {
+              "chiplet": 2,
+              "image_rows": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "matrix": {
+            "rows": [
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              },
+              {
+                "constant": 0,
+                "terms": []
+              },
+              {
+                "constant": 0,
+                "terms": [
+                  {
+                    "coefficient": 1,
+                    "column": 0
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 1
+                  },
+                  {
+                    "coefficient": 1,
+                    "column": 2
+                  }
+                ]
+              }
+            ],
+            "witness_words": 3
+          }
+        },
+        {
+          "invocations": [],
+          "matrix": {
+            "rows": [],
+            "witness_words": 1
+          }
+        }
+      ],
+      "source_build_ms": 0.00904,
+      "source_primary_words_per_addition": 3
+    }
+  },
+  "native_workers": 4,
+  "negative_controls": [
+    {
+      "backend": "old_rs64",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-old_rs64-wrong_add.proof",
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "dyadic_factored",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-dyadic_factored-wrong_add.proof",
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "dyadic_staged",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-dyadic_staged-wrong_add.proof",
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "repeated_blocks",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-repeated_blocks-wrong_add.proof",
+      "reason": "wrong_add"
+    },
+    {
+      "backend": "old_rs64",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-old_rs64-wrong_nonce.proof",
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "dyadic_factored",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-dyadic_factored-wrong_nonce.proof",
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "dyadic_staged",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-dyadic_staged-wrong_nonce.proof",
+      "reason": "wrong_nonce"
+    },
+    {
+      "backend": "repeated_blocks",
+      "generated_false_proof_rejected": true,
+      "proof_file": "false-repeated_blocks-wrong_nonce.proof",
+      "reason": "wrong_nonce"
+    }
+  ],
+  "ood_grinding_bits": 15,
+  "orders": [
+    {
+      "order": [
+        "repeated_blocks",
+        "old_rs64",
+        "dyadic_factored",
+        "dyadic_staged"
+      ],
+      "salt": 0
+    },
+    {
+      "order": [
+        "old_rs64",
+        "dyadic_factored",
+        "dyadic_staged",
+        "repeated_blocks"
+      ],
+      "salt": 1
+    },
+    {
+      "order": [
+        "dyadic_factored",
+        "dyadic_staged",
+        "repeated_blocks",
+        "old_rs64"
+      ],
+      "salt": 2
+    },
+    {
+      "order": [
+        "dyadic_staged",
+        "repeated_blocks",
+        "old_rs64",
+        "dyadic_factored"
+      ],
+      "salt": 3
+    },
+    {
+      "order": [
+        "repeated_blocks",
+        "old_rs64",
+        "dyadic_factored",
+        "dyadic_staged"
+      ],
+      "salt": 4
+    }
+  ],
+  "pinned_round_target_bits": 125,
+  "primary_words": 3145729,
+  "rayon_workers": 4,
+  "samples": [
+    {
+      "accepted": true,
+      "backend": "repeated_blocks",
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 71.630003,
+      "header": null,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 294.794041,
+        "commitment_and_ood_ms": 65.809369,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 64.76783599999999
+          }
+        ],
+        "layout_compile_ms": 0.00232,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 42.567383,
+        "opening": {
+          "claim_preparation_ms": 0.0046890000000000005,
+          "cleanup_ms": 13.736233,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 94.092878,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 54.870773,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 80.79036500000001,
+          "total_ms": 243.495538,
+          "word_count": 3145729
+        },
+        "pack_ms": 21.571312,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.020590999999999998,
+        "permutation_preparation_ms": 0.01223,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 243.497018,
+        "total_ms": 733.318669
+      },
+      "proof_bytes": 214440,
+      "proof_file": "repeated_blocks-0.proof",
+      "prove_ms": 745.307697,
+      "salt": 0,
+      "trailing_rejected": true,
+      "verify_ms": 332.735993,
+      "warmup": true,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 71.630003,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "packing_ms": 11.794059,
+      "position": 1,
+      "profile": null,
+      "proof_bytes": 222369,
+      "proof_file": "old_rs64-0.proof",
+      "prove_ms": 239.318307,
+      "salt": 0,
+      "trailing_rejected": true,
+      "verify_ms": 4.657121999999999,
+      "warmup": true,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_factored",
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 71.630003,
+      "header": null,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 0.0711,
+        "commitment_and_ood_ms": 64.33364499999999,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.323493
+          }
+        ],
+        "layout_compile_ms": 0.0044,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.460708,
+        "opening": {
+          "claim_preparation_ms": 0.0035700000000000003,
+          "cleanup_ms": 0.40392100000000003,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 87.40254,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 87.810351,
+          "word_count": 3145729
+        },
+        "pack_ms": 23.252636,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00645,
+        "permutation_preparation_ms": 0.013649999999999999,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 87.81115100000001,
+        "total_ms": 242.311284
+      },
+      "proof_bytes": 213920,
+      "proof_file": "dyadic_factored-0.proof",
+      "prove_ms": 252.378419,
+      "salt": 0,
+      "trailing_rejected": true,
+      "verify_ms": 4.587491,
+      "warmup": true,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_staged",
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 71.630003,
+      "header": null,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 142.375594,
+        "commitment_and_ood_ms": 63.833584,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.287483
+          }
+        ],
+        "layout_compile_ms": 0.00198,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.5742780000000005,
+        "opening": {
+          "claim_preparation_ms": 0.00152,
+          "cleanup_ms": 0.39947099999999997,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.382724,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 76.783935,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.912676,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00523,
+        "permutation_preparation_ms": 0.011729999999999999,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00404,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 79.68006299999999,
+          "matrix_coefficients_ms": 0.00268,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00596,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.00362,
+          "primary_coefficients_ms": 0.00241,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 10.280165,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00464,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 32.839149,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.532027
+        },
+        "sumcheck_and_pcs_opening_ms": 76.78470499999999,
+        "total_ms": 360.82056
+      },
+      "proof_bytes": 216064,
+      "proof_file": "dyadic_staged-0.proof",
+      "prove_ms": 360.83285,
+      "salt": 0,
+      "trailing_rejected": true,
+      "verify_ms": 5.721054,
+      "warmup": true,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 61.265798000000004,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "packing_ms": 12.43496,
+      "position": 0,
+      "profile": null,
+      "proof_bytes": 222745,
+      "proof_file": "old_rs64-1.proof",
+      "prove_ms": 238.648235,
+      "salt": 1,
+      "trailing_rejected": true,
+      "verify_ms": 4.650802,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_factored",
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 61.265798000000004,
+      "header": null,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 0.06648,
+        "commitment_and_ood_ms": 49.756080000000004,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.073122999999995
+          }
+        ],
+        "layout_compile_ms": 0.005090000000000001,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 10.001654,
+        "opening": {
+          "claim_preparation_ms": 0.0028,
+          "cleanup_ms": 0.468031,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 83.65542199999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 84.126433,
+          "word_count": 3145729
+        },
+        "pack_ms": 12.51165,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.005771,
+        "permutation_preparation_ms": 0.01185,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 84.127343,
+        "total_ms": 215.62484
+      },
+      "proof_bytes": 213720,
+      "proof_file": "dyadic_factored-1.proof",
+      "prove_ms": 222.670637,
+      "salt": 1,
+      "trailing_rejected": true,
+      "verify_ms": 4.507121000000001,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_staged",
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 61.265798000000004,
+      "header": null,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 143.17607500000003,
+        "commitment_and_ood_ms": 49.93805,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.501371000000006
+          }
+        ],
+        "layout_compile_ms": 0.00206,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.527498,
+        "opening": {
+          "claim_preparation_ms": 0.0015400000000000001,
+          "cleanup_ms": 0.464692,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 58.20426,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 58.670701,
+          "word_count": 3145729
+        },
+        "pack_ms": 12.40377,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00594,
+        "permutation_preparation_ms": 0.011810000000000001,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00365,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 81.79423700000001,
+          "matrix_coefficients_ms": 0.0027199999999999998,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00681,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.00469,
+          "primary_coefficients_ms": 0.00184,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 10.354095000000001,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00379,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 31.560376,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.426046999999997
+        },
+        "sumcheck_and_pcs_opening_ms": 58.671421,
+        "total_ms": 330.274097
+      },
+      "proof_bytes": 217408,
+      "proof_file": "dyadic_staged-1.proof",
+      "prove_ms": 330.286076,
+      "salt": 1,
+      "trailing_rejected": true,
+      "verify_ms": 5.697793,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "repeated_blocks",
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 61.265798000000004,
+      "header": null,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 300.597385,
+        "commitment_and_ood_ms": 51.598963999999995,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 60.607686
+          }
+        ],
+        "layout_compile_ms": 0.00266,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 28.097308,
+        "opening": {
+          "claim_preparation_ms": 0.00477,
+          "cleanup_ms": 13.657143,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 79.804792,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.829125,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 77.18426600000001,
+          "total_ms": 226.480826,
+          "word_count": 3145729
+        },
+        "pack_ms": 9.048242,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00809,
+        "permutation_preparation_ms": 0.010679999999999999,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 226.48195600000003,
+        "total_ms": 676.486351
+      },
+      "proof_bytes": 215952,
+      "proof_file": "repeated_blocks-1.proof",
+      "prove_ms": 689.3014320000001,
+      "salt": 1,
+      "trailing_rejected": true,
+      "verify_ms": 327.174709,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_factored",
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 36.852149,
+      "header": null,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 0.06623,
+        "commitment_and_ood_ms": 51.786455000000004,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.522971
+          }
+        ],
+        "layout_compile_ms": 0.00382,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.633979,
+        "opening": {
+          "claim_preparation_ms": 0.0028499999999999997,
+          "cleanup_ms": 0.471231,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 80.194724,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 80.669055,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.760168,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00683,
+        "permutation_preparation_ms": 0.01289,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 80.669565,
+        "total_ms": 210.498228
+      },
+      "proof_bytes": 214720,
+      "proof_file": "dyadic_factored-2.proof",
+      "prove_ms": 217.355724,
+      "salt": 2,
+      "trailing_rejected": true,
+      "verify_ms": 4.633271,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_staged",
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 36.852149,
+      "header": null,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 142.966814,
+        "commitment_and_ood_ms": 52.094746,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.699332
+          }
+        ],
+        "layout_compile_ms": 0.00191,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 7.530438,
+        "opening": {
+          "claim_preparation_ms": 0.001451,
+          "cleanup_ms": 0.5965010000000001,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 70.72859,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 71.32680099999999,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.734716,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0054199999999999995,
+        "permutation_preparation_ms": 0.01102,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00447,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 81.392866,
+          "matrix_coefficients_ms": 0.0027199999999999998,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.007189999999999999,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.0037199999999999998,
+          "primary_coefficients_ms": 0.00172,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 10.644245,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.0034300000000000003,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 31.440306,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.447827
+        },
+        "sumcheck_and_pcs_opening_ms": 71.327462,
+        "total_ms": 343.404178
+      },
+      "proof_bytes": 216288,
+      "proof_file": "dyadic_staged-2.proof",
+      "prove_ms": 343.414428,
+      "salt": 2,
+      "trailing_rejected": true,
+      "verify_ms": 5.817563000000001,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "repeated_blocks",
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 36.852149,
+      "header": null,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 310.155898,
+        "commitment_and_ood_ms": 50.905243000000006,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 60.412485000000004
+          }
+        ],
+        "layout_compile_ms": 0.00279,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 27.644085999999998,
+        "opening": {
+          "claim_preparation_ms": 0.0063999999999999994,
+          "cleanup_ms": 13.660423,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 76.701615,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.534074000000004,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 88.320623,
+          "total_ms": 234.22412500000002,
+          "word_count": 3145729
+        },
+        "pack_ms": 8.588911,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.007991,
+        "permutation_preparation_ms": 0.01082,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 234.22552499999998,
+        "total_ms": 691.992199
+      },
+      "proof_bytes": 214320,
+      "proof_file": "repeated_blocks-2.proof",
+      "prove_ms": 703.473267,
+      "salt": 2,
+      "trailing_rejected": true,
+      "verify_ms": 323.031199,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 36.852149,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "packing_ms": 11.042947,
+      "position": 3,
+      "profile": null,
+      "proof_bytes": 220993,
+      "proof_file": "old_rs64-2.proof",
+      "prove_ms": 227.390228,
+      "salt": 2,
+      "trailing_rejected": true,
+      "verify_ms": 4.589621,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_staged",
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 54.820872,
+      "header": null,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 142.437974,
+        "commitment_and_ood_ms": 51.178453,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 62.201789
+          }
+        ],
+        "layout_compile_ms": 0.0065,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 11.109005999999999,
+        "opening": {
+          "claim_preparation_ms": 0.00198,
+          "cleanup_ms": 0.45867,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 59.492643,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 59.953595,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.056597,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00649,
+        "permutation_preparation_ms": 0.01262,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.0037400000000000003,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 79.95111200000001,
+          "matrix_coefficients_ms": 0.00297,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00729,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.004011,
+          "primary_coefficients_ms": 0.00209,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 11.027227,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.0034300000000000003,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 32.051778000000006,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.366507000000002
+        },
+        "sumcheck_and_pcs_opening_ms": 59.954524,
+        "total_ms": 338.006035
+      },
+      "proof_bytes": 216928,
+      "proof_file": "dyadic_staged-3.proof",
+      "prove_ms": 338.01779500000004,
+      "salt": 3,
+      "trailing_rejected": true,
+      "verify_ms": 5.744603,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "repeated_blocks",
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 54.820872,
+      "header": null,
+      "packing_ms": null,
+      "position": 1,
+      "profile": {
+        "batching_and_transpose_ms": 304.05983399999997,
+        "commitment_and_ood_ms": 50.733352000000004,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 61.852368999999996
+          }
+        ],
+        "layout_compile_ms": 0.00286,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 32.766239000000006,
+        "opening": {
+          "claim_preparation_ms": 0.0052499999999999995,
+          "cleanup_ms": 14.168343,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 74.862341,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 56.033445,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 84.135263,
+          "total_ms": 229.205313,
+          "word_count": 3145729
+        },
+        "pack_ms": 9.807064,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00843,
+        "permutation_preparation_ms": 0.011590000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 229.20663299999998,
+        "total_ms": 688.482621
+      },
+      "proof_bytes": 216144,
+      "proof_file": "repeated_blocks-3.proof",
+      "prove_ms": 702.297434,
+      "salt": 3,
+      "trailing_rejected": true,
+      "verify_ms": 322.378997,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 54.820872,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "packing_ms": 9.906523,
+      "position": 2,
+      "profile": null,
+      "proof_bytes": 222017,
+      "proof_file": "old_rs64-3.proof",
+      "prove_ms": 217.347104,
+      "salt": 3,
+      "trailing_rejected": true,
+      "verify_ms": 4.5960410000000005,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_factored",
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 54.820872,
+      "header": null,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 0.0658,
+        "commitment_and_ood_ms": 57.569609,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 60.049905
+          }
+        ],
+        "layout_compile_ms": 0.004549999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 6.270245,
+        "opening": {
+          "claim_preparation_ms": 0.00233,
+          "cleanup_ms": 0.469101,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 74.070979,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 74.54261,
+          "word_count": 3145729
+        },
+        "pack_ms": 13.755183,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00589,
+        "permutation_preparation_ms": 0.01332,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 74.54321999999999,
+        "total_ms": 212.311822
+      },
+      "proof_bytes": 215224,
+      "proof_file": "dyadic_factored-3.proof",
+      "prove_ms": 220.82805299999998,
+      "salt": 3,
+      "trailing_rejected": true,
+      "verify_ms": 4.569822,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "repeated_blocks",
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "generation_ms": 44.274877,
+      "header": null,
+      "packing_ms": null,
+      "position": 0,
+      "profile": {
+        "batching_and_transpose_ms": 307.126341,
+        "commitment_and_ood_ms": 63.577313999999994,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 59.337763
+          }
+        ],
+        "layout_compile_ms": 0.00434,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 32.184007,
+        "opening": {
+          "claim_preparation_ms": 0.00482,
+          "cleanup_ms": 13.584142,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 71.590453,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 4194304,
+          "product_sumcheck_ms": 55.694534,
+          "sumcheck_rounds": 22,
+          "sumcheck_table_capacity_bytes": 134217728,
+          "table_preparation_ms": 85.310756,
+          "total_ms": 226.185945,
+          "word_count": 3145729
+        },
+        "pack_ms": 5.773422999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01024,
+        "permutation_preparation_ms": 0.01115,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 226.187055,
+        "total_ms": 694.253994
+      },
+      "proof_bytes": 214992,
+      "proof_file": "repeated_blocks-4.proof",
+      "prove_ms": 708.171577,
+      "salt": 4,
+      "trailing_rejected": true,
+      "verify_ms": 323.53037,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "old_rs64",
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "generation_ms": 44.274877,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "packing_ms": 9.791544,
+      "position": 1,
+      "profile": null,
+      "proof_bytes": 222753,
+      "proof_file": "old_rs64-4.proof",
+      "prove_ms": 222.052626,
+      "salt": 4,
+      "trailing_rejected": true,
+      "verify_ms": 4.595571,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_factored",
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "generation_ms": 44.274877,
+      "header": null,
+      "packing_ms": null,
+      "position": 2,
+      "profile": {
+        "batching_and_transpose_ms": 0.071021,
+        "commitment_and_ood_ms": 56.915577,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.595861
+          }
+        ],
+        "layout_compile_ms": 0.0039700000000000004,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 6.981297,
+        "opening": {
+          "claim_preparation_ms": 0.00304,
+          "cleanup_ms": 0.406571,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 74.76545,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 75.175271,
+          "word_count": 3145729
+        },
+        "pack_ms": 13.561482999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0067,
+        "permutation_preparation_ms": 0.0132,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 75.176071,
+        "total_ms": 211.36865
+      },
+      "proof_bytes": 215424,
+      "proof_file": "dyadic_factored-4.proof",
+      "prove_ms": 219.202289,
+      "salt": 4,
+      "trailing_rejected": true,
+      "verify_ms": 4.498821,
+      "warmup": false,
+      "wrong_transport_key_rejected": true
+    },
+    {
+      "accepted": true,
+      "backend": "dyadic_staged",
+      "checksum_noncryptographic": "321746b555a96ad6",
+      "generation_ms": 44.274877,
+      "header": null,
+      "packing_ms": null,
+      "position": 3,
+      "profile": {
+        "batching_and_transpose_ms": 146.06987199999998,
+        "commitment_and_ood_ms": 63.81157399999999,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 58.444920999999994
+          }
+        ],
+        "layout_compile_ms": 0.0018599999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 6.313616000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00155,
+          "cleanup_ms": 0.473451,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 56.609456,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 57.084697,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.575444999999998,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.005,
+        "permutation_preparation_ms": 0.01071,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00353,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 5,
+          "frontier_prefix_capacity_bytes": 83886080,
+          "frontier_word_copy_bytes_avoided": 41943040,
+          "fused_secondary": null,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 83.142381,
+          "matrix_coefficients_ms": 0.00263,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00592,
+          "native_direct_terms": 2,
+          "plan_compile_ms": 0.003951,
+          "primary_coefficients_ms": 0.0018599999999999999,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 14.266865,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00324,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 30.252102999999998,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 18.365854000000002
+        },
+        "sumcheck_and_pcs_opening_ms": 57.085377,
+        "total_ms": 342.34684500000003
+      },
+      "proof_bytes": 215480,
+      "proof_file": "dyadic_staged-4.proof",
+      "prove_ms": 342.357005,
+      "salt": 4,
+      "trailing_rejected": true,
+      "verify_ms": 5.634404,
+      "warmup": false,
+      "wrong_transport_key_rejected": false
+    }
+  ],
+  "scope": "complete arithmetic proofs and identical entry receipt; repeated-block verifier is deliberately nonsuccinct; no EVM/transaction claim",
+  "trailing_rejections": 20,
+  "warmups_per_backend": 1,
+  "wrong_transport_key_rejections": 10
+}
