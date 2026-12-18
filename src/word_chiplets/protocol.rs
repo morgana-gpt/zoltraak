@@ -4,12 +4,12 @@
 //! functionals pass through both public tilings and the F64 matrix. Verification
 //! contracts their structured coefficients without enumerating execution visits.
 use super::{
-    add64, and64,
+    add64, and64, code_byte,
     dyadic::{DyadicChipletShape, WordLayout},
     functional::Rank1Term,
-    mask64, narrow21,
+    mask64, narrow21, raw_gkr,
     relations::{Add64Layout, AddExit},
-    rs64_field,
+    rs64_field, shift64,
     tiling::*,
     word_opening::*,
 };
@@ -20,6 +20,9 @@ pub const BIT_AND: ChipletId = ChipletId(1);
 pub const NARROW_MUL21: ChipletId = ChipletId(11);
 pub const MASK_LOW_PREFIX: ChipletId = ChipletId(12);
 pub const MASK_LEFT_RETAINED: ChipletId = ChipletId(13);
+pub const SHIFT_LEFT: ChipletId = ChipletId(14);
+pub const SHIFT_RIGHT: ChipletId = ChipletId(15);
+pub const CODE_BYTE: ChipletId = ChipletId(16);
 /// Nine public boundary modes of one addition family, gathered separately.
 /// These identifiers are chiplet batch tags, not execution-component IDs.
 const ADD_BASE: u16 = 2;
@@ -64,6 +67,14 @@ fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
     }
 }
 
+fn shift_mode(id: ChipletId) -> Option<shift64::ShiftMode> {
+    match id {
+        SHIFT_LEFT => Some(shift64::ShiftMode::Left),
+        SHIFT_RIGHT => Some(shift64::ShiftMode::Right),
+        _ => None,
+    }
+}
+
 const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v2";
 
 /// Public component maps and authenticated visit counts. Additional families,
@@ -76,6 +87,31 @@ pub struct WordProgram {
     word_count: usize,
 }
 
+/// Diagnostic wall times and word counts; none of these enter the transcript.
+#[cfg(feature = "prover")]
+#[derive(Debug, serde::Serialize)]
+pub struct ProvingProfile {
+    pub primary_words: usize,
+    pub live_image_words: usize,
+    pub padded_image_words: usize,
+    pub layout_compile_ms: f64,
+    pub pack_ms: f64,
+    pub matrix_and_secondary_tiling_ms: f64,
+    pub commitment_and_ood_ms: f64,
+    pub families: Vec<FamilyProfile>,
+    pub batching_and_transpose_ms: f64,
+    pub sumcheck_and_pcs_opening_ms: f64,
+    pub total_ms: f64,
+}
+
+#[cfg(feature = "prover")]
+#[derive(Debug, serde::Serialize)]
+pub struct FamilyProfile {
+    pub chiplet: ChipletId,
+    pub live_invocations: usize,
+    pub prove_ms: f64,
+}
+
 enum FamilyClaim {
     Empty(ChipletId),
     Field(rs64_field::WordClaim),
@@ -83,6 +119,7 @@ enum FamilyClaim {
     Add(ChipletId, add64::AddWordClaims),
     Narrow(narrow21::NarrowWordClaims),
     Mask(ChipletId, mask64::MaskWordClaims),
+    Raw(ChipletId, raw_gkr::RawWordClaims),
 }
 
 impl FamilyClaim {
@@ -94,6 +131,7 @@ impl FamilyClaim {
             Self::Add(_, c) => c.target,
             Self::Narrow(c) => c.target,
             Self::Mask(_, c) => c.target,
+            Self::Raw(_, c) => c.target,
         }
     }
 
@@ -112,6 +150,7 @@ impl FamilyClaim {
             Self::Add(id, claim) => bit_terms(*id, &claim.ports, batch),
             Self::Narrow(claim) => bit_terms(NARROW_MUL21, &claim.ports, batch),
             Self::Mask(id, claim) => bit_terms(*id, &claim.ports, batch),
+            Self::Raw(id, claim) => bit_terms(*id, &claim.ports, batch),
         }
     }
 
@@ -147,6 +186,7 @@ impl FamilyClaim {
                 .collect::<Result<_>>()?,
             Self::Narrow(claim) => functional_weights(&claim.ports, shape.padded_instances)?,
             Self::Mask(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
+            Self::Raw(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
         };
         for value in ports.iter_mut().flatten() {
             *value = mul(*value, batch);
@@ -187,6 +227,18 @@ impl WordProgram {
                 id: MASK_LEFT_RETAINED,
                 ports: 2,
             },
+            Signature {
+                id: SHIFT_LEFT,
+                ports: 3,
+            },
+            Signature {
+                id: SHIFT_RIGHT,
+                ports: 3,
+            },
+            Signature {
+                id: CODE_BYTE,
+                ports: 6,
+            },
         ]);
         let registry = Registry::new(signatures)?;
         let layout = WordLayout::compile(&registry, &components, &counts)?;
@@ -225,21 +277,38 @@ impl WordProgram {
 
     #[cfg(feature = "prover")]
     pub fn prove(&self, frames: &[Vec<Vec<u64>>]) -> Result<Vec<u8>> {
+        self.prove_profiled(frames).map(|(proof, _)| proof)
+    }
+
+    /// Same proof format as `prove`, with an exhaustive top-level cost split.
+    #[cfg(feature = "prover")]
+    pub fn prove_profiled(&self, frames: &[Vec<Vec<u64>>]) -> Result<(Vec<u8>, ProvingProfile)> {
+        use std::time::Instant;
+        let started = Instant::now();
         let layout = self.layout()?;
+        let layout_compile_ms = started.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
         let mut words = layout.pack_primary(frames)?;
         if words.is_empty() {
             words.push(0);
         }
+        let pack_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
         let dense = layout.materialize(frames)?;
+        let matrix_and_secondary_tiling_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
         let mut session =
             WordProverSession::new(Digest(keccak256::hash(DOMAIN)), self.context, &words)?;
+        let commitment_and_ood_ms = stage.elapsed().as_secs_f64() * 1000.;
         let mut claims = Vec::with_capacity(layout.shapes().len());
+        let mut families = Vec::new();
         for (shape, dense) in layout.shapes().iter().zip(&dense) {
             let id = shape.signature.id;
             if shape.live_instances == 0 {
                 claims.push(FamilyClaim::Empty(id));
                 continue;
             }
+            let stage = Instant::now();
             let three_ports =
                 || std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]);
             claims.push(if id == FIELD_MUL {
@@ -266,10 +335,29 @@ impl WordProgram {
                         session.transcript_mut(),
                     )?,
                 )
+            } else if let Some(mode) = shift_mode(id) {
+                FamilyClaim::Raw(
+                    id,
+                    shift64::prove(three_ports(), mode, session.transcript_mut())?,
+                )
+            } else if id == CODE_BYTE {
+                FamilyClaim::Raw(
+                    id,
+                    code_byte::prove(
+                        std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]),
+                        session.transcript_mut(),
+                    )?,
+                )
             } else {
                 return Err(invalid("unsupported chiplet proof family"));
             });
+            families.push(FamilyProfile {
+                chiplet: id,
+                live_invocations: shape.live_instances,
+                prove_ms: stage.elapsed().as_secs_f64() * 1000.,
+            });
         }
+        let stage = Instant::now();
         // All family claims are fixed before these independent batching weights.
         let batches: Vec<_> = claims
             .iter()
@@ -296,7 +384,28 @@ impl WordProgram {
         if pullback.words.is_empty() {
             pullback.words.push(E::ZERO);
         }
-        session.finish(&pullback.words, target + pullback.constant)
+        let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        let proof = session.finish(&pullback.words, target + pullback.constant)?;
+        let sumcheck_and_pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let profile = ProvingProfile {
+            primary_words: words.len(),
+            layout_compile_ms,
+            live_image_words: layout
+                .shapes()
+                .iter()
+                .map(|shape| usize::from(shape.signature.ports) * shape.live_instances)
+                .sum(),
+            padded_image_words: dense.iter().flat_map(|d| &d.ports).map(Vec::len).sum(),
+            pack_ms,
+            matrix_and_secondary_tiling_ms,
+            commitment_and_ood_ms,
+            families,
+            batching_and_transpose_ms,
+            sumcheck_and_pcs_opening_ms,
+            total_ms: started.elapsed().as_secs_f64() * 1000.,
+        };
+        Ok((proof, profile))
     }
 
     pub fn verify(&self, proof: &[u8]) -> bool {
@@ -337,6 +446,16 @@ impl WordProgram {
                 FamilyClaim::Mask(
                     id,
                     mask64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
+                )
+            } else if let Some(mode) = shift_mode(id) {
+                FamilyClaim::Raw(
+                    id,
+                    shift64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
+                )
+            } else if id == CODE_BYTE {
+                FamilyClaim::Raw(
+                    id,
+                    code_byte::read(shape.live_instances, session.transcript_mut()).ok()?,
                 )
             } else {
                 return None;
