@@ -1,0 +1,124 @@
+{
+  "scope": "Parsed-field nonce/gas/normalized-fee arithmetic only; actual envelope/counts/signature/account binding remains required.",
+  "source_commit": "0ff4016deafbaa3dd9200e1f9de49bfa0f159631",
+  "runtime_manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json",
+  "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+  "lean_command": [
+    "lake",
+    "env",
+    "lean",
+    "-o",
+    ".lake/build/lib/lean/ZkEvm/WordDsl/TransactionHeader.olean",
+    "ZkEvm/WordDsl/TransactionHeader.lean"
+  ],
+  "lean_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "commands": [
+    {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "../benchmarks/word-chiplets/tx-header-replay/export-header.lean",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-sources.json"
+      ],
+      "cwd": "/home/codex/work/lean-agents/word-tx-header/ZoltraakEVM",
+      "seconds": 0.9827105409931391
+    },
+    {
+      "command": [
+        "python3",
+        "/home/codex/work/lean-agents/word-tx-header/benchmarks/word-chiplets/tx-header-replay/make-fixtures.py",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-fixtures.json"
+      ],
+      "cwd": "/home/codex/work/lean-agents/word-tx-header",
+      "seconds": 0.032564808963797987
+    },
+    {
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "/home/codex/work/lean-agents/word-tx-header/benchmarks/word-chiplets/tx-header-replay/check-header.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime/librcs-37884c7fd372fb66.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/check-header"
+      ],
+      "cwd": "/home/codex/work/lean-agents/word-tx-header",
+      "seconds": 0.6777718850644305
+    },
+    {
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/check-header",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-sources.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-fixtures.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-report.json"
+      ],
+      "cwd": "/home/codex/work/lean-agents/word-tx-header",
+      "seconds": 0.4763026189757511
+    }
+  ],
+  "report": {
+    "arithmetic_image_words": 324,
+    "changed_output_false_proofs_rejected": 4,
+    "complete_proof_bytes": 68960,
+    "local_constraint_false_proofs_rejected": [
+      "reject_gas_cap_plus_one",
+      "reject_block_budget",
+      "reject_exhausted_nonce",
+      "reject_intrinsic",
+      "reject_floor_despite_intrinsic_coverage",
+      "reject_floor_minus_one",
+      "reject_initcode_plus_one",
+      "reject_priority_cap",
+      "reject_base_fee",
+      "reject_high_limb_priority",
+      "reject_noncanonical_creation",
+      "reject_large_counts",
+      "reject_high_gas_bits",
+      "reject_authorization_charge_over_cap"
+    ],
+    "primary_words": 87,
+    "scope": "Parsed-field nonce/gas/normalized-fee arithmetic only; actual envelope/counts/signature/account binding remains required.",
+    "valid_public_calls": [
+      "minimum",
+      "zero_price",
+      "legacy_normalized",
+      "priority_capped",
+      "tip_tie",
+      "no_headroom",
+      "maximum_price",
+      "maximum_price_after_tip",
+      "high_limb_fee",
+      "inclusive_gas_cap_and_nonce_successor",
+      "binding_floor",
+      "mixed_calldata",
+      "creation_exact_size",
+      "ordinary_data_above_initcode_cap",
+      "lists_include_duplicates",
+      "large_authorization_count"
+    ]
+  },
+  "artifacts": {
+    "header-sources.json": "5d008af243ff6eb9f0c2547e435c6efdc07ffd922d8a169fd0bee8e15484a4b8",
+    "header-report.json": "c8120884ffcf047667bf889595034107ed9aa7bf796f17e7345364f3df4a5317",
+    "commands.json": "342b2a42adb9638c5e1fc05d484920d243928a4f4dfef8915300ef5652262e19",
+    "header-fixtures.json": "0978541ac5dae046dd8feb4bac82d6940de5316f3151c404939e89a17e00bbed"
+  },
+  "source_sha256": {
+    "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+    "benchmarks/word-chiplets/tx-header-replay/make-fixtures.py": "40282628e61bd86a4a4d5215564c204f0d4ec988790482f21023825b54b1539b",
+    "benchmarks/word-chiplets/tx-header-replay/check-header.rs": "418b15779d20c809da0003920a358e76693157a76209f495161eadbffd28c40b",
+    "benchmarks/word-chiplets/tx-header-replay/export-header.lean": "826f5546df86b67219c3fa2a57a5eda0d0e4092cb342ab30ccfe34e5b91593d1"
+  },
+  "implementation_note": "Initial uncompiled authoring required ordinary Lean identifier/array/export syntax corrections before this accepted gate; no source schema or backend change was added.",
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1",
+  "status": "Passed Lean/export and pure parsed-header arithmetic public-call proof gate; full transaction admission remains incomplete."
+}

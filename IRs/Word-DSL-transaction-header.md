@@ -8,8 +8,9 @@ language remains the canonical word DSL.
 
 The first authored source is the pure `transaction_header_fee_gas` helper.
 It checks nonce increment, original/block gas bounds, complete intrinsic and
-calldata-floor arithmetic and normalized 256-bit fee arithmetic. It is not yet
-compiled or proved. No new admission channel or trusted validity flag is added.
+calldata-floor arithmetic and normalized 256-bit fee arithmetic. Lean compilation,
+export and its complete public-call proof gate pass. No new admission channel
+or trusted validity flag is added.
 Its inputs are decoded fields and complete byte/list counts. Authenticating
 those inputs to the envelope remains required; a prover-selected count is not
 accepted as evidence about transaction bytes.
@@ -70,12 +71,22 @@ and stateful work. The products are not replaced by binary-field products.
 
 ## Validation and integration plan
 
-Compile/export the source, then prove genuine public calls against independent
-integer reference values, including cap equality, nonce exhaustion, a binding
-calldata floor, exact initcode limit, fee ties and near-2²⁵⁶ prices. Generated
-false proofs must reject wrong price/gas outputs and forged supplied counts
-when their actual-byte/list producer is connected. A standalone arithmetic
-proof cannot authenticate an external count or sender.
+One 68,960-byte complete proof covers sixteen genuine public calls against an
+independent Python integer reference. Fourteen locally invalid header attempts
+reject even when their public outputs match their actual generated frames;
+four changed-output proof attempts also reject. Cases cover cap equality,
+nonce exhaustion, a binding calldata floor, the exact initcode limit, fee ties,
+near-2²⁵⁶ prices, duplicate-list charges and complete high-word/count failures.
+The helper has 87 physical primary words and 324 arithmetic image words.
+The [validation record](../benchmarks/word-chiplets/transaction-header-validation.json)
+retains the actual commands, source/runtime hashes and complete reports.
+
+Source and driver publication required ordinary Lean identifier/array/export
+syntax fixes before the accepted gate. The final check uses the corrected
+source and the already accepted combined runtime; it adds no backend change.
+A standalone arithmetic proof cannot authenticate an external count or sender.
+Forged counts must additionally be rejected when their actual-byte/list
+producer is connected; that integration is still missing.
 
 The next integration step binds those inputs to the pinned public transaction
 corpus and then to actual envelope/counting and signature producers. Until
