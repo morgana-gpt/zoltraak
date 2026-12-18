@@ -23,6 +23,7 @@ pub mod accounts;
 pub mod immutable_input;
 pub mod kv;
 pub mod link;
+pub mod single_tiling;
 
 const MAX_WORDS: usize = 1 << 20;
 
