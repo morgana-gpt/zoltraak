@@ -63,11 +63,14 @@ worker at ID 897; its source directory therefore has 898 definitions.
    visits across 194 active definitions. Of those, 38 definitions have fewer
    than five visits; they account for 6.58% of retained Boolean pack capacity.
    This is one complete contract message, not whole-block occupancy or a
-   signed-transaction proof. The existing original key still needs its
-   restricted-Shanghai compatibility replay. Next, parameterize the same
+   signed-transaction proof. Its restricted-Shanghai replay and a new proof
+   under the native-aware 898-component key also pass: the raw recipe, all
+   original counts and ordered resource/call tuples are preserved, while
+   physical frames are regenerated. Next, parameterize the same
    execution-to-witness path for the remaining messages and close the two
    actual ECRECOVER children under the guarded source.
    [Complete contract-message proof and occupancy](../benchmarks/real-transactions/tx0-message-v1/README.md),
+   [guarded-key replay and proof](../benchmarks/real-transactions/tx0-guarded-message-v1/README.md),
    [earlier child-return checkpoint](../benchmarks/real-transactions/tx0-child-return-v1/README.md),
    [journal provenance](../benchmarks/real-transactions/tx0-journal-v1/README.md),
    [first CALL and provider provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
@@ -75,6 +78,13 @@ worker at ID 897; its source directory therefore has 898 definitions.
    [all actual CALL-family sites](Original-EVM-tx0-call-sites.md) and
    [remaining arithmetic/terminal families](Original-EVM-tx0-remaining-families.md)
    identify existing implementations and concrete frontend changes.
+
+   Indexed transaction-2 input reconstruction also passes after strict replay
+   of the preceding two settled state deltas. It supplies eight accounts,
+   16 storage slots and six code images at the selected P2/Q2 roots, without
+   assigning private history clocks or reusing parent balances as current
+   state. Its reusable component driver is the next execution gate.
+   [Indexed state/code/storage input evidence](../benchmarks/real-transactions/indexed-inputs-tx02-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,

@@ -1,0 +1,40 @@
+{
+  "visits": 21062,
+  "source_words": 800560,
+  "source_bits": 51235840,
+  "scalar_boolean_cells": 17166709,
+  "nominal_declared_row_packs": 408405,
+  "nominal_processed_row_packs": 408405,
+  "nominal_processed_padding_lanes": 8971211,
+  "cold_processed_row_packs": 149274,
+  "heavy_processed_row_packs": 259131,
+  "source_matrix_entry_invocations": [
+    0,
+    0,
+    0,
+    69293044,
+    52660858,
+    17383936,
+    41142117,
+    34018437
+  ],
+  "implicit_keccak_receipt_entry_invocations": 3805989,
+  "packet_slot_invocations": [
+    62532,
+    62570
+  ],
+  "packet_word_invocations": 1499572,
+  "native_row_invocations": 0,
+  "keccak_permutations": 1189,
+  "wide_integer_products": 71,
+  "boolean_retention": {
+    "retained_rows": 142607,
+    "retained_row_pack_capacity": 326021,
+    "nonzero_abc_packs": 324202,
+    "nonzero_abc_lanes": 10866259,
+    "zero_packs_inside_retained_rows": 1819,
+    "retained_live_lane_capacity": 14274893,
+    "retained_padding_lanes": 6590451,
+    "violated_boolean_cells": 0
+  }
+}
