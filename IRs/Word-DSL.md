@@ -83,9 +83,9 @@ Fixed slices/shifts lower to local AND constraints with field-scaled result imag
 
 Range and equality assertions lower through AND. Even the vacuous width-64 assertion validates its expression. Narrow ranges always come from constraints, not role strings. [Assertion lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L749-L798).
 
-## Selected backend: 7 batch tags, 6 families (integration pending)
+## Selected backend: arithmetic families and specialized Keccak
 
-These numbers identify chiplet batches, not EVM opcode components or component visits. The selected replacement has seven tags in six families. The source adaptation is published, while validation against the replacement backend is pending integration. Earlier nine-mode and four-form addition implementations are historical checkpoints, not the selected registry.
+These numbers identify chiplet batches, not EVM opcode components or component visits. The arithmetic core has seven tags in six families and is integrated. Specialized Keccak-f adds tag 17 only when a source invokes it. Earlier nine-mode and four-form addition implementations are historical checkpoints, not the selected registry.
 
 | Family | Selected batch tags | Ordered raw word ports | Relation |
 | --- | --- | --- | --- |
@@ -95,8 +95,9 @@ These numbers identify chiplet batches, not EVM opcode components or component v
 | Narrow integer multiplication | 11 | a,b,product | Exact 21×21→42 bits |
 | Prefix masks | 12,13 | amount,mask | Low-prefix or left-retained mask, amount < 64 |
 | CodeByte | 16 | code0,code1,code2,code3,index,result | One byte selected from 32 bytes |
+| Keccak-f | 17, conditional | input 25, midpoint 25, output 25 | Two specialized twelve-round halves |
 
-The tag numbers remain sparse to preserve existing non-addition assignments. Dedicated left/right shifter tags 14/15 are excluded from the runtime registry; historical fixed-shifter comparison artifacts are retained separately. Keccak and BigMul are outside this six-family registry. The source `Signature` has the same six family choices; ordinary callers use the fixed `images()` binding rather than choose numeric IDs. [Source signatures and binding](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L197-L230). The replacement backend registry is pending publication/integration; the [published 17-tag registry](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L18-L75) records the older baseline.
+The tag numbers remain sparse to preserve existing non-addition assignments. Dedicated left/right shifter tags 14/15 are excluded from the runtime registry; historical fixed-shifter comparison artifacts are retained separately. The source Signature binds these arithmetic families plus specialized Keccak-f. Ordinary callers use the fixed images() binding rather than numeric IDs. BigMul remains pending. [Current source signatures and binding](https://github.com/morgana-gpt/zoltraak/blob/093c3b573999b6b012abd202a893e855c42ea8e7/src/dsl/word.rs#L235-L270); [Keccak source/layout contract](Word-DSL-keccak.md).
 
 ### Single addition primitive
 

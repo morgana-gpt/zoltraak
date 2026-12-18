@@ -1,8 +1,8 @@
 # Projection images after public direct-basis selection
 
-Deferring unused coordinate images improves the fragmented identity-basis medians modestly. It does not close the direct-versus-staged gap. This is a prover construction change: no hint, new proof message, selection rule or verifier equation is introduced.
+Deferring unused coordinate images improves the fragmented identity-basis medians modestly. It does not close the direct-versus-staged gap. Both compared versions already include T₁, the field-linear matrix and T₂. This is a prover construction change: no hint, new proof message, selection rule or verifier equation is introduced.
 
-| Fixture | Selected basis | Parent prover ms, median [min, max] | Lazy images prover ms, median [min, max] | Preparation ms, parent / lazy |
+| Fixture | Selected basis | Word direct before deferral ms, median [min, max] | Word direct after deferral ms, median [min, max] | Preparation ms, before / after |
 |---|---|---:|---:|---:|
 | addition | factored | 258.33 [256.87, 321.02] | 261.46 [258.55, 324.85] | 0.06 / 0.07 |
 | equal_few | factored | 74.95 [73.46, 81.07] | 74.28 [73.35, 77.62] | 0.11 / 0.12 |
