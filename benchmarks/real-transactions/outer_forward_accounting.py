@@ -2,8 +2,8 @@
 """Forward accounting of a proof-verified contiguous historical message prefix.
 
 No host trace/delta/phase input exists. This is NOT a complete block verifier.
-The signature executable remains deliberately unpinned: CLI rejects until its
-trusted source build and binary pin are separately reviewed. No hash override.
+Both verifier policies and the crypto executables have reviewed literal pins;
+there is no executable/source/key hash override supplied by a proof producer.
 """
 import argparse
 import hashlib
@@ -21,8 +21,13 @@ BUNDLE_SHA = '93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad'
 SOURCE_SHA = '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd'
 VERIFIER_EXECUTABLE_SHA = '6697d6bbdc0f641728545d2c8c629bfc36e8de75b2ddcd2f67260b3bf1c6476d'
 # This must be a reviewed trusted-build constant, never a CLI/evidence field.
-SIGNATURE_EXECUTABLE_SHA = None
-NATIVE_EXECUTABLE_SHA = None
+SIGNATURE_EXECUTABLE_SHA = 'd6e3f31157e6e61ffee71bfb7d9c8aefec2c5894a93837def915fef04807e93f'
+NATIVE_EXECUTABLE_SHA = 'dfa8006a3f9c49321039bd47b10b44f1deaf954a1170d449bdeaa3cf7a3a6f93'
+ORIGINAL_PROGRAM_ID = 'Digest([151, 85, 170, 58, 61, 23, 63, 224, 225, 246, 112, 119, 214, 44, 111, 244, 228, 94, 137, 26, 4, 240, 78, 166, 227, 60, 180, 109, 231, 244, 152, 12])'
+GUARDED_SOURCE_SHA = 'b97ccaaf7919986f81a8808a50f5c40df53d86291fb5ca93d2bd71ecb70b7322'
+GUARDED_WORKER_SHA = 'c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff'
+GUARDED_PROGRAM_ID = 'Digest([177, 114, 169, 47, 4, 205, 143, 182, 68, 234, 231, 107, 82, 72, 192, 123, 186, 43, 219, 75, 99, 88, 108, 40, 206, 187, 13, 151, 27, 199, 217, 245])'
+GUARDED_VERIFIER_EXECUTABLE_SHA = 'b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a'
 SOURCE_PINS = {
     'benchmarks/real-transactions/audit_block_input.py': '0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd',
     'benchmarks/real-transactions/derive_message_boundaries.py': '6a9be244f48d446187f5df5bcd700d1a9b62eaa947e97e8d3fbb284b8ca30c47',
@@ -42,6 +47,22 @@ SOURCE_PINS = {
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
+
+
+def verifier_policy(name):
+    """Named verifier-owned policies; producer metadata never selects a hash."""
+    if name == 'original897':
+        return dict(name=name, source_sha256=SOURCE_SHA, worker_sha256=None,
+            executable_sha256=VERIFIER_EXECUTABLE_SHA, program_id=ORIGINAL_PROGRAM_ID,
+            source=ARTIFACT_ROOT/'journal-frontier/journal-frontier-circuits.json',
+            worker=None, executable=ARTIFACT_ROOT/'block-path/message-pair-verifier-only-v1/verify-message-batch')
+    if name == 'guarded898':
+        return dict(name=name, source_sha256=GUARDED_SOURCE_SHA, worker_sha256=GUARDED_WORKER_SHA,
+            executable_sha256=GUARDED_VERIFIER_EXECUTABLE_SHA, program_id=GUARDED_PROGRAM_ID,
+            source=ARTIFACT_ROOT/'block-path/corrected-guarded-source-v2/restricted-shanghai.json',
+            worker=ARTIFACT_ROOT/'block-path/ecrecover-source-gate-v2/ecrecover-worker.json',
+            executable=ARTIFACT_ROOT/'block-path/message-prefix-guarded-verifier-only-v1/verify-guarded-message-batch')
+    raise ValueError('unknown fixed verifier policy')
 
 
 def checked_modules():
@@ -209,9 +230,18 @@ def main():
     for name in ('bundle', 'providers-dir', 'claims', 'counts', 'header', 'proof', 'signature-checker', 'byte-preimages', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--native-checker', type=Path)
-    parser.add_argument('--source', type=Path, default=ARTIFACT_ROOT/'journal-frontier/journal-frontier-circuits.json')
-    parser.add_argument('--verifier', type=Path, default=ARTIFACT_ROOT/'block-path/message-pair-verifier-only-v1/verify-message-batch')
+    parser.add_argument('--verifier-policy', choices=('original897', 'guarded898'), default='original897')
+    parser.add_argument('--source', type=Path)
+    parser.add_argument('--worker', type=Path)
+    parser.add_argument('--verifier', type=Path)
     args = parser.parse_args()
+    policy = verifier_policy(args.verifier_policy)
+    args.source = args.source or policy['source']
+    args.verifier = args.verifier or policy['executable']
+    if policy['worker_sha256'] is None:
+        require(args.worker is None, 'original897 policy has no appended worker')
+    else:
+        args.worker = args.worker or policy['worker']
     # No signed-fields file, verification-result file or hash-override flag.
     require(SIGNATURE_EXECUTABLE_SHA is not None,
         'Signature-only helper is not built/pinned yet: outer accounting CLI is UNACCEPTING')
@@ -228,9 +258,10 @@ def main():
     proposed = json.loads(inputs['claims'])
     require(1 <= len(proposed) <= 30 and [c['admission']['run'] for c in proposed]
         == [18884864*64+i for i in range(len(proposed))], 'exact contiguous prefix starts at transaction zero')
-    bounded.info(args.verifier, VERIFIER_EXECUTABLE_SHA)
+    executable_info = bounded.info(args.verifier, policy['executable_sha256'])
     bounded.info(args.signature_checker, SIGNATURE_EXECUTABLE_SHA)
-    bounded.info(args.source, SOURCE_SHA)
+    source_info = bounded.info(args.source, policy['source_sha256'])
+    worker_info = bounded.info(args.worker, policy['worker_sha256']) if args.worker is not None else None
     output = args.output.resolve()
     require(ARTIFACT_ROOT in output.parents and not output.exists(), 'fresh HDD output required')
     output.mkdir(parents=True)
@@ -242,25 +273,55 @@ def main():
     envelopes.write_bytes(bounded.json_bytes(['0x'+value.hex() for value in raw_transactions]))
     (output/'byte-preimages.json').write_bytes(public_byte_raw)
     manifest = dict(schema_version=1, completed=False, scope=__doc__, source_pins=sources,
-        executable_pins=dict(verifier=VERIFIER_EXECUTABLE_SHA, signatures=SIGNATURE_EXECUTABLE_SHA, native=NATIVE_EXECUTABLE_SHA),
+        controller_source=bounded.info(__file__),
+        verifier_policy=dict(name=policy['name'], source=source_info, worker=worker_info,
+            executable=executable_info, program_id=policy['program_id']),
+        executable_pins=dict(verifier=policy['executable_sha256'], signatures=SIGNATURE_EXECUTABLE_SHA, native=NATIVE_EXECUTABLE_SHA),
         bundle_sha256=BUNDLE_SHA, byte_preimages_sha256=hashlib.sha256(public_byte_raw).hexdigest(),
         input_sha256={name:hashlib.sha256(raw).hexdigest() for name,raw in inputs.items()}, runs=[])
     env = dict(os.environ, RAYON_NUM_THREADS='4', OMP_NUM_THREADS='4')
     try:
-        command = [str(args.verifier.resolve()), str(args.source.resolve()),
-            *(str(paths[name]) for name in bounded.LIMITS), str(output/'verified')]
+        command = [str(args.verifier.resolve()), str(args.source.resolve())]
+        if args.worker is not None:
+            command.append(str(args.worker.resolve()))
+        command.extend(str(paths[name]) for name in bounded.LIMITS)
+        command.append(str(output/'verified'))
         bounded.run(command, output/'verify.log', 180, total_cap-reserve, env, manifest, output, 'actual_final_proof_verification')
         # Fresh directory + pinned actual verifier; no report/accepted flag read.
-        claim_raw = (output/'verified/verified-claims.json').read_bytes()
+        proof_result = json.loads(bounded.read(output/'verified/verification.json', 1 << 20))
+        require(proof_result['program_id'] == policy['program_id']
+            and proof_result['source_sha256'] == policy['source_sha256']
+            and proof_result.get('worker_sha256') == policy['worker_sha256'], 'trusted verifier fixed-policy output binding')
+        for name, raw in inputs.items():
+            require(proof_result['input_sha256'][name] == hashlib.sha256(raw).hexdigest(), 'actual verifier input binding')
+        claim_raw = bounded.read(output/'verified/verified-claims.json', 16 << 20)
+        require(hashlib.sha256(claim_raw).hexdigest() == proof_result['verified_claims_sha256'], 'verified canonical claim output binding')
+        bounded.info(output/'verified/verified-statement.json', proof_result['verified_statement_sha256'])
+        bounded.info(output/'verified/canonical-counts.json', proof_result['canonical_counts_sha256'])
         claims = json.loads(claim_raw)
+        require(1 <= len(claims) <= 30 and [c['admission']['run'] for c in claims]
+            == [18884864*64+i for i in range(len(claims))], 'verified canonical contiguous prefix order')
+        manifest['verified_outputs'] = {path.name: bounded.info(path) for path in (output/'verified').iterdir()}
         signature_output = output/'recovered-transactions.json'
         bounded.run([str(args.signature_checker.resolve()), str(envelopes), str(signature_output)],
             output/'signatures.log', 180, total_cap-reserve, env, manifest, output, 'actual_transaction_signature_recovery')
         signed = json.loads(signature_output.read_bytes())
         require(signed['input_sha256'] == bounded.info(envelopes)['sha256'], 'signature input binding')
+        manifest['signature_output'] = bounded.info(signature_output)
         native_rows, native_runs = public_bytes.native_obligations(claims)
+        if policy['worker_sha256'] is not None:
+            native_raw = bounded.read(output/'verified/pending-native-receipts.json', 4 << 20)
+            require(hashlib.sha256(native_raw).hexdigest() == proof_result['pending_native_receipts_sha256']
+                and json.loads(native_raw) == native_rows
+                and proof_result['pending_native_checks'] == len(native_rows)
+                and proof_result['native_crypto_verified'] is False, 'canonical verified native output binding')
+        else:
+            require(not native_rows and proof_result['pending_native_checks'] == 0, 'original policy cannot emit native receipts')
+            native_raw = bounded.json_bytes(native_rows)
         native_input = output/'public-native-receipts.json'
-        native_input.write_bytes(bounded.json_bytes(native_rows))
+        # Guarded rows are the exact canonical bytes exported by the final
+        # verifier, cross-checked against its canonical claims, not host rows.
+        native_input.write_bytes(native_raw)
         if native_rows:
             require(NATIVE_EXECUTABLE_SHA is not None and args.native_checker is not None,
                 'Nonempty public native obligations need a reviewed/pinned actual checker')
@@ -274,6 +335,7 @@ def main():
             native_report = json.loads(native_output.read_bytes())
             require(native_report['input_sha256'] == bounded.info(native_input)['sha256']
                 and native_report['checked_count'] == len(native_rows), 'native public input binding')
+            manifest['native_crypto_output'] = bounded.info(native_output)
         database, provider_info = node_database(bundle, args.providers_dir, len(claims), audit, encoding, bounded)
         result = forward_prefix(bundle, signed['transactions'], claims, database, accounting, encoding, trie)
         receipts = public_bytes.receipt_commitments(bundle, signed['transactions'], claims, result,
@@ -286,6 +348,7 @@ def main():
             public_native_input_sha256=bounded.info(native_input)['sha256'], full_block_accepted=False)
         bounded.atomic_json(output/'public-byte-completion.json', byte_result)
         result.update(scope='Conditional accounting/public-byte checks of proof-verified historical prefix; NOT block acceptance',
+            verifier_policy=policy['name'], verified_program_id=policy['program_id'],
             verified_claims_sha256=hashlib.sha256(claim_raw).hexdigest(), prefix_length=len(claims),
             verified_public_native_receipts=len(native_rows), receipts_bloom_verified=receipts['full_receipt_header_checked'],
             withdrawals_applied=withdrawals['withdrawals_applied'], final_state_root_checked=withdrawals['final_state_root_checked'],
