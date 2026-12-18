@@ -14,7 +14,7 @@ fn first_message(pieces: &[Piece], words: &[u64]) -> [F128; 3] {
     let mut rows = Vec::new();
     let mut singletons = [F128::ZERO; 2];
     for pc in pieces {
-        if pc.scale == F128::ZERO || pc.base >= words.len() {
+        if pc.scale == F128::ZERO || pc.base / 2 >= words.len().div_ceil(2) {
             continue;
         }
         if pc.point.is_empty() {
