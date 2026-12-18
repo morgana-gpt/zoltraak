@@ -3545,6 +3545,28 @@ pub fn generate(
         !reference_prefix || index >= PREFIX.len(),
         "generic gatherer did not preserve all six validated entry steps",
     )?;
+    if root_completion.is_some() {
+        // An entered native frame can leave its stack entirely unused. Its
+        // real declaration demand still needs the existing zero-cell anchor;
+        // no initial/final RAM row is invented for that empty footprint.
+        for (&(namespace, owner), demand) in &l.demands {
+            let already_declared = p.steps.iter().any(|step| {
+                step["operation"]["kind"] == "scratch_declarations"
+                    && step["operation"]["job"]["namespace"] == namespace
+                    && step["operation"]["job"]["owner"] == owner
+            });
+            if !already_declared
+                && !l.memory.keys().any(|key| key.0 == namespace && key.1 == owner)
+            {
+                require(
+                    demand.len() == 6
+                        && demand[..4] == [5, namespace, p.admission.run, owner],
+                    "unused scratch anchor requires its actual generated demand",
+                )?;
+                p.steps.push(scratch_demand_step(demand, vec![])?);
+            }
+        }
+    }
     let body_count = body_steps.len();
     let journal_provider = if p.steps.iter().any(|step| {
         step["replacement_key"]
