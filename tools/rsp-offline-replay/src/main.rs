@@ -24,6 +24,7 @@ fn string(v: &Value) -> Result<&str> { v.as_str().ok_or_else(|| anyhow!("expecte
 fn uint(s: &str) -> Result<U256> { U256::from_str(s).map_err(Into::into) }
 fn u64v(v: &Value) -> Result<u64> { Ok(uint(string(v)?)?.try_into()?) }
 fn addr(v: &Value) -> Result<Address> { Ok(Address::from_str(string(v)?)?) }
+fn address_key(a: &Address) -> String { format!("0x{}",hex::encode(a.as_slice())) }
 fn hash(v: &Value) -> Result<B256> { Ok(B256::from_str(string(v)?)?) }
 fn read_json(path: &PathBuf) -> Result<(Vec<u8>, Value)> {
     ensure!(fs::metadata(path)?.len() <= MAX_INPUT_BYTES, "input exceeds bound");
@@ -208,7 +209,7 @@ impl<DB: Database> Inspector<DB> for Trace {
         let parent = self.frames.last().copied();
         self.frames.push(frame);
         let target = i.bytecode_address;
-        *self.call_targets.entry(format!("{target}")).or_default() += 1;
+        *self.call_targets.entry(address_key(&target)).or_default() += 1;
         let number = U256::from_be_slice(target.as_slice());
         if self.calls.len() < MAX_CALLS_RECORDED {
             self.calls.push(json!({"event":"call","sequence":self.calls_total-1,"depth":c.journaled_state.depth(),
@@ -418,7 +419,7 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
         let info = account.as_ref().map(|a|a.info.clone()).unwrap_or_default();
         let writes: BTreeMap<String,String> = db.storage_writes.get(address).into_iter().flatten()
             .map(|(key,value)|(format!("0x{}",hex::encode(key.to_be_bytes::<32>())),format!("{value:#x}"))).collect();
-        final_changes.insert(format!("{address}"),json!({"exists":account.is_some(),"nonce":format!("{:#x}",info.nonce),
+        final_changes.insert(address_key(address),json!({"exists":account.is_some(),"nonce":format!("{:#x}",info.nonce),
             "balance":format!("{:#x}",info.balance),"code_hash":info.code_hash,
             "storage_reset":db.storage_resets.get(address).copied().unwrap_or(false),"storage_changes":writes}));
     }
@@ -438,7 +439,7 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
             checked_slots += 1;
         }
     }
-    ensure!(db.touched.keys().all(|a|post.contains_key(&format!("{a}"))), "touched account absent from expected poststate");
+    ensure!(db.touched.keys().all(|a|post.contains_key(&address_key(a))), "touched account absent from expected poststate");
     Ok(json!({"schema_version":1,"scope":"offline reference execution; no circuit witness, IOP or full-block proof", "fork":"Shanghai","block_number":BLOCK,
         "transactions":reports,"transactions_executed":receipts.len(),"aggregate_charged_gas":cumulative_gas,"receipts_root":receipt_root,
         "transaction_root":proofs::calculate_transaction_root(&txs),"logs_bloom":bloom,"withdrawals_root":withdrawal_root,"withdrawals_applied":withdrawals.len(),
