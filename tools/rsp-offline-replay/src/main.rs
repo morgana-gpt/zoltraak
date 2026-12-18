@@ -249,7 +249,7 @@ impl<DB: Database> Inspector<DB> for Trace {
             self.calls.push(json!({"event":"call_end","host_frame_id":frame,"result":format!("{:?}",outcome.result.result),
                 "native_output":(native && outcome.result.output.len()<=MAX_NATIVE_BYTES_RECORDED).then(||format!("0x{}",hex::encode(&outcome.result.output))),
                 "native_output_truncated":native && outcome.result.output.len()>MAX_NATIVE_BYTES_RECORDED,
-                "gas_remaining":outcome.result.gas.remaining(),"output_bytes":outcome.result.output.len(),"output_keccak":keccak256(&outcome.result.output)}));
+                "gas_remaining":outcome.result.gas.remaining(),"refund_counter_before_cap":outcome.result.gas.refunded(),"output_bytes":outcome.result.output.len(),"output_keccak":keccak256(&outcome.result.output)}));
         }
         outcome
     }
@@ -271,7 +271,7 @@ impl<DB: Database> Inspector<DB> for Trace {
         if self.calls.len() < MAX_CALLS_RECORDED {
             self.calls.push(json!({"event":"create_end","host_frame_id":frame,"address":outcome.address,
                 "result":format!("{:?}",outcome.result.result),"gas_remaining":outcome.result.gas.remaining(),
-                "output_bytes":outcome.result.output.len(),"output_keccak":keccak256(&outcome.result.output)}));
+                "refund_counter_before_cap":outcome.result.gas.refunded(),"output_bytes":outcome.result.output.len(),"output_keccak":keccak256(&outcome.result.output)}));
         }
         outcome
     }
