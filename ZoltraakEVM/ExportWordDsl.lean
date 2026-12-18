@@ -44,6 +44,7 @@ import ZkEvm.WordDsl.CallDelegationZero
 import ZkEvm.WordDsl.SpongeBE
 import ZkEvm.WordDsl.Sha3
 import ZkEvm.WordDsl.CallEmptyTouch
+import ZkEvm.WordDsl.TransactionHeaderLibrary
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -129,7 +130,7 @@ def main (arguments : List String) : IO Unit := do
     callEmptyCodeSources ++ ZkEvm.WordDsl.ExternalCodeCopy.components ++
     ZkEvm.WordDsl.CallDelegationZero.components ++
     ZkEvm.WordDsl.SpongeBE.components ++ ZkEvm.WordDsl.Sha3.components ++
-    callEmptyTouchSources
+    callEmptyTouchSources ++ ZkEvm.WordDsl.TransactionHeaderLibrary.components
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
