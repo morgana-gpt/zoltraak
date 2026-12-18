@@ -65,7 +65,12 @@ def callResolveTarget : Except String NamedCircuit := do
   let performed := BVExpr.bin lookupActive .and (.un .not priceFailed)
   let hasDelegate : BVExpr 1 := .extract 160 1 properties
   let originalNative := callNativeTarget address
-  let propertiesActive := BVExpr.bin performed .and (.un .not originalNative)
+  -- Empty code has no designation and no property record under handle0.
+  -- Its authenticated size disables this read, so the unchanged input/output
+  -- property ports cancel exactly instead of requiring a global empty anchor.
+  let propertiesActive := BVExpr.bin
+    (.bin performed .and (.un .not originalNative)) .and
+    (anyBit (.extract 128 64 metadata))
   let delegated := BVExpr.bin propertiesActive .and hasDelegate
   let journalActive := BVExpr.bin performed .and (.un .not warm)
   let existing : BVExpr 1 := .extract 192 1 metadata
