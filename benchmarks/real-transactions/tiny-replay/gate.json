@@ -1,0 +1,514 @@
+{
+  "replay_source_commit": "37058ba099fb6fc0d79f13fa9b680a11450e2689",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/real-transactions/tiny-message-v1",
+  "runtime_and_source_pins": {
+    "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+    "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+    "vector_sha256": "ccc86a7ac38309c208efb2ff8b1b20506b3187829d280803dd135f5afe75f76a",
+    "canonical379_sha256": "feb634219afc41b02619c0b723b71331cd81c51e2f953d0a96fbe5819d846f3f",
+    "selected_sources_sha256": "497c73637b63f3bc129680bb300706b5808995cd92da20fae8e8c7d0f7284522",
+    "source_files": {
+      "run.py": "39bdcea72b0820cdb353e12d347d8d407049d71b4410fd34f07a226f2aa68003",
+      "trace.rs": "539548963d99074671879ed2b4fe194584801c16e4604311758eb416cb7c1532",
+      "replay.rs": "b5b033b5e95baefea2d170b210d781d185b20b62e32a33b7b54ff13d914bf612"
+    },
+    "report_sha256": "372cc11b75140f2eb6fb6fd3d05a571b5f5ca75c3a0624453453bdf3d69c96cd",
+    "mode": "proof",
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "original_execution_gas": 52,
+    "original_recorded_receipt_gas": 21116,
+    "osaka_valid_signed_transaction": false,
+    "timing_scope": "Single correctness-gate observations only; no throughput benchmark or gas/s claim"
+  },
+  "report": {
+    "execution_gas": 52,
+    "final_stack_little_endian": [
+      1663736402,
+      0,
+      0,
+      0
+    ],
+    "inventory": [
+      {
+        "name": "opcode_LT_0x10_variant_1",
+        "primary_words_per_visit": 37,
+        "total_primary_words": 37,
+        "visits": 1
+      },
+      {
+        "name": "opcode_SHR_0x1C_words_3",
+        "primary_words_per_visit": 36,
+        "total_primary_words": 36,
+        "visits": 1
+      },
+      {
+        "name": "memory_grow",
+        "primary_words_per_visit": 25,
+        "total_primary_words": 25,
+        "visits": 1
+      },
+      {
+        "name": "opcode_JUMPDEST_0x5B_variant_1",
+        "primary_words_per_visit": 20,
+        "total_primary_words": 20,
+        "visits": 1
+      },
+      {
+        "name": "opcode_STOP_0x00_variant_1",
+        "primary_words_per_visit": 8,
+        "total_primary_words": 8,
+        "visits": 1
+      },
+      {
+        "name": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A_variant_1",
+        "primary_words_per_visit": 47,
+        "total_primary_words": 47,
+        "visits": 1
+      },
+      {
+        "name": "declare_scratch_anchor",
+        "primary_words_per_visit": 8,
+        "total_primary_words": 16,
+        "visits": 2
+      },
+      {
+        "name": "declare_scratch_1",
+        "primary_words_per_visit": 16,
+        "total_primary_words": 48,
+        "visits": 3
+      },
+      {
+        "name": "opcode_JUMPI_0x57_variant_1",
+        "primary_words_per_visit": 45,
+        "total_primary_words": 45,
+        "visits": 1
+      },
+      {
+        "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+        "primary_words_per_visit": 74,
+        "total_primary_words": 222,
+        "visits": 3
+      },
+      {
+        "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_1",
+        "primary_words_per_visit": 74,
+        "total_primary_words": 148,
+        "visits": 2
+      },
+      {
+        "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_2",
+        "primary_words_per_visit": 74,
+        "total_primary_words": 74,
+        "visits": 1
+      },
+      {
+        "name": "opcode_CALLDATALOAD_0x35_alignment_0",
+        "primary_words_per_visit": 92,
+        "total_primary_words": 92,
+        "visits": 1
+      },
+      {
+        "name": "opcode_MSTORE_0x52_aligned_grow",
+        "primary_words_per_visit": 46,
+        "total_primary_words": 46,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_anchor",
+        "primary_words_per_visit": 6,
+        "total_primary_words": 6,
+        "visits": 1
+      },
+      {
+        "name": "declare_immutable_input_1",
+        "primary_words_per_visit": 15,
+        "total_primary_words": 15,
+        "visits": 1
+      }
+    ],
+    "ledger_and_reference_checked": true,
+    "negative_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "forged MSTORE expansion gas",
+        "proof_bytes": 121304,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "forged SHR selector result",
+        "proof_bytes": 121320,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed authenticated calldata byte",
+        "proof_bytes": 120272,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public final selector",
+        "proof_bytes": 120904,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "changed public MSTORE RAM result",
+        "proof_bytes": 121832,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "missing genuine memory_expand receipt",
+        "proof_bytes": 95616,
+        "rejected": true
+      }
+    ],
+    "opcode_visits": 14,
+    "original_profile": "Scroll mainnet node 5.3.9-mainnet-c430a6cf; not Osaka",
+    "original_signed_envelope_compatibility": "INVALID: original gas limit is below EIP-7623 calldata floor; do not normalize or re-sign",
+    "paid_extent": 3,
+    "proofs": [
+      {
+        "accepted": true,
+        "proof_bytes": 121408,
+        "prove_ms": 41.394982,
+        "statement": "provider-closed",
+        "verify_ms": 12.930151
+      },
+      {
+        "accepted": true,
+        "proof_bytes": 121208,
+        "prove_ms": 27.920568,
+        "statement": "public-final-snapshots",
+        "verify_ms": 12.714271
+      }
+    ],
+    "real_memory_expand_receipts": 1,
+    "recorded_total_transaction_gas": 21116,
+    "scope": "The unchanged original Scroll message execution fragment only. Original Scroll fork/header/fees/state commitments are retained in the corpus; signed envelope is invalid under Osaka. No transaction launch/signature/state/code authentication, receipt, L1 fee, settlement, block validity or cross-fork equivalence is proved.",
+    "snapshot_statement": "A second proof replaces scratch providers with exact public initial/final stack and RAM tuples, fixing result0x632a9a52 and RAM2=128. Immutable-input facts/provider and the actual memory_expand implementation remain linked.",
+    "source_bodies": 16,
+    "sparse_zero_scratch_provider": true,
+    "steps": [
+      {
+        "clock": 10,
+        "gas_after": 49,
+        "gas_before": 52,
+        "height_after": 1,
+        "opcode": "0x60",
+        "paid_extent_after": 0,
+        "pc": 0,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 0,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+        "stack_after": [
+          [
+            128,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 11,
+        "gas_after": 46,
+        "gas_before": 49,
+        "height_after": 2,
+        "opcode": "0x60",
+        "paid_extent_after": 0,
+        "pc": 2,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 1,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+        "stack_after": [
+          [
+            128,
+            0,
+            0,
+            0
+          ],
+          [
+            64,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 12,
+        "gas_after": 34,
+        "gas_before": 46,
+        "height_after": 0,
+        "opcode": "0x52",
+        "paid_extent_after": 3,
+        "pc": 4,
+        "recorded_mnemonic": "MSTORE",
+        "recorded_step": 2,
+        "source": "opcode_MSTORE_0x52_aligned_grow",
+        "stack_after": []
+      },
+      {
+        "clock": 13,
+        "gas_after": 31,
+        "gas_before": 34,
+        "height_after": 1,
+        "opcode": "0x60",
+        "paid_extent_after": 3,
+        "pc": 5,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 3,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+        "stack_after": [
+          [
+            4,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 14,
+        "gas_after": 29,
+        "gas_before": 31,
+        "height_after": 2,
+        "opcode": "0x36",
+        "paid_extent_after": 3,
+        "pc": 7,
+        "recorded_mnemonic": "CALLDATASIZE",
+        "recorded_step": 4,
+        "source": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A_variant_1",
+        "stack_after": [
+          [
+            4,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 15,
+        "gas_after": 26,
+        "gas_before": 29,
+        "height_after": 1,
+        "opcode": "0x10",
+        "paid_extent_after": 3,
+        "pc": 8,
+        "recorded_mnemonic": "LT",
+        "recorded_step": 5,
+        "source": "opcode_LT_0x10_variant_1",
+        "stack_after": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 16,
+        "gas_after": 23,
+        "gas_before": 26,
+        "height_after": 2,
+        "opcode": "0x60",
+        "paid_extent_after": 3,
+        "pc": 9,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 6,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_1",
+        "stack_after": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            18,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 17,
+        "gas_after": 13,
+        "gas_before": 23,
+        "height_after": 0,
+        "opcode": "0x57",
+        "paid_extent_after": 3,
+        "pc": 11,
+        "recorded_mnemonic": "JUMPI",
+        "recorded_step": 7,
+        "source": "opcode_JUMPI_0x57_variant_1",
+        "stack_after": []
+      },
+      {
+        "clock": 18,
+        "gas_after": 10,
+        "gas_before": 13,
+        "height_after": 1,
+        "opcode": "0x60",
+        "paid_extent_after": 3,
+        "pc": 12,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 8,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_1",
+        "stack_after": [
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 19,
+        "gas_after": 7,
+        "gas_before": 10,
+        "height_after": 1,
+        "opcode": "0x35",
+        "paid_extent_after": 3,
+        "pc": 14,
+        "recorded_mnemonic": "CALLDATALOAD",
+        "recorded_step": 9,
+        "source": "opcode_CALLDATALOAD_0x35_alignment_0",
+        "stack_after": [
+          [
+            0,
+            0,
+            0,
+            7145693435754708992
+          ]
+        ]
+      },
+      {
+        "clock": 20,
+        "gas_after": 4,
+        "gas_before": 7,
+        "height_after": 2,
+        "opcode": "0x60",
+        "paid_extent_after": 3,
+        "pc": 15,
+        "recorded_mnemonic": "PUSH1",
+        "recorded_step": 10,
+        "source": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_2",
+        "stack_after": [
+          [
+            0,
+            0,
+            0,
+            7145693435754708992
+          ],
+          [
+            224,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 21,
+        "gas_after": 1,
+        "gas_before": 4,
+        "height_after": 1,
+        "opcode": "0x1C",
+        "paid_extent_after": 3,
+        "pc": 17,
+        "recorded_mnemonic": "SHR",
+        "recorded_step": 11,
+        "source": "opcode_SHR_0x1C_words_3",
+        "stack_after": [
+          [
+            1663736402,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 22,
+        "gas_after": 0,
+        "gas_before": 1,
+        "height_after": 1,
+        "opcode": "0x5B",
+        "paid_extent_after": 3,
+        "pc": 18,
+        "recorded_mnemonic": "JUMPDEST",
+        "recorded_step": 12,
+        "source": "opcode_JUMPDEST_0x5B_variant_1",
+        "stack_after": [
+          [
+            1663736402,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "clock": 23,
+        "gas_after": 0,
+        "gas_before": 0,
+        "height_after": 1,
+        "opcode": "0x00",
+        "paid_extent_after": 3,
+        "pc": 19,
+        "recorded_mnemonic": "STOP",
+        "recorded_step": 13,
+        "source": "opcode_STOP_0x00_variant_1",
+        "stack_after": [
+          [
+            1663736402,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    ],
+    "transaction_hash": "0x71463fe83ae2548fd6de0f66684e3d907094e056645354528412741e6fbf67a8",
+    "typed_input_provider": true,
+    "witness_generation_ms": 0.397872
+  },
+  "artifact_hashes": {
+    "input-rows.json": {
+      "bytes": 33455,
+      "sha256": "bec4eb36cef73b8b904ef3e011c521a2b9140e657267bcdf091a7a6b24e816cd"
+    },
+    "boundary.json": {
+      "bytes": 2450,
+      "sha256": "2f9063aad072635ea87137b9d278480a186297806b21bce7ebdfcf2115a55f1a"
+    },
+    "snapshot-boundary.json": {
+      "bytes": 2987,
+      "sha256": "ef9ed6b28500cf3ed7b2ab02822a9370cf8fdf9b930b09c349dac76fa25efa2e"
+    },
+    "provider-closed.proof": {
+      "bytes": 121408,
+      "sha256": "67cbff9287a7c421af0858dfd7b066956ee345de0a8971371a4575bbdfbe7088"
+    },
+    "public-final-snapshots.proof": {
+      "bytes": 121208,
+      "sha256": "2283eef89d6e28a6db92e7f7c915eedb6204620a904677eb1a0d85c271cf2ce2"
+    }
+  }
+}
