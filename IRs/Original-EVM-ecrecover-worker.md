@@ -1,9 +1,12 @@
 # Owned ECRECOVER worker and restricted Shanghai overlap key
 
 This began as a source-first implementation checkpoint. The fresh Lean worker
-and focused export have since passed; the first guarded-catalogue generation
-stopped on the fixed-bit recognition issue described below. The updated affine
-recognizer and full guarded catalogue remain unchecked; no worker proof or
+and focused export have since passed. The guarded-catalogue retry also passed
+after the fixed-bit recognition correction described below. It preserves all
+855 original Lean interfaces and adds 303 guard words across 185 sources.
+Of 855 raw records, 487 are byte-identical after canonical serialization;
+183 more contain only dangling predicate gates with no new guard output.
+These are raw netlist counts: no worker proof or
 compiled guarded-program row measurement has run yet. It imports the separately
 published typed native/batch boundary at `8e58a09d745e0f9d90fac107f077f436398b2359`.
 The cryptographic checker remains a mandatory deterministic outer-verifier
@@ -148,6 +151,18 @@ actual added rows/words/terms and all layout bounds. Then prove the real
 gas/clocks/padding/missing receipt and every forbidden pooled selector. High-s
 native success must remain a positive outer-check case. No full library rebuild
 or new test framework is required by this source plan.
+
+The checked source-generation hashes and complete per-source guard manifest
+are retained in `benchmarks/real-transactions/ecrecover-source-v1`. The focused
+worker export is SHA256
+`c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff`;
+the restricted 855-record JSON is SHA256
+`81068567e4e5e14179780c35ad5cae8460134515754e06d2ce26ba846edff750`.
+The generated netlist adds 553 constant, 80,094 XOR and 88,677 AND gates. No
+pure return prefix required a change in this actual input catalogue. Existing
+assertions, original gates and ports were retained; the new constraints narrow
+the accepted domain. These generation checks do not yet establish that all
+actual block witnesses satisfy the narrowed domain.
 
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
