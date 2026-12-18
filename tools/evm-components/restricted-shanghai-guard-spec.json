@@ -16,6 +16,8 @@
   "private_child_delegation_tag31": "zero occurrence through an actual contradictory guard",
   "root89_kind_position": 4,
   "root91_kind_position": 6,
+  "root91_original_native_position": 26,
+  "root_original_native_required": 0,
   "root_kind_required": 0,
   "root91_stage_position": 1,
   "root91_allowed_stages": [0, 2, 7, 8, 10],
@@ -24,6 +26,7 @@
   "lifecycle_zero_keys": [0, 1],
   "guard_every_received_and_sent_port": true,
   "constraint_form": "append explicit Boolean predicate as an output bit and constrain it to zero",
+  "fixed_bit_recognition": "lazy original Boolean-gate affine cancellation plus original zeroInputs facts; opaque nonlinear nodes remain symbols",
   "source_inputs_existing_outputs_ports_calls_return_arities": "preserved; new guard output words are excluded from pure returns",
   "rust_tail_and_actual_compiled_row_delta": "mandatory compilation gate, not yet checked",
   "scope": "fixed fail-closed overlap domain, not full Shanghai completeness"
