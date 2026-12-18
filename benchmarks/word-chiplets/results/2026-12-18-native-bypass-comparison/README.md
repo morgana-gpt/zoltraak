@@ -17,7 +17,7 @@ The native-only and field-dominant ranges overlap. These are three measured salt
 | Native terms entering T2 directly | 0 / 3 | 0 / 3 | 0 / 3 |
 | Frontier prefix allocation, bytes | 3,145,728 / 0 | 11,534,336 / 8,388,608 | 9,830,400 / 1,572,864 |
 | T2 sumcheck, ms | 2.612 / 3.073 | 35.328 / 32.734 | 32.202 / 33.206 |
-| Final PCS, ms | 22.322 / 19.320 | 26.774 / 27.202 | 32.767 / 30.536 |
+| Final opening, ms | 22.322 / 19.320 | 26.774 / 27.202 | 32.767 / 30.536 |
 
 The native-only extra frontier is gone, as confirmed by zero ports and zero frontier prefix allocation. T2 remains necessary. Its measured span increases in two fixtures. Actual field-dominant peak RSS increases despite a smaller frontier buffer; the maximum covers the entire process, including all salts and false-proof generation. Payload counters are not a peak-memory bound.
 
