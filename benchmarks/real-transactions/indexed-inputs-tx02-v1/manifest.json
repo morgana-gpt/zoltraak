@@ -1,0 +1,71 @@
+{
+  "schema_version": 2,
+  "transaction_index": 2,
+  "transaction_hash": "0x96c238d395459dc797208f25d20f87b3f9da2755f45c4244b8ab6050a431f997",
+  "source_commit": "3fadb4195e6aba055b8cf143afbcca8d7eb236b1",
+  "roots": {
+    "before_transaction": "0xaa1a306cb619a88536097d94da76388bb2bdb746ac33ede6a371704ca99e6b33",
+    "prepared_message": "0xce89d90f1f111713cd5bb9a84fce6564c6be7349687d671fb440a1c15610a0d6",
+    "message_result": "0xe111a623d61251d8757aa5df0e09b7a8334e6a2dc0700c76a4b9166680fe5446",
+    "settled_transaction": "0xce9293bcd29a5ee76fc09af878f138b0f2025e4068b7a035b397c6618a940e11"
+  },
+  "inputs": {
+    "pins": {
+      "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/message-input-pins.json",
+      "sha256": "295d4fd0caf67ac0645daae27304a51330edc9b69ebf415a4b7e7f843ab6b3bc",
+      "bytes": 15625
+    },
+    "bundle": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+      "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+      "bytes": 5361626
+    },
+    "facts": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/input-audit-v1/authenticated-parent.json",
+      "sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+      "bytes": 73437
+    },
+    "phases": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-boundaries-v1/message-boundaries.json",
+      "sha256": "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d",
+      "bytes": 541497
+    },
+    "delta": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-02.json",
+      "sha256": "1b1d613301fad94d6030a42295be092392097a9be28d6f773fc59496e7959ac4",
+      "bytes": 3290
+    },
+    "resources": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-02.json",
+      "sha256": "3bd69b288083e529f9a24dbe18b15ce80285e2a10860ec7334f1d341edb27727",
+      "bytes": 432826
+    },
+    "trace": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-02.json",
+      "sha256": "1c04a87e48a1a509d59f81a4131fa1f6ef99e7a66b79d2102a7aab3c93713267",
+      "bytes": 6271749
+    },
+    "prefix_delta_00": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-00.json",
+      "sha256": "cb8952e745e81abade3f613b8c864a91d3d3f11a509644931d1f35fd77d3de9d",
+      "bytes": 3766
+    },
+    "prefix_delta_01": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-refunds-v1/state-delta-01.json",
+      "sha256": "b8074d20b4138e56ca06b1b61b3af6e675caa9b2375a5c9796558b1379bc50c8",
+      "bytes": 3216
+    }
+  },
+  "checked_prior_deltas": 2,
+  "output_file": "message-trie-inputs-02.json",
+  "output_sha256": "66ad6cef305161a0003cfa1b05fd38bbe0c9212cd17e50a47c039c215ec115fb",
+  "output_bytes": 372225,
+  "accounts": 8,
+  "storage_slots": 16,
+  "observed_storage_accesses": 45,
+  "nonempty_code_images": 6,
+  "path_preimages": 231,
+  "newly_encoded_hashed_nodes": 219,
+  "no_evm_reexecution": true,
+  "no_standalone_proof_authority": true
+}
