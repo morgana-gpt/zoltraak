@@ -133,10 +133,12 @@ block path and its weighted occupancy/IOP measurements are completed.
    one empty transfer and a 64-byte root RETURN. Its allocator continues
    295→532 with 21,522 visits across 209 definitions and no private endpoints.
    The old 0/2 raw recipes replay under this source with unchanged public
-   claims/counts/ordered resource tuples. Consecutive-message guarded-key
-   proof composition remains the next gate.
+   claims/counts/ordered resource tuples. One guarded single-tiling Rs64 proof now also passes for consecutive
+   admitted-message cuts 0 and 1, with allocator 1→295→532 and one entry.
+   Its intervening fee/prepayment transition remains outside the proof.
    [Complete transaction-1 witness](../benchmarks/real-transactions/indexed-message-tx01-v1/README.md),
-   [resolver regression evidence](../benchmarks/real-transactions/resolver-replay-v1/README.md).
+   [resolver regression evidence](../benchmarks/real-transactions/resolver-replay-v1/README.md),
+   [consecutive admitted-message aggregate](../benchmarks/real-transactions/message-prefix-0-1-v1/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
