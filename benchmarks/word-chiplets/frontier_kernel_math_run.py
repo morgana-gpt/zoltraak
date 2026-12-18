@@ -18,7 +18,7 @@ use primitives::field::{F64,F128};
 use std::{collections::{BTreeMap,BTreeSet},sync::Arc};
 fn invalid(s: &'static str)->Error {Error::new(ErrorPath::Statement,ErrorType::MustNotHappen,s)}
 '''
-functions='\n'.join(item('fn '+name+'(') for name in ['native','scalar','point','suffix','key','eq','apply','basis'])
+functions='\n'.join(item('fn '+name+'(') for name in ['native','scalar','point','suffix','key','eq','apply'])
 core=text[text.index('struct NibbleMap'):text.index('pub(super) struct PackedFrontierPort')]
 # The prefix includes all actual cache/bind support, no private packed kernels.
 port=item('pub(super) struct PackedFrontierPort')+'\n'+item("impl<'a> PackedFrontierPort")
