@@ -1,0 +1,39 @@
+{
+  "command": [
+    "cargo",
+    "build",
+    "--manifest-path",
+    "tools/evm-message-proof/Cargo.toml",
+    "--release",
+    "--features",
+    "experimental-word-chiplets",
+    "--bin",
+    "word-transport-proof",
+    "--message-format=json",
+    "--jobs",
+    "4"
+  ],
+  "environment": {
+    "CARGO_TARGET_DIR": "/home/codex/work/lean-agents/word-factored-opening/.local/factored-target",
+    "RUSTFLAGS": "-C target-cpu=native"
+  },
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: x86_64-unknown-linux-gnu\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "builds": [
+    {
+      "mode": "reference",
+      "source_commit": "1dc777ee0db9efcd3f3560644c9511227041917f",
+      "cwd": "/home/codex/work/lean-agents/word-chiplets",
+      "returncode": 0,
+      "cargo_json_sha256": "5d7a1885397400190f7de17892c57724e8a47e4e547ede84eb7e5420e47ef44a",
+      "build_log_sha256": "f07c98131712b8450569ae6d06d0d62d8484dcda1d509e818770f58bacc4f196"
+    },
+    {
+      "mode": "candidate",
+      "source_commit": "959a16f84aeaf8bedc08e7632c4390a9f1cfccc4",
+      "cwd": "/home/codex/work/lean-agents/word-lazy-projections",
+      "returncode": 0,
+      "cargo_json_sha256": "55df30aadae43e9ff178bc7355a0c53e458398e3464f3e8824223371993311ac",
+      "build_log_sha256": "f3872372bbe4abdf4041db61121d6d0f4804b128c33096bf7666401f98bc8c2f"
+    }
+  ]
+}
