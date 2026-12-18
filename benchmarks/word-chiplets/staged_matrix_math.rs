@@ -179,7 +179,7 @@ fn main() -> Result<()> {
             let out = point(2 + extra, seed + 61);
             let input = point(2 + extra, seed + 91);
             let column = point(if high { 32 } else { 4 }, seed + 121);
-            let mut cached = ImageWeights::new(&row, &out, components.len());
+            let cached = ImageWeights::new(&row, &out, &components);
             let live = counts
                 .iter()
                 .enumerate()
@@ -232,7 +232,7 @@ fn main() -> Result<()> {
         let out = boolean(2, 0);
         let input = boolean(2, 2);
         let column = boolean(4, 0);
-        let mut cached = ImageWeights::new(&row, &out, components.len());
+        let cached = ImageWeights::new(&row, &out, &components);
         let live = counts
             .iter()
             .enumerate()
@@ -264,7 +264,7 @@ fn main() -> Result<()> {
     }];
     let used = vec![[0].into_iter().collect()];
     let column = point(32, 719);
-    let mut cached = ImageWeights::new(&[], &[], 1);
+    let cached = ImageWeights::new(&[], &[], &components);
     assert_eq!(
         cached.affine_at(&components, &used, std::iter::empty()),
         E::ZERO
@@ -280,7 +280,7 @@ fn main() -> Result<()> {
         },
         invocations: vec![],
     }];
-    let mut cached = ImageWeights::new(&[], &[], 1);
+    let cached = ImageWeights::new(&[], &[], &components);
     assert_eq!(
         cached.affine_at(&components, &used, [(0, E::ONE)].into_iter()),
         E::new(3, 0)
