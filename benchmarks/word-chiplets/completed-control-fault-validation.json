@@ -1,0 +1,28 @@
+{
+  "scope": "One pooled completed-next-fault POP/JUMPDEST body. Actual height/gas/PC/clock and code-history effects precede fault. No undefined-byte component identifiers. Other completed-next-fault opcode families remain unwritten.",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "canonical_export_sha256": "f09653be553d6d9e2c262648937071a62e9053afef20bb75d9c32b2212a3768d",
+  "exported_sources": 1,
+  "verified_local_proofs": 1,
+  "local_visits": 65,
+  "cases": [
+    {
+      "defined_opcode_count": 149,
+      "local_visits": 65,
+      "malformed_membership_flag_rejected": true,
+      "native_admission_cases": 10245,
+      "physical_words": 29,
+      "proof_bytes": 91392,
+      "raw_image_words": 75,
+      "source": "opcode_family_POP_0x50__JUMPDEST_0x5B_completed_next_fault"
+    }
+  ],
+  "local_artifacts": [
+    ".local/word-dsl-v2-completed-control-fault.json",
+    ".local/completed-control-fault-proof-report.json"
+  ],
+  "native_admission_cases": 10245,
+  "defined_opcode_count": 149,
+  "bitmap_byte_order": "Bit n denotes opcode n. CodeByte selects bitmap byte n/8 in its little-endian port-word convention, then the bounded shift selects bit n mod 8."
+}
