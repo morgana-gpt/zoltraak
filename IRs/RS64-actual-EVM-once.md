@@ -16,10 +16,10 @@ Timing boundaries are explicit:
 - Witness construction and the independent actual-ABC scan are outside proving.
 - Frame packing and complete producer wall time are recorded separately; primary times have no tracing subscriber.
 - Diagnostic IOP-root sum comprises Mul256 reduction, Keccak prefix, common quadratic layer, universal contraction and initial tiling. These root spans do not overlap.
-- Scatter/preparation, commitment and PCS opening root spans are separate. Unspanned residual is traced whole producer minus all eight root spans. The IOP-root sum is not called the complete IOP time.
+- Scatter/preparation, commitment and PCS opening root spans are separate. All root paths are taken from the actual trace (including its OOD root); unspanned residual is traced whole producer minus their sum, with no nested spans included. The IOP-root sum is not called the complete IOP time.
 - Traced whole producer minus commitment and PCS is also reported as an inclusive diagnostic, including scatter, out-of-domain work and memory overhead. It is never mixed with unsubscribed medians.
 
-The metadata distinguishes defined Boolean rows, syntactic nonlinear/other rows, actual A/B/C support spans, allocated row-packs, and per-pattern evaluated nonzero/violated ABC rows. Source witness bits, native rows, tuple widths, sparse matrix entries, component/row/input axes and actual commitment geometry are recorded separately. This supplies a concrete point for an empirical T(B, G, M, shape) model, not a universal function of witness bits and gate count alone.
+The metadata distinguishes defined Boolean rows, syntactic nonlinear/other rows, actual A/B/C support spans, allocated row-packs, and per-pattern evaluated nonzero/violated ABC rows. Source witness bits, native rows, tuple widths, explicit sparse matrix entries plus the dedicated Keccak support inserted by the compiler, component/row/input axes and actual commitment geometry are recorded separately. This supplies a concrete point for an empirical T(B, G, M, shape) model, not a universal function of witness bits and gate count alone.
 
 The runner compiles only the driver against hash-checked frozen source `74f7da4fa67f2c29d69c0b5fbdc71f8851c16675`, with four native workers and four Rayon workers under a 24 GiB address-space cap. No backend rebuild occurs. SIGTERM/KeyboardInterrupt terminate and reap the child. Generated frames/proofs/data remain outside Git.
 

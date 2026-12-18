@@ -118,6 +118,10 @@ fn main()->Outcome<()> {
     let started=Instant::now();let sparse=SparseProgram::from_rcs(&source,Profile{boolean:BooleanBackend::Rs64,..Default::default()})?;let sparse_lower_ms=ms(started);
     let mut channels=std::collections::BTreeMap::<String,usize>::new();for entry in &sparse.tensor{*channels.entry(format!("{:?}",entry.channel)).or_default()+=1;}
     let sparse_entries=sparse.tensor.len();let subcircuits=sparse.subcircuits.len();
+    // The dedicated Keccak port is implicit in this sparse API and is inserted
+    // by the frozen compiler/support cache; it is not in sparse.tensor.
+    let keccak_id=source.components.iter().position(|c|matches!(c.relation,Relation::Keccak)).unwrap();
+    let fixed_keccak_entries=3200+usize::from(keccak_id!=0);
     let started=Instant::now();let key=Verifier::from_sparse(sparse)?;let key_build_ms=ms(started);
     let started=Instant::now();let key_description_bytes=description_bytes(key.program())?;let key_serialize_ms=ms(started);
     let statement=Statement{counts:vec![1;source.components.len()],public_input:vec![],initial_ram:vec![],final_ram:vec![],read_once:vec![],log_inv_rate:1};
@@ -126,7 +130,9 @@ fn main()->Outcome<()> {
     std::fs::write(output.join("setup.json"),serde_json::to_vec_pretty(&json!({"inventory":inventory,"source_compile_ms":source_compile_ms,
         "source_rcs_description_bytes":source_description_bytes,"source_serialize_ms":source_serialize_ms,"sparse_lower_ms":sparse_lower_ms,
         "key_build_ms":key_build_ms,"key_description_bytes":key_description_bytes,"key_serialize_ms":key_serialize_ms,
-        "sparse_nonzero_entries_before_canonical_combination":sparse_entries,"sparse_entries_by_channel":channels,"authored_subcircuits":subcircuits,
+        "sparse_nonzero_entries_before_canonical_combination":sparse_entries,
+        "dedicated_keccak_fixed_entries_added_inside_compiler":fixed_keccak_entries,
+        "combined_matrix_entries_before_canonical_combination":sparse_entries+fixed_keccak_entries,"sparse_entries_by_channel":channels,"authored_subcircuits":subcircuits,
         "fresh_context_actual_component":context,"fresh_context_name":names[context],"fresh_context_word":0,"fresh_context_no_local_boolean_or_native_rows":true,
         "no_bridge_no_remap_no_replacement_relations":true,"source_is_actual_catalogue_but_frames_are_deliberately_not_an_execution":true}))?)?;
     eprintln!("{}",json!({"source_compiled":true,"components":source.components.len(),"key_build_ms":key_build_ms,"source_compile_ms":source_compile_ms}));
@@ -149,17 +155,25 @@ fn main()->Outcome<()> {
         }
         frames[context][0][0]=NONCE^1;let(header,words)=pack_frames(key.program(),&frames,vec![])?;let trace=trace_profile::Profile::default();let started=Instant::now();
         let proof=tracing::subscriber::with_default(trace.clone(),||key.prove_owned(&statement,&header,words))?;let traced_ms=ms(started);assert_eq!(proof,retained.unwrap());assert!(!key.verify(&statement,&header,&proof));
-        let spans=trace.report();let iop_sum=ROOT_IOP_STAGES.iter().map(|name|spans[*name][1].as_f64().expect("mandatory IOP stage")).sum::<f64>();
-        let root_ms=|name:&str|{let value=&spans[name];assert_eq!(value[0].as_u64(),Some(1));value[1].as_f64().unwrap()};
-        let scatter_ms=root_ms("Tiled scatter and linear maps");let commitment_ms=root_ms("Tiled commitment");let pcs_ms=root_ms("Tiled PCS opening");
-        let all_root_sum_ms=iop_sum+scatter_ms+commitment_ms+pcs_ms;
+        let spans=trace.report();let paths=trace.tree_report();
+        let roots=paths.as_array().unwrap().iter().filter(|v|v["path"].as_array().unwrap().len()==1).cloned().collect::<Vec<_>>();
+        let root_ms=|name:&str|{
+            let matches=roots.iter().filter(|v|v["path"][0].as_str()==Some(name)).collect::<Vec<_>>();
+            assert_eq!(matches.len(),1,"one exact singleton root {name}");
+            assert_eq!(matches[0]["calls"].as_u64(),Some(1));matches[0]["inclusive_ms"].as_f64().unwrap()
+        };
+        let iop_sum=ROOT_IOP_STAGES.iter().map(|name|root_ms(name)).sum::<f64>();
+        let _scatter_ms=root_ms("Tiled scatter and linear maps");
+        let commitment_ms=root_ms("Tiled commitment");let pcs_ms=root_ms("Tiled PCS opening");
+        // Include OOD and any other genuine root; never sum nested spans here.
+        let all_root_sum_ms=roots.iter().map(|v|v["inclusive_ms"].as_f64().unwrap()).sum::<f64>();
         let unspanned_residual_ms=traced_ms-all_root_sum_ms;assert!(unspanned_residual_ms>=0.);
         reports.push(json!({"pattern":pattern,"witness_generation_ms":witness_ms,"abc_inventory_ms_outside_proving":abc_scan_ms,"actual_abc":abc,"samples":samples,
             "diagnostic":{"salt":1,"traced_not_in_primary_medians":true,"proof_after_pack_ms":traced_ms,"proof_byte_identical":true,"expected_rejection":true,
                 "nonoverlapping_root_iop_stages":ROOT_IOP_STAGES,"nonoverlapping_root_iop_sum_ms":iop_sum,"all_nonoverlapping_root_sum_ms":all_root_sum_ms,
                 "unspanned_producer_residual_ms":unspanned_residual_ms,
                 "inclusive_producer_minus_commitment_and_pcs_ms":traced_ms-commitment_ms-pcs_ms,
-                "spans":spans,"span_paths":trace.tree_report(),"span_fields":trace.field_report()}}));
+                "all_nonoverlapping_roots":roots,"spans":spans,"span_paths":paths,"span_fields":trace.field_report()}}));
         std::fs::write(output.join("reports.json"),serde_json::to_vec_pretty(&reports)?)?;
     }
     std::fs::write(output.join("statement.json"),serde_json::to_vec(&statement)?)?;
