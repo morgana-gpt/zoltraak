@@ -1,11 +1,13 @@
 {
+  "boundedPrefixCases": 66,
   "connectedCopyCases": 6,
   "connectedCopyVisits": 63,
-  "connectedProofBytes": 78352,
+  "connectedProofBytes": 77680,
   "copyResourceCases": 85,
   "copyResourceSources": 71,
+  "equalTicketZeroRemainingJoinRejected": 1,
   "fullLinkedProofsAccepted": 2,
-  "localProofBytes": 141728,
+  "localProofBytes": 141328,
   "locallyValidForgedMemoryCallResultRejected": 1,
   "locallyValidForgedWholeCopyTicketRejected": 1,
   "malformedResourceBoundaryRejected": 1,
@@ -15,39 +17,72 @@
   "schemaVersion": 2,
   "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
   "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
-  "productionCatalogue": [
-    "ZkEvm.WordDsl.MemoryOpcodes.components",
-    "ZkEvm.WordDsl.CopyResources.components"
-  ],
-  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-resources-v1",
+  "beforeSource": "7c2967cb3c3041df206f205954a9a7831b802835",
+  "beforeEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-resources-v1",
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-resources-bounded-v2",
   "retainedRuntimeDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-copy-v1/runtime",
-  "layoutColumns": "primary K words; unpadded arithmetic image words; linked live images add 2 K words per history/control/call receipt tuple; no per-family or PCS padding included",
-  "copyBodyBreakdown": {
-    "fullWord": 14,
-    "partial": 46,
-    "dispatch": 5,
-    "continuationAndZero": 6
+  "packingComparison": {
+    "prefixFragmentPrimaryWords": [
+      14,
+      10
+    ],
+    "prefixArithmeticImageWords": [
+      49,
+      35
+    ],
+    "partialSeparatePrimaryWords": [
+      111,
+      103
+    ],
+    "partialSeparateArithmeticImageWords": [
+      312,
+      284
+    ],
+    "zeroFragmentPrimaryWords": [
+      43,
+      39
+    ],
+    "zeroFragmentArithmeticImageWords": [
+      109,
+      95
+    ]
   },
+  "guardScope": "whole_ticket < clock at dispatch and whole_ticket < job_ticket < completed_clock at pending join; excludes irrelevant zero-work lifetime cycles, no copied-byte corruption claim",
   "artifacts": [
     {
       "name": "memory-resource-sources.json",
-      "bytes": 1977042,
-      "sha256": "3fada716b00eb2eda07d9670dc0d8a90ce74ffaab13f6385c4bab224ab6d8a8a"
+      "bytes": 2073512,
+      "sha256": "4e63a1f47b03e11a899f11242967743e177e225868088d283bfca5f4e2bb54cb"
     },
     {
       "name": "memory-resource-layouts.json",
-      "bytes": 3883560,
-      "sha256": "9c505acbdcd34325cb689ed3b40bd89094c30d742053eb7347a924c955833017"
+      "bytes": 3924904,
+      "sha256": "b0ceab63cf1f9d7fb1fdfa40b18c17023127f6bb2a09cb942329e16dbf883082"
+    },
+    {
+      "name": "memory-copy-sources.json",
+      "bytes": 535911,
+      "sha256": "a727be49a28e77a6fce8a72fca99220823c27d339187f619ad996e5fd1c1ea04"
+    },
+    {
+      "name": "prefix-bounded-source.json",
+      "bytes": 5547,
+      "sha256": "c2472c363a3c677d26efbcc264092e9f85faeafbd8f73f95735f8b5a80fc4ac1"
+    },
+    {
+      "name": "ExportPrefixBounded.lean",
+      "bytes": 760,
+      "sha256": "6fc1deeb197777a42c53b0b4378c75744646d81d533a523107fa847b1f2a4950"
     },
     {
       "name": "check_memory_resources.rs",
-      "bytes": 9356,
-      "sha256": "0d5830b65212c2ddb29082889c9d43b8db123dae41d5dcf6465a8c4313071503"
+      "bytes": 10179,
+      "sha256": "c159557e3c102c757a5f558258ad0bc35e073707a98b3fdd24dcee62740b469e"
     },
     {
       "name": "connected_copy.rs",
-      "bytes": 8278,
-      "sha256": "08ee3f7f1ec386d9033cfd3b7be6db9bd67cce27edb9b068e5c57b64acf22760"
+      "bytes": 8487,
+      "sha256": "f868a221844d46fc9857cd1d6f3b8403af955c73cb53368d79524d574a0ca1c8"
     },
     {
       "name": "memory-resource-build-command.json",
@@ -61,33 +96,28 @@
     },
     {
       "name": "memory-resource-check.log",
-      "bytes": 826,
-      "sha256": "07480e1512719a09a6aada5838760e37ebaf910196db80024150f01dd6c92e42"
+      "bytes": 891,
+      "sha256": "8e292141ac9e9d991a544c9941d173aa70666e7cec5ea6f74d5215dc7a1da455"
     },
     {
       "name": "memory-resource-validation.json",
-      "bytes": 610,
-      "sha256": "895d644b29c5ae9ce156e6bc44314595b5294999de7b53950b49b389e2b05566"
+      "bytes": 683,
+      "sha256": "547a732480701c12bef4d32f6f8d14c2d5156dc30ee05b79e645c4602590649e"
     },
     {
       "name": "memory-resource-local.proof",
-      "bytes": 141728,
-      "sha256": "9ec67d7d8c310a3ec9ff908c4385c2007e0baa4e8ae6dd10622d088cbbedf386"
+      "bytes": 141328,
+      "sha256": "b24c83beb4bc427af66afbba80cea12b891a4a39bbebaa27ed2472bce172eb3d"
     },
     {
       "name": "connected-copy.proof",
-      "bytes": 78352,
-      "sha256": "f1d90b4ccdc0ae25d0cb344051ebaa5f64823b1120fb594099abf71e28611380"
+      "bytes": 77680,
+      "sha256": "e3011f6b279aa373a03410b61c5ef2dc2e69a1a1450670c495e2fc49d7f9f908"
     },
     {
       "name": "check_memory_resources",
-      "bytes": 7739040,
-      "sha256": "04f84196c35cac0a7a0d8d58cc79626ee821e271c266f166b1eaba33c4a4aed0"
-    },
-    {
-      "name": "word_current.rs",
-      "bytes": 45752,
-      "sha256": "c2917e72734df43031b2e294c22077eaf9cd2b608e5e1d77fce52423e2cfd231"
+      "bytes": 7759520,
+      "sha256": "54b6e41bee7661ae9f79d2a917351a0d411f849f29ee9883c3e16c2ff23e503f"
     }
   ]
 }
