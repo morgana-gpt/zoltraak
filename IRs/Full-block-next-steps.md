@@ -1,5 +1,10 @@
 # Fastest full-block path and the load-balancing decision
 
+The base execution RCS targets Osaka. The Shanghai block below is a historical
+pipeline/occupancy pilot with a deliberately restricted key, not a change of
+the implementation target. [Actual fork rules and remaining coverage](Osaka-scope.md)
+separates those two scopes.
+
 The immediate target is the original 897-component EVM pipeline on the pinned
 30-transaction Ethereum Shanghai block 18,884,864, with 4,266,500 gas and 16
 withdrawals. Reusing that broader implementation avoids finishing the newer
