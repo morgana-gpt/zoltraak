@@ -2094,24 +2094,35 @@ pub fn generate(
         .map(|(host, circuit)| json!({"host_frame_id":host,"circuit_frame":circuit}))
         .collect::<Vec<_>>();
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
-    let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
+    let mut report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,
         "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
             json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
-        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
+        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true});
+    // Keep metadata construction below the json! macro recursion limit without
+    // changing the report schema or any witness-generation operation.
+    for fields in [
+        json!({
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
         "trace_sequence_next":index,"completed_non_call_opcode_steps":immediate_count,
         "completed_immediate_steps":immediate_count,"completed_immediate_steps_note":"compatibility alias of completed_non_call_opcode_steps; includes completed hash service/resume opcodes",
         "call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
-        "journal_provider":journal_provider,
+        "journal_provider":journal_provider}),
+        json!({
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
         "closed_message":false,"trie_authenticated":false,"full_transaction_validity":false,
-        "private_endpoints_used_as_claim_authority":false,"body_frames_sha256":sha(&serde_json::to_vec(&body_frames)?)});
+        "private_endpoints_used_as_claim_authority":false,"body_frames_sha256":sha(&serde_json::to_vec(&body_frames)?)}),
+    ] {
+        let Value::Object(fields) = fields else {
+            unreachable!()
+        };
+        report.as_object_mut().unwrap().extend(fields);
+    }
     Ok((frames, p.steps, report))
 }
 
