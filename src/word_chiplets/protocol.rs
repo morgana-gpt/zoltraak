@@ -515,16 +515,20 @@ impl WordProgram {
                 },
             ));
         }
-        let factored = if self.factored_opening {
-            let _span = tracing::info_span!("Direct descriptor preparation").entered();
-            let terms: Vec<_> = claims
+        let direct_terms: Vec<_> = if self.factored_opening {
+            claims
                 .iter()
                 .zip(&batches)
                 .flat_map(|(claim, &batch)| claim.image_terms(batch))
-                .collect();
+                .collect()
+        } else {
+            vec![]
+        };
+        let mut factored = if self.factored_opening {
+            let _span = tracing::info_span!("Direct descriptor preparation").entered();
             Some(
-                layout.factored_pullback(
-                    &terms,
+                layout.factored_pullback_coefficients(
+                    &direct_terms,
                     (self.word_count.next_power_of_two().ilog2() as usize)
                         .max(leanvm_verifier::MIN_STACKED_LOG),
                 )?,
@@ -540,6 +544,14 @@ impl WordProgram {
                 .transpose()?
                 .unwrap_or(false)
         };
+        if factored.is_some() && !identity {
+            let _span = tracing::info_span!("Direct projection images preparation").entered();
+            // Only the sparse PCS basis consumes these 128-coordinate images.
+            // Identity selection and its dense coefficients do not use them.
+            factored = Some(
+                layout.factored_pullback(&direct_terms, factored.as_ref().unwrap().stack_log)?,
+            );
+        }
         let mut pullback = if factored.is_none() || identity {
             let weights = {
                 let _span = tracing::info_span!("Direct dense chiplet weights").entered();
@@ -730,7 +742,7 @@ impl WordProgram {
                 .flat_map(|(claim, &batch)| claim.image_terms(batch))
                 .collect();
             let functional = layout
-                .factored_pullback_for_verifier(
+                .factored_pullback_coefficients(
                     &terms,
                     (self.word_count.next_power_of_two().ilog2() as usize)
                         .max(leanvm_verifier::MIN_STACKED_LOG),
