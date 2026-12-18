@@ -1,0 +1,30 @@
+{
+  "compiled_source_commit": "2ecf1a33607ddd32c3a458eabe40a9e8b7556832",
+  "scope": "keyed native-bypass full correctness; old staged and legacy formats preserved; no timing claim",
+  "old_short_byte_identical": 20,
+  "old_large_byte_identical": 4,
+  "legacy_byte_identical": 2,
+  "old_malformed_and_false_rejections": 84,
+  "native_bypass_families": {
+    "allocator": "system",
+    "cross_mode_key_rejections": 28,
+    "generated_complete_false_proof_rejections": 5,
+    "malformed_or_trailing_rejections": 92,
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "scope": "complete native-only, ring-only, mixed and paired-E bus proofs; no warmed timing claim",
+    "valid_full_proofs": 23
+  },
+  "transport": {
+    "distinct_query_suffixes": true,
+    "false_claim_and_trailing_rejections": 32,
+    "high_selector_factors_inside_Phi": true,
+    "malformed_native_api_rejections_without_panic": 31,
+    "native_and_Phi_terms_on_same_port": true,
+    "scope": "complete native-bypass transport-only proofs with original Phi points wider than live counts; complete mixed list remains in frontier; no opcode semantics",
+    "shared_suffix_different_first_coordinates": true,
+    "valid": 8
+  },
+  "preflight": "one Rust helper-shadowing naming error fixed before successful 52.69-second release build; no final control failed",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/native-bypass-v1"
+}
