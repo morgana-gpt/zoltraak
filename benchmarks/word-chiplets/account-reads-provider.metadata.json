@@ -1,0 +1,246 @@
+{
+  "account_owners": 7,
+  "account_read_bodies": 10,
+  "all_ten_client_bodies_visited": true,
+  "client_visits": 18,
+  "counts": [
+    {
+      "name": "opcode_BALANCE_0x31_warm",
+      "visits": 2
+    },
+    {
+      "name": "opcode_BALANCE_0x31_cold",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_warm",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_cold",
+      "visits": 1
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_warm",
+      "visits": 3
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_cold",
+      "visits": 3
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_variant_1",
+      "visits": 1
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_source_fault",
+      "visits": 1
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_source_fault",
+      "visits": 1
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_access_gas_fault",
+      "visits": 2
+    },
+    {
+      "name": "declare_account_fields_1",
+      "visits": 7
+    },
+    {
+      "name": "declare_account_fields_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_warmth_1",
+      "visits": 14
+    },
+    {
+      "name": "declare_account_warmth_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_1",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_journal_head_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_1",
+      "visits": 6
+    },
+    {
+      "name": "declare_journal_16",
+      "visits": 0
+    },
+    {
+      "name": "opcode_STOP_0x00_variant_1",
+      "visits": 12
+    },
+    {
+      "name": "shared_fault",
+      "visits": 4
+    }
+  ],
+  "fresh_false_proofs_generated_and_rejected": 12,
+  "full_conditional_provider_proofs_accepted": 1,
+  "journal_rows_closed": 6,
+  "native_guards_rejected": 12,
+  "negative_controls": 12,
+  "proof_bytes": 89552,
+  "scenarios": 16,
+  "scope": "Actual account-read clients with current-account/warmth and one journal provider chain closed. Exact admitted account/warm facts and channel 108 are explicit; control, stack, code and context snapshots remain explicit. No transaction/frame admission, MPT/state-root authentication, completed-next-fault or EXTCODECOPY claim.",
+  "single_journal_head_authority": true,
+  "source_count": 22,
+  "transaction_scopes": 2,
+  "schemaVersion": 2,
+  "clientSource": "09188e55e668758adab45ec2c246a7c8800a7136",
+  "fixtureSource": "de766e594dc56e756e77adf15a74ed6466b2ac0b",
+  "accountProviderSource": "6cc7af39ef14f63f67b8695a9e64f94331d218ae",
+  "journalProviderSource": "c46919484436a7e5cfc61600d373c094d9cb5302",
+  "terminalSource": "b24ae9997ffd87226417253ed0c442f132b6e37a",
+  "runtimeSource": "7780152c65e3ca9e463449ac5ff0710b1a0b9e7c",
+  "runtimeRcsSha256": "58e3ceae91b13592da0c6be00bebcb2593ff767b28a0df3c247907855058dc71",
+  "runtimeLibrariesHashChecked": 92,
+  "nativeWorkers": 4,
+  "rayonWorkers": 4,
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/account-reads-provider-v1",
+  "fixtureInputs": [
+    "seven exact unchanged raw account boundary facts, including maximum word/codesize stress inputs; not on-chain/MPT authentication",
+    "literal prepared initial account-warm-set membership for two fresh transaction scopes; derivation from signed transaction/prelude is outside the fixture",
+    "one channel-108 head/row authority with capacity six, actual final frontier 120/top six and final clock 200",
+    "named initial/final control, stack, ROM and frame-context snapshots; no actual CALL or root/frame admission producer"
+  ],
+  "semanticCases": [
+    "actual cold-to-warm BALANCE and EXTCODESIZE control/stack/code chains followed by STOP",
+    "absent and existing EIP-161-empty EXTCODEHASH zero, funded/nonce-only empty-code hash and nonempty code hash",
+    "equal nonzero balance limbs exercise exact OR rather than XOR emptiness",
+    "full 256-bit balance, code length 24576 and ignored upper 96 address bits",
+    "static context and SELFBALANCE storage owner distinct from code owner; no warmth/journal interaction for SELF",
+    "actual cold/warm access-gas fault followed by shared fault; cold failure preserves zero warmth and a later cold success appends one entry",
+    "exact warm/cold/SELF prices 100/2600/5 and failed 99/2599/4 boundaries",
+    "distinct full persistent epochs and 31-bit scopes across two transaction lifetimes"
+  ],
+  "negativeCases": [
+    "missing current-account fact",
+    "missing warmth fact",
+    "missing channel-108 authority",
+    "forged actual code-hash word",
+    "forged actual maximum balance word",
+    "wrong cold transaction scope",
+    "private persistent epoch substituted with transaction scope",
+    "wrong journal-header scope",
+    "wrong final journal-triple timestamp",
+    "forged private final account value",
+    "duplicate current-account initializer using one authority",
+    "wrong prepared initial warm membership"
+  ],
+  "artifacts": [
+    {
+      "name": "AccountReads.lean",
+      "bytes": 10987,
+      "sha256": "aaf093ebd2d1e80fe258c02242d7ee3afe1d53054f49eb23339ae4f73eee5c3b"
+    },
+    {
+      "name": "account-profile-sources.json",
+      "bytes": 447125,
+      "sha256": "9b01d7c0f311a5a3292ac702b2cb898630b85a05454880b0886b0cb5fd49d6bd"
+    },
+    {
+      "name": "account-read-client-sources.json",
+      "bytes": 151253,
+      "sha256": "9f05336805cc238c4df3ce3ade0ccdff652aa56b9dd38911605ad8509b88d7d5"
+    },
+    {
+      "name": "account-read-client-visits.csv",
+      "bytes": 425,
+      "sha256": "da3983b6ed702ff03a9ee64eb5d330870ff702ffdb811430df1e37e05cf0d275"
+    },
+    {
+      "name": "account-reads-build-command.json",
+      "bytes": 706,
+      "sha256": "20bae6498ce96bcd606835a7036df8d04a067f4ccab5b8f2354749bfb71da93a"
+    },
+    {
+      "name": "account-reads-build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "account-reads-check.log",
+      "bytes": 2509,
+      "sha256": "cafcd52af882db85be043e5ae30af7314905603d2213636cc3793a2e01153aca"
+    },
+    {
+      "name": "account-reads-provider-sources.json",
+      "bytes": 1594209,
+      "sha256": "17c8f5c681ad015d54b728c03b2a84edf3ba8b0379504951cd94927acd3793f0"
+    },
+    {
+      "name": "account-reads-provider-validation.json",
+      "bytes": 2508,
+      "sha256": "c3d25403b35ad795515db4de9d59284faa0ad7f7bb57f53f6e4992af9e783a4a"
+    },
+    {
+      "name": "account-reads-provider.proof",
+      "bytes": 89552,
+      "sha256": "1449aaeeff89d36ea637ec81ffc051c9f063ced27c58936edf1bba1e927d4e27"
+    },
+    {
+      "name": "account-reads-runtime-checks.json",
+      "bytes": 24139,
+      "sha256": "fa72c623140ce63c7cb9be46dfceb7913e6dd14b536ba0de05fca5d66ce497fc"
+    },
+    {
+      "name": "account_reads_provider_check.rs",
+      "bytes": 26463,
+      "sha256": "eee987d9db40a7b34f185d7176c13640d63c078b37a6543fe2965587af4b1591"
+    },
+    {
+      "name": "check_account_reads",
+      "bytes": 8879208,
+      "sha256": "85bd1692ad03d0219979be647549fae1468fc5ac54604fafdbec981e3b1eef9c"
+    },
+    {
+      "name": "check_account_reads.rs",
+      "bytes": 26463,
+      "sha256": "eee987d9db40a7b34f185d7176c13640d63c078b37a6543fe2965587af4b1591"
+    },
+    {
+      "name": "journal-declaration-sources.json",
+      "bytes": 84979,
+      "sha256": "fcbd2afd3003ad9983ca2a16c41e3767449f7e26ce6160049689d48cb12b6920"
+    },
+    {
+      "name": "replay-runtime-manifest.json",
+      "bytes": 39071,
+      "sha256": "62d1fb2b450eb51c5acbecfcac0d977b0043c683b29bffd549e13964d0fa411b"
+    },
+    {
+      "name": "root-message-program-sources.json",
+      "bytes": 46803,
+      "sha256": "7c3578d9d230661c619b2490a5b1ea53080e4b6439b8e48ad67b6aa88504340f"
+    },
+    {
+      "name": "run_account_reads_provider_check.py",
+      "bytes": 3233,
+      "sha256": "22a6ce51808e885a97380aa77627621128e0b6cc11a78f5da0f327e5ab1acfc3"
+    },
+    {
+      "name": "runtime-manifest.json",
+      "bytes": 39071,
+      "sha256": "df34e1a63fe7ee84767ef694783f8ca463cbabfd81c944c012f22330574d95c6"
+    }
+  ]
+}
