@@ -13,8 +13,13 @@ currently validates signed full blocks by itself.
    order with normal nonce, fee and intrinsic-gas checks; apply withdrawals;
    compare gas, typed receipts, bloom and the complete updated state root.
    Missing state or legitimate BLOCKHASH history is a data gap, not a zero.
-   This is reference execution, without a Zoltraak proof. Input authentication
-   has passed: [evidence](../benchmarks/real-transactions/results/2026-12-18-input-audit/audit.json).
+   This gate has passed for the pinned block: input authentication, all 30
+   signed transactions, gas/receipts/bloom/body checks, and the independently
+   reconstructed complete state root. The sparse update applied 99 touched
+   accounts and 191 storage writes; no account deletion/storage reset occurred.
+   This is reference execution, without a Zoltraak proof.
+   [Input evidence](../benchmarks/real-transactions/results/2026-12-18-input-audit/audit.json),
+   [complete state-root check](../benchmarks/real-transactions/results/2026-12-18-input-audit/state-root-check.json).
 
 2. **Generate the original components from that execution.** Start with the
    actual transaction-0 prefix. Add conformation/input gatherers and a shared
@@ -46,7 +51,11 @@ Fork-sensitive gas/opcodes, destruction and native dispatch need a correct
 specialization or an explicitly checked compatibility domain. An unsupported
 precompile that is actually invoked needs an implementation or a specified,
 proof-bound deterministic native adapter. A successful reference replay does
-not establish either obligation.
+not establish either obligation. This actual execution has two ECRECOVER
+precompile calls (transactions 16 and 22), so native support is a concrete
+gap, rather than only a hypothetical concern. No CREATE, CREATE2 or
+SELFDESTRUCT executes in this block; a compatibility argument must still bind
+the allowed domain in the actual circuit/proof statement.
 
 ## The measurements that decide whether to keep the old transport
 
@@ -67,6 +76,13 @@ The retained constructed CALL/CREATE/revert and unscaled storage witnesses
 show 1.9–27.4% nominal occupancy. The old large repeated benchmarks show
 99.5–100% because they deliberately repeat closed workloads. These are useful
 controls, not signed-block distributions. [Exact control data and limits](../benchmarks/real-occupancy/README.md).
+
+The actual host block trace has 288,527 opcode steps over 125 opcode byte
+values: 82 byte values occur more than 64 times and account for 287,523 steps
+(99.65%). The remaining 43 account for 1,004 steps. This demonstrates that
+the real workload differs sharply from the once-each stress test. It does
+not identify checked conformations, count their helpers, weight them by rows,
+or establish RCS occupancy. Those are the missing measurements in step 3.
 
 If the real cold tail is small, retain the old single-tiling Rs64 backend. If
 only a few large cold families dominate, first consider reuse of a shared
