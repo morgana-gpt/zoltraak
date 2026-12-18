@@ -1,0 +1,119 @@
+{
+  "scope": "Compatible ADD source-column grouping exact oracle and unchanged complete proof gates; no timing/adoption claim.",
+  "implementation_commit": "d9c41742befb436ee9b501c5d5661275b6661b4c",
+  "compiled_source_commit": "376a3ce902e8df2a223516717d11df25ca85b7fc",
+  "oracle_source_commit": "d053f5373d2c9436f527d1a0f67bf9b6e0c37e2f",
+  "canonical_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-v1",
+  "actual_frozen_libraries": 92,
+  "runtime_manifest_sha256": "8fbd37c18b6e614a7027faf8a16ab9509007b2456363e74ed6f2d82a9c211d97",
+  "release_build_seconds": 56.7,
+  "math_results": {
+    "native": {
+      "dense_adjoint_cases": 58,
+      "fallback_cases": 9,
+      "helper_state_and_off_cube_checks": 45,
+      "malformed_zero_row_terms_rejected": 3,
+      "planning_terms_budget": 4096,
+      "scope": "independent coefficient/constant and helper-state oracle; no protocol/performance claim",
+      "scratch_limit_bytes": 65536
+    },
+    "portable": {
+      "dense_adjoint_cases": 58,
+      "fallback_cases": 9,
+      "helper_state_and_off_cube_checks": 45,
+      "malformed_zero_row_terms_rejected": 3,
+      "planning_terms_budget": 4096,
+      "scope": "independent coefficient/constant and helper-state oracle; no protocol/performance claim",
+      "scratch_limit_bytes": 65536
+    }
+  },
+  "math_manifest_sha256": "af3894c50416225ba1af4470670755bbd41ded7f55a9cabaf59897078224e987",
+  "production_suite": {
+    "cross_mode_rejections": 2,
+    "generated_false_proof_rejections": 14,
+    "idempotent_selector_stream_equal": true,
+    "incompatible_selector_rejections": 5,
+    "malformed_controls": 100,
+    "native_workers": 4,
+    "public_map_count_or_arity_key_rejections": 4,
+    "rayon_workers": 4,
+    "scope": "complete repeated-block transport, exact compact description with enumerating verifier; no timing claim",
+    "valid_full_proofs": 28
+  },
+  "repeated_valid_false_streams_byte_identical_to_6e": 42,
+  "comparator_streams_byte_identical": {
+    "short_staged": 20,
+    "large_staged": 4,
+    "legacy_anchors": 2,
+    "fused_valid_false_corrupt": 63,
+    "BE_valid_false": 18,
+    "LE_side17": 12
+  },
+  "verifier_only_consumer": {
+    "passed": true,
+    "seconds": 7.72,
+    "scope": "Cargo feature check only; no portable full-proof execution claimed",
+    "log_sha256": "d96f0066243f5a4f8b8de147eabfa9502c1dab4438fc40595865bce48c9e44d7"
+  },
+  "profile_telemetry": {
+    "mixed-few_big-65": {
+      "generated_weight_values": 715,
+      "grouping_fallback_blocks": 1,
+      "grouping_function_values_avoided": 0,
+      "grouping_generated_functions": 0,
+      "grouping_original_functions": 0,
+      "grouping_original_scatter_values": 0,
+      "grouping_plan_ms": 0.00011999999999999999,
+      "grouping_plan_peak_nonzeros": 0,
+      "grouping_plan_peak_payload_bytes": 0,
+      "grouping_scatter_values": 0,
+      "grouping_selected_blocks": 0,
+      "grouping_terms_budget": 4096,
+      "scratch_capacity_bytes": 65536,
+      "transposed_values": 845
+    },
+    "reused-65": {
+      "generated_weight_values": 845,
+      "grouping_fallback_blocks": 0,
+      "grouping_function_values_avoided": 65,
+      "grouping_generated_functions": 4,
+      "grouping_original_functions": 5,
+      "grouping_original_scatter_values": 455,
+      "grouping_plan_ms": 0.01066,
+      "grouping_plan_peak_nonzeros": 7,
+      "grouping_plan_peak_payload_bytes": 42872,
+      "grouping_scatter_values": 260,
+      "grouping_selected_blocks": 1,
+      "grouping_terms_budget": 4096,
+      "scratch_capacity_bytes": 65536,
+      "transposed_values": 845
+    },
+    "keccak-3-1": {
+      "generated_weight_values": 500,
+      "grouping_fallback_blocks": 0,
+      "grouping_function_values_avoided": 0,
+      "grouping_generated_functions": 0,
+      "grouping_original_functions": 0,
+      "grouping_original_scatter_values": 0,
+      "grouping_plan_ms": 0.0,
+      "grouping_plan_peak_nonzeros": 0,
+      "grouping_plan_peak_payload_bytes": 0,
+      "grouping_scatter_values": 0,
+      "grouping_selected_blocks": 0,
+      "grouping_terms_budget": 4096,
+      "scratch_capacity_bytes": 65536,
+      "transposed_values": 500
+    }
+  },
+  "oracle_review_corrections": [
+    "Width-zero fixture now uses zero stride and zero source domain.",
+    "Budget fixture uses two identical 2049-column rows:4098 nonzeros would be a 2-to-1 grouping without the optimization budget."
+  ],
+  "controls_manifest_sha256": "2637c05ccc75e5a74f46ce76818eb79146c1a8076f05f1127e44668cacfc8a7c",
+  "large_gate_status": "Root-owned current large matched anchor and paired measurement remain separate from this leaf.",
+  "nonclaims": [
+    "No new challenge, endpoint, target, accepted-program limit or closing protocol.",
+    "The fold scheduling candidate remains isolated.",
+    "Fewer streamed weight values do not imply a full-vector or peak-RSS saving; old scratch was already bounded."
+  ]
+}
