@@ -692,11 +692,6 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
         Operation::RootAuxiliary { job } => root_auxiliary::execute(program, names, job)?.frames,
         Operation::RootPublic { job } => root_public::execute(program, names, job)?.frames,
         Operation::TrieAccounts { job } => trie_accounts::execute(program, names, job)?.frames,
-        _ => {
-            return Err(invalid(
-                "unexpected operation in narrow entry-prefix recipe",
-            ));
-        }
     };
     validate::local_frames(&program.source, &frames)?;
     Ok(frames)
@@ -2551,7 +2546,7 @@ pub fn generate(
                 && l.owned.get(&27) == Some(surviving[0].0),
             "replayed message has no unique actual surviving allocator27",
         )?;
-        let claim = tx0_message_claim::assemble(boundaries, p.admission.clone(), surviving[0].0)?;
+        let claim = tx0_message_claim::assemble(boundaries, p.admission, surviving[0].0)?;
         let validation = message_witness::validate(program, names, &claim, &frames)?;
         (Some(claim), Some(validation))
     } else {
