@@ -1,8 +1,8 @@
 # Copy packing and declaration-loop review
 
-This is a source audit. The three terminal cleanups below are approved and
-authored; their next bounded validation is pending. The declaration section
-is a proposal, not an implemented authentication protocol.
+This is a source audit. The three terminal cleanups below are implemented and validated. The
+declaration section is a typed-provider design review; immutable-input and
+code authentication remain separate from the implemented journal provider.
 
 The level is the direct word-DSL source and its committed primary/image
 layout, before the fixed chiplets run their proofs. A primary word is one
@@ -30,16 +30,17 @@ dropped. Clock/ticket guards belong to the join and remain unchanged.
 [Byte completion](https://github.com/morgana-gpt/zoltraak/blob/a45997670684214b5a1ad7098d9300259a49445c/ZoltraakEVM/ZkEvm/WordDsl/CopyResources.lean#L375-L387),
 [zero completion](https://github.com/morgana-gpt/zoltraak/blob/a45997670684214b5a1ad7098d9300259a49445c/ZoltraakEVM/ZkEvm/WordDsl/CopyResources.lean#L410-L417).
 
-| Body | Compiled primary words before | Expected after | Arithmetic images before | Expected after |
+| Body | Compiled primary words before | Compiled after | Arithmetic images before | Compiled after |
 | --- | ---: | ---: | ---: | ---: |
 | Full-word done | 11 | 7 | 18 | 9 |
 | Byte-range done | 11 | 9 | 6 | 0 |
 | Zero-fill done | 6 | 5 | 3 | 0 |
 
 These are terminal-frame changes. They add no source conformations or
-chiplets and do not alter the full-word inner loop. Before/after layouts and
-fresh malformed-tuple proof controls are required before reporting them as
-validated reductions.
+chiplets and do not alter the full-word inner loop. Before/after layouts are retained separately. A valid three-terminal
+proof accepts; four fresh proofs with nonzero remaining/valid cursor
+coordinates reject. Existing connected engine jobs and all 53 copy-opcode
+jobs still pass after this change. No proving-time improvement is claimed.
 
 ## Carriers that should remain for now
 
@@ -139,8 +140,9 @@ to 16/1.
 For the straightforward direct layout, a journal batch of n indices has
 four context inputs, fourteen row inputs per index, three checked
 differences per index and one next cursor: 5 + 17n primary words. The
-expected counts are 22 words for n = 1 and 277 for n = 16. These are source
-layout estimates awaiting compilation. They preserve the triple invariant
+expected counts are 22 words for n = 1 and 277 for n = 16. These source
+layout estimates were subsequently confirmed by compiling the direct
+journal provider. They preserve the triple invariant
 and share its scalar checks, rather than implementing three unrelated
 scratch batches. They authenticate no initial account/storage root; that
 belongs to the storage-proof protocol.

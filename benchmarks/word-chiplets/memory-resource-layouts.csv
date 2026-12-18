@@ -55,7 +55,7 @@ copy_resource_full_window_2_second,46,118,6,130,3,3,0,15,12,7,0,1,0
 copy_resource_full_window_3_separate,60,144,8,160,4,4,0,18,16,8,0,1,0
 copy_resource_full_window_3_first,46,118,6,130,3,3,0,15,12,7,0,1,0
 copy_resource_full_window_3_second,46,118,6,130,3,3,0,15,12,7,0,1,0
-copy_resource_full_done,11,18,2,22,1,1,0,2,4,0,0,0,0
+copy_resource_full_done,7,9,2,13,1,1,0,0,3,0,0,0,0
 copy_resource_fragment_zero_source_0_target_0,39,95,4,103,2,2,0,10,12,5,0,2,0
 copy_resource_fragment_separate_source_0_target_0,105,290,8,306,4,4,0,36,34,14,0,5,0
 copy_resource_fragment_first_source_0_target_0,91,264,6,276,3,3,0,33,30,13,0,5,0
@@ -108,9 +108,9 @@ copy_resource_dispatch_fragment_forward,43,145,3,151,1,2,0,15,10,14,0,0,0
 copy_resource_dispatch_fragment_backward,33,112,3,118,1,2,0,9,10,11,0,0,0
 copy_resource_dispatch_zero_bulk,25,82,3,88,1,2,0,4,10,8,0,0,0
 copy_resource_slice_next,14,10,3,16,2,1,0,0,0,2,0,0,0
-copy_resource_slice_done,11,6,2,10,1,1,0,2,0,0,0,0,0
+copy_resource_slice_done,9,0,2,4,1,1,0,0,0,0,0,0,0
 copy_resource_zero_full,18,38,4,46,2,2,0,3,3,4,0,0,0
-copy_resource_zero_done,6,3,2,7,1,1,0,1,0,0,0,0,0
+copy_resource_zero_done,5,0,2,4,1,1,0,0,0,0,0,0,0
 copy_resource_resume,9,0,3,6,2,1,0,0,0,0,0,0,0
 memory_grow,25,92,1,94,0,0,0,6,6,10,2,0,0
 memory_grow_one,11,43,1,45,0,0,0,1,4,5,1,0,0
