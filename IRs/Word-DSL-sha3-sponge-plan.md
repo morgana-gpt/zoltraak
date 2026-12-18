@@ -5,7 +5,9 @@ checkpoint. It targets a real EVM SHA3 (0x20) caller, actual source histories,
 Keccak-f absorption and a digest-consuming EVM continuation. The existing
 Keccak adapter, callable, copy interfaces and all current source records
 remain unchanged. The integration checkpoint before this proposal has 344
-word-DSL sources.
+word-DSL sources. The [BE specialization review](Word-DSL-keccak-big-endian-review.md)
+replaces the explicit-swap cost baseline below with a separately keyed
+word-order interface; its source/adapter gates precede implementation.
 
 ## Existing permutation and hash messages
 
