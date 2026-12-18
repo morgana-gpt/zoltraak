@@ -7,7 +7,7 @@ original=json.loads(source.read_text());libraries={r['target']:Path(r['frozen'])
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 for record in original['libraries']:assert sha(Path(record['frozen']))==record['sha256']
 command=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native','--cfg','feature="prover"',str(root/'benchmarks/word-chiplets/fused_transport_math.rs')]
-for alias,target in [('rcs','rcs'),('pcs','experimental_pcs'),('primitives','experimental_primitives'),('parallel','experimental_parallel'),('serde_json','serde_json')]:command+=['--extern',f'{alias}={libraries[target]}']
+for alias,target in [('rcs','rcs'),('pcs','experimental_pcs'),('primitives','experimental_primitives'),('parallel','experimental_parallel'),('serde_json','serde_json'),('tracing','tracing')]:command+=['--extern',f'{alias}={libraries[target]}']
 command+=['-L',f'dependency={libraries["rcs"].parent}','-o',str(out/'check')]
 manifest={'scope':__doc__,'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
     'runtime_manifest_sha256':sha(source),'libraries':original['libraries'],'compile':command,

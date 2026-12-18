@@ -128,11 +128,16 @@ fn check(seed: u64, variant: usize) -> (usize, usize, usize) {
             row.live_visits = 0;
         }
     }
-    let mut functions = vec![];
+    let mut functions: Vec<LocalFunctional> = vec![];
     for role in 0..3 {
-        let point: Vec<_> = (0..dimensions.visit_bits as usize + 3)
+        let mut point: Vec<_> = (0..dimensions.visit_bits as usize + 3)
             .map(|bit| scalar(value(seed + 17 * role as u64 + bit as u64 + 1)))
             .collect();
+        if variant % 3 == 0 && role == 1 {
+            for bit in 0..dimensions.visit_bits as usize {
+                point[bit] = functions[0].point[bit];
+            }
+        }
         let scale = if variant % 7 == 0 && role == 1 {
             E::ZERO
         } else {
@@ -239,6 +244,13 @@ fn check(seed: u64, variant: usize) -> (usize, usize, usize) {
         }
     }
     let weights = oracle.materialize_native();
+    for budget in [0, 64, 16 << 20] {
+        assert_eq!(
+            weights,
+            oracle.materialize_native_with_cache_limit(budget),
+            "cache budget changes routed coefficients"
+        );
+    }
     for (i, row) in oracle.rows().iter().enumerate() {
         let base = (row.row as usize + ((row.component as usize) << dimensions.row_bits))
             << dimensions.visit_bits;
@@ -382,9 +394,94 @@ fn check(seed: u64, variant: usize) -> (usize, usize, usize) {
     );
     (mle_checks, rounds as usize, snapshots)
 }
+fn check_long_blocks() -> usize {
+    let mut materializations = 0;
+    for n in [0usize, 1, 4095, 4096, 4097, 8193] {
+        let bits = n.max(1).next_power_of_two().ilog2() as usize;
+        let dimensions = Dimensions {
+            visit_bits: bits as u8,
+            row_bits: 1,
+            component_bits: 0,
+        };
+        let low: Vec<_> = (0..bits).map(|i| scalar(value(193 + i as u64))).collect();
+        let functions: Vec<_> = (0..3)
+            .map(|role| {
+                let mut point = low.clone();
+                point.extend([scalar(value(307 + role)), scalar(value(401 + role))]);
+                let mut coefficients = [E::ZERO; 64];
+                for power in if role == 2 { vec![0] } else { vec![0, 7, 63] } {
+                    coefficients[power] = scalar(value(503 + 19 * role + power as u64));
+                }
+                LocalFunctional {
+                    point,
+                    scale: scalar(value(601 + role)),
+                    coefficients,
+                }
+            })
+            .collect();
+        let rows: Vec<_> = (0..2)
+            .map(|row| RowShape {
+                component: 0,
+                row,
+                live_visits: n as u32,
+            })
+            .collect();
+        let mut pieces = vec![];
+        for row in 0..2 {
+            let mut start = 0usize;
+            for free in (0..=bits).rev() {
+                if n >> free & 1 == 0 {
+                    continue;
+                }
+                for role in [0usize, row as usize + 1] {
+                    pieces.push(RoutePiece {
+                        functional: role,
+                        component: 0,
+                        row,
+                        local_visit_start: start as u32,
+                        dense_start: (((role + 1) << bits) + start) as u64,
+                        visit_log: free as u8,
+                    });
+                }
+                start += 1usize << free;
+            }
+            assert_eq!(start, n);
+        }
+        let oracle = RoutedCoefficients::new(dimensions, rows, functions, pieces).unwrap();
+        let expected: Vec<Vec<_>> = (0..2)
+            .map(|row| {
+                (0..n)
+                    .map(|visit| {
+                        [0usize, row + 1]
+                            .into_iter()
+                            .map(|role| {
+                                direct_weight(
+                                    &oracle.functions()[role],
+                                    ((role + 1) << bits) + visit,
+                                )
+                            })
+                            .sum()
+                    })
+                    .collect()
+            })
+            .collect();
+        assert_eq!(oracle.materialize_native(), expected);
+        materializations += 1;
+        for budget in [0, 64, 16 << 20] {
+            assert_eq!(
+                oracle.materialize_native_with_cache_limit(budget),
+                expected,
+                "chunk-boundary shared prefix/high selector/map separation {n}/{budget}"
+            );
+            materializations += 1;
+        }
+    }
+    materializations
+}
 fn main() {
     parallel::set_num_threads(4);
     parallel::init();
+    let long_materializations = check_long_blocks();
     let (mut queries, mut rounds, mut snapshots) = (0, 0, 0);
     for variant in 0..20 {
         let (a, b, c) = check(29 + variant as u64 * 10007, variant);
@@ -445,7 +542,8 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"geometries":20,"routed_mle_queries":queries,"full_degree_two_rounds":rounds,
+        json!({"geometries":20,"long_block_coefficient_materializations":long_materializations,
+        "cache_budgets_bytes":[0,64,16<<20],"routed_mle_queries":queries,"full_degree_two_rounds":rounds,
         "global_folded_row_snapshots":snapshots,"masked_affine_handoffs":20,"malformed_routes_rejected":rejections})
     );
 }
