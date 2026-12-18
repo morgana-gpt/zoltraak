@@ -15,13 +15,17 @@ for a in artifacts:
   p=Path(filename)
   if p.suffix not in ['.rlib','.so']:continue
   digest=sha(p)
-  if digest in known:frozen=known[digest]
-  else:
-   import shutil
-   dest=runtime/p.name;shutil.copy2(p,dest);assert sha(dest)==digest;frozen=str(dest)
+  import shutil
+  dest=runtime/p.name
+  if not dest.exists():
+   if digest in known:
+    try:os.link(known[digest],dest)
+    except OSError:shutil.copy2(known[digest],dest)
+   else:shutil.copy2(p,dest)
+  assert sha(dest)==digest;frozen=str(dest)
   candidate.append({'target':a['target']['name'],'package_id':a['package_id'],'frozen':frozen,'sha256':digest})
 retained=Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/million_add/proofs/fused_word-1.proof')
-manifest={'scope':__doc__,'reference_source_commit':reference['compiled_source_commit'],'candidate_build_source_commit':'478dac6eafplaceholder','driver_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'retained_proof_sha256':sha(retained),'runs':[]}
+manifest={'scope':__doc__,'reference_source_commit':reference['compiled_source_commit'],'driver_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'retained_proof_sha256':sha(retained),'runs':[]}
 # Exact build source is a recorded input, not inferred from a later documentation commit.
 manifest['candidate_build_source_commit']=subprocess.check_output(['git','rev-parse','478dac6'],cwd=root,text=True).strip()
 env=os.environ.copy();env['RAYON_NUM_THREADS']='4'
