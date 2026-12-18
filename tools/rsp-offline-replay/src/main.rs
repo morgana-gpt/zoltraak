@@ -401,18 +401,21 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, record
         let execution = match execution {
             Ok(execution) => execution,
             Err(error) => {
+                let resource_error=trace.resource_advice.take().and_then(|advice|
+                    advice.write(output,index,keccak256(tx.encoded_2718()),BUNDLE_SHA).err().map(|e|format!("{e:#}")));
                 fs::write(output.join("failed-transaction.json"),serde_json::to_vec_pretty(&json!({
                     "index":index,"error":format!("{error:?}"),"partial_host_trace":trace,
+                    "resource_capture_error":resource_error,
                     "scope":"partial reference execution ending at a strict error; not a completed workload"}))?)?;
                 return Err(anyhow!("transaction {index}: {error:?}"));
             }
         };
+        let host_execution_ms = started.elapsed().as_secs_f64()*1000.0;
         if let Some(advice)=trace.resource_advice.take() {
             // Recording errors fail the capture after unmodified Revm execution,
             // before committing this transaction to the strict host database.
             advice.write(output,index,keccak256(tx.encoded_2718()),BUNDLE_SHA)?;
         }
-        let host_execution_ms = started.elapsed().as_secs_f64()*1000.0;
         let gas = execution.result.gas_used();
         cumulative_gas = cumulative_gas.checked_add(gas).context("cumulative gas overflow")?;
         let logs = execution.result.logs().to_vec();
