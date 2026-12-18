@@ -63,6 +63,28 @@ pub struct WordProverSession {
     transcript: primitives::transcript::ProverState,
 }
 
+/// Diagnostic times for the final word-functional opening. They are excluded
+/// from the statement and transcript. PCS-owned stack and codeword destruction
+/// happens inside the PCS call and is therefore included in `pcs_opening_ms`.
+#[cfg(feature = "prover")]
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct WordOpeningProfile {
+    pub word_count: usize,
+    pub product_domain_words: usize,
+    pub pcs_written_words: usize,
+    pub pcs_domain_words: usize,
+    pub sumcheck_rounds: usize,
+    /// Actual combined capacities of the two F128 sumcheck tables, retained
+    /// until cleanup. This is allocated payload, not total process memory.
+    pub sumcheck_table_capacity_bytes: usize,
+    pub table_preparation_ms: f64,
+    pub product_sumcheck_ms: f64,
+    pub claim_preparation_ms: f64,
+    pub pcs_opening_ms: f64,
+    pub cleanup_ms: f64,
+    pub total_ms: f64,
+}
+
 #[cfg(feature = "prover")]
 impl WordProverSession {
     pub fn new(domain: Digest, public_context: Digest, words: &[u64]) -> Result<Self> {
@@ -97,11 +119,30 @@ impl WordProverSession {
     /// Discharge the final functional after chiplet claims have been bound and
     /// freshly batched. The verifier must derive these weights itself from its
     /// authenticated layout, matrix and synchronized chiplet transcript.
-    pub fn finish(mut self, weights: &[E], _target: E) -> Result<Vec<u8>> {
+    pub fn finish(self, weights: &[E], target: E) -> Result<Vec<u8>> {
+        self.finish_profiled(weights, target)
+            .map(|(proof, _)| proof)
+    }
+
+    /// The same proof stream as `finish`, with nonoverlapping diagnostic times.
+    /// Table setup and cleanup are separate from the arithmetic sumcheck. The
+    /// PCS timer includes its transcript batching and recursive WHIR opening.
+    pub fn finish_profiled(
+        mut self,
+        weights: &[E],
+        _target: E,
+    ) -> Result<(Vec<u8>, WordOpeningProfile)> {
         use primitives::field::F128;
+        use std::time::Instant;
+        let overall = Instant::now();
         if weights.len() != self.word_count {
             return Err(invalid("word-opening witness length mismatch"));
         }
+        let word_count = self.word_count;
+        let pcs_written_words = self.stack.len();
+        let pcs_domain_words = 1usize << self.log_words;
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word sumcheck tables").entered();
         let product_log = self.word_count.next_power_of_two().ilog2() as usize;
         let n = 1usize << product_log;
         let mut a: Vec<F128> = weights
@@ -116,6 +157,13 @@ impl WordProverSession {
             .collect();
         b.resize(n, F128::ZERO);
         let mut point = Vec::with_capacity(product_log);
+        let sumcheck_table_capacity_bytes =
+            (a.capacity() + b.capacity()) * std::mem::size_of::<F128>();
+        drop(span);
+        let table_preparation_ms = stage.elapsed().as_secs_f64() * 1000.;
+
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word product sumcheck").entered();
         while a.len() > 1 {
             let message = crate::kernels::sumcheck::product_round(&a, &b);
             self.transcript.add_round_poly(&message, false);
@@ -129,6 +177,11 @@ impl WordProverSession {
             }
         }
         self.transcript.add_scalar(b[0]);
+        drop(span);
+        let product_sumcheck_ms = stage.elapsed().as_secs_f64() * 1000.;
+
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word PCS claim preparation").entered();
         let point_claim = pcs::stack_open::StackClaim::Point {
             offset: 0,
             low_point: point,
@@ -136,19 +189,56 @@ impl WordProverSession {
         };
         let config = leanvm_verifier::derive_config(self.log_words, 1)
             .map_err(|_| invalid("unsupported word PCS configuration"))?;
+        let point_claims = [point_claim, self.ood];
+        let ring = pcs::stack_open::RingSwitchOpen {
+            offset: 0,
+            claims: vec![],
+        };
+        drop(span);
+        let claim_preparation_ms = stage.elapsed().as_secs_f64() * 1000.;
+
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word PCS opening").entered();
         pcs::stack_open::open_batch_mixed_whir_stacked(
             &mut self.transcript,
             self.log_words,
             self.stack,
             self.data,
             &config,
-            &[point_claim, self.ood],
-            &pcs::stack_open::RingSwitchOpen {
-                offset: 0,
-                claims: vec![],
-            },
+            &point_claims,
+            &ring,
         );
-        Ok(self.transcript.into_proof())
+        drop(span);
+        let pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
+
+        let stage = Instant::now();
+        let span = tracing::info_span!("Word opening cleanup").entered();
+        drop(point_claims);
+        drop(ring);
+        let proof = self.transcript.into_proof();
+        drop(config);
+        drop(b);
+        drop(a);
+        drop(span);
+        let cleanup_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let total_ms = overall.elapsed().as_secs_f64() * 1000.;
+        Ok((
+            proof,
+            WordOpeningProfile {
+                word_count,
+                product_domain_words: n,
+                pcs_written_words,
+                pcs_domain_words,
+                sumcheck_rounds: product_log,
+                sumcheck_table_capacity_bytes,
+                table_preparation_ms,
+                product_sumcheck_ms,
+                claim_preparation_ms,
+                pcs_opening_ms,
+                cleanup_ms,
+                total_ms,
+            },
+        ))
     }
 }
 
