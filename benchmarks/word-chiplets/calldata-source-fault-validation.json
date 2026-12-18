@@ -12,7 +12,7 @@
   "proof_bytes": 66608,
   "raw_image_words": 58,
   "source": "opcode_family_ISZERO_0x15__NOT_0x19__CALLDATALOAD_0x35_source_fault",
-  "scope": "Only the changed shared ISZERO/NOT/CALLDATALOAD source-fault group is revalidated. It covers base gas below three, height below one or above1024, without stack/code/context histories. The other eight groups retain their published earlier checkpoint.",
+  "scope": "Only the changed shared ISZERO/NOT/CALLDATALOAD source-fault group is revalidated. It covers base gas below three, height below one or above 1024, without stack/code/context histories. The other eight groups retain their published earlier checkpoint.",
   "total_shared_groups": 9,
   "total_covered_opcode_bytes": 110,
   "runtime_source": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
