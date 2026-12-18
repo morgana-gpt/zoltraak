@@ -139,16 +139,14 @@ private def full (alignment : Option (Fin 4)) (alias : Alias) : Source := Id.run
 def fullDone : Source := {
   name := "copy_resource_full_done"
   inputs := names #[("run", "Execution identifier"), ("clock", "Completion timestamp"),
-    ("space", "Source namespace"), ("source_owner", "Source owner"), ("source_index", "Final source index"),
-    ("target_owner", "Target owner"), ("target_index", "Final target index"),
-    ("remaining", "Zero remaining full words"), ("backward", "Direction bit"),
-    ("ticket", "Subjob completion ticket"), ("byte_offset", "Source byte position")]
+    ("source_owner", "Source owner"), ("source_index", "Final source index"),
+    ("target_owner", "Target owner"), ("packed", "Opaque canonical cursor fields; remaining-word bits are zero"),
+    ("ticket", "Subjob completion ticket")]
   instructions := #[]
-  assertions := #[.equal (word "remaining") (literal 0), .range (word "space") 3,
-    .range (word "source_index") 59, .range (word "target_index") 21,
-    .range (word "byte_offset") 5, .range (word "backward") 1]
+  assertions := #[.range (word "source_index") 59, .range (word "packed") 51,
+    .and64 (word "packed") (literal ((2 ^ 21 - 1) * 2 ^ 29)) (literal 0)]
   receives := #[fullCursor (word "run") (word "clock") (word "source_owner") (word "source_index") (word "target_owner")
-    (packedFields (word "space") (word "byte_offset") (word "target_index") (word "remaining") (word "backward")) (word "ticket")]
+    (word "packed") (word "ticket")]
   sends := #[completion (word "run") (word "ticket") (word "clock")]
   outputs := #[] }
 
@@ -377,13 +375,12 @@ def sliceDone : Source := {
   inputs := names #[("run", "Execution identifier"), ("whole_ticket", "Whole-copy completion ticket"),
     ("clock", "Whole-copy completion timestamp"), ("space", "Source namespace"),
     ("source_owner", "Source owner"), ("source_address", "Final source byte address"),
-    ("target_owner", "Target owner"), ("target_address", "Final target byte address"),
-    ("remaining", "Zero remaining bytes"), ("valid", "Zero remaining valid bytes"), ("backward", "Direction bit")]
-  instructions := #[], assertions := #[.equal (word "remaining") (literal 0), .equal (word "valid") (literal 0)]
+    ("target_owner", "Target owner"), ("target_address", "Final target byte address"), ("backward", "Direction bit")]
+  instructions := #[], assertions := #[]
   outputs := #[]
   receives := #[sliceCursor (word "run") (word "whole_ticket") (word "clock") (word "space")
     (word "source_owner") (word "source_address") (word "target_owner") (word "target_address")
-    (word "remaining") (word "valid") (word "backward")]
+    (literal 0) (literal 0) (word "backward")]
   sends := #[completion (word "run") (word "whole_ticket") (word "clock")] }
 
 def zeroFull : Source := {
@@ -410,10 +407,9 @@ def zeroFull : Source := {
 def zeroDone : Source := {
   name := "copy_resource_zero_done"
   inputs := names #[("run", "Execution identifier"), ("ticket", "Zero-fill subjob ticket"),
-    ("clock", "Completion timestamp"), ("target_owner", "Target owner"), ("target_index", "Final target index"),
-    ("remaining", "Zero remaining full words")]
-  instructions := #[], assertions := #[.equal (word "remaining") (literal 0)], outputs := #[]
-  receives := #[zeroCursor (word "run") (word "ticket") (word "clock") (word "target_owner") (word "target_index") (word "remaining")]
+    ("clock", "Completion timestamp"), ("target_owner", "Target owner"), ("target_index", "Final target index")]
+  instructions := #[], assertions := #[], outputs := #[]
+  receives := #[zeroCursor (word "run") (word "ticket") (word "clock") (word "target_owner") (word "target_index") (literal 0)]
   sends := #[completion (word "run") (word "ticket") (word "clock")] }
 
 def resume : Source := {
