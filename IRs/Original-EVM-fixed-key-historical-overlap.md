@@ -1,10 +1,10 @@
 # Fixed-key historical overlap: block 18,884,864
 
 The known Shanghai/Osaka differences below can be conservatively excluded
-without changing the current guarded key. The missing acceptance step is an
-extra predicate on the **aggregate counts of the actual verified statement**.
-The new helper specifies that predicate; it is source-only and is not yet
-wired into the verifier. This is a bounded historical execution domain, not
+without changing the current guarded key. The outer consumer now conjoins an
+extra predicate on the **aggregate counts of the actual verified statement**
+after final proof verification. The integration still awaits its actual
+runtime gate. This is a bounded historical execution domain, not
 a Lean/EVM semantic-refinement proof or Osaka block-validation claim.
 
 ## Exact linked population
@@ -114,6 +114,11 @@ is not independently authenticated and must not define this policy.
 [checked count aggregation](https://github.com/morgana-gpt/zoltraak/blob/c66ff15847c2e234604fbd402608cffe8ac2b282/src/programs/evm/message_batch.rs#L74-L90),
 [statement reconstruction](https://github.com/morgana-gpt/zoltraak/blob/c66ff15847c2e234604fbd402608cffe8ac2b282/src/programs/evm/message_proof.rs#L346-L383).
 
+The guarded outer consumer checks the final verifier's digest-bound canonical
+statement before calling these predicates. The legacy original897 policy is
+explicitly outside this count domain.
+[Outer count gate](https://github.com/morgana-gpt/zoltraak/blob/1ffff85d1e19d1bcff36854f9e7fa1740d86bc56/benchmarks/real-transactions/outer_forward_accounting.py#L304-L329).
+
 BLOCKHASH deserves a separate guard: the present admission factory supplies
 only the authenticated parent header hash. It does not authenticate arbitrary
 ancestors. Zero counts for **both** BLOCKHASH conformations remove that demand
@@ -145,6 +150,7 @@ but neither that review nor this exclusion audit closes the general
 fork-semantic-refinement obligation.
 [Visited gas/refund review](https://github.com/morgana-gpt/zoltraak/blob/c66ff15847c2e234604fbd402608cffe8ac2b282/IRs/Original-EVM-Shanghai-gas-overlap.md#L1-L17).
 
-No source key, RCS guard, witness, runtime or outer-verifier policy was changed.
-Only the new audit metadata and unintegrated predicate module were authored;
-no native compilation, execution or proof was run for this task.
+The original audit changed only metadata and the predicate module. The later
+outer integration adds the guarded count policy without changing the source
+key, RCS guards, witnesses or runtime. Neither source pass ran native
+compilation, execution or a proof; actual all-30 verification remains pending.
