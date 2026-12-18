@@ -218,3 +218,54 @@ prepayment, capped refund, proposer tip/base-fee accounting and exclusion of
 EIP-7623/7702 admission rules belong to the real outer verifier. No statement
 of general Shanghai refinement, formal proof or finished full-block validation
 is made by this checkpoint.
+
+## Integrate the checked profile into the actual witness generator
+
+This transition needs a driver-only rebuild against the existing frozen core
+`40975fb1eab0be883f924073c25b926482462bd1`; its compiler, native coordinator and
+typed public bridge already expose the required APIs. It remains an unexecuted
+integration step, separate from the checked source/local gate above.
+
+1. Pin the guarded 855-record JSON SHA256
+   `4d4e74b5cec637619254891e5859ab799300b9a2214a165d6dde1378c56dcb4e`
+   and the separate worker export SHA256
+   `c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff`.
+   Call `compile_with_appended_workers`, preserving names/IDs 0–896 and
+   requiring the exact worker name at 897. Do not concatenate the worker into
+   the Lean JSON: that would shift the Rust tail. Run `audit_rust_tail` and
+   construct `MessageProofBridge` for this fixed source before admitting its
+   key. [Compiler and append order](https://github.com/morgana-gpt/zoltraak/blob/11378b4ce4290b20908af79209df44d0c429bdb6/src/programs/evm/circuit.rs#L419-L539).
+2. Replace the actual generator's original-source hash/897-only setup, and use
+   the guarded raw descriptors for candidate gathering and the raw pure-callee
+   directory. Certify pure roots against this same compiled 898-entry Program.
+   Regenerate every prelude, provider and body frame. The raw argument/call/port
+   ABIs are preserved; old physical frames are not reusable because the guards
+   change witness widths and some compiled column coordinates.
+   [Current fixed inventory setup](https://github.com/morgana-gpt/zoltraak/blob/02fde288bd3c0ee371091d67b09fcd8e8cb51652/benchmarks/real-transactions/tx0_entry_prefix.rs#L2143-L2189).
+3. Schedule native work only from the actual emitted tag-30 frontier. CALL's
+   mixed tag-2/tag-30 sender is compiled to nine words, whereas the worker's
+   literal native receive has eleven with three zero suffix fields. Check the
+   fixed schema's eight meaningful words and required-zero suffix under the
+   bus's zero extension; raw vector-length equality is insufficient. Never
+   decode a native request as `ExecutionControl`.
+   [Exact packing rule](https://github.com/morgana-gpt/zoltraak/blob/11378b4ce4290b20908af79209df44d0c429bdb6/src/programs/evm/circuit.rs#L73-L111).
+4. Obtain the descriptor and four parent input words with their current clocks
+   from the generated ledger. Materialize child output RAM0/index0 only through
+   the actual entry-emitted scratch demand. Execute the bounded worker through
+   `ecrecover::execute`, retain its ordinary kernel recipe, and join its real
+   halt-16 with the retained child lease-25 through frame return and copy/resume.
+   Host output bytes may be advice but never recovery authority.
+   [Coordinator and exact fragment rows](https://github.com/morgana-gpt/zoltraak/blob/11378b4ce4290b20908af79209df44d0c429bdb6/src/programs/evm/ecrecover.rs#L48-L84).
+5. Collect the generated receipt rows into `MessageClaim.native_receipts` and
+   require complete local/resource closure plus the independent recovery check
+   on those same public rows. Existing `Operation::Kernel` can record the worker;
+   no message-plan operation variant is needed. The bridge's source-tag audit
+   forbids private receipt consumers. Its fixed source count is now 898, entry
+   index 898, and public schemas 13, for 912 total bridge components. Construct a
+   new key; neither the original key nor its saved proof is reusable.
+   [Receipt audit](https://github.com/morgana-gpt/zoltraak/blob/11378b4ce4290b20908af79209df44d0c429bdb6/src/programs/evm/message_proof.rs#L128-L168),
+   [bridge construction](https://github.com/morgana-gpt/zoltraak/blob/11378b4ce4290b20908af79209df44d0c429bdb6/src/programs/evm/message_proof.rs#L240-L289).
+
+The fixed overlap exclusions and bounded success domain above remain mandatory.
+The actual complete CALL/native/return/public-receipt proof, invocation
+completeness, and full block composition have not followed from the local gate.
