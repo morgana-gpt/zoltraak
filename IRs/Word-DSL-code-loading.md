@@ -1,12 +1,12 @@
 # Code loading and JUMPDEST precomputation
 
-This is the direct Word DSL migration of code loading. It prepares immutable code and its JUMPDEST bitmap before execution. A JUMP or taken JUMPI checks that precomputed bitmap; it never rescans code at runtime. The [packed scanner fragment](https://github.com/morgana-gpt/zoltraak/blob/3193dbf10c8092ab1e42f031f90f7004f00d7ac8/ZoltraakEVM/ZkEvm/WordDsl/CodeScanner.lean#L19-L143) is published and validated. The command/cursor/declaration wrappers described below are the next implementation stage; they are not yet covered by that local scanner result.
+This is the direct Word DSL migration of code loading. It prepares immutable code and its JUMPDEST bitmap before execution. A JUMP or taken JUMPI checks that precomputed bitmap; it never rescans code at runtime. The [packed scanner fragment](https://github.com/morgana-gpt/zoltraak/blob/3193dbf10c8092ab1e42f031f90f7004f00d7ac8/ZoltraakEVM/ZkEvm/WordDsl/CodeScanner.lean#L19-L143), [eleven allocation/scan bodies](https://github.com/morgana-gpt/zoltraak/blob/faf26791cdab8caf0ad9807c41dd023ef0eb72f1/ZoltraakEVM/ZkEvm/WordDsl/CodeLoading.lean#L23-L176), and [three finalization/hash-adapter bodies](https://github.com/morgana-gpt/zoltraak/blob/faf26791cdab8caf0ad9807c41dd023ef0eb72f1/ZoltraakEVM/ZkEvm/WordDsl/CodeFinalization.lean#L49-L128) are published. Complete linked proofs cover direct loading into an actual JUMP and a real scan-only RAM snapshot. Cryptographic authentication and the remaining boundary obligations are listed explicitly below.
 
 ## Code objects and commands
 
 A **code object** has a globally fresh owner identifier, a semantic byte length N, an execution-ROM view in namespace 5, a JUMPDEST bitmap in namespace 1, and a delegation property in namespace 7 at key zero. A hashed object also has a code-hash manifest in namespace 7 at key N. N is nonzero for a fresh object, so those two property keys are distinct. Owner zero denotes empty code and has a separate once-only authorization.
 
-The loader supports these commands. A ticket identifies a client's particular load request; it is distinct from a code owner.
+The loader supports these commands. A ticket identifies a client's particular load request; it is distinct from a code owner. The [shared constructors](https://github.com/morgana-gpt/zoltraak/blob/faf26791cdab8caf0ad9807c41dd023ef0eb72f1/ZoltraakEVM/ZkEvm/WordDsl/CodeLoadingProtocol.lean#L12-L42) define their exact public tuples.
 
 | Command | Mode | Action |
 | --- | ---: | --- |
@@ -79,4 +79,24 @@ Hashing requests exactly the original N bytes in namespace 5, rather than the pa
 
 The [retained executable checkpoint](https://github.com/morgana-gpt/zoltraak/blob/3193dbf10c8092ab1e42f031f90f7004f00d7ac8/benchmarks/word-chiplets/code-scanner-validation.json#L1-L39) covers 9,503 independent byte/countdown cases, rejection of all 512 single-bit perturbations of packed trace advice, and 41 invalid countdown/count/padding guards. One actual aggregate WHIR proof accepts 65 full and 65 partial visits; two fresh altered-bitmap proofs reject. Lean compilation and schema export also pass.
 
-Allocation, code-history declarations, cursor linkage and cryptographic authentication are separate later checks. They are not implied by this local scanner proof. Retained drivers, fixture and report are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/code-scanner-v1`; generated build/proof artifacts are not committed to the source tree. Formal Lean equivalence proofs are outside this implementation pass.
+The [loader integration checkpoint](https://github.com/morgana-gpt/zoltraak/blob/faf26791cdab8caf0ad9807c41dd023ef0eb72f1/benchmarks/word-chiplets/code-loading-validation.json#L1-L150) adds three complete direct-load proofs for 23, 32 and 70 bytes. Each connects global owner allocation, real scanner cursors, ROM/bitmap/property/tail declarations, the hash-completion adapter and an actual JUMP whose bitmap comes from that scan. These include a 23-byte delegation designation, PUSH data spanning two words and truncated final PUSH instructions. Their hash request/completion exchange remains an explicit public accelerator boundary; it is not a proof of Keccak or authenticated account-code equality.
+
+A fourth proof copies seven actual bytes from RAM offset five into a fresh RAM owner, using four existing copy-engine bodies. Its real whole-copy completion joins the pending loader continuation, then the partial scanner and scan-only finalizer. All internal copy/loader cursor and completion tuples close. The public boundary supplies independent initial/final source RAM and fresh-zero target RAM facts and receives the actual scratch declaration demand; that declaration provider and source authentication are still outside this checkpoint. A consistently forged copied ROM, wrong copy ticket, locally valid forged JUMP bitmap, wrong hash namespace and wrong pending code owner all reject.
+
+The complete loader source geometry is:
+
+| Bodies | Count | Primary words per body | Arithmetic image words per body |
+| --- | ---: | ---: | ---: |
+| Empty-property authorization | 1 | 1 | 0 |
+| Hashed empty reply / scan-only empty reply | 2 | 6 / 5 | 3 / 0 |
+| Nonempty direct start | 1 | 8 | 15 |
+| Hashed / scan-only snapshot starts | 2 | 17 | 53 |
+| After actual snapshot copy | 1 | 8 | 5 |
+| Full / partial direct scan | 2 | 98 / 116 | 318 / 392 |
+| Full / partial snapshot scan | 2 | 101 / 119 | 323 / 397 |
+| Hashed / scan-only finalization | 2 | 36 / 35 | 72 / 69 |
+| Hash completion and manifest declaration | 1 | 12 | 5 |
+
+Arithmetic image counts exclude the resource-permutation images added by global linking. No per-byte read/write service component or separate first-word scanner is introduced. The sources with zero arithmetic images still have their exact resource tuples in the linked protocol.
+
+Global frontier/root authorization, the actual Keccak backend, authenticated expected-hash binding, and the remaining RAM/input declaration boundaries must be connected before claiming authenticated code loading or complete EVM execution. The empty authorization/reply bodies compile but have no separate connected fixture in this checkpoint. Retained scanner and loader drivers, fixtures and reports are respectively in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/code-scanner-v1` and `/home/codex/work/evm-message-proof-artifacts/word-chiplets/code-loading-v1`. Generated build/proof artifacts are not committed to the source tree. Formal Lean equivalence proofs are outside this implementation pass.
