@@ -2,9 +2,11 @@
 
 This integration appends the smallest production closure of the checked
 `type2_access_counted_data` callable to the existing 379-source word catalogue.
-It adds 36 bodies, for 415 total, without changing any existing source,
-physical layout or arithmetic image. Aggregate compilation and full canonical
-replay are pending until their separate validation record is published.
+It adds 36 bodies, for 415 total. Fresh aggregate compilation and complete
+canonical replay pass. All 379 existing sources, physical layouts and
+arithmetic images remain exact; the
+[validation record](../benchmarks/word-chiplets/catalogue-integration-415-validation.json)
+retains their hashes and the separate full-proof/frame-export provenance.
 
 | Exported family | Bodies | Role |
 | --- | ---: | --- |
@@ -53,3 +55,31 @@ eligibility, affordability and irreversible prepayment, root launch, warm-set
 admission and settlement remain separate. The catalogue does not turn its
 outputs into transaction-admission authority. No new chiplet, channel, schema
 or runtime rule is introduced by this assembly.
+
+## Checked canonical checkpoint
+
+The aggregate gate freshly compiled 85 Lean dependency modules and evaluated
+the actual canonical exporter. Rust compiled all 415 source/call definitions
+and their fixed-registry images. It compared the complete old 379-record source
+prefix and every old layout/image record, and verified exact equality with the
+36-record header closure. The three canonical immutable-input providers occur
+only once and retain their original input role labels.
+
+The strongest actual header replay uses the original 964-byte signed input,
+37 independent access-list positives and the same admitted input facts. It
+derives five address occurrences and twenty key occurrences, giving intrinsic
+gas 71,920. The canonical T2 proof is 159,344 bytes; its separate repeated-block
+proof is 153,784 bytes. Both accept, and each rejects all 24 actual generated
+false proofs, including locally valid forged counts with recomputed fees.
+These proof sizes are correctness artifacts, not a performance comparison.
+
+The full-proof gate uses controller/source
+`0e04c6f010a5a3a77460b23302d2aba7e0323811`. It saves exact named execution rows
+and the public boundary. A later report-only serializer at
+`c675a9cbbba01fef9cd6f5d7556d89ba4cf2c3f4` inserts only a physical-frame file
+write and replays generation/admission/balance checks; it does not change proof
+logic or rerun the full proofs. Its 1,127 frames contain 34,839 primary words
+across 415 component slots and are byte-identical between the frozen T2/99 and
+repeated/6e runtimes. The named rows and public boundary also match the full
+proofs and the original checked access fixture. Different transport keys mean
+cross-mode proof-byte identity is neither required nor claimed.
