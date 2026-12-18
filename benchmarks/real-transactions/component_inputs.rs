@@ -6,6 +6,10 @@ use rcs::programs::evm::{
     control::ExecutionControl,
 };
 use rcs::{Error, ErrorPath, ErrorType, Result};
+use rcs::{
+    description::{Relation, WordSource},
+    dsl::{InputKind, Program, WitnessOutput},
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -73,6 +77,210 @@ pub struct UnresolvedInputs {
 pub enum GatherOutcome {
     Ready(GatheredInputs),
     Unresolved(UnresolvedInputs),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct CompiledPureEntry {
+    pub component: u32,
+    pub arguments: usize,
+    pub results: usize,
+}
+
+/// A narrow certificate over the SAME fixed Program used by the evaluator.
+/// Names only locate entries: arities, static call edges and absence of resource
+/// effects come from actual kernel metadata and compiled component ports.
+pub struct CompiledPureDirectory<'a> {
+    program: &'a Program,
+    entries: BTreeMap<&'a str, CompiledPureEntry>,
+}
+impl<'a> CompiledPureDirectory<'a> {
+    pub fn new(program: &'a Program, names: &'a [String], root_ids: &[u32]) -> Result<Self> {
+        if names.len() != program.source.components.len() {
+            return Err(invalid("compiled pure directory/program length mismatch"));
+        }
+        let mut unique = BTreeSet::new();
+        for name in names {
+            if name.is_empty() || !unique.insert(name.as_str()) {
+                return Err(invalid("compiled pure directory has empty/duplicate names"));
+            }
+        }
+        let mut verified = BTreeMap::new();
+        for &id in root_ids {
+            compiled_pure_signature(program, id, &mut BTreeSet::new(), &mut verified)?;
+        }
+        let mut entries = BTreeMap::new();
+        for (component, (arguments, results)) in verified {
+            let name = names
+                .get(component as usize)
+                .ok_or_else(|| invalid("compiled pure ID/name index"))?;
+            entries.insert(
+                name.as_str(),
+                CompiledPureEntry {
+                    component,
+                    arguments,
+                    results,
+                },
+            );
+        }
+        Ok(Self { program, entries })
+    }
+
+    pub fn entry(&self, name: &str) -> Option<CompiledPureEntry> {
+        self.entries.get(name).copied()
+    }
+
+    pub fn program(&self) -> &Program {
+        self.program
+    }
+}
+
+fn constant_word(word: &WordSource) -> Option<u64> {
+    match word {
+        WordSource::Constant(value) => Some(*value),
+        WordSource::Affine(bits)
+            if bits.len() <= 64 && bits.iter().all(|bit| bit.terms.is_empty()) =>
+        {
+            Some(bits.iter().enumerate().fold(0, |word, (bit, value)| {
+                word | (u64::from(value.constant) << bit)
+            }))
+        }
+        _ => None,
+    }
+}
+
+fn compiled_pure_signature(
+    program: &Program,
+    id: u32,
+    visiting: &mut BTreeSet<u32>,
+    verified: &mut BTreeMap<u32, (usize, usize)>,
+) -> Result<(usize, usize)> {
+    if let Some(&signature) = verified.get(&id) {
+        return Ok(signature);
+    }
+    if !visiting.insert(id) {
+        return Err(invalid(format!("compiled pure call cycle at {id}")));
+    }
+    let component = program
+        .source
+        .components
+        .get(id as usize)
+        .ok_or_else(|| invalid("compiled pure target outside actual Program"))?;
+    let signature = if matches!(component.relation, Relation::Mul256) {
+        // This is the full distinguished integer product, not an arbitrary
+        // native relation or an opaque external callback bearing its name.
+        if *component != rcs::programs::mul256::callable(id as usize) {
+            return Err(invalid("compiled pure native product is not canonical"));
+        }
+        (8, 8)
+    } else {
+        if !matches!(
+            component.relation,
+            Relation::R1cs { .. } | Relation::MixedR1cs { .. } | Relation::FieldR1cs { .. }
+        ) {
+            return Err(invalid("compiled pure native relation is unsupported"));
+        }
+        // In particular, an external component with no generated kernel is
+        // rejected. Keccak and resource workers are not integer advice leaves.
+        let kernel = program.kernel(id)?;
+        let signature = (kernel.input_words(), kernel.output_words());
+        let own_width = signature
+            .0
+            .checked_add(signature.1)
+            .and_then(|n| n.checked_add(2))
+            .ok_or_else(|| invalid("compiled pure receipt width overflow"))?;
+        if component.right.len() != 1
+            || component.right[0].len() != own_width
+            || constant_word(&component.right[0][0]) != Some(0)
+            || constant_word(&component.right[0][1]) != Some(u64::from(id))
+        {
+            return Err(invalid(format!(
+                "compiled pure {id} lacks one exact own call receipt"
+            )));
+        }
+        let graph = kernel.witness_graph();
+        let mut actual_calls = BTreeMap::<(u32, usize), usize>::new();
+        for step in &graph.steps {
+            match step.output {
+                WitnessOutput::Call {
+                    target,
+                    arguments,
+                    reply,
+                } => {
+                    let target = target
+                        .and_then(|target| u32::try_from(target).ok())
+                        .ok_or_else(|| invalid("compiled pure dynamic/oversized call target"))?;
+                    let reply = graph
+                        .inputs
+                        .get(reply.0)
+                        .filter(|input| {
+                            input.id == reply && input.kind == InputKind::Reply { step: step.id }
+                        })
+                        .ok_or_else(|| invalid("compiled pure call reply metadata mismatch"))?;
+                    let callee = compiled_pure_signature(program, target, visiting, verified)?;
+                    if callee != (arguments, reply.words) {
+                        return Err(invalid("compiled pure nested call arity mismatch"));
+                    }
+                    let width = arguments
+                        .checked_add(reply.words)
+                        .and_then(|n| n.checked_add(2))
+                        .ok_or_else(|| invalid("compiled pure call width overflow"))?;
+                    *actual_calls.entry((target, width)).or_default() += 1;
+                }
+                WitnessOutput::Advice {
+                    site,
+                    context_words,
+                    reply,
+                } => {
+                    let reply = graph
+                        .inputs
+                        .get(reply.0)
+                        .filter(|input| {
+                            input.id == reply && input.kind == InputKind::Reply { step: step.id }
+                        })
+                        .ok_or_else(|| invalid("compiled pure advice reply metadata mismatch"))?;
+                    let expected = match site {
+                        "evm_divrem64" => Some((2, 2)),
+                        "evm_divrem256" => Some((8, 8)),
+                        "evm_divrem256_bucket_1"
+                        | "evm_divrem256_bucket_2"
+                        | "evm_divrem256_bucket_3"
+                        | "evm_divrem256_bucket_4" => Some((8, 5)),
+                        _ => None,
+                    };
+                    if expected != Some((context_words, reply.words)) {
+                        return Err(invalid(format!(
+                            "compiled pure unapproved integer advice {site}"
+                        )));
+                    }
+                }
+                _ => (),
+            }
+        }
+        let mut port_calls = BTreeMap::<(u32, usize), usize>::new();
+        for tuple in &component.left {
+            let target = tuple
+                .get(1)
+                .and_then(constant_word)
+                .and_then(|target| u32::try_from(target).ok());
+            if tuple.first().and_then(constant_word) != Some(0) || target.is_none() {
+                return Err(invalid(
+                    "compiled pure component has resource/nonstatic ports",
+                ));
+            }
+            *port_calls
+                .entry((target.unwrap(), tuple.len()))
+                .or_default() += 1;
+        }
+        if port_calls != actual_calls {
+            return Err(invalid(
+                "compiled pure ports differ from actual static call graph",
+            ));
+        }
+        signature
+    };
+    visiting.remove(&id);
+    verified.insert(id, signature);
+    Ok(signature)
 }
 
 fn invalid(reason: impl Into<String>) -> Error {
@@ -689,10 +897,26 @@ fn tuple_key(tuple: &[u64]) -> Option<ResourceKey> {
 fn pure_signature(
     name: &str,
     directory: &BTreeMap<String, NamedCircuit>,
+    compiled: Option<&CompiledPureDirectory<'_>>,
     visiting: &mut BTreeSet<String>,
     verified: &mut BTreeMap<String, (usize, usize)>,
 ) -> std::result::Result<(usize, usize), String> {
+    let checked = compiled
+        .map(|compiled| {
+            compiled
+                .entry(name)
+                .ok_or_else(|| format!("callee {name} has no certified compiled entry"))
+        })
+        .transpose()?;
     if let Some(&signature) = verified.get(name) {
+        return Ok(signature);
+    }
+    if !directory.contains_key(name) {
+        let Some(checked) = checked else {
+            return Err(format!("no raw pure-callee descriptor for {name}"));
+        };
+        let signature = (checked.arguments, checked.results);
+        verified.insert(name.to_owned(), signature);
         return Ok(signature);
     }
     if !visiting.insert(name.to_owned()) {
@@ -717,8 +941,13 @@ fn pure_signature(
         if results > net.outputs.len() / 64 {
             return Err(format!("callee {name} has an invalid return prefix"));
         }
+        if checked.is_some_and(|checked| (checked.arguments, checked.results) != (inputs, results))
+        {
+            return Err(format!("raw/compiled pure signature mismatch for {name}"));
+        }
         for (index, call) in callee.calls.iter().enumerate() {
-            let (arguments, outputs) = pure_signature(&call.callee, directory, visiting, verified)?;
+            let (arguments, outputs) =
+                pure_signature(&call.callee, directory, compiled, visiting, verified)?;
             if call.arguments.len() != arguments || call.results.len() != outputs {
                 return Err(format!(
                     "callee {name} nested call {index} ({}) arity {}/{} differs from {arguments}/{outputs}",
@@ -750,7 +979,7 @@ pub fn gather(
     control: &ExecutionControl,
     lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<GatherOutcome> {
-    gather_impl(circuit, control, lookup, None, |_, _| {
+    gather_impl(circuit, control, lookup, None, None, |_, _| {
         Err(invalid("pure advice is disabled in gather"))
     })
 }
@@ -771,9 +1000,50 @@ pub fn gather_with_calls(
     control: &ExecutionControl,
     lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
     pure_callees: &BTreeMap<String, NamedCircuit>,
-    evaluate_pure: impl FnMut(&NamedCircuit, &[u64]) -> Result<Vec<u64>>,
+    mut evaluate_pure: impl FnMut(&NamedCircuit, &[u64]) -> Result<Vec<u64>>,
 ) -> Result<GatherOutcome> {
-    gather_impl(circuit, control, lookup, Some(pure_callees), evaluate_pure)
+    gather_impl(
+        circuit,
+        control,
+        lookup,
+        Some(pure_callees),
+        None,
+        |name, arguments| {
+            let callee = pure_callees
+                .get(name)
+                .ok_or_else(|| invalid("verified raw pure-callee descriptor missing"))?;
+            evaluate_pure(callee, arguments)
+        },
+    )
+}
+
+/// Checked Rust integer advice in addition to the original raw pure directory.
+/// Every invoked name/ID/arity and static transitive call must be certified by
+/// this exact Program directory; a failing raw purity check is never overridden.
+/// The callback MUST run compiled.program().run with the supplied certified ID,
+/// validate the local frames, and discard advice-only visits. Actual caller
+/// execution still records/checks all nested calls and native Mul256 frames.
+pub fn gather_with_program_calls(
+    circuit: &NamedCircuit,
+    control: &ExecutionControl,
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    pure_callees: &BTreeMap<String, NamedCircuit>,
+    compiled: &CompiledPureDirectory<'_>,
+    mut evaluate_pure: impl FnMut(u32, &[u64]) -> Result<Vec<u64>>,
+) -> Result<GatherOutcome> {
+    gather_impl(
+        circuit,
+        control,
+        lookup,
+        Some(pure_callees),
+        Some(compiled),
+        |name, arguments| {
+            let entry = compiled
+                .entry(name)
+                .ok_or_else(|| invalid("pure callback has no certified component ID"))?;
+            evaluate_pure(entry.component, arguments)
+        },
+    )
 }
 
 fn gather_impl(
@@ -781,7 +1051,8 @@ fn gather_impl(
     control: &ExecutionControl,
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
     pure_callees: Option<&BTreeMap<String, NamedCircuit>>,
-    mut evaluate_pure: impl FnMut(&NamedCircuit, &[u64]) -> Result<Vec<u64>>,
+    compiled: Option<&CompiledPureDirectory<'_>>,
+    mut evaluate_pure: impl FnMut(&str, &[u64]) -> Result<Vec<u64>>,
 ) -> Result<GatherOutcome> {
     control.to_tuple()?;
     let live = input_liveness(circuit)?;
@@ -831,8 +1102,13 @@ fn gather_impl(
         .iter()
         .map(|call| {
             let directory = pure_callees.ok_or_else(|| "pure advice is disabled".to_owned())?;
-            let (arguments, results) =
-                pure_signature(&call.callee, directory, &mut BTreeSet::new(), &mut verified)?;
+            let (arguments, results) = pure_signature(
+                &call.callee,
+                directory,
+                compiled,
+                &mut BTreeSet::new(),
+                &mut verified,
+            )?;
             if call.arguments.len() != arguments || call.results.len() != results {
                 return Err(format!(
                     "arity {}/{} differs from raw callee {arguments}/{results}",
@@ -938,13 +1214,9 @@ fn gather_impl(
             }
             let key = (call.callee.clone(), arguments);
             if !pure_cache.contains_key(&key) {
-                // call_checks already verified this exact directory entry and
-                // every nested raw descriptor. Never fall back to native or
-                // resource-worker evaluation when a descriptor is absent.
-                let callee = pure_callees
-                    .and_then(|directory| directory.get(&call.callee))
-                    .ok_or_else(|| invalid("verified raw pure-callee descriptor missing"))?;
-                let reply = evaluate_pure(callee, &key.1).map_err(|error| {
+                // Either the entire raw closure or the explicit compiled pure
+                // directory was checked above. No name-only native fallback.
+                let reply = evaluate_pure(&call.callee, &key.1).map_err(|error| {
                     invalid(format!("{context}: pure advice evaluation failed: {error}"))
                 })?;
                 pure_cache.insert(key.clone(), reply);
