@@ -1,0 +1,153 @@
+{
+  "status": "Lean/export/fixed-registry layouts passed; connected execution proofs pending",
+  "new_source_bodies": 24,
+  "exported_fixture_bodies": 37,
+  "isolated_lean_modules": 9,
+  "runtime_source": "ebb8aa61f044a6e788d0115992008e4eb34afa61",
+  "layouts": [
+    {
+      "arithmetic_images": 0,
+      "inputs": 6,
+      "primary_words": 6,
+      "source": "keccak_be_begin_empty"
+    },
+    {
+      "arithmetic_images": 21,
+      "inputs": 7,
+      "primary_words": 11,
+      "source": "keccak_be_begin_nonempty"
+    },
+    {
+      "arithmetic_images": 251,
+      "inputs": 57,
+      "primary_words": 157,
+      "source": "keccak_be_full_word_alignment_0"
+    },
+    {
+      "arithmetic_images": 251,
+      "inputs": 57,
+      "primary_words": 157,
+      "source": "keccak_be_full_word_alignment_1"
+    },
+    {
+      "arithmetic_images": 251,
+      "inputs": 57,
+      "primary_words": 157,
+      "source": "keccak_be_full_word_alignment_2"
+    },
+    {
+      "arithmetic_images": 294,
+      "inputs": 62,
+      "primary_words": 175,
+      "source": "keccak_be_full_word_alignment_3"
+    },
+    {
+      "arithmetic_images": 226,
+      "inputs": 42,
+      "primary_words": 137,
+      "source": "keccak_be_tail_one_to_32_word_alignment_0"
+    },
+    {
+      "arithmetic_images": 226,
+      "inputs": 42,
+      "primary_words": 137,
+      "source": "keccak_be_tail_one_to_32_word_alignment_1"
+    },
+    {
+      "arithmetic_images": 226,
+      "inputs": 42,
+      "primary_words": 137,
+      "source": "keccak_be_tail_one_to_32_word_alignment_2"
+    },
+    {
+      "arithmetic_images": 226,
+      "inputs": 42,
+      "primary_words": 137,
+      "source": "keccak_be_tail_one_to_32_word_alignment_3"
+    },
+    {
+      "arithmetic_images": 260,
+      "inputs": 47,
+      "primary_words": 152,
+      "source": "keccak_be_tail_33_to_64_word_alignment_0"
+    },
+    {
+      "arithmetic_images": 260,
+      "inputs": 47,
+      "primary_words": 152,
+      "source": "keccak_be_tail_33_to_64_word_alignment_1"
+    },
+    {
+      "arithmetic_images": 260,
+      "inputs": 47,
+      "primary_words": 152,
+      "source": "keccak_be_tail_33_to_64_word_alignment_2"
+    },
+    {
+      "arithmetic_images": 260,
+      "inputs": 47,
+      "primary_words": 152,
+      "source": "keccak_be_tail_33_to_64_word_alignment_3"
+    },
+    {
+      "arithmetic_images": 411,
+      "inputs": 57,
+      "primary_words": 209,
+      "source": "keccak_be_tail_65_to_135_word_alignment_0"
+    },
+    {
+      "arithmetic_images": 411,
+      "inputs": 57,
+      "primary_words": 209,
+      "source": "keccak_be_tail_65_to_135_word_alignment_1"
+    },
+    {
+      "arithmetic_images": 411,
+      "inputs": 57,
+      "primary_words": 209,
+      "source": "keccak_be_tail_65_to_135_word_alignment_2"
+    },
+    {
+      "arithmetic_images": 456,
+      "inputs": 62,
+      "primary_words": 227,
+      "source": "keccak_be_tail_65_to_135_word_alignment_3"
+    },
+    {
+      "arithmetic_images": 80,
+      "inputs": 31,
+      "primary_words": 82,
+      "source": "keccak_be_tail_zero_data"
+    },
+    {
+      "arithmetic_images": 74,
+      "inputs": 13,
+      "primary_words": 28,
+      "source": "opcode_SHA3_0x20_empty"
+    },
+    {
+      "arithmetic_images": 134,
+      "inputs": 16,
+      "primary_words": 43,
+      "source": "opcode_SHA3_0x20_within"
+    },
+    {
+      "arithmetic_images": 137,
+      "inputs": 17,
+      "primary_words": 45,
+      "source": "opcode_SHA3_0x20_grow"
+    },
+    {
+      "arithmetic_images": 303,
+      "inputs": 25,
+      "primary_words": 111,
+      "source": "opcode_SHA3_0x20_pessimistic"
+    },
+    {
+      "arithmetic_images": 60,
+      "inputs": 14,
+      "primary_words": 28,
+      "source": "helper_SHA3_0x20_resume"
+    }
+  ]
+}
