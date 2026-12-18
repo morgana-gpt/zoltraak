@@ -1,0 +1,105 @@
+{
+  "runtime_source_commit": "7780152c65e3ca9e463449ac5ff0710b1a0b9e7c",
+  "combined_process_peak_rss_kib": 356240,
+  "modes": {
+    "direct": {
+      "outer_ms": [
+        424.671964,
+        435.78298,
+        398.12086899999997
+      ],
+      "outer_median_ms": 424.671964,
+      "verify_median_ms": 12.318489,
+      "proof_bytes": 206792,
+      "phase_medians_ms": {
+        "pack_ms": 6.785946999999999,
+        "matrix_and_secondary_tiling_ms": 3.231868,
+        "commitment_and_ood_ms": 31.602185999999996,
+        "batching_and_transpose_ms": 87.1643,
+        "sumcheck_and_pcs_opening_ms": 259.016504
+      },
+      "opening_geometry": {
+        "pcs_additive_groups": 0,
+        "pcs_additive_maps": 1560,
+        "pcs_basis_a_payload_bytes": 33555456,
+        "pcs_basis_kind": "identity",
+        "pcs_basis_lane_rows": 64,
+        "pcs_domain_words": 2097152,
+        "pcs_identity_columns": 32768,
+        "pcs_input_point_terms": 2,
+        "pcs_point_terms": 1,
+        "pcs_scalar_basis_terms": 32769,
+        "pcs_written_words": 1605632,
+        "product_domain_words": 0,
+        "sumcheck_rounds": 0,
+        "sumcheck_table_capacity_bytes": 0,
+        "word_count": 1572865
+      }
+    },
+    "staged": {
+      "outer_ms": [
+        218.589327,
+        219.809469,
+        189.830668
+      ],
+      "outer_median_ms": 218.589327,
+      "verify_median_ms": 8.167618999999998,
+      "proof_bytes": 209376,
+      "phase_medians_ms": {
+        "pack_ms": 5.322273,
+        "matrix_and_secondary_tiling_ms": 3.084658,
+        "commitment_and_ood_ms": 30.916584,
+        "batching_and_transpose_ms": 98.929958,
+        "sumcheck_and_pcs_opening_ms": 46.019401
+      },
+      "opening_geometry": {
+        "pcs_additive_groups": 0,
+        "pcs_additive_maps": 0,
+        "pcs_basis_a_payload_bytes": 2048,
+        "pcs_basis_kind": "staged_point",
+        "pcs_basis_lane_rows": 64,
+        "pcs_domain_words": 2097152,
+        "pcs_identity_columns": 0,
+        "pcs_input_point_terms": 2,
+        "pcs_point_terms": 2,
+        "pcs_scalar_basis_terms": 2,
+        "pcs_written_words": 1605632,
+        "product_domain_words": 0,
+        "sumcheck_rounds": 0,
+        "sumcheck_table_capacity_bytes": 0,
+        "word_count": 1572865
+      },
+      "staged_phase_medians_ms": {
+        "canonical_gather_ms": 0.231211,
+        "local_frontier_ms": 52.403626,
+        "matrix_coefficients_ms": 0.06096,
+        "matrix_sumcheck_ms": 0.11006,
+        "plan_compile_ms": 0.045791000000000005,
+        "primary_coefficients_ms": 0.213701,
+        "primary_sumcheck_ms": 6.645966,
+        "secondary_coefficients_ms": 0.381201,
+        "secondary_sumcheck_ms": 27.804316999999998,
+        "visit_projection_ms": 10.990007
+      },
+      "staged_capacities_and_geometry": {
+        "canonical_image_words": 2097154,
+        "frontier_ports": 8,
+        "frontier_prefix_capacity_bytes": 33554432,
+        "frontier_word_copy_bytes_avoided": 16777216,
+        "image_prefix_capacity_bytes": 17158080,
+        "matrix_nonzeros": 1154,
+        "native_direct_terms": 2,
+        "primary_dense_coefficient_bytes_avoided": 25165840,
+        "primary_field_capacity_bound_bytes": 18874432,
+        "primary_prefix_capacity_bytes": 12732728,
+        "primary_tiles": 1041,
+        "projected_capacity_bytes": 24608,
+        "projected_source_words": 769,
+        "secondary_canonical_copy_bytes_avoided": 16777232,
+        "secondary_dense_coefficient_bytes_avoided": 33554464,
+        "secondary_field_capacity_bound_bytes": 25182848,
+        "secondary_tiles": 521
+      }
+    }
+  }
+}
