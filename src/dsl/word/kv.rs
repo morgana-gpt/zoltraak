@@ -14,6 +14,22 @@ pub const DEMAND_CHANNEL: u64 = 111;
 pub const CURSOR_CHANNEL: u64 = 112;
 pub const TRANSACTION_SCOPE_LIMIT: u64 = 1 << 31;
 
+/// This tag describes a demand; it is not proof of allocation/reset authority.
+/// `from_admitted` only emits `FactBacked`. A `FreshZero` demand must come
+/// from an owned allocator/reset producer in the composed program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PersistentInitialization {
+    FactBacked,
+    FreshZero,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeclarationParameter {
+    PersistentInitialization(PersistentInitialization),
+    TransactionStartEpoch(u64),
+    TransactionLocal,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Owner160 {
     pub low: u64,
@@ -89,7 +105,7 @@ pub struct ScopeView {
     pub resource_scope: u64,
     pub initial_clock: u64,
     pub final_clock: u64,
-    pub transaction_start_epoch: u64,
+    pub parameter: DeclarationParameter,
     /// Numeric 256-bit ordering, with little-endian limb representation.
     pub keys: Vec<Word256>,
 }
@@ -127,13 +143,26 @@ fn authorize(
             "KV initializer repeats across runs or transactions",
         ));
     }
+    let parameter = match (scope.kind, scope.parameter) {
+        (
+            11,
+            DeclarationParameter::PersistentInitialization(PersistentInitialization::FactBacked),
+        ) => 0,
+        (15, DeclarationParameter::TransactionStartEpoch(epoch)) => epoch,
+        (12 | 13, DeclarationParameter::TransactionLocal) => 0,
+        _ => {
+            return Err(invalid(
+                "admitted KV boundary cannot authorize this initialization mode",
+            ));
+        }
+    };
     let mut demand = vec![DEMAND_CHANNEL, scope.kind, scope.run];
     demand.extend(scope.owner.limbs());
     demand.extend([
         scope.resource_scope,
         scope.initial_clock,
         scope.final_clock,
-        scope.transaction_start_epoch,
+        parameter,
     ]);
     result.resources.sends.push(demand);
     result.scopes.push(scope);
@@ -149,6 +178,8 @@ fn authorize(
 /// authentication advice. Valid writers and readonly original clients are
 /// composition obligations, as are actual byte/transaction/state admission
 /// and fresh monotone account-epoch allocation.
+/// This admission path only emits fact-backed persistent mode zero. It
+/// accepts no caller-supplied fresh-zero instance or allocation/delete bit.
 pub fn from_admitted(
     persistent: &[PersistentScope<'_>],
     transactions: &[TransactionBoundary<'_>],
@@ -168,7 +199,9 @@ pub fn from_admitted(
                 resource_scope: instance.persistent_epoch,
                 initial_clock: instance.initial_clock,
                 final_clock: instance.final_clock,
-                transaction_start_epoch: 0,
+                parameter: DeclarationParameter::PersistentInitialization(
+                    PersistentInitialization::FactBacked,
+                ),
                 keys: keys.clone(),
             },
         )?;
@@ -225,7 +258,7 @@ pub fn from_admitted(
                         resource_scope: transaction.transaction_scope,
                         initial_clock: transaction.start_clock,
                         final_clock: transaction.final_clock,
-                        transaction_start_epoch: 0,
+                        parameter: DeclarationParameter::TransactionLocal,
                         keys: keys.clone(),
                     },
                 )?;
@@ -268,7 +301,9 @@ pub fn from_admitted(
                     resource_scope: transaction.transaction_scope,
                     initial_clock: transaction.start_clock,
                     final_clock: transaction.final_clock,
-                    transaction_start_epoch: selection.transaction_start_epoch,
+                    parameter: DeclarationParameter::TransactionStartEpoch(
+                        selection.transaction_start_epoch,
+                    ),
                     keys,
                 },
             )?;
