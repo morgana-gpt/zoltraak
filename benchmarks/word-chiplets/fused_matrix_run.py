@@ -24,7 +24,7 @@ for condition in conditions:
     manifest['runs'].append({'condition':condition,'run':run,'returncode':child.returncode,'wall_seconds':time.monotonic()-started,'peak_rss_kib':usage.ru_maxrss})
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');assert child.returncode==0,(out/f'{condition}.log').read_text()
 reports=[json.loads((out/c/'report.json').read_text())for c in conditions]
-for salt in range(4):assert len({s['checksum_noncryptographic']for r in reports[:3]for s in r['samples']if s['salt']==salt})==1
+for salt in range(5):assert len({s['checksum_noncryptographic']for r in reports[:3]for s in r['samples']if s['salt']==salt})==1
 assert len({r['metadata']['old_key']['program_id']for r in reports[:3]})==1
 retained=Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/mixed-matrix-v1')
 identical=0
@@ -33,7 +33,11 @@ for condition in conditions[:3]:
         for salt in range(4):
             name=f'{backend}-{salt}.proof';prior=retained/condition/'proofs'/name
             assert prior.read_bytes()==(out/condition/'proofs'/name).read_bytes(),f'retained {condition}/{name}';identical+=1
+for report in reports:
+    for backend in ['old_rs64','direct_word','staged_word','fused_word']:
+        assert sorted(s['position'] for s in report['samples'] if s['backend']==backend and not s['warmup'])==[0,1,2,3]
+manifest['each_backend_each_measured_position_once']=True
 manifest['canonical_mixed_inputs_match_all_cells']=True;manifest['retained_old_direct_staged_mixed_proofs_identical']=identical
 manifest['proof_sha256']={str(p.relative_to(out)):sha(p)for p in out.glob('*/proofs/*.proof')}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-print(json.dumps({'complete_sampled_proofs':64,'byte_identical_diagnostics':16,'actual_false_proof_rejections':44,'retained_old_direct_staged_mixed_proofs_identical':identical}))
+print(json.dumps({'complete_sampled_proofs':80,'byte_identical_diagnostics':16,'actual_false_proof_rejections':44,'retained_old_direct_staged_mixed_proofs_identical':identical}))

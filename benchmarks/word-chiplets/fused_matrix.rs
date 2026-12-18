@@ -137,7 +137,7 @@ fn main() -> Outcome<()> {
     let case = Case::new(&args[1])?;
     let mut samples = vec![];
     let mut orders = vec![];
-    for salt in 0..4 {
+    for salt in 0..5 {
         let (frames, checksum, generation_ms) = case.witness(salt);
         let order: Vec<_> = (0..4)
             .map(|position| (salt + ordinal + position) % 4)
@@ -218,11 +218,11 @@ fn main() -> Outcome<()> {
             negatives.push(json!({"backend":BACKENDS[backend],"reason":reason,"generated_proof_rejected":true}));
         }
     }
-    let report = json!({"scope":"matched complete old RCS/Rs64 vs direct factored vs staged native bypass vs fused local-functional/T2; no EVM or call-tree claim","condition":args[1],"primary_words":case.primary_words,"entry_tuple":[0,1,mixed::NONCE],"metadata":case.metadata,"allocator":"system","native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"log_inv_rate":1,"challenge_field_bits":128,"pinned_round_target_bits":125,"ood_grinding_bits":leanvm_verifier::OOD_GRINDING_BITS,"batch_grinding_bits":leanvm_verifier::BATCH_GRINDING_BITS,"warmups_per_backend":1,"fresh_measured_salts_per_backend":3,"cyclic_backend_orders":orders,"sampled_complete_proofs":16,"diagnostic_byte_identical":4,"actual_false_proof_rejections":negatives.len(),"samples":samples,"diagnostics":diagnostics,"negative_controls":negatives});
+    let report = json!({"scope":"matched complete old RCS/Rs64 vs direct factored vs staged native bypass vs fused local-functional/T2; no EVM or call-tree claim","condition":args[1],"primary_words":case.primary_words,"entry_tuple":[0,1,mixed::NONCE],"metadata":case.metadata,"allocator":"system","native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"log_inv_rate":1,"challenge_field_bits":128,"pinned_round_target_bits":125,"ood_grinding_bits":leanvm_verifier::OOD_GRINDING_BITS,"batch_grinding_bits":leanvm_verifier::BATCH_GRINDING_BITS,"warmups_per_backend":1,"fresh_measured_salts_per_backend":4,"cyclic_backend_orders":orders,"sampled_complete_proofs":20,"diagnostic_byte_identical":4,"actual_false_proof_rejections":negatives.len(),"samples":samples,"diagnostics":diagnostics,"negative_controls":negatives});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;
     println!(
         "{}",
-        json!({"condition":args[1],"sampled_complete_proofs":16,"diagnostic_byte_identical":4,"actual_false_proof_rejections":negatives.len()})
+        json!({"condition":args[1],"sampled_complete_proofs":20,"diagnostic_byte_identical":4,"actual_false_proof_rejections":negatives.len()})
     );
     Ok(())
 }
