@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Cycle full proofs across three warmed persistent processes, one active at a time."""
-import hashlib,json,os,resource,subprocess,sys,time
+import hashlib,json,os,resource,signal,subprocess,sys,time
 from pathlib import Path
+def interrupted(signum,frame):
+ raise KeyboardInterrupt(f'controller interrupted by signal {signum}')
+for signum in [signal.SIGINT,signal.SIGTERM]:signal.signal(signum,interrupted)
 root=Path(__file__).resolve().parents[2]
 reference_path,candidate_path,out=map(Path,sys.argv[1:4]);out=out.resolve();out.mkdir(parents=True,exist_ok=False)
 reference=json.loads(reference_path.read_text());candidate=json.loads(candidate_path.read_text())
@@ -34,6 +37,7 @@ for ordinal,condition in enumerate(['few_large','many_small','skewed','million_a
   result=receive(name);assert result['id']==identifier;result['backend']=name
   assert result['accepted']==(corruption is None)
   return result
+ completed=False
  try:
   for name in names:
    binary=binaries['candidate' if name=='candidate_fused' else 'reference']
@@ -59,14 +63,35 @@ for ordinal,condition in enumerate(['few_large','many_small','skewed','million_a
    for name in names:
     result=request(name,f'false-{reason.replace("_","-")}',1,corruption=reason);negatives.append(result);current[name]=result
    assert Path(current['reference_fused']['proof_file']).read_bytes()==Path(current['candidate_fused']['proof_file']).read_bytes();all_pairs+=1
+  completed=True
  finally:
-  for process in processes.values():
-   if process.stdin and not process.stdin.closed:
-    try:process.stdin.close()
-    except (BrokenPipeError,OSError):pass
-  for name,process in processes.items():
-   _,status,info=os.wait4(process.pid,0);process.returncode=os.waitstatus_to_exitcode(status)
-   usage[name]={'returncode':process.returncode,'peak_rss_kib':info.ru_maxrss};process.stdout.close();logs[name].close()
+  # Reap every child even if cancellation interrupts a proof or another signal
+  # arrives during cleanup. Normal EOF preserves successful exit/resource data.
+  previous={signum:signal.signal(signum,signal.SIG_IGN)for signum in [signal.SIGINT,signal.SIGTERM]}
+  try:
+   if not completed:
+    for process in processes.values():
+     try:os.kill(process.pid,signal.SIGTERM)
+     except ProcessLookupError:pass
+   for process in processes.values():
+    if process.stdin and not process.stdin.closed:
+     try:process.stdin.close()
+     except (BrokenPipeError,OSError):pass
+   pending=dict(processes);deadline=time.monotonic()+5
+   while pending:
+    for name,process in list(pending.items()):
+     pid,status,info=os.wait4(process.pid,os.WNOHANG)
+     if pid:
+      process.returncode=os.waitstatus_to_exitcode(status)
+      usage[name]={'returncode':process.returncode,'peak_rss_kib':info.ru_maxrss}
+      process.stdout.close();logs[name].close();del pending[name]
+    if pending and time.monotonic()>=deadline:
+     for process in pending.values():
+      try:os.kill(process.pid,signal.SIGKILL)
+      except ProcessLookupError:pass
+    if pending:time.sleep(0.01)
+  finally:
+   for signum,handler in previous.items():signal.signal(signum,handler)
  for name in names:assert usage[name]['returncode']==0;assert sorted(s['position']for s in samples if s['backend']==name and not s['warmup'])==[0,1,2]
  report={'scope':__doc__,'condition':condition,'ready':ready,'samples':samples,'diagnostics':diagnostics,'negative_controls':negatives,'cyclic_backend_orders':orders,'child_usage':usage,'warmups_per_backend':1,'measured_salts_per_backend':3,'sampled_complete_proofs':12,'byte_identical_diagnostics':3,'actual_false_proof_rejections':len(negatives)}
  (directory/'report.json').write_text(json.dumps(report,indent=2)+'\n');manifest['conditions'].append({'condition':condition,'child_usage':usage});(out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
