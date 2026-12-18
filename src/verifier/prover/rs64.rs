@@ -1,6 +1,6 @@
 //! Prover kernels for the Reed-Solomon packing of 64 instances.
 use super::*;
-use crate::verifier::rs64::{INNER, LOW, MESSAGE, bytes, inner};
+use crate::verifier::rs64::{bytes, inner, INNER, LOW, MESSAGE};
 use std::sync::OnceLock;
 
 struct Tables {
@@ -362,23 +362,33 @@ pub(crate) fn fold_flat(
             sum + table[k << 8 | (word >> (8 * k)) as usize & 255]
         })
     };
-    // Match the nested fold's row-local inner loop without a second output
-    // allocation/copy. Each task owns one disjoint, possibly short last row.
+    // Group consecutive small source rows into one output job. Only typed
+    // MaybeUninit slots are borrowed before initialization; every job owns
+    // a disjoint slice and keeps each source row's original pack coordinates.
     let mut out: Vec<[F128; 3]> = Vec::with_capacity(count);
-    let destination = parallel::SendPtr(out.as_mut_ptr());
-    parallel::for_each(rows.len(), |i| {
-        let row = &rows[i];
-        let start = i * chunk;
-        let live = (count - start).min(chunk);
-        for pack in 0..live {
-            let value = std::array::from_fn(|operand| at(row.word(operand, pack)));
-            // SAFETY: rows partition 0..count; this task initializes each slot
-            // in its row once. Dispatch joins before out's length is set.
-            unsafe { destination.add(start + pack).write(value) };
-        }
-    });
-    // SAFETY: every output slot was initialized exactly once above. On a task
-    // panic the parallel dispatcher resumes unwinding before this is reached.
+    const JOB_WORDS: usize = 16384;
+    {
+        let destination = &mut out.spare_capacity_mut()[..count];
+        parallel::chunks_mut(destination, JOB_WORDS, |job, destination| {
+            let first = job * JOB_WORDS;
+            let mut written = 0;
+            while written < destination.len() {
+                let index = first + written;
+                let row = &rows[index / chunk];
+                let pack_start = index % chunk;
+                let live = (chunk - pack_start).min(destination.len() - written);
+                for (pack, slot) in destination[written..written + live].iter_mut().enumerate() {
+                    slot.write(std::array::from_fn(|operand| {
+                        at(row.word(operand, pack_start + pack))
+                    }));
+                }
+                written += live;
+            }
+        });
+    }
+    // SAFETY: the joined dispatch initialized exactly the first `count` slots,
+    // once each. No uninitialized triple reference was constructed. On a task
+    // panic the dispatcher resumes unwinding before reaching this set_len.
     unsafe { out.set_len(count) };
     out
 }

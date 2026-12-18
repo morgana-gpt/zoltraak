@@ -1,4 +1,4 @@
-//! Compare the actual published nested/record-grain folds with the row-grain source.
+//! Compare the actual published nested/row-grain folds with the bounded-job source.
 //! A runner extracts exact source functions, preserving their bodies and hashes.
 mod kernels {
     include!(env!("FOLD_CHECK_SOURCE"));
@@ -14,16 +14,18 @@ fn rng(s: &mut u64) -> u64 {
     *s ^= *s << 17;
     *s
 }
-fn check(count: usize, chunk: usize, salt: u64, short: bool) {
+fn check(count: usize, chunk: usize, salt: u64, kind: usize) {
     let mut seed = 0x549a67509e21889a ^ salt;
     let words: Vec<[Vec<u64>; 3]> = (0..count.div_ceil(chunk))
         .map(|row| {
             let live = (count - row * chunk).min(chunk);
             std::array::from_fn(|operand| {
-                let n = if short && operand == 1 {
-                    live / 2
-                } else {
-                    live
+                let n = match kind {
+                    1 if operand == 1 => live / 2,
+                    2 => live / 2,
+                    3 => 0,
+                    4 => live + 3,
+                    _ => live,
                 };
                 (0..n).map(|_| rng(&mut seed)).collect()
             })
@@ -41,7 +43,16 @@ fn check(count: usize, chunk: usize, salt: u64, short: bool) {
     let mu: Vec<_> = (0..64)
         .map(|_| F128::new(rng(&mut seed), rng(&mut seed)))
         .collect();
-    let nested: Vec<_> = kernels::fold(&rows, &mu).into_iter().flatten().collect();
+    let nested: Vec<_> = kernels::fold(&rows, &mu)
+        .into_iter()
+        .enumerate()
+        .flat_map(|(index, mut row)| {
+            let live = (count - index * chunk).min(chunk);
+            row.resize(live, [F128::ZERO; 3]);
+            row.truncate(live);
+            row
+        })
+        .collect();
     let record = kernels::fold_flat_record(&rows, &mu, chunk, count);
     let row = kernels::fold_flat(&rows, &mu, chunk, count);
     assert_eq!(nested.len(), count);
@@ -59,18 +70,19 @@ fn main() {
     parallel::init();
     assert_eq!(rayon::current_num_threads(), 4);
     let mut cases = 0;
-    for chunk in [1usize, 2, 4, 16, 64, 128] {
+    for chunk in [1usize, 2, 4, 16, 64, 128, 256, 4096, 16384, 32768] {
         for count in [
-            0usize, 1, 2, 3, 7, 15, 31, 63, 64, 65, 127, 128, 129, 257, 4095, 4096, 4097,
+            0usize, 1, 2, 3, 7, 15, 31, 63, 64, 65, 127, 128, 129, 257, 4095, 4096, 4097, 16383,
+            16384, 16385, 32767, 32768, 32769,
         ] {
-            for short in [false, true] {
-                check(count, chunk, cases as u64, short);
+            for kind in 0..5 {
+                check(count, chunk, cases as u64, kind);
                 cases += 1;
             }
         }
     }
     for count in [65535usize, 65536, 65537, 1 << 20] {
-        check(count, 128, cases as u64, false);
+        check(count, 128, cases as u64, 0);
         cases += 1;
     }
     println!(

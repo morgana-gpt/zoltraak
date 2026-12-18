@@ -19,7 +19,7 @@ def sha(p):
 for r in manifest['libraries']:
     assert sha(Path(r['frozen'])) == r['sha256']
 path = 'src/verifier/prover/rs64.rs'
-reference_revision = '20711ceeb761e380ea07705faf48cbaf6868541f'
+reference_revision = '6e76228a60c9d9e8301d9d367de0d2d4b3a33788'
 reference = subprocess.check_output(['git','show',f'{reference_revision}:{path}'],cwd=root,text=True)
 candidate = (root/path).read_text()
 def function(text,name):
