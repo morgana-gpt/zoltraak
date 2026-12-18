@@ -14,7 +14,10 @@ use super::{
     tiling::*,
     word_opening::*,
 };
-use crate::{Digest, E, Error, ErrorPath, Result};
+use crate::{Digest, Error, ErrorPath, Result, E};
+#[path = "repeated_transport.rs"]
+mod repeated_transport;
+use repeated_transport::TransportLayout;
 
 pub const FIELD_MUL: ChipletId = ChipletId(0);
 pub const BIT_AND: ChipletId = ChipletId(1);
@@ -34,6 +37,7 @@ fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
 }
 
 const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v4";
+const REPEATED_DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.repeated-blocks.v1";
 
 /// Public component maps and authenticated visit counts. Additional families,
 /// execution/resource ports and the EVM admission layer remain separate work.
@@ -48,6 +52,7 @@ pub struct WordProgram {
     staged_opening: bool,
     staged_native_bypass: bool,
     fused_frontier_secondary: bool,
+    repeated_blocks: bool,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -163,7 +168,6 @@ impl FamilyClaim {
         }
     }
 
-    #[cfg(feature = "prover")]
     fn dense(&self, shape: &DyadicChipletShape, batch: E) -> Result<DenseWeights> {
         let mut ports = match self {
             Self::Empty(id) => {
@@ -380,6 +384,7 @@ impl WordProgram {
             staged_opening: false,
             staged_native_bypass: false,
             fused_frontier_secondary: false,
+            repeated_blocks: false,
         })
     }
 
@@ -394,6 +399,47 @@ impl WordProgram {
             self.factored_opening = true;
         }
         self
+    }
+
+    /// Tight frame-major records and direct repeated affine blocks. The local
+    /// chiplet protocols and word-session closing remain unchanged. Initial
+    /// baseline construction still performs its historical key admission;
+    /// this mode's proving/verification paths construct no dyadic layouts.
+    pub fn with_repeated_blocks(mut self) -> Result<Self> {
+        if self.factored_opening
+            || self.staged_opening
+            || self.staged_native_bypass
+            || self.fused_frontier_secondary
+        {
+            return Err(invalid(
+                "repeated blocks cannot be combined with another transport selector",
+            ));
+        }
+        if !self.repeated_blocks {
+            let mut context = REPEATED_DOMAIN.to_vec();
+            context.extend_from_slice(&self.context.0);
+            self.context = Digest(keccak256::hash(&context));
+            self.repeated_blocks = true;
+        }
+        Ok(self)
+    }
+    fn validate_transport(&self) -> Result<()> {
+        if self.repeated_blocks
+            && (self.factored_opening
+                || self.staged_opening
+                || self.staged_native_bypass
+                || self.fused_frontier_secondary)
+        {
+            return Err(invalid("incompatible repeated-block transport selectors"));
+        }
+        Ok(())
+    }
+    fn transport_domain(&self) -> Digest {
+        Digest(keccak256::hash(if self.repeated_blocks {
+            REPEATED_DOMAIN
+        } else {
+            DOMAIN
+        }))
     }
 
     /// Select separate local frontier, T2, matrix and T1 reductions before W.
@@ -437,8 +483,16 @@ impl WordProgram {
         self
     }
 
-    fn layout(&self) -> Result<WordLayout<'_>> {
-        WordLayout::compile(&self.registry, &self.components, &self.counts)
+    fn layout(&self) -> Result<TransportLayout<'_>> {
+        self.layout_for(&self.components)
+    }
+    fn layout_for<'a>(&self, components: &'a [ComponentImages]) -> Result<TransportLayout<'a>> {
+        TransportLayout::compile(
+            &self.registry,
+            components,
+            &self.counts,
+            self.repeated_blocks,
+        )
     }
 
     pub fn committed_words(&self) -> usize {
@@ -454,6 +508,7 @@ impl WordProgram {
     #[cfg(feature = "prover")]
     pub fn prove_profiled(&self, frames: &[Vec<Vec<u64>>]) -> Result<(Vec<u8>, ProvingProfile)> {
         use std::time::Instant;
+        self.validate_transport()?;
         let started = Instant::now();
         let layout = self.layout()?;
         let layout_compile_ms = started.elapsed().as_secs_f64() * 1000.;
@@ -465,8 +520,7 @@ impl WordProgram {
         }
         let pack_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
-        let mut session =
-            WordProverSession::new(Digest(keccak256::hash(DOMAIN)), self.context, &words)?;
+        let mut session = WordProverSession::new(self.transport_domain(), self.context, &words)?;
         let commitment_and_ood_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let permutation = self
@@ -483,7 +537,7 @@ impl WordProgram {
             })
             .transpose()?;
         let layout = match execution_components.as_deref() {
-            Some(components) => WordLayout::compile(&self.registry, components, &self.counts)?,
+            Some(components) => self.layout_for(components)?,
             None => layout,
         };
         let permutation_preparation_ms = if permutation.is_some() {
@@ -609,12 +663,13 @@ impl WordProgram {
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
         if self.staged_opening {
+            let dyadic = layout.dyadic()?;
             let primary_words = words.len();
             let padded_image_words = dense.iter().flat_map(|d| &d.ports).map(Vec::len).sum();
             let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
             let (point, staged) = if self.fused_frontier_secondary {
                 super::staged::prove_fused_secondary(
-                    &layout,
+                    dyadic,
                     frames,
                     words,
                     dense,
@@ -628,7 +683,7 @@ impl WordProgram {
                 )?
             } else if self.staged_native_bypass {
                 super::staged::prove_native_bypass(
-                    &layout,
+                    dyadic,
                     frames,
                     words,
                     dense,
@@ -642,7 +697,7 @@ impl WordProgram {
                 )?
             } else {
                 super::staged::prove(
-                    &layout,
+                    dyadic,
                     frames,
                     words,
                     dense,
@@ -692,7 +747,7 @@ impl WordProgram {
         let mut factored = if self.factored_opening {
             let _span = tracing::info_span!("Direct descriptor preparation").entered();
             Some(
-                layout.factored_pullback_coefficients(
+                layout.dyadic()?.factored_pullback_coefficients(
                     &direct_terms,
                     (self.word_count.next_power_of_two().ilog2() as usize)
                         .max(leanvm_verifier::MIN_STACKED_LOG),
@@ -714,7 +769,9 @@ impl WordProgram {
             // Only the sparse PCS basis consumes these 128-coordinate images.
             // Identity selection and its dense coefficients do not use them.
             factored = Some(
-                layout.factored_pullback(&direct_terms, factored.as_ref().unwrap().stack_log)?,
+                layout
+                    .dyadic()?
+                    .factored_pullback(&direct_terms, factored.as_ref().unwrap().stack_log)?,
             );
         }
         let mut pullback = if factored.is_none() || identity {
@@ -729,7 +786,7 @@ impl WordProgram {
             };
             let pulled = {
                 let _span = tracing::info_span!("Direct primary adjoint").entered();
-                layout.pullback_to_primary(&weights)?
+                layout.pullback_to_primary(weights)?
             };
             Some(pulled)
         } else {
@@ -791,9 +848,10 @@ impl WordProgram {
     }
 
     fn checked(&self, proof: &[u8]) -> Option<()> {
+        self.validate_transport().ok()?;
         let layout = self.layout().ok()?;
         let mut session = WordVerifierSession::new(
-            Digest(keccak256::hash(DOMAIN)),
+            self.transport_domain(),
             self.context,
             self.word_count,
             proof,
@@ -814,9 +872,7 @@ impl WordProgram {
             .transpose()
             .ok()?;
         let layout = match execution_components.as_deref() {
-            Some(components) => {
-                WordLayout::compile(&self.registry, components, &self.counts).ok()?
-            }
+            Some(components) => self.layout_for(components).ok()?,
             None => layout,
         };
         let permutation_claims = permutation
@@ -897,10 +953,11 @@ impl WordProgram {
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
         if self.staged_opening {
+            let dyadic = layout.dyadic().ok()?;
             let inputs = staged_inputs(&claims, &batches, self.staged_native_bypass);
             let point = if self.fused_frontier_secondary {
                 super::staged::read_fused_secondary(
-                    &layout,
+                    dyadic,
                     &inputs.frontier,
                     inputs.frontier_target,
                     super::staged::NativeEvaluations {
@@ -912,7 +969,7 @@ impl WordProgram {
                 .ok()?
             } else if self.staged_native_bypass {
                 super::staged::read_native_bypass(
-                    &layout,
+                    dyadic,
                     &inputs.frontier,
                     inputs.frontier_target,
                     super::staged::NativeEvaluations {
@@ -923,13 +980,33 @@ impl WordProgram {
                 )
                 .ok()?
             } else {
-                super::staged::read(&layout, &inputs.frontier, target, session.transcript_mut())
+                super::staged::read(dyadic, &inputs.frontier, target, session.transcript_mut())
                     .ok()?
             };
             return session
                 .finish_point(&point.point, point.value)
                 .then_some(());
         }
+        if self.repeated_blocks {
+            let weights = claims
+                .iter()
+                .zip(layout.shapes())
+                .zip(&batches)
+                .map(|((claim, shape), &batch)| claim.dense(shape, batch))
+                .collect::<Result<Vec<_>>>()
+                .ok()?;
+            let mut pullback = layout.pullback_to_primary(weights).ok()?;
+            if pullback.words.is_empty() {
+                pullback.words.push(E::ZERO);
+            }
+            return session
+                .finish_functional(
+                    |point| super::weight_table::evaluate_dense(&pullback.words, point),
+                    target + pullback.constant,
+                )
+                .then_some(());
+        }
+        let layout = layout.dyadic().ok()?;
         if self.factored_opening {
             let terms: Vec<_> = claims
                 .iter()
@@ -964,7 +1041,6 @@ impl WordProgram {
     }
 }
 
-#[cfg(feature = "prover")]
 fn functional_weights(
     functionals: &[super::bit_bridge::WordFunctional],
     instances: usize,
