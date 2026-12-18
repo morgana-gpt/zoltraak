@@ -1,6 +1,6 @@
 # CALL packets and account scopes
 
-This document pins the shared interfaces for the direct Word DSL CALL-family migration. The [packet constructors](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/CallProtocol.lean#L16-L92), [account-history constructors](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/AccountProtocol.lean#L17-L99) and [gas helper](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/CallGas.lean#L17-L84) are published and typecheck. One zero-value, nonnative, nonempty CALL/CALLCODE/STATICCALL entry body and its fixed cold-frame provider are implemented and checked below. Two warm/cold ordinary-code resolution bodies now connect real account/warmth providers to that entry. Preparation, the remaining resolution domains, delegation, value transfer, native dispatch and the other entry outcomes remain separate work. Formal Lean equivalence proofs are outside this implementation pass.
+This document pins the shared interfaces for the direct Word DSL CALL-family migration. The [packet constructors](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/CallProtocol.lean#L16-L92), [account-history constructors](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/AccountProtocol.lean#L17-L99) and [gas helper](https://github.com/morgana-gpt/zoltraak/blob/4b820df833b9e0961cbb46e4ed5831d9c6023c50/ZoltraakEVM/ZkEvm/WordDsl/CallGas.lean#L17-L84) are published and typecheck. One zero-value, nonnative, nonempty CALL/CALLCODE/STATICCALL entry body and its fixed cold-frame provider are implemented and checked below. Two warm/cold ordinary-code resolution bodies now connect real account/warmth providers to that entry. Four optimistic zero-value preparation bodies also connect actual opcode/stack histories through memory charging and the existing entry/return chain. Failure/next-fault preparation, the remaining resolution domains, delegation, value transfer, native dispatch and the other entry outcomes remain separate work. Formal Lean equivalence proofs are outside this implementation pass.
 
 ## Definitions
 
@@ -80,15 +80,40 @@ Channel 29's **resolved packet** appends executed code owner/size, native flag, 
 
 Channel 31's **delegated packet** appends a delegate address's three words and the original recipient metadata's four words: 34 coordinates. The delegated lookup reads code metadata, not the delegate's storage epoch. Separate names replace the legacy slots that alternated between delegate-address limbs and a touch flag.
 
-## Planned source consumers
+## Source phases and remaining cases
 
 Preparation authenticates stack arguments and 0x102, pays memory expansion immediately, reserves the zero result slot and caches the parent successor. An optimistic source requires a defined successor. A shared pessimistic source retains successful CALL effects when only the next opcode is undefined; source failure and completed-next-fault remain different cases.
 
-Resolution authenticates account metadata, current target storage epoch and transaction-scoped warmth, performs the actual access/value/account-creation charging, and follows at most one code delegation. Journal appends use one actual common timestamp for all three header/key/previous cells. Lookup warmth occurs before the child rollback mark; value-transfer changes belong after that mark.
+Resolution binds actual account metadata, current target storage epoch and transaction-scoped warmth, performs the actual access/value/account-creation charging, and follows at most one code delegation. Journal appends use one actual common timestamp for all three header/key/previous cells. Lookup warmth occurs before the child rollback mark; value-transfer changes belong after that mark.
 
 Entry checks depth/balance, applies [forwarding](#requested-gas-and-forwarding), allocates a globally fresh child frame where required, and initializes the cold context through `StorageContext.payloadFor`. The selected storage owner/epoch stays separate from executed code owner. Saved parent cells must match the existing [packed return consumer](https://github.com/morgana-gpt/zoltraak/blob/678b9e2b4f81ad2ece5896a49536d4733d7a2d00/ZoltraakEVM/ZkEvm/WordDsl/FrameReturn.lean#L69-L72): field 0x110 stores parent frame/code/size/PC; 0x111 stores packed parent hot, parent dispatch, zero, zero; 0x112 stores output offset/capacity, rollback mark, zero. Those three initial writes share one actual timestamp.
 
 The constructors establish their explicit word/tuple interfaces. Account authentication, admission, settlement and the remaining opcode/native transitions need their actual source producers/consumers. The implemented entry fragment below has a narrower boundary.
+
+## Implemented zero-value preparation
+
+A **preparation** consumes the actual CALL-family opcode control and stack arguments, authenticates the parent storage-context payload, charges memory, reserves a zero result cell and emits a [prepared packet](#packet-fields). The [direct constructor](https://github.com/morgana-gpt/zoltraak/blob/4b29759d129a34a1d756a24968d92d5fb4556e0b/ZoltraakEVM/ZkEvm/WordDsl/CallPrepareZero.lean#L61-L170) produces four optimistic bodies: CALL/CALLCODE with a literal-zero value argument, or STATICCALL with no value argument, each within the paid extent or with memory growth. The existing opcode control carries the next byte address to fetch; preparation caches the fetched byte and advances that address once for the parent's eventual resumption. These bodies require a defined fetched successor.
+
+The seven-argument layout reads requested gas, target, value, input offset/length and output offset/capacity. CALL and CALLCODE share the checked opcode and use literal zero at the actual four-limb value stack port, allocating no unused value advice. STATICCALL uses six arguments. The target port retains all 256 bits, while its address deliberately selects only the low 160 bits. Requested gas retains all 256 bits until the exact [33-bit view](#requested-gas-and-forwarding) is computed. Successful lengths are scalar low words with literal-zero upper stack limbs and a checked 26-bit range.
+
+The [range construction](https://github.com/morgana-gpt/zoltraak/blob/4b29759d129a34a1d756a24968d92d5fb4556e0b/ZoltraakEVM/ZkEvm/WordDsl/CallPrepareZero.lean#L24-L52) preserves arbitrary full 256-bit offsets when length is zero. Its canonical zero-test flag gates checks on every upper offset bit. Nonempty ranges therefore use the complete admitted offset; empty ranges emit effective offset zero. The complete rounded extent is (effective_offset + length + 31) >> 5, which is zero for an empty range. No large value is truncated before admission.
+
+The within body checks both complete extents against the old paid extent and makes no memory call. The growth body selects their complete maximum r and makes one real `memory_expand(gas, old_extent, offset=0, count=32r)` receipt. The helper enforces strict growth, the actual 21-bit new extent and full immediate charge C(r) − C(old_extent). Its returned gas is bound by the receipt, rather than accepted as pricing advice. The source packs that gas and extent into hot context immediately. A second range helper and duplicated helper frame are unnecessary.
+
+Every argument index and previous timestamp is checked. Non-result cells retain their actual payload at the CALL timestamp. Only the final argument cell, which becomes the parent result cell, is set to zero; the later return consumer writes the actual result there. Parent context and successor-code histories also advance at the actual CALL timestamp. Account-access gas is charged by [target lookup](#implemented-zero-value-target-lookup), after memory charging.
+
+| Source | Committed primary words | Arithmetic port-image words |
+| --- | ---: | ---: |
+| CALL/CALLCODE, within paid extent | 98 | 261 |
+| CALL/CALLCODE, growth | 101 | 267 |
+| STATICCALL, within paid extent | 93 | 245 |
+| STATICCALL, growth | 96 | 251 |
+
+Growth rows additionally visit the existing shared memory helper; its frame/images are separate from these caller counts. These measurements are geometry, with no end-to-end speed claim.
+
+Five complete WHIR proofs now start at actual CALL/CALLCODE/STATICCALL control plus argument, parent-context and code histories, then connect preparation, target lookup, account/warmth/journal providers, entry/cold initialization, child STOP/shared fault, return/copy and parent STOP. Both layouts and both memory paths run. Fixtures use arbitrary full-word empty offsets, nonzero ignored upper target bits and a real one-word expansion charge. Nineteen fresh forged value, gas-view, memory-result, provider or missing-provider proofs reject; 121 source-admission guards reject. The retained replay is `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-prepare-zero-v1`.
+
+Account/code authentication, root admission/coverage, settlement and global allocator ownership remain external. Source/quote failures, completed-next-fault preparation, nonzero value and the other entry domains are not covered by these four optimistic sources.
 
 ## Implemented zero-value target lookup
 
@@ -135,4 +160,4 @@ The [five complete WHIR proofs](https://github.com/morgana-gpt/zoltraak/blob/881
 
 The CALLCODE case uses parent epoch 2⁶⁴−2 while CALL/STATICCALL use original recipient epoch 2⁶⁴−1. All retain transaction scope 9. Locally valid forged cold scope/epoch promises and removal of the cold provider reject. The checkpoint proves these actual source relations and their matching resource tuples; it assumes the valid resolved packet, existing parent state, first-code history and initial allocator/journal endpoints. It proves no account resolution, root/transaction admission, settlement, cross-run freshness or native-precompile execution.
 
-Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Preparation, the remaining account/delegate resolution cases, nonzero-value transfer/touch cases, DELEGATECALL's inherited caller/value, empty-code/soft-failure entry and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
+Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Failure/next-fault preparation, the remaining account/delegate resolution cases, nonzero-value transfer/touch cases, DELEGATECALL's inherited caller/value, empty-code/soft-failure entry and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.

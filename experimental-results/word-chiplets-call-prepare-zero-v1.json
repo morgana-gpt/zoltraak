@@ -1,0 +1,110 @@
+{
+  "geometry": [
+    {
+      "arithmetic_images": 261,
+      "primary_words": 98,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_within"
+    },
+    {
+      "arithmetic_images": 267,
+      "primary_words": 101,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_grow"
+    },
+    {
+      "arithmetic_images": 245,
+      "primary_words": 93,
+      "source": "opcode_STATICCALL_0xFA_prepare_within"
+    },
+    {
+      "arithmetic_images": 251,
+      "primary_words": 96,
+      "source": "opcode_STATICCALL_0xFA_prepare_grow"
+    },
+    {
+      "arithmetic_images": 74,
+      "primary_words": 49,
+      "source": "call_resolve_zero_value_warm_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 55,
+      "source": "call_resolve_zero_value_cold_code_high_address"
+    },
+    {
+      "arithmetic_images": 166,
+      "primary_words": 80,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__STATICCALL_0xFA_entry_zero_value"
+    },
+    {
+      "arithmetic_images": 65,
+      "primary_words": 81,
+      "source": "declare_cold_frame_profile"
+    }
+  ],
+  "proofs": [
+    {
+      "cold_account": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_static": 0,
+      "proof_bytes": 89752,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_static": 0,
+      "proof_bytes": 115776,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_static": 0,
+      "proof_bytes": 89344,
+      "undefined_child_opcode": true
+    },
+    {
+      "cold_account": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 250,
+      "parent_static": 0,
+      "proof_bytes": 89824,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_static": 0,
+      "proof_bytes": 114912,
+      "undefined_child_opcode": false
+    }
+  ],
+  "scope": "Starts from actual CALL/CALLCODE/STATICCALL control and argument/context/code histories. Preparation authenticates zero value and full requested gas, preserves arbitrary empty-range offsets, reserves the result, and makes one real growth helper call when needed. Resolution, account/warmth/journal providers and the existing entry/return chain are connected. Raw fact/code authentication, root coverage, settlement and whole-block allocator admission remain external.",
+  "source_guard_rejections": 121,
+  "forged_value_gas_helper_provider_or_missing_provider_rejected": 19,
+  "source_commit": "4b29759d129a34a1d756a24968d92d5fb4556e0b",
+  "resolution_source_commit": "14728daf8a5fad439d7d49036806863cb625adcd",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "compiled_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+  "compiled_library_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "measured_performance": false,
+  "files": {
+    "sources.json": "f9ace5827f7cbea52b16bb8c9e9ca80b136bb260be5b4d0c0d8bb063b7aa0c07",
+    "report.json": "a942bd0f4dda0b6a2dfa9463437fb6db6c0837c8e9033312bbb0277e7bf2539d",
+    "fixtures.json": "b388fea9946701b9436fd8651d17afd88b6c62cb30527648aee9f290fc79e833",
+    "make_fixtures.py": "6552ff2e1ec7fd6dc32f5d91ecea518bc79a594d1128d52e66cb0268ae467449",
+    "export.lean": "cf05291e4029acf2e6338ee2c1125cd1c2ca9453f69da88c3437f8f01a630007",
+    "base_resolution_fixtures.json": "9d751caf9a88961c918f599271ac53d9ab463c750140126153a87ac8c7ac7977",
+    "replay.rs": "8f5dd916cf2e6e527358411f8746811a1ca277e3df5038334048d8c6f6fbe083"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-prepare-zero-v1"
+}
