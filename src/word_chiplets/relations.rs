@@ -79,7 +79,7 @@ pub fn add64_boundary_holds(ports: &[u64], boundary: AddBoundary) -> bool {
 }
 
 /// Historical native relation metadata, retained for baseline-only consumers.
-/// Runtime Add64 uses the four forms in `AddBoundary` instead.
+/// Runtime Add64 uses `uniform_add64_holds` instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddExit {
     /// `next_carry_word` is the K-linear view `a_next ^ b_next ^ sum_next`.

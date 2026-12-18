@@ -54,6 +54,7 @@ pub struct ProvingProfile {
     pub families: Vec<FamilyProfile>,
     pub batching_and_transpose_ms: f64,
     pub sumcheck_and_pcs_opening_ms: f64,
+    pub opening: WordOpeningProfile,
     pub total_ms: f64,
 }
 
@@ -323,7 +324,8 @@ impl WordProgram {
         }
         let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
-        let proof = session.finish(&pullback.words, target + pullback.constant)?;
+        let (proof, opening) =
+            session.finish_profiled(&pullback.words, target + pullback.constant)?;
         let sumcheck_and_pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
         let profile = ProvingProfile {
             primary_words: words.len(),
@@ -340,6 +342,7 @@ impl WordProgram {
             families,
             batching_and_transpose_ms,
             sumcheck_and_pcs_opening_ms,
+            opening,
             total_ms: started.elapsed().as_secs_f64() * 1000.,
         };
         Ok((proof, profile))
