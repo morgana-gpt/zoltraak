@@ -954,9 +954,88 @@ fn seed_initial(l: &mut Ledger, row: Vec<u64>) -> Result<()> {
 fn aux_job(
     admission: &rcs::programs::evm::admitted_message::AdmittedMessage,
     l: &Ledger,
+    selected: Option<&Value>,
 ) -> Result<Value> {
-    let state=l.kv.values().filter(|r|matches!(r[1],12..=14)).map(|r|
-        json!({"namespace":r[1],"owner":&r[2..5],"key":&r[6..10],"timestamp":r[10],"value":&r[11..15]})).collect::<Vec<_>>();
+    let mut state = BTreeMap::new();
+    for row in l.kv.values().filter(|row| matches!(row[1], 12..=14)) {
+        require(
+            row[5] == admission.generation,
+            "auxiliary current history generation differs",
+        )?;
+        state.insert(
+            resource_key(row)?,
+            json!({"namespace":row[1],"owner":&row[2..5],
+            "key":&row[6..10],"timestamp":row[10],"value":&row[11..15]}),
+        );
+    }
+    if let Some(data) = selected {
+        // Selection asks the actual declaration coordinator to cover these
+        // keys. Only normalized admission101 can authorize an initially-warm
+        // bit; a selected cold key is a deferred final0/t0 preview promise.
+        // No initial row is inserted here: validated producer outputs below
+        // are the sole source of the execution ledger's initial histories.
+        let public = rcs::programs::evm::admitted_message::normalize(admission)?;
+        let public_warm: BTreeSet<_> = public
+            .auxiliary
+            .iter()
+            .filter(|packet| packet[1] == 1)
+            .map(|packet| ResourceKey::Kv {
+                kind: packet[2],
+                owner: packet[5..8].try_into().unwrap(),
+                scope: admission.generation,
+                key: packet[8..12].try_into().unwrap(),
+            })
+            .collect();
+        let mut select = |kind, owner, key| {
+            let resource = ResourceKey::Kv {
+                kind,
+                owner,
+                scope: admission.generation,
+                key,
+            };
+            let initially_warm = u64::from(public_warm.contains(&resource));
+            state.entry(resource).or_insert_with(|| {
+                json!({"namespace":kind,"owner":owner,
+                "key":key,"timestamp":0,"value":[initially_warm,0,0,0]})
+            });
+        };
+        let accounts = data["accounts"]
+            .as_object()
+            .ok_or_else(|| invalid("selected auxiliary account map missing"))?;
+        let owner = |address: &str| -> Result<[u64; 3]> {
+            let value = limbs(&json!(address))?;
+            require(
+                value[2] <= u64::from(u32::MAX) && value[3] == 0,
+                "selected auxiliary account address exceeds160bits",
+            )?;
+            Ok(value[..3].try_into().unwrap())
+        };
+        for address in accounts.keys() {
+            select(14, owner(address)?, [0; 4]);
+        }
+        for (address, slots) in data["storage"]
+            .as_object()
+            .ok_or_else(|| invalid("selected auxiliary storage map missing"))?
+        {
+            require(
+                accounts.contains_key(address),
+                "selected storage owner has no checked account",
+            )?;
+            let owner = owner(address)?;
+            for (encoded, slot) in slots
+                .as_object()
+                .ok_or_else(|| invalid("selected auxiliary slot map malformed"))?
+            {
+                let key: [u64; 4] = serde_json::from_value(slot["key_limbs"].clone())?;
+                require(
+                    key == limbs(&json!(encoded))?,
+                    "selected auxiliary slot key views differ",
+                )?;
+                select(13, owner, key);
+            }
+        }
+    }
+    let state: Vec<_> = state.into_values().collect();
     let input_timestamps = l
         .memory
         .values()
@@ -1144,7 +1223,7 @@ fn install_initial_providers(
     let selector = json!({"replacement_key":null,"operation":{"kind":"kernel","component":"root_state_selected","inputs":args}});
     execute_step(program, names, selector.clone())?;
     p.steps.push(selector);
-    let auxiliary = aux_job(&p.admission, l)?;
+    let auxiliary = aux_job(&p.admission, l, Some(data))?;
     let aux = root_auxiliary::execute(program, names, serde_json::from_value(auxiliary.clone())?)?;
     aux.validate(program)?;
     for row in &aux.report.histories_before {
@@ -2019,7 +2098,7 @@ fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
             )?;
         } else if key == "tx0:root-auxiliary" {
             let admission = serde_json::from_value(operation["job"]["admission"].clone())?;
-            operation["job"] = aux_job(&admission, l)?;
+            operation["job"] = aux_job(&admission, l, None)?;
         } else if key == "tx0:trie-provider" {
             let generation = num(&operation["job"]["generation"])?;
             for account in operation["job"]["accounts"]
