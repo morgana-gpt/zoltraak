@@ -1,0 +1,75 @@
+{
+  "status": "Passed complete loader-to-BE-hash-to-one-hop-CALL composition",
+  "valid_complete_proofs": 3,
+  "actual_false_proofs_rejected": 18,
+  "checked_sha3_sources_changed": false,
+  "source_ABIs_changed": false,
+  "boundary_hash_messages": 0,
+  "fixture_sha256": "298537526429e11580754b17b6e72e6579d603dad60802e230c0dbaa3bac5c95",
+  "report": {
+    "actual_false_proofs_rejected": 18,
+    "checked_SHA3_sources_changed": false,
+    "proofs": [
+      {
+        "bodies": 20,
+        "external_hash_messages": 0,
+        "hash_receipt": [
+          34,
+          3,
+          6,
+          7,
+          18260464289820712409,
+          14867785883807039291,
+          7874423447836204422,
+          13150584922407960261,
+          5,
+          99
+        ],
+        "kind": "ordinary",
+        "original_case": 0,
+        "proof_bytes": 115184
+      },
+      {
+        "bodies": 24,
+        "external_hash_messages": 0,
+        "hash_receipt": [
+          34,
+          3,
+          6,
+          7,
+          12635856142542731520,
+          13526579555710432106,
+          5917829297341635750,
+          15718177806005653665,
+          5,
+          99
+        ],
+        "kind": "self",
+        "original_case": 5,
+        "proof_bytes": 114440
+      },
+      {
+        "bodies": 24,
+        "external_hash_messages": 0,
+        "hash_receipt": [
+          34,
+          3,
+          6,
+          7,
+          18260464289820712409,
+          14867785883807039291,
+          7874423447836204422,
+          13150584922407960261,
+          5,
+          99
+        ],
+        "kind": "chain",
+        "original_case": 6,
+        "proof_bytes": 114040
+      }
+    ],
+    "scope": "Actual fresh-owner code scanner/first-word property -> namespace-5 request/begin/BE permutation -> authenticated digest receipt -> manifest -> one-hop CALL, including self and A-to-B-to-C cases. External hash receipts are removed. Account/code-root and initial request/allocator admission remain explicit boundaries; no transaction or block authentication claim.",
+    "valid_complete_proofs": 3
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/loader-sponge-call-v1"
+}

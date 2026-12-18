@@ -11,3 +11,13 @@ python3 benchmarks/word-chiplets/sha3-replay/replay.py \
 ```
 
 Omit `--generate-only` to replay the complete proof and negative controls. Serialize this native run with other project benchmarks. No benchmark timing is claimed. The script checks the exact runtime SHA256 before use. Initial/final RAM, stack, code and control are explicit statements; authenticated block/transaction admission is outside this replay.
+
+The loader composition is a separate gate. It reuses the published ordinary/self/A → B → C one-hop fixtures, replaces their external namespace-5 hash pair with actual BE begin/tail/permutation visits, and checks their exact original 23-byte digests. It passes three complete proofs and eighteen false-proof controls. All checked SHA3 source records and resource ABIs remain unchanged.
+
+```
+python3 benchmarks/word-chiplets/sha3-replay/replay-loader.py \
+  --work-dir /home/codex/work/evm-message-proof-artifacts/word-chiplets/loader-sponge-call-v1 \
+  --prepare-from-git
+```
+
+The preparation flag regenerates and hash-checks both prior source catalogues/fixtures from their published Git pins; it does not need a private generated fixture as input. The same frozen BE runtime is required. Account/code-root and initial request/allocator admission remain external boundaries.
