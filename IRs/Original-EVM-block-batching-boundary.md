@@ -1,19 +1,23 @@
 # One fixed-key proof for the ordered message batch
 
-This is a source-only adapter proposal. Separate message proofs are the
-shortest functional fallback, but their independently rounded instance counts
-do not measure one block proof's occupancy.
+The checked adapter is implemented. Separate message proofs remain a
+functional fallback, but their independently rounded instance counts do not
+measure one block proof's occupancy.
 
-The current `MessageProofBridge` is single-claim: `statement` and
-`extend_frames` each take one `MessageClaim`, and `prepare` validates one
-witness before calling them. `normalize_batch` checks fresh runs, generations
-and immutable-input owners, but constructs no aggregate proof statement.
-[Single-claim APIs](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/src/programs/evm/message_proof.rs#L259-L309),
-[single prepare](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/src/programs/evm/message_proof.rs#L320-L343),
-[batch normalizer](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/src/programs/evm/admitted_message.rs#L293-L307).
+`MessageProofBridge` now provides `statement_many` and `extend_frames_many`;
+`prepare_many` validates the original witnesses and their complete aggregate
+boundary before adding one entry and the public transport frames.
+[Aggregate preparation](https://github.com/morgana-gpt/zoltraak/blob/b130fdabaa6ee1776f2253265a7c6ac0d9969eae/src/programs/evm/message_proof.rs#L480-L507),
+[allocator/run boundary checks](https://github.com/morgana-gpt/zoltraak/blob/b130fdabaa6ee1776f2253265a7c6ac0d9969eae/src/programs/evm/message_batch.rs#L20-L74),
+[checked per-component concatenation](https://github.com/morgana-gpt/zoltraak/blob/b130fdabaa6ee1776f2253265a7c6ac0d9969eae/src/programs/evm/message_batch.rs#L76-L122).
 
-No new general protocol abstraction is needed. Add explicit `statement_many`
-and `extend_frames_many` operations to the same fixed bridge, with these rules:
+With the actual transaction-29 message as its single member, the aggregate
+API produces the same statement as the single-message API and its full Rs64
+proof passes. A repeated-run batch is rejected. There is not yet a positive
+proof containing multiple actual transaction messages.
+[Actual-message proof evidence](../benchmarks/real-transactions/tx29-message-v1/README.md).
+
+The implementation follows these rules:
 
 1. Fix the ordered message-claim array by the outer block verifier's exact
    transaction-index set. For each claim derive the real admission and state
@@ -43,7 +47,7 @@ and `extend_frames_many` operations to the same fixed bridge, with these rules:
    last final allocator as external public boundaries. Intermediate equal
    endpoints cancel internally; do not expose independent private seeds or
    let a new run reset freshness. The current single-claim API exposes both
-   endpoints for every message, so this filtering is an actual adapter change.
+   endpoints for every message; the aggregate filters the internal endpoints.
    [Current endpoints](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/src/programs/evm/message_witness.rs#L23-L46).
 6. Validate the combined local frames and complete resource multiset against
    precisely that aggregate boundary. Independent validation of each source
@@ -51,9 +55,9 @@ and `extend_frames_many` operations to the same fixed bridge, with these rules:
    closure/freshness gate. Do not admit unfinished RAM/KV/root/native packets.
    [Existing exact multiset check](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/src/programs/evm/message_witness.rs#L97-L135).
 
-Only after this construction has an actual generated witness can the one-proof
-component counts determine cross-transaction Rs64 lane occupancy. The public
-read-once boundary and schemas already provide the necessary transport form;
-the missing item is the small checked multi-claim builder and genuine frame
-ledger, not a new tiling. This proposal changes neither the trusted transaction
-admission boundary nor the fork/native obligations in the companion plans.
+Only after multiple actual message witnesses have been combined can the
+one-proof component counts determine cross-transaction Rs64 lane occupancy.
+The checked multi-claim builder is available; the missing execution work is
+the genuine bytecode/resource frame ledger and a positive multi-message gate.
+Transaction admission, intermediate fees and native cryptographic checks
+remain outer-verifier obligations under the companion composition plans.
