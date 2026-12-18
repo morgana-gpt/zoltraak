@@ -1,0 +1,48 @@
+{
+  "scope": "Standalone exact interval API oracle, same helper/bridge source and exact Rank1 implementation prefix; no full-library/protocol/performance result",
+  "source_commit": "c26cc954eadf0a38a51278e8ff5419b2979787ec",
+  "helper_source_commit": "e3e6d1e814673f3e128a64c75e00305a14f0cb6c",
+  "actual_manifest_sha256": "cc305812d84bf781ab141a05f9579aeb9004117853981b57ae806ad10804f058",
+  "reference_manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-map-fast-v1/runtime-manifest.json",
+  "native": {
+    "Phi_full_E_noncommutation_control": true,
+    "Rank1_range_cases": 1984,
+    "WordFunctional_range_cases": 7936,
+    "chunk_partition_checks": 160,
+    "equality_range_cases": 1984,
+    "huge_address_short_intervals": 2,
+    "huge_cube_mass_without_allocation": true,
+    "invalid_range_controls": 7,
+    "native_helper_enabled": true,
+    "scope": "Exact bounded range-weight APIs only; no protocol or performance claim"
+  },
+  "portable": {
+    "Phi_full_E_noncommutation_control": true,
+    "Rank1_range_cases": 1984,
+    "WordFunctional_range_cases": 7936,
+    "chunk_partition_checks": 160,
+    "equality_range_cases": 1984,
+    "huge_address_short_intervals": 2,
+    "huge_cube_mass_without_allocation": true,
+    "invalid_range_controls": 7,
+    "native_helper_enabled": false,
+    "scope": "Exact bounded range-weight APIs only; no protocol or performance claim"
+  },
+  "source_sha256": {
+    "/home/codex/work/lean-agents/word-functional-ranges/src/word_chiplets/weight_table.rs": "e9ca17e5219b7093f979057f6624af013a50cb05a02e77ba3300a1e63a2f7b1a",
+    "/home/codex/work/lean-agents/word-functional-ranges/src/word_chiplets/bit_bridge.rs": "4ff822085957df7559d063f44899b954e976170dcba6ae4f09877947e90c1807",
+    "/home/codex/work/lean-agents/word-functional-ranges/src/word_chiplets/functional.rs": "582f3abd9e00d62a6777d297db87502065dd50ce3941a733071be1f5b445274b",
+    "/home/codex/work/lean-agents/word-functional-ranges/benchmarks/word-chiplets/functional_ranges_check.rs": "e035fd980c658f39474889dd9ccc2badb5d06fabc1fdd1c9cf4e17ccbfda20c3",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/functional-ranges-v1/standalone.rs": "297ef7488ba74a03840e48030cbdc1f4cb780ff91ddcceae474745de5bba15b4",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/functional-ranges-v1/rank1-source.rs": "c5176b72a37e1c81895d5613e28ce529f21494dbb749ad2a4e1697a34c3ae9ec"
+  },
+  "executable_sha256": {
+    "native": "27ea044d2f728f466db136306cefa97f2ed248ad7757a5d4dab7e91ea9c2e453",
+    "portable": "5573fc88bef4fa5c3adb13ca48182aef333eb3a3bb28c997a9e040384a2f1d51"
+  },
+  "native_output_sha256": "30df6842ed61fcd8b42dcff621e3981ee61d9051b2c8bd747d040c09bfefa1d1",
+  "portable_output_sha256": "de4e69091085cdf955adf93c64882a6cf9c497ed4887c4d3cd671bae8cfa438d",
+  "both_configurations_passed": true,
+  "full_combined_library_and_proof_gate_pending": true,
+  "artifacts": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/functional-ranges-v1"
+}
