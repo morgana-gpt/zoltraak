@@ -14,8 +14,12 @@ mod tx0_exp_power_two;
 mod tx0_hash_fragment;
 #[path = "tx0_journal_declarations.rs"]
 mod tx0_journal_declarations;
+#[path = "tx0_message_claim.rs"]
+mod tx0_message_claim;
 #[path = "tx0_return_fragment.rs"]
 mod tx0_return_fragment;
+#[path = "tx0_root_completion.rs"]
+mod tx0_root_completion;
 #[path = "tx0_root_prelude.rs"]
 mod tx0_root_prelude;
 
@@ -26,7 +30,7 @@ use rcs::programs::evm::{
     control::ExecutionControl,
     copy, declarations, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
-    root_auxiliary, trie_accounts, validate,
+    message_witness, root_auxiliary, root_public, trie_accounts, validate,
 };
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
@@ -686,6 +690,7 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
             declarations::execute(program, names, &job)?.frames
         }
         Operation::RootAuxiliary { job } => root_auxiliary::execute(program, names, job)?.frames,
+        Operation::RootPublic { job } => root_public::execute(program, names, job)?.frames,
         Operation::TrieAccounts { job } => trie_accounts::execute(program, names, job)?.frames,
         _ => {
             return Err(invalid(
@@ -1379,6 +1384,164 @@ fn resolve_and_enter_call(
         "source":"actual resolver/entry and emitted cold declarations; no host allocator/history authority"}),
     ))
 }
+/// Complete the checked final root frontier with original kernels only. Every
+/// private completion boundary must already have its actual producer here.
+fn finish_root(
+    program: &Program,
+    names: &[String],
+    circuits: &[(usize, NamedCircuit)],
+    l: &mut Ledger,
+    boundaries: &Value,
+) -> Result<(Vec<Value>, Frames, Value)> {
+    let c = ExecutionControl::from_tuple(&l.control)?;
+    require(
+        c.dispatch == 0 && l.pending.is_none() && l.child_leases.is_empty(),
+        "root completion needs the actual unsuspended final STOP control",
+    )?;
+    let stop_sources: Vec<_> = circuits
+        .iter()
+        .filter(|(_, circuit)| candidate(circuit, c.dispatch))
+        .collect();
+    require(
+        stop_sources.len() == 1,
+        "final root STOP source candidate is not unique",
+    )?;
+    let (_, circuit) = stop_sources[0];
+    let gathered = match component_inputs::gather(circuit, &c, |key| l.lookup(key))? {
+        GatherOutcome::Ready(gathered) => gathered,
+        GatherOutcome::Unresolved(_) => {
+            return Err(invalid("actual root STOP inputs are unresolved"));
+        }
+    };
+    let (stop_step, mut frames, messages) =
+        phase_kernel(program, names, &circuit.name, gathered.inputs.clone())?;
+    audit_gathered(&gathered, &messages)?;
+    let halt = unique(&messages.sends, 16)?;
+    require(
+        halt == [16, c.run, c.frame, c.clock, 0, u64::from(c.gas), 0, 0, 0]
+            && messages.sends.iter().all(|row| row.first() != Some(&2)),
+        "actual root STOP did not emit its same-clock empty successful halt",
+    )?;
+    l.apply(&messages, &circuit.name, 16)?;
+    let lease = l
+        .owned
+        .get(&72)
+        .ok_or_else(|| invalid("no retained actual root lease72"))?
+        .clone();
+    let head = l
+        .owned
+        .get(&21)
+        .ok_or_else(|| invalid("no actual final journal head21"))?
+        .clone();
+    let allocator = l
+        .owned
+        .get(&27)
+        .ok_or_else(|| invalid("no actual surviving allocator27"))?
+        .clone();
+    let completion = tx0_root_completion::execute(
+        program,
+        names,
+        &halt,
+        &lease,
+        &head,
+        tx0_message_claim::public_claims(boundaries)?,
+        |key| Ok(l.memory.get(&key).cloned()),
+        |kind, owner, scope, key| {
+            l.lookup(&ResourceKey::Kv {
+                kind,
+                owner,
+                scope,
+                key,
+            })
+        },
+    )?;
+    let mut initial = BTreeSet::new();
+    for row in &completion.initial_boundary {
+        require(
+            initial.insert(row.clone()),
+            "repeated root completion initial boundary",
+        )?;
+        match row.first() {
+            Some(16) => require(
+                l.pending.as_ref() == Some(row),
+                "root completion substituted the actual halt",
+            )?,
+            Some(21 | 72) => require(
+                l.owned.get(&row[0]) == Some(row),
+                "root completion substituted an owned lease/head",
+            )?,
+            Some(1) => require(
+                l.lookup(&resource_key(row)?)?.as_ref() == Some(row),
+                "root completion substituted a current private resource",
+            )?,
+            _ => {
+                return Err(invalid(
+                    "unexpected private root completion initial boundary",
+                ));
+            }
+        }
+    }
+    let mut before = BTreeMap::new();
+    for row in &completion.initial_memory {
+        let key = ram_key(row)?;
+        require(
+            l.memory.get(&key) == Some(row) && before.insert(key, row).is_none(),
+            "root completion initial RAM differs or repeats",
+        )?;
+    }
+    let mut after = BTreeMap::new();
+    for row in &completion.final_memory {
+        let key = ram_key(row)?;
+        let old = before
+            .get(&key)
+            .ok_or_else(|| invalid("root completion added an unowned RAM endpoint"))?;
+        require(
+            row[4] > old[4] && row[5..9] == old[5..9] && after.insert(key, row.clone()).is_none(),
+            "root completion changed readonly data or failed strict history advance",
+        )?;
+    }
+    require(
+        before.len() == after.len(),
+        "root completion final RAM coverage differs",
+    )?;
+    require(
+        completion.retired_owned.len() == 2 && completion.retired_kv.len() == 1,
+        "root completion retirement domain differs",
+    )?;
+    let mut retired = BTreeSet::new();
+    for row in &completion.retired_owned {
+        require(
+            matches!(row.first(), Some(21 | 72))
+                && retired.insert(row[0])
+                && l.owned.remove(&row[0]) == Some(row.clone()),
+            "root completion did not retire the exact actual lease/head once",
+        )?;
+    }
+    for row in &completion.retired_kv {
+        require(
+            row.len() == 15
+                && row[0] == 1
+                && row[1] == 17
+                && l.kv.remove(&resource_key(row)?) == Some(row.clone()),
+            "root completion did not retire the exact actual log count17 once",
+        )?;
+    }
+    require(
+        l.pending.take() == Some(halt.clone()) && l.owned.get(&27) == Some(&allocator),
+        "root completion lost its halt or changed the surviving allocator",
+    )?;
+    l.memory.extend(after);
+    let report = json!({"scope":"actual root completion; full retained MessageClaim validation follows",
+        "stop_component":circuit.name,"stop_inputs":gathered.inputs,"actual_halt":halt,
+        "completion":completion.report,"retired_owned":completion.retired_owned,"retired_kv":completion.retired_kv,
+        "public_outputs":completion.public_outputs,"final_boundary":completion.final_boundary,
+        "last_hot_context_is_diagnostic_only":true,"allocator_preserved":allocator});
+    append(&mut frames, completion.frames)?;
+    let mut steps = vec![stop_step];
+    steps.extend(completion.steps);
+    Ok((steps, frames, report))
+}
+
 fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
     let mut replacements = vec![];
     for step in steps {
@@ -1715,7 +1878,7 @@ pub fn generate(
                 "duplicate generated scratch demand",
             )?;
         }
-        if matches!(row.first(), Some(21 | 27)) {
+        if matches!(row.first(), Some(21 | 27 | 72)) {
             require(
                 *count == 1 && owned.insert(row[0], row.clone()).is_none(),
                 "generated journal/allocator frontier is not unique",
@@ -1784,6 +1947,8 @@ pub fn generate(
     let mut immediate_count = 0usize;
     let mut call_phase_count = 0usize;
     let mut return_phase_count = 0usize;
+    let mut root_phase_count = 0usize;
+    let mut root_completion = None;
     let mut returned_frames = vec![];
     let mut index = 0;
     while index + 1 < trace.len() {
@@ -2300,9 +2465,13 @@ pub fn generate(
         control_matches(&c, terminal)?;
         l.check_stack(&c, &terminal["top17_stack"])?;
         execution_context(&c, &l, terminal, &p, trie_data)?;
-        stopped = json!({"sequence":index,"host_pc":terminal["pc"],"opcode":terminal["opcode"],
-            "trace":terminal,"control":l.control,"root_terminal_generated":false,
-            "reason":"actual final root STOP awaits its separate halt/settlement/public coordinator"});
+        let (steps, frames, report) = finish_root(program, names, circuits, &mut l, boundaries)?;
+        root_phase_count = steps.len() - 1; // STOP is one actual opcode body.
+        body_steps.extend(steps);
+        append(&mut body_frames, frames)?;
+        root_completion = Some(report);
+        immediate_count += 1;
+        index += 1;
     }
     require(
         index >= PREFIX.len(),
@@ -2364,22 +2533,51 @@ pub fn generate(
             "returned child lease did not close against its retained entry producer",
         )?;
     }
-    // The real public89 authorization and90 environment facts are shown as
-    // public inputs only; all other nonzero rows remain labelled OPEN.
-    let open: Vec<_> = balance
+    // This raw balance is diagnostic. Only the typed claim below may supply
+    // external boundary rows, and its complete padded check is mandatory.
+    let raw_packet_balance: Vec<_> = balance
         .iter()
         .filter(|(_, n)| **n != 0)
         .map(|(tuple, n)| json!({"tuple":tuple,"sends_minus_receives":n}))
         .collect();
-    let frontier = l.pending.as_ref().unwrap_or(&l.control);
-    require(
-        balance.get(frontier) == Some(&1),
-        "current frontier is not an actual open generated sender",
-    )?;
-    if l.pending.is_some() {
+    let (message_claim, message_validation) = if root_completion.is_some() {
+        let surviving: Vec<_> = balance
+            .iter()
+            .filter(|(row, count)| row.first() == Some(&27) && **count > 0)
+            .collect();
+        require(
+            surviving.len() == 1
+                && *surviving[0].1 == 1
+                && l.owned.get(&27) == Some(surviving[0].0),
+            "replayed message has no unique actual surviving allocator27",
+        )?;
+        let claim = tx0_message_claim::assemble(boundaries, p.admission.clone(), surviving[0].0)?;
+        let validation = message_witness::validate(program, names, &claim, &frames)?;
+        (Some(claim), Some(validation))
+    } else {
+        (None, None)
+    };
+    let closed = message_validation.is_some();
+    let open = if closed {
+        vec![]
+    } else {
+        raw_packet_balance.clone()
+    };
+    let frontier = if closed {
+        None
+    } else {
+        Some(l.pending.as_ref().unwrap_or(&l.control))
+    };
+    if let Some(frontier) = frontier {
+        require(
+            balance.get(frontier) == Some(&1),
+            "current frontier is not an actual open generated sender",
+        )?;
+    }
+    if closed || l.pending.is_some() {
         require(
             balance.get(&l.control).copied().unwrap_or(0) == 0,
-            "suspended parent control was not consumed exactly once",
+            "retired hot control was not consumed exactly once",
         )?;
     }
     let frame_map = frame_map
@@ -2387,7 +2585,8 @@ pub fn generate(
         .map(|(host, circuit)| json!({"host_frame_id":host,"circuit_frame":circuit}))
         .collect::<Vec<_>>();
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
-    let mut report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
+    let mut report = json!({"scope":if closed {"CLOSED actual tx0 admitted-message witness; no proof or full transaction-validity claim"}
+        else {"OPEN actual tx0 entry fragment; no global message validation/proof"},
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,"child_entries":child_entries,
         "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
@@ -2401,7 +2600,7 @@ pub fn generate(
     for fields in [
         json!({
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
-        "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
+        "final_control":if !closed && l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
         "trace_sequence_next":index,"completed_non_call_opcode_steps":immediate_count,
         "completed_immediate_steps":immediate_count,"completed_immediate_steps_note":"compatibility alias of completed_non_call_opcode_steps; includes completed hash/copy service-resume opcodes",
         "call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
@@ -2410,8 +2609,13 @@ pub fn generate(
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
-        "closed_message":false,"trie_authenticated":false,"full_transaction_validity":false,
+        "closed_message":closed,"trie_authenticated":false,"full_transaction_validity":false,
         "private_endpoints_used_as_claim_authority":false,"body_frames_sha256":sha(&serde_json::to_vec(&body_frames)?)}),
+        json!({"root_phase_recipe_steps":root_phase_count,"root_completion":root_completion,
+            "root_terminal_generated":root_completion.is_some(),"trie_witness_validated":closed,
+            "message_claim":message_claim,"message_validation":message_validation,
+            "raw_packet_balance":raw_packet_balance,
+            "proof_generated":false,"validation_kind":"actual source local constraints and complete typed public/permutation witness boundary"}),
     ] {
         let Value::Object(fields) = fields else {
             unreachable!()
@@ -2511,7 +2715,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir(&args[6])?;
     for (name, value) in [
         ("frames.json", serde_json::to_value(&frames)?),
-        ("steps.json", json!(steps)),
+        ("steps.json", serde_json::to_value(&steps)?),
     ] {
         std::fs::write(args[6].join(name), serde_json::to_vec(&value)?)?;
     }
@@ -2521,9 +2725,23 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         args[6].join("report.json"),
         serde_json::to_vec_pretty(&report)?,
     )?;
+    if report["closed_message"] == true {
+        let claim: message_witness::MessageClaim =
+            serde_json::from_value(report["message_claim"].clone())?;
+        std::fs::write(
+            args[6].join("message-plan.json"),
+            serde_json::to_vec(&json!({"claim":&claim,"steps":&steps}))?,
+        )?;
+        let witness = message_witness::MessageWitness { claim, frames };
+        serde_json::to_writer(
+            std::fs::File::create(args[6].join("message-witness.json"))?,
+            &witness,
+        )?;
+    }
     println!(
         "{}",
-        json!({"complete_open_fragment":true,"body_visits":report["body_visits"],"visits":report["visits"],"output":args[6]})
+        json!({"complete_open_fragment":report["closed_message"]!=true,"closed_message":report["closed_message"],
+            "body_visits":report["body_visits"],"visits":report["visits"],"output":args[6]})
     );
     Ok(())
 }
