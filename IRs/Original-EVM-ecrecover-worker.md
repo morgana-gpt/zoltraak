@@ -1,15 +1,14 @@
 # Owned ECRECOVER worker and restricted Shanghai overlap key
 
-This began as a source-first implementation checkpoint. The fresh Lean worker
-and focused export have since passed. The guarded-catalogue retry also passed
-after the fixed-bit recognition correction described below. The latest pruned
-netlist preserves all 855 original Lean interfaces and adds 303 guard words
-across 185 sources; the other 670 records are canonical-byte-identical.
-These are raw netlist counts: no worker proof or accepted full
-compiled guarded-program row measurement has run yet. It imports the separately
-published typed native/batch boundary at `8e58a09d745e0f9d90fac107f077f436398b2359`.
-The cryptographic checker remains a mandatory deterministic outer-verifier
-obligation; this worker does not implement secp256k1 in the IOP.
+The fresh Lean worker/export, pruned restricted catalogue, full compiled source
+correspondence and conditional local native-fragment gate have passed. The
+outer public-receipt checker accepted both generated actual-byte receipts and
+rejected a locally valid forged-output array. No worker/message/block IOP
+proof has run in this gate. The fixed profile remains a fail-closed Shanghai
+overlap domain with the gas/refinement obligations listed below. It imports
+the typed native/batch boundary at
+`8e58a09d745e0f9d90fac107f077f436398b2359`; secp256k1 stays a mandatory
+deterministic outer check rather than an IOP relation.
 
 ## One owned success body
 
@@ -135,98 +134,80 @@ The generated manifest records each original source index/name, before/after
 record hashes, every asserted guard's original port expressions/output word,
 exact added AND/XOR/constant gates and explicit pure return prefixes. These
 gate/guard counts must **not** be treated as compiled Boolean rows. The actual
-compiled G/B/M deltas and per-source matrix costs remain mandatory checks.
+compiled costs are now measured in the checked gate below; source geometry is
+not an active workload or full-block timing estimate.
 `restricted_shanghai::audit_rust_tail` additionally requires a fixed differing
 bit to exclude all affected protocol paths and lifecycle 22 from every
 unchanged Rust-tail port. Ambiguous tags reject key construction.
 
-## Pending gate and remaining gas audit
+## Checked source/local gate and remaining proof obligations
 
-Before accepting this profile: build/export the focused worker; generate the
-guarded JSON and full guard manifest; compare all original interfaces/IDs;
-compile the 898-source program; check the unchanged Rust tail, tag collision,
-actual added rows/words/terms and all layout bounds. Then prove the real
-128→32 receipts in owned CALL/return contexts and reject changed input/output,
-gas/clocks/padding/missing receipt and every forbidden pooled selector. High-s
-native success must remain a positive outer-check case. No full library rebuild
-or new test framework is required by this source plan.
-
-The checked source-generation hashes and complete per-source guard manifest
-are retained in `benchmarks/real-transactions/ecrecover-source-v1`. The focused
-worker export is SHA256
-`c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff`;
-the restricted 855-record JSON is SHA256
-`81068567e4e5e14179780c35ad5cae8460134515754e06d2ce26ba846edff750`.
-The generated netlist adds 553 constant, 80,094 XOR and 88,677 AND gates. No
-pure return prefix required a change in this actual input catalogue. Existing
-assertions, original gates and ports were retained; the new constraints narrow
-the accepted domain. These generation checks do not yet establish that all
-actual block witnesses satisfy the narrowed domain.
-
-The next source checkpoint adds new-gate reachability pruning before the cost
-gate. Only newly constructed gates unreachable from the appended guard outputs
-are removed. Every original gate and wire is retained, kept new gates retain
-topological order, and only new gate references and new output wire references
-are remapped. Output bit positions and `zeroOutputs` do not move. A source
-without appended guard outputs must canonical-hash exactly to its original
-record. The historical pre-pruning export remains retained separately.
-
-The pruned generation has since passed: it removes 134,249 newly constructed
-dead gates and retains 35,075 (370 constants, 13,294 XOR and 21,411 AND gates).
-All 670 records without new guard outputs are canonical-byte-identical to the
-original. The resulting JSON is SHA256
+The checked worker export is SHA256
+`c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff`.
+New-gate reachability pruning removes only appended gates unreachable from
+appended guard outputs. Original gates, wires, output positions, ports, calls
+and logical return prefixes stay fixed. All 670 records without new guard
+outputs are canonical-byte-identical. The pruned 855-record JSON is SHA256
 `4d4e74b5cec637619254891e5859ab799300b9a2214a165d6dde1378c56dcb4e`.
-The first compiled comparison then stopped at ID 206 because a new guard
-register shifts a physical transport expression by one word. No later native
-fragment/outer check ran in that stopped gate.
+It retains 35,075 new gates: 370 constants, 13,294 XOR and 21,411 AND gates.
+The earlier pre-pruning generation is retained separately as historical data.
 
-The focused `ecrecover_source_gate.rs` driver compiles the original and guarded
-catalogues with the checked worker appended, compares every original name and
-compiled resource/call port, requires all 42 Rust-tail components to be exactly
-equal, runs the fixed-tag/tail and typed bridge audits, and records actual
-compiled row/term/word deltas. It then executes the two actual native byte
-pairs inside explicit conditional fragment owner/clock contexts, persists
-typed receipts and deliberately locally valid changed-output receipts, and
-checks gas/clock/padding rejections. Those synthetic fragment contexts are not
-asserted to be the actual block's component metadata. The separate outer secp
-checker and complete CALL/return proof remain mandatory. This new driver is
-source-only until its coordinated gate. The revised correspondence helper
-independently checks original raw gates, outputs, ports, calls and logical
-returns. It accepts only a strictly monotone injective old-word→new-word map
-preserving within-word bit offsets. Port expressions seed forced bindings;
-Boolean-row candidates propagate only bindings shared by every compatible
-candidate. If propagation stalls, bounded deterministic certificate search
-handles at most 8 residual words, with at most 256 values per candidate domain,
-1,000,000 examined domain-construction rows and 50,000 attempted assignments.
-Exceeding a limit rejects. The search stops at the first full certificate that
-passes the independent acceptance check; uniqueness is not required. Every original row,
-including constants and its full multiplicity, must then occur under the final map, and
-every original port bit expression must match exactly. Non-Boolean original
-components and all 42 Rust-tail components must remain byte-exact.
+The accepted core compiler, source
+`40975fb1eab0be883f924073c25b926482462bd1`, measures:
 
-This is a conservative mapping class, not a general graph-isomorphism solver:
-an equivalent compiler change outside that class is rejected. Original bits
-not used by any equation or port impose no correspondence obligation. Two
-additional paired conditional-kernel controls per original Lean body compare
-actual generated used-wire values, requests, returns and resource tuples.
-Their synthetic arguments/replies may violate the overlap guards; they are
-functional correspondence evidence, not accepted EVM executions. They do not
-replace the complete equation/port mapping check. The forced-only mapper
-compiled but stopped at SHL component 49 with three unresolved words in gate
-v5; no fragment or outer check followed. The bounded-search correction is
-source-only and has not been compiled or run yet. Full certificates and search
-work/limits are retained as hashed external artifacts; compact drift/cost
-summaries can be published without duplicating those large coordinate files.
+| Source geometry | Original 897 | Guarded same 897 | Appended worker |
+|---|---:|---:|---:|
+| Boolean RCS rows | 931,121 | 952,834 | 733 |
+| Witness words | 41,072 | 41,410 | 41 |
+| Boolean affine variable terms | 4,907,995 | 4,998,344 | 3,041 |
+| Boolean affine nonzero constants | 487,897 | 504,415 | 417 |
+| Tuple words | 98,254 | 98,254 | 160 |
 
-The bounded-search version compiled and resolved the prior three-word gap,
-but v6 stopped at MCOPY component 225 with 9 residual words above its cap of
-8. The next source-only correction first proposes identity and then the forced
-map completed by identity. Each fast path is accepted only by the same
-independent complete equation/port verifier. Its certificate kind is recorded;
-recursive search limits remain unchanged and apply only when `used_search`
-is true. No compiled-contradiction/vacuous mapping case is installed, and no
-unmapped old rows are labeled verified. This candidate-first correction has
-not yet been compiled or run.
+Guards add 21,713 Boolean rows (2.332%) and 338 witness words. The full new
+898-source directory, including the worker, has 953,567 Boolean rows and
+41,451 witness words. Coefficient counts above cover Boolean ABC matrices;
+full transport matrix nonzeros and prover performance are not claimed.
+
+All original raw gate/output/zero/port/call/return prefixes and 897 names/IDs
+passed. Compiled constraints and ports require a checked coordinate mapping:
+712 components are byte-exact, 144 use a verified identity candidate and 41
+use a verified nonidentity map. Every original Boolean row, including constants
+and full multiplicity, occurs under the map in the guarded relation. Every
+original port bit expression matches. A strictly monotone injective word map
+preserves bit offsets. For any satisfying guarded witness, reading its mapped
+words therefore gives an original witness satisfying the old equations with
+identical resource tuples; uniqueness of the certificate is unnecessary.
+All 42 Rust-tail components remain byte-exact, their 94 ports pass the fixed
+protocol audit, and the bridge's full receipt-tag/no-private-consumer audit
+passes.
+
+Identity and forced-map-plus-identity candidates are accepted only by the same
+independent full certificate verifier. Bounded search is a fallback: at most
+8 residual words, 256 values per domain, 1,000,000 domain-candidate rows and
+50,000 attempted assignments. Exceeding a bound rejects. No recursive search
+was needed in the accepted v7 run. No compiled-contradiction/vacuous mapping
+case is installed. Two extra paired conditional-kernel controls per original
+Lean body (1,710 total) reproduce all used-wire values, requests, returns and
+resource tuples. Their synthetic arguments/replies can be outside the profile;
+they supplement, rather than replace, full equation/port correspondence.
+
+Two actual byte pairs from transactions 16 and 22 passed local equations and
+exact owned-fragment boundary checks. Run 18,884,864, children 1,016/1,022 and
+start clocks 100/200 are explicit conditional test context, not a claim of
+actual block component metadata. Six gas/clock/padding controls reject. Two
+changed-output receipts remain locally valid, demonstrating that local
+transport is not recovery verification. The existing outer checker in public
+NativeReceiptV1 mode accepted both valid receipts; the forged array rejects
+on its first cryptographic mismatch before checking its second receipt. Both
+actual signatures are low-s; a high-s positive control remains pending.
+
+The complete 3.96 MB coordinate certificate and raw compiled-cost report remain
+outside Git, hash-pinned by compact evidence in
+`benchmarks/real-transactions/ecrecover-checked-v1`. No complete message claim
+can import the fragment's private initial control/RAM endpoints. Next is an
+actual complete owned CALL/native/frame-return IOP proof with typed public
+receipt binding and invocation completeness, followed by the remaining fork/
+gas audit. The source/local/outer gate alone is not that proof.
 
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
