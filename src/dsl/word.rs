@@ -164,6 +164,11 @@ pub enum Operation {
     KeccakF {
         input: Vec<Expr>,
     },
+    /// Separate public BE word interface, with the same 75-port shape.
+    /// Byte order is an operation/family key, never a witness argument.
+    KeccakFBE {
+        input: Vec<Expr>,
+    },
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -242,6 +247,7 @@ pub enum Signature {
     Mask64(MaskKind),
     CodeByte64,
     KeccakF,
+    KeccakFBE,
 }
 impl Signature {
     pub fn ports(&self) -> usize {
@@ -249,7 +255,7 @@ impl Signature {
             Self::AddCarry64 => 5,
             Self::Mask64(_) => 2,
             Self::CodeByte64 => 6,
-            Self::KeccakF => 75,
+            Self::KeccakF | Self::KeccakFBE => 75,
             _ => 3,
         }
     }
@@ -267,6 +273,7 @@ impl Signature {
             Self::Mask64(MaskKind::LeftRetained) => fixed::MASK_LEFT_RETAINED,
             Self::CodeByte64 => fixed::CODE_BYTE,
             Self::KeccakF => fixed::KECCAK_F,
+            Self::KeccakFBE => fixed::KECCAK_F_BE,
         }
     }
 }
@@ -289,6 +296,7 @@ pub enum AuxiliaryKind {
     ZeroTestInverse,
     ComparisonDifference { limb: usize },
     KeccakMidpoint { lane: usize },
+    KeccakMidpointBE { lane: usize },
 }
 #[derive(Clone, Debug)]
 pub struct LayoutWord {
@@ -439,13 +447,13 @@ impl Operation {
                 ..
             } => values.iter().chain([amount]).chain(fill.iter()).collect(),
             Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
-            Self::KeccakF { input } => input.iter().collect(),
+            Self::KeccakF { input } | Self::KeccakFBE { input } => input.iter().collect(),
         }
     }
     fn result_count(&self) -> usize {
         match self {
             Self::AddChain { left, .. } => left.len(),
-            Self::KeccakF { .. } => 25,
+            Self::KeccakF { .. } | Self::KeccakFBE { .. } => 25,
             Self::Shift64 { .. } => 3,
             Self::ShiftChain64 { values, fill, .. } => {
                 2 * values.len() + 1 + usize::from(fill.is_some())
@@ -518,6 +526,14 @@ impl Operation {
                     )
                 })
                 .collect(),
+            Self::KeccakFBE { .. } => (0..25)
+                .map(|lane| {
+                    (
+                        AuxiliaryKind::KeccakMidpointBE { lane },
+                        format!("BE Keccak state after the first 12 native rounds, lane {lane}"),
+                    )
+                })
+                .collect(),
             _ => vec![],
         }
     }
@@ -550,6 +566,13 @@ impl Operation {
             )
             .0
             .to_vec(),
+            Self::KeccakFBE { .. } => crate::word_chiplets::keccak_state::half_states_be(
+                arguments
+                    .try_into()
+                    .expect("validated 25-lane BE Keccak input"),
+            )
+            .0
+            .to_vec(),
             _ => vec![],
         }
     }
@@ -568,6 +591,9 @@ impl Operation {
             }
             Self::KeccakF { input } if input.len() != 25 => {
                 Err(invalid("KeccakF requires 25 input lanes"))
+            }
+            Self::KeccakFBE { input } if input.len() != 25 => {
+                Err(invalid("KeccakFBE requires 25 input lanes"))
             }
             Self::ShiftChain64 { values, .. } if values.is_empty() || values.len() > 64 => {
                 Err(invalid("word shift chain requires 1..64 limbs"))
@@ -645,6 +671,13 @@ impl Operation {
                 .1
                 .to_vec();
             }
+            Self::KeccakFBE { .. } => {
+                return crate::word_chiplets::keccak_state::half_states_be(
+                    a.try_into().expect("validated 25-lane BE Keccak input"),
+                )
+                .1
+                .to_vec();
+            }
         }]
     }
 
@@ -654,6 +687,14 @@ impl Operation {
                 arguments
                     .try_into()
                     .expect("validated 25-lane Keccak input"),
+            );
+            return (output.to_vec(), midpoint.to_vec());
+        }
+        if matches!(self, Self::KeccakFBE { .. }) {
+            let (midpoint, output) = crate::word_chiplets::keccak_state::half_states_be(
+                arguments
+                    .try_into()
+                    .expect("validated 25-lane BE Keccak input"),
             );
             return (output.to_vec(), midpoint.to_vec());
         }
@@ -999,6 +1040,10 @@ fn compile_operation(
         Operation::KeccakF { .. } => {
             let ports = a.iter().chain(internal).chain(out).cloned().collect();
             call(calls, Signature::KeccakF, ports);
+        }
+        Operation::KeccakFBE { .. } => {
+            let ports = a.iter().chain(internal).chain(out).cloned().collect();
+            call(calls, Signature::KeccakFBE, ports);
         }
     }
 }
@@ -1369,6 +1414,7 @@ impl Compiled {
                         && p[5] == (p[(p[4] / 8) as usize] >> (8 * (p[4] % 8))) & 255
                 }
                 Signature::KeccakF => crate::word_chiplets::keccak_state::relation_holds(&p),
+                Signature::KeccakFBE => crate::word_chiplets::keccak_state::relation_holds_be(&p),
             };
             if !holds {
                 return Ok(false);
@@ -1419,6 +1465,7 @@ impl Compiled {
                     Signature::NarrowMul21 => json!({"family":"narrowMul21"}),
                     Signature::CodeByte64 => json!({"family":"codeByte64"}),
                     Signature::KeccakF => json!({"family":"keccakF"}),
+                    Signature::KeccakFBE => json!({"family":"keccakFBE"}),
                     Signature::Mask64(kind) => json!({"family":"mask64","kind":kind}),
                     Signature::AddCarry64 => json!({"family":"addCarry64"}),
                 };

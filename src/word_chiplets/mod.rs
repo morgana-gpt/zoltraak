@@ -13,6 +13,7 @@ pub mod dyadic;
 pub mod factored;
 pub mod functional;
 pub mod keccak;
+pub mod keccak_be;
 pub mod keccak_state;
 pub mod mask64;
 pub mod matrix;

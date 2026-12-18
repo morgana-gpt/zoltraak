@@ -48,3 +48,21 @@ pub fn relation_holds(ports: &[u64]) -> bool {
     let (midpoint, output) = half_states(ports[..LANES].try_into().unwrap());
     ports[LANES..2 * LANES] == midpoint && ports[2 * LANES..] == output
 }
+
+/// BE boundary only: convert exposed words to native lanes, run the same
+/// rounds, then convert each output/midpoint lane back. No byte-order flag
+/// occurs in the witness; the operation and arithmetic family key select it.
+pub fn half_states_be(input: [u64; LANES]) -> ([u64; LANES], [u64; LANES]) {
+    let (midpoint, output) = half_states(input.map(u64::swap_bytes));
+    (midpoint.map(u64::swap_bytes), output.map(u64::swap_bytes))
+}
+
+/// Diagnostic BE oracle. Actual acceptance requires the ordered donor IOP
+/// and the global committed-word transport, not this native computation.
+pub fn relation_holds_be(ports: &[u64]) -> bool {
+    if ports.len() != 3 * LANES {
+        return false;
+    }
+    let (midpoint, output) = half_states_be(ports[..LANES].try_into().unwrap());
+    ports[LANES..2 * LANES] == midpoint && ports[2 * LANES..] == output
+}
