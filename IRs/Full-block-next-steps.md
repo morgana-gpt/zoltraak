@@ -56,16 +56,18 @@ worker at ID 897; its source directory therefore has 898 definitions.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 code/root prelude and first 41 opcode bodies
+   The actual transaction-0 code/root prelude and first 65 opcode bodies
    now generate and pass local/history checks. They load the real 16,660-byte
    code, derive its bitmap, and reproduce the taken JUMPI and all live stack
    and gas transitions. The generic input gatherer also exactly reproduces
-   the independently checked first six input vectors. Execution currently
-   stops at MSTORE's missing RAM declaration and pure memory-growth advice.
-   This remains an open fragment, with 33 packet rows
+   the independently checked first six input vectors. The existing pure
+   memory-growth helper and actual RAM declarations now reproduce three
+   expansions. Execution stops before the first CALL at sequence 65, pending
+   its owned preparation/child/return scheduler and account/code bindings.
+   This remains an open fragment, with 32 packet rows
    awaiting account/journal/root/continuation work; it is not a complete
    transaction witness or a new occupancy sample.
-   [Executable entry checkpoint and concrete next gap](../benchmarks/real-transactions/tx0-entry-v2/README.md).
+   [Executable entry checkpoint and concrete next gap](../benchmarks/real-transactions/tx0-entry-v3/README.md).
 
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
