@@ -4,6 +4,8 @@ import Lean
 Words and results have names and documented roles. Affine terms are genuine
 F64 coefficients in the polynomial basis; integer addition is an explicit
 operation. There is no Boolean-netlist compatibility path in this source.
+Compilation may add unnamed implementation carries for discarded modular
+carry bits. These are not declared source results and cannot be referenced.
 -/
 set_option autoImplicit false
 namespace ZkEvm.WordDsl
