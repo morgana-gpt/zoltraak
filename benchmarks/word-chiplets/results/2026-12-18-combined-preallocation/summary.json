@@ -1,0 +1,93 @@
+{
+  "old": {
+    "prover_median_ms": 211.04045799999997,
+    "prover_range_ms": [
+      203.74152,
+      232.99307
+    ],
+    "verifier_median_ms": 4.56773
+  },
+  "direct": {
+    "prover_median_ms": 205.572145,
+    "prover_range_ms": [
+      192.93336399999998,
+      238.86342399999998
+    ],
+    "verifier_median_ms": 4.517081,
+    "commitment_and_ood_median_ms": 51.836335,
+    "matrix_and_secondary_tiling_median_ms": 4.693631
+  },
+  "word_over_old_median_ratio": 0.9740887929649965,
+  "matching_prior_streams": [
+    {
+      "name": "direct-0.proof",
+      "sha256": "ce1f7c895ce931dfa74abbc478798ffed6db10851aeecd44136253720ee78b27",
+      "bytes": 213920
+    },
+    {
+      "name": "direct-1.proof",
+      "sha256": "ba98af65576a724f1a05b67521e4c25a38ffc5600df69e0a51bd6bb05ee26f67",
+      "bytes": 213720
+    },
+    {
+      "name": "direct-2.proof",
+      "sha256": "4e96d19d4bf48ea76e4e20af798f484b5c20179768d5c525b3c59d82ace08876",
+      "bytes": 214720
+    },
+    {
+      "name": "direct-3.proof",
+      "sha256": "8912acad1a60824d551758dfb84f4169545dc1eb3185ee51030fc9d770d3fb00",
+      "bytes": 215224
+    },
+    {
+      "name": "old-0.proof",
+      "sha256": "797691a965115860caf3dc178d39d164e968c90f56d92e7ea8c55e691977abf7",
+      "bytes": 222369
+    },
+    {
+      "name": "old-1.proof",
+      "sha256": "13fdc4c2a03ed3a2f63f6d2a5854e0d4f846adec22ac494fb75cc6fce56693c1",
+      "bytes": 222745
+    },
+    {
+      "name": "old-2.proof",
+      "sha256": "c16e1a2f4aa4453f668661d9b860e736dbc3f45f975c59b55c63d7af63e31e0c",
+      "bytes": 220993
+    },
+    {
+      "name": "old-3.proof",
+      "sha256": "78d74e208e9bec3efd47377d5c240d59d646ffa42cc686cdb43af559a50f8a71",
+      "bytes": 222017
+    }
+  ],
+  "diagnostic_commitment": {
+    "Word base PCS commitment": [
+      1,
+      45.84722
+    ],
+    "Word commitment transcript setup": [
+      1,
+      0.002049
+    ],
+    "Word initial OOD sample": [
+      1,
+      0.885272
+    ],
+    "Word primary stack collection": [
+      1,
+      2.595956
+    ],
+    "Word stack written-lane padding": [
+      1,
+      0.03272
+    ]
+  },
+  "diagnostic_stack_geometry": {
+    "capacity_after": 3211264,
+    "capacity_before": 3211264,
+    "length_after": 3211264,
+    "length_before": 3145729,
+    "written_words": 3211264
+  },
+  "arithmetic_control_streams_byte_identical": 7
+}

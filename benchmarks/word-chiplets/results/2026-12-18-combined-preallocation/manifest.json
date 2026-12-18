@@ -1,0 +1,23 @@
+{
+  "scope": "complete matched homogeneous ADD old/direct comparison after row-grain fold and written-stack preallocation, not EVM or general load balancing",
+  "source_commit": "7780152c65e3ca9e463449ac5ff0710b1a0b9e7c",
+  "retained_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-preallocation-v1",
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "allocator": "system",
+  "complete_sampled_and_diagnostic_proofs": 10,
+  "fresh_complete_false_result_proofs_rejected": 2,
+  "full_streams_equal_to_prior_combined_runtime": 8,
+  "exact_arithmetic_controls_per_runtime": 28,
+  "arithmetic_negative_controls_per_runtime": 105,
+  "six_mask_and_one_add_anchor_streams_unchanged": true,
+  "files": {
+    "arithmetic-candidate.json": "5fa765405332507d705214782153786f0792a4f15d34fa94fb9123c3c1fc59cb",
+    "report.json": "b9101e75b0abb1c505f4206b2d3c0d279a96a057cf22d66ed3931f38c7af679a",
+    "images.json": "0701b79fd02dc7ab2eb208fa1e8ce0cc03a410110128899b93aa436556f7f9d7",
+    "build-manifest.json": "88d17e8a8b7137ba04d48c0defefbf8295d0772bb21d6b8a52e526992b9e7595",
+    "arithmetic-manifest.json": "ab3b24528fe473de1455db6b0e18ef09f6cbb7750ed7388a392bbac894e5b4b1",
+    "runtime-manifest.json": "df34e1a63fe7ee84767ef694783f8ca463cbabfd81c944c012f22330574d95c6",
+    "summary.json": "55bd46a764ecaf059f04555da5bcc58b2026183475b2a89aaebf80ddb92f9658"
+  }
+}
