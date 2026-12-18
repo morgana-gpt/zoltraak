@@ -1,9 +1,9 @@
 //! Fail-closed correspondence of original Boolean equations and resource ports.
-//! No candidate correspondence is chosen arbitrarily: only forced bindings
-//! shared by every compatible row candidate are committed.
+//! Forced propagation is followed only when needed by bounded deterministic
+//! certificate search. The independent full equation/port check is authoritative.
 use rcs::{description::{AffineBit, Component, Layer, Relation}, dsl::{Program, Request, Stage}};
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 type Row=[AffineBit;3];
 type Shape=[(bool,Vec<u8>);3];
@@ -49,17 +49,86 @@ impl Mapping {
     }
 }
 #[derive(Serialize)]
+pub struct SearchWork {
+    pub initial_unmapped_words:usize,
+    pub max_unmapped_words:usize,
+    pub max_domain_size:usize,
+    pub max_candidate_rows_examined:usize,
+    pub max_attempted_bindings:usize,
+    pub candidate_rows_examined:usize,
+    pub attempted_bindings:usize,
+    pub complete_candidates_checked_by_search:usize,
+    pub candidate_domains:Vec<(u32,Vec<u32>)>,
+    pub used_search:bool,
+    pub complete_certificate_verified:bool,
+}
+impl Default for SearchWork {
+    fn default()->Self {Self {initial_unmapped_words:0,max_unmapped_words:8,max_domain_size:256,
+        max_candidate_rows_examined:1_000_000,max_attempted_bindings:50_000,
+        candidate_rows_examined:0,attempted_bindings:0,complete_candidates_checked_by_search:0,
+        candidate_domains:vec![],used_search:false,complete_certificate_verified:false}}
+}
+#[derive(Serialize)]
 pub struct Correspondence {
     pub physical_ports_identical:bool,
     pub all_original_rows_and_port_bits_checked:bool,
     pub monotone_injective_word_map_preserves_bit_offsets:bool,
     pub original_boolean_rows:usize,
     pub forced_propagation_passes:usize,
+    pub bounded_search:SearchWork,
     /// [old word, new word, mask of original bits used by rows/ports].
     pub mapped_words:Vec<(u32,u32,u64)>,
 }
 fn note_masks(forms:&[AffineBit],masks:&mut BTreeMap<u32,u64>) {
     for bit in forms.iter().flat_map(|f|&f.terms) {*masks.entry(bit/64).or_default()|=1u64<<(bit%64);}
+}
+fn mapped_rows_present(before:&[Row],after:&HashMap<Row,usize>,map:&Mapping,complete:bool)->bool {
+    let mut required=HashMap::<Row,usize>::new();
+    for row in before {
+        if row.iter().flat_map(|f|&f.terms).any(|bit|!map.0.contains_key(&(bit/64))) {
+            if complete {return false;} else {continue;}
+        }
+        let mapped=row.each_ref().map(|form|map.form(form));
+        let count=required.entry(mapped).or_default();*count+=1;
+    }
+    required.into_iter().all(|(row,count)|after.get(&row).copied().unwrap_or(0)>=count)
+}
+/// Independent acceptance checker: all old equations with multiplicity and all
+/// old port bit expressions, not search heuristics or uniqueness of the map.
+fn certificate_valid(old:&Component,new:&Component,before:&[Row],after:&HashMap<Row,usize>,map:&Mapping)->bool {
+    if map.0.iter().any(|(&a,&b)|a>=old.witness_words||b>=new.witness_words)
+        ||map.0.values().zip(map.0.values().skip(1)).any(|(a,b)|a>=b)
+        ||old.left.len()!=new.left.len()||old.right.len()!=new.right.len() {return false;}
+    if !mapped_rows_present(before,after,map,true) {return false;}
+    for (a,b) in old.left.iter().chain(&old.right).zip(new.left.iter().chain(&new.right)) {
+        if a.len()!=b.len(){return false;}
+        for (a,b) in a.iter().zip(b) {
+            for bit in 0..64 {
+                let a=sorted(a.bit(bit));
+                if a.terms.iter().any(|i|!map.0.contains_key(&(i/64)))||map.form(&a)!=sorted(b.bit(bit)) {return false;}
+            }
+        }
+    }
+    true
+}
+fn search(id:usize,old:&Component,new:&Component,before:&[Row],after:&HashMap<Row,usize>,
+    domains:&[(u32,Vec<u32>)],at:usize,map:&mut Mapping,work:&mut SearchWork)->bool {
+    if at==domains.len() {
+        work.complete_candidates_checked_by_search+=1;
+        return certificate_valid(old,new,before,after,map);
+    }
+    let (word,values)=&domains[at];
+    for &value in values {
+        work.attempted_bindings+=1;
+        assert!(work.attempted_bindings<=work.max_attempted_bindings,
+            "bounded certificate search limit exceeded component {id}: {} > {} attempts",work.attempted_bindings,work.max_attempted_bindings);
+        let mut inserted=vec![];
+        if map.bind(*word,value,&mut inserted) {
+            if mapped_rows_present(before,after,map,false)&&search(id,old,new,before,after,domains,at+1,map,work) {return true;}
+            map.rollback(&inserted);
+        }
+    }
+    false
 }
 pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
     if old==new||!matches!(&old.relation,Relation::R1cs {..}) {
@@ -74,6 +143,7 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
         return Correspondence {physical_ports_identical:true,all_original_rows_and_port_bits_checked:true,
             monotone_injective_word_map_preserves_bit_offsets:true,
             original_boolean_rows:old.local_r1cs().map_or(0,|layer|layer.left.len()),forced_propagation_passes:0,
+            bounded_search:SearchWork {complete_certificate_verified:true,..SearchWork::default()},
             mapped_words:masks.into_iter().map(|(w,mask)|(w,w,mask)).collect()};
     }
     let Relation::R1cs {constraints:before}=&old.relation else {unreachable!()};
@@ -93,6 +163,8 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
     }
     let mut by_shape=HashMap::<Shape,Vec<usize>>::new();
     for (index,row) in after.iter().enumerate(){by_shape.entry(row_shape(row)).or_default().push(index);}
+    let mut exact=HashMap::<Row,usize>::new();
+    for row in &after {*exact.entry(row.clone()).or_default()+=1;}
     for row in &before {note_masks(row,&mut masks);}
     let mut passes=0;
     while masks.keys().any(|word|!map.0.contains_key(word)) {
@@ -114,29 +186,44 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
             let forced=common.unwrap_or_else(||panic!("no compatible original row correspondence: {id}"));
             for (old,new) in forced {assert!(map.bind(old,new,&mut vec![]));}
         }
-        assert!(map.0.len()>prior,"unresolved ambiguous source correspondence: component {id}, {} unmapped used words",
-            masks.keys().filter(|w|!map.0.contains_key(*w)).count());
+        if map.0.len()==prior {break;}
     }
-    let mut exact=HashMap::<Row,usize>::new();
-    for row in &after {*exact.entry(row.clone()).or_default()+=1;}
-    let mut required=HashMap::<Row,usize>::new();
-    for row in &before {
-        let mapped=row.each_ref().map(|form|map.form(form));
-        *required.entry(mapped).or_default()+=1;
-    }
-    for (mapped,count) in required {
-        assert!(exact.get(&mapped).copied().unwrap_or(0)>=count,
-            "restricted layer lacks the complete original mapped row multiplicity: {id}");
-    }
-    for (a,b) in old.left.iter().chain(&old.right).zip(new.left.iter().chain(&new.right)) {
-        for (a,b) in a.iter().zip(b) {
-            for bit in 0..64 {assert_eq!(map.form(&sorted(a.bit(bit))),sorted(b.bit(bit)),"mapped original port {id}");}
+    let unknown:Vec<_>=masks.keys().filter(|w|!map.0.contains_key(*w)).copied().collect();
+    let mut work=SearchWork {initial_unmapped_words:unknown.len(),used_search:!unknown.is_empty(),..SearchWork::default()};
+    assert!(unknown.len()<=work.max_unmapped_words,"bounded certificate unknown-word limit component {id}: {} > {}",unknown.len(),work.max_unmapped_words);
+    if !unknown.is_empty() {
+        let mut domains=vec![];
+        for word in unknown {
+            let mut domain:Option<BTreeSet<u32>>=None;
+            for row in before.iter().filter(|row|row.iter().flat_map(|f|&f.terms).any(|i|i/64==word)) {
+                let mut possible=BTreeSet::new();
+                for &candidate in &by_shape[&row_shape(row)] {
+                    work.candidate_rows_examined+=1;
+                    assert!(work.candidate_rows_examined<=work.max_candidate_rows_examined,
+                        "bounded domain-construction limit exceeded component {id}");
+                    if let Some(inserted)=map.forms(row,&after[candidate]) {
+                        possible.insert(inserted.iter().find(|(old,_)|*old==word).unwrap().1);
+                        map.rollback(&inserted);
+                    }
+                }
+                match &mut domain {None=>domain=Some(possible),Some(values)=>values.retain(|v|possible.contains(v))}
+            }
+            let values:Vec<_>=domain.expect("unmapped word must occur in an old row").into_iter().collect();
+            assert!(!values.is_empty()&&values.len()<=work.max_domain_size,
+                "bounded certificate domain size component {id}, old word {word}: {}",values.len());
+            domains.push((word,values));
         }
+        work.candidate_domains=domains.clone();
+        assert!(search(id,old,new,&before,&exact,&domains,0,&mut map,&mut work),
+            "no complete checked source correspondence component {id}: {} attempts, {} complete candidates",work.attempted_bindings,work.complete_candidates_checked_by_search);
     }
+    assert!(certificate_valid(old,new,&before,&exact,&map),"complete original equation/port certificate failed: {id}");
+    work.complete_certificate_verified=true;
     assert!(map.0.iter().all(|(&a,&b)|a<old.witness_words&&b<new.witness_words));
     Correspondence {physical_ports_identical:old.left==new.left&&old.right==new.right,
         all_original_rows_and_port_bits_checked:true,monotone_injective_word_map_preserves_bit_offsets:true,
         original_boolean_rows:before.len(),forced_propagation_passes:passes,
+        bounded_search:work,
         mapped_words:masks.into_iter().map(|(a,mask)|(a,map.0[&a],mask)).collect()}
 }
 

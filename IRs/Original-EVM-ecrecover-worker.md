@@ -195,7 +195,11 @@ independently checks original raw gates, outputs, ports, calls and logical
 returns. It accepts only a strictly monotone injective old-word→new-word map
 preserving within-word bit offsets. Port expressions seed forced bindings;
 Boolean-row candidates propagate only bindings shared by every compatible
-candidate. Unresolved correspondence ambiguity rejects. Every original row,
+candidate. If propagation stalls, bounded deterministic certificate search
+handles at most 8 residual words, with at most 256 values per candidate domain,
+1,000,000 examined domain-construction rows and 50,000 attempted assignments.
+Exceeding a limit rejects. The search stops at the first full certificate that
+passes the independent acceptance check; uniqueness is not required. Every original row,
 including constants and its full multiplicity, must then occur under the final map, and
 every original port bit expression must match exactly. Non-Boolean original
 components and all 42 Rust-tail components must remain byte-exact.
@@ -207,8 +211,12 @@ additional paired conditional-kernel controls per original Lean body compare
 actual generated used-wire values, requests, returns and resource tuples.
 Their synthetic arguments/replies may violate the overlap guards; they are
 functional correspondence evidence, not accepted EVM executions. They do not
-replace the complete equation/port mapping check. This revised mapper is
-uncompiled and has not been run yet.
+replace the complete equation/port mapping check. The forced-only mapper
+compiled but stopped at SHL component 49 with three unresolved words in gate
+v5; no fragment or outer check followed. The bounded-search correction is
+source-only and has not been compiled or run yet. Full certificates and search
+work/limits are retained as hashed external artifacts; compact drift/cost
+summaries can be published without duplicating those large coordinate files.
 
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and

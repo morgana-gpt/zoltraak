@@ -127,7 +127,7 @@ fn main() {
     assert_eq!(paired_controls,1710);
     save(&out.join("wire-correspondence.json"),&json!({"scope":"Whole original-row and port equation correspondence; additional off-domain paired kernel controls are not valid EVM traces",
         "raw_original_gates_outputs_ports_calls_returns_checked":true,
-        "mapping_class":"Strictly monotone injective word map preserving within-word bit offsets; only forced row-candidate bindings are used; unresolved ambiguity rejects",
+        "mapping_class":"Strictly monotone injective word map preserving within-word bit offsets; forced propagation then bounded deterministic certificate search; complete row-multiset and port verification is authoritative",
         "paired_kernel_controls":paired_controls,"components":mappings}));
     let worker_cost=Cost::component(&program.source.components[897]);
     let delta=json!({"witness_words":guarded.witness_words as i64-baseline.witness_words as i64,
