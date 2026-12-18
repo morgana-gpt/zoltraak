@@ -398,12 +398,16 @@ fn audit_gathered(gathered: &GatheredInputs, messages: &validate::WordMessages) 
 }
 
 fn observed_call_boundary(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
     packet: &[u64],
     c: &ExecutionControl,
     sequence: usize,
     parent_step: &Value,
     resources: &Value,
-    l: &Ledger,
+    l: &mut Ledger,
+    pure_advice: &[Value],
 ) -> Result<Value> {
     require(
         packet.len() == 33
@@ -413,11 +417,42 @@ fn observed_call_boundary(
             && packet[4] == c.dispatch
             && packet[5] == c.frame
             && packet[6] == c.code
-            && packet[8] == u64::from(c.gas)
-            && packet[11] == u64::from(c.memory_words)
+            && packet[8] <= u64::from(c.gas)
+            && packet[11] >= u64::from(c.memory_words)
+            && packet[11] < 1 << 21
             && (packet[24..28] == [0; 4] || c.dispatch == 0xf1)
             && packet[32] == 0,
-        "actual successful no-growth CALL-family preparation shape",
+        "actual successful CALL-family preparation shape",
+    )?;
+    let grows = packet[11] != u64::from(c.memory_words);
+    let growth_reply = if grows {
+        let replies: Vec<_> = pure_advice
+            .iter()
+            .filter(|reply| {
+                reply["name"] == "memory_grow"
+                    && reply["arguments"].as_array().is_some_and(|arguments| {
+                        arguments.len() == 10
+                            && arguments[0] == c.gas
+                            && arguments[1] == c.memory_words
+                    })
+                    && reply["outputs"] == json!([packet[8], packet[11]])
+            })
+            .collect();
+        require(
+            replies.len() == 1,
+            "CALL growth packet lacks its exact certified actual memory_grow reply",
+        )?;
+        Some(replies[0])
+    } else {
+        require(
+            packet[8] == u64::from(c.gas),
+            "within-memory CALL changed gas before resolution",
+        )?;
+        None
+    };
+    require(
+        packet[11].checked_mul(32) == Some(num(&parent_step["memory_bytes_after_opcode"])?),
+        "source CALL paid extent differs from actual immediate post-op memory",
     )?;
     let parent_host = num(&parent_step["host_frame_id"])?;
     let records = resources["records"]
@@ -503,7 +538,14 @@ fn observed_call_boundary(
         let address = packet[28]
             .checked_add(index as u64)
             .ok_or_else(|| invalid("CALL input address overflow"))?;
-        let row = l.read(0, c.frame, address / 32)?;
+        let key = (0, c.frame, address / 32);
+        if !l.memory.contains_key(&key) {
+            require(
+                materialize_provider(program, names, p, l, key)?,
+                "CALL input word lacks its actual bounded RAM declaration",
+            )?;
+        }
+        let row = l.read(key.0, key.1, key.2)?;
         let offset = address % 32;
         let actual = (row[5 + (3 - offset / 8) as usize] >> (8 * (7 - offset % 8))) as u8;
         require(
@@ -528,6 +570,7 @@ fn observed_call_boundary(
         "expected_child_context":expected_context,
         "observed_child_host_frame":child["host_frame_id"],"observed_origin":child["origin"],
         "observed_child_completion":completions[0],
+        "memory_growth":grows,"certified_memory_growth_reply":growth_reply,
         "source_input_bytes_checked":bytes.len(),"calldata_sha256":hash,
         "observed_child_gas_unbound_until_entry":child["gas_in"],
         "next_component":"call_resolve_target","next_raw_input_words":74,
@@ -2701,7 +2744,24 @@ pub fn generate(
                 "CALL preparation fabricated a hot successor",
             )?;
             let packet = unique(&messages.sends, 28)?;
-            let boundary = observed_call_boundary(&packet, &c, index, step, resources, &l)?;
+            let boundary = observed_call_boundary(
+                program,
+                names,
+                &mut p,
+                &packet,
+                &c,
+                index,
+                step,
+                resources,
+                &mut l,
+                &pure_advice,
+            )
+            .map_err(|error| {
+                invalid(format!(
+                    "CALL preparation observation at sequence {index}, pc {}: {error}",
+                    step["pc"]
+                ))
+            })?;
             l.apply(&messages, name, 28)?;
             gather_audits.push(
                 json!({"sequence":index,"component":id,"name":name,"phase":"prepare_only",
@@ -2722,7 +2782,13 @@ pub fn generate(
                     &boundary,
                     step,
                     &trace[index + 1],
-                )?;
+                )
+                .map_err(|error| {
+                    invalid(format!(
+                        "CALL resolve/entry at sequence {index}, pc {}: {error}",
+                        step["pc"]
+                    ))
+                })?;
                 call_phase_count += phases.len();
                 body_steps.extend(phases);
                 append(&mut body_frames, frames)?;
