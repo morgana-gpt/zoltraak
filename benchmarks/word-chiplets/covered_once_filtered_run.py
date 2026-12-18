@@ -26,6 +26,9 @@ def main():
     if output==ROOT or ROOT in output.parents or output==reference or reference in output.parents:
         raise ValueError('Fresh output must be outside checkout and original evidence')
     output.mkdir(parents=True,exist_ok=False)
+    source_files=[Path(__file__),HERE/'covered_once_filtered_profile.rs',HERE/'covered_once_run.py',
+        HERE.parent/'common-layer-profile/support/profile.rs',HERE/'covered_once_stock_filtered.rs',HERE/'covered_once_repeated_filtered.rs']
+    source_hashes={str(p.relative_to(ROOT)):common.digest(p)for p in source_files}
     original=json.loads((reference/'manifest.json').read_text())
     assert original['source_metadata_exact_equal'] and original['traced_proof_bytes_equal'] and original['mode']=='pilot'
     request=reference/'fixture/request.json';assert common.digest(request)==original['request_sha256']
@@ -73,7 +76,8 @@ def main():
     finally:
         for child in children.values():common.cleanup(child)
         for log in logs:log.close()
-    record=dict(scope=__doc__,source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+    assert source_hashes=={str(p.relative_to(ROOT)):common.digest(p)for p in source_files},'Benchmark source changed during execution'
+    record=dict(scope=__doc__,source_file_sha256=source_hashes,source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         reference_run=str(reference),reference_manifest_sha256=common.digest(reference/'manifest.json'),reference_request_sha256=common.digest(request),
         builds=builds,child_usage=usage,wall_seconds=time.monotonic()-started,source_metadata_identical_to_initial=True,
         salt1_calls=8,all_salt1_proofs_and_frames_match_initial=True,expected_rejection_only=True,
