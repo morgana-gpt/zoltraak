@@ -185,8 +185,8 @@ fn main() -> Outcome<()> {
         if mode == "bypass" && n != 0 {
             assert_eq!(
                 profile.staged.as_ref().unwrap().native_direct_terms,
-                0,
-                "the whole mixed Keccak claim must stay in its frontier"
+                if bus { 4 } else { 0 },
+                "only separate permutation families may bypass the whole mixed Keccak claim"
             );
         }
         let file = format!("n{n}-{mode}-bus{bus}.proof");
@@ -202,8 +202,15 @@ fn main() -> Outcome<()> {
     // Public count guard rejects before allocating a donor cache or frames.
     let component = ComponentImages {
         matrix: ComponentMatrix {
-            witness_words: 75,
-            rows: (0..75).map(AffineWord::column).collect(),
+            witness_words: 0,
+            rows: {
+                let (mid, output) = half_states([0; 25]);
+                [vec![0; 25], mid.to_vec(), output.to_vec()]
+                    .concat()
+                    .into_iter()
+                    .map(|word| AffineWord::new(word, std::iter::empty()))
+                    .collect()
+            },
         },
         invocations: vec![Invocation {
             chiplet: KECCAK_F,
@@ -211,7 +218,39 @@ fn main() -> Outcome<()> {
         }],
     };
     assert!(WordProgram::new(vec![component], vec![(keccak::MAX_INSTANCES + 1) as u32]).is_err());
-    let report = json!({"scope":"specialized depth-12 Keccak GKR, actual global word commitment and all transport modes; paired finite-multiset receipts in two cases; no sponge/EVM claim","valid_full_proofs":records.len(),"generated_complete_false_proof_rejections":false_proofs,"malformed_or_trailing_rejections":malformed,"public_count_ceiling_rejections":1,"native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"allocator":"system","records":records});
+    let count = (keccak::MAX_INSTANCES + 1) as u32;
+    let side17 = PermutationPlan::new(
+        vec![TupleSchema {
+            id: SchemaId(0),
+            words: 1,
+        }],
+        vec![ComponentPorts {
+            witness_words: 0,
+            tuples: Side::ALL
+                .into_iter()
+                .map(|side| TuplePort {
+                    side,
+                    schema: SchemaId(0),
+                    fields: vec![AffineWord::new(7, std::iter::empty())],
+                })
+                .collect(),
+        }],
+        vec![count],
+        [vec![], vec![]],
+        [ChipletId(17), ChipletId(18)],
+    )?;
+    let old_component = ComponentImages {
+        matrix: ComponentMatrix {
+            witness_words: 0,
+            rows: vec![],
+        },
+        invocations: vec![],
+    };
+    assert!(
+        WordProgram::new_with_permutation(vec![old_component], vec![count], side17).is_ok(),
+        "no-Keccak programs retain the generic side-id-17 capacity"
+    );
+    let report = json!({"scope":"specialized depth-12 Keccak GKR, actual global word commitment and all transport modes; paired finite-multiset receipts in two cases; no sponge/EVM claim","valid_full_proofs":records.len(),"generated_complete_false_proof_rejections":false_proofs,"malformed_or_trailing_rejections":malformed,"public_count_ceiling_rejections":1,"non_keccak_side17_capacity_preserved":true,"native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"allocator":"system","records":records});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;
     println!("{report}");
     Ok(())
