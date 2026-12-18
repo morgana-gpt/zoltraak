@@ -2,7 +2,9 @@ import ZkEvm.WordDsl.CallInputs
 
 /-! Direct zero-value CALL target lookup for nonempty, nondelegated code.
 The ordinary high-address conformation excludes native targets using the
-exact OR of the upper address limbs. Warm and cold variants have distinct
+exact OR of the upper address limbs. The rare low-address conformation
+checks the selected registry exactly: native addresses are 1 through 17
+and 256. Warm and cold variants have distinct
 owned warmth payloads; cold lookup appends one actual kind-14 journal entry
 before child entry takes its rollback mark. Account/code admission remains
 the authority for the complete metadata/code-object binding.
@@ -18,17 +20,22 @@ private def accountMetadata : Word256 :=
 private def oldReturn : Word256 :=
   ⟨word "old_return_owner",word "old_return_offset",word "old_return_length",literal 0⟩
 
-def source (cold : Bool) : Source := Id.run do
-  let target := CallInputs.target
+private def build (cold upperAddressIsZero : Bool) : Source := Id.run do
+  let target : JournalProtocol.Owner160 := if upperAddressIsZero then
+      ⟨word "target_low",literal 0,literal 0⟩ else CallInputs.target
+  let prepared : CallProtocol.Prepared := { CallInputs.zeroValuePacket with target }
   let metadata := AccountProtocol.decodeMetadata "account" accountMetadata
   let price := if cold then 2600 else 100
   let nextPacket : CallProtocol.Resolved := {
-    prepared := { CallInputs.zeroValuePacket with clock := word "clock_next",parentHot := word "hot_next" }
+    prepared := { prepared with clock := word "clock_next",parentHot := word "hot_next" }
     executedCodeOwner := metadata.codeOwner,executedCodeSize := metadata.codeSize,
     isNative := literal 0,emptyTouch := literal 0,recipientMetadata := accountMetadata }
   let upperAddress := ((word "target_middle").xor (word "target_high")).xor (word "address_overlap")
   let gasCarries := ((word "parent_hot").xor (literal (Nat.xor (2 ^ 64 - 1) price))).xor (word "hot_next")
-  let mut inputs := CallInputs.zeroValueInputs ++ #[
+  let packetInputs := if upperAddressIsZero then
+      CallInputs.zeroValueInputs.filter (fun input => input.name != "target_middle" && input.name != "target_high")
+    else CallInputs.zeroValueInputs
+  let mut inputs := packetInputs ++ #[
     named "account_nonce" "Actual target account nonce",
     named "account_code_owner" "Actual target immutable-code owner, before code delegation",
     named "account_code_size_exists" "Actual target code size in low 32 bits and existence at bit 32",
@@ -42,11 +49,18 @@ def source (cold : Bool) : Source := Id.run do
     named "old_return_size" "Parent's prior canonical return-size field",
     named "return_descriptor_time" "Previous parent return-descriptor timestamp",
     named "return_size_time" "Previous parent return-size timestamp"]
-  let mut instructions := StorageContext.decodeInstructions ++ metadata.instructions ++ #[
+  let nonNativeInstructions := if upperAddressIsZero then #[
+    instruction "address_below_eighteen" "Canonical flag for the exact unsigned low address below 18"
+      (.lessThan #[word "target_low"] #[literal 18]),
+    instruction "address_is_zero" "Canonical flag that the complete low address is zero"
+      (.isZero64 (word "target_low")),
+    instruction "address_is_native_256" "Canonical flag for the separate selected native address 256"
+      (.isZero64 ((word "target_low").xor (literal 256)))] else #[
     instruction "address_overlap" "Conjunction for the exact OR of upper target-address limbs"
       (.and64 (word "target_middle") (word "target_high")),
     instruction "address_non_native" "Nonzero upper address excludes every declared native target"
-      (.sub64 upperAddress (literal 1) (some false)),
+      (.sub64 upperAddress (literal 1) (some false))]
+  let mut instructions := StorageContext.decodeInstructions ++ metadata.instructions ++ nonNativeInstructions ++ #[
     instruction "code_nonempty" "This lookup selects nonempty target code"
       (.sub64 metadata.codeSize (literal 1) (some false)),
     instruction "code_owner_positive" "Owner zero is reserved for empty code"
@@ -62,7 +76,7 @@ def source (cold : Bool) : Source := Id.run do
     instructions := instructions.push (instruction s!"{field}_order" s!"{role} history strictly advances"
       (.sub64 (word field) (word "clock") (some true)))
   let mut receives := #[
-    CallInputs.zeroValuePacket.message,
+    prepared.message,
     AccountProtocol.field target 2 (word "metadata_time") accountMetadata,
     AccountProtocol.warmth target StorageContext.transactionScope (word "warm_time") (literal (if cold then 0 else 1)),
     memory 7 metadata.codeOwner (literal 0) (word "property_time") Word256.zero,
@@ -95,13 +109,21 @@ def source (cold : Bool) : Source := Id.run do
         (JournalProtocol.header target (literal 14) StorageContext.transactionScope)
         Word256.zero Word256.zero
   return {
-    name := s!"call_resolve_zero_value_{if cold then "cold" else "warm"}_code_high_address"
+    name := s!"call_resolve_zero_value_{if cold then "cold" else "warm"}_code_{if upperAddressIsZero then "low" else "high"}_address"
     inputs,instructions
-    assertions := metadata.assertions ++ #[
-      .range (word "target_high") 32,.equal metadata.existsFlag (literal 1),
+    assertions := metadata.assertions ++ (if upperAddressIsZero then #[
+      .equal (word "address_below_eighteen") (word "address_is_zero"),
+      .equal (word "address_is_native_256") (literal 0)] else #[.range (word "target_high") 32]) ++ #[
+      .equal metadata.existsFlag (literal 1),
       .and64 gasCarries (literal (2 ^ 32)) (literal (2 ^ 32))]
     outputs := #[],receives,sends }
 
-def components : Array Source := #[source false,source true]
+def source (cold : Bool) : Source := build cold false
+
+/-- With upper address limbs literally zero, nonmembership in the selected
+registry is (low < 18) = (low = 0), together with low != 256. -/
+def lowAddressSource (cold : Bool) : Source := build cold true
+
+def components : Array Source := #[source false,source true,lowAddressSource false,lowAddressSource true]
 
 end ZkEvm.WordDsl.CallResolutionZero
