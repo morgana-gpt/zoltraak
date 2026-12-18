@@ -1793,7 +1793,11 @@ pub fn generate(
         }
         let mut extra_steps = vec![];
         let mut hash_report = None;
-        let expected_clock = if c.dispatch == 0x20 {
+        let has_hash_request = messages
+            .sends
+            .iter()
+            .any(|r| matches!(r.first(), Some(32 | 35)));
+        let expected_clock = if has_hash_request {
             let request = unique(&messages.sends, 32)?;
             let pending = unique(&messages.sends, 35)?;
             for key in tx0_hash_fragment::required_hash_words(&request)? {
