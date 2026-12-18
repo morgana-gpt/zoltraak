@@ -42,7 +42,7 @@ identities; generated owners, code handles and clocks must remain source-derived
 |---|---|---|
 | 66–184, child frame 1 | Existing generic gather/Program::run; DIV first occurs at 78 | Resume the actual generated child context, not the root-only context assertion. Child CALLDATALOAD at 75 reads the inherited parent-RAM descriptor. Algebra checks DIV's Rust-tail callee metadata; do not treat a missing descriptor as pure. Later first MUL is 495 and EXP 825. |
 | SHA3 185 | `opcode_KECCAK256_0x20_variant_1` (directory 313), `hash_slices::execute`, resume 317 | Exact request on channel 32 → completion on channel 34 plus private pending control on channel 35; first range is RAM offset 0, length 64, paid extent 96 bytes. Root owns this bounded helper. |
-| SLOAD 186; SSTORE 240 | SLOAD 252/253, SSTORE 256/257; existing trie/current/original/warm histories | Gather from kind 11 current, kind 15 original and kind 13 warmth. At SSTORE, declare the actual next journal triple through channels 24/23 providers, then preserve kind 11 write, signed refund cell and head on channel 21. No new storage engine is needed. |
+| SLOAD 186; SSTORE 240 | SLOAD 252 (all 37 actual reads warm), SSTORE 256/257; existing trie/current/original/warm histories | Gather from kind 11 current, kind 15 original and kind 13 warmth. The first required journal append is at SSTORE 240: declare the actual next triple through channels 24/23, then preserve the kind 11 write, signed refund cell and head on channel 21. |
 | LOG3 298 | LOG family 286–289, shared copy engine | Read actual kind 17 log count and initialize RAM namespace 21 metadata through its root-issued scratch demand. Allocate a snapshot owner from actual allocator on channel 27, execute emitted copy request on channel 17, then `copy_resume` (ID 102). First data range is child RAM[96..128); 5 LOG3 and 2 LOG1 occur overall. |
 | RETURN 338 | RETURN 259–262, `frame_call_return_success` 283, copy engine, resume (ID 102) | Halt packet on channel 16 consumes the actual child lease on channel 25 and saved parent cold cells. Preserve return descriptor/size and merged gas/refund; run real copy completion even when parent requested zero output. First child returns 32 bytes, parent resumes at sequence 339 with zero bytes copied. |
 | CALL 388 and 863; DELEGATECALL 983; STATICCALL 1440 | Existing prepare/resolver/entry families | Reuse phase scheduling with a host-frame → generated-context map. DELEGATECALL preserves storage owner/caller/value while selecting target code. Four EXTCODESIZE visits start at 1,431 and need existing metadata/warm/journal bodies 269/270. No native worker is needed for tx0. |
@@ -131,3 +131,52 @@ and [complete closure:138–176](https://github.com/morgana-gpt/zoltraak/blob/f7
 This reaches an admitted tx0 message proof only. Signed prelude, fee/refund-cap
 settlement, ordered transaction/state threading and full block validity retain
 their separate composed-verifier obligations.
+
+## Checked LOG and first RETURN details
+
+First LOG3 sequence 298 is within paid memory: offset 96, length 32, three topics,
+gas 117,534→115,778 and height 15→10. Its actual kind 17 count row has owner
+`[run,0,0]`, scope 0/key 0. Initial count 0 selects RAM namespace 21 cells 0..5, owner=run,
+under the genuine root demand `[5,21,run,run,limit,final_clock]`.
+The actual allocator `[27,N]` becomes `[27,N+1]`, emits snapshot demand
+`[5,0,run,N,1,MAX64]`, request on channel 17 to copy child RAM[96..128) into snapshot N,
+and saved continuation on channel 7. Metadata becomes three address limbs and a zero limb, `[N,32,3,0]`, three actual topics,
+then a zero fourth topic. Count becomes 1 and the coupled undo stores previous 0.
+Reuse generic gathering/declarations/copy; no separate LOG wrapper is needed.
+See [LOG source:122–176](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/LogOpcodes.lean#L122-L176).
+
+First RETURN at sequence 338 is within variant 2 (ID 260), offset 96/length 32, child gas 115,664,
+paid extent 4. Let T be the actual emitted halt clock, not host sequence 338.
+It emits `[16,run,child,T,0,115664,child,96,32]`. Success join 283 takes:
+
+| Raw physical positions | Exact source |
+|---|---|
+| 0..7 | Halt packet on channel 16 payload run/child/T/status/gas/owner/offset/size. |
+| 8..11 | Child cold 0x110: parent frame/code/code-size/PC. |
+| 12..15 | Child cold 0x111: retained gas/H/M/cached dispatch. |
+| 16..18 | Child cold 0x112: output offset/length/rollback mark; fourth limb literal 0. |
+| 19..22 | Parent result/descriptor/size timestamps, common saved-cold timestamp. |
+| 23..26 | Child refund, parent refund, their current timestamps. |
+| 27 | Unused success journal-top advice (canonical 0). |
+| 28..39 | Actual old parent result, return-descriptor and returndata-size words. |
+
+This requires actual child lease on channel 25 and current RAM rows; absent parent refund cold 0x103
+must be declared under its existing root demand, never supplied as host zero.
+There is no refund field 0x105 in this source. The v6 generated child 276 saved
+rows at stamp 1,963 are 0x110=`[1,2,16660,3245]`, 0x111=`[1976,3,3,80]`, 0x112=`[0,0,2,0]`.
+Their source is external artifact `block-path/tx0-entry-v6-first-call/fragment/report.json`,
+SHA256 `582b4fd6d080ef3597eac284c900f20ae54c445b9e5a4c50026dc9ad7a8d3823`.
+Use live rows at return, not frozen entry timestamps. See
+[raw40/resources:52–150](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/FrameReturn.lean#L52-L150).
+
+The join writes success at parent stack index H−1=2 while restoring **height H=3**.
+It preserves returned descriptor `[child,96,32,0]`/size 32 despite output-copy length 0.
+Parent gas is 1,976+115,664=117,640, paid extent 3, dispatch 80 and PC 3,245.
+Success does not consume journal channel 21 or allocator channel 27. Real zero-copy request on channel 17
+uses ticket T and clock T+1, completion on channel 6 has clock T+1, and copy_resume restores compact 9-word
+hot at T+1. Thus host parent at sequence 339 has PC 3,244, gas 117,640, height 3 and 96-byte memory.
+See [copy-done/resume:228–276](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean#L228-L276).
+
+The separate [return helper source](https://github.com/morgana-gpt/zoltraak/blob/b3781fd4bee4c948ba40b25073225381b5ada9a9/benchmarks/real-transactions/tx0_return_fragment.rs#L42-L173)
+now provides exact preflight/raw40/join/copy assembly. It is a source-only,
+uncompiled checkpoint; caller integration and functional/proof gates remain open.
