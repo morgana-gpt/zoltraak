@@ -1,0 +1,75 @@
+{
+  "admittedMemoryCases": 496,
+  "alteredPublicArgumentOrResultProofsRejected": 6,
+  "completeLinkedWhirProofsAccepted": 3,
+  "copyOffsetCases": 2048,
+  "copySources": 32,
+  "memoryInputs": 324,
+  "memorySources": 10,
+  "prefixCases": 66,
+  "proofBytes": {
+    "copy": 87016,
+    "memory": 95152,
+    "prefix": 72600
+  },
+  "rejectedOtherConformations": 2145,
+  "scope": "direct helper integer/byte semantics plus authenticated callable arguments and results; no full EVM/world-state equivalence claim",
+  "schemaVersion": 2,
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "productionCatalogue": [
+    "ZkEvm.WordDsl.Memory.components",
+    "ZkEvm.WordDsl.Copy.components"
+  ],
+  "productionExport": ".local/memory-copy-sources.json",
+  "prefixValidationOnly": true,
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-copy-v1",
+  "compilerModuleMount": "exact current src/dsl/word.rs with only pub mod link replaced by an absolute path attribute for the standalone rustc harness",
+  "artifacts": [
+    {
+      "name": "memory-copy-sources.json",
+      "bytes": 486263,
+      "sha256": "ae38cef6d2f05a0d1721eafab7e6c672fbb3e3fb61307f7e0ceddc5de55a8a26"
+    },
+    {
+      "name": "prefix-source.json",
+      "bytes": 4338,
+      "sha256": "b622a8d94368f3b51d2f77bc0d28b8bbf7c8f7d6ec3bd54f5b46003d570675c3"
+    },
+    {
+      "name": "check_memory_copy.rs",
+      "bytes": 8598,
+      "sha256": "41faa4ba56f70ceeeb6f57a0f951e8cfeaccd5932f1d73a6a3fb514c17effaee"
+    },
+    {
+      "name": "memory-build-command.json",
+      "bytes": 770,
+      "sha256": "b27ccf9e21b7883fa7bec03d732b5a722675462534caf948fd25eef82e41d16f"
+    },
+    {
+      "name": "memory-build.log",
+      "bytes": 2769,
+      "sha256": "2aa471cda94ab8687c23b34fb3aa78ec6acbd8f9bf4a047862be38a25834c0d7"
+    },
+    {
+      "name": "memory-check.log",
+      "bytes": 729,
+      "sha256": "d43d902acf6e342b24c7c578460142a44093cfaf81de64599ad57f28a78c34c7"
+    },
+    {
+      "name": "memory-helpers.proof",
+      "bytes": 95152,
+      "sha256": "c2729921e0fb9dcb07ea02af35778e61e781235fbf954ff59bdb5f23b8983f47"
+    },
+    {
+      "name": "copy-helpers.proof",
+      "bytes": 87016,
+      "sha256": "c1e3698ba67cd8b6ae74a1cc673ee98c333c0d200c6e482f441c6b2bf9da287c"
+    },
+    {
+      "name": "byte-prefix.proof",
+      "bytes": 72600,
+      "sha256": "c6ff774659507bbd772203de610d3ca863739b40d24e542b55591416e3128e32"
+    }
+  ]
+}
