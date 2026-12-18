@@ -33,7 +33,7 @@ def zeroFragment (registerPrefix : String) (old : Word256) (targetOffset count :
     (targetWords : Fin 4) : WordWindow.Fragment := Id.run do
   let localWord := fun suffix => word s!"{registerPrefix}_{suffix}"
   let start := startPrefix s!"{registerPrefix}_start" targetWords (localWord "byte_in_limb")
-  let finish := BytePrefix.fragment s!"{registerPrefix}_end_mask" (localWord "end")
+  let finish := BytePrefix.boundedFragment s!"{registerPrefix}_end_mask" (localWord "end")
   let masks := (finish.result.zipWith start.result Expr.xor).toArray
   let mut instructions := #[
     instruction s!"{registerPrefix}_end" "Exact end of the zeroed target interval"
@@ -48,7 +48,7 @@ def zeroFragment (registerPrefix : String) (old : Word256) (targetOffset count :
         ((masks[limb]?.getD (literal 0)).xor (literal (2 ^ 64 - 1)))))
   return {
     instructions
-    assertions := #[.equal targetOffset ((literal (8 * targetWords.val)).xor (localWord "byte_in_limb"))]
+    assertions := finish.assertions ++ #[.equal targetOffset ((literal (8 * targetWords.val)).xor (localWord "byte_in_limb"))]
     result := ⟨localWord "keep_0", localWord "keep_1", localWord "keep_2", localWord "keep_3"⟩ }
 
 def fragment (registerPrefix : String) (old first second : Word256)
@@ -59,10 +59,10 @@ def fragment (registerPrefix : String) (old first second : Word256)
   let positioned := WordWindow.shiftRight s!"{registerPrefix}_position" source.result targetOffset targetWords
   let start := startPrefix s!"{registerPrefix}_start" targetWords
     (WordWindow.byteInLimb s!"{registerPrefix}_position")
-  let countEnd := BytePrefix.fragment s!"{registerPrefix}_count_end" (localWord "end")
+  let countEnd := BytePrefix.boundedFragment s!"{registerPrefix}_count_end" (localWord "end")
   let validEnd := match validCount with
     | none => countEnd
-    | some _ => BytePrefix.fragment s!"{registerPrefix}_valid_end" (localWord "valid_end")
+    | some _ => BytePrefix.boundedFragment s!"{registerPrefix}_valid_end" (localWord "valid_end")
   let countMask := countEnd.result.zipWith start.result Expr.xor
   let validMask := validEnd.result.zipWith start.result Expr.xor
   let mut instructions := #[
@@ -100,7 +100,8 @@ def fragment (registerPrefix : String) (old first second : Word256)
     else (oldLimbs[limb]?.getD (literal 0)).xor (localWord s!"change_{limb}")
   return {
     instructions
-    assertions := source.assertions ++ positioned.assertions
+    assertions := source.assertions ++ positioned.assertions ++ countEnd.assertions ++
+      (if validCount.isSome then validEnd.assertions else #[])
     result := ⟨resultAt 0, resultAt 1, resultAt 2, resultAt 3⟩ }
 
 private def source (zeroFill : Bool) (sourceWords targetWords : Fin 4) : Source := Id.run do

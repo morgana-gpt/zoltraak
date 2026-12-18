@@ -130,7 +130,10 @@ for overlapping RAM ranges when the destination lies above the source.
 A subjob ticket is its starting clock. The dispatcher retains the
 whole-copy ticket separately in channel 18. Joining a completed nonempty
 subjob checks that its completion clock is strictly greater than that
-starting clock, then recreates channel 17. A zero remaining-byte cursor
+starting clock, then recreates channel 17. Both the dispatcher constructor
+and pending-cursor consumer also require the subjob ticket to be strictly
+greater than the whole-copy ticket; a zero-work continuation cannot justify
+its own completion through an equal-ticket cycle. A zero remaining-byte cursor
 emits whole-copy completion. Only that completion can consume the saved
 channel-7 control record and resume EVM execution. An intermediate fragment
 or word batch cannot resume it.
@@ -162,10 +165,10 @@ lists every body and its per-family invocation counts.
 | Full aligned copy, first alias | 28 | 73 | 81 |
 | Full copy window 1, separate target | 60 | 144 | 160 |
 | Full copy window 1, first alias | 46 | 118 | 130 |
-| Zero fragment, target window 1 | 43 | 109 | 117 |
-| Partial source/target window 1, separate | 111 | 312 | 328 |
-| Partial source/target window 1, first alias | 97 | 286 | 298 |
-| Partial source/target window 1, second alias | 96 | 286 | 298 |
+| Zero fragment, target window 1 | 39 | 95 | 103 |
+| Partial source/target window 1, separate | 103 | 284 | 300 |
+| Partial source/target window 1, first alias | 89 | 258 | 270 |
+| Partial source/target window 1, second alias | 88 | 258 | 270 |
 
 The partial boundary bodies are materially larger than full-word bodies.
 This is an explicit initial implementation cost; the bulk loop uses the
@@ -195,3 +198,21 @@ These checks establish the stated executable lowering boundary. They are
 not formal Lean correctness theorems or a full-transaction/world-state
 equivalence result. The 42 memory-opcode bodies are successful execution
 paths; pessimistic/fault handling remains a separate family.
+
+## Bounded-prefix packing change
+
+Copy interval endpoints are explicitly checked in 0..32. The specialized
+`BytePrefix.boundedFragment` projects the three whole-limb bits and uses
+one Boolean product instead of four full-word comparison differences.
+A six-bit range check plus q2·(count XOR 32q2) = 0 excludes counts 33..63;
+there is no trusted width annotation. Its fragment result words shrink
+from 14 to 10, and arithmetic images from 49 to 35. Ordinary valid-prefix
+fragments contain two such masks and save eight primary words and 28
+arithmetic image words. Tails and zero fragments save four and 14.
+The unrestricted saturating prefix operation is unchanged.
+
+The before and after exports/proofs are retained separately. All 66
+bounded-prefix admission cases, the earlier opcode/engine references and
+both complete linked regression proofs pass after the change. An explicit
+equal-ticket, zero-remaining join is rejected. These are circuit-size and
+lifetime checks; no proving-time improvement is claimed.
