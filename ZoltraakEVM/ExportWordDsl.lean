@@ -2,10 +2,18 @@ import ZkEvm.WordDsl.ArithmeticLibrary
 import ZkEvm.WordDsl.Memory
 import ZkEvm.WordDsl.Control
 import ZkEvm.WordDsl.Stack
+import ZkEvm.WordDsl.HotGetters
+import ZkEvm.WordDsl.Environment
 
 def main (arguments : List String) : IO Unit := do
+  let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
+  let environmentSources ← match ZkEvm.WordDsl.Environment.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
   let sources := (ZkEvm.WordDsl.ArithmeticLibrary.components.push ZkEvm.WordDsl.Memory.grow) ++
-    ZkEvm.WordDsl.Control.components ++ ZkEvm.WordDsl.Stack.components
+    ZkEvm.WordDsl.Control.components ++ ZkEvm.WordDsl.Stack.components ++ getterSources ++ environmentSources
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
