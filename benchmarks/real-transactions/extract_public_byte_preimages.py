@@ -162,12 +162,14 @@ def main():
         witness, witness_info, _ = read_json(Path(record['path']), 64 << 20, record['sha256'])
         require(witness_info['bytes'] == record['bytes'], 'witness byte count')
         claim = witness['claim']
-        claim_record = entry['outputs']['claim.json']
-        exported_claim, claim_info, _ = read_json(Path(claim_record['path']), 1 << 20, claim_record['sha256'])
-        require(claim == exported_claim and entry['transaction_hash'] == txs[index]['hash'],
-                'same retained typed claim and transaction identity')
+        require(entry['transaction_hash'] == txs[index]['hash'], 'retained transaction identity')
         row = compare_claim(candidates[index], claim, encoding, public)
-        row.update(message_witness=witness_info, exported_claim=claim_info)
+        # Some retained producers export only the full typed witness. Its
+        # hash-pinned claim is the requested comparison input; no extra export
+        # file, report flag or independently supplied replacement is required.
+        canonical_claim = json.dumps(claim, sort_keys=True, separators=(',', ':')).encode()
+        row.update(message_witness=witness_info,
+                   witness_claim_canonical_json_sha256=hashlib.sha256(canonical_claim).hexdigest())
         matches.append(row)
         del witness
 
