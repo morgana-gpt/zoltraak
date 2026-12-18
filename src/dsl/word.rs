@@ -15,6 +15,7 @@ use crate::{Error, ErrorPath, ErrorType, K, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod accounts;
 pub mod immutable_input;
 pub mod kv;
 pub mod link;
