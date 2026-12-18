@@ -26,6 +26,7 @@ class Guards:
         self.r=record;self.n=record['circuit']['inputBits'];self.g=record['circuit']['gates']
         self.old_outputs=list(record['circuit']['outputs']);self.cache={};self.constants={}
         self.literal={self.n+i:g['constant']['value'] for i,g in enumerate(self.g) if 'constant' in g}
+        self.original_zero_inputs=set(record.get('zeroInputs',[]));self.affine={}
         self.port_cache={};self.entries=[];self.asserted={}
         self.old_gate_count=len(self.g);self.old_output_count=len(self.old_outputs)
     def wire(self,x):
@@ -33,7 +34,38 @@ class Guards:
         if x not in self.constants:
             self.constants[x]=self.n+len(self.g);self.g.append({'constant':{'value':x}})
         return self.constants[x]
-    def literal_wire(self,x):return self.literal.get(x,x)
+    def literal_wire(self,x):
+        # Existing gates can express a fixed bit through affine cancellation,
+        # e.g. a 76/86 mux has bits2 and6 equal1 even without a literal output.
+        # Opaque nonlinear AND nodes remain independent symbols. Therefore an
+        # empty affine support proves a constant; no guessed SAT fact is used.
+        if x in self.literal:return self.literal[x]
+        stack=[x]
+        zero=(frozenset(),False);one=(frozenset(),True)
+        while stack:
+            at=stack[-1]
+            if at in self.affine:stack.pop();continue
+            if at<self.n:
+                self.affine[at]=zero if at in self.original_zero_inputs else (frozenset((at,)),False)
+                stack.pop();continue
+            assert at-self.n<self.old_gate_count
+            gate=self.g[at-self.n]
+            if 'constant' in gate:
+                self.affine[at]=one if gate['constant']['value'] else zero;stack.pop();continue
+            op,args=next(iter(gate.items()));left,right=args['left'],args['right']
+            if left not in self.affine:stack.append(left);continue
+            if right not in self.affine:stack.append(right);continue
+            a,b=self.affine[left],self.affine[right]
+            if op=='xor':value=(a[0]^b[0],a[1]^b[1])
+            elif a==zero or b==zero:value=zero
+            elif a==one:value=b
+            elif b==one or a==b:value=a
+            elif a[0]==b[0] and a[1]!=b[1]:value=zero
+            else:value=(frozenset((at,)),False)
+            self.affine[at]=value;stack.pop()
+        terms,constant=self.affine[x]
+        if not terms:self.literal[x]=constant;return constant
+        return x
     def binary(self,op,a,b):
         if type(a) is bool and type(b) is bool:return a and b if op=='and' else a!=b
         if op=='and':
@@ -61,6 +93,7 @@ class Guards:
         if tag=='constant':result=bool((args['word']>>index)&1)
         elif tag=='input':
             result=64*args['word']+index;assert result<self.n
+            if result in self.original_zero_inputs:result=False
         elif tag=='output':result=self.literal_wire(self.old_outputs[64*args['word']+index])
         elif tag=='select':
             selector=self.literal_wire(self.old_outputs[64*args['selector']])
@@ -125,6 +158,8 @@ class Guards:
             assert len(port)==28,('root91 contract',location,len(port))
             self.guard(self.binary('and',tag,self.nonzero(get(6))),
                 'root_packet_kind_call_only',location,[first,get(6)])
+            self.guard(self.binary('and',tag,self.nonzero(get(26))),
+                'root_packet_original_native_zero',location,[first,get(26)])
             self.guard(self.binary('and',tag,self.neg(self.member(get(1),ROOT_STAGES))),
                 'root_packet_direct_call_stages_only',location,[first,get(1)])
             words=[get(i) for i in (10,11,12)]
@@ -156,7 +191,10 @@ def main():
         if any(mark in name for mark in NO_VISIT_MARKERS) or name.startswith(NO_VISIT_PREFIXES):
             builder.guard(True,'fixed_no_visit_creation_selfdestruct_delegate','component',[])
         for side in ('receives','sends'):
-            for port_index,port in enumerate(record.get(side,[])):builder.process_port(port,f'{side}[{port_index}]')
+            for port_index,port in enumerate(record.get(side,[])):
+                try:builder.process_port(port,f'{side}[{port_index}]')
+                except AssertionError as error:
+                    raise AssertionError((index,name,side,port_index,*error.args)) from error
         added=len(record['circuit']['outputs'])-len(old_prefix)
         if added and not record.get('sends') and not record.get('receives') and record.get('returns') is None:
             record['returns']=len(old_prefix)//64  # Keep the historical pure return prefix.

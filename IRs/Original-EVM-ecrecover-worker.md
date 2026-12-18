@@ -1,7 +1,10 @@
 # Owned ECRECOVER worker and restricted Shanghai overlap key
 
-This is a source-first implementation checkpoint. No Lean export, Rust compile,
-guarded-catalogue generation or proof has run yet. It imports the separately
+This began as a source-first implementation checkpoint. The fresh Lean worker
+and focused export have since passed; the first guarded-catalogue generation
+stopped on the fixed-bit recognition issue described below. The updated affine
+recognizer and full guarded catalogue remain unchecked; no worker proof or
+compiled guarded-program row measurement has run yet. It imports the separately
 published typed native/batch boundary at `8e58a09d745e0f9d90fac107f077f436398b2359`.
 The cryptographic checker remains a mandatory deterministic outer-verifier
 obligation; this worker does not implement secp256k1 in the IOP.
@@ -85,7 +88,7 @@ The overlay examines both sides of every actual port, including selected tags:
 | Native control 30 | The complete 160-bit address is exactly 1 through 9 |
 | Prepared CALL 28 / root stage 91 | Exclude full ordinary target addresses 10 through 17 and 256, so the old classifier agrees with Shanghai on this admitted subset |
 | Delegation 31 | No packet can be emitted or consumed |
-| Root authorization 89 / stage 91 | Kind is CALL, with only direct root stages 0, 2, 7, 8 and 10; delegation/creation stages contradict a zero guard |
+| Root authorization 89 / stage 91 | Kind is CALL and root original-native flag is zero, with only direct root stages 0, 2, 7, 8 and 10; delegation/creation/native-root paths contradict a zero guard |
 | KV history namespace 22, keys 0/1 | Every actual created/destroyed payload is zero, including rollback and terminal histories |
 | Explicit CREATE/SELFDESTRUCT/delegate families | A literal 1 constrained to zero prevents every visit, including helpers and alternative stages |
 
@@ -104,6 +107,18 @@ and [root packet layout](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b
 Transport packing leaves the dispatch word unchanged: [control.rs:78–98](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/src/programs/evm/control.rs#L78-L98).
 The new canonical-dispatch constraint makes high conformation bits impossible
 in this key rather than relying on a host convention about them.
+
+The first generation attempt stopped on an ambiguous raw 20-word port rather
+than weakening the 11-word control contract. The exact source is ID 583,
+`trie_leaf_decode_storage_buffer_0`, receives[0], first field outputWord13.
+Its source selects summary tag 76 or 86. Both have bits 2 and 6 fixed to one,
+so neither can equal control tag 2. The recognizer now proves such constants
+by lazy affine cancellation through original Boolean gates and existing
+zero-input constraints; unknown nonlinear AND values remain opaque symbols.
+The constructor is [TrieLeaf.lean:16–42](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/ZoltraakEVM/ZkEvm/Circuit/TrieLeaf.lean#L16-L42),
+with its [actual summary port](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/ZoltraakEVM/ZkEvm/Circuit/TrieLeaf.lean#L58-L70).
+The fixed-key domain excludes native root calls; child ECRECOVER remains the
+installed owned path. This matches the current block's ordinary root targets.
 
 This is a **fail-closed overlap key**, not full Shanghai completeness. If a
 program encounters a byte defined only in the later profile, the restricted
