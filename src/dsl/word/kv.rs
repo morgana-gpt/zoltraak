@@ -24,7 +24,7 @@ impl Owner160 {
     pub fn limbs(self) -> [u64; 3] {
         [self.low, self.middle, self.high]
     }
-    fn validate(self) -> Result<()> {
+    pub(super) fn validate(self) -> Result<()> {
         if self.high > u32::MAX.into() {
             return Err(invalid("KV owner exceeds 160 bits"));
         }

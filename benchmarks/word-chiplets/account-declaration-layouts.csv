@@ -1,0 +1,7 @@
+source,primary_words,arithmetic_image_words,resource_tuple_count,linked_live_image_words,receives,sends,fieldMul64,and64,addCarry64,narrowMul21,mask64,codeByte64
+declare_account_fields_1,43,49,7,63,4,3,2,1,8,0,0,0
+declare_account_fields_16,643,784,112,1008,64,48,32,16,128,0,0,0
+declare_account_warmth_1,12,22,3,28,2,1,2,2,2,0,0,0
+declare_account_warmth_16,132,307,48,403,32,16,32,17,32,0,0,0
+declare_account_lifecycle_1,23,58,9,76,5,4,4,2,8,0,0,0
+declare_account_lifecycle_16,308,883,144,1171,80,64,64,17,128,0,0,0

@@ -1,0 +1,151 @@
+{
+  "all_bodies_exercised": true,
+  "complete_provider_whir_proofs_accepted": 1,
+  "current_account_owners": 17,
+  "locally_valid_forged_fact_scope_epoch_duplicate_or_missing_authority_proofs_rejected": 6,
+  "native_admission_rejections": 19,
+  "native_owner_scope_bit_size_or_time_rejections": 36,
+  "proof_bytes": 71296,
+  "provider_sources": 6,
+  "scope": "fixed raw execution profile declarations with coincident unchanged history endpoints; no account opcode/client transition, settlement/allocator action, RLP/state-root authentication, transaction signature or full-block validation claim",
+  "transaction_scopes": 2,
+  "schemaVersion": 2,
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "compilerBaseSource": "91d6864894148c0ee5963f3f8a0f1b67944a2c51",
+  "compilerSnapshot": "account_word_current.rs",
+  "accountProtocolSource": "4b820df833b9e0961cbb46e4ed5831d9c6023c50",
+  "productionCatalogue": "ZkEvm.WordDsl.AccountDeclarations.components",
+  "admissionApi": "dsl::word::accounts::from_admitted",
+  "factChannel": 101,
+  "factFamily": 4,
+  "addedDemandOrCursorChannels": [],
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/account-declarations-v1",
+  "nativeWorkers": 4,
+  "rayonWorkers": 4,
+  "primaryWords": {
+    "declare_account_fields_1": 43,
+    "declare_account_fields_16": 643,
+    "declare_account_warmth_1": 12,
+    "declare_account_warmth_16": 132,
+    "declare_account_lifecycle_1": 23,
+    "declare_account_lifecycle_16": 308
+  },
+  "admissionAndCompositionObligations": [
+    "unique current account profile per owner/scope zero across the combined execution, independently of run labels",
+    "fresh transaction scopes with complete prepared account-warm membership and ordered clocks",
+    "actual account/code authentication and active storage-root to persistent-epoch bindings remain external",
+    "one canonical nonrollback allocator stream across transactions or admitted globally disjoint ranges; run changes never reset freshness",
+    "actual account clients and valid lifecycle/journal writers; sticky key3 is never journaled",
+    "actual postrollback root completion and complete owner coverage authorize settlement before the next transaction",
+    "deleted accounts canonicalize to zero fields with a fresh authorized empty epoch; next original snapshot reads that settled epoch",
+    "retired/orphan epochs close raw histories without being equated to final active-world trie storage"
+  ],
+  "artifacts": [
+    {
+      "name": "AccountDeclarations.lean",
+      "bytes": 10186,
+      "sha256": "8a11609165af022a448c48078c035cc772b364fe89e1d5dfcb0d50d3deb51f61"
+    },
+    {
+      "name": "AccountProtocol.lean",
+      "bytes": 4612,
+      "sha256": "7e1714de4a7dc944f252c0e7bd4838178dc9277a290711e2a60bc703a4d8c814"
+    },
+    {
+      "name": "ExportWordAccountDeclarations.lean",
+      "bytes": 476,
+      "sha256": "3369023d60765b3dd1e2166143bd35a85ea30e4850c548f4d55573dc43e9ea3b"
+    },
+    {
+      "name": "account-declaration-layouts.csv",
+      "bytes": 523,
+      "sha256": "9062504e59f5ecae80d27f248c5e98c57bb12b4f499e7ced960a6abb18e78204"
+    },
+    {
+      "name": "account-profile-build-command.json",
+      "bytes": 789,
+      "sha256": "d83384f8130348863c544c3f13563ba4a9fdd83eaef8ed90b8d32ea26e07a545"
+    },
+    {
+      "name": "account-profile-build.log",
+      "bytes": 8198,
+      "sha256": "51ba344cb59531ee8f9aa2d45f1a6a92fcc83cfb5dbbf03bcfc2cba2aa28c49f"
+    },
+    {
+      "name": "account-profile-check.log",
+      "bytes": 585,
+      "sha256": "b421cecbed89ae8e868813290651f2e1c9ca99e9c22b11efeef8108d5ac85e4a"
+    },
+    {
+      "name": "account-profile-export.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "account-profile-layouts.json",
+      "bytes": 808654,
+      "sha256": "f3cd3d11cc720713de082aa5eabce01efb212ce3bdca0f0e24282258177501b6"
+    },
+    {
+      "name": "account-profile-lean.log",
+      "bytes": 99,
+      "sha256": "307cab37a565a2a347e617ffaf35d4cc1fdaaa1ce096c108d021e9e1e59b4568"
+    },
+    {
+      "name": "account-profile-sources.json",
+      "bytes": 447125,
+      "sha256": "9b01d7c0f311a5a3292ac702b2cb898630b85a05454880b0886b0cb5fd49d6bd"
+    },
+    {
+      "name": "account-profile-validation.json",
+      "bytes": 625,
+      "sha256": "29caa24c9bfbb04588802634135c661e5b83bfdbf96f698f274f7ded2c388d40"
+    },
+    {
+      "name": "account-profile.proof",
+      "bytes": 71296,
+      "sha256": "293ef317e61c9e3d920230473e0a8d0675d63228e4efd40b7c8b44162cacd9f7"
+    },
+    {
+      "name": "account_word_current.rs",
+      "bytes": 46076,
+      "sha256": "0d97124e76b18b28f5e8810f0c9d5599ae720b79d6b92554c2a06076d9e26cb0"
+    },
+    {
+      "name": "accounts.rs",
+      "bytes": 10277,
+      "sha256": "65b7e43a3a9d77ae04b361b2485998f7601be94c9f14913c8dc61f1dd998f2c4"
+    },
+    {
+      "name": "check_account_declarations",
+      "bytes": 7680896,
+      "sha256": "90c195fd73ba6e82c8178ea4398a394de2ab68c7e246f5d9c990938c45cbb954"
+    },
+    {
+      "name": "check_account_declarations.rs",
+      "bytes": 18496,
+      "sha256": "2f80589a4f010d858c6aebf327d14a2e5e9511e934886e2fefdd4aa9ea44011f"
+    },
+    {
+      "name": "immutable_input.rs",
+      "bytes": 5423,
+      "sha256": "9cdaa81dbb80e2c1ae602da35c68e7972497a06b5efa66225f1ab4ea92a40093"
+    },
+    {
+      "name": "kv.rs",
+      "bytes": 10285,
+      "sha256": "71195129a38d7afd3b1d83c5206c78883c5d7c5624b9261875291655d6abe8b5"
+    },
+    {
+      "name": "link.rs",
+      "bytes": 8136,
+      "sha256": "632b6f5f8d3a2412a534e486e5adffc63015cb698d3f4451276402143eee732a"
+    },
+    {
+      "name": "run_account_profile_validation.py",
+      "bytes": 768,
+      "sha256": "14445495d287d47a985703c836e2d81a56afb79014e97bc29922b210acd5020c"
+    }
+  ]
+}

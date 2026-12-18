@@ -7,6 +7,10 @@ histories used inline by storage opcode and rollback components. It adds
 no independent read or write service. An EVM key and value each retain four
 little-endian 64-bit limbs; an owner retains all 160 address bits.
 
+Current accounts, account warmth and lifecycle markers have separate
+[fixed-key profile providers](Word-DSL-account-declarations.md); they do
+not pay for the arbitrary storage-key sorting described here.
+
 The [storage context](Word-DSL-storage.md#definition-2-storage-context)
 distinguishes a full 64-bit persistent account epoch from a fresh 31-bit
 transaction scope. These are different resource identities:
