@@ -1,0 +1,189 @@
+{
+  "source_commit": "7f79f3ff404808573e4d4759ba3f511be3999bf1",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fee-affordability-from-git-v1",
+  "runtime_source_commit": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+  "prior_source_records_exact": 43,
+  "source_bodies": 44,
+  "artifact_hashes": {
+    "sources.json": {
+      "bytes": 614077,
+      "sha256": "e6dcb6a05e08f2802dfa04852493565c2bce95df32c57508cba88f36cf67a447"
+    },
+    "affordability-fixtures.json": {
+      "bytes": 321316,
+      "sha256": "fd768241cf0869f39560b0be48637902f3ed367302938e56f10f629370cf6b8b"
+    },
+    "frames.json": {
+      "bytes": 961436,
+      "sha256": "0cb863fff744392fed2846d4b8d6e1dc8151ba51a91069eebd95f5abf51cdb99"
+    },
+    "boundary.json": {
+      "bytes": 172473,
+      "sha256": "d1dab8ab7b965091feb5d1b16757d597ee160b08512748dba5e2c605b3c0677f"
+    },
+    "affordability.proof": {
+      "bytes": 184016,
+      "sha256": "225cd2ed4d488683641c0d6e179f3a215e81fb5d986ee214513b4c58933560d3"
+    },
+    "report.json": {
+      "bytes": 73539,
+      "sha256": "bdcb0f63fb6ad7992ef9755646260b9ac29728ff19acd4f9ff3f3c652574f91f"
+    }
+  },
+  "validation": {
+    "from_git_wrapper_passed": true,
+    "lean_modules_rebuilt": 19,
+    "six_retained_files_byte_identical": true,
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "address_space_cap_bytes": 25769803776,
+    "replay_manifest": {
+      "runtime_source": "99ec1fc18c860e350a992952f55d17d413d8bca1",
+      "runtime_manifest_sha256": "6cb35841dd8a1d66a76b01c5cf1c0864e9ecc9e0300fc47b08ea3e92f1e953e7",
+      "sources_sha256": "e6dcb6a05e08f2802dfa04852493565c2bce95df32c57508cba88f36cf67a447",
+      "fixtures_sha256": "fd768241cf0869f39560b0be48637902f3ed367302938e56f10f629370cf6b8b",
+      "source_file_sha256": {
+        "benchmarks/word-chiplets/rlp-header-replay/make-affordability-fixtures.py": "92a231ecbf1d8cb913cdd3bf3e04181eca1ce512fdf43c7cc496261a88640cfd",
+        "benchmarks/word-chiplets/rlp-header-replay/affordability-replay.rs": "dff101550310f00a3be97366502c39fdd636cfb15f1b617f7dd5e6d0cca436e0",
+        "benchmarks/word-chiplets/rlp-header-replay/affordability-run.py": "49c006fd75b4725fda0de2fc206400c22e3625d6f0241738179c49ca1bd3ac26",
+        "benchmarks/word-chiplets/rlp-header-replay/export-fee-affordability.lean": "2e382dc43562250d18970be6b892b46251339f39ee6fd3a8f4773e823ff597da",
+        "benchmarks/word-chiplets/rlp-header-replay/export-gas-product.lean": "77397a2a8739a394fd358f0368769dc0a84af3bdeaac9ae283749c09714615eb",
+        "ZoltraakEVM/ZkEvm/WordDsl.lean": "a8218120b7cf17a21ac323be0d0198e51b9e5d605200a4c0daf85af27cc74d28",
+        "ZoltraakEVM/ZkEvm/WordDsl/StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+        "ZoltraakEVM/ZkEvm/WordDsl/WordWindow.lean": "5f4e23565ad0933176d59297c760b209b280a9455cbfb86438322fa8ade50a1b",
+        "ZoltraakEVM/ZkEvm/WordDsl/BytePrefix.lean": "67875cec2885c063191eea5162c392a0b062606da8b3d4d7f0fd884c1fb9d0ba",
+        "ZoltraakEVM/ZkEvm/WordDsl/ImmutableInputDeclarations.lean": "ae2e3de6442ab154fc841f86a7122b1518e4bd26f9022ad8501288e496ade78d",
+        "ZoltraakEVM/ZkEvm/WordDsl/RlpHeader.lean": "3e6da53b8d1b5c02844172a036f32fb51e48657c0a8ce5748b0a44bc413346db",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2Header.lean": "642187edec632418f68ee7dee290229f8fd4a100a63421ecd52a63ebc3e4fbf5",
+        "ZoltraakEVM/ZkEvm/WordDsl/TransactionHeader.lean": "62cfb4734c18d5f4df567db2c450ad31384d0426c3cf43b1712563c723193bdd",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputByteCount.lean": "d1df167a04fb7db12367b212c5100a482a91e7965b3af898b3aeb6c34099be9a",
+        "ZoltraakEVM/ZkEvm/WordDsl/HeaderCountedData.lean": "030fd11ae7fe8d0bc80fb308f837a7c9d6aba96ead0f1851999ac593464d029d",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2CountedData.lean": "6c9418127dbebb413daa202ee6af053cd7bb68c4e4f725e8ded83a4d729cd152",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt64.lean": "b0016d0dea7978caf766a2e6487c205357d4708543fbc4c7f9143fabd929e6bd",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2NonceGas.lean": "d2de86d79dd84b98f9debb75ec486c281d618248b77025070d4da76ba0cb738b",
+        "ZoltraakEVM/ZkEvm/WordDsl/InputUInt256.lean": "27379a0a94834ec071da64c14e18b03af1fdff334a9918f8443dcf60be353ef8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2FeeValue.lean": "b81cd8af6dfd54a2951ed9d39c73abe8c542fe7f6b6f278f1d15ab870756b9c8",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessList.lean": "3653fbf7498a6a09a9ca30430f8bbfa4c5f9e80658e146873f5867c92b02209f",
+        "ZoltraakEVM/ZkEvm/WordDsl/Type2AccessCounted.lean": "ec1452a3c9d028219bbd0ea2e2e002fb1e29a54f13d93b2932ce47f9cbe270f0",
+        "ZoltraakEVM/ZkEvm/WordDsl/GasPriceProduct.lean": "a8ffc22a06a88830d992ade37ce5027366151b695fea546e339baeca89a2e3a8",
+        "ZoltraakEVM/ZkEvm/WordDsl/FeeAffordability.lean": "2860c21e2adcc89542c43108770abeec2fc2d25e9d7c1b64b0126dc3303e95f1"
+      },
+      "report_sha256": "bdcb0f63fb6ad7992ef9755646260b9ac29728ff19acd4f9ff3f3c652574f91f",
+      "mode": "proof",
+      "native_workers": 4,
+      "rayon_workers": 4,
+      "address_space_cap_bytes": 25769803776
+    }
+  },
+  "report_summary": {
+    "composition_cost_excludes_resource_linking_and_declarations": true,
+    "consumer_arithmetic_image_words": 105,
+    "consumer_chiplet_counts": {
+      "AddCarry64": 18,
+      "FieldMul64": 5
+    },
+    "consumer_named_words": 38,
+    "consumer_primary_words": 49,
+    "negative_cases": 9,
+    "per_invocation_composition_image_words": 835,
+    "per_invocation_composition_primary_words": 265,
+    "positive_cases": 328,
+    "positive_proof": {
+      "accepted": true,
+      "proof_bytes": 184016
+    },
+    "preserved_prior_source_bodies": 43,
+    "rejection_controls": [
+      {
+        "generated_false_proof": true,
+        "label": "effective-price-exceeds-cap",
+        "proof_bytes": 95416,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "high-effective-price-limb-exceeds-cap-even-at-zero-gas",
+        "proof_bytes": 94056,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "full-high-product-cannot-fit-funded-balance",
+        "proof_bytes": 95248,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "high-paid-product-is-not-truncated",
+        "proof_bytes": 94480,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "max-cost-plus-value-overflows256-without-wrapping",
+        "proof_bytes": 94136,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "maximum-message-value-overflows-funding-at-positive-cost",
+        "proof_bytes": 93136,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "one-unit-insufficient-gas-funding",
+        "proof_bytes": 93672,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "one-unit-insufficient-message-value-funding",
+        "proof_bytes": 94584,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "gas-bit32-rejected-by-actual-product-receipt",
+        "proof_bytes": 95808,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged maximum cost with all local arithmetic and public outputs recomputed",
+        "proof_bytes": 94640,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged paid cost with all local arithmetic and public outputs recomputed",
+        "proof_bytes": 96184,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged both products with all local arithmetic and public outputs recomputed",
+        "proof_bytes": 94504,
+        "rejected": true
+      },
+      {
+        "all_local_relations_hold": true,
+        "generated_false_proof": true,
+        "label": "forged away both complete high product limbs with recomputed funded outputs",
+        "proof_bytes": 93544,
+        "rejected": true
+      },
+      {
+        "generated_false_proof": true,
+        "label": "altered public remaining balance",
+        "proof_bytes": 185336,
+        "rejected": true
+      }
+    ],
+    "scope": "Pure complete-product funding and effective-gas-only debit arithmetic; explicit balance/context inputs, no account authority or state mutation",
+    "source_bodies": 44
+  }
+}

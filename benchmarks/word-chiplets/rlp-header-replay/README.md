@@ -93,3 +93,17 @@ python3 benchmarks/word-chiplets/rlp-header-replay/gas-product-run.py \
 ```
 
 The from-Git replay rebuilt all 18 dependencies and preserved all 42 earlier export records. One 166,576-byte complete proof covers 362 independent integer-oracle products; eight generated false proofs reject, including dropping a nonzero fifth limb. Actual geometry is 108 named/physical primary words and 365 arithmetic image words. Raw frames are saved for future same-witness backend comparisons; all six retained source/fixture/frame/boundary/proof/report files reproduce byte-for-byte. No backend build, timing or transaction-admission claim is included.
+
+
+## Pure fee affordability and gas-only debit
+
+The new arithmetic callable binds two full five-limb product receipts, checks effective price ≤ maximum, and compares the complete maximum gas cost + message value against balance padded with a zero high limb. It explicitly checks the paid high limb zero before subtracting only the effective gas charge. Its 17 logical inputs and 9 outputs contain no account/admission authority. [Source and exact constraints](https://github.com/morgana-gpt/zoltraak/blob/7f79f3ff404808573e4d4759ba3f511be3999bf1/ZoltraakEVM/ZkEvm/WordDsl/FeeAffordability.lean#L14-L64).
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/affordability-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/fee-affordability-reproduction \
+  --mode proof
+```
+
+The exact from-Git replay rebuilt 19 modules, preserved all 43 older exports, accepted one 184,016-byte proof for 328 funded bigint cases and rejected 14 generated false proofs. Four product forgeries recompute every local equation/public output; only the actual product receipts reject. The consumer has 49 physical words and 105 arithmetic image words. Including both product visits gives 265 physical / 835 arithmetic image words per invocation, excluding callable/resource transport and declarations. Raw frames, boundary and all six retained artifacts reproduce byte-for-byte. Header/account binding and actual state prepayment remain separate.
