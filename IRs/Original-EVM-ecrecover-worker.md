@@ -81,7 +81,7 @@ The overlay examines both sides of every actual port, including selected tags:
 
 | Protocol | Appended constraint |
 |---|---|
-| Control 2 | Dispatch cannot be CLZ, blob getters, transient storage, MCOPY, CREATE/CREATE2 or SELFDESTRUCT; PUSH0 remains allowed |
+| Control 2 | Full dispatch is constrained to a byte or shared fault 65,536; low-byte dispatch cannot be CLZ, blob getters, transient storage, MCOPY, CREATE/CREATE2 or SELFDESTRUCT; PUSH0 remains allowed |
 | Native control 30 | The complete 160-bit address is exactly 1 through 9 |
 | Prepared CALL 28 / root stage 91 | Exclude full ordinary target addresses 10 through 17 and 256, so the old classifier agrees with Shanghai on this admitted subset |
 | Delegation 31 | No packet can be emitted or consumed |
@@ -93,6 +93,17 @@ Original inputs, old output wire positions, ports and calls are unchanged.
 Added guards do not extend a pure helper's logical return prefix. Guards refer
 to actual source port expressions, before the existing compiler packs control
 fields; they do not assume physical witness positions survive lowering.
+
+The raw control width is 11; prepared CALL 28 has 33 words with its original
+target at positions 17–19; root packet 91 has 28 words with kind at 6, stage at
+1 and original target at 10–12. The generator asserts these widths whenever a
+selected first tag can enter the corresponding protocol. The source contracts
+are [control construction](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/ZoltraakEVM/ZkEvm/Circuit/Components.lean#L50-L56),
+[CALL prepared prefix](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L29-L43)
+and [root packet layout](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/ZoltraakEVM/ZkEvm/Circuit/RootAdmission.lean#L23-L37).
+Transport packing leaves the dispatch word unchanged: [control.rs:78–98](https://github.com/morgana-gpt/zoltraak/blob/c97d43383b08b9c1d3235ebe93dddd8430b87e90/src/programs/evm/control.rs#L78-L98).
+The new canonical-dispatch constraint makes high conformation bits impossible
+in this key rather than relying on a host convention about them.
 
 This is a **fail-closed overlap key**, not full Shanghai completeness. If a
 program encounters a byte defined only in the later profile, the restricted
