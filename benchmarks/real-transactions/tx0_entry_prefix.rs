@@ -16,7 +16,7 @@ use rcs::programs::evm::{
     control::ExecutionControl,
     declarations, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
-    validate,
+    root_auxiliary, trie_accounts, validate,
 };
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
@@ -560,6 +560,8 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
         Operation::ScratchDeclarations { job } => {
             declarations::execute(program, names, &job)?.frames
         }
+        Operation::RootAuxiliary { job } => root_auxiliary::execute(program, names, job)?.frames,
+        Operation::TrieAccounts { job } => trie_accounts::execute(program, names, job)?.frames,
         _ => {
             return Err(invalid(
                 "unexpected operation in narrow entry-prefix recipe",
@@ -680,6 +682,242 @@ fn materialize_provider(
     }
     Ok(true)
 }
+// Provider direction is final histories IN, authenticated initial histories
+// OUT. Never pass these frames through Ledger::apply as execution updates.
+fn seed_initial(l: &mut Ledger, row: Vec<u64>) -> Result<()> {
+    match resource_key(&row)? {
+        ResourceKey::Memory {
+            namespace,
+            owner,
+            index,
+        } => {
+            if let Some(old) = l.memory.get(&(namespace, owner, index)) {
+                require(
+                    old[4] != 0 || old == &row,
+                    "conflicting generated initial RAM rows",
+                )?;
+            } else {
+                l.memory.insert((namespace, owner, index), row);
+            }
+        }
+        key @ ResourceKey::Kv { .. } => {
+            if let Some(old) = l.kv.get(&key) {
+                require(
+                    old[10] != 0 || old == &row,
+                    "conflicting generated initial KV rows",
+                )?;
+            } else {
+                l.kv.insert(key, row);
+            }
+        }
+    }
+    Ok(())
+}
+fn aux_job(
+    admission: &rcs::programs::evm::admitted_message::AdmittedMessage,
+    l: &Ledger,
+) -> Result<Value> {
+    let state=l.kv.values().filter(|r|matches!(r[1],12..=14)).map(|r|
+        json!({"namespace":r[1],"owner":&r[2..5],"key":&r[6..10],"timestamp":r[10],"value":&r[11..15]})).collect::<Vec<_>>();
+    let input_timestamps = l
+        .memory
+        .values()
+        .filter(|r| r[1] == 2 && r[2] == admission.input.owner)
+        .map(|r| json!({"index":r[3],"timestamp":r[4]}))
+        .collect::<Vec<_>>();
+    let history_timestamps =
+        l.kv.values()
+            .filter(|r| matches!(r[1], 18 | 19))
+            .map(|r| json!({"namespace":r[1],"index":&r[6..10],"timestamp":r[10]}))
+            .collect::<Vec<_>>();
+    let environment_timestamps = [
+        0x32, 0x3a, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x4a, 0x49,
+    ]
+    .into_iter()
+    .map(|key| Ok(l.read(6, admission.run, key)?[4]))
+    .collect::<Result<Vec<_>>>()?;
+    Ok(
+        json!({"admission":admission,"state":state,"input_timestamps":input_timestamps,
+        "history_timestamps":history_timestamps,"environment_timestamps":environment_timestamps}),
+    )
+}
+fn install_initial_providers(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    data: &Value,
+) -> Result<Value> {
+    let identity = |state: &Value| -> Result<(u64, u64)> {
+        let digest = limbs(&state["code_hash"])?;
+        if digest
+            == [
+                0x7bfad8045d85a470,
+                0xe500b653ca82273b,
+                0x927e7db2dcc703c0,
+                0xc5d2460186f7233c,
+            ]
+        {
+            return Ok((0, 0));
+        }
+        let handle = *p
+            .code_handles
+            .get(&digest)
+            .ok_or_else(|| invalid("account code has no GENERATED catalogue identity"))?;
+        let hash = state["code_hash"]
+            .as_str()
+            .ok_or_else(|| invalid("account code digest missing"))?;
+        Ok((handle, num(&data["codes"][hash]["length"])?))
+    };
+    let mut accounts = vec![];
+    for (address, account) in data["accounts"]
+        .as_object()
+        .ok_or_else(|| invalid("checked accounts missing"))?
+    {
+        let owner = limbs(&json!(address))?;
+        let owner: [u64; 3] = owner[..3].try_into().unwrap();
+        let before = &account["before"];
+        let after = &account["after"];
+        require(
+            before["exists"] == true
+                && after["exists"] == true
+                && before["code_hash"] == after["code_hash"],
+            "this actual fragment has no account creation/deletion/code replacement adapter",
+        )?;
+        let (handle, size) = identity(after)?;
+        let initial = identity(before)?;
+        let metadata = [num(&after["limb_views"]["nonce"])?, handle, size, 1];
+        let mut fields = json!({});
+        for (key, name, value) in [
+            (0, "balance", after["limb_views"]["balance"].clone()),
+            (1, "code_hash", after["limb_views"]["code_hash"].clone()),
+            (2, "metadata", json!(metadata)),
+        ] {
+            let expected: Vec<u64> = serde_json::from_value(value.clone())?;
+            let current = l.lookup(&ResourceKey::Kv {
+                kind: 16,
+                owner,
+                scope: p.admission.generation,
+                key: [key, 0, 0, 0],
+            })?;
+            let stamp = current
+                .as_ref()
+                .filter(|r| r[11..15] == expected)
+                .map_or(0, |r| r[10]);
+            // A zero here is a DEFERRED final-Q promise, never an initial row
+            // lookup or current execution authority. Full closure must replace it.
+            fields[name] = json!({"timestamp":stamp,"value":value});
+        }
+        let mut slots = vec![];
+        if let Some(table) = data["storage"][address].as_object() {
+            for slot in table.values() {
+                require(
+                    slot["initial_current"]["value_limbs"] == slot["original_value_limbs"],
+                    "prepayment changed storage unexpectedly",
+                )?;
+                slots.push(json!({"slot":slot["key_limbs"],"current_value":slot["final_current"]["value_limbs"],
+                    "original_value":slot["original_value_limbs"],"current_timestamp":0,"original_timestamp":0}));
+            }
+        }
+        accounts.push(json!({"address":owner,"fields":fields,"initial_code":{"handle":initial.0,"size":initial.1},
+            "lifecycle":[{"timestamp":0,"value":0},{"timestamp":0,"value":0},{"timestamp":0,"value":0},{"timestamp":0,"value":0}],"slots":slots}));
+    }
+    let nodes = data["nodes"]
+        .as_object()
+        .ok_or_else(|| invalid("checked node pool missing"))?
+        .iter()
+        .map(|(digest, node)| {
+            Ok(json!({"digest":limbs(&json!(digest))?,"bytes":hex(&node["rlp"])?}))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let mut manifests = vec![];
+    for (digest, handle) in &p.code_handles {
+        let code = data["codes"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .find(|(hash, _)| limbs(&json!(hash)).ok() == Some(*digest))
+            .ok_or_else(|| invalid("generated code identity absent from checked inventory"))?;
+        let size = num(&code.1["length"])?;
+        let row = l.read(7, *handle, size)?;
+        require(
+            row[5..9] == *digest,
+            "generated manifest digest differs from checked account code",
+        )?;
+        manifests.push(json!({"handle":handle,"size":size,"timestamp":row[4],"digest":digest}));
+    }
+    let before = l
+        .owned
+        .get(&27)
+        .ok_or_else(|| invalid("no generated allocator before trie provider"))?
+        .clone();
+    let job = json!({"run":p.admission.run,"scope_owner":[0,0,0],"generation":p.admission.generation,
+        "next_owner":before[1],"old_root":limbs(&data["roots"]["P0"])?,"new_root":limbs(&data["roots"]["Q0"])?,
+        "nodes":nodes,"accounts":accounts,"manifests":manifests});
+    let trie = trie_accounts::execute(program, names, serde_json::from_value(job.clone())?)?;
+    trie.validate(program)?;
+    require(
+        trie.report.allocator_before == before,
+        "trie provider did not consume actual owned allocator",
+    )?;
+    for row in trie
+        .report
+        .initial_account
+        .iter()
+        .chain(&trie.report.initial_lifecycle)
+    {
+        seed_initial(l, row.to_tuple())?;
+    }
+    for row in trie
+        .report
+        .initial_current
+        .iter()
+        .chain(&trie.report.initial_original)
+    {
+        seed_initial(l, row.to_tuple())?;
+    }
+    for (before, after) in trie
+        .report
+        .manifest_before
+        .iter()
+        .zip(&trie.report.manifest_after)
+    {
+        require(
+            l.read(7, before.handle, before.size)? == before.to_tuple(),
+            "trie manifest before is not the generated current row",
+        )?;
+        l.memory
+            .insert((7, after.handle, after.size), after.to_tuple());
+    }
+    l.owned.insert(27, trie.report.allocator_after.clone());
+    p.next_owner = trie.report.allocator_after[1];
+    p.steps.push(json!({"replacement_key":"tx0:trie-provider","operation":{"kind":"trie_accounts","job":job}}));
+    let mut args = vec![p.admission.run, p.admission.generation];
+    args.extend(limbs(&data["roots"]["P0"])?);
+    args.extend(limbs(&data["roots"]["Q0"])?);
+    args.extend(&trie.report.work[12..21]);
+    let selector = json!({"replacement_key":null,"operation":{"kind":"kernel","component":"root_state_selected","inputs":args}});
+    execute_step(program, names, selector.clone())?;
+    p.steps.push(selector);
+    let auxiliary = aux_job(&p.admission, l)?;
+    let aux = root_auxiliary::execute(program, names, serde_json::from_value(auxiliary.clone())?)?;
+    aux.validate(program)?;
+    for row in &aux.report.histories_before {
+        seed_initial(l, row.clone())?;
+    }
+    // One authoritative public provider replaces the earlier standalone pieces.
+    p.steps.retain(|s| {
+        s["replacement_key"] != "tx0:environment"
+            && !s["replacement_key"]
+                .as_str()
+                .is_some_and(|k| k.starts_with("tx0:input:"))
+    });
+    p.steps.push(json!({"replacement_key":"tx0:root-auxiliary","operation":{"kind":"root_auxiliary","job":auxiliary}}));
+    Ok(
+        json!({"scope":"actual local provider frames; final-Q promises remain OPEN until execution closes",
+        "accounts":data["accounts"].as_object().unwrap().len(),"trie_report":trie.report,"auxiliary_report":aux.report}),
+    )
+}
 fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
     let mut replacements = vec![];
     for step in steps {
@@ -756,6 +994,74 @@ fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
                 .ok_or_else(|| invalid("input provider ABI"))?;
             require(a.len() == 8, "input provider ABI length")?;
             a[7] = json!(l.read(2, num(&a[1])?, num(&a[2])?)?[4]);
+        } else if key == "tx0:root-auxiliary" {
+            let admission = serde_json::from_value(operation["job"]["admission"].clone())?;
+            operation["job"] = aux_job(&admission, l)?;
+        } else if key == "tx0:trie-provider" {
+            let generation = num(&operation["job"]["generation"])?;
+            for account in operation["job"]["accounts"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("trie promise account shape"))?
+            {
+                let owner: [u64; 3] = serde_json::from_value(account["address"].clone())?;
+                for (index, name) in [(0, "balance"), (1, "code_hash"), (2, "metadata")] {
+                    let expected: Vec<u64> =
+                        serde_json::from_value(account["fields"][name]["value"].clone())?;
+                    let row = l.lookup(&ResourceKey::Kv {
+                        kind: 16,
+                        owner,
+                        scope: generation,
+                        key: [index, 0, 0, 0],
+                    })?;
+                    account["fields"][name]["timestamp"] = json!(
+                        row.as_ref()
+                            .filter(|r| r[11..15] == expected)
+                            .map_or(0, |r| r[10])
+                    );
+                }
+                for (index, endpoint) in account["lifecycle"]
+                    .as_array_mut()
+                    .ok_or_else(|| invalid("trie lifecycle promise shape"))?
+                    .iter_mut()
+                    .enumerate()
+                {
+                    let value = [num(&endpoint["value"])?, 0, 0, 0];
+                    let row = l.lookup(&ResourceKey::Kv {
+                        kind: 22,
+                        owner,
+                        scope: generation,
+                        key: [index as u64, 0, 0, 0],
+                    })?;
+                    endpoint["timestamp"] = json!(
+                        row.as_ref()
+                            .filter(|r| r[11..15] == value)
+                            .map_or(0, |r| r[10])
+                    );
+                }
+                for slot in account["slots"]
+                    .as_array_mut()
+                    .ok_or_else(|| invalid("trie slot promise shape"))?
+                {
+                    let key: [u64; 4] = serde_json::from_value(slot["slot"].clone())?;
+                    for (kind, value_field, time_field) in [
+                        (11, "current_value", "current_timestamp"),
+                        (15, "original_value", "original_timestamp"),
+                    ] {
+                        let value: Vec<u64> = serde_json::from_value(slot[value_field].clone())?;
+                        let row = l.lookup(&ResourceKey::Kv {
+                            kind,
+                            owner,
+                            scope: generation,
+                            key,
+                        })?;
+                        slot[time_field] = json!(
+                            row.as_ref()
+                                .filter(|r| r[11..15] == value)
+                                .map_or(0, |r| r[10])
+                        );
+                    }
+                }
+            }
         } else {
             return Err(invalid(format!("unreviewed provider replacement {key}")));
         }
@@ -944,6 +1250,13 @@ pub fn generate(
     )?;
     append(&mut p.frames, declarations)?;
     p.steps.push(provisional);
+    let provider_reports = if let Some(data) = trie_data {
+        Some(install_initial_providers(
+            program, names, &mut p, &mut l, data,
+        )?)
+    } else {
+        None
+    };
     let mut body_frames = vec![vec![]; names.len()];
     let mut body_steps = vec![];
     let mut gather_audits = vec![];
@@ -1223,7 +1536,7 @@ pub fn generate(
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
-        "completed_immediate_steps":index,"pending_phase":l.pending,
+        "completed_immediate_steps":index,"pending_phase":l.pending,"provider_reports":provider_reports,
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
