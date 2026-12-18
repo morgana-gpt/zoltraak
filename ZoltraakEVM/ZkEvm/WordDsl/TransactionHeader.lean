@@ -132,13 +132,13 @@ def arithmetic : Source := Id.run do
       .equal (word "fee_cap_below_base") (literal 0),
       .equal (word "priority_exceeds_cap") (literal 0)]
     outputs := #[
-      ⟨"nonce_successor","Successor for the later actual irreversible nonce update",values[0]!⟩,
-      ⟨"execution_gas","Root execution budget after actual intrinsic charge",values[1]!⟩,
-      ⟨"intrinsic_gas","Complete intrinsic gas",values[2]!⟩,
-      ⟨"calldata_floor_gas","Floor retained for eventual transaction settlement",values[3]!⟩,
-      ⟨"calldata_length","Complete signed-data byte length",values[4]!⟩] ++
+      ⟨"nonce_successor","Successor for the later actual irreversible nonce update",word "nonce_successor"⟩,
+      ⟨"execution_gas","Root execution budget after actual intrinsic charge",word "execution_gas"⟩,
+      ⟨"intrinsic_gas","Complete intrinsic gas",word "intrinsic_gas"⟩,
+      ⟨"calldata_floor_gas","Floor retained for eventual transaction settlement",word "calldata_floor_gas"⟩,
+      ⟨"calldata_length","Complete signed-data byte length",word "calldata_length"⟩] ++
       (Array.range 4).map (fun index =>
-        ⟨s!"effective_price_{index}",s!"Actual execution gas price, limb {index}",values[5 + index]!⟩)
+        ⟨s!"effective_price_{index}",s!"Actual execution gas price, limb {index}",word s!"effective_price_{index}"⟩)
     receives := #[],sends := #[]
     callable := some ⟨"transaction_header_fee_gas",inputs.map (fun input => word input.name)⟩
     returns := values }
