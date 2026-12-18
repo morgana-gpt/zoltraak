@@ -233,6 +233,11 @@ pub fn read_zero(
         wire_weights,
     };
     for layer in layers.iter().rev() {
+        if layer.products() == 0 {
+            claim.wire_weights =
+                layer.transpose(&claim.wire_weights, [E::ZERO, E::ZERO, E::ONE])?;
+            continue;
+        }
         let values: [E; 128] = transcript.next_scalars(128)?.try_into().unwrap();
         if dot(&claim.mu, &values[..64]) != claim.value {
             return Err(rejected("local GKR nonzero-claim RS samples mismatch"));
@@ -339,6 +344,11 @@ pub fn prove_zero(
         wire_weights,
     };
     for (level, layer) in layers.iter().enumerate().rev() {
+        if layer.products() == 0 {
+            claim.wire_weights =
+                layer.transpose(&claim.wire_weights, [E::ZERO, E::ZERO, E::ONE])?;
+            continue;
+        }
         let prior = &states[level];
         let next = &states[level + 1];
         let packs = prior.count.div_ceil(64);
