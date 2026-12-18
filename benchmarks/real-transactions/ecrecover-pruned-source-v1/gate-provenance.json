@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "source_commit": "31d3fa1c8c2ea7827997185138fedb2ee2b6e8ab",
+  "runtime_manifest": "/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime-manifest.json",
+  "runtime_manifest_sha256": "91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48",
+  "compiled_core_commit": "40975fb1eab0be883f924073c25b926482462bd1",
+  "libraries_hash_checked": 92,
+  "source_sha256": {
+    "tools/evm-components/restricted_shanghai_overlay.py": "4cfdf2ec7383e165b38eef4b75e62e3510ba5875dcee034ad7f57d51c169c6a8",
+    "benchmarks/real-transactions/ecrecover_source_gate.rs": "b632a76d461155d163b21a56dc858acf6ab2f9926b036226b04d132296b05069"
+  },
+  "worker_export_sha256": "c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff",
+  "host_receipts_sha256": "5c496f7f628aac89fe16aa615f3fb6b7bb25df485d827a7525754b6e75fb6107",
+  "outer_checker": "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-build-v1/release/check_native_receipts",
+  "outer_checker_sha256": "dfa8006a3f9c49321039bd47b10b44f1deaf954a1170d449bdeaa3cf7a3a6f93",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "address_space_limit_bytes": 25769803776,
+  "phases": [
+    {
+      "phase": "pruned-overlay",
+      "command": [
+        "/usr/bin/python3",
+        "/home/codex/work/lean-agents/original-ecrecover-worker/tools/evm-components/restricted_shanghai_overlay.py",
+        "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/restricted-shanghai.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/guard-manifest.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "seconds": 56.06358545110561
+    },
+    {
+      "phase": "compile-focused-driver",
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=native",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/librcs-40975fb1eab0be88.rlib",
+        "--extern",
+        "serde=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde-a9a5c9b911a1ce38.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "sha2=/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime/libsha2-d49a0a255e9a3454.rlib",
+        "/home/codex/work/lean-agents/original-ecrecover-worker/benchmarks/real-transactions/ecrecover_source_gate.rs",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/focused-driver"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "seconds": 1.195776463020593
+    },
+    {
+      "phase": "focused-driver",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/focused-driver",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/request.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v4/focused"
+      ],
+      "exit_code": 101,
+      "expected_exit_code": 0,
+      "seconds": 10.921546955942176
+    }
+  ],
+  "completed": false,
+  "focused_driver_sha256": "1a3deed2c9290771283ca1ea51ad2eea95e9c904985066b4177e46e8a7a5ae9e",
+  "failure": "RuntimeError('stopped on failed phase focused-driver')",
+  "all_children_reaped": true
+}
