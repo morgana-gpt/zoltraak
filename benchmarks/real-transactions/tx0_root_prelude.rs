@@ -165,9 +165,16 @@ pub fn generate(program: &Program, names: &[String], bundle: &Value, facts: &Val
         && transaction["from"] == CALLER && transaction["to"] == TARGET,
         "tx0 transaction/phase identity")?;
     let admission: admitted_message::AdmittedMessage = serde_json::from_value(phase["candidate_message"]["admission"].clone())?;
+    let caller_address = limbs(&transaction["from"])?;
+    let target_address = limbs(&transaction["to"])?;
     require(admission.run == BLOCK * 64 && admission.generation == admission.run && admission.initial_clock == 10
         && admission.gas == 126_817 && admission.value == [0x5a02e6a2,0,0,0]
-        && admission.input.bytes.len() == 59 && matches!(admission.kind, admitted_message::MessageKind::Call),
+        && admission.caller == caller_address[..3] && admission.target == target_address[..3]
+        && admission.value == limbs(&transaction["value"])?
+        && admission.input.bytes == hexadecimal(&transaction["input"])? && admission.input.bytes.len() == 59
+        && matches!(admission.kind, admitted_message::MessageKind::Call)
+        && phase["before_root"] == bundle["parent_header"]["stateRoot"]
+        && serde_json::from_value::<[u64;4]>(phase["candidate_message"]["old_root"].clone())? == limbs(&phase["prepared_root"])?,
         "tx0 actual admitted message")?;
     let normalized = admitted_message::normalize(&admission)?;
     let target = &facts["accounts"][TARGET];
