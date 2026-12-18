@@ -430,6 +430,59 @@ fn tuple_key(tuple: &[u64]) -> Option<ResourceKey> {
     }
 }
 
+/// Verify the entire raw call closure before treating any reply as pure
+/// advice. In particular, a missing Rust/native descriptor is NOT purity.
+fn pure_signature(
+    name: &str,
+    directory: &BTreeMap<String, NamedCircuit>,
+    visiting: &mut BTreeSet<String>,
+    verified: &mut BTreeMap<String, (usize, usize)>,
+) -> std::result::Result<(usize, usize), String> {
+    if let Some(&signature) = verified.get(name) {
+        return Ok(signature);
+    }
+    if !visiting.insert(name.to_owned()) {
+        return Err(format!("pure call closure has a cycle at {name}"));
+    }
+    let result = (|| {
+        let callee = directory
+            .get(name)
+            .ok_or_else(|| format!("no raw pure-callee descriptor for {name}"))?;
+        if callee.name != name {
+            return Err(format!("pure-callee directory name mismatch for {name}"));
+        }
+        if !callee.sends.is_empty() || !callee.receives.is_empty() {
+            return Err(format!("callee {name} has resource ports"));
+        }
+        let net = &callee.circuit;
+        if net.input_bits == 0 || net.input_bits % 64 != 0 || net.outputs.len() % 64 != 0 {
+            return Err(format!("callee {name} has invalid raw word shape"));
+        }
+        let inputs = net.input_bits / 64;
+        let results = callee.returns.unwrap_or(net.outputs.len() / 64);
+        if results > net.outputs.len() / 64 {
+            return Err(format!("callee {name} has an invalid return prefix"));
+        }
+        for (index, call) in callee.calls.iter().enumerate() {
+            let (arguments, outputs) = pure_signature(&call.callee, directory, visiting, verified)?;
+            if call.arguments.len() != arguments || call.results.len() != outputs {
+                return Err(format!(
+                    "callee {name} nested call {index} ({}) arity {}/{} differs from {arguments}/{outputs}",
+                    call.callee,
+                    call.arguments.len(),
+                    call.results.len()
+                ));
+            }
+        }
+        Ok((inputs, results))
+    })();
+    visiting.remove(name);
+    if let Ok(signature) = &result {
+        verified.insert(name.to_owned(), *signature);
+    }
+    result
+}
+
 /// Callback is read-only and returns an exact existing unpacked RAM9/KV15
 /// tuple, including its current timestamp and value. None remains unresolved;
 /// no initial-zero, inactive-port or missing-history authority is synthesized.
@@ -438,7 +491,40 @@ fn tuple_key(tuple: &[u64]) -> Option<ResourceKey> {
 pub fn gather(
     circuit: &NamedCircuit,
     control: &ExecutionControl,
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<GatherOutcome> {
+    gather_impl(circuit, control, lookup, None, |_, _| {
+        Err(invalid("pure advice is disabled in gather"))
+    })
+}
+
+/// Forward-only pure-call advice. Every argument must already be known, and
+/// the supplied original raw directory must prove that the entire callee
+/// closure has no resource ports. Missing descriptors, cycles and incompatible
+/// arities are explicit Unresolved outcomes. Replies bind only exact affine
+/// result aliases; no nonlinear predicate or unknown argument is solved.
+///
+/// The evaluator must resolve this SAME descriptor to the fixed compiled
+/// program, execute actual Program::run, validate its local frames, and return
+/// its exact returned prefix. Those frames are advice-only: do not append them
+/// as visits. The subsequent actual caller Program::run emits/checks its own
+/// nested frames. The caller still owns all local and resource-closure checks.
+pub fn gather_with_calls(
+    circuit: &NamedCircuit,
+    control: &ExecutionControl,
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    pure_callees: &BTreeMap<String, NamedCircuit>,
+    evaluate_pure: impl FnMut(&NamedCircuit, &[u64]) -> Result<Vec<u64>>,
+) -> Result<GatherOutcome> {
+    gather_impl(circuit, control, lookup, Some(pure_callees), evaluate_pure)
+}
+
+fn gather_impl(
+    circuit: &NamedCircuit,
+    control: &ExecutionControl,
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    pure_callees: Option<&BTreeMap<String, NamedCircuit>>,
+    mut evaluate_pure: impl FnMut(&NamedCircuit, &[u64]) -> Result<Vec<u64>>,
 ) -> Result<GatherOutcome> {
     control.to_tuple()?;
     let live = input_liveness(circuit)?;
@@ -446,7 +532,10 @@ pub fn gather(
     for &bit in &circuit.zero_inputs {
         known[bit] = Some(false);
     }
-    if !circuit.calls.is_empty() || circuit.name.contains("pessimistic") || control.dispatch > 255 {
+    if (!circuit.calls.is_empty() && pure_callees.is_none())
+        || circuit.name.contains("pessimistic")
+        || control.dispatch > 255
+    {
         return Ok(GatherOutcome::Unresolved(UnresolvedInputs {
             raw_input_bits: (0..known.len())
                 .filter(|&bit| live[bit] && known[bit].is_none())
@@ -472,10 +561,30 @@ pub fn gather(
     ];
     let mut matched = BTreeMap::<usize, MatchedRead>::new();
     let mut cache = BTreeMap::<ResourceKey, Vec<u64>>::new();
+    let mut pure_cache = BTreeMap::<(String, Vec<u64>), Vec<u64>>::new();
+    let mut verified = BTreeMap::new();
+    let call_checks: Vec<std::result::Result<(), String>> = circuit
+        .calls
+        .iter()
+        .map(|call| {
+            let directory = pure_callees.ok_or_else(|| "pure advice is disabled".to_owned())?;
+            let (arguments, results) =
+                pure_signature(&call.callee, directory, &mut BTreeSet::new(), &mut verified)?;
+            if call.arguments.len() != arguments || call.results.len() != results {
+                return Err(format!(
+                    "arity {}/{} differs from raw callee {arguments}/{results}",
+                    call.arguments.len(),
+                    call.results.len()
+                ));
+            }
+            Ok(())
+        })
+        .collect();
     loop {
         let wires = evaluate(circuit, &known)?;
         let mut equations = Vec::new();
         let mut blocked = Vec::new();
+        let mut call_reasons = Vec::new();
         let mut controls = 0;
         for (index, port) in circuit.receives.iter().enumerate() {
             if port.len() == 11 && known_word(circuit, &wires, &port[0])? == Some(2) {
@@ -538,15 +647,85 @@ pub fn gather(
                 "candidate must have exactly one known raw11 control receive",
             ));
         }
+        for (index, (call, check)) in circuit.calls.iter().zip(&call_checks).enumerate() {
+            let context = format!("pure call {index} ({})", call.callee);
+            if let Err(reason) = check {
+                call_reasons.push(format!("{context}: {reason}"));
+                continue;
+            }
+            let mut arguments = Vec::with_capacity(call.arguments.len());
+            let mut missing_arguments = Vec::new();
+            for (word, port) in call.arguments.iter().enumerate() {
+                if let Some(value) = known_word(circuit, &wires, port)? {
+                    arguments.push(value);
+                } else {
+                    missing_arguments.push(word);
+                }
+            }
+            if !missing_arguments.is_empty() {
+                call_reasons.push(format!(
+                    "{context}: unresolved argument words {missing_arguments:?}"
+                ));
+                continue;
+            }
+            let key = (call.callee.clone(), arguments);
+            if !pure_cache.contains_key(&key) {
+                // call_checks already verified this exact directory entry and
+                // every nested raw descriptor. Never fall back to native or
+                // resource-worker evaluation when a descriptor is absent.
+                let callee = pure_callees
+                    .and_then(|directory| directory.get(&call.callee))
+                    .ok_or_else(|| invalid("verified raw pure-callee descriptor missing"))?;
+                let reply = evaluate_pure(callee, &key.1).map_err(|error| {
+                    invalid(format!("{context}: pure advice evaluation failed: {error}"))
+                })?;
+                pure_cache.insert(key.clone(), reply);
+            }
+            let reply = &pure_cache[&key];
+            if reply.len() != call.results.len() {
+                call_reasons.push(format!(
+                    "{context}: reply has {} words, expected {}",
+                    reply.len(),
+                    call.results.len()
+                ));
+                continue;
+            }
+            let mut missing_results = Vec::new();
+            for (word, (port, value)) in call.results.iter().zip(reply).enumerate() {
+                let affine = bind_tuple(
+                    circuit,
+                    &wires,
+                    std::slice::from_ref(port),
+                    std::slice::from_ref(value),
+                    &mut equations,
+                )?;
+                if !affine || known_word(circuit, &wires, port)?.is_none() {
+                    missing_results.push(word);
+                }
+            }
+            if !missing_results.is_empty() {
+                call_reasons.push(format!(
+                    "{context}: unresolved result words {missing_results:?}; only affine aliases may be propagated"
+                ));
+            }
+        }
         if propagate(equations, &mut known)? {
             continue;
         }
         let missing: Vec<_> = (0..known.len())
             .filter(|&bit| live[bit] && known[bit].is_none())
             .collect();
-        if !missing.is_empty() || !blocked.is_empty() {
-            return Ok(GatherOutcome::Unresolved(UnresolvedInputs { raw_input_bits: missing, blocked,
-                reasons: vec!["only exact received affine aliases were propagated; guards/nonlinear predicates were not solved".into()] }));
+        if !missing.is_empty() || !blocked.is_empty() || !call_reasons.is_empty() {
+            call_reasons.push(if pure_callees.is_some() {
+                "only exact received/pure-result affine aliases were propagated; guards/nonlinear predicates were not solved".into()
+            } else {
+                "only exact received affine aliases were propagated; guards/nonlinear predicates were not solved".into()
+            });
+            return Ok(GatherOutcome::Unresolved(UnresolvedInputs {
+                raw_input_bits: missing,
+                blocked,
+                reasons: call_reasons,
+            }));
         }
         let mut inputs = vec![0; known.len() / 64];
         let mut canonical_zero_bits = circuit.zero_inputs.clone();
