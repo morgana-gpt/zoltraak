@@ -128,6 +128,14 @@ prototype's acceptance criterion.
 
 ## Status
 
-Design and implementation work are in progress on the isolated
-`experimental-repeated-block-chiplets` task branch. No successful complete
-proof or performance result is claimed by this initial description.
+The isolated `experimental-repeated-block-chiplets` task branch has a complete
+prototype. The generic map passed native/portable algebra checks, and the
+backend passed 28 complete valid proof cases, 14 actual false-proof rejections
+and its layout/key/malformed controls. A verifier-only build also passed.
+
+The first [matched arithmetic and connected EVM comparison](../benchmarks/word-chiplets/results/2026-12-18-repeated-block-comparison/README.md)
+shows a prover regression against the best existing backend in every measured
+workload. The repeated layout is functional; its first implementation still
+performs expensive generic matrix loops, dense terminal-weight preparation
+and dense opening work. The comparison records those costs separately. Fast
+verifier evaluation remains outside this prototype's scope.

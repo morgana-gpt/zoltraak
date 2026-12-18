@@ -1,0 +1,1067 @@
+{
+  "scope": "Matched complete proofs; compact repeated descriptors, linear verifier.",
+  "phase_medians_do_not_sum_to_outer_median": true,
+  "conditions": {
+    "few_large": {
+      "primary_words": 1572865,
+      "cells": {
+        "old_rs64": {
+          "prove_ms": {
+            "min": 124.987033,
+            "median": 134.0998555,
+            "max": 137.82375399999998
+          },
+          "verify_ms": {
+            "min": 5.035032,
+            "median": 5.198777499999999,
+            "max": 5.391833
+          },
+          "proof_bytes": {
+            "min": 216929,
+            "median": 217617.0,
+            "max": 218881
+          },
+          "packing_ms": {
+            "min": 4.04475,
+            "median": 4.5575255,
+            "max": 5.584143
+          }
+        },
+        "dyadic_factored": {
+          "prove_ms": {
+            "min": 124.299941,
+            "median": 126.625598,
+            "max": 131.63322
+          },
+          "verify_ms": {
+            "min": 4.917362,
+            "median": 4.972602,
+            "max": 4.978222
+          },
+          "proof_bytes": {
+            "min": 206096,
+            "median": 206560.0,
+            "max": 207632
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 0.10479000000000001,
+              "median": 0.11032,
+              "max": 0.11535
+            },
+            "commitment_and_ood_ms": {
+              "min": 23.633977,
+              "median": 30.548989,
+              "max": 32.061908
+            },
+            "layout_compile_ms": {
+              "min": 0.054790000000000005,
+              "median": 0.061085,
+              "max": 0.06505
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 2.617276,
+              "median": 2.9547979999999994,
+              "max": 3.401208
+            },
+            "pack_ms": {
+              "min": 4.883411,
+              "median": 10.40615,
+              "max": 14.023674
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.00482,
+              "median": 0.00537,
+              "max": 0.00584
+            },
+            "permutation_preparation_ms": {
+              "min": 0.13462000000000002,
+              "median": 0.169656,
+              "max": 0.18609
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 48.892769,
+              "median": 50.745943,
+              "max": 57.33125
+            },
+            "total_ms": {
+              "min": 116.88525299999999,
+              "median": 119.8077505,
+              "max": 124.513102
+            }
+          }
+        },
+        "dyadic_staged": {
+          "prove_ms": {
+            "min": 171.898298,
+            "median": 177.1310305,
+            "max": 181.66902100000001
+          },
+          "verify_ms": {
+            "min": 6.789886,
+            "median": 6.8312215,
+            "max": 6.869226
+          },
+          "proof_bytes": {
+            "min": 208416,
+            "median": 209516.0,
+            "max": 209856
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 53.727771,
+              "median": 54.8838435,
+              "max": 55.704625
+            },
+            "commitment_and_ood_ms": {
+              "min": 31.994587999999997,
+              "median": 32.9324105,
+              "max": 33.25371
+            },
+            "layout_compile_ms": {
+              "min": 0.040299999999999996,
+              "median": 0.04133,
+              "max": 0.04322
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 2.885137,
+              "median": 3.320763,
+              "max": 3.7089499999999997
+            },
+            "pack_ms": {
+              "min": 6.030754,
+              "median": 6.474391,
+              "max": 13.412083
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0042899999999999995,
+              "median": 0.00532,
+              "max": 0.00574
+            },
+            "permutation_preparation_ms": {
+              "min": 0.14271,
+              "median": 0.1594955,
+              "max": 0.17809999999999998
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 46.756133999999996,
+              "median": 52.049065999999996,
+              "max": 61.47618
+            },
+            "total_ms": {
+              "min": 171.807826,
+              "median": 177.0586645,
+              "max": 181.588531
+            }
+          }
+        },
+        "repeated_blocks": {
+          "prove_ms": {
+            "min": 393.548375,
+            "median": 400.288247,
+            "max": 422.539185
+          },
+          "verify_ms": {
+            "min": 138.08937600000002,
+            "median": 138.77556699999997,
+            "max": 139.033897
+          },
+          "proof_bytes": {
+            "min": 206400,
+            "median": 206668.0,
+            "max": 207960
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 143.53467799999999,
+              "median": 144.0303095,
+              "max": 144.74549100000002
+            },
+            "commitment_and_ood_ms": {
+              "min": 31.655417,
+              "median": 32.79711400000001,
+              "max": 33.329761
+            },
+            "layout_compile_ms": {
+              "min": 0.05664,
+              "median": 0.066,
+              "max": 0.12186100000000001
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 35.001915000000004,
+              "median": 36.406653000000006,
+              "max": 40.937039
+            },
+            "pack_ms": {
+              "min": 3.78746,
+              "median": 11.001337,
+              "max": 11.424958
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0054399999999999995,
+              "median": 0.0061795,
+              "max": 0.00634
+            },
+            "permutation_preparation_ms": {
+              "min": 0.14113,
+              "median": 0.16221049999999998,
+              "max": 0.255911
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 140.808132,
+              "median": 142.5482915,
+              "max": 160.99667100000002
+            },
+            "total_ms": {
+              "min": 384.31282300000004,
+              "median": 391.46686050000005,
+              "max": 412.75330199999996
+            }
+          }
+        }
+      }
+    },
+    "many_small": {
+      "primary_words": 1572865,
+      "cells": {
+        "old_rs64": {
+          "prove_ms": {
+            "min": 163.04163599999998,
+            "median": 170.1078975,
+            "max": 180.166277
+          },
+          "verify_ms": {
+            "min": 5.037552,
+            "median": 5.0799675,
+            "max": 5.124583
+          },
+          "proof_bytes": {
+            "min": 211505,
+            "median": 212225.0,
+            "max": 212625
+          },
+          "packing_ms": {
+            "min": 3.405768,
+            "median": 3.709134,
+            "max": 4.582421
+          }
+        },
+        "dyadic_factored": {
+          "prove_ms": {
+            "min": 165.221261,
+            "median": 189.7638205,
+            "max": 200.889718
+          },
+          "verify_ms": {
+            "min": 8.1543,
+            "median": 8.39479,
+            "max": 8.737411
+          },
+          "proof_bytes": {
+            "min": 206664,
+            "median": 207436.0,
+            "max": 208176
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 10.491135,
+              "median": 10.8233915,
+              "max": 11.149897000000001
+            },
+            "commitment_and_ood_ms": {
+              "min": 20.725569999999998,
+              "median": 21.495792,
+              "max": 31.213945
+            },
+            "layout_compile_ms": {
+              "min": 0.127751,
+              "median": 0.13283499999999998,
+              "max": 0.13793
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 3.761539,
+              "median": 4.491486,
+              "max": 6.0682849999999995
+            },
+            "pack_ms": {
+              "min": 5.0855630000000005,
+              "median": 7.065662,
+              "max": 8.06365
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0044399999999999995,
+              "median": 0.00498,
+              "max": 0.012459999999999999
+            },
+            "permutation_preparation_ms": {
+              "min": 0.241391,
+              "median": 0.261091,
+              "max": 0.287941
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 99.502291,
+              "median": 112.078577,
+              "max": 123.65498
+            },
+            "total_ms": {
+              "min": 165.088401,
+              "median": 184.7169085,
+              "max": 200.759127
+            }
+          }
+        },
+        "dyadic_staged": {
+          "prove_ms": {
+            "min": 178.247913,
+            "median": 182.386988,
+            "max": 185.643261
+          },
+          "verify_ms": {
+            "min": 7.286578,
+            "median": 7.308358,
+            "max": 7.316138
+          },
+          "proof_bytes": {
+            "min": 208376,
+            "median": 208972.0,
+            "max": 209240
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 80.666646,
+              "median": 81.34003750000001,
+              "max": 86.216819
+            },
+            "commitment_and_ood_ms": {
+              "min": 20.109529000000002,
+              "median": 21.6291725,
+              "max": 26.717274999999997
+            },
+            "layout_compile_ms": {
+              "min": 0.104951,
+              "median": 0.1087355,
+              "max": 0.12689099999999998
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 2.7610159999999997,
+              "median": 3.536479,
+              "max": 4.393860999999999
+            },
+            "pack_ms": {
+              "min": 5.445773,
+              "median": 5.963529,
+              "max": 6.318685
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0051,
+              "median": 0.00526,
+              "max": 0.0059900000000000005
+            },
+            "permutation_preparation_ms": {
+              "min": 0.1778,
+              "median": 0.19637,
+              "max": 0.214291
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 44.175207,
+              "median": 44.552828500000004,
+              "max": 46.932852999999994
+            },
+            "total_ms": {
+              "min": 178.144553,
+              "median": 182.28001749999999,
+              "max": 185.568711
+            }
+          }
+        },
+        "repeated_blocks": {
+          "prove_ms": {
+            "min": 315.768647,
+            "median": 360.8483605,
+            "max": 382.80322900000004
+          },
+          "verify_ms": {
+            "min": 120.289752,
+            "median": 128.98229800000001,
+            "max": 140.12587100000002
+          },
+          "proof_bytes": {
+            "min": 206816,
+            "median": 207516.0,
+            "max": 208512
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 107.26947000000001,
+              "median": 124.787928,
+              "max": 140.848322
+            },
+            "commitment_and_ood_ms": {
+              "min": 21.026801000000003,
+              "median": 27.347671500000004,
+              "max": 34.947615
+            },
+            "layout_compile_ms": {
+              "min": 0.06559999999999999,
+              "median": 0.073145,
+              "max": 0.07737
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 34.027683,
+              "median": 35.291740499999996,
+              "max": 36.353688000000005
+            },
+            "pack_ms": {
+              "min": 2.930908,
+              "median": 5.049757,
+              "max": 5.241392
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.005169,
+              "median": 0.00534,
+              "max": 0.006070000000000001
+            },
+            "permutation_preparation_ms": {
+              "min": 0.137581,
+              "median": 0.1650905,
+              "max": 0.192861
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 125.16632399999999,
+              "median": 129.859025,
+              "max": 150.272405
+            },
+            "total_ms": {
+              "min": 315.623696,
+              "median": 356.31203,
+              "max": 374.19927800000005
+            }
+          }
+        }
+      }
+    },
+    "skewed": {
+      "primary_words": 1572865,
+      "cells": {
+        "old_rs64": {
+          "prove_ms": {
+            "min": 173.11501,
+            "median": 194.065876,
+            "max": 200.15509600000001
+          },
+          "verify_ms": {
+            "min": 5.837154,
+            "median": 5.8558094999999994,
+            "max": 5.905354
+          },
+          "proof_bytes": {
+            "min": 216193,
+            "median": 217473.0,
+            "max": 218273
+          },
+          "packing_ms": {
+            "min": 6.106745,
+            "median": 7.170402,
+            "max": 8.32365
+          }
+        },
+        "dyadic_factored": {
+          "prove_ms": {
+            "min": 405.298993,
+            "median": 410.04729999999995,
+            "max": 413.986495
+          },
+          "verify_ms": {
+            "min": 12.16235,
+            "median": 12.4570705,
+            "max": 12.660861
+          },
+          "proof_bytes": {
+            "min": 205840,
+            "median": 206760.0,
+            "max": 206792
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 76.801396,
+              "median": 78.27903950000001,
+              "max": 88.29903399999999
+            },
+            "commitment_and_ood_ms": {
+              "min": 20.818181000000003,
+              "median": 22.292389,
+              "max": 27.139906
+            },
+            "layout_compile_ms": {
+              "min": 0.19447099999999998,
+              "median": 0.2178405,
+              "max": 0.24687
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 2.287065,
+              "median": 2.906952,
+              "max": 3.75346
+            },
+            "pack_ms": {
+              "min": 5.151372,
+              "median": 8.1009995,
+              "max": 8.488561
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.00466,
+              "median": 0.0048000000000000004,
+              "max": 0.00515
+            },
+            "permutation_preparation_ms": {
+              "min": 0.3085,
+              "median": 0.311681,
+              "max": 0.34315
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 257.500375,
+              "median": 260.50971200000004,
+              "max": 272.74792199999996
+            },
+            "total_ms": {
+              "min": 396.69670299999996,
+              "median": 400.97263799999996,
+              "max": 404.974693
+            }
+          }
+        },
+        "dyadic_staged": {
+          "prove_ms": {
+            "min": 159.841818,
+            "median": 194.0225705,
+            "max": 196.25187599999998
+          },
+          "verify_ms": {
+            "min": 8.148719999999999,
+            "median": 8.1817045,
+            "max": 8.262490000000001
+          },
+          "proof_bytes": {
+            "min": 208832,
+            "median": 209504.0,
+            "max": 211168
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 69.94131,
+              "median": 79.6111425,
+              "max": 81.035577
+            },
+            "commitment_and_ood_ms": {
+              "min": 24.29495,
+              "median": 30.177128000000003,
+              "max": 32.713709
+            },
+            "layout_compile_ms": {
+              "min": 0.20018999999999998,
+              "median": 0.2070505,
+              "max": 0.214141
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 2.815567,
+              "median": 3.2266679999999996,
+              "max": 4.0643
+            },
+            "pack_ms": {
+              "min": 5.104023,
+              "median": 5.877955,
+              "max": 6.376635
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0048400000000000006,
+              "median": 0.00499,
+              "max": 0.0054
+            },
+            "permutation_preparation_ms": {
+              "min": 0.270841,
+              "median": 0.30292549999999996,
+              "max": 0.36116099999999995
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 35.421456,
+              "median": 43.0330445,
+              "max": 44.284718
+            },
+            "total_ms": {
+              "min": 159.750718,
+              "median": 193.8897955,
+              "max": 196.125606
+            }
+          }
+        },
+        "repeated_blocks": {
+          "prove_ms": {
+            "min": 347.943795,
+            "median": 356.94403650000004,
+            "max": 419.83715
+          },
+          "verify_ms": {
+            "min": 115.74605100000001,
+            "median": 126.255526,
+            "max": 137.835254
+          },
+          "proof_bytes": {
+            "min": 206720,
+            "median": 206864.0,
+            "max": 207288
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 129.070723,
+              "median": 131.896135,
+              "max": 139.81417900000002
+            },
+            "commitment_and_ood_ms": {
+              "min": 21.326212,
+              "median": 22.1521435,
+              "max": 48.139717
+            },
+            "layout_compile_ms": {
+              "min": 0.06768,
+              "median": 0.0782555,
+              "max": 0.08320999999999999
+            },
+            "live_image_words": {
+              "min": 2097154,
+              "median": 2097154.0,
+              "max": 2097154
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 33.460731,
+              "median": 33.681447500000004,
+              "max": 34.452944
+            },
+            "pack_ms": {
+              "min": 5.122713,
+              "median": 5.5565985,
+              "max": 10.395955
+            },
+            "padded_image_words": {
+              "min": 2097172,
+              "median": 2097172.0,
+              "max": 2097172
+            },
+            "permutation_argument_ms": {
+              "min": 0.0054600000000000004,
+              "median": 0.006144500000000001,
+              "max": 0.00656
+            },
+            "permutation_preparation_ms": {
+              "min": 0.14268,
+              "median": 0.14325000000000002,
+              "max": 0.20709
+            },
+            "primary_words": {
+              "min": 1572865,
+              "median": 1572865.0,
+              "max": 1572865
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 135.622619,
+              "median": 142.810546,
+              "max": 146.83764599999998
+            },
+            "total_ms": {
+              "min": 347.82133500000003,
+              "median": 356.80907549999995,
+              "max": 411.024297
+            }
+          }
+        }
+      }
+    },
+    "million_add": {
+      "primary_words": 3145729,
+      "cells": {
+        "old_rs64": {
+          "prove_ms": {
+            "min": 222.75555,
+            "median": 227.0259815,
+            "max": 235.48697199999998
+          },
+          "verify_ms": {
+            "min": 4.554031,
+            "median": 4.654136,
+            "max": 4.701702
+          },
+          "proof_bytes": {
+            "min": 220993,
+            "median": 222381.0,
+            "max": 222753
+          },
+          "packing_ms": {
+            "min": 10.562885,
+            "median": 11.433828,
+            "max": 14.278944
+          }
+        },
+        "dyadic_factored": {
+          "prove_ms": {
+            "min": 217.401038,
+            "median": 225.059976,
+            "max": 237.399486
+          },
+          "verify_ms": {
+            "min": 4.559571,
+            "median": 4.582271,
+            "max": 4.665921
+          },
+          "proof_bytes": {
+            "min": 213720,
+            "median": 214972.0,
+            "max": 215424
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 0.06619,
+              "median": 0.0732255,
+              "max": 0.076541
+            },
+            "commitment_and_ood_ms": {
+              "min": 50.632233,
+              "median": 53.4922395,
+              "max": 67.970974
+            },
+            "layout_compile_ms": {
+              "min": 0.00437,
+              "median": 0.004765500000000001,
+              "max": 0.00555
+            },
+            "live_image_words": {
+              "min": 5242882,
+              "median": 5242882.0,
+              "max": 5242882
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 7.442118,
+              "median": 11.045472,
+              "max": 11.165717
+            },
+            "pack_ms": {
+              "min": 10.711135,
+              "median": 11.9224995,
+              "max": 13.745903
+            },
+            "padded_image_words": {
+              "min": 5242903,
+              "median": 5242903.0,
+              "max": 5242903
+            },
+            "permutation_argument_ms": {
+              "min": 0.0053890000000000006,
+              "median": 0.005655,
+              "max": 0.00593
+            },
+            "permutation_preparation_ms": {
+              "min": 0.012271,
+              "median": 0.012655,
+              "max": 0.0131
+            },
+            "primary_words": {
+              "min": 3145729,
+              "median": 3145729.0,
+              "max": 3145729
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 75.125622,
+              "median": 77.2319475,
+              "max": 83.429612
+            },
+            "total_ms": {
+              "min": 210.274131,
+              "median": 216.54135050000002,
+              "max": 227.118551
+            }
+          }
+        },
+        "dyadic_staged": {
+          "prove_ms": {
+            "min": 331.308514,
+            "median": 345.50180349999994,
+            "max": 362.41107
+          },
+          "verify_ms": {
+            "min": 5.687773999999999,
+            "median": 5.701034,
+            "max": 5.750774
+          },
+          "proof_bytes": {
+            "min": 215480,
+            "median": 216608.0,
+            "max": 217408
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 142.246095,
+              "median": 144.51471550000002,
+              "max": 148.34152
+            },
+            "commitment_and_ood_ms": {
+              "min": 51.282694,
+              "median": 58.10829149999999,
+              "max": 65.67806
+            },
+            "layout_compile_ms": {
+              "min": 0.00216,
+              "median": 0.00288,
+              "max": 0.005180000000000001
+            },
+            "live_image_words": {
+              "min": 5242882,
+              "median": 5242882.0,
+              "max": 5242882
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 7.375838,
+              "median": 7.8599440000000005,
+              "max": 11.186247999999999
+            },
+            "pack_ms": {
+              "min": 10.850207000000001,
+              "median": 10.9594515,
+              "max": 11.360368
+            },
+            "padded_image_words": {
+              "min": 5242903,
+              "median": 5242903.0,
+              "max": 5242903
+            },
+            "permutation_argument_ms": {
+              "min": 0.005339999999999999,
+              "median": 0.00546,
+              "max": 0.00629
+            },
+            "permutation_preparation_ms": {
+              "min": 0.01027,
+              "median": 0.011414500000000001,
+              "max": 0.012799999999999999
+            },
+            "primary_words": {
+              "min": 3145729,
+              "median": 3145729.0,
+              "max": 3145729
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 56.940568,
+              "median": 59.579164500000005,
+              "max": 72.050865
+            },
+            "total_ms": {
+              "min": 331.296134,
+              "median": 345.48959349999996,
+              "max": 362.39991
+            }
+          }
+        },
+        "repeated_blocks": {
+          "prove_ms": {
+            "min": 781.658247,
+            "median": 786.910125,
+            "max": 797.836746
+          },
+          "verify_ms": {
+            "min": 346.1612,
+            "median": 349.62436849999995,
+            "max": 351.493403
+          },
+          "proof_bytes": {
+            "min": 214320,
+            "median": 215472.0,
+            "max": 216144
+          },
+          "profile": {
+            "batching_and_transpose_ms": {
+              "min": 325.39846,
+              "median": 325.59221,
+              "max": 331.70998499999996
+            },
+            "commitment_and_ood_ms": {
+              "min": 51.727666,
+              "median": 52.102241500000005,
+              "max": 52.777508
+            },
+            "layout_compile_ms": {
+              "min": 0.00237,
+              "median": 0.003075,
+              "max": 0.0036899999999999997
+            },
+            "live_image_words": {
+              "min": 5242882,
+              "median": 5242882.0,
+              "max": 5242882
+            },
+            "matrix_and_secondary_tiling_ms": {
+              "min": 88.472545,
+              "median": 89.37669199999999,
+              "max": 102.623179
+            },
+            "pack_ms": {
+              "min": 5.895834,
+              "median": 8.660211,
+              "max": 8.986752000000001
+            },
+            "padded_image_words": {
+              "min": 5242903,
+              "median": 5242903.0,
+              "max": 5242903
+            },
+            "permutation_argument_ms": {
+              "min": 0.00673,
+              "median": 0.008785,
+              "max": 0.009340000000000001
+            },
+            "permutation_preparation_ms": {
+              "min": 0.01035,
+              "median": 0.010599999999999998,
+              "max": 0.01085
+            },
+            "primary_words": {
+              "min": 3145729,
+              "median": 3145729.0,
+              "max": 3145729
+            },
+            "sumcheck_and_pcs_opening_ms": {
+              "min": 225.915039,
+              "median": 238.572489,
+              "max": 241.917667
+            },
+            "total_ms": {
+              "min": 769.6638780000001,
+              "median": 775.0787515,
+              "max": 787.4489110000001
+            }
+          }
+        }
+      }
+    }
+  },
+  "complete_sampled_proofs": 80,
+  "diagnostic_byte_identical": 16,
+  "actual_false_proof_rejections": 44,
+  "trailing_rejections": 80,
+  "wrong_transport_key_rejections": 40
+}
