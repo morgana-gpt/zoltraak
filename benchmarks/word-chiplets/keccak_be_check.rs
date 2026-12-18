@@ -227,6 +227,12 @@ fn main() -> Outcome<()> {
         assert!(!program.verify(&trailing));
         malformed += 1;
         if count == 1 && kind == "bypass" {
+            for byte in [0, proof.len() / 2, proof.len() - 1] {
+                let mut altered = proof.clone();
+                altered[byte] ^= 1;
+                assert!(!program.verify(&altered), "changed proof byte {byte}");
+                malformed += 1;
+            }
             for column in [0, 25, 50] {
                 let mut altered = frames.clone();
                 altered[0][0][column] ^= 1 << 17;
@@ -343,6 +349,18 @@ fn main() -> Outcome<()> {
     assert!(!source.check_native_relations(&altered[0][0])?);
     assert!(!program.verify(&program.prove(&altered)?));
     complete_false += 1;
+    // A different, fully valid BE permutation must still fail the retained
+    // caller's exact input/output receipt; local relation validity is not
+    // authority to replace the call's arguments.
+    let mut replaced = frames.clone();
+    let mut other_input: [u64; 25] = replaced[0][0][..25].try_into()?;
+    other_input[2] ^= 1 << 39;
+    replaced[0][0] = source.generate(&other_input)?.frame;
+    assert!(source.check_native_relations(&replaced[0][0])?);
+    let false_receipt = program.prove(&replaced)?;
+    assert!(!program.verify(&false_receipt));
+    std::fs::write(out.join("false-call-receipt.proof"), false_receipt)?;
+    complete_false += 1;
     records.push(
         json!({"kind":"exported_BE_DSL_with_call_receipts","count":3,
         "primary_words_per_call":75,"images_per_call":75,
@@ -354,7 +372,7 @@ fn main() -> Outcome<()> {
         "native_basis_cases":native_cases,"native_changed_port_rejections":75,
         "valid_complete_proofs":records.len()+1,
         "generated_complete_false_proof_rejections":complete_false,
-        "trailing_rejections":malformed,"wrong_public_key_rejections":wrong_key,
+        "malformed_or_trailing_rejections":malformed,"wrong_public_key_rejections":wrong_key,
         "BE_count_ceiling_rejections":1,"unrelated_side18_capacity_preserved":true,
         "native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),
         "allocator":"system","records":records
