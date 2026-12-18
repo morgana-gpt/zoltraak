@@ -1,0 +1,1128 @@
+{
+  "baseline": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/shift-compare-v1/measured",
+  "rerun": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/shift-compare-native-weights-v1/measured",
+  "matched_input_and_shape_samples": 112,
+  "identical_proofs": 112,
+  "proofs": [
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 1,
+      "round": 1,
+      "baseline_sha256": "7d1d662ef4a2148ee60c7df4e767fae94430264cb7a6b7332a0215d8e079cca5",
+      "rerun_sha256": "7d1d662ef4a2148ee60c7df4e767fae94430264cb7a6b7332a0215d8e079cca5",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 1,
+      "round": 2,
+      "baseline_sha256": "76a4b6e56338eea911555a3b40e1b58f1e4e8ca81756de9f0b51030d10c8b899",
+      "rerun_sha256": "76a4b6e56338eea911555a3b40e1b58f1e4e8ca81756de9f0b51030d10c8b899",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 1,
+      "round": 3,
+      "baseline_sha256": "eb6a85fa6b04e6e4b6db9a60c510d086f6719252805e728437199b34bec9a927",
+      "rerun_sha256": "eb6a85fa6b04e6e4b6db9a60c510d086f6719252805e728437199b34bec9a927",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 3,
+      "round": 1,
+      "baseline_sha256": "bb307c4a4855575cf89a374405bb3f949db697435463c4c4669366e7790f5ad5",
+      "rerun_sha256": "bb307c4a4855575cf89a374405bb3f949db697435463c4c4669366e7790f5ad5",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 3,
+      "round": 2,
+      "baseline_sha256": "c956bbc107ef22c49ecbd86d580b82b2799991ff5be5ca7c517642864cf12dcf",
+      "rerun_sha256": "c956bbc107ef22c49ecbd86d580b82b2799991ff5be5ca7c517642864cf12dcf",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 3,
+      "round": 3,
+      "baseline_sha256": "67e398ce8702e6f2ed5bb3f2f8aa3f0bbc738c15d437d02c2097d83fa5d1eff0",
+      "rerun_sha256": "67e398ce8702e6f2ed5bb3f2f8aa3f0bbc738c15d437d02c2097d83fa5d1eff0",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 63,
+      "round": 1,
+      "baseline_sha256": "177c9e157e84db399602933eb1231734c002586e426c32aafb0647ce64421680",
+      "rerun_sha256": "177c9e157e84db399602933eb1231734c002586e426c32aafb0647ce64421680",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 63,
+      "round": 2,
+      "baseline_sha256": "aeb1dd4b3e08060145313ba479ba0ecb5dcb204d77b21dc2062ca340abea7c0d",
+      "rerun_sha256": "aeb1dd4b3e08060145313ba479ba0ecb5dcb204d77b21dc2062ca340abea7c0d",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 63,
+      "round": 3,
+      "baseline_sha256": "120365123d327c79c53445e26d15f95163a94d00150dd6236c53055111056d97",
+      "rerun_sha256": "120365123d327c79c53445e26d15f95163a94d00150dd6236c53055111056d97",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 64,
+      "round": 1,
+      "baseline_sha256": "7785cda21fbd8d48853de94ad4ecee63f8fccce52f95e19e54ac13b080d7e8f1",
+      "rerun_sha256": "7785cda21fbd8d48853de94ad4ecee63f8fccce52f95e19e54ac13b080d7e8f1",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 64,
+      "round": 2,
+      "baseline_sha256": "0c469ee68f4a56c95bb98e963faf4977b23aeeb004e370af4a8d2d395d7fcabe",
+      "rerun_sha256": "0c469ee68f4a56c95bb98e963faf4977b23aeeb004e370af4a8d2d395d7fcabe",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 64,
+      "round": 3,
+      "baseline_sha256": "57fd28b792ec4f919f8708bf1bb15a7146e08832e58cc861563ca522d3aa0b86",
+      "rerun_sha256": "57fd28b792ec4f919f8708bf1bb15a7146e08832e58cc861563ca522d3aa0b86",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65,
+      "round": 1,
+      "baseline_sha256": "b7ca1bd440a8e28b9f18ef0183f4d3346a0c26ea97e2fbfec8c4d4bf0e2abe90",
+      "rerun_sha256": "b7ca1bd440a8e28b9f18ef0183f4d3346a0c26ea97e2fbfec8c4d4bf0e2abe90",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65,
+      "round": 2,
+      "baseline_sha256": "d38732683f03f6a5947239c44951a39504fc2e8341ebb68ed342e3bc951186ec",
+      "rerun_sha256": "d38732683f03f6a5947239c44951a39504fc2e8341ebb68ed342e3bc951186ec",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65,
+      "round": 3,
+      "baseline_sha256": "a2cf62141513dd088742b609d091b6092793cd3a1f5dfbcc524663c5c83c1120",
+      "rerun_sha256": "a2cf62141513dd088742b609d091b6092793cd3a1f5dfbcc524663c5c83c1120",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 4096,
+      "round": 1,
+      "baseline_sha256": "96509c224a829861d122a1b74119d6e23842617905419acb10c1aae7e5805858",
+      "rerun_sha256": "96509c224a829861d122a1b74119d6e23842617905419acb10c1aae7e5805858",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 4096,
+      "round": 2,
+      "baseline_sha256": "6772518af4105dbc40386d39a544dcfc7110abf8d5aff29aae4ab69261d71ef3",
+      "rerun_sha256": "6772518af4105dbc40386d39a544dcfc7110abf8d5aff29aae4ab69261d71ef3",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 4096,
+      "round": 3,
+      "baseline_sha256": "65e5c7ddce2576a2ed3cf39c860d2751988c06bf12249418e7a3b5dc667534d4",
+      "rerun_sha256": "65e5c7ddce2576a2ed3cf39c860d2751988c06bf12249418e7a3b5dc667534d4",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65536,
+      "round": 1,
+      "baseline_sha256": "b0b0dff5bdd95c0e4a9d6987356d734eeca6ad3b0007f858da5092833d0d65e9",
+      "rerun_sha256": "b0b0dff5bdd95c0e4a9d6987356d734eeca6ad3b0007f858da5092833d0d65e9",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65536,
+      "round": 2,
+      "baseline_sha256": "776ab18e8a0c1f770b7edfd0a4d6f5fa5e861026cf7db786d316d9f6f91c9b64",
+      "rerun_sha256": "776ab18e8a0c1f770b7edfd0a4d6f5fa5e861026cf7db786d316d9f6f91c9b64",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65536,
+      "round": 3,
+      "baseline_sha256": "be991a8402ad784ad82967e4d3ec73ea4164ce6298422f70a3a380363818dd3d",
+      "rerun_sha256": "be991a8402ad784ad82967e4d3ec73ea4164ce6298422f70a3a380363818dd3d",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 1,
+      "baseline_sha256": "04a5ab2c64bf7318a6a32f98020cbe7941adff12ad73289996bba3b9e591116c",
+      "rerun_sha256": "04a5ab2c64bf7318a6a32f98020cbe7941adff12ad73289996bba3b9e591116c",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 2,
+      "baseline_sha256": "19f93d881cf138090f07705458190935cbfd212272150d2860d062eacf4f189b",
+      "rerun_sha256": "19f93d881cf138090f07705458190935cbfd212272150d2860d062eacf4f189b",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 3,
+      "baseline_sha256": "73d035fa2fe7a2acb34c957c5799fea2f044f1e1ac050a4628a3302c3b3aba01",
+      "rerun_sha256": "73d035fa2fe7a2acb34c957c5799fea2f044f1e1ac050a4628a3302c3b3aba01",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 1,
+      "baseline_sha256": "676cb436a6fbb3391a04216e44b1bb3be361187258a8bdc206fe0d693ef8d8e7",
+      "rerun_sha256": "676cb436a6fbb3391a04216e44b1bb3be361187258a8bdc206fe0d693ef8d8e7",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 2,
+      "baseline_sha256": "a45cd7a780bf608edfa4c3ac054336c1527e0fa3fdf38bb66331a5d06bc9de6f",
+      "rerun_sha256": "a45cd7a780bf608edfa4c3ac054336c1527e0fa3fdf38bb66331a5d06bc9de6f",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 3,
+      "baseline_sha256": "d0f581d2a7bbaa6664d28d39e16ca174594f19f56ea0baf6a180692f021f8f1c",
+      "rerun_sha256": "d0f581d2a7bbaa6664d28d39e16ca174594f19f56ea0baf6a180692f021f8f1c",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 1,
+      "baseline_sha256": "3d6720d4b7f813676bc33f69d3110a90a25cdf90e2a1ffacc6986dbf5a809443",
+      "rerun_sha256": "3d6720d4b7f813676bc33f69d3110a90a25cdf90e2a1ffacc6986dbf5a809443",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 2,
+      "baseline_sha256": "1ef3a8e0e83a9874cbdd1d9983e2909853420d3b50ece9d8a92cffc230f12a00",
+      "rerun_sha256": "1ef3a8e0e83a9874cbdd1d9983e2909853420d3b50ece9d8a92cffc230f12a00",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 3,
+      "baseline_sha256": "d5295f1621f36254d0deac6004bc88a266e1f891ca358158cbd39d53fe9d397c",
+      "rerun_sha256": "d5295f1621f36254d0deac6004bc88a266e1f891ca358158cbd39d53fe9d397c",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 1,
+      "baseline_sha256": "7e5ff1a701cfde1a511880dc9ab6b260e5a48990df5b9e22424443d54d9173d0",
+      "rerun_sha256": "7e5ff1a701cfde1a511880dc9ab6b260e5a48990df5b9e22424443d54d9173d0",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 2,
+      "baseline_sha256": "b4e983dc028956c803dfed9ad374d891fab31fb024fd0509e81c8708243460ff",
+      "rerun_sha256": "b4e983dc028956c803dfed9ad374d891fab31fb024fd0509e81c8708243460ff",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 3,
+      "baseline_sha256": "fa2046761e843dc4a8cd0af39aad21649a36c0b47fd9fd807fc749789341bdfd",
+      "rerun_sha256": "fa2046761e843dc4a8cd0af39aad21649a36c0b47fd9fd807fc749789341bdfd",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 1,
+      "baseline_sha256": "9faa29565af662e6bfadd177345d1b86e24515bba78c7ad28f4437a0a6591eec",
+      "rerun_sha256": "9faa29565af662e6bfadd177345d1b86e24515bba78c7ad28f4437a0a6591eec",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 2,
+      "baseline_sha256": "304280023ba0cbbb48136f6e2367dc33db2775ef6d11815e1966bb4fa0ae0a9e",
+      "rerun_sha256": "304280023ba0cbbb48136f6e2367dc33db2775ef6d11815e1966bb4fa0ae0a9e",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 3,
+      "baseline_sha256": "84177c873c5d2038a04b94cfeae4b5ae3dc0b512f022f9a32c48fded77eb9b36",
+      "rerun_sha256": "84177c873c5d2038a04b94cfeae4b5ae3dc0b512f022f9a32c48fded77eb9b36",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 1,
+      "baseline_sha256": "727e9729d3940c6d40cf0bd56ae0fb2dc6456a718b4c04468f38252c326316cc",
+      "rerun_sha256": "727e9729d3940c6d40cf0bd56ae0fb2dc6456a718b4c04468f38252c326316cc",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 2,
+      "baseline_sha256": "a548dee1db3072cbc8fa53b672030a49240ee3219786bee8768a1f0176e45528",
+      "rerun_sha256": "a548dee1db3072cbc8fa53b672030a49240ee3219786bee8768a1f0176e45528",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 3,
+      "baseline_sha256": "531e5ef5cdb5e599b597f6d93aaed816744a8a93d28b8f74352cb617ad1e9925",
+      "rerun_sha256": "531e5ef5cdb5e599b597f6d93aaed816744a8a93d28b8f74352cb617ad1e9925",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 1,
+      "baseline_sha256": "8a5582a95b2cc1cc6a5afe6842414bbedf93ada6bede0eb8b4c918d594401a66",
+      "rerun_sha256": "8a5582a95b2cc1cc6a5afe6842414bbedf93ada6bede0eb8b4c918d594401a66",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 2,
+      "baseline_sha256": "ec9d1b9dd9631a80ae62cc9f605dc42b671f3f23069f725c9c815804bd86b1fd",
+      "rerun_sha256": "ec9d1b9dd9631a80ae62cc9f605dc42b671f3f23069f725c9c815804bd86b1fd",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 3,
+      "baseline_sha256": "e809dd3dea1ecf3035bac8d3d28286a7ee112efd7f1fedb8236bbb551f5e028c",
+      "rerun_sha256": "e809dd3dea1ecf3035bac8d3d28286a7ee112efd7f1fedb8236bbb551f5e028c",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 1,
+      "round": 1,
+      "baseline_sha256": "056e178173c7e9f64677fcfae2def4478d266534bcde0bc59dad811a2ce507a8",
+      "rerun_sha256": "056e178173c7e9f64677fcfae2def4478d266534bcde0bc59dad811a2ce507a8",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 1,
+      "round": 2,
+      "baseline_sha256": "c5986380a2a5d5829671086555e9ce6e9935318e7b2ee40ffceed64a5b1a04dd",
+      "rerun_sha256": "c5986380a2a5d5829671086555e9ce6e9935318e7b2ee40ffceed64a5b1a04dd",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 1,
+      "round": 3,
+      "baseline_sha256": "230257f8e201a2c069524f56dc98024ea174367120c16a4fd755f762151eccfa",
+      "rerun_sha256": "230257f8e201a2c069524f56dc98024ea174367120c16a4fd755f762151eccfa",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 3,
+      "round": 1,
+      "baseline_sha256": "cb7cfe737525500a3ebe0a800cecea37b55438c9b59ef148e160089f6eafed03",
+      "rerun_sha256": "cb7cfe737525500a3ebe0a800cecea37b55438c9b59ef148e160089f6eafed03",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 3,
+      "round": 2,
+      "baseline_sha256": "a03bf93dcddb973c2b6134e7441998d89b68b462d1e9f1d84c9644acabbb9708",
+      "rerun_sha256": "a03bf93dcddb973c2b6134e7441998d89b68b462d1e9f1d84c9644acabbb9708",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 3,
+      "round": 3,
+      "baseline_sha256": "c62115cce273dcc35d9ec6904ee594fb56900b43dd281f55b4a899d40b0a6f36",
+      "rerun_sha256": "c62115cce273dcc35d9ec6904ee594fb56900b43dd281f55b4a899d40b0a6f36",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 63,
+      "round": 1,
+      "baseline_sha256": "3ed762ca00ef288a620858ac5d765f86965325637450117819f39bf2c0189ad4",
+      "rerun_sha256": "3ed762ca00ef288a620858ac5d765f86965325637450117819f39bf2c0189ad4",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 63,
+      "round": 2,
+      "baseline_sha256": "90528816015f5ea826a42114168e6a7638cfb08b187c52a4b27c6c417c56faf8",
+      "rerun_sha256": "90528816015f5ea826a42114168e6a7638cfb08b187c52a4b27c6c417c56faf8",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 63,
+      "round": 3,
+      "baseline_sha256": "ebf1ef35177985680b40697b32dc7cb5d8bb1242a5e8fabed29d03ddd60115ed",
+      "rerun_sha256": "ebf1ef35177985680b40697b32dc7cb5d8bb1242a5e8fabed29d03ddd60115ed",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 64,
+      "round": 1,
+      "baseline_sha256": "0c89ba5000360f144d1b1ca66f3f93d957e9dafad0553991371a948b03919f25",
+      "rerun_sha256": "0c89ba5000360f144d1b1ca66f3f93d957e9dafad0553991371a948b03919f25",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 64,
+      "round": 2,
+      "baseline_sha256": "8e999dbb5957096674ae06ee65ae85ee673123aa4862d2528a11cf8b2350da70",
+      "rerun_sha256": "8e999dbb5957096674ae06ee65ae85ee673123aa4862d2528a11cf8b2350da70",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 64,
+      "round": 3,
+      "baseline_sha256": "28c50ef9e9e9342303b98552d8d450258c0b51de456ac92bcb4498bffd638920",
+      "rerun_sha256": "28c50ef9e9e9342303b98552d8d450258c0b51de456ac92bcb4498bffd638920",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65,
+      "round": 1,
+      "baseline_sha256": "62a411468dec194af6cfe982796c6f70b8d8fd32d05e8fb5ce9501b3e2fc47c2",
+      "rerun_sha256": "62a411468dec194af6cfe982796c6f70b8d8fd32d05e8fb5ce9501b3e2fc47c2",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65,
+      "round": 2,
+      "baseline_sha256": "7514abc2158e725c7964aaae3b2f776c5cc246a0660577fc7d6195139e6fd3fc",
+      "rerun_sha256": "7514abc2158e725c7964aaae3b2f776c5cc246a0660577fc7d6195139e6fd3fc",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65,
+      "round": 3,
+      "baseline_sha256": "b126015aca2ad0e5ec045153956139f5fa215bed1d7ec6477fb3618ad3e6106e",
+      "rerun_sha256": "b126015aca2ad0e5ec045153956139f5fa215bed1d7ec6477fb3618ad3e6106e",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 4096,
+      "round": 1,
+      "baseline_sha256": "653ab270aa48960816fb9b753ee7fef49137af6d11723bf4f721f6fffc224fa9",
+      "rerun_sha256": "653ab270aa48960816fb9b753ee7fef49137af6d11723bf4f721f6fffc224fa9",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 4096,
+      "round": 2,
+      "baseline_sha256": "69b3d8c721b0b30e5f6c41f6c22fe56c36a36d32f79fe687c201702b4fd09735",
+      "rerun_sha256": "69b3d8c721b0b30e5f6c41f6c22fe56c36a36d32f79fe687c201702b4fd09735",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 4096,
+      "round": 3,
+      "baseline_sha256": "cb3e97663672a36c03cee83e50505c8c75b5ee44aced86abf87e031ec1e00386",
+      "rerun_sha256": "cb3e97663672a36c03cee83e50505c8c75b5ee44aced86abf87e031ec1e00386",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65536,
+      "round": 1,
+      "baseline_sha256": "5a940529450b62637854ba5d44e27e5896517f7b3f68b8e74cf564cf29c5cd7c",
+      "rerun_sha256": "5a940529450b62637854ba5d44e27e5896517f7b3f68b8e74cf564cf29c5cd7c",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65536,
+      "round": 2,
+      "baseline_sha256": "1eb5de1fd86588de00db675cf0eaada2ec050d9b3defd5afdf4ec43e8afa328d",
+      "rerun_sha256": "1eb5de1fd86588de00db675cf0eaada2ec050d9b3defd5afdf4ec43e8afa328d",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65536,
+      "round": 3,
+      "baseline_sha256": "209e6fa8e144a35637de7abce1506f7064653521d68c2985d248a53affafc334",
+      "rerun_sha256": "209e6fa8e144a35637de7abce1506f7064653521d68c2985d248a53affafc334",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 1,
+      "baseline_sha256": "2d24da96b53e6f197fabcf136bcc532611b7b8af5778c6ce1d5c9a1bcdeb8b44",
+      "rerun_sha256": "2d24da96b53e6f197fabcf136bcc532611b7b8af5778c6ce1d5c9a1bcdeb8b44",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 2,
+      "baseline_sha256": "5de244773128b236ad26511bc49f032b631ec7605b4fb4ac1f14e6996fe32023",
+      "rerun_sha256": "5de244773128b236ad26511bc49f032b631ec7605b4fb4ac1f14e6996fe32023",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 3,
+      "baseline_sha256": "e09c33a7875da69c5a15b8b9073478f1a7e311048c117ea49bc1afa31af30453",
+      "rerun_sha256": "e09c33a7875da69c5a15b8b9073478f1a7e311048c117ea49bc1afa31af30453",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 1,
+      "baseline_sha256": "41033131eeccf463acf9b3b15a99217a28c4c2a14e4d8a9524cca7de8bf74dfa",
+      "rerun_sha256": "41033131eeccf463acf9b3b15a99217a28c4c2a14e4d8a9524cca7de8bf74dfa",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 2,
+      "baseline_sha256": "e100e35c6c6a7ccd6eaa00db39843da8e254e2f834902e1157f85bfa8a356e93",
+      "rerun_sha256": "e100e35c6c6a7ccd6eaa00db39843da8e254e2f834902e1157f85bfa8a356e93",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 3,
+      "baseline_sha256": "fa2b1ebc3aef8b3be899c663c3add4211f60efefd91ce7bf081d2f5430efadf3",
+      "rerun_sha256": "fa2b1ebc3aef8b3be899c663c3add4211f60efefd91ce7bf081d2f5430efadf3",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 1,
+      "baseline_sha256": "f3984867766295d26a7005011862243c3d2e95978b912cfc65c3e5f6f3ad5f27",
+      "rerun_sha256": "f3984867766295d26a7005011862243c3d2e95978b912cfc65c3e5f6f3ad5f27",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 2,
+      "baseline_sha256": "ecacb7d18dbf0557373275d7f0881e363b11ecadab1205b1bef977938a987717",
+      "rerun_sha256": "ecacb7d18dbf0557373275d7f0881e363b11ecadab1205b1bef977938a987717",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 3,
+      "baseline_sha256": "29738b42b48334b4abc0c00bd023252fcf3575f5aadbe3bafe18d545527ea8b0",
+      "rerun_sha256": "29738b42b48334b4abc0c00bd023252fcf3575f5aadbe3bafe18d545527ea8b0",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 1,
+      "baseline_sha256": "01c318a9f92c19e59b00cf9a924e3d40c7004f731dd31915ecc0f7bbefafdd33",
+      "rerun_sha256": "01c318a9f92c19e59b00cf9a924e3d40c7004f731dd31915ecc0f7bbefafdd33",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 2,
+      "baseline_sha256": "6d4665c316c793d7a984f35489a33242652f238e5571c628bf0ea18ada2b9146",
+      "rerun_sha256": "6d4665c316c793d7a984f35489a33242652f238e5571c628bf0ea18ada2b9146",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 3,
+      "baseline_sha256": "4c45d5b6cc4508b3de76af58adb2fbbb302f42c58a6c04e7312c54733e0b06ec",
+      "rerun_sha256": "4c45d5b6cc4508b3de76af58adb2fbbb302f42c58a6c04e7312c54733e0b06ec",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 1,
+      "baseline_sha256": "02001834c62f0562aff9f96df2bf67f6fc68b31b1721e4ca217a3b54c443d59b",
+      "rerun_sha256": "02001834c62f0562aff9f96df2bf67f6fc68b31b1721e4ca217a3b54c443d59b",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 2,
+      "baseline_sha256": "023fb9095ff88fa39a76f4d8d04cb06bef396bc9e38f7bd590445e8423430390",
+      "rerun_sha256": "023fb9095ff88fa39a76f4d8d04cb06bef396bc9e38f7bd590445e8423430390",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 3,
+      "baseline_sha256": "7f847f79509054819f822ef70d7b5997660f526d786df888c4372fa10f6c89b0",
+      "rerun_sha256": "7f847f79509054819f822ef70d7b5997660f526d786df888c4372fa10f6c89b0",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 1,
+      "baseline_sha256": "4627ecfdba16e42c8ed6e5eefea56dfba6da655dc7cb82f7225ec540d5cf2324",
+      "rerun_sha256": "4627ecfdba16e42c8ed6e5eefea56dfba6da655dc7cb82f7225ec540d5cf2324",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 2,
+      "baseline_sha256": "2fa64284e43aa27eff774f5d10bfe3a905bd6762e8b80d820e1abbe057d46cff",
+      "rerun_sha256": "2fa64284e43aa27eff774f5d10bfe3a905bd6762e8b80d820e1abbe057d46cff",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 3,
+      "baseline_sha256": "22d7bc2ba6884a0bc33ec5c29265d1833cab86c9616fb9eca844362a1ac078a9",
+      "rerun_sha256": "22d7bc2ba6884a0bc33ec5c29265d1833cab86c9616fb9eca844362a1ac078a9",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 1,
+      "baseline_sha256": "23f73808b9935912cd2310565e723a32f2bb59f43edf7150ead2ebb0f90fb6c7",
+      "rerun_sha256": "23f73808b9935912cd2310565e723a32f2bb59f43edf7150ead2ebb0f90fb6c7",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 2,
+      "baseline_sha256": "7b47b99323d2205f96bc08eb954644f9d07fb8e46fb5aa77777c295a32ce728a",
+      "rerun_sha256": "7b47b99323d2205f96bc08eb954644f9d07fb8e46fb5aa77777c295a32ce728a",
+      "identical": true
+    },
+    {
+      "phase": "measured",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 3,
+      "baseline_sha256": "ab88490d5d4a4c1f7cf073acd2a6effa84fd0d21cad44c414a4f8d2cf3364df2",
+      "rerun_sha256": "ab88490d5d4a4c1f7cf073acd2a6effa84fd0d21cad44c414a4f8d2cf3364df2",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 1,
+      "round": 0,
+      "baseline_sha256": "73c371bfc90ee94e56214047714935052f4ca0ffe2d2f6dc993df5bc42874489",
+      "rerun_sha256": "73c371bfc90ee94e56214047714935052f4ca0ffe2d2f6dc993df5bc42874489",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 3,
+      "round": 0,
+      "baseline_sha256": "8d3b24862ac2a1a975b0180b3f103937cfcc69e52f642478006bd0e3a2a1f3aa",
+      "rerun_sha256": "8d3b24862ac2a1a975b0180b3f103937cfcc69e52f642478006bd0e3a2a1f3aa",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 63,
+      "round": 0,
+      "baseline_sha256": "0ac47f10e23c5ec9d0189b4e3302d1e8d01c96a3d6b747308e48c4353c3a9dc6",
+      "rerun_sha256": "0ac47f10e23c5ec9d0189b4e3302d1e8d01c96a3d6b747308e48c4353c3a9dc6",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 64,
+      "round": 0,
+      "baseline_sha256": "9a95b74461828d315bc9933de1acfaf781d0897e68006d98e9fbdc6eb7524f0b",
+      "rerun_sha256": "9a95b74461828d315bc9933de1acfaf781d0897e68006d98e9fbdc6eb7524f0b",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65,
+      "round": 0,
+      "baseline_sha256": "7c3a600c5fdbe31a8b994976941dd601e1c7c139c62cc813500e1db3432be3b2",
+      "rerun_sha256": "7c3a600c5fdbe31a8b994976941dd601e1c7c139c62cc813500e1db3432be3b2",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 4096,
+      "round": 0,
+      "baseline_sha256": "5e8ff976e7d2a4a1d262de9cf4c124ff7c2ca3fbd3322dc70f2f96d79cf09ef1",
+      "rerun_sha256": "5e8ff976e7d2a4a1d262de9cf4c124ff7c2ca3fbd3322dc70f2f96d79cf09ef1",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "boolean",
+      "count": 65536,
+      "round": 0,
+      "baseline_sha256": "5400dd648aa8be77445b5fcddb2f7701496e0fbc8d4ef897c4f6da2546b28a35",
+      "rerun_sha256": "5400dd648aa8be77445b5fcddb2f7701496e0fbc8d4ef897c4f6da2546b28a35",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 0,
+      "baseline_sha256": "0e9ca7f51df0df4b887b54676768b9abb1b35180cc7debb2991da63cc5a68391",
+      "rerun_sha256": "0e9ca7f51df0df4b887b54676768b9abb1b35180cc7debb2991da63cc5a68391",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 0,
+      "baseline_sha256": "150a51035add9da51b8b1a0415950ca7f34ca9f313c699e255f8e10868154404",
+      "rerun_sha256": "150a51035add9da51b8b1a0415950ca7f34ca9f313c699e255f8e10868154404",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 0,
+      "baseline_sha256": "2816c9d1b645098e20e566b958b9f476570eb8ecb431c62ad4fec925a6f5ea85",
+      "rerun_sha256": "2816c9d1b645098e20e566b958b9f476570eb8ecb431c62ad4fec925a6f5ea85",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 0,
+      "baseline_sha256": "f88e743ab33431ab721252badedf1c583776eb2d4390be60dd6834a21190b20e",
+      "rerun_sha256": "f88e743ab33431ab721252badedf1c583776eb2d4390be60dd6834a21190b20e",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 0,
+      "baseline_sha256": "9f980529324f8c283d6b456193586d8797d5e42fbdc29b37d8ef8a25cf7641a7",
+      "rerun_sha256": "9f980529324f8c283d6b456193586d8797d5e42fbdc29b37d8ef8a25cf7641a7",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 0,
+      "baseline_sha256": "7f95fab8f8c2a250e03c3aa3f49eeac4e391d9b935440e70e28464c4ae790dfe",
+      "rerun_sha256": "7f95fab8f8c2a250e03c3aa3f49eeac4e391d9b935440e70e28464c4ae790dfe",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "left",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 0,
+      "baseline_sha256": "1eef3dabd90da874702c00207f441ee79e839ba40420abdc59a0f2a9f6fa3b06",
+      "rerun_sha256": "1eef3dabd90da874702c00207f441ee79e839ba40420abdc59a0f2a9f6fa3b06",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 1,
+      "round": 0,
+      "baseline_sha256": "42a1e7314e73cd4d14cf48e7ea72505c238bc1623caaf28d547f78435df1519a",
+      "rerun_sha256": "42a1e7314e73cd4d14cf48e7ea72505c238bc1623caaf28d547f78435df1519a",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 3,
+      "round": 0,
+      "baseline_sha256": "ee767392b92e494fce1199d24c3e5c6cf675d672e0a86166c185c7a67156d94d",
+      "rerun_sha256": "ee767392b92e494fce1199d24c3e5c6cf675d672e0a86166c185c7a67156d94d",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 63,
+      "round": 0,
+      "baseline_sha256": "f7838a652d1a40739835f8563b6014797b7e047deae3cdf4e8b2a2cc34173b69",
+      "rerun_sha256": "f7838a652d1a40739835f8563b6014797b7e047deae3cdf4e8b2a2cc34173b69",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 64,
+      "round": 0,
+      "baseline_sha256": "5d1ce5c93cd2e38c1decc1bba2ac2538d803ac92e477d7cf12dba3e76486aef9",
+      "rerun_sha256": "5d1ce5c93cd2e38c1decc1bba2ac2538d803ac92e477d7cf12dba3e76486aef9",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65,
+      "round": 0,
+      "baseline_sha256": "4e39d2262dbf6fb975cb57fb3dd2833115552db0e49534988c6b49112723296e",
+      "rerun_sha256": "4e39d2262dbf6fb975cb57fb3dd2833115552db0e49534988c6b49112723296e",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 4096,
+      "round": 0,
+      "baseline_sha256": "d8829e755c203e1794d35cc127698a284f848c64372b5bc8c93c7a80c51e3290",
+      "rerun_sha256": "d8829e755c203e1794d35cc127698a284f848c64372b5bc8c93c7a80c51e3290",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "boolean",
+      "count": 65536,
+      "round": 0,
+      "baseline_sha256": "ee4866ab8f50f57016aeefd632bdefb088759597d7709174b550da6985b98ad8",
+      "rerun_sha256": "ee4866ab8f50f57016aeefd632bdefb088759597d7709174b550da6985b98ad8",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 1,
+      "round": 0,
+      "baseline_sha256": "58f291e1928618d50df3c8b28f13ce4de444acd239f0a9c4622cc4c16f0f43a7",
+      "rerun_sha256": "58f291e1928618d50df3c8b28f13ce4de444acd239f0a9c4622cc4c16f0f43a7",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 3,
+      "round": 0,
+      "baseline_sha256": "13fc63599bc8373dcbae431f127d53fe757463c3edc0329f2fbcf7bcc9897996",
+      "rerun_sha256": "13fc63599bc8373dcbae431f127d53fe757463c3edc0329f2fbcf7bcc9897996",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 63,
+      "round": 0,
+      "baseline_sha256": "1bf8798c37b87b3aa4837748593b86c7bc2e3218d289929c997a4df129caecc3",
+      "rerun_sha256": "1bf8798c37b87b3aa4837748593b86c7bc2e3218d289929c997a4df129caecc3",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 64,
+      "round": 0,
+      "baseline_sha256": "9d762e0af7eb7bc9fa9acd86d1fd1c4e2f63b77017ee1f797ec57dd4bfaf4173",
+      "rerun_sha256": "9d762e0af7eb7bc9fa9acd86d1fd1c4e2f63b77017ee1f797ec57dd4bfaf4173",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65,
+      "round": 0,
+      "baseline_sha256": "71ac3ee879f69dd2c4700e89f72b94bc8c742f1a4089e631ca0103751879d218",
+      "rerun_sha256": "71ac3ee879f69dd2c4700e89f72b94bc8c742f1a4089e631ca0103751879d218",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 4096,
+      "round": 0,
+      "baseline_sha256": "92f1e00b4add52454b8ccfbdc14ed8c712a910799c3f5f58bc6dd71a319c8d96",
+      "rerun_sha256": "92f1e00b4add52454b8ccfbdc14ed8c712a910799c3f5f58bc6dd71a319c8d96",
+      "identical": true
+    },
+    {
+      "phase": "warmup",
+      "direction": "right",
+      "method": "mask_hybrid",
+      "count": 65536,
+      "round": 0,
+      "baseline_sha256": "42fa41f3fb2bf8fd60e1d61978c2c02668570a727dc4a19b7976d54b56d92f37",
+      "rerun_sha256": "42fa41f3fb2bf8fd60e1d61978c2c02668570a727dc4a19b7976d54b56d92f37",
+      "identical": true
+    }
+  ]
+}
