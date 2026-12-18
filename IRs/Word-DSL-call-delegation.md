@@ -2,11 +2,12 @@
 
 This is an implemented direct Word DSL phase for zero explicit transfer.
 It connects existing [CALL preparation and entry](Word-DSL-calls.md) through
-one authenticated code designation. Original and destination addresses are
-ordinary: neither belongs to the selected native set 1–17 or 256. Native
-destinations and insufficient gas for the delegated access remain separate
-missing cases, rather than being accepted by a packet flag. Account/code
-authentication, root authority and settlement remain enclosing obligations.
+one authenticated code designation. Original addresses are ordinary: they
+exclude the selected native set 1–17 or 256. The initial four bodies cover
+ordinary destinations; two additional bodies below cover warm native
+destinations and delegated-access OOG. Account/code authentication, valid
+initial warm-set admission, root authority and settlement remain enclosing
+obligations.
 
 ## Definitions
 
@@ -28,7 +29,8 @@ The EIP specifies one hop: a designation encountered at the destination is
 executed as raw code instead of being followed again. A native destination
 is treated as empty code, and code-reading EXT operations retain the original
 raw designation. Those native destinations are excluded from this initial
-four-body leaf. [EIP-7702: delegation indicator](https://eips.ethereum.org/EIPS/eip-7702#delegation-indicator)
+four-body leaf and handled by the warm-only outcome below.
+[EIP-7702: delegation indicator](https://eips.ethereum.org/EIPS/eip-7702#delegation-indicator)
 
 ## Owned packet and first lookup
 
@@ -123,6 +125,49 @@ timestamps, and attempt a second cold self lookup. Retained sources, named
 inputs, drivers, reports and exact runtime hashes are at
 /home/codex/work/evm-message-proof-artifacts/word-chiplets/call-one-hop-v1.
 
+## Warm native destination and access-gas fault
+
+The [warm-only native outcome](https://github.com/morgana-gpt/zoltraak/blob/c14b878d1fcebb6b9b3d747a8a9827c08556ee6a/ZoltraakEVM/ZkEvm/WordDsl/CallDelegationZero.lean#L201-L240)
+binds the complete upper address limbs to literal zero in channel 31 and
+checks exact low membership in 1–17 or 256. It consumes an actual literal-one
+warmth history, advances its timestamp and pays 100. The resolved execution
+owner, size and native flag are all literal zero: this runs empty code and
+does not invoke a native accelerator or read destination metadata. The
+original size-23 metadata still establishes absence of a deletion touch.
+Existing empty/depth bodies perform the actual outcome.
+
+There is no cold-native success body. EIP-2929 includes every precompile in
+the transaction's initial warm-address set; valid warm-set admission is an
+explicit enclosing requirement here. The local source still authenticates
+its real warmth history rather than assuming it from a number or fixture.
+[EIP-2929: specification](https://eips.ethereum.org/EIPS/eip-2929#specification)
+
+The [pooled OOG body](https://github.com/morgana-gpt/zoltraak/blob/c14b878d1fcebb6b9b3d747a8a9827c08556ee6a/ZoltraakEVM/ZkEvm/WordDsl/CallDelegationZero.lean#L247-L272)
+reads actual canonical destination warmth and proves remaining gas is below
+100 or 2600 accordingly. It advances that timestamp, preserves the payload
+and emits the actual exceptional parent halt with zero gas. It authorizes
+no destination metadata read, second warming append, child allocation or
+success-result write. Already performed first-phase effects remain owned
+for the enclosing frame rollback. This checkpoint ends at that halt and
+does not claim to execute the enclosing rollback.
+
+| Additional body | Committed primary words | Arithmetic port-image words |
+| --- | ---: | ---: |
+| Warm native destination to empty code | 37 | 44 |
+| Pooled delegated-access OOG | 35 | 24 |
+
+Nine additional complete WHIR proofs cover all four CALL bytes, native
+addresses 1/17/256, cached parent fault, depth 1024, and ordinary warm/cold
+plus native-warm OOG. Each retains the genuine first designation-property
+producer. Twelve false proofs and 60 source guards reject, including a
+coherent cold-native fixture, a [1,1,0] full-address masquerade, forged warmth,
+lost first-phase warming and wrong gas/result. All 52 reused source records,
+including the four checked one-hop bodies, remain exactly unchanged. Retained
+data and runtime provenance are at
+/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-delegated-outcomes-v1.
+The actual replay sources are published with the
+[frozen CALL replay](../benchmarks/word-chiplets/call-replay/README.md).
+
 ## Explicit remaining boundaries
 
 Ordinary original addresses and ordinary destinations are the implemented
@@ -133,7 +178,7 @@ addresses from the property read. Compare
 and [legacy ordering](https://github.com/morgana-gpt/zoltraak/blob/83d135615341c9341000c766aa2e41de2b07fd1e/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L67-L69).
 This leaf preserves that visible scope gap; it does not silently choose the
 eventual original-native semantics. Destination-native empty completion and
-delegated-access OOG require actual additional producers. Nonzero transfer,
+delegated-access OOG now have the actual additional producers above. Nonzero transfer,
 authorization-list processing, account/code-root authentication, root
 admission/settlement and formal Lean equivalence are not proved by these
 conditional execution traces.

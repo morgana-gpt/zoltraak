@@ -334,7 +334,7 @@ with no proving-speed claim. The retained replay and exact runtime provenance
 are `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-empty-code-v1`.
 
 Account/code authentication, root admission/settlement, touched existing-empty
-accounts, sticky RIPEMD/native effects, delegated-native/OOG outcomes and nonzero
+accounts, original-target native/sticky effects and nonzero
 transfers remain explicit work. The no-touch lookup rejects its touched
 complement; it does not silently skip that state transition.
 
@@ -352,8 +352,9 @@ and never inspecting the destination's own designation property.
 Ten complete connected proofs cover real CodeFinalization property closure,
 all four CALL bytes, self-delegation, A→B→C without following C, inherited
 context, empty/depth outcomes and a cap-binding maximum gas request. All
-24 reused prior source records remain exactly unchanged. Native destination
-and delegated-access OOG remain guarded missing outcomes. Account/code-root
+24 reused prior source records remain exactly unchanged. Two later bodies add warm-native destination to empty code and pooled
+delegated-access OOG in nine more connected proofs, preserving all 52 reused
+source records. Account/code-root
 authority, actual hash accelerator, root admission/settlement, touched and
-nonzero-transfer domains remain separate work. This adds four sources,
-with no new resource channel or chiplet.
+nonzero-transfer domains remain separate work. The complete one-hop
+family now has six sources, with no new resource channel or chiplet.
