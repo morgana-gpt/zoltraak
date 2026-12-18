@@ -2,7 +2,7 @@ import ZkEvm.WordDsl.CallInputs
 import ZkEvm.WordDsl.OpcodeSet
 
 /-! Zero-explicit-value depth-limit outcome in the current ordinary,
-nonempty, nonnative resolved domain. The actual cold depth is literal
+empty or nonempty, nonnative resolved no-touch domain. The actual cold depth is literal
 1024; no independent depth advice or depth comparison is required. The
 producer already reserved a zero result and cleared return data. This
 source preserves that state and post-lookup gas, then resumes the cached
@@ -31,15 +31,13 @@ def source : Except String Source := do
     name := "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_depth_limit_soft_failure"
     inputs := CallInputs.zeroValueInputs ++ #[
       named "executed_code_owner" "Resolved ordinary immutable-code owner",
-      named "executed_code_size" "Resolved positive semantic code length",
+      named "executed_code_size" "Resolved complete semantic code length; zero is allowed",
       named "recipient_nonce" "Original recipient account nonce",
       named "recipient_code_owner" "Original recipient immutable-code owner",
       named "recipient_code_size_exists" "Original recipient packed code size/existence",
       named "recipient_persistent_epoch" "Original recipient full persistent epoch",
       named "parent_depth_time" "Previous timestamp of the actual parent depth field"]
     instructions := lookup.instructions ++ #[
-      instruction "nonempty_code" "This source keeps the current nonempty resolved scope explicit"
-        (.sub64 (word "executed_code_size") (literal 1) (some false)),
       instruction "cached_parent_fault" "Canonical shared-fault bit of the actual cached dispatch"
         (.slice (word "parent_dispatch") 16 1),
       instruction "resumed_parent_hot" "Preserve packed parent hot; discard gas only for cached shared fault"
