@@ -57,6 +57,21 @@ fn unique(rows: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     Ok(selected[0].clone())
 }
 
+/// Actual nonempty code bytes proposed for one owned catalogue job. Formatting
+/// does not authenticate this object: the scanner/hash components check digest.
+pub struct CodeImage {
+    pub digest: [u64; 4],
+    pub bytes: Vec<u8>,
+}
+impl CodeImage {
+    pub fn from_hex(digest: &str, bytes: &str) -> Result<Self> {
+        require(digest.len() == 66, "code digest must encode exactly 32 bytes")?;
+        let image = Self {digest:limbs(&json!(digest))?,bytes:hexadecimal(&json!(bytes))?};
+        require(!image.bytes.is_empty(), "empty code has no nonempty catalogue job")?;
+        Ok(image)
+    }
+}
+
 pub struct RootPrelude {
     pub admission: admitted_message::AdmittedMessage,
     pub frames: Frames,
@@ -68,6 +83,8 @@ pub struct RootPrelude {
     /// Last generated RAM word per namespace/owner/index, for subsequent advice.
     pub memory: BTreeMap<(u64, u64, u64), Vec<u64>>,
     pub code_handle: u64,
+    /// Handles are allocated by actual loader components, never by input data.
+    pub code_handles: BTreeMap<[u64; 4], u64>,
     pub next_owner: u64,
 }
 struct Builder<'a> {
@@ -132,7 +149,8 @@ impl Builder<'_> {
     }
     fn load_code(&mut self, request: Vec<u64>, code: &[u8], digest: [u64; 4]) -> Result<Vec<u64>> {
         let handle = self.prelude.next_owner;
-        self.prelude.code_handle = handle;
+        require(self.prelude.code_handles.insert(digest, handle).is_none(),
+            "duplicate owned code catalogue digest")?;
         let mut inputs = request[1..].to_vec(); inputs.push(handle);
         let messages = self.kernel("code_load_direct", inputs, None)?;
         let mut cursor = unique(&messages.sends, 37)?;
@@ -172,6 +190,16 @@ impl Builder<'_> {
 /// Inputs come from the pinned bundle, independently authenticated parent facts
 /// and previously checked S0/P0/Q0 accounting file. This generates advice only.
 pub fn generate(program: &Program, names: &[String], bundle: &Value, facts: &Value, boundaries: &Value) -> Result<RootPrelude> {
+    generate_with_code_images(program, names, bundle, facts, boundaries, &[])
+}
+
+/// Load the root image first, then distinct additional images in deterministic
+/// digest-limb order. Every job consumes the actual catalogue cursor and owner
+/// frontier, and every completion rejoins that cursor before execution starts.
+/// Additional images are witness input data; their later account/manifest links
+/// still require complete trie/message closure.
+pub fn generate_with_code_images(program: &Program, names: &[String], bundle: &Value, facts: &Value,
+    boundaries: &Value, additional_images: &[CodeImage]) -> Result<RootPrelude> {
     require(bundle["source_profile"] == "Ethereum mainnet historical Shanghai; not Osaka"
         && number(&bundle["block"]["number"])? == BLOCK && facts["bundle_sha256"] == BUNDLE_SHA
         && boundaries["bundle_sha256"] == BUNDLE_SHA, "tx0 pinned input identity")?;
@@ -199,23 +227,39 @@ pub fn generate(program: &Program, names: &[String], bundle: &Value, facts: &Val
     let digest = limbs(&target["code_hash"])?;
     let code = hexadecimal(&bundle["code_by_keccak256"][text(&target["code_hash"])?])?;
     require(!code.is_empty() && code.len() != 23 && code[0] == 0x73, "tx0 actual ordinary nonempty code")?;
+    let mut other_images = BTreeMap::new();
+    for image in additional_images {
+        require(!image.bytes.is_empty(), "empty extra code image")?;
+        if image.digest == digest {
+            require(image.bytes == code, "conflicting root code image with same digest")?;
+        } else if let Some(old) = other_images.insert(image.digest, &image.bytes) {
+            require(old == &image.bytes, "conflicting additional images with same digest")?;
+        }
+    }
+    let catalogue_count = other_images.len().checked_add(1).ok_or_else(|| invalid("code catalogue count overflow"))?;
+    require(catalogue_count <= u32::MAX as usize, "code catalogue exceeds 32-bit job count")?;
     let sender_balance = limbs(&phase["preparation_changes"][CALLER]["balance"])?;
     let target_balance = limbs(&target["balance"])?;
     let run = admission.run;
     let mut builder = Builder {program, names, prelude:RootPrelude {admission, frames:vec![vec![];names.len()],
-        steps:vec![],control:vec![],balance:BTreeMap::new(),memory:BTreeMap::new(),code_handle:0,next_owner:FRAME}};
+        steps:vec![],control:vec![],balance:BTreeMap::new(),memory:BTreeMap::new(),code_handle:0,
+        code_handles:BTreeMap::new(),next_owner:FRAME}};
     let mut inputs = normalized.authorization[1..].to_vec();
-    inputs.extend([FRAME,1 << 20,1024,1_000_000,1 << 20,1_000_000,1,1 << 20]);
+    inputs.extend([FRAME,1 << 20,1024,1_000_000,1 << 20,1_000_000,catalogue_count as u64,1 << 20]);
     let messages = builder.kernel("root_message_begin", inputs, None)?;
     let pending = unique(&messages.sends, 91)?;
-    let catalogue = unique(&messages.sends, 94)?;
-    let mut inputs = catalogue[1..].to_vec(); inputs.extend([builder.prelude.next_owner,code.len() as u64]); inputs.extend(digest);
-    let messages = builder.kernel("root_catalogue_request", inputs, None)?;
-    let waiting = unique(&messages.sends, 94)?;
-    let ready = builder.load_code(unique(&messages.sends, 36)?, &code, digest)?;
-    let mut inputs = waiting[1..].to_vec(); inputs.push(ready[3]);
-    let messages = builder.kernel("root_catalogue_join", inputs, None)?;
-    let catalogue = unique(&messages.sends, 94)?;
+    let mut catalogue = unique(&messages.sends, 94)?;
+    for (image_digest, image_bytes) in std::iter::once((digest, &code)).chain(other_images.into_iter()) {
+        let mut inputs = catalogue[1..].to_vec();
+        inputs.extend([builder.prelude.next_owner,image_bytes.len() as u64]); inputs.extend(image_digest);
+        let messages = builder.kernel("root_catalogue_request", inputs, None)?;
+        let waiting = unique(&messages.sends, 94)?;
+        let ready = builder.load_code(unique(&messages.sends, 36)?, image_bytes, image_digest)?;
+        let mut inputs = waiting[1..].to_vec(); inputs.push(ready[3]);
+        let messages = builder.kernel("root_catalogue_join", inputs, None)?;
+        catalogue = unique(&messages.sends, 94)?;
+    }
+    builder.prelude.code_handle = builder.prelude.code_handles[&digest];
     let mut inputs = pending[1..].to_vec(); inputs.push(catalogue[4]);
     let messages = builder.kernel("root_catalogue_finish", inputs, None)?;
     let metadata = [number(&target["nonce"])?,builder.prelude.code_handle,code.len() as u64,1];
