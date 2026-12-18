@@ -26,7 +26,7 @@ impl<'a> WordView<'a> {
             segments: vec![WordSegment { start: 0, words }],
         }
     }
-    fn get(&self, index: usize) -> u64 {
+    pub(super) fn get(&self, index: usize) -> u64 {
         if index >= self.live {
             return 0;
         }

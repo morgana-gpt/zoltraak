@@ -12,6 +12,9 @@ pub mod code_byte;
 pub mod dyadic;
 pub mod factored;
 pub mod functional;
+pub mod fused_coefficients;
+#[cfg(feature = "prover")]
+pub mod fused_prefix;
 pub mod keccak;
 pub mod keccak_state;
 pub mod mask64;
