@@ -37,10 +37,18 @@ fn source(rows:&[usize])->Outcome<SparseProgram>{
     sparse.components=vec![placeholder;CATALOGUE_SLOTS+1];
     for(compact_index,&index)in active.iter().enumerate(){sparse.components[index]=lowered[compact_index];}
     sparse.components[ENTRY]=lowered[active.len()];
+    let mut receipt_id_rewrites=0;
     for entry in &mut sparse.tensor{
         let old=entry.component as usize;
+        // The generated public receipt embeds its component ID as a WORD,
+        // independently of Entry.component's tensor coordinate.
+        if old==active.len() && matches!(entry.channel,Channel::Right) && entry.row==1 && entry.column.is_none(){
+            assert_eq!(entry.coefficient,[active.len()as u64,0]);
+            entry.coefficient=[ENTRY as u64,0];receipt_id_rewrites+=1;
+        }
         entry.component=if old==active.len(){ENTRY}else{active[old]}as u32;
     }
+    assert_eq!(receipt_id_rewrites,1);
     sparse.entry=ENTRY as u32;
     let mut counts=vec![[0usize;3];CATALOGUE_SLOTS+1];
     for entry in &sparse.tensor{

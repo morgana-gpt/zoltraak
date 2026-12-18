@@ -51,12 +51,20 @@ def main():
                           synthetic_rows=active[index]["boolean_rows"] if index in active else 0,
                           visits=1 if index in active else 0))
     assert len(slots) == 415 and sum(slot["visits"] for slot in slots) == 352
+    active_index_digest = hashlib.sha256("".join(f"{body['inventory_index']}\n" for body in bodies).encode()).hexdigest()
+    geometry_digest = hashlib.sha256("".join(f"{body['inventory_index']},{body['boolean_rows']},{body['input_groups']}\n" for body in bodies).encode()).hexdigest()
+    assert active_index_digest == "f2ff3f7c1d92fbbc4b5664abe4bbc64c9afcde8578a8bdd60e4760ac40907d6d"
+    assert geometry_digest == "a9341345eb54332f1ba8c67e77be0d03cd1b005f3ef5f063ea0fe978429efa4f"
     result = dict(scope="Synthetic valid AND relations preserving the reviewed per-source Boolean row counts, not actual EVM semantics or a payload prediction",
                   inventory_commit=PINNED, inventory_path=CSV, inventory_csv_sha256=SHA,
+                  active_index_ascii_lines_sha256=active_index_digest,
+                  index_rows_groups_csv_lines_sha256=geometry_digest,
                   ordinary_population_before_zero_omission=364, catalogue_slots=slots, entry_slot=415, retained_bodies=bodies, zero_boolean_bodies_omitted=zeros,
                   documented_no_caller_ordinary_bodies_excluded=[record["name"] for record in omitted],
                   distinguished_sources_excluded=unsupported, actual_ragged_boolean_rows=655888,
-                  native_field_rows_not_modeled=sum(int(record["native_field_rows"]) for record in population),
+                  population_native_field_rows_not_modeled=sum(int(record["native_field_rows"]) for record in population),
+                  active_positive_body_native_field_rows_not_modeled=sum(int(record["native_field_rows"]) for record in population
+                                                                        if int(record["actual_ragged_boolean_rows"]) > 0),
                   real_boolean_affine_terms_not_reproduced=sum(int(record["boolean_affine_terms"]) for record in population),
                   synthetic_boolean_affine_terms=3*655888,
                   synthetic_input_groups=sum(body["input_groups"] for body in bodies),
