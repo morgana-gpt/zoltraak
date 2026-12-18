@@ -1,0 +1,87 @@
+{
+  "gas": "Child gas range 32 and zero bit 32 carry bind the packed addition; the dispatch mask clears gas only for exactly shared fault 65536, preserving height/extent.",
+  "journal": "Actual two-entry restore/done is included on exceptional failure; pre/post public snapshot tuples do not replace zero declarations and real append producers.",
+  "linked_proofs": [
+    {
+      "components": [
+        "frame_call_return_success",
+        "copy_resource_slice_done",
+        "copy_resource_resume",
+        "opcode_STOP_0x00_variant_1",
+        "opcode_family_RETURN_0xF3__REVERT_0xFD_empty"
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "proof_bytes": 68944,
+      "rejected_locally_valid_or_missing_controls": 2,
+      "success": true
+    },
+    {
+      "components": [
+        "frame_call_return_failure",
+        "revert_word",
+        "revert_done",
+        "frame_call_return_after_rollback",
+        "copy_resource_slice_done",
+        "copy_resource_resume",
+        "opcode_STOP_0x00_variant_1",
+        "opcode_family_RETURN_0xF3__REVERT_0xFD_source_fault",
+        "shared_fault"
+      ],
+      "counts": [
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "proof_bytes": 68232,
+      "rejected_locally_valid_or_missing_controls": 3,
+      "success": false
+    }
+  ],
+  "local_proofs": [
+    {
+      "image_words": 129,
+      "primary_words": 59,
+      "proof_bytes": 73472,
+      "source": "frame_call_return_success",
+      "visits": 65
+    },
+    {
+      "image_words": 130,
+      "primary_words": 54,
+      "proof_bytes": 71456,
+      "source": "frame_call_return_failure",
+      "visits": 65
+    },
+    {
+      "image_words": 5,
+      "primary_words": 16,
+      "proof_bytes": 66576,
+      "source": "frame_call_return_after_rollback",
+      "visits": 65
+    }
+  ],
+  "native_guard_cases": 1657,
+  "saved_context_abi": "0x110=[parent,code,size,PC]; 0x111=[packed_hot,dispatch,0,0]; 0x112=[output_offset,capacity,mark,0]. Three cells share one timestamp. Mixed legacy representation is rejected.",
+  "scope": "Packed CALL return from fixed child-control/saved-context snapshots through an actual empty RETURN or stack-failing RETURN, real rollback, zero-length copy completion/resume and parent STOP. Initial call-entry producers, nonempty return copying, journal append producers and complete EVM execution are outside this fragment check.",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "canonical_export_sha256": "324c1cabeb201b0efeade8a29b5fb302eb8a504855da107ba437b9c05fbaa8c8",
+  "local_artifacts": [
+    ".local/export-frame-return-chain.lean",
+    ".local/word-dsl-v2-frame-return-chain.json",
+    ".local/check-frame-return-family.rs",
+    ".local/frame-return-proof-report.json"
+  ]
+}
