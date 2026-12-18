@@ -45,12 +45,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let mut raw = std::array::from_fn(|port| {
                     std::array::from_fn(|bit| value(seed * 4096 + 64 * port + bit))
                 });
-                // Actual canonical shape: outgoing has only its low bit; residual
-                // is identically zero. Raw values are field-valued slice claims.
+                // Synthetic slices retain the canonical affine carrier relation:
+                // outgoing has only its low bit; residual is A XOR B XOR Sum.
+                // Only the residual's low bit is zero, not its upper carries.
                 raw[3] = [E::ZERO; 64];
                 raw[3][0] = value(seed + 911);
-                raw[4] = [E::ZERO; 64];
                 raw[2][0] = raw[0][0] + raw[1][0];
+                raw[4] = std::array::from_fn(|bit| raw[0][bit] + raw[1][bit] + raw[2][bit]);
                 Input {
                     challenges: std::array::from_fn(|i| value(seed * 32 + i)),
                     raw,
@@ -120,7 +121,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "scope":"isolated portable serial RingMap and Add claims arithmetic; no proof or transcript cost",
             "runtime_source":"ca7f61532c73a9b829cf632693a5244de7cb42f1",
             "native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),
-            "allocator":"system","serial_kernel":true,"samples":observations,
+        "allocator":"system","serial_kernel":true,"synthetic_slices":true,
+        "residual_carrier":"A XOR B XOR Sum, low bit zero","samples":observations,
         }))?,
     )?;
     Ok(())

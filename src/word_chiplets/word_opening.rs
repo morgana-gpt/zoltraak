@@ -160,6 +160,7 @@ impl WordProverSession {
         &self,
         functional: &super::factored::FactoredPullback,
     ) -> Result<pcs::stack_open::FactoredBasisGeometry> {
+        let _span = tracing::info_span!("Direct factor geometry").entered();
         use primitives::field::F128;
         functional.validate()?;
         if functional.stack_log != self.log_words {
@@ -200,6 +201,7 @@ impl WordProverSession {
         use primitives::field::F128;
         use std::time::Instant;
         let started = Instant::now();
+        let preparation_span = tracing::info_span!("Direct claim preparation").entered();
         let geometry = self.factored_geometry(functional)?;
         if coefficients.is_some_and(|values| values.len() != self.word_count) {
             return Err(invalid("identity coefficient prefix length mismatch"));
@@ -240,9 +242,14 @@ impl WordProverSession {
         };
         let dense =
             coefficients.map(|values| values.iter().map(|x| F128::new(x.c0, x.c1)).collect());
+        drop(preparation_span);
         let claim_preparation_ms = started.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
-        let span = tracing::info_span!("Word factored PCS opening").entered();
+        let span = if identity {
+            tracing::info_span!("Word identity PCS opening").entered()
+        } else {
+            tracing::info_span!("Word factored PCS opening").entered()
+        };
         if let Some(dense) = dense {
             pcs::stack_open::open_dense_linear_whir_stacked(
                 &mut self.transcript,
