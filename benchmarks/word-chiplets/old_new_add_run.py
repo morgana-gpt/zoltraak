@@ -29,6 +29,8 @@ if cargo_json is None:
     raise RuntimeError('provide --cargo-json when the frozen manifest does not identify it')
 cargo_json = FROZEN / cargo_json
 build = [json.loads(line) for line in cargo_json.read_text().splitlines() if line.startswith('{')]
+shutil.copy2(cargo_json, OUT / 'cargo-artifacts.jsonl')
+shutil.copy2(manifest_path, OUT / 'frozen-runtime-manifest.json')
 runtime = OUT / 'runtime'
 runtime.mkdir()
 
