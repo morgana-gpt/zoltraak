@@ -11,6 +11,7 @@ pub struct Profile(Arc<Mutex<State>>);
 struct State {
     next: u64,
     names: HashMap<u64, &'static str>,
+    fields: HashMap<u64, BTreeMap<String, serde_json::Value>>,
     entered: HashMap<std::thread::ThreadId, Vec<Frame>>,
     totals: BTreeMap<&'static str, (usize, f64)>,
     paths: BTreeMap<Vec<&'static str>, (usize, f64, f64)>,
@@ -25,6 +26,15 @@ impl Profile {
     pub fn report(&self) -> serde_json::Value {
         serde_json::to_value(&self.0.lock().unwrap().totals).unwrap()
     }
+    /// Public tracing metadata; separate from wall-time aggregation.
+    pub fn field_report(&self) -> serde_json::Value {
+        let state = self.0.lock().unwrap();
+        let mut entries: Vec<_> = state.fields.iter().filter(|(_, fields)| !fields.is_empty())
+            .map(|(&id, fields)| serde_json::json!({"id":id,"name":state.names[&id],"fields":fields}))
+            .collect();
+        entries.sort_by_key(|entry| entry["id"].as_u64().unwrap());
+        serde_json::Value::Array(entries)
+    }
     pub fn tree_report(&self) -> serde_json::Value {
         let state = self.0.lock().unwrap();
         assert!(state.entered.values().all(Vec::is_empty));
@@ -32,6 +42,17 @@ impl Profile {
             serde_json::json!({"path":path,"calls":calls,"inclusive_ms":inclusive_ms,"exclusive_ms":exclusive_ms})
         ).collect();
         serde_json::to_value(paths).unwrap()
+    }
+}
+#[derive(Default)]
+struct Fields(BTreeMap<String, serde_json::Value>);
+impl tracing::field::Visit for Fields {
+    fn record_u64(&mut self, field: &tracing::field::Field, value: u64) {
+        self.0.insert(field.name().to_string(), value.into());
+    }
+    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+        self.0
+            .insert(field.name().to_string(), format!("{value:?}").into());
     }
 }
 impl Subscriber for Profile {
@@ -43,9 +64,22 @@ impl Subscriber for Profile {
         state.next += 1;
         let id = state.next;
         state.names.insert(id, attrs.metadata().name());
+        let mut fields = Fields::default();
+        attrs.record(&mut fields);
+        state.fields.insert(id, fields.0);
         Id::from_u64(id)
     }
-    fn record(&self, _: &Id, _: &Record<'_>) {}
+    fn record(&self, id: &Id, values: &Record<'_>) {
+        let mut fields = Fields::default();
+        values.record(&mut fields);
+        self.0
+            .lock()
+            .unwrap()
+            .fields
+            .entry(id.into_u64())
+            .or_default()
+            .extend(fields.0);
+    }
     fn record_follows_from(&self, _: &Id, _: &Id) {}
     fn event(&self, _: &Event<'_>) {}
     fn enter(&self, id: &Id) {

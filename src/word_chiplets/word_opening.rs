@@ -103,15 +103,38 @@ impl WordProverSession {
         use primitives::transcript::ProverState;
         let (log_words, lanes, iv) = parameters(words.len())?;
         let written = lanes << (log_words - leanvm_verifier::INITIAL_FOLDING_FACTOR);
-        let mut stack: Vec<F64> = words.iter().copied().map(F64).collect();
-        stack.resize(written, F64::ZERO);
-        let (commitment, data) = pcs::whir::commit(&stack, log_words, 1);
-        let mut transcript = ProverState::new(
-            iv.words(),
-            session_digest(domain, public_context, words.len()).words(),
+        let mut stack: Vec<F64> =
+            tracing::info_span!("Word primary stack collection", word_count = words.len())
+                .in_scope(|| words.iter().copied().map(F64).collect());
+        let padding_span = tracing::info_span!(
+            "Word stack written-lane padding",
+            length_before = stack.len(),
+            capacity_before = stack.capacity(),
+            written_words = written,
+            length_after = tracing::field::Empty,
+            capacity_after = tracing::field::Empty
         );
-        transcript.add_root(&commitment.root);
-        let ood = pcs::ood::ood_sample(&mut transcript, &stack, log_words);
+        padding_span.in_scope(|| stack.resize(written, F64::ZERO));
+        padding_span.record("length_after", stack.len());
+        padding_span.record("capacity_after", stack.capacity());
+        let (commitment, data) = tracing::info_span!(
+            "Word base PCS commitment",
+            written_words = stack.len(),
+            stack_capacity = stack.capacity(),
+            log_words
+        )
+        .in_scope(|| pcs::whir::commit(&stack, log_words, 1));
+        let mut transcript =
+            tracing::info_span!("Word commitment transcript setup").in_scope(|| {
+                let mut transcript = ProverState::new(
+                    iv.words(),
+                    session_digest(domain, public_context, words.len()).words(),
+                );
+                transcript.add_root(&commitment.root);
+                transcript
+            });
+        let ood = tracing::info_span!("Word initial OOD sample")
+            .in_scope(|| pcs::ood::ood_sample(&mut transcript, &stack, log_words));
         Ok(Self {
             word_count: words.len(),
             log_words,
