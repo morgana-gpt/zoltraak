@@ -29,3 +29,6 @@ pub mod word_opening;
 
 pub mod staged;
 mod staged_prefix;
+
+#[cfg(feature = "prover")]
+mod implicit_tiles;

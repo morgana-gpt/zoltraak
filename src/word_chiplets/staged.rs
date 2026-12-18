@@ -37,6 +37,8 @@ pub struct StagedProfile {
     pub image_prefix_capacity_bytes: usize,
     pub projected_capacity_bytes: usize,
     pub primary_prefix_capacity_bytes: usize,
+    pub primary_dense_coefficient_bytes_avoided: usize,
+    pub primary_field_capacity_bound_bytes: usize,
 }
 struct Plan {
     rows: Vec<(usize, usize)>,
@@ -584,37 +586,39 @@ mod prover {
         ps.add_scalar(native(value));
         (point, value)
     }
-    fn primary_weights(
+    fn primary_pieces(
         plan: &Plan,
         layout: &WordLayout<'_>,
         source: &[E],
-        word_count: usize,
-    ) -> Vec<F128> {
+    ) -> Vec<crate::verifier::prover::tiles::Piece> {
+        use crate::verifier::prover::tiles::Piece;
         let (visit, rest) = source.split_at(plan.visit_bits);
         let (column, component) = rest.split_at(plan.column_bits);
-        let n = layout.primary.counts().iter().copied().max().unwrap_or(0) as usize;
-        let width = layout.primary.widths().iter().copied().max().unwrap_or(0) as usize;
-        let visits: Vec<_> = super::super::weight_table::scaled_eq_prefix(visit, n, E::ONE)
-            .into_iter()
-            .map(native)
-            .collect();
-        let columns: Vec<_> = super::super::weight_table::scaled_eq_prefix(column, width, E::ONE)
-            .into_iter()
-            .map(native)
-            .collect();
-        let mut out = vec![F128::ZERO; word_count];
-        for tile in layout.primary.tiles() {
-            let scale = native(eq(component, tile.component as usize));
-            let count = 1usize << tile.visit_log;
-            for w in 0..1usize << tile.word_log {
-                let scale = scale * columns[tile.word_start as usize + w];
-                for v in 0..count {
-                    out[tile.source_offset + w * count + v] =
-                        scale * visits[tile.visit_start as usize + v];
+        layout
+            .primary
+            .tiles()
+            .iter()
+            .map(|tile| {
+                let (v, w) = (tile.visit_log as usize, tile.word_log as usize);
+                let scale = mul(
+                    eq(component, tile.component as usize),
+                    mul(
+                        eq(&visit[v..], tile.visit_start as usize >> v),
+                        eq(&column[w..], tile.word_start as usize >> w),
+                    ),
+                );
+                Piece {
+                    base: tile.source_offset,
+                    point: visit[..v]
+                        .iter()
+                        .chain(&column[..w])
+                        .copied()
+                        .map(native)
+                        .collect(),
+                    scale: native(scale),
                 }
-            }
-        }
-        out
+            })
+            .collect()
     }
     pub(super) fn prove(
         layout: &WordLayout<'_>,
@@ -688,16 +692,29 @@ mod prover {
         let mut source = image[..plan.visit_bits].to_vec();
         source.extend(matrix_point);
         let stage = Instant::now();
-        let weights = primary_weights(&plan, layout, &source, words.len());
-        let mut pair = [Pair::words(weights, words)];
-        profile.primary_prefix_capacity_bytes = pair[0].capacity_bytes();
+        let pieces = primary_pieces(&plan, layout, &source);
+        profile.primary_prefix_capacity_bytes = words.capacity() * 8
+            + pieces.capacity() * std::mem::size_of::<crate::verifier::prover::tiles::Piece>()
+            + pieces
+                .iter()
+                .map(|p| p.point.capacity() * 16)
+                .sum::<usize>();
+        profile.primary_dense_coefficient_bytes_avoided = words.len() * 16;
+        profile.primary_field_capacity_bound_bytes = (words.len().div_ceil(2).next_multiple_of(2)
+            + words.len().div_ceil(4).next_multiple_of(2))
+            * 16;
         profile.primary_coefficients_ms = ms(stage);
         let stage = Instant::now();
-        let point = staged_prefix::prove(&mut pair, bits(layout.primary.word_count().max(1)), ps);
-        let value = scalar(pair[0].terminal().1);
+        let (point, value) = super::super::implicit_tiles::prove(
+            ps,
+            bits(layout.primary.word_count().max(1)),
+            pieces,
+            words,
+        );
+        let point = point.into_iter().map(scalar).collect();
+        let value = scalar(value);
         ps.add_scalar(native(value));
         profile.primary_sumcheck_ms = ms(stage);
-        drop(pair);
         Ok((WordEvaluation { point, value }, profile))
     }
 }
