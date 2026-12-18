@@ -61,6 +61,22 @@ impl<'a> TransportLayout<'a> {
             Self::Repeated(layout) => layout.pullback(weights),
         }
     }
+    pub fn pullback_terms(
+        &self,
+        terms: &[ImageTerm],
+    ) -> Result<(MatrixPullback, RepeatedAdjointProfile)> {
+        match self {
+            Self::Repeated(layout) => super::repeated_adjoint::pullback(
+                &layout.map,
+                &layout.routing,
+                &layout.shapes,
+                terms,
+            ),
+            Self::Dyadic(_) => Err(invalid(
+                "dyadic transport cannot use repeated functional adjoint",
+            )),
+        }
+    }
 }
 
 pub(super) struct RepeatedLayout {
@@ -69,6 +85,7 @@ pub(super) struct RepeatedLayout {
     // Reuse only signature/count metadata. The legacy `tiles` member is EMPTY.
     shapes: Vec<DyadicChipletShape>,
     map: RepeatedMap,
+    routing: Vec<RepeatedRouting>,
 }
 impl RepeatedLayout {
     pub fn compile(
@@ -132,6 +149,7 @@ impl RepeatedLayout {
         }
         let mut offsets = vec![0usize; shapes.len()];
         let mut blocks = vec![];
+        let mut routing = vec![];
         for (component_index, (component, &count)) in components.iter().zip(counts).enumerate() {
             for invocation in &component.invocations {
                 let index = registry
@@ -153,6 +171,10 @@ impl RepeatedLayout {
                         }
                     })
                     .collect();
+                routing.push(RepeatedRouting {
+                    chiplet: invocation.chiplet,
+                    first: offsets[index],
+                });
                 blocks.push(RepeatedBlock {
                     source_offset: source_offsets[component_index] as u64,
                     source_visit_stride: u64::from(component.matrix.witness_words),
@@ -182,6 +204,7 @@ impl RepeatedLayout {
             counts: counts.to_vec(),
             shapes,
             map,
+            routing,
         })
     }
     fn pack(&self, frames: &[Vec<Vec<u64>>]) -> Result<Vec<u64>> {
