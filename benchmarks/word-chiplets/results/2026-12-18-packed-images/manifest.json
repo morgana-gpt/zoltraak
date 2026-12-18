@@ -1,0 +1,103 @@
+{
+  "candidate_source_commit": "60f7d3a7cb0b67765f86fa2d0f18755a05dab4b1",
+  "reference_source_commit": "662f894f4f5d15e6a8b65d6d8451178a6a8e4e67",
+  "retained_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1",
+  "execution_order": [
+    "candidate",
+    "reference"
+  ],
+  "timing_scope": "complete proving includes packing, commitment/OOD, local checks, bus receipt and WHIR; witness generation and key/source preparation excluded",
+  "samples_per_backend": 3,
+  "warmups": 1,
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "allocator": "system",
+  "frozen_reference_manifest_sha256": null,
+  "frozen_reference_provenance": "benchmarks/word-chiplets/results/2026-12-18-add-attribution/manifest.json",
+  "driver_source_commit": "e128937",
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "--edition",
+        "2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean-agents/word-packed-images/benchmarks/word-chiplets/packed_image_check.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/librcs-01d26c1d6a2cc638.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/images"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "rustc",
+        "--edition",
+        "2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean-agents/word-chiplets/benchmarks/word-chiplets/add_attribution.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/librcs-01d26c1d6a2cc638.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libtracing-c043eecb5da63947.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime/libverifier-1df672ea22ae240d.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/comparison"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/comparison",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/addition",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/homogeneous-profile-v1/result/proofs/old-1.proof",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-comparison-v1/candidate/addition/salt1.proof"
+      ],
+      "returncode": 0,
+      "seconds": 3.4674289270769805
+    }
+  ],
+  "reference_command": {
+    "command": [
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/add-attribution-v1/comparison",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/packed-images-v1/reference-addition",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/homogeneous-profile-v1/result/proofs/old-1.proof",
+      "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-comparison-v1/candidate/addition/salt1.proof"
+    ],
+    "returncode": 0,
+    "seconds": 3.6371092550689355
+  },
+  "files": {
+    "build-manifest.json": "6154bc33aabbe45bb16af451d801d6ff782c14b433e8d7ad7439f0965fac2a48",
+    "candidate.json": "560a0cf0aaa499afef83b506749965b48efd530fca0134b2f41b2491bda5e09f",
+    "feature-checks.json": "b0ebc67df7df9b1f75226adf2aaabbea010c365c51e83c2e9b7d1f89af2e7e74",
+    "images.json": "0701b79fd02dc7ab2eb208fa1e8ce0cc03a410110128899b93aa436556f7f9d7",
+    "reference.json": "8785f41b5c79960cb1c5e724129c53b37008d36d6577e22c8678bd1329fd552a",
+    "runtime-manifest.json": "fc10c8574af134ea4a3c2ff237502eff5ecec63bb047524987c9719da996d652",
+    "summary.json": "eae25ebf6dfa41611901b17ba11dc412a01bbf00450c2abd65c14f82066ecc1a"
+  }
+}

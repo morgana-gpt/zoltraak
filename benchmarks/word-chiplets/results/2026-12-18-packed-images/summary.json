@@ -1,0 +1,182 @@
+{
+  "scope": "unchanged affine matrix and two tilings; packed-primary prover data generation only, no new proof format",
+  "fixture": "1,048,576 nonoverflowing u64 ADD operations plus entry receipt",
+  "word_paths": {
+    "frame evaluator": {
+      "prover_median_ms": 260.323216,
+      "prover_min_ms": 250.67735299999998,
+      "prover_max_ms": 316.304421,
+      "verifier_median_ms": 4.566401,
+      "matrix_and_secondary_tiling_median_ms": 20.510529
+    },
+    "packed primary evaluator": {
+      "prover_median_ms": 244.956149,
+      "prover_min_ms": 236.699099,
+      "prover_max_ms": 295.01317900000004,
+      "verifier_median_ms": 4.524121,
+      "matrix_and_secondary_tiling_median_ms": 4.962502
+    }
+  },
+  "paired_old_controls": {
+    "frame evaluator": {
+      "prover_median_ms": 208.97017200000002,
+      "prover_min_ms": 202.854937,
+      "prover_max_ms": 221.46389299999998,
+      "verifier_median_ms": 4.586012
+    },
+    "packed primary evaluator": {
+      "prover_median_ms": 207.499389,
+      "prover_min_ms": 202.433307,
+      "prover_max_ms": 225.534993,
+      "verifier_median_ms": 4.642411
+    }
+  },
+  "equal_full_proof_streams": [
+    {
+      "name": "direct-0.proof",
+      "bytes": 213920,
+      "sha256": "ce1f7c895ce931dfa74abbc478798ffed6db10851aeecd44136253720ee78b27"
+    },
+    {
+      "name": "direct-1.proof",
+      "bytes": 213720,
+      "sha256": "ba98af65576a724f1a05b67521e4c25a38ffc5600df69e0a51bd6bb05ee26f67"
+    },
+    {
+      "name": "direct-2.proof",
+      "bytes": 214720,
+      "sha256": "4e96d19d4bf48ea76e4e20af798f484b5c20179768d5c525b3c59d82ace08876"
+    },
+    {
+      "name": "direct-3.proof",
+      "bytes": 215224,
+      "sha256": "8912acad1a60824d551758dfb84f4169545dc1eb3185ee51030fc9d770d3fb00"
+    },
+    {
+      "name": "old-0.proof",
+      "bytes": 222369,
+      "sha256": "797691a965115860caf3dc178d39d164e968c90f56d92e7ea8c55e691977abf7"
+    },
+    {
+      "name": "old-1.proof",
+      "bytes": 222745,
+      "sha256": "13fdc4c2a03ed3a2f63f6d2a5854e0d4f846adec22ac494fb75cc6fce56693c1"
+    },
+    {
+      "name": "old-2.proof",
+      "bytes": 220993,
+      "sha256": "c16e1a2f4aa4453f668661d9b860e736dbc3f45f975c59b55c63d7af63e31e0c"
+    },
+    {
+      "name": "old-3.proof",
+      "bytes": 222017,
+      "sha256": "78d74e208e9bec3efd47377d5c240d59d646ffa42cc686cdb43af559a50f8a71"
+    }
+  ],
+  "exact_image_checks": {
+    "cases": [
+      {
+        "counts": [
+          0,
+          0,
+          0
+        ],
+        "exact_match": true,
+        "image_words": 19,
+        "oversized_rejected": true,
+        "primary_words": 0,
+        "undersized_rejected": false
+      },
+      {
+        "counts": [
+          1,
+          3,
+          5
+        ],
+        "exact_match": true,
+        "image_words": 289,
+        "oversized_rejected": true,
+        "primary_words": 62,
+        "undersized_rejected": true
+      },
+      {
+        "counts": [
+          31,
+          65,
+          127
+        ],
+        "exact_match": true,
+        "image_words": 4609,
+        "oversized_rejected": true,
+        "primary_words": 1614,
+        "undersized_rejected": true
+      },
+      {
+        "counts": [
+          16383,
+          16384,
+          16385
+        ],
+        "exact_match": true,
+        "image_words": 1179649,
+        "oversized_rejected": true,
+        "primary_words": 294916,
+        "undersized_rejected": true
+      },
+      {
+        "counts": [
+          65535,
+          65536,
+          65537
+        ],
+        "exact_match": true,
+        "image_words": 4718593,
+        "oversized_rejected": true,
+        "primary_words": 1179652,
+        "undersized_rejected": true
+      },
+      {
+        "counts": [
+          65537,
+          0,
+          3
+        ],
+        "exact_match": true,
+        "image_words": 2359297,
+        "oversized_rejected": true,
+        "primary_words": 458792,
+        "undersized_rejected": true
+      },
+      {
+        "counts": [
+          131073,
+          7,
+          1
+        ],
+        "exact_match": true,
+        "image_words": 4718593,
+        "oversized_rejected": true,
+        "primary_words": 917522,
+        "undersized_rejected": true
+      }
+    ],
+    "parallel_tile_boundaries_checked": true,
+    "scope": "packed-primary affine images equal frame-evaluated images, including zero padding",
+    "source_rows": [
+      "zero",
+      "constant",
+      "identity",
+      "affine identity",
+      "two-input XOR",
+      "three-input XOR",
+      "four terms",
+      "five mixed field terms",
+      "nonunit coefficient"
+    ],
+    "unused_chiplet_padding_checked": true,
+    "zero_width_component_checked": true
+  },
+  "accepted_full_proofs": 20,
+  "generated_false_result_proofs_rejected": 4,
+  "rss_not_measured": true
+}
