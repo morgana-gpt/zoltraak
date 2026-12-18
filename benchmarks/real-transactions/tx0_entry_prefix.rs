@@ -2334,6 +2334,18 @@ pub fn generate(
                 "compiled-pure SETUP certification failed before execution: {e}"
             ))
         })?;
+    // Exact borrowed immutable analysis only. Construction defers malformed
+    // unused-candidate errors; each gather still creates fresh solver state,
+    // resource bindings/cancellations and certified pure-reply caches.
+    let gather_templates: BTreeMap<_, _> = circuits
+        .iter()
+        .map(|(id, circuit)| {
+            (
+                *id,
+                component_inputs::GatherTemplate::new(circuit, pure_callees, &compiled),
+            )
+        })
+        .collect();
     let mut images = vec![];
     if let Some(data) = trie_data {
         let schema = if indexed { 2 } else { 1 };
@@ -2616,13 +2628,10 @@ pub fn generate(
                 let proposed_or_gathered = if let Some(inputs) = proposal {
                     Ok(GatherOutcome::Ready(inputs))
                 } else {
-                    component_inputs::gather_with_owned(
-                        circuit,
+                    gather_templates[id].gather_with_owned(
                         &c,
                         |key| l.lookup(key),
                         |flag| Ok(l.owned.get(&flag).cloned()),
-                        pure_callees,
-                        &compiled,
                         |target, arguments| {
                             let name = names.get(target as usize).ok_or_else(|| {
                                 invalid("certified pure callback ID outside program")
@@ -3290,7 +3299,8 @@ pub fn generate(
     let mut report = json!({"scope":if closed {"CLOSED actual original-component admitted-message witness; no proof or full transaction-validity claim"}
         else {"OPEN actual original-component entry fragment; no global message validation/proof"},
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,"child_entries":child_entries,
-        "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
+        "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution",
+            "prepared_gather_templates":gather_templates.len(),"dynamic_solver_and_replies_cached":false},
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
             json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
