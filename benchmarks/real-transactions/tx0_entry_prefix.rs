@@ -8,6 +8,8 @@
 mod component_inputs;
 #[path = "tx0_hash_fragment.rs"]
 mod tx0_hash_fragment;
+#[path = "tx0_journal_declarations.rs"]
+mod tx0_journal_declarations;
 #[path = "tx0_root_prelude.rs"]
 mod tx0_root_prelude;
 
@@ -44,6 +46,7 @@ const PREFIX: [(usize, u64, u64); 6] = [
 const STACK_KEY: &str = "tx0:prefix-stack-declarations";
 const COLD_KEY: &str = "tx0:prefix-cold-declarations";
 const MEMORY_KEY: &str = "tx0:prefix-memory-declarations";
+const JOURNAL_KEY: &str = "tx0:journal-declarations:";
 type Key = (u64, u64, u64);
 
 fn invalid(detail: impl Into<String>) -> Error {
@@ -143,6 +146,8 @@ struct Ledger {
     /// These are actual generated journal21/allocator27 packets, not counters.
     owned: BTreeMap<u64, Vec<u64>>,
     demands: BTreeMap<(u64, u64), Vec<u64>>,
+    /// The actual root-issued demand24, consumed once by a grouped provider.
+    journal_demand: Vec<u64>,
     control: Vec<u64>,
     /// An actual owned phase packet replaces consumed hot control during CALL.
     pending: Option<Vec<u64>>,
@@ -333,6 +338,25 @@ fn audit_gathered(gathered: &GatheredInputs, messages: &validate::WordMessages) 
                 "gathered receive{} was not emitted by the actual kernel",
                 read.receive_index
             ),
+        )?;
+    }
+    for read in &gathered.owned_reads {
+        require(
+            matches!(read.flag, 21 | 27) && messages.receives.contains(&read.tuple),
+            format!(
+                "gathered owned receive{} was not emitted by the actual kernel",
+                read.receive_index
+            ),
+        )?;
+    }
+    for row in messages
+        .receives
+        .iter()
+        .filter(|row| matches!(row.first(), Some(21 | 27)))
+    {
+        require(
+            gathered.owned_reads.iter().any(|read| read.tuple == *row),
+            "actual owned receive was not matched by the read-only gatherer",
         )?;
     }
     let mut counts = BTreeMap::<Vec<u64>, i64>::new();
@@ -676,6 +700,9 @@ fn materialize_provider(
     if l.memory.contains_key(&key) {
         return Ok(false);
     }
+    if (8..=10).contains(&key.0) {
+        return materialize_journal(program, names, p, l, key);
+    }
     let c = ExecutionControl::from_tuple(&l.control)?;
     let step = if matches!(key.0, 0 | 3 | 4) {
         let Some(demand) = l.demands.get(&(key.0, key.1)) else {
@@ -745,6 +772,86 @@ fn materialize_provider(
     } else {
         p.steps.push(step);
     }
+    Ok(true)
+}
+
+/// Rebuild exactly one grouped journal provider from current generated
+/// histories. Final rows are deferred promises consumed by declarations; only
+/// their actual zero initial outputs may seed missing execution-ledger rows.
+fn refresh_journal(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    missing_index: Option<u64>,
+) -> Result<Value> {
+    let demand = &l.journal_demand;
+    let mut endpoints: Vec<_> = l
+        .memory
+        .iter()
+        .filter(|(key, _)| (8..=10).contains(&key.0))
+        .map(|(_, row)| row.clone())
+        .collect();
+    if let Some(index) = missing_index {
+        require(
+            (8..=10).all(|namespace| !l.memory.contains_key(&(namespace, demand[1], index))),
+            "journal triple is only partially present",
+        )?;
+        for namespace in 8..=10 {
+            endpoints.push(vec![1, namespace, demand[1], index, 0, 0, 0, 0, 0]);
+        }
+    }
+    let declaration = tx0_journal_declarations::execute(program, names, demand, &endpoints)?;
+    for row in &declaration.initial_memory {
+        seed_initial(l, row.clone())?;
+    }
+    p.steps.retain(|step| {
+        !step["replacement_key"]
+            .as_str()
+            .is_some_and(|key| key.starts_with(JOURNAL_KEY))
+    });
+    let recipe_steps = declaration.steps.len();
+    for (index, mut step) in declaration.steps.into_iter().enumerate() {
+        require(
+            step["replacement_key"].is_null(),
+            "journal helper unexpectedly owns a replacement key",
+        )?;
+        step["replacement_key"] = json!(format!("{JOURNAL_KEY}{index}"));
+        p.steps.push(step);
+    }
+    Ok(
+        json!({"actual_demand":l.journal_demand,"new_index":missing_index,
+        "initial_memory":declaration.initial_memory,"final_memory":declaration.final_memory,
+        "recipe_steps":recipe_steps,"scope":"one owned provider group; final histories are promises, not current lookup authority"}),
+    )
+}
+
+fn materialize_journal(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    key: Key,
+) -> Result<bool> {
+    let demand = &l.journal_demand;
+    let head = l
+        .owned
+        .get(&21)
+        .ok_or_else(|| invalid("journal provider has no actual owned head21"))?;
+    require(
+        demand.len() == 4 && demand[0] == 24 && head.len() == 4 && head[0] == 21,
+        "journal demand/head schema",
+    )?;
+    if key.1 != demand[1] || key.1 != head[1] || key.2 != head[3] || key.2 >= demand[2] {
+        return Ok(false);
+    }
+    let report = refresh_journal(program, names, p, l, Some(key.2))?;
+    require(
+        l.memory.contains_key(&key),
+        "journal provider omitted requested initial cell",
+    )?;
+    l.audits
+        .push(json!({"provider":"coupled journal declarations","report":report}));
     Ok(true)
 }
 // Provider direction is final histories IN, authenticated initial histories
@@ -1295,6 +1402,16 @@ fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
                 .ok_or_else(|| invalid("input provider ABI"))?;
             require(a.len() == 8, "input provider ABI length")?;
             a[7] = json!(l.read(2, num(&a[1])?, num(&a[2])?)?[4]);
+        } else if key.starts_with(JOURNAL_KEY) {
+            // The complete coupled recipe was regenerated together before
+            // this per-step finalizer. Never modify just one triple or anchor.
+            require(
+                operation["kind"] == "kernel"
+                    && operation["component"]
+                        .as_str()
+                        .is_some_and(|name| name.starts_with("declare_journal_")),
+                "journal provider replacement has an unexpected operation",
+            )?;
         } else if key == "tx0:root-auxiliary" {
             let admission = serde_json::from_value(operation["job"]["admission"].clone())?;
             operation["job"] = aux_job(&admission, l)?;
@@ -1521,6 +1638,7 @@ pub fn generate(
     let mut kv = BTreeMap::<ResourceKey, Vec<u64>>::new();
     let mut owned = BTreeMap::new();
     let mut demands = BTreeMap::new();
+    let mut journal_demand = None;
     for (row, count) in p.balance.iter().filter(|(_, count)| **count > 0) {
         if row.len() == 15 && row[0] == 1 {
             require(*count == 1, "generated KV endpoint duplicated")?;
@@ -1548,12 +1666,23 @@ pub fn generate(
                 "generated journal/allocator frontier is not unique",
             )?;
         }
+        if row.first() == Some(&24) {
+            require(
+                *count == 1
+                    && row.len() == 4
+                    && row[1] == p.admission.run
+                    && journal_demand.replace(row.clone()).is_none(),
+                "root journal declaration demand is not unique",
+            )?;
+        }
     }
     let mut l = Ledger {
         memory: p.memory.clone(),
         kv,
         owned,
         demands,
+        journal_demand: journal_demand
+            .ok_or_else(|| invalid("no actual root journal declaration demand24"))?,
         control: p.control.clone(),
         pending: None,
         audits: vec![],
@@ -1627,10 +1756,11 @@ pub fn generate(
                 candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
             }) {
                 let mut pure_advice = vec![];
-                let outcome = match component_inputs::gather_with_program_calls(
+                let outcome = match component_inputs::gather_with_owned(
                     circuit,
                     &c,
                     |key| l.lookup(key),
+                    |flag| Ok(l.owned.get(&flag).cloned()),
                     pure_callees,
                     &compiled,
                     |target, arguments| {
@@ -1684,6 +1814,7 @@ pub fn generate(
                             "blocked":unresolved.blocked.iter().map(|b|json!({"receive_index":b.receive_index,
                                 "key":format!("{:?}",b.key),"reason":b.reason})).collect::<Vec<_>>(),
                             "canceled_pairs":unresolved.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+                            "owned_reads":unresolved.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
                             "canonical_choices":unresolved.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
                             "reasons":unresolved.reasons,"pure_callees":circuit.calls.iter().map(|call|&call.callee).collect::<Vec<_>>()}));
                         continue;
@@ -1756,6 +1887,7 @@ pub fn generate(
             gather_audits.push(
                 json!({"sequence":index,"component":id,"name":name,"phase":"prepare_only",
                 "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+                "owned_reads":gathered.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
                 "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
                 "pure_advice":pure_advice,"matched_reads":gathered.reads.iter().map(|r|
                     json!({"receive_index":r.receive_index,"tuple":r.tuple})).collect::<Vec<_>>()}),
@@ -1876,6 +2008,7 @@ pub fn generate(
         }
         gather_audits.push(json!({"sequence":index,"component":id,"name":name,
             "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+            "owned_reads":gathered.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
             "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
             "hash_fragment":hash_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
@@ -1890,6 +2023,15 @@ pub fn generate(
         "generic gatherer did not preserve all six validated entry steps",
     )?;
     let body_count = body_steps.len();
+    let journal_provider = if p.steps.iter().any(|step| {
+        step["replacement_key"]
+            .as_str()
+            .is_some_and(|key| key.starts_with(JOURNAL_KEY))
+    }) {
+        Some(refresh_journal(program, names, &mut p, &mut l, None)?)
+    } else {
+        None
+    };
     p.steps.extend(body_steps);
     let replacements = finalize_providers(&mut p.steps, &l)?;
     // Replay only the retained recipes; no private fragment boundary is passed
@@ -1923,6 +2065,12 @@ pub fn generate(
             *balance.entry(row.clone()).or_default() += sign;
         }
     }
+    if journal_provider.is_some() {
+        require(
+            balance.get(&l.journal_demand).copied().unwrap_or(0) == 0,
+            "retained coupled journal provider did not consume the actual demand24 once",
+        )?;
+    }
     // The real public89 authorization and90 environment facts are shown as
     // public inputs only; all other nonzero rows remain labelled OPEN.
     let open: Vec<_> = balance
@@ -1955,7 +2103,10 @@ pub fn generate(
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
-        "trace_sequence_next":index,"completed_immediate_steps":immediate_count,"call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
+        "trace_sequence_next":index,"completed_non_call_opcode_steps":immediate_count,
+        "completed_immediate_steps":immediate_count,"completed_immediate_steps_note":"compatibility alias of completed_non_call_opcode_steps; includes completed hash service/resume opcodes",
+        "call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
+        "journal_provider":journal_provider,
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
