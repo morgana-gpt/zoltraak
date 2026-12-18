@@ -98,6 +98,7 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
     while masks.keys().any(|word|!map.0.contains_key(word)) {
         passes+=1;let prior=map.0.len();
         for row in &before {
+            if row.iter().flat_map(|f|&f.terms).all(|bit|map.0.contains_key(&(bit/64))) {continue;}
             let candidates=by_shape.get(&row_shape(row)).unwrap_or_else(||panic!("missing original row shape: {id}"));
             let mut common:Option<BTreeMap<u32,u32>>=None;
             for &candidate in candidates {
@@ -118,9 +119,14 @@ pub fn compare(id:usize,old:&Component,new:&Component)->Correspondence {
     }
     let mut exact=HashMap::<Row,usize>::new();
     for row in &after {*exact.entry(row.clone()).or_default()+=1;}
+    let mut required=HashMap::<Row,usize>::new();
     for row in &before {
         let mapped=row.each_ref().map(|form|map.form(form));
-        assert_eq!(exact.get(&mapped),Some(&1),"original row lacks an unambiguous exact mapped equation: {id}");
+        *required.entry(mapped).or_default()+=1;
+    }
+    for (mapped,count) in required {
+        assert!(exact.get(&mapped).copied().unwrap_or(0)>=count,
+            "restricted layer lacks the complete original mapped row multiplicity: {id}");
     }
     for (a,b) in old.left.iter().chain(&old.right).zip(new.left.iter().chain(&new.right)) {
         for (a,b) in a.iter().zip(b) {
