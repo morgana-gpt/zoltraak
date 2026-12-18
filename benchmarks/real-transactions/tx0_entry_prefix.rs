@@ -8,6 +8,8 @@
 mod component_inputs;
 #[path = "tx0_copy_fragment.rs"]
 mod tx0_copy_fragment;
+#[path = "tx0_exp_power_two.rs"]
+mod tx0_exp_power_two;
 #[path = "tx0_hash_fragment.rs"]
 mod tx0_hash_fragment;
 #[path = "tx0_journal_declarations.rs"]
@@ -1815,39 +1817,50 @@ pub fn generate(
                 candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
             }) {
                 let mut pure_advice = vec![];
-                let outcome = match component_inputs::gather_with_owned(
-                    circuit,
-                    &c,
-                    |key| l.lookup(key),
-                    |flag| Ok(l.owned.get(&flag).cloned()),
-                    pure_callees,
-                    &compiled,
-                    |target, arguments| {
-                        let name = names
-                            .get(target as usize)
-                            .ok_or_else(|| invalid("certified pure callback ID outside program"))?;
-                        require(
-                            compiled
-                                .entry(name)
-                                .is_some_and(|entry| entry.component == target),
-                            "pure callback target lacks exact program certificate",
-                        )?;
-                        let execution = compiled.program().run(
-                            target,
-                            arguments,
-                            |_, site, context, count| {
-                                integers::witness_advice(site, context, count)
-                            },
-                        )?;
-                        validate::local_frames(&program.source, &execution.frames)?;
-                        pure_advice
-                            .push(json!({"component":target,"name":name,"arguments":arguments,
+                let proposal = if circuit.name == tx0_exp_power_two::COMPONENT {
+                    tx0_exp_power_two::propose(&c, |key| l.lookup(key))?
+                } else {
+                    None
+                };
+                let proposal_used = proposal.is_some();
+                let proposed_or_gathered = if let Some(inputs) = proposal {
+                    Ok(GatherOutcome::Ready(inputs))
+                } else {
+                    component_inputs::gather_with_owned(
+                        circuit,
+                        &c,
+                        |key| l.lookup(key),
+                        |flag| Ok(l.owned.get(&flag).cloned()),
+                        pure_callees,
+                        &compiled,
+                        |target, arguments| {
+                            let name = names.get(target as usize).ok_or_else(|| {
+                                invalid("certified pure callback ID outside program")
+                            })?;
+                            require(
+                                compiled
+                                    .entry(name)
+                                    .is_some_and(|entry| entry.component == target),
+                                "pure callback target lacks exact program certificate",
+                            )?;
+                            let execution = compiled.program().run(
+                                target,
+                                arguments,
+                                |_, site, context, count| {
+                                    integers::witness_advice(site, context, count)
+                                },
+                            )?;
+                            validate::local_frames(&program.source, &execution.frames)?;
+                            pure_advice
+                                .push(json!({"component":target,"name":name,"arguments":arguments,
                             "outputs":execution.outputs,"recorded_as_extra_frames":false}));
-                        // These are advice-only computations. The caller's
-                        // actual execution emits its own nested helper frames.
-                        Ok(execution.outputs)
-                    },
-                ) {
+                            // These are advice-only computations. The caller's
+                            // actual execution emits its own nested helper frames.
+                            Ok(execution.outputs)
+                        },
+                    )
+                };
+                let outcome = match proposed_or_gathered {
                     Ok(outcome) => outcome,
                     Err(error) => {
                         diagnostics.push(
@@ -1907,7 +1920,7 @@ pub fn generate(
                 }
                 let messages = validate::word_messages(&program.source, &execution.frames)?;
                 audit_gathered(&gathered, &messages)?;
-                chosen = Some((*id, gathered, execution.frames, pure_advice));
+                chosen = Some((*id, gathered, execution.frames, pure_advice, proposal_used));
                 break;
             }
             if chosen.is_some() {
@@ -1929,7 +1942,7 @@ pub fn generate(
                 "candidate_diagnostics":diagnostics});
             break None;
         };
-        let Some((id, gathered, mut frames, pure_advice)) = selected else {
+        let Some((id, gathered, mut frames, pure_advice, proposal_used)) = selected else {
             break;
         };
         let name = &names[id];
@@ -2250,6 +2263,7 @@ pub fn generate(
             )?;
         }
         gather_audits.push(json!({"sequence":index,"component":id,"name":name,
+            "input_proposal":if proposal_used {Some("checked power_two EXP source advice")}else{None},
             "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
             "owned_reads":gathered.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
             "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
