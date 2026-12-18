@@ -1,0 +1,105 @@
+{
+  "scope": "actual source algebra and malformed-claim validation, not full protocol integration or performance",
+  "rcs_source_commit": "4d8d203b93f6bf576067d5ad525e38edb05df262",
+  "parent_benchmark_source_commit": "f3cd5480ba0597cdcb8ec163355d53aa8d945bc4",
+  "inputs": [
+    {
+      "path": "src/error.rs",
+      "sha256": "f49258fc4176a99f49060762dfd91fa2d353dc88932f83be6a00943a40806cab"
+    },
+    {
+      "path": "src/word_chiplets/matrix.rs",
+      "sha256": "49ad5182c77763e3d5611e2cdb8e3818f9c84a300ecca44672079950c1f5bd48"
+    },
+    {
+      "path": "src/word_chiplets/tiling.rs",
+      "sha256": "3bc631d3658655b4b6dd7f0c05d55202e66237a42525b7d4fee8134871bd91c2"
+    },
+    {
+      "path": "src/word_chiplets/primary.rs",
+      "sha256": "4929dc54516117557afa028fd5514c7e678e9a608617a109ca2095e1c7912917"
+    },
+    {
+      "path": "src/word_chiplets/dyadic.rs",
+      "sha256": "020ba455f7051a5673e2779587ce187f09c8118a8540ce2664a19e5e3a4eb314"
+    },
+    {
+      "path": "src/word_chiplets/functional.rs",
+      "sha256": "5a5f2d6a5b68835a2845de2ea0f771013638017a08969e9f0954c43c3ef02198"
+    },
+    {
+      "path": "src/word_chiplets/dyadic_checks.rs",
+      "sha256": "ec36fba44c9660493b9644b7c4b4e47eec40abba0b185546a5702bca4b616422"
+    }
+  ],
+  "checks": [
+    {
+      "mode": "portable",
+      "command": [
+        "rustc",
+        "--edition",
+        "2024",
+        "--test",
+        "-C",
+        "opt-level=2",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/affine-constant-source-check-v2/harness.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/librcs-263a2de857d38033.rlib",
+        "--extern",
+        "serde=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libserde-a9a5c9b911a1ce38.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libverifier-1df672ea22ae240d.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "zoltraak_witness_runtime=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libzoltraak_witness_runtime-0699016fc2ca4cee.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/affine-constant-source-check-v2/portable-checks"
+      ],
+      "result": "\nrunning 8 tests\ntest word_chiplets::dyadic_checks::affine_constant_rejects_malformed_claims_even_with_no_source_words ... ok\ntest word_chiplets::dyadic_checks::both_dyadic_permutations_and_closed_form_match_the_actual_field_adjoint ... ok\ntest word_chiplets::dyadic_checks::constant_only_active_components_need_no_primary_tiles ... ok\ntest word_chiplets::matrix::tests::bulk_adjoint_matches_image_functional_across_cache_blocks ... ok\ntest word_chiplets::matrix::tests::canonicalization_is_field_addition_and_invalid_columns_reject ... ok\ntest word_chiplets::matrix::tests::field_affine_adjoint_preserves_extension_challenges ... ok\ntest word_chiplets::tiling::tests::malformed_public_routing_is_rejected_even_for_unvisited_components ... ok\ntest word_chiplets::tiling::tests::secondary_permutation_and_field_map_preserve_the_same_functional ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "mode": "native",
+      "command": [
+        "rustc",
+        "--edition",
+        "2024",
+        "--test",
+        "-C",
+        "opt-level=2",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/affine-constant-source-check-v2/harness.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/librcs-263a2de857d38033.rlib",
+        "--extern",
+        "serde=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libserde-a9a5c9b911a1ce38.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libverifier-1df672ea22ae240d.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "zoltraak_witness_runtime=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime/libzoltraak_witness_runtime-0699016fc2ca4cee.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-v2/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/affine-constant-source-check-v2/native-checks",
+        "--cfg",
+        "feature=\"prover\""
+      ],
+      "result": "\nrunning 8 tests\ntest word_chiplets::dyadic_checks::affine_constant_rejects_malformed_claims_even_with_no_source_words ... ok\ntest word_chiplets::dyadic_checks::both_dyadic_permutations_and_closed_form_match_the_actual_field_adjoint ... ok\ntest word_chiplets::dyadic_checks::constant_only_active_components_need_no_primary_tiles ... ok\ntest word_chiplets::matrix::tests::bulk_adjoint_matches_image_functional_across_cache_blocks ... ok\ntest word_chiplets::matrix::tests::canonicalization_is_field_addition_and_invalid_columns_reject ... ok\ntest word_chiplets::matrix::tests::field_affine_adjoint_preserves_extension_challenges ... ok\ntest word_chiplets::tiling::tests::malformed_public_routing_is_rejected_even_for_unvisited_components ... ok\ntest word_chiplets::tiling::tests::secondary_permutation_and_field_map_preserve_the_same_functional ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n"
+    }
+  ]
+}

@@ -187,6 +187,7 @@ fn both_dyadic_permutations_and_closed_form_match_the_actual_field_adjoint() {
             .sum();
         let pullback = layout.pullback_to_primary(&weights).unwrap();
         assert_eq!(pullback.evaluate(&packed).unwrap(), claim);
+        assert_eq!(layout.affine_constant(&terms).unwrap(), pullback.constant);
         for extra in [0usize, 3] {
             let width = packed.len().max(1).next_power_of_two().ilog2() as usize + extra;
             let point: Vec<_> = (0..width).map(|i| value(i + 41)).collect();
@@ -233,8 +234,50 @@ fn constant_only_active_components_need_no_primary_tiles() {
     };
     let weights = layout.materialize_functional(&[term.clone()]).unwrap();
     let claim = layout.pullback_to_primary(&weights).unwrap();
+    assert_eq!(
+        layout.affine_constant(&[term.clone()]).unwrap(),
+        claim.constant
+    );
     let (actual, constant) = layout.evaluate_pullback(&[term], &[]).unwrap();
     assert_eq!(actual, E::ZERO);
     assert_eq!(constant, claim.constant);
     assert!(claim.words.is_empty());
+}
+
+#[test]
+fn affine_constant_rejects_malformed_claims_even_with_no_source_words() {
+    let id = ChipletId(3);
+    let registry = Registry::new(vec![Signature { id, ports: 1 }]).unwrap();
+    let components = [ComponentImages {
+        matrix: ComponentMatrix {
+            witness_words: 0,
+            rows: vec![AffineWord::new(37, [])],
+        },
+        invocations: vec![Invocation {
+            chiplet: id,
+            image_rows: vec![0],
+        }],
+    }];
+    let counts = [3];
+    let layout = WordLayout::compile(&registry, &components, &counts).unwrap();
+    let valid = Rank1Term {
+        chiplet: id,
+        port: 0,
+        scale: E::ONE,
+        point: vec![value(1), value(2)],
+    };
+    assert_eq!(layout.affine_constant(&[]).unwrap(), E::ZERO);
+    let mut bad = valid.clone();
+    bad.chiplet = ChipletId(7);
+    assert!(layout.affine_constant(&[bad]).is_err());
+    let mut bad = valid.clone();
+    bad.port = 1;
+    assert!(layout.affine_constant(&[bad]).is_err());
+    let mut bad = valid.clone();
+    bad.point.pop();
+    assert!(layout.affine_constant(&[bad]).is_err());
+    let mut bad = valid;
+    bad.scale = E::ZERO;
+    bad.point = vec![E::ZERO; usize::BITS as usize];
+    assert!(layout.affine_constant(&[bad]).is_err());
 }
