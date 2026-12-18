@@ -1,0 +1,242 @@
+[
+  {
+    "phase": "warmup",
+    "fixture": "n4096_equal_few_big",
+    "round": 0,
+    "baseline_sha256": "c88ebe50669868ce96f2a22d998bd4ac6c4a8c4b2f0fdb52938d597c2ac838bd",
+    "profiled_sha256": "c88ebe50669868ce96f2a22d998bd4ac6c4a8c4b2f0fdb52938d597c2ac838bd",
+    "identical": true
+  },
+  {
+    "phase": "warmup",
+    "fixture": "n65536_equal_few_big",
+    "round": 0,
+    "baseline_sha256": "f1175b2698cffaa83269352d512cd15de455d0677c4436caa1d21db2bb223664",
+    "profiled_sha256": "f1175b2698cffaa83269352d512cd15de455d0677c4436caa1d21db2bb223664",
+    "identical": true
+  },
+  {
+    "phase": "warmup",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 0,
+    "baseline_sha256": "a371578aa7b71b4832e524a29a34f7afc56e222e0f8e576f7eb82be3b293b3c5",
+    "profiled_sha256": "a371578aa7b71b4832e524a29a34f7afc56e222e0f8e576f7eb82be3b293b3c5",
+    "identical": true
+  },
+  {
+    "phase": "warmup",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 0,
+    "baseline_sha256": "46bf9390b0a09194801c6d040aad3d82611727211209c39a1da9e0675a97a205",
+    "profiled_sha256": "46bf9390b0a09194801c6d040aad3d82611727211209c39a1da9e0675a97a205",
+    "identical": true
+  },
+  {
+    "phase": "warmup",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 0,
+    "baseline_sha256": "2103b8687275467746ac55327f9f26ed266657b75aba6cd41f30945c7fe878cc",
+    "profiled_sha256": "2103b8687275467746ac55327f9f26ed266657b75aba6cd41f30945c7fe878cc",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n4096_equal_few_big",
+    "round": 1,
+    "baseline_sha256": "4baf805a3009faae2b3feaaf75d7d9f37d8bc9864eb78526c15e2b9576e573ee",
+    "profiled_sha256": "4baf805a3009faae2b3feaaf75d7d9f37d8bc9864eb78526c15e2b9576e573ee",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_equal_few_big",
+    "round": 1,
+    "baseline_sha256": "4c226d6f49c122739b959a192870ca8ec90d73b99e69ab232d67529c27457581",
+    "profiled_sha256": "4c226d6f49c122739b959a192870ca8ec90d73b99e69ab232d67529c27457581",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 1,
+    "baseline_sha256": "c9d5f150c3133307d447759ee5c4b05ba7cbcaa9b3f13c87545d897cb011e049",
+    "profiled_sha256": "c9d5f150c3133307d447759ee5c4b05ba7cbcaa9b3f13c87545d897cb011e049",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 1,
+    "baseline_sha256": "e0b2d5437058f15c6c5c25601691020876a751cea697af8b1ddc2f180e7e7c32",
+    "profiled_sha256": "e0b2d5437058f15c6c5c25601691020876a751cea697af8b1ddc2f180e7e7c32",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 1,
+    "baseline_sha256": "bf356f03988e9eed53cbd905089a4e6d98f177b013ae9af2e4d2556160f4ce9f",
+    "profiled_sha256": "bf356f03988e9eed53cbd905089a4e6d98f177b013ae9af2e4d2556160f4ce9f",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_equal_few_big",
+    "round": 2,
+    "baseline_sha256": "9f8404e51d50764f566884af6cf67d7174b1734a9e88a0820fb3a137d020aa17",
+    "profiled_sha256": "9f8404e51d50764f566884af6cf67d7174b1734a9e88a0820fb3a137d020aa17",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 2,
+    "baseline_sha256": "28d582be5e2db89c540dc85c694056451cb85b7f03a66723d815416d94290700",
+    "profiled_sha256": "28d582be5e2db89c540dc85c694056451cb85b7f03a66723d815416d94290700",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 2,
+    "baseline_sha256": "0134343967534e94e3a34f3dab539e19b778a2816bc20744d564d9c40231407b",
+    "profiled_sha256": "0134343967534e94e3a34f3dab539e19b778a2816bc20744d564d9c40231407b",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 2,
+    "baseline_sha256": "000dd428a0832d5d02f06836d778424376659f4d0a6c26461b0b28d7295b0a99",
+    "profiled_sha256": "000dd428a0832d5d02f06836d778424376659f4d0a6c26461b0b28d7295b0a99",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n4096_equal_few_big",
+    "round": 2,
+    "baseline_sha256": "d29e034012ed8587fc54903f3bc356230d6c50c5aa6cf41372a30656b33ca8cb",
+    "profiled_sha256": "d29e034012ed8587fc54903f3bc356230d6c50c5aa6cf41372a30656b33ca8cb",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 3,
+    "baseline_sha256": "e6bd5f43d2d7fde7623e66b7070a69cee2beb11f66e7a582cb5a22deb3fc58e6",
+    "profiled_sha256": "e6bd5f43d2d7fde7623e66b7070a69cee2beb11f66e7a582cb5a22deb3fc58e6",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 3,
+    "baseline_sha256": "df1bab698129a4ca8374eda300ecf63bc706540559b22cab74a3362a1b8dda31",
+    "profiled_sha256": "df1bab698129a4ca8374eda300ecf63bc706540559b22cab74a3362a1b8dda31",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 3,
+    "baseline_sha256": "ea7c8b34d59b9fd07d3b7f110461143cae8424cb7a31e0cdcf19f523810eb6d7",
+    "profiled_sha256": "ea7c8b34d59b9fd07d3b7f110461143cae8424cb7a31e0cdcf19f523810eb6d7",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n4096_equal_few_big",
+    "round": 3,
+    "baseline_sha256": "69ba3b4cad23af9fd5ada9de04bca7710a718d0eacaac555e09f262b6ae3ca23",
+    "profiled_sha256": "69ba3b4cad23af9fd5ada9de04bca7710a718d0eacaac555e09f262b6ae3ca23",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_equal_few_big",
+    "round": 3,
+    "baseline_sha256": "48c689ef2d64fe5f7fa39823ab59be2223b4e684cd6994be94d4c708bfebe3da",
+    "profiled_sha256": "48c689ef2d64fe5f7fa39823ab59be2223b4e684cd6994be94d4c708bfebe3da",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 4,
+    "baseline_sha256": "366578a98699fd6e81dd31a79077cf8f97e9dcae939b22cbb2f2b916ef5df54f",
+    "profiled_sha256": "366578a98699fd6e81dd31a79077cf8f97e9dcae939b22cbb2f2b916ef5df54f",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 4,
+    "baseline_sha256": "bad025d0b680974a75c998554b5c643bb15fce0c5a5f5d89f2f85fa947a9d717",
+    "profiled_sha256": "bad025d0b680974a75c998554b5c643bb15fce0c5a5f5d89f2f85fa947a9d717",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n4096_equal_few_big",
+    "round": 4,
+    "baseline_sha256": "24aec1c887161c43b8d82ceb91927fc75ee9f25a921aa61aa5472df42f14f87c",
+    "profiled_sha256": "24aec1c887161c43b8d82ceb91927fc75ee9f25a921aa61aa5472df42f14f87c",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_equal_few_big",
+    "round": 4,
+    "baseline_sha256": "cb71d1431801332e72ff3dac44979afbd3edcd69730042ea91e7509a5263b649",
+    "profiled_sha256": "cb71d1431801332e72ff3dac44979afbd3edcd69730042ea91e7509a5263b649",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 4,
+    "baseline_sha256": "c0f0676a9f0328e6b67b24269a198b860f49be6dbe90a595b896cdff55611e17",
+    "profiled_sha256": "c0f0676a9f0328e6b67b24269a198b860f49be6dbe90a595b896cdff55611e17",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_add_dominant_few_big",
+    "round": 5,
+    "baseline_sha256": "3826f3a2667c2252c73454e9efc56fa91f3ae0b0c52a494866f93083caa44adf",
+    "profiled_sha256": "3826f3a2667c2252c73454e9efc56fa91f3ae0b0c52a494866f93083caa44adf",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n4096_equal_few_big",
+    "round": 5,
+    "baseline_sha256": "90c80720f348efabf47dae72f01e9311011ec2dbf55a3f1827cdda38a4626306",
+    "profiled_sha256": "90c80720f348efabf47dae72f01e9311011ec2dbf55a3f1827cdda38a4626306",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_equal_few_big",
+    "round": 5,
+    "baseline_sha256": "c6950922cb01c7b34c27f89410fb5f33c374c3f66fbd1515bac1ec955648d8c8",
+    "profiled_sha256": "c6950922cb01c7b34c27f89410fb5f33c374c3f66fbd1515bac1ec955648d8c8",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_field_dominant_few_big",
+    "round": 5,
+    "baseline_sha256": "19f7bf78e48841e0d14146cdec8c4d1f0f0be3d7fd655f32fee183ed62654750",
+    "profiled_sha256": "19f7bf78e48841e0d14146cdec8c4d1f0f0be3d7fd655f32fee183ed62654750",
+    "identical": true
+  },
+  {
+    "phase": "measured",
+    "fixture": "n65536_and_dominant_few_big",
+    "round": 5,
+    "baseline_sha256": "26b5d0b11d0f39fdc642b1e3894fb295c6cf9d5e2de78b0b878b7199a1f5a9b9",
+    "profiled_sha256": "26b5d0b11d0f39fdc642b1e3894fb295c6cf9d5e2de78b0b878b7199a1f5a9b9",
+    "identical": true
+  }
+]
