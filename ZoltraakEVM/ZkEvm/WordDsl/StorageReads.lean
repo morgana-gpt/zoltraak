@@ -2,7 +2,7 @@ import ZkEvm.WordDsl.StorageJournal
 
 /-! Transient storage loads use an inline KV history pair. No independent
 KV read component, guessed return value or recursive host call is introduced.
-The frame's authenticated field 0x102 supplies the owner and generation.
+The frame's authenticated field 0x102 supplies the owner, persistent epoch and transaction scope.
 -/
 set_option autoImplicit false
 namespace ZkEvm.WordDsl.StorageReads
@@ -19,11 +19,11 @@ def transientLoad : Source :=
     result := Word256.ofPrefix "storage_value"
     extraReceives := #[
       StorageContext.history (word "storage_context_time"),
-      StorageContext.kvHistory 12 (Word256.ofPrefix "stack_top")
+      StorageContext.transientHistory (Word256.ofPrefix "stack_top")
         (word "storage_value_time") (Word256.ofPrefix "storage_value")]
     extraSends := #[
       StorageContext.history (word "clock"),
-      StorageContext.kvHistory 12 (Word256.ofPrefix "stack_top")
+      StorageContext.transientHistory (Word256.ofPrefix "stack_top")
         (word "clock") (Word256.ofPrefix "storage_value")] }
 
 /-- Warm and cold successful SLOAD are separate conformations of the same
@@ -49,14 +49,14 @@ def persistentLoad (cold : Bool) : Source := Id.run do
     result := value
     extraReceives := #[
       StorageContext.history (word "storage_context_time"),
-      StorageContext.kvHistory 11 key (word "storage_value_time") value,
-      StorageContext.kvHistory 13 key (word "storage_warm_time") warmBefore] ++
+      StorageContext.persistentHistory key (word "storage_value_time") value,
+      StorageContext.warmthHistory key (word "storage_warm_time") warmBefore] ++
       (if cold then StorageJournal.receives else #[])
     extraSends := #[
       StorageContext.history (word "clock"),
-      StorageContext.kvHistory 11 key (word "clock") value,
-      StorageContext.kvHistory 13 key (word "clock") warmAfter] ++
-      (if cold then StorageJournal.sends 13 key Word256.zero else #[]) }
+      StorageContext.persistentHistory key (word "clock") value,
+      StorageContext.warmthHistory key (word "clock") warmAfter] ++
+      (if cold then StorageJournal.sends .warmth key Word256.zero else #[]) }
 
 def components : Array Source := #[transientLoad,persistentLoad false,persistentLoad true]
 
