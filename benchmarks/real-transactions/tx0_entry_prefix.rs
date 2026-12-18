@@ -92,6 +92,26 @@ fn ram_key(row: &[u64]) -> Result<Key> {
     )?;
     Ok((row[1], row[2], row[3]))
 }
+fn resource_key(row: &[u64]) -> Result<ResourceKey> {
+    require(row.first() == Some(&1), "resource packet tag")?;
+    match row.len() {
+        9 => Ok(ResourceKey::Memory {
+            namespace: row[1],
+            owner: row[2],
+            index: row[3],
+        }),
+        15 => Ok(ResourceKey::Kv {
+            kind: row[1],
+            owner: row[2..5].try_into().unwrap(),
+            scope: row[5],
+            key: row[6..10].try_into().unwrap(),
+        }),
+        _ => Err(invalid("exact RAM9/KV15 resource schema required")),
+    }
+}
+fn resource_clock(row: &[u64]) -> u64 {
+    row[if row.len() == 9 { 4 } else { 10 }]
+}
 fn unique(rows: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     let mut selected = rows.iter().filter(|r| r.first() == Some(&tag));
     let result = selected
@@ -116,6 +136,9 @@ fn append(saved: &mut Frames, produced: Frames) -> Result<()> {
 
 struct Ledger {
     memory: BTreeMap<Key, Vec<u64>>,
+    kv: BTreeMap<ResourceKey, Vec<u64>>,
+    /// These are actual generated journal21/allocator27 packets, not counters.
+    owned: BTreeMap<u64, Vec<u64>>,
     control: Vec<u64>,
     /// An actual owned phase packet replaces consumed hot control during CALL.
     pending: Option<Vec<u64>>,
@@ -129,9 +152,7 @@ impl Ledger {
                 owner,
                 index,
             } => self.memory.get(&(*namespace, *owner, *index)).cloned(),
-            // This fragment has no generated trie/KV ledger yet. Missing state
-            // is an explicit boundary, never a host account snapshot authority.
-            ResourceKey::Kv { .. } => None,
+            ResourceKey::Kv { .. } => self.kv.get(key).cloned(),
         })
     }
     fn read(&self, ns: u64, owner: u64, index: u64) -> Result<&[u64]> {
@@ -173,29 +194,29 @@ impl Ledger {
         label: &str,
         next_tag: u64,
     ) -> Result<()> {
+        let incoming = self.pending.as_ref().unwrap_or(&self.control);
         require(
-            self.pending.is_none(),
-            "hot kernel cannot consume an already suspended control",
-        )?;
-        require(
-            unique(&messages.receives, 2)? == self.control,
-            "kernel consumes a different control record",
+            unique(&messages.receives, incoming[0])? == *incoming,
+            "kernel consumes a different owned control/phase record",
         )?;
         let outgoing = unique(&messages.sends, next_tag)?;
         let mut delta = BTreeMap::<Vec<u64>, i64>::new();
         for (rows, sign) in [(&messages.receives, 1), (&messages.sends, -1)] {
-            for row in rows.iter().filter(|r| r.len() == 9 && r[0] == 1) {
+            for row in rows
+                .iter()
+                .filter(|r| matches!(r.len(), 9 | 15) && r[0] == 1)
+            {
                 *delta.entry(row.clone()).or_default() += sign;
             }
         }
-        let mut incoming = BTreeMap::<Key, Vec<u64>>::new();
-        let mut outputs = BTreeMap::<Key, Vec<u64>>::new();
+        let mut incoming = BTreeMap::<ResourceKey, Vec<u64>>::new();
+        let mut outputs = BTreeMap::<ResourceKey, Vec<u64>>::new();
         for (row, count) in delta {
             if count == 0 {
                 continue;
             }
             require(count.abs() == 1, "duplicate active RAM port")?;
-            let key = ram_key(&row)?;
+            let key = resource_key(&row)?;
             let old = if count > 0 {
                 incoming.insert(key, row)
             } else {
@@ -210,26 +231,56 @@ impl Ledger {
         let mut changes = vec![];
         for (key, old) in incoming {
             let actual = self
-                .memory
-                .get(&key)
+                .lookup(&key)?
                 .ok_or_else(|| invalid("active read has no generated provider"))?;
             require(
-                actual == &old,
+                actual == old,
                 format!("stale or fabricated RAM read in {label}: {key:?}"),
             )?;
             let new = outputs
                 .remove(&key)
                 .ok_or_else(|| invalid("missing same-key RAM output"))?;
             require(
-                new[4] > old[4],
+                resource_clock(&new) > resource_clock(&old),
                 "active RAM clock did not strictly increase",
             )?;
             changes.push(json!({"before":old,"after":new}));
-            self.memory.insert(key, new);
+            match key {
+                ResourceKey::Memory {
+                    namespace,
+                    owner,
+                    index,
+                } => {
+                    self.memory.insert((namespace, owner, index), new);
+                }
+                ResourceKey::Kv { .. } => {
+                    self.kv.insert(key, new);
+                }
+            }
         }
         require(outputs.is_empty(), "unconsumed active RAM output")?;
+        for flag in [21, 27] {
+            if messages.receives.iter().any(|r| r.first() == Some(&flag)) {
+                let old = unique(&messages.receives, flag)?;
+                require(
+                    self.owned.get(&flag) == Some(&old),
+                    "stale or invented journal/allocator packet",
+                )?;
+                let new = unique(&messages.sends, flag)?;
+                require(
+                    if flag == 21 {
+                        new.len() == 4 && old.len() == 4 && new[1] == old[1] && new[2] > old[2]
+                    } else {
+                        new.len() == 2 && old.len() == 2 && new[1] > old[1]
+                    },
+                    "owned journal/allocator did not advance",
+                )?;
+                self.owned.insert(flag, new);
+            }
+        }
         if next_tag == 2 {
             self.control = outgoing;
+            self.pending = None;
         } else {
             self.pending = Some(outgoing);
         }
@@ -282,7 +333,10 @@ fn audit_gathered(gathered: &GatheredInputs, messages: &validate::WordMessages) 
     }
     let mut counts = BTreeMap::<Vec<u64>, i64>::new();
     for (rows, sign) in [(&messages.receives, 1), (&messages.sends, -1)] {
-        for row in rows.iter().filter(|r| r.len() == 9 && r[0] == 1) {
+        for row in rows
+            .iter()
+            .filter(|r| matches!(r.len(), 9 | 15) && r[0] == 1)
+        {
             *counts.entry(row.clone()).or_default() += sign;
         }
     }
@@ -625,12 +679,7 @@ fn materialize_provider(
     }
     Ok(true)
 }
-fn finalize_providers(
-    steps: &mut [Value],
-    l: &Ledger,
-    code: u64,
-    code_size: u64,
-) -> Result<Vec<Value>> {
+fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
     let mut replacements = vec![];
     for step in steps {
         let key = step["replacement_key"].as_str().map(str::to_owned);
@@ -643,6 +692,7 @@ fn finalize_providers(
                 .as_array_mut()
                 .ok_or_else(|| invalid("scanner input shape"))?;
             require(args.len() == 16, "scanner ABI length")?;
+            let code = num(&args[3])?;
             let index = num(&args[5])?;
             args[12] = json!(l.read(5, code, index)?[4]);
             args[13] = json!(l.read(1, code, index)?[4]);
@@ -654,6 +704,8 @@ fn finalize_providers(
                 .as_array_mut()
                 .ok_or_else(|| invalid("tail input shape"))?;
             require(args.len() == 11, "tail ABI length")?;
+            let code = num(&args[3])?;
+            let code_size = num(&args[4])?;
             let q = code_size / 32;
             if code_size % 32 == 0 {
                 args[9] = json!(l.read(5, code, q)?[4]);
@@ -664,6 +716,8 @@ fn finalize_providers(
                 .as_array_mut()
                 .ok_or_else(|| invalid("manifest input shape"))?;
             require(args.len() == 11, "manifest ABI length")?;
+            let code = num(&args[2])?;
+            let code_size = num(&args[3])?;
             args[10] = json!(l.read(7, code, code_size)?[4]);
         } else if key == "tx0:environment" {
             let args = operation["inputs"]
@@ -795,8 +849,34 @@ pub fn generate(
     )?;
     let declarations = execute_step(program, names, provisional.clone())?;
     let provider_messages = validate::word_messages(&program.source, &declarations)?;
+    let mut kv = BTreeMap::<ResourceKey, Vec<u64>>::new();
+    let mut owned = BTreeMap::new();
+    for (row, count) in p.balance.iter().filter(|(_, count)| **count > 0) {
+        if row.len() == 15 && row[0] == 1 {
+            require(*count == 1, "generated KV endpoint duplicated")?;
+            let key = resource_key(row)?;
+            if let Some(old) = kv.get(&key) {
+                require(
+                    resource_clock(old) != resource_clock(row) || old == row,
+                    "generated KV histories disagree at one clock",
+                )?;
+                if resource_clock(old) > resource_clock(row) {
+                    continue;
+                }
+            }
+            kv.insert(key, row.clone());
+        }
+        if matches!(row.first(), Some(21 | 27)) {
+            require(
+                *count == 1 && owned.insert(row[0], row.clone()).is_none(),
+                "generated journal/allocator frontier is not unique",
+            )?;
+        }
+    }
     let mut l = Ledger {
         memory: p.memory.clone(),
+        kv,
+        owned,
         control: p.control.clone(),
         pending: None,
         audits: vec![],
@@ -1045,8 +1125,7 @@ pub fn generate(
     let final_control = ExecutionControl::from_tuple(&l.control)?;
     let body_count = body_steps.len();
     p.steps.extend(body_steps);
-    let replacements =
-        finalize_providers(&mut p.steps, &l, p.code_handle, final_control.code_size)?;
+    let replacements = finalize_providers(&mut p.steps, &l)?;
     // Replay only the retained recipes; no private fragment boundary is passed
     // to message_plan::execute/MessageClaim or to any proof constructor.
     let mut frames = vec![vec![]; names.len()];
@@ -1103,7 +1182,7 @@ pub fn generate(
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
         "completed_immediate_steps":index,"pending_phase":l.pending,
-        "current_frontier":frontier,"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
+        "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
         "closed_message":false,"trie_authenticated":false,"full_transaction_validity":false,
