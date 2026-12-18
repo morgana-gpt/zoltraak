@@ -543,6 +543,60 @@ fn control_matches(c: &ExecutionControl, step: &Value) -> Result<()> {
     )
 }
 
+fn execution_context(
+    c: &ExecutionControl,
+    l: &Ledger,
+    step: &Value,
+    p: &RootPrelude,
+    data: Option<&Value>,
+) -> Result<()> {
+    let address = l.read(4, c.frame, 0x30)?;
+    let caller = l.read(4, c.frame, 0x33)?;
+    let value = l.read(4, c.frame, 0x34)?;
+    let context = l.read(4, c.frame, 0x102)?;
+    require(
+        address[5..9] == limbs(&step["storage_address"])?
+            && caller[5..9] == limbs(&step["caller"])?
+            && value[5..9] == limbs(&step["call_value"])?
+            && step["is_static"].as_bool() == Some(context[8] & (1u64 << 32) != 0),
+        "host frame context differs from source-generated cold records",
+    )?;
+    if let Some(depth) = l.memory.get(&(4, c.frame, 0x104)) {
+        require(
+            depth[6..9] == [0; 3] && depth[5].checked_add(1) == Some(num(&step["depth"])?),
+            "host depth differs from generated circuit depth plus root offset",
+        )?;
+    } else {
+        // Root initialization leaves depth in the fresh-zero cold domain.
+        // No unknown row is used as advice; a real declaration is generated
+        // before the first CALL entry actually reads this field.
+        require(
+            c.frame == ExecutionControl::from_tuple(&p.control)?.frame && num(&step["depth"])? == 1,
+            "nonroot frame has no generated depth record",
+        )?;
+    }
+    if let Some(data) = data {
+        let actor = step["code_address"]
+            .as_str()
+            .ok_or_else(|| invalid("host code address missing"))?;
+        let digest = limbs(&data["accounts"][actor]["before"]["code_hash"])?;
+        require(
+            p.code_handles.get(&digest) == Some(&c.code)
+                && num(
+                    &data["codes"][data["accounts"][actor]["before"]["code_hash"]
+                        .as_str()
+                        .unwrap()]["length"],
+                )? == c.code_size,
+            "host code actor differs from generated catalogue identity",
+        )?;
+    } else {
+        require(
+            step["code_address"] == step["storage_address"] && c.code == p.code_handle,
+            "nonroot code context requires authenticated inventory",
+        )?;
+    }
+    Ok(())
+}
 fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Frames> {
     let parsed: PlannedStep = serde_json::from_value(step)?;
     let frames = match parsed.operation {
@@ -1516,29 +1570,31 @@ pub fn generate(
     let mut materialized = vec![];
     let mut stopped = Value::Null;
     let mut child_entry = Value::Null;
+    let mut frame_map =
+        BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
+    let mut immediate_count = 0usize;
     let mut index = 0;
     while index + 1 < trace.len() {
         let step = &trace[index];
-        let preparing_call =
-            step["instruction_result"] == "CallOrCreate" && step["opcode"] == "0xf1";
-        if step["host_frame_id"] != 0
-            || step["depth"] != 1
+        let host_frame = num(&step["host_frame_id"])?;
+        let c = ExecutionControl::from_tuple(&l.control)?;
+        let preparing_call = host_frame == 0
+            && index == 65
+            && step["instruction_result"] == "CallOrCreate"
+            && step["opcode"] == "0xf1";
+        if frame_map.get(&host_frame) != Some(&c.frame)
             || (step["instruction_result"] != "Continue" && !preparing_call)
         {
-            stopped = json!({"sequence":index,"trace":step,"reason":"requires a child-frame or terminal outcome coordinator"});
+            stopped = json!({"sequence":index,"trace":step,"reason":"requires an actual unimplemented frame/terminal phase coordinator"});
             break;
         }
-        let c = ExecutionControl::from_tuple(&l.control)?;
+        require(
+            num(&step["sequence"])? == index as u64,
+            "host trace sequence gap",
+        )?;
         control_matches(&c, step)?;
         l.check_stack(&c, &step["top17_stack"])?;
-        require(
-            step["caller"] == transaction["from"]
-                && step["code_address"] == transaction["to"]
-                && step["storage_address"] == transaction["to"]
-                && step["call_value"] == transaction["value"]
-                && step["is_static"] == false,
-            "actual root execution context changed without a coordinator",
-        )?;
+        execution_context(&c, &l, step, &p, trie_data)?;
         let selected = loop {
             let mut chosen = None;
             let mut diagnostics = vec![];
@@ -1692,8 +1748,14 @@ pub fn generate(
                 body_steps.extend(phases);
                 append(&mut body_frames, frames)?;
                 child_entry = entry;
-                stopped = json!({"sequence":index+1,"host_pc":trace[index+1]["pc"],"opcode":trace[index+1]["opcode"],
-                    "reason":"actual first child entered; child opcode/return scheduler is the next frontier","child_entry":child_entry});
+                let host = num(&child_entry["child_host_frame"])?;
+                let circuit = num(&child_entry["child_circuit_frame"])?;
+                require(
+                    frame_map.insert(host, circuit).is_none(),
+                    "host child frame was already mapped",
+                )?;
+                index += 1;
+                continue;
             } else {
                 stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
                     "reason":"actual parent CALL prepared; resolver requires the recorded owned resource providers",
@@ -1747,6 +1809,7 @@ pub fn generate(
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
         append(&mut body_frames, frames)?;
+        immediate_count += 1;
         index += 1;
     }
     require(
@@ -1805,12 +1868,10 @@ pub fn generate(
             "suspended parent control was not consumed exactly once",
         )?;
     }
-    let mut frame_map = vec![
-        json!({"host_frame_id":0,"circuit_frame":ExecutionControl::from_tuple(&initial_control)?.frame}),
-    ];
-    if !child_entry.is_null() {
-        frame_map.push(json!({"host_frame_id":child_entry["child_host_frame"],"circuit_frame":child_entry["child_circuit_frame"]}));
-    }
+    let frame_map = frame_map
+        .into_iter()
+        .map(|(host, circuit)| json!({"host_frame_id":host,"circuit_frame":circuit}))
+        .collect::<Vec<_>>();
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,
@@ -1818,7 +1879,7 @@ pub fn generate(
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
-        "completed_immediate_steps":index,"call_phase_recipe_steps":body_count-index,"pending_phase":l.pending,"provider_reports":provider_reports,
+        "trace_sequence_next":index,"completed_immediate_steps":immediate_count,"call_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
