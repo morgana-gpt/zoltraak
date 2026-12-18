@@ -44,9 +44,9 @@ identities; generated owners, code handles and clocks must remain source-derived
 | SHA3 185 | `opcode_KECCAK256_0x20_variant_1` (directory 313), `hash_slices::execute`, resume 317 | Exact request on channel 32 → completion on channel 34 plus private pending control on channel 35; first range is RAM offset 0, length 64, paid extent 96 bytes. Root owns this bounded helper. |
 | SLOAD 186; SSTORE 240 | SLOAD 252/253, SSTORE 256/257; existing trie/current/original/warm histories | Gather from kind 11 current, kind 15 original and kind 13 warmth. At SSTORE, declare the actual next journal triple through channels 24/23 providers, then preserve kind 11 write, signed refund cell and head on channel 21. No new storage engine is needed. |
 | LOG3 298 | LOG family 286–289, shared copy engine | Read actual kind 17 log count and initialize RAM namespace 21 metadata through its root-issued scratch demand. Allocate a snapshot owner from actual allocator on channel 27, execute emitted copy request on channel 17, then `copy_resume` (ID 102). First data range is child RAM[96..128); 5 LOG3 and 2 LOG1 occur overall. |
-| RETURN 338 | RETURN259–262, `frame_call_return_success`283, copy engine, resume (ID 102) | Halt packet on channel 16 consumes the actual child lease on channel 25 lease and saved parent cold cells. Preserve return descriptor/size and merged gas/refund; run real copy completion even when parent requested zero output. First child returns 32 bytes, parent resumes at sequence339 with zero bytes copied. |
+| RETURN 338 | RETURN 259–262, `frame_call_return_success` 283, copy engine, resume (ID 102) | Halt packet on channel 16 consumes the actual child lease on channel 25 and saved parent cold cells. Preserve return descriptor/size and merged gas/refund; run real copy completion even when parent requested zero output. First child returns 32 bytes, parent resumes at sequence 339 with zero bytes copied. |
 | CALL 388 and 863; DELEGATECALL 983; STATICCALL 1440 | Existing prepare/resolver/entry families | Reuse phase scheduling with a host-frame → generated-context map. DELEGATECALL preserves storage owner/caller/value while selecting target code. Four EXTCODESIZE visits start at 1,431 and need existing metadata/warm/journal bodies 269/270. No native worker is needed for tx0. |
-| CALLDATACOPY 976, CODECOPY 1,251, RETURNDATACOPY 1,295 | Copy opcode families + `copy::execute` + resume (ID 102) | Derive source namespace/owner/offset/valid length from actual descriptors/catalogue, never from a blob handle. Child calldata can be namespace0 parent RAM; code is namespace5; returned bytes remain the terminated child's stable RAM view. |
+| CALLDATACOPY 976, CODECOPY 1,251, RETURNDATACOPY 1,295 | Copy opcode families + `copy::execute` + resume (ID 102) | Derive source namespace/owner/offset/valid length from actual descriptors/catalogue, never from a blob handle. Child calldata can be namespace 0 parent RAM; code is namespace 5; returned bytes remain the terminated child's stable RAM view. |
 | Root STOP at 4,820 | Root settlement + trie/RootPublic engines | Consume root lease and head, obtain settled packet on channel 88; finalize actual histories, P0→Q0 trie work and all 7 log/output claims; run complete MessageClaim validation before proving. |
 
 Numbers are original maintained 897-directory names/IDs, not a prediction of
@@ -55,8 +55,8 @@ conformation counts. A ready candidate must still pass its actual local guards.
 ## Minimal shared phase adapter
 
 The current prefix recipe dispatcher already supports Hash/TrieAccounts/RootAux,
-but rejects Copy and RootPublic. The main loop also stops when there is no one
-immediate hot control on channel 2 successor. These are scheduler gaps, not missing opcode relations.
+but rejects Copy and RootPublic. The main loop also stops when there is no single
+immediate successor control packet on channel 2. These are scheduler gaps, not missing opcode relations.
 See [dispatcher:546–573](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L546-L573)
 and [frontier test:1704–1714](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L1704-L1714).
 
@@ -64,9 +64,8 @@ For SHA3, LOG and copy, execute prepare → existing helper → actual resume as
 one bounded phase. Append only actual produced frames. Require exact owned
 request/pending/completion matching; aggregate their WordMessages and apply
 current→final RAM/KV changes once. Internal tuples must cancel. This reuses the
-existing ledger's multiset cancellation rather than inventing an EVM interpreter
-or accepting helper boundary rows publicly. A return phase additionally consumes
-the actual child lease on channel 25 token and restores a different generated context.
+existing ledger's multiset cancellation and keeps helper boundary rows private. A return phase additionally consumes
+the actual child lease on channel 25 and restores a different generated context.
 
 SHA3 ABI is exactly:
 
@@ -83,18 +82,17 @@ and [HashJob execution/report:222–331](https://github.com/morgana-gpt/zoltraak
 Copy uses the actual emitted request on channel 17, not an independently chosen job:
 `[17,run,token,clock,source_namespace,source_owner,source_address,target_owner,target_address,byte_count,valid_bytes,backward]`.
 The helper follows real subjobs, returns completion on channel 6, and `copy_resume` joins
-the saved continuation on channel 7 continuation. See [CopyJob:39–52](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/src/programs/evm/copy.rs#L39-L52),
+the saved continuation on channel 7. See [CopyJob:39–52](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/src/programs/evm/copy.rs#L39-L52),
 [copy loop:408–445](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/src/programs/evm/copy.rs#L408-L445)
 and [resume:269–276](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/CopySlices.lean#L269-L276).
 
-Before either helper, materialize every required fresh RAM0 row through the
-actual owned declaration demand. Their internal absent-RAM0 default is not a
+Before either helper, materialize every required fresh RAM namespace 0 row through the
+actual owned declaration demand. Their internal absent-RAM namespace 0 default is not a
 provider. Compare every reported initial history against the ledger and merge
 only actual returned histories. The present materializer deliberately handles
 only frame RAM/stack/cold and immutable input; it must not be broadened to mint
 journal or immutable code data. Journal uses `declare_journal_1..8`/anchor,
-private cursor on channel 23 and root demand on channel 24. Log metadata uses existing scratch namespace
-21 and its distinct root demand. See [materializer:613–692](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L613-L692),
+private cursor on channel 23 and root demand on channel 24. Log metadata uses existing scratch namespace 21 and its distinct root demand. See [materializer:613–692](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/benchmarks/real-transactions/tx0_entry_prefix.rs#L613-L692),
 [journal:24–71](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/StorageJournal.lean#L24-L71)
 and [root demands:89–97](https://github.com/morgana-gpt/zoltraak/blob/f703c7c4210bb8f560a0836471e319304cdf6f32/ZoltraakEVM/ZkEvm/Circuit/RootAdmission.lean#L89-L97).
 
