@@ -5,7 +5,8 @@ import ZkEvm.WordDsl.OpcodeDefined
 
 /-! Direct successful zero-value CALL preparation. The value-argument body
 shares CALL/CALLCODE and authenticates a literal-zero amount at its actual
-stack port. STATICCALL uses six arguments. Both permit arbitrary full EVM
+stack port. DELEGATECALL/STATICCALL share six arguments. Zero explicit
+transfer does not require DELEGATECALL's inherited CALLVALUE to be zero. Both permit arbitrary full EVM
 word offsets for empty ranges, charge any memory growth immediately and
 reserve the last argument cell as the zero result. Shared successor-fault
 bodies retain all completed CALL effects and defer parent exceptional halt
@@ -66,10 +67,9 @@ private inductive MemoryCase where
 private def build (valueArguments : Bool) (memoryCase : MemoryCase) (nextFault : Bool) : Except String Source := do
   let hasMemoryCall := memoryCase != .within
   let argumentCount := if valueArguments then 7 else 6
-  let opcode := if valueArguments then word "source_opcode" else literal 0xfa
-  let lookup ← if valueArguments then
-      OpcodeSet.fragment "prepare_opcode" opcode #[0xf1,0xf2]
-    else pure { instructions := #[],assertions := #[],selectors := #[] }
+  let opcode := word "source_opcode"
+  let lookup ← OpcodeSet.fragment "prepare_opcode" opcode
+    (if valueArguments then #[0xf1,0xf2] else #[0xf4,0xfa])
   let input := rangeView "input"
   let output := rangeView "output"
   let request := CallGas.requestView "request" (Word256.ofPrefix "requested_gas")
@@ -93,8 +93,9 @@ private def build (valueArguments : Bool) (memoryCase : MemoryCase) (nextFault :
   let arguments := #[Word256.ofPrefix "requested_gas",Word256.ofPrefix "target_word"] ++
     (if valueArguments then #[Word256.zero] else #[]) ++
     #[Word256.ofPrefix "input_offset",countWord "input",Word256.ofPrefix "output_offset",countWord "output"]
-  let mut inputs := executionInputs ++ (if valueArguments then
-      #[named "source_opcode" "Checked CALL or CALLCODE opcode sharing the seven-argument layout"] else #[]) ++
+  let mut inputs := executionInputs ++ #[named "source_opcode"
+    (if valueArguments then "Checked CALL or CALLCODE opcode sharing the seven-argument layout"
+      else "Checked DELEGATECALL or STATICCALL opcode sharing the six-argument layout")] ++
     limbInputs "requested_gas" "Actual full 256-bit requested gas argument" ++
     limbInputs "target_word" "Actual full EVM target word; address uses its low 160 bits" ++
     limbInputs "input_offset" "Actual full calldata byte-offset stack word, ignored only for empty input" ++
@@ -179,7 +180,7 @@ private def build (valueArguments : Bool) (memoryCase : MemoryCase) (nextFault :
   return {
     name := if valueArguments then
         s!"opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_{suffix}"
-      else s!"opcode_STATICCALL_0xFA_prepare_{suffix}"
+      else s!"opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_{suffix}"
     inputs,instructions,assertions,calls,outputs := #[],receives,sends }
 
 def source (valueArguments grow : Bool) : Except String Source :=
