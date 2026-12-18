@@ -2,7 +2,10 @@
 //! The caller owns both emitted packets and must declare every missing fresh
 //! RAM word, then apply this fragment against its current resource ledger.
 use rcs::dsl::Program;
-use rcs::programs::evm::{copy::{self, MemoryWord}, validate};
+use rcs::programs::evm::{
+    control::{ExecutionControl, HEIGHT_BITS, MEMORY_BITS},
+    copy::{self, MemoryWord}, validate,
+};
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -141,8 +144,20 @@ pub fn execute(
             "copy resume did not consume its exact owned packets",
         )?;
     }
-    let expected_hot = vec![2, pending[3], pending[1], completion[3], pending[4],
-        pending[5], pending[6], pending[7], pending[8], pending[9], pending[10]];
+    require(
+        pending[7] <= u64::from(u32::MAX)
+            && pending[8] < 1 << HEIGHT_BITS
+            && pending[10] < 1 << MEMORY_BITS,
+        "saved copy continuation gas, height or paid-memory width",
+    )?;
+    // The raw continuation has separate gas/height/paid words; compiled tag2
+    // transports their checked 32/11/21-bit packing as one word (9 total).
+    let expected_hot = ExecutionControl {
+        dispatch: pending[3], run: pending[1], clock: completion[3],
+        frame: pending[4], code: pending[5], pc: pending[6],
+        gas: pending[7] as u32, height: pending[8] as u16,
+        code_size: pending[9], memory_words: pending[10] as u32,
+    }.to_tuple()?;
     let hot: Vec<_> = messages.sends.iter().filter(|row| row.first() == Some(&2)).collect();
     require(
         hot.len() == 1 && hot[0] == &expected_hot,
