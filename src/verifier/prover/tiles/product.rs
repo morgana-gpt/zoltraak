@@ -9,7 +9,7 @@ use std::collections::HashMap;
 // coefficients of an entire row after the donor has computed its dots.
 const ROW_BITS: usize = 10;
 
-fn message(pieces: &[Piece], round: usize, witness: &[F128]) -> [F128; 3] {
+pub(crate) fn message(pieces: &[Piece], round: usize, witness: &[F128]) -> [F128; 3] {
     let mut indices = HashMap::new();
     let mut tables = Vec::new();
     let mut rows = Vec::new();
