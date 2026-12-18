@@ -1,5 +1,6 @@
 //! Focused actual-source cost/ABI and conditional native-fragment gate.
 //! No proof, message admission or secp authority is manufactured here.
+mod ecrecover_wire_map;
 use rcs::description::{Component, Relation};
 use rcs::programs::evm::{circuit, ecrecover, message_proof::MessageProofBridge, restricted_shanghai};
 use serde::{Deserialize, Serialize};
@@ -101,10 +102,9 @@ fn main() {
     assert_eq!(request.original.sha256,"7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd");
     assert_eq!(request.worker.sha256,"c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff");
     assert_eq!(request.host_receipts.sha256,"5c496f7f628aac89fe16aa615f3fb6b7bb25df485d827a7525754b6e75fb6107");
-    let (old,names)={
-        let (program,names)=circuit::compile(std::str::from_utf8(&original).unwrap(),0).unwrap();
-        (program.source,names)
-    };
+    ecrecover_wire_map::raw_prefix(&original,&restricted);
+    let (old_program,names)=circuit::compile(std::str::from_utf8(&original).unwrap(),0).unwrap();
+    let old=&old_program.source;
     drop(original);
     let (program,new_names)=circuit::compile_with_appended_workers(
         std::str::from_utf8(&restricted).unwrap(),0,std::str::from_utf8(&worker).unwrap()).unwrap();
@@ -112,11 +112,10 @@ fn main() {
     assert_eq!(old.components.len(),897);assert_eq!(program.source.components.len(),898);
     assert_eq!(names.as_slice(),&new_names[..897]);
     assert_eq!(new_names[897],ecrecover::SUCCESS_COMPONENT);
-    let mut baseline=Cost::default();let mut guarded=Cost::default();let mut rows=vec![];
+    let mut baseline=Cost::default();let mut guarded=Cost::default();let mut rows=vec![];let mut mappings=vec![];
     for (id,(a,b)) in old.components.iter().zip(&program.source.components).enumerate() {
-        assert_eq!(a.left,b.left,"original sent/call port changed: {id}");
-        assert_eq!(a.right,b.right,"original received/call port changed: {id}");
         if id>=855 {assert_eq!(a,b,"original Rust tail changed: {id}");}
+        mappings.push(ecrecover_wire_map::compare(id,a,b));
         let before=Cost::component(a);let after=Cost::component(b);
         baseline.add(&before);guarded.add(&after);
         rows.push(json!({"id":id,"name":names[id],"before":before,"after":after,
@@ -124,6 +123,12 @@ fn main() {
             "after_component_sha256":sha(&serde_json::to_vec(b).unwrap())}));
     }
     let tail=restricted_shanghai::audit_rust_tail(&program.source,&new_names).unwrap();
+    let paired_controls=ecrecover_wire_map::paired_kernel_controls(&old_program,&program,&mappings);
+    assert_eq!(paired_controls,1710);
+    save(&out.join("wire-correspondence.json"),&json!({"scope":"Whole original-row and port equation correspondence; additional off-domain paired kernel controls are not valid EVM traces",
+        "raw_original_gates_outputs_ports_calls_returns_checked":true,
+        "mapping_class":"Strictly monotone injective word map preserving within-word bit offsets; only forced row-candidate bindings are used; unresolved ambiguity rejects",
+        "paired_kernel_controls":paired_controls,"components":mappings}));
     let worker_cost=Cost::component(&program.source.components[897]);
     let delta=json!({"witness_words":guarded.witness_words as i64-baseline.witness_words as i64,
         "boolean_rows":guarded.boolean_rows as i64-baseline.boolean_rows as i64,
@@ -178,6 +183,7 @@ fn main() {
     save(&out.join("forged-output-receipts.json"),&forged);
     save(&out.join("report.json"),&json!({"scope":"Compiled geometry and locally valid owned fragments only; outer secp and complete message proof remain mandatory",
         "original_components":897,"restricted_components":898,"bridge_receipt_tag_audit_passed":true,
+        "complete_original_equation_mapping_checked":true,"paired_kernel_resource_tuple_controls":paired_controls,
         "bridge_components":bridge.source().components.len(),"fragments":fragments,
         "cryptographic_checks_executed_here":false,"proofs_executed_here":false}));
     println!("PASS: compiled geometry, 42-tail, receipt tag audit and two conditional local fragments; outer checker still required");
