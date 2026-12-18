@@ -1,0 +1,37 @@
+{
+  "scope": "Exact compact-map standalone algebra only; not protocol/full-library validation or performance",
+  "compiled_core_source_commit": "5d35a76891f43377262391e3c54189a32e9fd991",
+  "core_sha256": "4211887adaf59a8ab126c9f61c1cea83ac982db9027dba3e9b123da77862ca3d",
+  "oracle_sha256": "9485172b27cf9caecb58f0733b8a5f50547bd55603988814df37e9452e86b0d6",
+  "actual_runtime_reference": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json",
+  "manifest_sha256": "b03bab1d78c3990276fd4e8e389e9100174d5e0da675f7bfb99f0e93279b4326",
+  "native": {
+    "Boolean_coordinate_MLE_checks": 6,
+    "dense_adjoint_and_native_parity": 12,
+    "dense_apply_and_native_parity": 12,
+    "empty_map_checked": true,
+    "full_E_K_cast_rejected": true,
+    "full_E_to_exact_two_K_row_checks": 12,
+    "invalid_description_rejections": 11,
+    "off_cube_MLE_and_native_parity": 12,
+    "scope": "Exact compact repeated-map algebra, not a protocol or performance result",
+    "sparse_high_address_MLE_checks": 1
+  },
+  "portable": {
+    "Boolean_coordinate_MLE_checks": 6,
+    "dense_adjoint_and_native_parity": 12,
+    "dense_apply_and_native_parity": 12,
+    "empty_map_checked": true,
+    "full_E_K_cast_rejected": true,
+    "full_E_to_exact_two_K_row_checks": 12,
+    "invalid_description_rejections": 11,
+    "off_cube_MLE_and_native_parity": 12,
+    "scope": "Exact compact repeated-map algebra, not a protocol or performance result",
+    "sparse_high_address_MLE_checks": 1
+  },
+  "native_mirrors_checked_only_in_native_configuration": true,
+  "both_configurations_passed": true,
+  "native_output_sha256": "c5df9d7c84c9c68a6395f322a33466666d5a293cb7de80fb67afe89fc5385422",
+  "portable_output_sha256": "c5df9d7c84c9c68a6395f322a33466666d5a293cb7de80fb67afe89fc5385422",
+  "artifacts": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-map-math-v1"
+}
