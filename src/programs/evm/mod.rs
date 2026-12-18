@@ -19,6 +19,8 @@ pub mod message_plan;
 mod native_products;
 pub mod message_witness;
 pub mod message_proof;
+pub mod message_batch;
+pub mod native_receipt;
 pub mod modular_integers;
 pub mod modexp;
 pub mod modexp_engine;

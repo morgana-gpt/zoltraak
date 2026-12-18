@@ -2,6 +2,7 @@
 //! Resource coordinators produce the frames; this check admits no private
 //! protocol packet or unfinished memory/KV endpoint as an external assumption.
 use super::admitted_message::{self, AdmittedMessage};
+use super::native_receipt::NativeReceiptV1;
 use super::root_public::PublicClaims;
 use crate::description::Relation;
 use crate::dsl::Program;
@@ -18,6 +19,10 @@ pub struct MessageClaim {
     pub initial_next_owner: u64,
     pub final_next_owner: u64,
     pub expected: PublicClaims,
+    /// Public obligations; the composed outer verifier must check recovery.
+    /// Empty keeps existing JSON recipes and their boundary rows unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub native_receipts: Vec<NativeReceiptV1>,
 }
 
 impl MessageClaim {
@@ -34,6 +39,7 @@ impl MessageClaim {
 
     pub fn final_boundary(&self) -> Result<Vec<Vec<u64>>> {
         self.expected.check()?;
+        self.check_native_receipts()?;
         let mut boundary = vec![self.expected.summary.to_tuple(self.admission.run)];
         boundary.extend(
             self.expected
@@ -41,8 +47,27 @@ impl MessageClaim {
                 .iter()
                 .map(|event| event.to_tuple(self.admission.run)),
         );
+        boundary.extend(self.native_receipts.iter().map(NativeReceiptV1::to_tuple));
         boundary.push(vec![27, self.final_next_owner]);
         Ok(boundary)
+    }
+
+    /// Shape/ownership only. No native cryptographic result is authenticated
+    /// until the independent outer verifier checks every listed raw receipt.
+    pub fn check_native_receipts(&self) -> Result<()> {
+        let mut identities = BTreeSet::new();
+        for receipt in &self.native_receipts {
+            receipt.check_shape()?;
+            if receipt.run != self.admission.run
+                || receipt.start_clock < self.admission.initial_clock
+                || receipt.child < self.initial_next_owner
+                || receipt.child >= self.final_next_owner
+                || !identities.insert((receipt.run, receipt.child, receipt.start_clock))
+            {
+                return Err(invalid("native receipt run/owner/clock/duplicate identity"));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -69,6 +94,13 @@ pub struct MessageWitnessReport {
     pub native_rows: usize,
     pub keccak_permutations: usize,
     pub wide_integer_products: usize,
+    /// These are NOT checked by local R1CS/resource validation.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub pending_native_checks: usize,
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 fn invalid(reason: impl Into<String>) -> Error {
@@ -87,6 +119,15 @@ pub fn validate(
     claim: &MessageClaim,
     frames: &[Vec<Vec<u64>>],
 ) -> Result<MessageWitnessReport> {
+    Ok(validate_with_messages(program, names, claim, frames)?.0)
+}
+
+pub(crate) fn validate_with_messages(
+    program: &Program,
+    names: &[String],
+    claim: &MessageClaim,
+    frames: &[Vec<Vec<u64>>],
+) -> Result<(MessageWitnessReport, super::validate::WordMessages)> {
     if names.len() != program.source.components.len()
         || names.iter().collect::<BTreeSet<_>>().len() != names.len()
     {
@@ -147,6 +188,7 @@ pub fn validate(
         native_rows: 0,
         keccak_permutations: 0,
         wide_integer_products: 0,
+        pending_native_checks: claim.native_receipts.len(),
     };
     for ((name, component), instances) in names.iter().zip(&program.source.components).zip(frames) {
         let visits = instances.len();
@@ -196,7 +238,7 @@ pub fn validate(
                 * visits;
         }
     }
-    Ok(report)
+    Ok((report, messages))
 }
 
 pub fn validate_json(
