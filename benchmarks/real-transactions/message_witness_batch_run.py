@@ -236,7 +236,7 @@ def main():
                 inputs = item['inputs']
                 generation = [str(executable), '--source-sha256', source['sha256'],
                     '--appended-worker', worker['path'], worker['sha256'], '--indexed',
-                    str(index - 1), str(report['next_allocator']),
+                    str(index - 1), str(report['next_allocator']), source['path'],
                     *(inputs[name]['path'] for name in ('bundle', 'facts', 'phases', 'trace', 'resources')),
                     str(fragment), item['trie_inputs']['path']]
                 phases = [(f'generate_{index - 1:02}', generation, args.timeout_seconds)]
