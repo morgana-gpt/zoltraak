@@ -12,6 +12,8 @@ mod tx0_copy_fragment;
 mod tx0_hash_fragment;
 #[path = "tx0_journal_declarations.rs"]
 mod tx0_journal_declarations;
+#[path = "tx0_return_fragment.rs"]
+mod tx0_return_fragment;
 #[path = "tx0_root_prelude.rs"]
 mod tx0_root_prelude;
 
@@ -150,6 +152,8 @@ struct Ledger {
     demands: BTreeMap<(u64, u64), Vec<u64>>,
     /// The actual root-issued demand24, consumed once by a grouped provider.
     journal_demand: Vec<u64>,
+    /// Exact child25 packets emitted by completed entries, not host frame IDs.
+    child_leases: BTreeMap<u64, Vec<u64>>,
     control: Vec<u64>,
     /// An actual owned phase packet replaces consumed hot control during CALL.
     pending: Option<Vec<u64>>,
@@ -1304,6 +1308,11 @@ fn resolve_and_enter_first_call(
         )?;
     }
     l.apply(&entry_messages, "call_entry_plain", 2)?;
+    let lease = unique(&entry_messages.sends, 25)?;
+    require(
+        lease == [25, parent.run, child] && l.child_leases.insert(child, lease.clone()).is_none(),
+        "entry emitted a repeated or different child lease",
+    )?;
     let entered = ExecutionControl::from_tuple(&l.control)?;
     require(
         entered.frame == child
@@ -1329,7 +1338,7 @@ fn resolve_and_enter_first_call(
         frames,
         json!({"phase":"child_entered","parent_frame":parent.frame,
         "child_host_frame":child_step["host_frame_id"],"child_circuit_frame":child,"child_control":l.control,
-        "resolved_packet":resolved,"saved_parent":saved,"child_gas_bound":true,
+        "resolved_packet":resolved,"saved_parent":saved,"child_lease":lease,"child_gas_bound":true,
         "source":"actual resolver/entry and emitted cold declarations; no host allocator/history authority"}),
     ))
 }
@@ -1689,6 +1698,7 @@ pub fn generate(
         demands,
         journal_demand: journal_demand
             .ok_or_else(|| invalid("no actual root journal declaration demand24"))?,
+        child_leases: BTreeMap::new(),
         control: p.control.clone(),
         pending: None,
         audits: vec![],
@@ -1732,6 +1742,8 @@ pub fn generate(
         BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
     let mut immediate_count = 0usize;
     let mut call_phase_count = 0usize;
+    let mut return_phase_count = 0usize;
+    let mut returned_frames = vec![];
     let mut index = 0;
     while index + 1 < trace.len() {
         let step = &trace[index];
@@ -1741,8 +1753,12 @@ pub fn generate(
             && index == 65
             && step["instruction_result"] == "CallOrCreate"
             && step["opcode"] == "0xf1";
+        let returning_child = host_frame != 0
+            && step["instruction_result"] == "Return"
+            && step["opcode"] == "0xf3"
+            && l.child_leases.contains_key(&c.frame);
         if frame_map.get(&host_frame) != Some(&c.frame)
-            || (step["instruction_result"] != "Continue" && !preparing_call)
+            || (step["instruction_result"] != "Continue" && !preparing_call && !returning_child)
         {
             stopped = json!({"sequence":index,"trace":step,"reason":"requires an actual unimplemented frame/terminal phase coordinator"});
             break;
@@ -1928,6 +1944,132 @@ pub fn generate(
                     "owned_phase":boundary});
             }
             break;
+        }
+        if returning_child {
+            require(
+                messages.sends.iter().all(|r| r.first() != Some(&2)),
+                "child RETURN fabricated an immediate hot successor",
+            )?;
+            let halt = unique(&messages.sends, 16)?;
+            require(
+                halt.len() == 9
+                    && halt[..3] == [16, c.run, c.frame]
+                    && halt[4] == 0
+                    && halt[5] == num(&step["gas_remaining_after_opcode"])?,
+                "actual successful RETURN halt differs from trace gas/context",
+            )?;
+            let lease = l
+                .child_leases
+                .get(&c.frame)
+                .ok_or_else(|| invalid("child RETURN has no retained entry lease"))?
+                .clone();
+            for key in tx0_return_fragment::required_return_words(&halt, |key| {
+                Ok(l.memory.get(&key).cloned())
+            })? {
+                if !l.memory.contains_key(&key) {
+                    require(
+                        materialize_provider(program, names, &mut p, &mut l, key)?,
+                        "return join/copy lacks a genuine owned resource provider",
+                    )?;
+                }
+            }
+            // Host completion is a comparison target only. Returned bytes
+            // come from the real generated child RAM view, never from advice.
+            let completions: Vec<_> = calls
+                .iter()
+                .filter(|record| {
+                    record["event"] == "call_end" && record["host_frame_id"] == host_frame
+                })
+                .collect();
+            require(
+                completions.len() == 1,
+                "child RETURN has no unique captured completion",
+            )?;
+            let completed = completions[0];
+            let digest = completed["returndata_blob"]["sha256"]
+                .as_str()
+                .ok_or_else(|| invalid("captured child output blob missing"))?;
+            let output = hex(&resources["blobs"][digest])?;
+            require(
+                completed["result"] == "Return"
+                    && num(&completed["gas_out"])? == halt[5]
+                    && num(&completed["returndata_blob"]["bytes"])? == halt[8]
+                    && output.len() as u64 == halt[8]
+                    && sha(&output) == digest,
+                "actual child RETURN completion bytes/gas differ",
+            )?;
+            for (index, expected) in output.iter().enumerate() {
+                let address = halt[7]
+                    .checked_add(index as u64)
+                    .ok_or_else(|| invalid("child output address overflow"))?;
+                let row = l.read(0, halt[6], address / 32)?;
+                let offset = address % 32;
+                let actual = (row[5 + (3 - offset / 8) as usize] >> (8 * (7 - offset % 8))) as u8;
+                require(
+                    actual == *expected,
+                    "child output differs from generated RAM",
+                )?;
+            }
+            let fragment = tx0_return_fragment::execute(program, names, &halt, &lease, |key| {
+                Ok(l.memory.get(&key).cloned())
+            })?;
+            return_phase_count += fragment.steps.len();
+            append(&mut frames, fragment.frames)?;
+            let combined = validate::word_messages(&program.source, &frames)?;
+            let mut internal = BTreeMap::<Vec<u64>, i64>::new();
+            for (rows, sign) in [(&combined.sends, 1), (&combined.receives, -1)] {
+                for row in rows
+                    .iter()
+                    .filter(|row| matches!(row.first(), Some(16 | 17 | 7 | 6)))
+                {
+                    *internal.entry(row.clone()).or_default() += sign;
+                }
+            }
+            require(
+                internal.values().all(|count| *count == 0),
+                "return halt/copy service packets did not cancel internally",
+            )?;
+            require(
+                unique(&combined.receives, 25)? == lease
+                    && combined.sends.iter().all(|row| row.first() != Some(&25)),
+                "RETURN must consume the retained child lease once and emit none",
+            )?;
+            l.apply(&combined, name, 2)?;
+            require(
+                l.child_leases.remove(&c.frame) == Some(lease.clone()),
+                "RETURN lost its exact retained entry lease",
+            )?;
+            let after = ExecutionControl::from_tuple(&l.control)?;
+            let next_host = num(&trace[index + 1]["host_frame_id"])?;
+            require(
+                next_host != host_frame
+                    && frame_map.get(&next_host) == Some(&after.frame)
+                    && completed["parent_host_frame_id"] == next_host
+                    && after.frame == num(&fragment.report["parent"])?
+                    && after.clock == num(&fragment.report["copy"]["copy"]["completion"][3])?,
+                "return resumed a different parent/frame/actual completion clock",
+            )?;
+            control_matches(&after, &trace[index + 1])?;
+            l.check_stack(&after, &trace[index + 1]["top17_stack"])?;
+            require(
+                frame_map.remove(&host_frame) == Some(c.frame),
+                "returned child frame mapping differs",
+            )?;
+            returned_frames.push(json!({"host_frame_id":host_frame,"circuit_frame":c.frame,
+                "parent_host_frame_id":next_host,"parent_circuit_frame":after.frame,
+                "halt":halt,"consumed_lease":lease,"restored_control":l.control}));
+            gather_audits.push(json!({"sequence":index,"component":id,"name":name,
+                "phase":"successful_child_return","return_fragment":fragment.report,
+                "output_sha256":digest,"output_bytes":output.len(),"pure_advice":pure_advice,
+                "matched_reads":gathered.reads.iter().map(|read|
+                    json!({"receive_index":read.receive_index,"tuple":read.tuple})).collect::<Vec<_>>()}));
+            body_steps.push(json!({"replacement_key":null,"operation":{
+                "kind":"kernel","component":name,"inputs":gathered.inputs}}));
+            body_steps.extend(fragment.steps);
+            append(&mut body_frames, frames)?;
+            immediate_count += 1;
+            index += 1;
+            continue;
         }
         let mut extra_steps = vec![];
         let mut hash_report = None;
@@ -2134,6 +2276,13 @@ pub fn generate(
             "retained coupled journal provider did not consume the actual demand24 once",
         )?;
     }
+    for returned in &returned_frames {
+        let lease: Vec<u64> = serde_json::from_value(returned["consumed_lease"].clone())?;
+        require(
+            balance.get(&lease).copied().unwrap_or(0) == 0,
+            "returned child lease did not close against its retained entry producer",
+        )?;
+    }
     // The real public89 authorization and90 environment facts are shown as
     // public inputs only; all other nonzero rows remain labelled OPEN.
     let open: Vec<_> = balance
@@ -2163,7 +2312,9 @@ pub fn generate(
         "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
             json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
-        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true});
+        "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
+        "returned_frames":returned_frames,"retained_child_leases":l.child_leases.values().collect::<Vec<_>>(),
+        "return_phase_recipe_steps":return_phase_count});
     // Keep metadata construction below the json! macro recursion limit without
     // changing the report schema or any witness-generation operation.
     for fields in [
