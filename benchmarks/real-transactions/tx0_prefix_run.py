@@ -20,6 +20,7 @@ def main():
     for name in ('runtime-manifest', 'source', 'bundle', 'facts', 'boundaries',
                  'host-tx0', 'resources-tx0', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
+    parser.add_argument('--trie-inputs', type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     assert not output.exists() and output != ROOT and ROOT not in output.parents
@@ -45,17 +46,22 @@ def main():
     for alias, target in ALIASES.items():
         command += ['--extern', f'{alias}={libraries[target]}']
     inputs = [args.source, args.bundle, args.facts, args.boundaries, args.host_tx0, args.resources_tx0]
+    all_inputs = inputs + ([args.trie_inputs] if args.trie_inputs else [])
+    generation = [str(executable), *map(str, inputs), str(output / 'fragment')]
+    if args.trie_inputs:
+        assert digest(args.trie_inputs) == '242eed96bd2f8c60c07e0f03aae5d6c21715bc44dec20575be5cb23c5350b412'
+        generation.append(str(args.trie_inputs))
     manifest = dict(scope=__doc__, compiled_source=CORE_SOURCE,
         driver_source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         runtime_manifest_sha256=digest(args.runtime_manifest),
         source_files={str(path.relative_to(ROOT)): digest(path) for path in (driver, helper, gatherer, Path(__file__),
                       ROOT / 'benchmarks/real-transactions/tx29_message_run.py')},
-        inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in inputs],
+        inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
+        checked_trie_inputs=bool(args.trie_inputs),
         libraries=runtime['libraries'], compile_command=command,
         workers=dict(native=4, rayon=4), address_space_cap_bytes=24 << 30,
         driver_only_compilation=True, no_proof=True, runs=[])
-    phases = [('compile_driver', command), ('generate_actual_entry',
-              [str(executable), *map(str, inputs), str(output / 'fragment')])]
+    phases = [('compile_driver', command), ('generate_actual_entry', generation)]
     for phase, cmd in phases:
         with (output / f'{phase}.log').open('w') as log:
             status, rss = run(cmd, log)
