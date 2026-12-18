@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile exact exporter source, run one bounded oracle and one validated message scan; no proofs."""
+"""Compile exact exporter source and validate one archive or unmodified retained recipe; no proofs."""
 import argparse
 import hashlib
 import json
@@ -67,7 +67,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--runtime-manifest', type=Path, required=True)
     p.add_argument('--source', type=Path, required=True)
-    p.add_argument('--witness', type=Path, required=True)
+    inputs = p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--witness', type=Path)
+    inputs.add_argument('--plan', type=Path)
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     output = args.output.resolve()
@@ -87,7 +89,12 @@ def main():
             libraries[record['target']] = Path(record['frozen'])
     assert set(libraries) == set(ALIASES.values())
     assert digest(args.source) == '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd'
-    assert digest(args.witness) == '485c39f4c5d5e7e664e7068c44575ec84d40ff635819f667d65f98d72d86e121'
+    data = args.plan if args.plan is not None else args.witness
+    operation = 'regenerate-plan' if args.plan is not None else 'extract'
+    pinned_data_sha = ('6e50fb1766ddbec4db6a74d2d963e2b06504b228092363604b0ceeeb0e9662e3'
+                       if args.plan is not None else
+                       '485c39f4c5d5e7e664e7068c44575ec84d40ff635819f667d65f98d72d86e121')
+    assert digest(data) == pinned_data_sha
     executable = output / 'geometry-oracle'
     command = ['rustc', '--edition=2024', '-C', 'opt-level=3', '-C', 'target-cpu=native',
                str(ROOT / 'benchmarks/real-occupancy/geometry_oracle.rs'), '-L',
@@ -102,11 +109,14 @@ def main():
                     exporter_source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                     source_sha256={path: digest(ROOT / path) for path in source_paths},
                     source_path=str(args.source), source_sha=digest(args.source),
-                    witness_path=str(args.witness), witness_sha=digest(args.witness),
+                    operation=operation, input_path=str(data), input_sha=digest(data),
                     compile=command, workers=dict(native=4, rayon=4), address_space_cap_bytes=24 << 30,
                     no_proof=True, no_backend_rebuild=True, runs=[])
-    phases = [('compile', command), ('oracle', [str(executable)]),
-              ('existing_valid_message', [str(executable), 'extract', str(args.source), str(args.witness), str(output / 'extracted')])]
+    phases = [('compile', command)]
+    if args.plan is None:
+        phases.append(('oracle', [str(executable)]))
+    phases.append(('unmodified_retained_recipe' if args.plan is not None else 'existing_valid_message',
+                   [str(executable), operation, str(args.source), str(data), str(output / 'extracted')]))
     for name, command in phases:
         with (output / f'{name}.log').open('w') as log:
             status, rss = run(command, log)
