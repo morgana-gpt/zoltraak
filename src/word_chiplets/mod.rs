@@ -1,7 +1,8 @@
 //! Experimental word-first chiplet transport, separate from the v14 verifier.
 //!
-//! These modules establish word-affine transport and its public layouts.
-//! They do not yet implement a complete chiplet execution protocol.
+//! Local arithmetic and mandatory tuple matching share word-affine transport,
+//! public layouts and one committed-word opening. Complete EVM resource laws
+//! and distinguished accelerator adapters remain separate integration work.
 pub mod add64;
 pub mod and64;
 pub mod bit_bridge;

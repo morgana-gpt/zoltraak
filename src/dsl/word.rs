@@ -15,6 +15,8 @@ use crate::{Error, ErrorPath, ErrorType, K, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod link;
+
 const MAX_WORDS: usize = 1 << 20;
 
 fn invalid(message: impl Into<String>) -> Error {
@@ -197,6 +199,14 @@ pub struct Call {
     pub arguments: Vec<Expr>,
     pub results: Vec<Expr>,
 }
+/// Logical arguments of one callable relation. Several source conformations
+/// may implement the same name. Private advice is not implicitly an argument.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Callable {
+    pub name: String,
+    pub arguments: Vec<Expr>,
+}
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Source {
@@ -208,6 +218,8 @@ pub struct Source {
     pub outputs: Vec<NamedOutput>,
     pub sends: Vec<Vec<Expr>>,
     pub receives: Vec<Vec<Expr>>,
+    #[serde(default)]
+    pub callable: Option<Callable>,
     pub calls: Vec<Call>,
     pub returns: Vec<Expr>,
 }
@@ -281,6 +293,11 @@ pub struct CompiledCall {
     pub results: Vec<AffineWord>,
 }
 #[derive(Clone, Debug)]
+pub struct CompiledCallable {
+    pub name: String,
+    pub arguments: Vec<AffineWord>,
+}
+#[derive(Clone, Debug)]
 pub struct Compiled {
     source: Source,
     layout: Vec<LayoutWord>,
@@ -289,6 +306,7 @@ pub struct Compiled {
     outputs: Vec<AffineWord>,
     sends: Vec<Vec<AffineWord>>,
     receives: Vec<Vec<AffineWord>>,
+    callable: Option<CompiledCallable>,
     calls: Vec<CompiledCall>,
     returns: Vec<AffineWord>,
 }
@@ -1097,11 +1115,28 @@ impl Source {
                 })
             })
             .collect::<Result<_>>()?;
-        let returns = self
+        let returns: Vec<AffineWord> = self
             .returns
             .iter()
             .map(|e| expression(e, &names))
             .collect::<Result<_>>()?;
+        let callable = self
+            .callable
+            .as_ref()
+            .map(|callable| {
+                if !valid_name(&callable.name) || callable.arguments.len() + returns.len() > 1024 {
+                    return Err(invalid("word DSL callable name/receipt arity"));
+                }
+                Ok(CompiledCallable {
+                    name: callable.name.clone(),
+                    arguments: callable
+                        .arguments
+                        .iter()
+                        .map(|e| expression(e, &names))
+                        .collect::<Result<_>>()?,
+                })
+            })
+            .transpose()?;
         Ok(Compiled {
             source: self.clone(),
             layout,
@@ -1110,6 +1145,7 @@ impl Source {
             outputs,
             sends,
             receives,
+            callable,
             calls,
             returns,
         })
@@ -1126,15 +1162,23 @@ pub fn compile_library(
         return Err(invalid("word DSL directory size"));
     }
     let mut directory = externals.clone();
+    let mut source_names = BTreeSet::new();
     for source in &sources {
-        if directory
-            .insert(
-                source.name.clone(),
-                (source.inputs.len(), source.returns.len()),
-            )
-            .is_some()
-        {
-            return Err(invalid("duplicate word DSL component/callee"));
+        if !source_names.insert(&source.name) {
+            return Err(invalid("duplicate word DSL component"));
+        }
+        if let Some(callable) = &source.callable {
+            let arity = (callable.arguments.len(), source.returns.len());
+            if externals.contains_key(&callable.name) {
+                return Err(invalid(
+                    "word DSL callable has both external and local owners",
+                ));
+            }
+            if let Some(previous) = directory.insert(callable.name.clone(), arity) {
+                if previous != arity {
+                    return Err(invalid("word DSL callable conformations disagree on arity"));
+                }
+            }
         }
     }
     for source in &sources {

@@ -1,0 +1,40 @@
+{
+  "call_receipts": {
+    "accepted_full_proofs": 2,
+    "callee_conformation_visits": [
+      1,
+      2
+    ],
+    "caller_visits": 3,
+    "private_advice_can_vary": true,
+    "proof_bytes": 62976,
+    "rejected_full_proofs": 3,
+    "rejected_invalid_directories": 2
+  },
+  "opcode_chain": {
+    "accepted_full_proofs": 1,
+    "final_active_stack": [
+      10
+    ],
+    "final_gas": 91,
+    "initial_gas": 100,
+    "initial_stack": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "internal_control_and_stack_code_histories_matched": true,
+    "opcodes": [
+      "ADD",
+      "ADD",
+      "ADD",
+      "STOP"
+    ],
+    "proof_bytes": 85448,
+    "public_final_tuples": 6,
+    "public_initial_tuples": 6,
+    "rejected_full_proofs": 3
+  },
+  "scope": "complete local arithmetic plus linked DSL resource/call tuples and WHIR; explicit public fragment boundaries, no transaction/world-state or termination theorem"
+}

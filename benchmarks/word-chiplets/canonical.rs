@@ -1,5 +1,5 @@
 //! Direct schema-v2 source generation and local arithmetic protocol integration.
-//! Resource/call tuples remain metadata until their permutation adapter exists.
+//! Resource/call tuples remain metadata in this local-source harness.
 use rcs::{dsl::word, word_chiplets::protocol::WordProgram};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -86,7 +86,11 @@ pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
         );
         assert!(source.source_trace(&frames[0][1..]).is_err());
         let mut internal_carry_checks = 0;
-        for word in source.layout().iter().filter(|word| word.name.is_none()) {
+        for word in source
+            .layout()
+            .iter()
+            .filter(|word| word.auxiliary_kind == Some(word::AuxiliaryKind::DiscardedCarry))
+        {
             let mut upper = frames.clone();
             upper[0][word.column as usize] ^= 1u64 << 63;
             assert_eq!(
@@ -105,15 +109,33 @@ pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
             }
             internal_carry_checks += 1;
         }
-        let mut wrong = frames;
-        let last = wrong[0].len() - 1;
-        wrong[0][last] ^= 1;
-        if let Ok(proof) = program.prove(&[wrong]) {
-            assert!(!program.verify(&proof), "changed canonical result accepted");
+        // A message-only source has no local result relation. Changing an
+        // input may produce another valid message until its resource bus is
+        // linked, so only mutate an explicitly computed result here.
+        let computed_result = source
+            .source()
+            .instructions
+            .iter()
+            .rev()
+            .flat_map(|instruction| instruction.results.iter().rev())
+            .next();
+        if let Some(result) = computed_result {
+            let column = source
+                .layout()
+                .iter()
+                .find(|word| word.name.as_deref() == Some(result.name.as_str()))
+                .expect("computed result has a physical word")
+                .column as usize;
+            let mut wrong = frames;
+            wrong[0][column] ^= 1;
+            if let Ok(proof) = program.prove(&[wrong]) {
+                assert!(!program.verify(&proof), "changed canonical result accepted");
+            }
         }
         cases.push(json!({"source":source.source().name,"count":65,
             "primary_words_per_visit":source.witness_words(),
             "source_trace_words_per_visit":trace_words,"internal_carry_checks":internal_carry_checks,
+            "computed_result_control":computed_result.is_some(),
             "chiplet_calls_per_visit":source.chiplets().len(),
             "sends":source.sends().len(),"receives":source.receives().len(),
             "proof_bytes":proof.len(),"profile":profile}));
