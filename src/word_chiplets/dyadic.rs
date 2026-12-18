@@ -8,6 +8,8 @@ use crate::{E, Error, ErrorPath, Result};
 use serde::Serialize;
 use std::cmp::Reverse;
 
+const IMAGE_BLOCK_WORDS: usize = 1 << 14;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct SecondaryTile {
     pub component: u32,
@@ -153,6 +155,85 @@ impl<'program> WordLayout<'program> {
             .collect())
     }
 
+    /// Apply the affine matrix and secondary routing directly from the
+    /// already packed primary words. A source column is contiguous within
+    /// every public visit tile; no component-frame reconstruction is needed.
+    pub fn materialize_from_primary(&self, words: &[u64]) -> Result<Vec<DenseChiplet>> {
+        if words.len() != self.primary.word_count() {
+            return Err(invalid(
+                "packed image source length disagrees with primary layout",
+            ));
+        }
+        let mut images = Vec::with_capacity(self.shapes.len());
+        for shape in &self.shapes {
+            // Separate zero allocations avoid copying a large zero vector
+            // when cloning an outer Vec. Unwritten padding remains zero.
+            let mut ports: Vec<Vec<u64>> = (0..shape.signature.ports)
+                .map(|_| vec![0; shape.padded_instances])
+                .collect();
+            for tile in &shape.tiles {
+                let component = &self.components[tile.component as usize];
+                let invocation = &component.invocations[tile.invocation as usize];
+                let count = 1usize << tile.visit_log;
+                for (port, &row) in ports.iter_mut().zip(&invocation.image_rows) {
+                    let expression = &component.matrix.rows[row as usize];
+                    if expression.terms.is_empty() && expression.constant == 0 {
+                        continue;
+                    }
+                    // Most source rows have at most four terms. Keep their
+                    // validated source offsets on the stack, including in
+                    // highly fragmented public layouts.
+                    let mut local_terms = [(0usize, 0u64); 4];
+                    let mut large_terms = Vec::new();
+                    for (index, term) in expression.terms.iter().enumerate() {
+                        let base = self.primary.source_base(
+                            tile.component,
+                            term.column,
+                            tile.visit_start,
+                            tile.visit_log,
+                        )?;
+                        if base.checked_add(count).is_none_or(|end| end > words.len()) {
+                            return Err(invalid("packed image source tile exceeds primary words"));
+                        }
+                        if expression.terms.len() <= local_terms.len() {
+                            local_terms[index] = (base, term.coefficient);
+                        } else {
+                            large_terms.push((base, term.coefficient));
+                        }
+                    }
+                    let terms = if expression.terms.len() <= local_terms.len() {
+                        &local_terms[..expression.terms.len()]
+                    } else {
+                        large_terms.as_slice()
+                    };
+                    let destination = &mut port[tile.dense_offset..tile.dense_offset + count];
+                    let write = |block: usize, destination: &mut [u64]| {
+                        write_primary_image_block(
+                            destination,
+                            words,
+                            terms,
+                            expression.constant,
+                            block * IMAGE_BLOCK_WORDS,
+                        );
+                    };
+                    #[cfg(feature = "prover")]
+                    if count >= 4 * IMAGE_BLOCK_WORDS {
+                        parallel::chunks_mut(destination, IMAGE_BLOCK_WORDS, write);
+                    } else {
+                        write(0, destination);
+                    }
+                    #[cfg(not(feature = "prover"))]
+                    write(0, destination);
+                }
+            }
+            images.push(DenseChiplet {
+                id: shape.signature.id,
+                ports,
+            });
+        }
+        Ok(images)
+    }
+
     /// One streaming adjoint in the new physical primary order. Tile alignment
     /// makes each source word's entire visit block contiguous in both tables.
     pub fn pullback_to_primary(&self, weights: &[DenseWeights]) -> Result<MatrixPullback> {
@@ -209,6 +290,49 @@ impl<'program> WordLayout<'program> {
         self.shapes
             .binary_search_by_key(&chiplet, |shape| shape.signature.id)
             .map_err(|_| invalid("dyadic functional refers to unknown chiplet"))
+    }
+}
+
+fn write_primary_image_block(
+    destination: &mut [u64],
+    words: &[u64],
+    terms: &[(usize, u64)],
+    constant: u64,
+    offset: usize,
+) {
+    use super::matrix::multiply_words;
+    match terms {
+        [(base, 1)] if constant == 0 => {
+            destination.copy_from_slice(&words[base + offset..base + offset + destination.len()]);
+        }
+        [(first, 1), (second, 1)] => {
+            for (index, value) in destination.iter_mut().enumerate() {
+                *value = constant ^ words[first + offset + index] ^ words[second + offset + index];
+            }
+        }
+        [(first, 1), (second, 1), (third, 1)] => {
+            for (index, value) in destination.iter_mut().enumerate() {
+                *value = constant
+                    ^ words[first + offset + index]
+                    ^ words[second + offset + index]
+                    ^ words[third + offset + index];
+            }
+        }
+        _ => {
+            destination.fill(constant);
+            for &(base, coefficient) in terms {
+                let source = &words[base + offset..base + offset + destination.len()];
+                if coefficient == 1 {
+                    for (out, &value) in destination.iter_mut().zip(source) {
+                        *out ^= value;
+                    }
+                } else {
+                    for (out, &value) in destination.iter_mut().zip(source) {
+                        *out ^= multiply_words(coefficient, value);
+                    }
+                }
+            }
+        }
     }
 }
 

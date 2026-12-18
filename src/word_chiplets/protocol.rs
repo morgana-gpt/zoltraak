@@ -412,6 +412,7 @@ impl WordProgram {
         let layout_compile_ms = started.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let mut words = layout.pack_primary(frames)?;
+        let packed_word_count = words.len();
         if words.is_empty() {
             words.push(0);
         }
@@ -444,7 +445,7 @@ impl WordProgram {
             0.
         };
         let stage = Instant::now();
-        let dense = layout.materialize(frames)?;
+        let dense = layout.materialize_from_primary(&words[..packed_word_count])?;
         let matrix_and_secondary_tiling_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let permutation_claims = match (&permutation, &self.permutation) {
