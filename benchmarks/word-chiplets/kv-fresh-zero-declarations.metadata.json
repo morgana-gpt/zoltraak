@@ -1,0 +1,212 @@
+{
+  "admitted_persistent_mode": 0,
+  "alternate_private_final_proof_bytes": 68984,
+  "complete_conditional_whir_proofs_accepted": 2,
+  "external_history_endpoints": 0,
+  "false_proofs_generated_and_rejected": 7,
+  "fresh_forged_proofs_rejected": 7,
+  "keys": 17,
+  "native_source_guard_rejections": 6,
+  "new_bodies_all_exercised": true,
+  "new_fresh_zero_sources": 3,
+  "owned_conditional_authorities": 2,
+  "prior_twelve_source_json_records_identical": true,
+  "production_provider_sources": 15,
+  "proof_bytes": 68280,
+  "scope": "Conditional owned fresh-epoch demand plus authorized original snapshot; actual persistent timeline starts at literal zero, reads into original and reaches private final values through an explicit fixture write. No allocation/reset/CREATE/settlement or state-root authentication producer is established.",
+  "schemaVersion": 2,
+  "implementationSource": "cdfdb29082ab4463b83ed2fa3e7256c5eb6edb8e",
+  "priorProviderSource": "91d6864894148c0ee5963f3f8a0f1b67944a2c51",
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "compilerSnapshot": "kv_word_current.rs",
+  "compiledAdmissionModule": "kv-compiled.rs",
+  "publishedAdmissionModule": "kv-published.rs",
+  "admissionModuleDifference": "Published source wraps the same early return match arm in a redundant block and wraps a tuple arm across lines; exact compiled pre-format module is retained.",
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/kv-fresh-zero-v1",
+  "nativeWorkers": 4,
+  "rayonWorkers": 4,
+  "demandWords": 10,
+  "cursorWords": 15,
+  "demandChannel": 111,
+  "cursorChannel": 112,
+  "authority": "One explicitly owned conditional mode-1 demand; provider consumes it and does not establish allocation or reset.",
+  "productionCatalogue": "ZkEvm.WordDsl.KvDeclarations.components",
+  "fixture": "Seven direct sources: six production fresh-zero/original providers and one explicit owned history-write fixture; not an EVM opcode or allocation/reset producer.",
+  "admissionObligations": [
+    "exact owned reset/allocation producer must supply mode-1 demand; ordinary fact-backed admission cannot issue it",
+    "one initializer per owner/persistent epoch across combined execution runs",
+    "fresh epoch from the canonical runless nonrollback allocator, including discarded labels",
+    "initial clock is actual reset clock; final clock spans remaining epoch lifetime",
+    "authorized original snapshot clock and actual transaction-start epoch",
+    "valid KV clients with strictly increasing history timestamps and no foreign cursor endpoints",
+    "active-world storage authentication, CREATE and settlement remain separate"
+  ],
+  "newLayouts": [
+    {
+      "arithmetic_image_words": 8,
+      "name": "declare_fresh_zero_persistent_kv_anchor",
+      "primary_words": 13,
+      "receives": 2,
+      "sends": 1,
+      "source_inputs": 12,
+      "linked_image_words": 14
+    },
+    {
+      "arithmetic_image_words": 36,
+      "name": "declare_fresh_zero_persistent_kv_1",
+      "primary_words": 28,
+      "receives": 2,
+      "sends": 2,
+      "source_inputs": 21,
+      "linked_image_words": 44
+    },
+    {
+      "arithmetic_image_words": 576,
+      "name": "declare_fresh_zero_persistent_kv_16",
+      "primary_words": 268,
+      "receives": 17,
+      "sends": 17,
+      "source_inputs": 156,
+      "linked_image_words": 644
+    }
+  ],
+  "leanCommands": [
+    {
+      "cwd": "/home/codex/work/lean-agents/word-arithmetic-migration/ZoltraakEVM",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-o",
+        ".lake/build/lib/lean/ZkEvm/WordDsl/KvDeclarations.olean",
+        "ZkEvm/WordDsl/KvDeclarations.lean"
+      ],
+      "exitCode": 0
+    },
+    {
+      "cwd": "/home/codex/work/lean-agents/word-arithmetic-migration/ZoltraakEVM",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "ExportWordKvDeclarations.lean",
+        "/home/codex/work/lean-agents/word-arithmetic-migration/.local/kv-fresh-zero-sources.json"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "ExportWordKvDeclarations.lean",
+      "bytes": 461,
+      "sha256": "fbf8c38d141f8c1ab2f992dde238c4304d7e7a7d9410f6d6966c32c9589d1d5e"
+    },
+    {
+      "name": "KvDeclarations.lean",
+      "bytes": 11665,
+      "sha256": "ef4372011ae243ca9632f5ccea952ce22ad8fe781b7b5482d3da6a74d7380ffb"
+    },
+    {
+      "name": "StorageContext.lean",
+      "bytes": 4368,
+      "sha256": "e9d7a2aeadcb68321c5f62463a38c912d9a4167fcd06b9cb41b2506d993d3ce1"
+    },
+    {
+      "name": "check_fresh_zero_kv",
+      "bytes": 7698888,
+      "sha256": "7f23b38ca149d4ad4eda152393ee218de82ed0dcace40811d09dc3e8f061ceac"
+    },
+    {
+      "name": "check_fresh_zero_kv.rs",
+      "bytes": 11874,
+      "sha256": "c167b1d964c2e35e6fa9509ee5e6061639f4d6566fbe3cadb88a1a751cccda42"
+    },
+    {
+      "name": "fresh-zero-build-command.json",
+      "bytes": 774,
+      "sha256": "08f3004fe894387afaa4e27e75202cadd9274baff538fd34b48d4d598c3dcc37"
+    },
+    {
+      "name": "fresh-zero-build.log",
+      "bytes": 6655,
+      "sha256": "bd078662eff7cc5ab2d1478b2fb4ecaebbf834f3aea7e5945f0252f1c5c4437f"
+    },
+    {
+      "name": "fresh-zero-check.log",
+      "bytes": 840,
+      "sha256": "09b0346a89e7e9ef12d5288375b40ff11dc2b0539e9eb1a3f09ca10065ba2572"
+    },
+    {
+      "name": "immutable_input.rs",
+      "bytes": 5423,
+      "sha256": "9cdaa81dbb80e2c1ae602da35c68e7972497a06b5efa66225f1ab4ea92a40093"
+    },
+    {
+      "name": "kv-compiled.rs",
+      "bytes": 11564,
+      "sha256": "d17960af16c8270c8b43542f6276c7268e68a6a651a4936ee4d64a81fe83505d"
+    },
+    {
+      "name": "kv-fresh-zero-declaration-layouts.csv",
+      "bytes": 254,
+      "sha256": "1f551d2dfa317e640e68ffec29d770b5ffb56ac789c70f0b4ba9732ed08df24f"
+    },
+    {
+      "name": "kv-fresh-zero-layouts.json",
+      "bytes": 2581,
+      "sha256": "d1a5d58914d1d37bc385c8fa989a6194e9bd544cbb2f168ac9ec48ddb3218d9c"
+    },
+    {
+      "name": "kv-fresh-zero-private-final.proof",
+      "bytes": 68984,
+      "sha256": "90038fc4113bbf614cec7cf73a649932161eb1913f2a846e68d30b51a3ce7b3c"
+    },
+    {
+      "name": "kv-fresh-zero-program-sources.json",
+      "bytes": 490332,
+      "sha256": "4c6234f2f3c23690c9845bfa8c37e6b4eb326aee938a6899c5206e6a3492f9a3"
+    },
+    {
+      "name": "kv-fresh-zero-sources.json",
+      "bytes": 467027,
+      "sha256": "a9d6c00d8bb356b6cb3e796551821b8db4791b85cc037a2219cef6050dad26a3"
+    },
+    {
+      "name": "kv-fresh-zero-validation.json",
+      "bytes": 839,
+      "sha256": "9f6708972d202ea2c41f2fe9708a8bc8abceae86d23e54fe6c565000a19107d5"
+    },
+    {
+      "name": "kv-fresh-zero.proof",
+      "bytes": 68280,
+      "sha256": "e4961f9219cc89224332f003530b1eff5384d4df3cfc1220c68650adf46fb4e6"
+    },
+    {
+      "name": "kv-published.rs",
+      "bytes": 11654,
+      "sha256": "74ce8b428684d7cc8a93be1ad39fdc06425ca9b4436d0000c5e1e05bb40b52f9"
+    },
+    {
+      "name": "kv-sources-before-fresh-zero.json",
+      "bytes": 390346,
+      "sha256": "af7626f3e558686dcca24a2b4af8dd7390ec6988389924275335d884527125bc"
+    },
+    {
+      "name": "kv_word_current.rs",
+      "bytes": 45968,
+      "sha256": "8530b391cd800fdd2b74ee52ff9e6fcd4b1eb938a8d35de323005217ce8b696b"
+    },
+    {
+      "name": "link.rs",
+      "bytes": 8136,
+      "sha256": "632b6f5f8d3a2412a534e486e5adffc63015cb698d3f4451276402143eee732a"
+    }
+  ],
+  "independentCoreSource": "c3338868162ce121fa29ec1fac3b392a4db39787",
+  "independentCoreProductionFiles": [
+    "ZoltraakEVM/ZkEvm/WordDsl/KvDeclarations.lean",
+    "src/dsl/word/kv.rs"
+  ]
+}
