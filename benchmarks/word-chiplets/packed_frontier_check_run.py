@@ -25,7 +25,7 @@ for run in original['runs']:
     runtime = Path(libraries['rcs']).parent
     command = ['rustc', '--edition', '2024', '-C', 'opt-level=3', '-C', 'target-cpu=native',
                'benchmarks/word-chiplets/packed_frontier_check.rs']
-    if mode == 'candidate':
+    if mode == 'candidate' or '--current-api' in sys.argv[2:]:
         command += ['--cfg', 'packed_first_api']
     for alias, target in [('rcs', 'rcs'), ('primitives', 'experimental_primitives'),
                           ('parallel', 'experimental_parallel'), ('serde_json', 'serde_json'),
