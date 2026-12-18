@@ -1,0 +1,120 @@
+{
+  "scope": "Single-observation filtered IOP cuts; original medians remain unchanged.",
+  "source_commit": "0d65d6b8a7b0f32df0890b7c2acc926d88efbd6b",
+  "reference_run": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/covered-once-paired-v1",
+  "reference_manifest_sha256": "571f64d4f1b8cf57613a275265347e1c1969bcb804d798c921538b6daa99e9e0",
+  "reference_request_sha256": "ff961be147c8510a02eb833398355838e433f3954a0df160ae789ae48e60b4d6",
+  "source_file_sha256": {
+    "benchmarks/word-chiplets/covered_once_filtered_run.py": "be181b4c05574f8b47244a0dc471e8942594df79f009314798873367e5ce5435",
+    "benchmarks/word-chiplets/covered_once_filtered_profile.rs": "149bb993163b937dd2c7c2bbc90bd26f57e31bd549a4862c1110b9d6eaf4c051",
+    "benchmarks/word-chiplets/covered_once_run.py": "ea09d199461ef449f6baf567f11e4f4cbeab449ceb3205f07f65def2a545b1a1",
+    "benchmarks/common-layer-profile/support/profile.rs": "332e09995ae0150393d51633d8874176c6607af9c8cb7f5d87d074ffa6dc72f2",
+    "benchmarks/word-chiplets/covered_once_stock_filtered.rs": "728507ee5a865d35c315b56af0c918cf74c359027045c412257dbe206ec9f5ba",
+    "benchmarks/word-chiplets/covered_once_repeated_filtered.rs": "80d3b85fe0ae252aac765434247175436ac87a59aa9214067cdb019bcd7f9d42"
+  },
+  "rows": [
+    {
+      "engine": "stock",
+      "pattern": "zero_ordinary",
+      "untraced_single_ms": 959.8227820000001,
+      "filtered_single_ms": 977.806733,
+      "filtered_minus_untraced_single_ms": 17.983950999999934,
+      "commitment_only_ms": 1.093113,
+      "pcs_api_ms": 27.153371999999997,
+      "iop_api_cut_ms": 949.560248,
+      "ring_switch_ms": 0.133411,
+      "iop_ring_inclusive_cut_ms": 949.693659,
+      "exact_initial_proof_and_source_hashes": true
+    },
+    {
+      "engine": "repeated",
+      "pattern": "zero_ordinary",
+      "untraced_single_ms": 105.143029,
+      "filtered_single_ms": 106.266272,
+      "filtered_minus_untraced_single_ms": 1.1232430000000022,
+      "commitment_only_ms": 1.0919219999999998,
+      "pcs_api_ms": 14.217812,
+      "iop_api_cut_ms": 90.95653800000001,
+      "ring_switch_ms": 0.603721,
+      "iop_ring_inclusive_cut_ms": 91.560259,
+      "exact_initial_proof_and_source_hashes": true
+    },
+    {
+      "engine": "stock",
+      "pattern": "deterministic_dense_ordinary",
+      "untraced_single_ms": 1220.627885,
+      "filtered_single_ms": 1212.668866,
+      "filtered_minus_untraced_single_ms": -7.959019000000126,
+      "commitment_only_ms": 1.109563,
+      "pcs_api_ms": 22.990212,
+      "iop_api_cut_ms": 1188.569091,
+      "ring_switch_ms": 1.702594,
+      "iop_ring_inclusive_cut_ms": 1190.2716850000002,
+      "exact_initial_proof_and_source_hashes": true
+    },
+    {
+      "engine": "repeated",
+      "pattern": "deterministic_dense_ordinary",
+      "untraced_single_ms": 109.53264899999999,
+      "filtered_single_ms": 109.595349,
+      "filtered_minus_untraced_single_ms": 0.06270000000000664,
+      "commitment_only_ms": 1.072823,
+      "pcs_api_ms": 17.58682,
+      "iop_api_cut_ms": 90.935706,
+      "ring_switch_ms": 0.669261,
+      "iop_ring_inclusive_cut_ms": 91.604967,
+      "exact_initial_proof_and_source_hashes": true
+    }
+  ],
+  "producer_calls": 10,
+  "exact_initial_salt1_proof_hash_matches": 8,
+  "source_metadata_unchanged": true,
+  "only_three_captured_span_paths_per_filtered_proof": true,
+  "all_proofs_expected_reject": true,
+  "no_new_medians": true,
+  "native_workers_per_child": 4,
+  "rayon_workers_per_child": 4,
+  "child_usage": {
+    "stock": {
+      "returncode": 0,
+      "peak_rss_kib": 2108260
+    },
+    "repeated": {
+      "returncode": 0,
+      "peak_rss_kib": 884024
+    }
+  },
+  "run_seconds": 29.383880165056325,
+  "caveats": [
+    "One untraced and one filtered observation per cell; timing noise may make their difference negative.",
+    "Inclusive IOP cut is same-call whole minus commitment and PCS; uncaptured work is not called an unspanned residual.",
+    "Ring-inclusive cut adds only RingSwitch nested inside the subtracted PCS API, with no double-added local Phi.",
+    "397 covered bodies,18 inactive crypto interfaces and intentionally invalid frames are unchanged from the original run.",
+    "Original primary medians and full-trace evidence are not overwritten."
+  ],
+  "artifact_sha256": {
+    "manifest.json": "43f2f907a8652c69ccdf8d96b3c4ad479f1e743cfbd313bf99862cd4e592b0fd",
+    "timeline.json": "bf0977acbd9823db1206cfff0256fc4cfb9dd7653048503c0c0c1e0be38408b6",
+    "stock/description.json": "99b9b016f3affc0b97235bd47226afe4fd18f8807f06753fc6cec3c991b6940a",
+    "stock/deterministic_dense_ordinary.diagnostic.json": "a6dbb265a2d506ae220042d05c7e2857bd0aa3828d1748215bfed4ccfdf7261b",
+    "stock/deterministic_dense_ordinary.header.json": "1023d00fe5e5cdf2b7476b465be086d48671e988c403147a9d5a73b22e6260a3",
+    "stock/deterministic_dense_ordinary.projected-frames.json": "3bf7f7a1224c1d0a5865cc32e882a5b66d99dffc37ef59d7e49aaa2a72b560b0",
+    "stock/deterministic_dense_ordinary.proof": "01022b7e98ae269971c5cd941511a82383e9eb55705d39abd35e868e73737d28",
+    "stock/deterministic_dense_ordinary.source-frames.json": "f05cbb469688d38e0d3df94647976c57fbc9b5420ce1d82f52af0a364131ffed",
+    "stock/reports.json": "4ae6f0803ffcd777e7c6bdc54fe4733146bd6ddda8d1c57b2b1984d75fc38be3",
+    "stock/setup.json": "a490d91e88ce9f51f6324db9897d326ddc51b7a361ba9833d984151262137a25",
+    "stock/statement.json": "ace7ce4f40624c699f9071258b525ad23fde5ecb182d901cd41af5098d55e4e3",
+    "stock/zero_ordinary.diagnostic.json": "4b48148979006af061f4d17db64640073e23c147b68d6f86de370c6481e5387d",
+    "stock/zero_ordinary.header.json": "1023d00fe5e5cdf2b7476b465be086d48671e988c403147a9d5a73b22e6260a3",
+    "stock/zero_ordinary.projected-frames.json": "851f0d457f02981c7d0664cc9adfb73379b16d71b01165675116d212c42b72da",
+    "stock/zero_ordinary.proof": "be2f4c1a58e940d82272c3269b97afb6d6246dc0210454c45a37cc72b45f1f88",
+    "stock/zero_ordinary.source-frames.json": "8b87b793f1d893af5712223902608b144947e4ef46ac9c86d3f5f464611c9015",
+    "repeated/description.json": "99b9b016f3affc0b97235bd47226afe4fd18f8807f06753fc6cec3c991b6940a",
+    "repeated/deterministic_dense_ordinary.proof": "72c4f6b95f0a329c21737b9c3a09bae4c72bbaca010033201921121d13648b9a",
+    "repeated/deterministic_dense_ordinary.source-frames.json": "f05cbb469688d38e0d3df94647976c57fbc9b5420ce1d82f52af0a364131ffed",
+    "repeated/reports.json": "6129a9dc5af4e2339644717cdd01b587f842ddacb64b5b75e763f96dd35293b9",
+    "repeated/setup.json": "e6fb35ab0df6a5487d2e1b64d2781c45f287a6968585ccc72fedd0583ad3b9b0",
+    "repeated/zero_ordinary.proof": "959118b05d33dd013584282542745167c4b00f9bdaef7878ca28137399e5783e",
+    "repeated/zero_ordinary.source-frames.json": "8b87b793f1d893af5712223902608b144947e4ef46ac9c86d3f5f464611c9015"
+  }
+}
