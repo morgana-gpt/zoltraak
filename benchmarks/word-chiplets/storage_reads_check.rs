@@ -7,6 +7,8 @@ use rcs::dsl::word::{
 use serde_json::json;
 use std::collections::BTreeMap;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
+const TRANSACTION_SCOPE: u64 = 0x06543210;
+const PERSISTENT_EPOCH: u64 = u64::MAX - 9;
 
 fn inputs(source: &Compiled, values: &BTreeMap<String, u64>) -> Vec<u64> {
     source
@@ -35,10 +37,10 @@ fn initial_inputs(is_static: bool) -> BTreeMap<String, u64> {
         ("storage_owner_low", 17),
         ("storage_owner_middle", u64::MAX),
         (
-            "storage_owner_flags",
-            0x87654321 | (u64::from(is_static) << 32),
+            "storage_owner_scope_flags",
+            0x87654321 | (u64::from(is_static) << 32) | (TRANSACTION_SCOPE << 33),
         ),
-        ("storage_generation", u64::MAX),
+        ("storage_persistent_epoch", PERSISTENT_EPOCH),
         ("storage_context_time", 0),
         ("storage_value_time", 0),
     ] {
@@ -67,7 +69,7 @@ fn kv(time: u64, value: [u64; 4]) -> Vec<u64> {
         17,
         u64::MAX,
         0x87654321,
-        u64::MAX,
+        TRANSACTION_SCOPE,
         u64::MAX,
         1,
         2,
@@ -117,11 +119,8 @@ fn native_boundaries(load: &Compiled) -> Outcome<usize> {
     }
     for flags in [0, 1u64 << 32, (1u64 << 33) - 1, 1u64 << 33, u64::MAX] {
         let mut values = initial_inputs(false);
-        values.insert("storage_owner_flags".into(), flags);
-        assert_eq!(
-            load.evaluate(&inputs(load, &values))?.admitted,
-            flags < 1u64 << 33
-        );
+        values.insert("storage_owner_scope_flags".into(), flags);
+        assert_eq!(load.evaluate(&inputs(load, &values))?.admitted, true);
         cases += 1;
     }
     for (field, value) in [("clock", 0), ("clock", u64::MAX), ("pc", u64::MAX)] {
@@ -155,8 +154,8 @@ fn main() -> Outcome<()> {
         let context = [
             17,
             u64::MAX,
-            0x87654321 | (u64::from(is_static) << 32),
-            u64::MAX,
+            0x87654321 | (u64::from(is_static) << 32) | (TRANSACTION_SCOPE << 33),
+            PERSISTENT_EPOCH,
         ];
         let key = [u64::MAX, 1, 2, u64::MAX];
         let value = [0xde, 0xad, 0xbe, 0xef];
@@ -183,9 +182,18 @@ fn main() -> Outcome<()> {
         let mut trailing = proof.clone();
         trailing.push(0);
         assert!(!program.verify(&trailing));
-        for field in ["storage_value_0", "storage_generation", "storage_owner_low"] {
+        for field in [
+            "storage_value_0",
+            "storage_persistent_epoch",
+            "storage_owner_low",
+            "storage_owner_scope_flags",
+        ] {
             let mut forged_values = values.clone();
-            *forged_values.get_mut(field).unwrap() ^= 1;
+            *forged_values.get_mut(field).unwrap() ^= if field == "storage_owner_scope_flags" {
+                1 << 33
+            } else {
+                1
+            };
             let forged = sources[0].generate(&inputs(&sources[0], &forged_values))?;
             assert!(sources[0].check_native_relations(&forged.frame)?);
             let mut forged_frames = frames.clone();
@@ -195,7 +203,7 @@ fn main() -> Outcome<()> {
     }
     let report = json!({"scope":"direct TLOAD/STOP linked histories; external initial KV/context; no Ethereum state authentication or complete transaction execution",
         "native_boundary_cases":native_cases,"complete_linked_proofs_accepted":2,"proof_bytes":proof_sizes,
-        "locally_valid_forged_histories_rejected":6,"trailing_proofs_rejected":2,
+        "locally_valid_forged_histories_rejected":8,"trailing_proofs_rejected":2,
         "layouts":sources.iter().map(|source|json!({"name":source.source().name,
             "primary_words":source.witness_words(),"chiplet_invocations":source.chiplets().len(),
             "sends":source.sends().len(),"receives":source.receives().len()})).collect::<Vec<_>>()});

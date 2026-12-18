@@ -2,27 +2,48 @@
 
 This is the resource interface for word-DSL storage opcode components. An opcode consumes the current execution-control tuple, performs inline stack/context/KV history interactions, charges gas immediately and emits the next control tuple. A KV access does not create a separate execution component. The [linker](Word-DSL-linking.md) matches all of these tuples against their declared providers or explicit statement boundaries.
 
-## Definition 1. Storage owner and generation
+## Definition 1. Storage owner, persistent epoch and transaction scope
 
-A **storage owner** is a 160-bit address represented by three expressions: two complete 64-bit limbs and one checked 32-bit high limb. A **storage generation** is a separate 64-bit identifier supplied by the authenticated frame context. An endpoint key is the combination of its KV namespace, storage owner, storage generation and full 256-bit EVM key. Names do not impose range assumptions.
+A **storage owner** is a 160-bit address represented by two complete 64-bit limbs and a checked 32-bit high limb. An **account epoch** is a full 64-bit identifier distinguishing that owner's persistent storage instances. Current persistent history uses this epoch. A new account instance must receive a fresh epoch from a monotone allocator that is not rolled back; adding one to a restored account header would reuse a discarded instance. Initial epochs may be local ghost labels bound to the admitted initial accounts.
+
+A **transaction scope** is a separate fresh proof-local label below 2^31. It identifies the transaction-local transient, warmth and original-value histories. It is not an EVM transaction hash or nonce, and it does not change when an account epoch changes. The 31-bit bound is an explicit capacity bound on the proof's scope allocator, not a narrowing of an EVM address, slot, value or account epoch. Admission must ensure that scopes are not reused for overlapping resource lifetimes across the combined proof.
 
 ## Definition 2. Storage context
 
-The current EVM frame stores its **storage context** in cold-frame field 0x102, using namespace 4 and the current frame owner. Its four payload words are [owner_low64, owner_middle64, owner_high32 XOR static·2³², generation64]. The third word is constrained to 33 bits. A checked low-32 slice supplies owner_high32; the remaining bit is an affine expression for the canonical static-call flag. This uses one extracted word and allocates no independent static flag or split-generation reconstruction.
+The current frame's **storage context** is cold-frame field 0x102 in namespace 4. Its four words are [owner_low64, owner_middle64, owner_high32 XOR static·2³² XOR transaction_scope31·2³³, persistent_epoch64]. No word is added to the hot context. Two checked slices recover owner high32 and the canonical static bit. Removing those low 33 bits and multiplying by X⁻³³ gives the transaction scope as an affine port expression; there is no separate committed scope reconstruction.
 
-The generation occupies the same fourth word as in the shared [journal header](https://github.com/morgana-gpt/zoltraak/blob/786d1fda8d75b7c8564737f106519d5aebb587ca/ZoltraakEVM/ZkEvm/WordDsl/JournalProtocol.lean#L12-L29). Call-entry and transaction initialization must supply this aligned format. The old context with generation split across two words is a different ABI; no implicit conversion or mixed-format fallback is defined.
+`StorageContext.payloadFor` constructs these four words. Frame producers must satisfy `admissionAssertions` and authorize the selected scope and owner epoch. Consumers can use `payloadInputs` and `decodeInstructions` on already owned packets without rereading frame history. Ordinary opcode `instructions` additionally include the strict timestamp check from `historyInstructions`.
 
-## Definition 3. KV endpoint
+The static slice replaces the old range-33 assertion on the packed third word. Consequently every storage opcode gains one named primary result, while the number of chiplet invocations, arithmetic images and resource interactions is unchanged. The previous single-generation cold format is superseded; no implicit conversion is defined.
 
-A **KV endpoint** is [1, kind, owner_low64, owner_middle64, owner_high32, generation64, key₀, key₁, key₂, key₃, timestamp, value₀, value₁, value₂, value₃]. Key and value are four little-endian 64-bit limbs. Persistent storage uses kind 11; transient storage uses kind 12. The exact tuple arity is part of the linker's schema, in addition to every explicit coordinate.
+## Definition 3. KV endpoint and scope selection
+
+A **KV endpoint** is [1, kind, owner_low64, owner_middle64, owner_high32, scope64, key₀, key₁, key₂, key₃, timestamp, value₀, value₁, value₂, value₃]. Keys and values retain all four little-endian 64-bit limbs. The exact tuple arity and every coordinate are bound by the linker.
+
+| Kind | History | Endpoint scope |
+| --- | --- | --- |
+| 11 | Current persistent storage | [Account epoch](#definition-1-storage-owner-persistent-epoch-and-transaction-scope) |
+| 12 | Transient storage | [Transaction scope](#definition-1-storage-owner-persistent-epoch-and-transaction-scope) |
+| 13 | Storage-slot warmth | Transaction scope |
+| 15 | Immutable transaction-original storage | Transaction scope |
+
+Explicit `persistentHistory`, `transientHistory`, `warmthHistory` and `originalHistory` helpers choose these scopes. `UndoKind` permits persistent, transient or warmth records; `undoHeader` puts the actual corresponding endpoint scope into the header's fourth word. There is no generic ambiguous storage-generation helper.
 
 A readonly access receives the previous endpoint and sends the same value at the opcode clock. The previous timestamp must be strictly smaller than that clock. A writer must additionally supply the appropriate rollback-journal interactions; matching a pair of KV tuples alone does not establish that journal discipline.
 
+## Scope separation validation
+
+The corrected context and storage sources pass Lean checking and all three retained storage proof drivers with distinct transaction scopes and full-width epochs. The rerun includes two TLOAD/STOP proofs, TSTORE/TLOAD/STOP and cold/warm SLOAD/STOP, one pricing proof covering 128 cases, and five SSTORE/STOP fragments. Three additional journal-provider proofs close the two storage sequences and sixteen TSTOREs using the actual scope-specific undo headers. The earlier validation records linked below remain historical snapshots; the corrected rerun and exact source/runtime provenance are recorded in [storage-scope-split-validation.json](../benchmarks/word-chiplets/storage-scope-split-validation.json).
+
+A separate complete 87,080-byte proof has actual SSTORE visits in epochs 2^64 − 2 and 2^64 − 1. Its warmth and immutable-original histories remain in the same transaction scope, and a TSTORE under the first epoch is read by TLOAD under the second. The new persistent epoch has a separate zero initial value; the original value remains the transaction-start value. All four undo records close through the typed journal provider. The frame/context-switch and initial KV boundaries are explicit: this verifies the scope routing, not a CREATE or account-reset producer.
+
+The constructor, decoder and actual read clients also pass 288 native cases with zero/max scope, zero/max epoch, both static flags and full 160-bit owners. Three invalid owner/static/scope admission widths reject. Five fresh proof controls reject swapped endpoint scopes or a locally valid forged transaction-scope context. Scope allocator freshness, transaction-start ordering and account-epoch allocation remain admission obligations.
+
 ## TLOAD (0x5C)
 
-The successful body charges 100 gas, replaces the top stack key with the transient value, preserves stack height and paid memory extent, and performs the standard sequential successor fetch. It reads storage-context field 0x102, reads the kind-12 endpoint for that exact owner/generation/key, and advances both histories to the opcode clock. The static-call flag can be either zero or one: TLOAD is readonly.
+The successful body charges 100 gas, replaces the top stack key with the transient value, preserves stack height and paid memory extent, and performs the standard sequential successor fetch. It reads storage-context field 0x102, reads the kind-12 endpoint for that exact owner/transaction-scope/key, and advances both histories to the opcode clock. The static-call flag can be either zero or one: TLOAD is readonly.
 
-The component has 39 primary words, 15 chiplet invocations and five receive/send tuple pairs: control, stack, code, storage context and KV. The KV value is already advice authenticated by the endpoint; the stack result and outgoing KV value reuse those same affine expressions. There is no copied four-word result register.
+The component has 40 primary words, 15 chiplet invocations and five receive/send tuple pairs: control, stack, code, storage context and KV. The KV value is already advice authenticated by the endpoint; the stack result and outgoing KV value reuse those same affine expressions. There is no copied four-word result register.
 
 Two complete linked TLOAD/STOP proofs pass for ordinary and static contexts. Eighty-eight native boundary cases cover gas, stack height, all four history timestamps, context width and clock/PC overflow. Six locally valid altered storage value, generation or owner histories are rejected by the fixed statement boundary; both trailing-data controls reject. The machine-readable record is [storage-reads-validation.json](../benchmarks/word-chiplets/storage-reads-validation.json).
 
@@ -30,15 +51,15 @@ These fragments supply the initial context and KV endpoint explicitly as stateme
 
 ## TSTORE (0x5D)
 
-The successful body charges 100 gas, consumes the key and new value from the stack, and writes the exact owner/generation/key endpoint in namespace 12. The context's static-call flag must be zero. It appends the previous value to the undo journal using header kind 12. Header, key and previous-value cells consume a literal-zero triple at one actual previous timestamp and are written together at the opcode clock. The owned head is consumed and advanced by one; its frontier cannot be later than the opcode clock. Integer overflow of clock, PC or journal head is forbidden.
+The successful body charges 100 gas, consumes the key and new value from the stack, and writes the exact owner/transaction-scope/key endpoint in namespace 12. The context's static-call flag must be zero. It appends the previous value to the undo journal using header kind 12. Header, key and previous-value cells consume a literal-zero triple at one actual previous timestamp and are written together at the opcode clock. The owned head is consumed and advanced by one; its frontier cannot be later than the opcode clock. Integer overflow of clock, PC or journal head is forbidden.
 
-The packed gas/height subtraction checks both field-boundary carry taps. Insufficient gas cannot borrow from stack height, and insufficient height cannot borrow from paid memory extent. The component has 52 primary words and 89 arithmetic image words. Old KV payload, new stack payload and journal payloads are shared expressions; the append allocates no duplicate value registers.
+The packed gas/height subtraction checks both field-boundary carry taps. Insufficient gas cannot borrow from stack height, and insufficient height cannot borrow from paid memory extent. The component has 53 primary words and 89 arithmetic image words. Old KV payload, new stack payload and journal payloads are shared expressions; the append allocates no duplicate value registers.
 
 ## Warm and cold SLOAD (0x54)
 
-Slot warmth uses namespace 13 in the same KV interface, indexed by the same owner/generation/key. A successful warm body receives literal value [1,0,0,0] and charges 100 gas. A successful cold body receives literal zero, charges 2100 gas and writes [1,0,0,0]. It journals the previous zero warmth value using header kind 13, so rollback can restore warmth independently of the persistent value in namespace 11. Both static and ordinary contexts permit this readonly persistent load.
+Slot warmth uses namespace 13 in the same KV interface, indexed by owner/transaction-scope/key, independently of the persistent account epoch. A successful warm body receives literal value [1,0,0,0] and charges 100 gas. A successful cold body receives literal zero, charges 2100 gas and writes [1,0,0,0]. It journals the previous zero warmth value using header kind 13, so rollback can restore warmth independently of the persistent value in namespace 11. Both static and ordinary contexts permit this readonly persistent load.
 
-These are two conformations with the same opcode byte. Their literal warmth endpoints determine which can match the actual history. There is no independently guessed or committed warm flag. The warm body has 41 primary / 69 arithmetic image words; the cold body has 47 / 84. Cold journal append uses the same triple/head fragment as TSTORE.
+These are two conformations with the same opcode byte. Their literal warmth endpoints determine which can match the actual history. There is no independently guessed or committed warm flag. The warm body has 42 primary / 69 arithmetic image words; the cold body has 48 / 84. Cold journal append uses the same triple/head fragment as TSTORE.
 
 ## Connected writer and warmth evidence
 
@@ -71,10 +92,10 @@ A changed body supplies original/current/new arguments to the actual pricing hel
 | Source | Primary words | Arithmetic image words |
 | --- | ---: | ---: |
 | SSTORE pricing helper | 54 | 129 |
-| Warm unchanged | 45 | 87 |
-| Cold unchanged | 51 | 102 |
-| Warm changed | 71 | 132 |
-| Cold changed | 74 | 142 |
+| Warm unchanged | 46 | 87 |
+| Cold unchanged | 52 | 102 |
+| Warm changed | 72 | 132 |
+| Cold changed | 75 | 142 |
 
 Changed-body totals exclude the separate helper visit; both visits and their receipt are included in the linked proofs. These are actual word layouts, not estimates from Boolean widths.
 
@@ -82,4 +103,4 @@ The [validation record](../benchmarks/word-chiplets/persistent-store-validation.
 
 ## Remaining integration
 
-Successful storage bodies still need their completed-next-fault conformations and all dynamic source-fault coverage. Global owner/generation freshness remains an admission obligation. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
+Successful storage bodies still need their completed-next-fault conformations and all dynamic source-fault coverage. Owner/epoch freshness, fresh transaction scopes and ordered transaction-start clocks remain admission obligations. Persistent history is continuous per owner/epoch across transactions; a transaction must not initialize it again merely to reset its local scope. Original-value initialization must capture the actual transaction-start persistent history for the admitted start epoch, even if a later CREATE changes the executing frame’s epoch. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.

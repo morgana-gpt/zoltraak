@@ -84,16 +84,16 @@ def opcode (cold changed : Bool) : Source := Id.run do
     memory 3 (word "frame") (word "height_next") (word "lower_time") next,
     memory 5 (word "code") codeIndex (word "code_time") codeWords,
     StorageContext.history (word "storage_context_time"),
-    StorageContext.kvHistory 11 key (word "storage_value_time") current,
-    StorageContext.kvHistory 13 key (word "storage_warm_time") warmBefore]
+    StorageContext.persistentHistory key (word "storage_value_time") current,
+    StorageContext.warmthHistory key (word "storage_warm_time") warmBefore]
   let mut sends := #[
     control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
     memory 3 (word "frame") (word "key_index") (word "clock") key,
     memory 3 (word "frame") (word "height_next") (word "clock") next,
     memory 5 (word "code") codeIndex (word "clock") codeWords,
     StorageContext.history (word "clock"),
-    StorageContext.kvHistory 11 key (word "clock") next,
-    StorageContext.kvHistory 13 key (word "clock") warmAfter]
+    StorageContext.persistentHistory key (word "clock") next,
+    StorageContext.warmthHistory key (word "clock") warmAfter]
   if changed then
     instructions := instructions ++ #[
       instruction "storage_original_difference" "Previous transaction-original timestamp is strictly earlier"
@@ -112,11 +112,11 @@ def opcode (cold changed : Bool) : Source := Id.run do
       .fieldMul (((literal 1).xor (word "refund_old_sign")).xor (word "refund_delta_sign"))
         ((word "refund_next_sign").xor (word "refund_old_sign")) (literal 0)]
     receives := receives ++ #[
-      StorageContext.kvHistory 15 key (word "storage_original_time") original,
+      StorageContext.originalHistory key (word "storage_original_time") original,
       memory 4 (word "frame") (literal 0x103) (word "storage_refund_time")
         ⟨word "storage_refund",literal 0,literal 0,literal 0⟩]
     sends := sends ++ #[
-      StorageContext.kvHistory 15 key (word "clock") original,
+      StorageContext.originalHistory key (word "clock") original,
       memory 4 (word "frame") (literal 0x103) (word "clock")
         ⟨word "storage_refund_next",literal 0,literal 0,literal 0⟩]
   if cold || changed then
@@ -125,19 +125,19 @@ def opcode (cold changed : Bool) : Source := Id.run do
     instructions := instructions.push (instruction "journal_frontier_difference"
       "Owned head frontier is no later than this opcode"
       (.sub64 (word "clock") (word "journal_frontier") (some false)))
-    let mut entries : Array (Nat × Expr × String × Word256) := #[]
+    let mut entries : Array (StorageContext.UndoKind × Expr × String × Word256) := #[]
     let mut nextTop := word "journal_top"
     if cold then
       instructions := instructions.push (instruction "journal_after_warm"
         "Owned head after journaling the cold-to-warm transition"
         (.add64 nextTop (literal 1) (some false)))
-      entries := entries.push (13,nextTop,"journal_warm_time",Word256.zero)
+      entries := entries.push (.warmth,nextTop,"journal_warm_time",Word256.zero)
       nextTop := word "journal_after_warm"
     if changed then
       instructions := instructions.push (instruction "journal_after_store"
         "Owned head after journaling the changed persistent value"
         (.add64 nextTop (literal 1) (some false)))
-      entries := entries.push (11,nextTop,"journal_store_time",current)
+      entries := entries.push (.persistent,nextTop,"journal_store_time",current)
       nextTop := word "journal_after_store"
     receives := receives.push (JournalProtocol.head (word "run") (word "journal_frontier") (word "journal_top"))
     sends := sends.push (JournalProtocol.head (word "run") (word "clock") nextTop)
@@ -149,7 +149,7 @@ def opcode (cold changed : Bool) : Source := Id.run do
       receives := receives ++ JournalProtocol.triple (word "run") index (word timeName)
         Word256.zero Word256.zero Word256.zero
       sends := sends ++ JournalProtocol.triple (word "run") index (word "clock")
-        (JournalProtocol.header StorageContext.owner (literal kind) StorageContext.generation) key previous
+        (StorageContext.undoHeader kind) key previous
   return {
     name := s!"opcode_SSTORE_0x55_{if cold then "cold" else "warm"}_{if changed then "changed" else "unchanged"}"
     inputs, instructions, assertions, receives, sends

@@ -7,10 +7,12 @@ use rcs::dsl::word::{
 use serde_json::json;
 use std::collections::BTreeMap;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
+const TRANSACTION_SCOPE: u64 = 0x06543210;
+const PERSISTENT_EPOCH: u64 = u64::MAX - 9;
 type Word = [u64; 4];
 type Inputs = BTreeMap<String, u64>;
 const KEY: Word = [5, 6, 7, 8];
-const CONTEXT: Word = [17, 18, 19, 20];
+const CONTEXT: Word = [17, 18, 19 | TRANSACTION_SCOPE << 33, PERSISTENT_EPOCH];
 const CODE: Word = [0, 0, 0, 0x5500000000000000];
 fn put(values: &mut Inputs, name: &str, value: u64) {
     values.insert(name.into(), value);
@@ -100,8 +102,8 @@ fn base(
         ("code_time", 0),
         ("storage_owner_low", 17),
         ("storage_owner_middle", 18),
-        ("storage_owner_flags", 19),
-        ("storage_generation", 20),
+        ("storage_owner_scope_flags", 19 | TRANSACTION_SCOPE << 33),
+        ("storage_persistent_epoch", PERSISTENT_EPOCH),
         ("storage_context_time", 0),
         ("storage_value_time", 0),
         ("storage_warm_time", 0),
@@ -134,7 +136,18 @@ fn cell(kind: u64, owner: u64, index: u64, time: u64, value: Word) -> Vec<u64> {
     t
 }
 fn kv(kind: u64, time: u64, value: Word) -> Vec<u64> {
-    let mut t = vec![1, kind, 17, 18, 19, 20];
+    let mut t = vec![
+        1,
+        kind,
+        17,
+        18,
+        19,
+        if kind == 11 {
+            PERSISTENT_EPOCH
+        } else {
+            TRANSACTION_SCOPE
+        },
+    ];
     t.extend(KEY);
     t.push(time);
     t.extend(value);
@@ -220,8 +233,8 @@ fn native_guards(
                     put(&mut values, "hot", gas | height << 32 | extent << 43);
                     put(
                         &mut values,
-                        "storage_owner_flags",
-                        19 | u64::from(is_static) << 32,
+                        "storage_owner_scope_flags",
+                        19 | u64::from(is_static) << 32 | TRANSACTION_SCOPE << 33,
                     );
                     assert_eq!(
                         source.evaluate(&input(source, &values))?.admitted,
@@ -319,7 +332,23 @@ fn fixture(
                     .sends
                     .push(cell(space, 3, index as u64, 0, [0; 4]));
             }
-            for (space, value) in [(8, [17, 18, 19 | kind << 32, 20]), (9, KEY), (10, previous)] {
+            for (space, value) in [
+                (
+                    8,
+                    [
+                        17,
+                        18,
+                        19 | kind << 32,
+                        if kind == 11 {
+                            PERSISTENT_EPOCH
+                        } else {
+                            TRANSACTION_SCOPE
+                        },
+                    ],
+                ),
+                (9, KEY),
+                (10, previous),
+            ] {
                 boundary
                     .resources
                     .receives

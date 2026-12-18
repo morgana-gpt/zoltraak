@@ -7,6 +7,8 @@ use rcs::dsl::word::{
 use serde_json::json;
 use std::collections::BTreeMap;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
+const TRANSACTION_SCOPE: u64 = 0x06543210;
+const PERSISTENT_EPOCH: u64 = u64::MAX - 9;
 type Inputs = BTreeMap<String, u64>;
 fn put(values: &mut Inputs, name: &str, value: u64) {
     values.insert(name.into(), value);
@@ -43,8 +45,8 @@ fn base(code: [u64; 4], clock: u64, pc: u64, gas: u64, height: u64) -> Inputs {
         ("code_time", 0),
         ("storage_owner_low", 17),
         ("storage_owner_middle", 18),
-        ("storage_owner_flags", 19),
-        ("storage_generation", 20),
+        ("storage_owner_scope_flags", 19 | TRANSACTION_SCOPE << 33),
+        ("storage_persistent_epoch", PERSISTENT_EPOCH),
         ("storage_context_time", 0),
         ("storage_value_time", 0),
         ("storage_warm_time", 0),
@@ -63,14 +65,34 @@ fn cell(kind: u64, owner: u64, index: u64, time: u64, value: [u64; 4]) -> Vec<u6
     tuple
 }
 fn kv(kind: u64, key: [u64; 4], time: u64, value: [u64; 4]) -> Vec<u64> {
-    let mut tuple = vec![1, kind, 17, 18, 19, 20];
+    let mut tuple = vec![
+        1,
+        kind,
+        17,
+        18,
+        19,
+        if kind == 11 {
+            PERSISTENT_EPOCH
+        } else {
+            TRANSACTION_SCOPE
+        },
+    ];
     tuple.extend(key);
     tuple.push(time);
     tuple.extend(value);
     tuple
 }
 fn header(kind: u64) -> [u64; 4] {
-    [17, 18, 19 | kind << 32, 20]
+    [
+        17,
+        18,
+        19 | kind << 32,
+        if kind == 11 {
+            PERSISTENT_EPOCH
+        } else {
+            TRANSACTION_SCOPE
+        },
+    ]
 }
 fn control(opcode: u64, clock: u64, pc: u64, gas: u64, height: u64) -> Vec<u64> {
     vec![2, opcode, 3, clock, 5, 7, pc, gas | height << 32, 3]
@@ -119,8 +141,8 @@ fn native_store(store: &Compiled) -> Outcome<usize> {
                 put(&mut values, "hot", gas | height << 32 | paid_extent << 43);
                 put(
                     &mut values,
-                    "storage_owner_flags",
-                    19 | u64::from(is_static) << 32,
+                    "storage_owner_scope_flags",
+                    19 | u64::from(is_static) << 32 | TRANSACTION_SCOPE << 33,
                 );
                 limbs(&mut values, "stack_top", [1; 4]);
                 limbs(&mut values, "stack_lower", [2; 4]);
@@ -140,7 +162,7 @@ fn transient(sources: &[Compiled]) -> Outcome<serde_json::Value> {
     let key = [u64::MAX, 2, 3, 4];
     let new = [0xde, 0xad, 0xbe, 0xef];
     let previous = [7, 8, 9, 10];
-    let context = [17, 18, 19, 20];
+    let context = [17, 18, 19 | TRANSACTION_SCOPE << 33, PERSISTENT_EPOCH];
     let mut store_values = base(code, 10, 1, 500, 3);
     limbs(&mut store_values, "stack_top", key);
     limbs(&mut store_values, "stack_lower", new);
@@ -203,7 +225,7 @@ fn transient(sources: &[Compiled]) -> Outcome<serde_json::Value> {
 fn persistent(sources: &[Compiled]) -> Outcome<serde_json::Value> {
     let code = [0, 0, 0, 0x5454000000000000];
     let key = [u64::MAX, 2, 3, 4];
-    let context = [17, 18, 19, 20];
+    let context = [17, 18, 19 | TRANSACTION_SCOPE << 33, PERSISTENT_EPOCH];
     let mut cold_values = base(code, 10, 1, 3000, 1);
     limbs(&mut cold_values, "stack_top", key);
     limbs(&mut cold_values, "storage_value", key);

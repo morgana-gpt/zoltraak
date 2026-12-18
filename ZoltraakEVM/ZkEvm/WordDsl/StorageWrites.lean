@@ -63,15 +63,15 @@ def transientStore : Source := Id.run do
       memory 3 (word "frame") (word "height_next") (word "lower_time") newValue,
       memory 5 (word "code") codeIndex (word "code_time") codeWords,
       StorageContext.history (word "storage_context_time"),
-      StorageContext.kvHistory 12 key (word "storage_value_time") previousValue] ++ StorageJournal.receives
+      StorageContext.transientHistory key (word "storage_value_time") previousValue] ++ StorageJournal.receives
     sends := #[
       control (word "fetched") (word "clock_next") (word "pc_next") (word "hot_next"),
       memory 3 (word "frame") (word "key_index") (word "clock") key,
       memory 3 (word "frame") (word "height_next") (word "clock") newValue,
       memory 5 (word "code") codeIndex (word "clock") codeWords,
       StorageContext.history (word "clock"),
-      StorageContext.kvHistory 12 key (word "clock") newValue] ++
-      StorageJournal.sends 12 key previousValue }
+      StorageContext.transientHistory key (word "clock") newValue] ++
+      StorageJournal.sends .transient key previousValue }
 
 def components : Array Source := #[transientStore]
 

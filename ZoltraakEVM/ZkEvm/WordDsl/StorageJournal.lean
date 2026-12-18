@@ -27,9 +27,9 @@ def receives : Array (Array Expr) :=
     JournalProtocol.triple (word "run") (word "journal_top") (word "journal_time")
       Word256.zero Word256.zero Word256.zero
 
-def sends (kind : Nat) (key previous : Word256) : Array (Array Expr) :=
+def sends (kind : StorageContext.UndoKind) (key previous : Word256) : Array (Array Expr) :=
   #[JournalProtocol.head (word "run") (word "clock") (word "journal_top_next")] ++
     JournalProtocol.triple (word "run") (word "journal_top") (word "clock")
-      (JournalProtocol.header StorageContext.owner (literal kind) StorageContext.generation) key previous
+      (StorageContext.undoHeader kind) key previous
 
 end ZkEvm.WordDsl.StorageJournal
