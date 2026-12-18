@@ -48,7 +48,7 @@ currently validates signed full blocks by itself.
    public rows and explicit run/allocator ownership. Separate transaction
    proofs are a functional fallback; they reset the batches and cannot measure
    the desired cross-transaction occupancy. No new tiling is needed to add
-   that builder.
+   that builder. [Exact aggregate boundary change](Original-EVM-block-batching-boundary.md).
 
 4. **Close the block statement around the existing message proofs.** The
    fastest prototype uses an explicit deterministic outer verifier for raw
@@ -101,6 +101,26 @@ values: 82 byte values occur more than 64 times and account for 287,523 steps
 the real workload differs sharply from the once-each stress test. It does
 not identify checked conformations, count their helpers, weight them by rows,
 or establish RCS occupancy. Those are the missing measurements in step 3.
+
+There is already a useful **conditional nominal bound**. The block executes
+66,864 PUSH1–PUSH32 instructions. The original representation has exactly three
+pooled PUSH workers, each with at least 2,438 Boolean rows; its generic fault
+worker does not impersonate a PUSH dispatch.
+[PUSH constructors](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/ZoltraakEVM/ZkEvm/Circuit/Push.lean#L16-L98),
+[shared fault](https://github.com/morgana-gpt/zoltraak/blob/c7d1865a60c506b88f20bc9905af337a88a29d97/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L211-L218).
+If a genuine trace-to-worker witness for this fixed 897-source catalogue is
+proved in one aggregate, then L ≥ 2,438 × 66,864 = 163,014,432. Combining this
+with the entire catalogue's row sum 931,121 gives P/(L/64) ≤ 1.359850, even
+before counting live work from every other opcode/helper. Thus nominal
+64-lane capacity overhead is at most about 36% under those assumptions.
+PUSH0 is excluded. New boundary/fork/native rows must be added to the row sum.
+[Reproducible calculation and assumptions](../benchmarks/real-occupancy/results/2026-12-18/push-capacity-bound.json).
+
+This is not a retained-work or IOP-time bound: zero-row elision changes the
+relative contributions, and linear/permutation/native work is separate. It
+also does not apply when transactions are proved independently. It is useful
+evidence for measuring the old aggregate backend first, rather than treating
+the once-each catalogue's inflation as a real-block forecast.
 
 If the real cold tail is small, retain the old single-tiling Rs64 backend. If
 only a few large cold families dominate, first consider reuse of a shared
