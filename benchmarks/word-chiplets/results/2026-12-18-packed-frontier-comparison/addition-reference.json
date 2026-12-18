@@ -1,0 +1,436 @@
+{
+  "allocator": "system",
+  "family_totals": null,
+  "fixture": "addition",
+  "generated_false_proofs_rejected": 1,
+  "mode": "staged",
+  "native_workers": 4,
+  "old_key_metadata": null,
+  "prepare_key_ms": 0.13505,
+  "public_counts": null,
+  "rayon_workers": 4,
+  "sampled_full_proofs_verified": 4,
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "9e1570e0d513de22",
+      "generation_ms": 69.645877,
+      "outer_ms": 674.1946869999999,
+      "profile": {
+        "batching_and_transpose_ms": 352.78781599999996,
+        "commitment_and_ood_ms": 67.493222,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 101.388413
+          }
+        ],
+        "layout_compile_ms": 0.00304,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 44.198106,
+        "opening": {
+          "claim_preparation_ms": 0.0015099999999999998,
+          "cleanup_ms": 0.554391,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 81.676786,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 82.233087,
+          "word_count": 3145729
+        },
+        "pack_ms": 25.674491,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.01367,
+        "permutation_preparation_ms": 0.016419999999999997,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00299,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 125829168,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 253.341227,
+          "matrix_coefficients_ms": 0.0023,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00641,
+          "plan_compile_ms": 0.00415,
+          "primary_coefficients_ms": 0.00208,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 24.035248,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00258,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 54.345101,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 21.02874
+        },
+        "sumcheck_and_pcs_opening_ms": 82.23383700000001,
+        "total_ms": 674.070606
+      },
+      "proof_bytes": 215512,
+      "round": 0,
+      "salt": 0,
+      "verify_ms": 5.736094,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "83d140a81524e316",
+      "generation_ms": 61.043726,
+      "outer_ms": 630.174442,
+      "profile": {
+        "batching_and_transpose_ms": 281.734635,
+        "commitment_and_ood_ms": 100.635721,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 90.518187
+          }
+        ],
+        "layout_compile_ms": 0.00666,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 29.890331999999997,
+        "opening": {
+          "claim_preparation_ms": 0.00133,
+          "cleanup_ms": 0.468961,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 108.90390099999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 109.374533,
+          "word_count": 3145729
+        },
+        "pack_ms": 17.716602,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0066300000000000005,
+        "permutation_preparation_ms": 0.01235,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.0033,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 125829168,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 222.021742,
+          "matrix_coefficients_ms": 0.002689,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00538,
+          "plan_compile_ms": 0.00416,
+          "primary_coefficients_ms": 0.002169,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 11.123217,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00387,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 29.188570000000002,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 19.363897
+        },
+        "sumcheck_and_pcs_opening_ms": 109.375243,
+        "total_ms": 630.1657
+      },
+      "proof_bytes": 215328,
+      "round": 1,
+      "salt": 1,
+      "verify_ms": 5.619694,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "4ef5a2ec7b5a718d",
+      "generation_ms": 64.979126,
+      "outer_ms": 561.928868,
+      "profile": {
+        "batching_and_transpose_ms": 298.11498600000004,
+        "commitment_and_ood_ms": 67.274762,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 74.416928
+          }
+        ],
+        "layout_compile_ms": 0.00634,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.615959,
+        "opening": {
+          "claim_preparation_ms": 0.0019,
+          "cleanup_ms": 0.585752,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 87.962541,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 88.550422,
+          "word_count": 3145729
+        },
+        "pack_ms": 12.890360999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00613,
+        "permutation_preparation_ms": 0.010329999999999999,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.0031709999999999998,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 125829168,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 227.69557700000001,
+          "matrix_coefficients_ms": 0.00232,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00622,
+          "plan_compile_ms": 0.0037400000000000003,
+          "primary_coefficients_ms": 0.00188,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 14.941556,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00366,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 37.952481000000006,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 17.487571
+        },
+        "sumcheck_and_pcs_opening_ms": 88.551392,
+        "total_ms": 561.9189279999999
+      },
+      "proof_bytes": 217664,
+      "round": 2,
+      "salt": 2,
+      "verify_ms": 5.663353000000001,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "d718ce54e0083f0c",
+      "generation_ms": 53.487699,
+      "outer_ms": 547.8178230000001,
+      "profile": {
+        "batching_and_transpose_ms": 288.70996199999996,
+        "commitment_and_ood_ms": 67.46034200000001,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 77.813087
+          }
+        ],
+        "layout_compile_ms": 0.0054399999999999995,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.89608,
+        "opening": {
+          "claim_preparation_ms": 0.0012699999999999999,
+          "cleanup_ms": 0.41326999999999997,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 79.858691,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 80.273593,
+          "word_count": 3145729
+        },
+        "pack_ms": 12.59707,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00597,
+        "permutation_preparation_ms": 0.010839999999999999,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00313,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 125829168,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 228.104937,
+          "matrix_coefficients_ms": 0.0027,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00704,
+          "plan_compile_ms": 0.0038299999999999996,
+          "primary_coefficients_ms": 0.00195,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 10.351575,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00334,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 34.805963000000006,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 15.400597
+        },
+        "sumcheck_and_pcs_opening_ms": 80.274343,
+        "total_ms": 547.8067530000001
+      },
+      "proof_bytes": 214616,
+      "round": 3,
+      "salt": 3,
+      "verify_ms": 5.608814,
+      "warmup": false
+    }
+  ],
+  "scope": "matched nonoverflowing u64 addition plus identical entry receipt; full commitment/permutation/WHIR",
+  "source_setup_ms": 0.00023999999999999998,
+  "word_key_metadata": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.02408,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.07105,
+    "source_primary_words_per_addition": 3
+  }
+}
