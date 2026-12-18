@@ -2550,6 +2550,7 @@ pub fn generate(
         "integer_divrem256_bucket_2",
         "integer_divrem256_bucket_1",
         "integer_mul256_low",
+        "helper_MULMOD_0x09_integer_256",
     ]
     .into_iter()
     .map(|name| {
