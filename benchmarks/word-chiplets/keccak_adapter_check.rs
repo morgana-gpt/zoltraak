@@ -23,7 +23,7 @@ fn first() -> AffineWord {
         }],
     )
 }
-fn fixture(count: u32, mode: &str, bus: bool) -> Outcome<(WordProgram, Frames)> {
+pub(crate) fn fixture(count: u32, mode: &str, bus: bool) -> Outcome<(WordProgram, Frames)> {
     let rows = (0..75)
         .map(|i| {
             if i == 0 {

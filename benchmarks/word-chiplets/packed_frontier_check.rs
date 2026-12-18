@@ -18,7 +18,7 @@ use std::path::PathBuf;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 const ID: ChipletId = ChipletId(61);
 const DOMAIN: Digest = Digest([0xc7; 32]);
-fn value(seed: u64) -> E {
+pub(crate) fn value(seed: u64) -> E {
     E::new(
         seed.wrapping_mul(0x9e3779b97f4a7c15),
         seed.wrapping_mul(0xd1b54a32d192ed03),
@@ -29,7 +29,7 @@ fn eq(point: &[E], index: usize) -> E {
         a * if index >> bit & 1 == 0 { E::ONE + r } else { r }
     })
 }
-fn setup(
+pub(crate) fn setup(
     n: usize,
 ) -> (
     Registry,
@@ -72,7 +72,7 @@ fn setup(
         vec![a, b, c, d],
     )
 }
-fn target_and_terms(
+pub(crate) fn target_and_terms(
     n: usize,
     points: &[Vec<E>],
     raw: &[[E; 64]; 3],
