@@ -13,24 +13,24 @@ open StackStep
 /-- All callers constrain count to 24 bits. The greatest shift is fourteen,
 so these field-affine powers are exact integer shifts, without reduction.
 The sums themselves use integer addition with checked outgoing carry. -/
-private def constantCharge (prefix : String) (count : Expr) (powers : Array Nat) :
+private def constantCharge (registerPrefix : String) (count : Expr) (powers : Array Nat) :
     Array Instruction × Expr := Id.run do
   let mut instructions := #[]
   let mut sum := literal 0
   for index in [:powers.size] do
-    let name := s!"{prefix}_{index}"
+    let name := s!"{registerPrefix}_{index}"
     instructions := instructions.push (instruction name
-      s!"Exact integer partial sum for {prefix}"
+      s!"Exact integer partial sum for {registerPrefix}"
       (.add64 sum (count.scale (2 ^ powers[index]!)) (some false)))
     sum := word name
   return (instructions,sum)
 
-private def limbs (prefix role : String) : Array NamedWord :=
+private def limbs (registerPrefix role : String) : Array NamedWord :=
   (Array.range 4).map (fun index =>
-    named s!"{prefix}_{index}" s!"{role}, little-endian limb {index}")
+    named s!"{registerPrefix}_{index}" s!"{role}, little-endian limb {index}")
 
-private def vectorInstruction (prefix role : String) (operation : Operation) : Instruction :=
-  ⟨limbs prefix role,operation⟩
+private def vectorInstruction (registerPrefix role : String) (operation : Operation) : Instruction :=
+  ⟨limbs registerPrefix role,operation⟩
 
 /-- Arithmetic contract given decoded fields and complete byte/list counts.
 Legacy fixed-price envelopes normalize both fee caps to their gas price.
@@ -127,7 +127,7 @@ def arithmetic : Source := Id.run do
   return {
     name := "helper_transaction_header_fee_gas"
     inputs,instructions
-    assertions := countNames.map (fun name => .range (word name) 24) ++ #[
+    assertions := countNames.map (fun name => Assertion.range (word name) 24) ++ #[
       .range (word "is_creation") 1,
       .equal (word "fee_cap_below_base") (literal 0),
       .equal (word "priority_exceeds_cap") (literal 0)]
