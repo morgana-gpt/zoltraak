@@ -280,3 +280,9 @@ The [five complete WHIR proofs](https://github.com/morgana-gpt/zoltraak/blob/881
 The CALLCODE case uses parent epoch 2⁶⁴−2 while CALL/STATICCALL use original recipient epoch 2⁶⁴−1. All retain transaction scope 9. Locally valid forged cold scope/epoch promises and removal of the cold provider reject. The checkpoint proves these actual source relations and their matching resource tuples; it assumes the valid resolved packet, existing parent state, first-code history and initial allocator/journal endpoints. It proves no account resolution, root/transaction admission, settlement, cross-run freshness or native-precompile execution.
 
 Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Nonzero-value preparation, the remaining account/delegated-code resolution cases, nonzero-value transfer/touch cases, empty-code/native entry, nonzero-value soft failures and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
+
+The [empty-code boundary review](Word-DSL-call-empty-code-plan.md) pins depth,
+balance, direct completion and lifecycle obligations before that extension.
+It also records that the deterministic reference omits empty-touch/sticky
+state already represented by the legacy circuits. The review is a plan;
+it adds no executable body or connected proof claim.
