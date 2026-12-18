@@ -5,7 +5,21 @@
 //! openings of the committed K-word inputs and outputs. In particular, integer
 //! multiplication below is not multiplication in K.
 
-/// Four public addition forms, determined by which carry boundaries are bound.
+/// Native semantics of the single Add64 primitive.
+///
+/// Ports are `[a, b, sum, outgoing, initial_residual]`. Only bit 0 of outgoing
+/// and residual is constrained; a full-word Boolean range, if required by the
+/// source, is a separate obligation. The compiler supplies the first limb's
+/// residual as `a ^ b ^ sum ^ expected_cin` and an interior limb's residual as
+/// zero. The predecessor links an interior limb through its derived carry word.
+pub fn uniform_add64_holds([a, b, sum, outgoing, initial_residual]: [u64; 5]) -> bool {
+    let carries = a ^ b ^ sum;
+    let majority = ((a ^ carries) & (b ^ carries)) ^ carries;
+    initial_residual & 1 == 0 && majority == ((carries >> 1) | ((outgoing & 1) << 63))
+}
+
+/// Historical four-form metadata, retained for baseline-only consumers.
+/// Runtime Add64 now uses the single relation `uniform_add64_holds`.
 ///
 /// Raw ports are `[a, b, sum, initial_if_bound, outgoing_if_bound]`. Only bit 0
 /// of either carry word is used; a full-word Boolean range is a separate source
