@@ -59,3 +59,24 @@ source/input inventory, and continues from the actual last allocator. This is
 producer checkpoint recovery. The aggregate proof producer must still validate
 all retained frames under the actual Program; a checkpoint flag never accepts
 a proof or replaces local constraints.
+
+The migrated EXP driver requires explicit selection of the new API runtime.
+The runner pins manifest `7ca9da744985fc609aee706a8e3c717ef1ea870f66705b07e05ebf6421e52eb9`
+and core commit `a2f4acc32abbbd20f17b0a5a070c1062bb5736a4`. The independent
+fixed-key/old-proof gate passed and is pinned at manifest SHA
+`0e8efdaec6375d553ceeeaef988569cd7c8412ccb858375bc45c5f7e82c3ecb5`.
+The checker requires that exact evidence; the build manifest remains immutable
+with its original build-time key-equivalence field. There is no arbitrary
+runtime override or command-line switch that bypasses the gate. The old
+`91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48`
+identity remains valid only as archived producer provenance; it lacks the new
+EXP recipe variant and cannot compile the migrated driver.
+
+Retained witnesses may originate only from these two exact runtimes, under the
+same b97 source, c56 worker and ed63 guard manifest. The checker pins the full
+217-file source map, permits only the two reviewed b852 API-file changes, and
+checks that the 91 dependency records remain identical. Resume preserves all
+physical frame, typed claim, count and allocator checks, records each witness's
+original runtime/source/executable hashes, and requires later validation under
+the aggregate producer's actual fixed Program. Runtime equivalence never
+substitutes for that validation or for a proof.

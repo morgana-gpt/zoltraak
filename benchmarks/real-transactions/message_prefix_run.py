@@ -14,6 +14,17 @@ from tx29_message_run import ROOT, SOURCE_SHA, digest, interrupted
 
 CORE_SOURCE = '40975fb1eab0be883f924073c25b926482462bd1'
 RUNTIME_SHA = '91fd0b95e9f1ec2d7df3af3b3f99cdfd4b687f847031db9b2f3a0c8738040c48'
+PARENT_RUNTIME = Path('/home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime-manifest.json')
+EXP_CORE_SOURCE = 'a2f4acc32abbbd20f17b0a5a070c1062bb5736a4'
+EXP_RUNTIME_SHA = '7ca9da744985fc609aee706a8e3c717ef1ea870f66705b07e05ebf6421e52eb9'
+EXP_API_COMMIT = 'b852ad36e1dc1cc22a50cdca0db69bcda974ebf8'
+EXP_API_SHA = {
+    'src/programs/evm/exponentiation.rs': '2a24e937e2dfaa80a28385bd51c5d221ce8a4816405362a53cb964db68534348',
+    'src/programs/evm/message_plan.rs': '458771796203ea9794a175cbaa6b65e4230a9a5874b0aaa641d407a8e7243bdf',
+}
+EXP_COMPATIBILITY_EVIDENCE = dict(
+    path='/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-compatibility-v1/manifest.json',
+    sha256='0e8efdaec6375d553ceeeaef988569cd7c8412ccb858375bc45c5f7e82c3ecb5')
 ALIASES = {'rcs': 'rcs', 'parallel': 'experimental_parallel',
            'serde_json': 'serde_json', 'sha2': 'sha2'}
 RESOLVER_SHA = '1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421'
@@ -25,7 +36,8 @@ HELPERS = ('tx0_entry_prefix.rs', 'tx0_root_prelude.rs', 'component_inputs.rs',
     'tx0_hash_fragment.rs', 'tx0_journal_declarations.rs', 'tx0_copy_fragment.rs',
     'tx0_return_fragment.rs', 'tx0_exp_power_two.rs', 'tx0_root_completion.rs',
     'tx0_message_claim.rs', 'message_root_prelude.rs', 'message_claim.rs',
-    'message_empty_transfer.rs', 'message_native_fragment.rs', 'message_exp_fragment.rs')
+    'message_empty_transfer.rs', 'message_native_fragment.rs', 'message_exp_fragment.rs',
+    'message_empty_root.rs', 'tx29_message_plan.rs')
 
 
 def require(condition, reason):
@@ -84,15 +96,67 @@ def checked_worker(path, expected):
     return info
 
 
-def checked_runtime(path):
-    pin(path, RUNTIME_SHA)
+def runtime_identity(manifest_sha):
+    if manifest_sha == RUNTIME_SHA:
+        return dict(manifest_sha256=manifest_sha, core_source=CORE_SOURCE,
+            role='archived producer provenance; current EXP driver cannot use this API')
+    require(manifest_sha == EXP_RUNTIME_SHA, 'Runtime is outside the exact old91/new-EXP allowlist')
+    pin(EXP_COMPATIBILITY_EVIDENCE['path'], EXP_COMPATIBILITY_EVIDENCE['sha256'])
+    gate = json.loads(Path(EXP_COMPATIBILITY_EVIDENCE['path']).read_bytes())
+    require(gate['completed'] is True and gate['all_started_children_reaped'] is True
+        and gate['build_source_commit'] == EXP_CORE_SOURCE
+        and gate['runtime']['sha256'] == EXP_RUNTIME_SHA
+        and gate['source']['sha256'] == GUARDED_SHA and gate['worker']['sha256'] == WORKER_SHA
+        and all(gate[field] is True for field in ('same_key_digest', 'exact_old_proof_accepted',
+            'altered_claim_rejected', 'same_public_statement')),
+        'Exact independent fixed-key/old-proof compatibility gate differs')
+    return dict(manifest_sha256=manifest_sha, core_source=EXP_CORE_SOURCE,
+        role='current EXP recipe driver', reviewed_api_commit=EXP_API_COMMIT,
+        fixed_program_compatibility_evidence=EXP_COMPATIBILITY_EVIDENCE)
+
+
+def checked_runtime(path, *, current_driver=True):
+    """Two exact reviewed libraries; old91 is only retained producer provenance."""
+    identity = runtime_identity(digest(path))
+    require(not current_driver or identity['manifest_sha256'] == EXP_RUNTIME_SHA,
+        'Current EXP driver requires the explicitly selected new EXP runtime; old91 is provenance only')
     runtime = json.loads(Path(path).read_bytes())
-    require(runtime['completed'] and runtime['source_commit'] == CORE_SOURCE
-        and runtime['compiled_source_commit'] == CORE_SOURCE
-        and len(runtime['libraries']) == 92,
+    core = identity['core_source']
+    require(runtime['completed'] and runtime['source_commit'] == core
+        and runtime['compiled_source_commit'] == core and len(runtime['libraries']) == 92,
         'Runtime source mismatch')
-    for relative, expected in runtime['source_sha256'].items():
-        pin(ROOT / relative, expected)
+    pin(PARENT_RUNTIME, RUNTIME_SHA)
+    parent = json.loads(PARENT_RUNTIME.read_bytes())
+    require(parent['completed'] and parent['source_commit'] == parent['compiled_source_commit'] == CORE_SOURCE
+        and len(parent['source_sha256']) == 217 and len(parent['libraries']) == 92,
+        'Frozen parent source/library population differs')
+    parent_sources = parent['source_sha256']
+    exp_sources = dict(parent_sources, **EXP_API_SHA)
+    expected_sources = parent_sources if core == CORE_SOURCE else exp_sources
+    require(runtime['source_sha256'] == expected_sources, 'Runtime has unreviewed core source bytes')
+    paths = subprocess.check_output(['git', 'ls-files', '--', 'src'], cwd=ROOT, text=True).splitlines()
+    require(sorted(paths) == sorted(parent_sources), 'Current core source file set differs from frozen217')
+    actual_sources = {relative: digest(ROOT / relative) for relative in paths}
+    allowed_sources = (exp_sources,) if current_driver else (parent_sources, exp_sources)
+    require(actual_sources in allowed_sources,
+        'Current core source differs from the exact reviewed API/parent source maps')
+    if core == EXP_CORE_SOURCE:
+        require(runtime['parent_runtime_sha256'] == runtime['dependency_manifest_sha256'] == RUNTIME_SHA
+            and runtime['parent_runtime_source'] == runtime['dependency_reference_source'] == CORE_SOURCE
+            and runtime['reviewed_api_commit'] == EXP_API_COMMIT
+            and runtime['source_changes'] == {path: dict(before=parent_sources[path], after=sha)
+                for path, sha in EXP_API_SHA.items()}
+            and runtime['compiler_provenance_checked'] is True
+            and runtime['all_children_reaped'] is True,
+            'New EXP runtime provenance differs from the reviewed API-only build')
+        for field in ('compiler_environment', 'dependency_tree_invariants', 'direct_aliases', 'rustflags'):
+            require(runtime[field] == parent[field], f'New runtime changed {field}')
+        # Only frozen locations change when the same91 dependencies are hardlinked.
+        dependencies = lambda manifest: [
+            {key: value for key, value in record.items() if key != 'frozen'}
+            for record in manifest['libraries'] if record['target'] != 'rcs']
+        require(len(dependencies(runtime)) == 91 and dependencies(runtime) == dependencies(parent),
+            'New runtime changed the frozen91 dependencies')
     libraries = {}
     for record in runtime['libraries']:
         pin(record['frozen'], record['sha256'])
@@ -101,6 +165,21 @@ def checked_runtime(path):
             libraries[record['target']] = Path(record['frozen'])
     require(set(libraries) == set(ALIASES.values()), 'Missing runtime libraries')
     return runtime, libraries
+
+
+def checked_runtime_origin(origin):
+    """Verify a saved producer's exact manifest, not a checkpoint acceptance flag."""
+    info = origin['runtime_manifest']
+    pin(info['path'], info['sha256'])
+    identity = runtime_identity(info['sha256'])
+    require(origin['core_source'] == identity['core_source'], 'Producer core/runtime identity differs')
+    checked_runtime(info['path'], current_driver=False)
+    return dict(runtime_manifest=pin(info['path'], info['sha256']), core_source=identity['core_source'])
+
+
+def require_fixed_runtime_scope(source_sha, worker_sha, guard_sha):
+    require((source_sha, worker_sha, guard_sha) == (GUARDED_SHA, WORKER_SHA, GUARD_MANIFEST_SHA),
+        'EXP runtime and cross-runtime retention are restricted to exact b97/c56/ed63 source/key inputs')
 
 
 def compile_command(executable, libraries):
@@ -191,6 +270,8 @@ def main():
     require(bool(args.appended_worker) == bool(args.appended_worker_sha256),
         'Worker JSON and explicit reviewed SHA must be supplied together')
     worker = checked_worker(args.appended_worker, args.appended_worker_sha256) if args.appended_worker else None
+    require_fixed_runtime_scope(source_sha, worker['sha256'] if worker else None,
+        digest(args.guard_manifest) if args.guard_manifest else None)
     extracted = json.loads(args.input_manifest.read_bytes())
     assert 0 <= args.transaction_index < 30 and 0 < args.initial_owner < 2**32
     assert extracted['transaction_index'] == args.transaction_index
@@ -221,16 +302,19 @@ def main():
                   str(args.initial_owner), *map(str, inputs), str(output / 'fragment')]
     if args.trie_inputs:
         generation.append(str(args.trie_inputs))
-    manifest = dict(scope=__doc__, compiled_source=CORE_SOURCE,
+    manifest = dict(scope=__doc__, compiled_source=runtime['compiled_source_commit'],
         driver_source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         runtime_manifest_sha256=digest(args.runtime_manifest),
+        runtime_policy=runtime_identity(digest(args.runtime_manifest)),
         source_files={str(path.relative_to(ROOT)): digest(path) for path in (driver, helper, gatherer, hash_helper, journal_helper, copy_helper, return_helper, exp_helper, root_helper, claim_helper, Path(__file__),
                       ROOT / 'benchmarks/real-transactions/tx29_message_run.py',
                       ROOT / 'benchmarks/real-transactions/message_root_prelude.rs',
                       ROOT / 'benchmarks/real-transactions/message_claim.rs',
                       ROOT / 'benchmarks/real-transactions/message_empty_transfer.rs',
                       ROOT / 'benchmarks/real-transactions/message_native_fragment.rs',
-                      ROOT / 'benchmarks/real-transactions/message_exp_fragment.rs')},
+                      ROOT / 'benchmarks/real-transactions/message_exp_fragment.rs',
+                      ROOT / 'benchmarks/real-transactions/message_empty_root.rs',
+                      ROOT / 'benchmarks/real-transactions/tx29_message_plan.rs')},
         inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
         checked_trie_inputs=bool(args.trie_inputs), transaction_index=args.transaction_index,
         initial_owner=args.initial_owner, input_manifest_sha256=digest(args.input_manifest),
