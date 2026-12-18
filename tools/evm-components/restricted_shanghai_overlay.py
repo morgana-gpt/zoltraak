@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 
 BASE_SHA = '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd'
+REVIEWED_BASE_SHAS = frozenset((BASE_SHA,
+    '1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421'))
 FORBIDDEN_OPCODES = (0x1e,0x49,0x4a,0x5c,0x5d,0x5e,0xf0,0xf5,0xff)
 ROOT_STAGES = (0,2,7,8,10)  # direct CALL resolve/effects/frame/launch/catalogue
 EXCLUDED_LOW_TARGETS = (*range(10,18),256)
@@ -218,7 +220,7 @@ def main():
     p.add_argument('pinned_base_json',type=Path);p.add_argument('fresh_output_json',type=Path);p.add_argument('fresh_manifest',type=Path)
     args=p.parse_args()
     assert not args.fresh_output_json.exists() and not args.fresh_manifest.exists()
-    raw=args.pinned_base_json.read_bytes();assert sha(raw)==BASE_SHA
+    raw=args.pinned_base_json.read_bytes();base_sha=sha(raw);assert base_sha in REVIEWED_BASE_SHAS
     records=json.loads(raw);assert len(records)==855
     metadata=[];total_guards=0
     for index,record in enumerate(records):
@@ -251,7 +253,7 @@ def main():
     output=json.dumps(records,sort_keys=True,separators=(',',':')).encode()+b'\n'
     args.fresh_output_json.parent.mkdir(parents=True,exist_ok=True);args.fresh_output_json.write_bytes(output)
     manifest={'schema_version':1,'profile':'restricted Shanghai overlap v1; not general Shanghai',
-        'original_json_sha256':BASE_SHA,'restricted_json_sha256':sha(output),'original_lean_definitions':855,
+        'original_json_sha256':base_sha,'restricted_json_sha256':sha(output),'original_lean_definitions':855,
         'historical_linked_definitions':897,'appended_worker_index':897,'appended_worker_name':'native_ecrecover_success_aligned128_v1',
         'requires_compiler_entrypoint':'circuit::compile_with_appended_workers','original_ids_ports_calls_return_arities_preserved':True,
         'forbidden_dispatch_bytes':list(FORBIDDEN_OPCODES),'root_call_stages':list(ROOT_STAGES),'excluded_ordinary_low_addresses':list(EXCLUDED_LOW_TARGETS),
