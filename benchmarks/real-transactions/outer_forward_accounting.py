@@ -22,6 +22,7 @@ SOURCE_SHA = '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd'
 VERIFIER_EXECUTABLE_SHA = '6697d6bbdc0f641728545d2c8c629bfc36e8de75b2ddcd2f67260b3bf1c6476d'
 # This must be a reviewed trusted-build constant, never a CLI/evidence field.
 SIGNATURE_EXECUTABLE_SHA = None
+NATIVE_EXECUTABLE_SHA = None
 SOURCE_PINS = {
     'benchmarks/real-transactions/audit_block_input.py': '0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd',
     'benchmarks/real-transactions/derive_message_boundaries.py': '6a9be244f48d446187f5df5bcd700d1a9b62eaa947e97e8d3fbb284b8ca30c47',
@@ -33,6 +34,8 @@ SOURCE_PINS = {
     'tools/rsp-offline-replay/Cargo.toml': 'a701169b0c830192565646c98e720f8b4fca4007a45cbe957ca5c7d5f09a0bd4',
     'tools/rsp-offline-replay/Cargo.lock': '1ae16b1e5501549a341d4e773f1ea7dcc647775d24d83a75bbf0dbf3cabd09b6',
     'tools/rsp-offline-replay/src/bin/check_block_transaction_signatures.rs': 'ea07b9ad57d728b08d482ed79c50837f2b429a5b2f3d59d5e7f5fe2e066ff436',
+    'tools/rsp-offline-replay/src/bin/check_native_receipts.rs': 'd22f716ccd4fa6b620a85f97a0f4e6546de178b7a0627221eb0cbdeb0eda486c',
+    'benchmarks/real-transactions/outer_public_bytes.py': 'dca5b64d7c5546f965dade4c829dabfd81cf2e3ab500ff4bdda77d595d15e6ef',
 }
 
 
@@ -55,7 +58,8 @@ def checked_modules():
     import eth_encoding as encoding
     import reconstruct_state_root as trie
     import verify_message_batch_run as bounded
-    return audit, accounting, encoding, trie, bounded, records
+    import outer_public_bytes as public_bytes
+    return audit, accounting, encoding, trie, bounded, public_bytes, records
 
 
 def uint(value, bits, label):
@@ -139,7 +143,6 @@ def forward_prefix(bundle, signed_transactions, claims, database, accounting, en
     beneficiary = accounting.canonical_address(block['miner'])
     for i, claim in enumerate(claims):
         transaction = signed_transactions[i]
-        require(not claim.get('native_receipts'), 'native obligations unsupported by the fixed original verifier policy')
         require(transaction['index'] == i and transaction['chainId'] == 1
             and transaction['hash'] == bundle['transactions'][i]['original_transaction']['hash'], 'recovered transaction order')
         sender = accounting.canonical_address(transaction['from'])
@@ -203,15 +206,16 @@ def forward_prefix(bundle, signed_transactions, claims, database, accounting, en
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('bundle', 'providers-dir', 'claims', 'counts', 'header', 'proof', 'signature-checker', 'output'):
+    for name in ('bundle', 'providers-dir', 'claims', 'counts', 'header', 'proof', 'signature-checker', 'byte-preimages', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--native-checker', type=Path)
     parser.add_argument('--source', type=Path, default=ARTIFACT_ROOT/'journal-frontier/journal-frontier-circuits.json')
     parser.add_argument('--verifier', type=Path, default=ARTIFACT_ROOT/'block-path/message-pair-verifier-only-v1/verify-message-batch')
     args = parser.parse_args()
     # No signed-fields file, verification-result file or hash-override flag.
     require(SIGNATURE_EXECUTABLE_SHA is not None,
         'Signature-only helper is not built/pinned yet: outer accounting CLI is UNACCEPTING')
-    audit, accounting, encoding, trie, bounded, sources = checked_modules()
+    audit, accounting, encoding, trie, bounded, public_bytes, sources = checked_modules()
     total_cap, reserve = 24 << 30, 512 << 20
     resource.setrlimit(resource.RLIMIT_AS, (reserve, total_cap))
     for signum in (signal.SIGINT, signal.SIGTERM):
@@ -220,6 +224,7 @@ def main():
     bundle = json.loads(bundle_raw)
     raw_transactions = authenticate_block(bundle, audit, encoding)
     inputs = {name: bounded.read(getattr(args, name), maximum) for name, maximum in bounded.LIMITS.items()}
+    public_byte_raw = bounded.read(args.byte_preimages, 32 << 20)
     proposed = json.loads(inputs['claims'])
     require(1 <= len(proposed) <= 30 and [c['admission']['run'] for c in proposed]
         == [18884864*64+i for i in range(len(proposed))], 'exact contiguous prefix starts at transaction zero')
@@ -235,9 +240,11 @@ def main():
         paths[name].write_bytes(raw)
     envelopes = output/'signed-envelopes.json'
     envelopes.write_bytes(bounded.json_bytes(['0x'+value.hex() for value in raw_transactions]))
+    (output/'byte-preimages.json').write_bytes(public_byte_raw)
     manifest = dict(schema_version=1, completed=False, scope=__doc__, source_pins=sources,
-        executable_pins=dict(verifier=VERIFIER_EXECUTABLE_SHA, signatures=SIGNATURE_EXECUTABLE_SHA),
-        bundle_sha256=BUNDLE_SHA, input_sha256={name:hashlib.sha256(raw).hexdigest() for name,raw in inputs.items()}, runs=[])
+        executable_pins=dict(verifier=VERIFIER_EXECUTABLE_SHA, signatures=SIGNATURE_EXECUTABLE_SHA, native=NATIVE_EXECUTABLE_SHA),
+        bundle_sha256=BUNDLE_SHA, byte_preimages_sha256=hashlib.sha256(public_byte_raw).hexdigest(),
+        input_sha256={name:hashlib.sha256(raw).hexdigest() for name,raw in inputs.items()}, runs=[])
     env = dict(os.environ, RAYON_NUM_THREADS='4', OMP_NUM_THREADS='4')
     try:
         command = [str(args.verifier.resolve()), str(args.source.resolve()),
@@ -251,17 +258,45 @@ def main():
             output/'signatures.log', 180, total_cap-reserve, env, manifest, output, 'actual_transaction_signature_recovery')
         signed = json.loads(signature_output.read_bytes())
         require(signed['input_sha256'] == bounded.info(envelopes)['sha256'], 'signature input binding')
+        native_rows, native_runs = public_bytes.native_obligations(claims)
+        native_input = output/'public-native-receipts.json'
+        native_input.write_bytes(bounded.json_bytes(native_rows))
+        if native_rows:
+            require(NATIVE_EXECUTABLE_SHA is not None and args.native_checker is not None,
+                'Nonempty public native obligations need a reviewed/pinned actual checker')
+            bounded.info(args.native_checker, NATIVE_EXECUTABLE_SHA)
+            native_output = output/'native-crypto.json'
+            command = [str(args.native_checker.resolve()), '--input', str(native_input),
+                '--expected-count', str(len(native_rows)), '--output', str(native_output)]
+            for run in native_runs:
+                command.extend(['--run', str(run)])
+            bounded.run(command, output/'native.log', 180, total_cap-reserve, env, manifest, output, 'actual_public_native_crypto')
+            native_report = json.loads(native_output.read_bytes())
+            require(native_report['input_sha256'] == bounded.info(native_input)['sha256']
+                and native_report['checked_count'] == len(native_rows), 'native public input binding')
         database, provider_info = node_database(bundle, args.providers_dir, len(claims), audit, encoding, bounded)
         result = forward_prefix(bundle, signed['transactions'], claims, database, accounting, encoding, trie)
-        result.update(scope='Conditional forward accounting of proof-verified historical prefix; NOT block acceptance',
+        receipts = public_bytes.receipt_commitments(bundle, signed['transactions'], claims, result,
+            json.loads(public_byte_raw), encoding, audit)
+        withdrawals = public_bytes.withdrawal_completion(bundle, claims, result, database,
+            encoding, audit, trie, accounting.apply_withdrawals)
+        byte_result = dict(verified_claims_sha256=hashlib.sha256(claim_raw).hexdigest(),
+            receipt_commitments=receipts, withdrawals=withdrawals,
+            verified_public_native_receipts=len(native_rows), native_cryptography_performed=bool(native_rows),
+            public_native_input_sha256=bounded.info(native_input)['sha256'], full_block_accepted=False)
+        bounded.atomic_json(output/'public-byte-completion.json', byte_result)
+        result.update(scope='Conditional accounting/public-byte checks of proof-verified historical prefix; NOT block acceptance',
             verified_claims_sha256=hashlib.sha256(claim_raw).hexdigest(), prefix_length=len(claims),
-            native_receipts_supported=False, receipts_bloom_verified=False, withdrawals_applied=False,
+            verified_public_native_receipts=len(native_rows), receipts_bloom_verified=receipts['full_receipt_header_checked'],
+            withdrawals_applied=withdrawals['withdrawals_applied'], final_state_root_checked=withdrawals['final_state_root_checked'],
             full_block_accepted=False, fork_semantic_refinement_verified=False,
-            missing=['receipt/log preimages and bloom/root','withdrawals/final header state root',
-                'historical source semantic compatibility','parent consensus authentication']
-                + (['full 30-message coverage'] if len(claims) < 30 else []))
+            missing=['historical source semantic compatibility','remaining fork/header checks','parent consensus authentication']
+                + (['full 30-message coverage','complete receipt/bloom/gas commitments','withdrawals/final state root']
+                    if len(claims) < 30 else []))
         bounded.atomic_json(output/'forward-accounting.json', result)
-        manifest.update(completed=True, providers=provider_info, result_sha256=bounded.info(output/'forward-accounting.json')['sha256'])
+        manifest.update(completed=True, providers=provider_info,
+            result_sha256=bounded.info(output/'forward-accounting.json')['sha256'],
+            public_bytes_sha256=bounded.info(output/'public-byte-completion.json')['sha256'])
     except BaseException as error:
         manifest['failure'] = dict(type=type(error).__name__, message=str(error))
         raise
