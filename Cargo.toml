@@ -40,6 +40,9 @@ leanvm_experimental_core = { package = "experimental_lean_vm_core", git = "https
 zoltraak-witness = { path = ".local/witness" }
 fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 
+[patch."https://github.com/morgana-proofs/leanVM"]
+experimental_pcs = { git = "https://github.com/morgana-gpt/leanVM", rev = "fcb474d481facee5baa19e6dba99dd872db66db5" }
+
 [[example]]
 name = "boolean"
 required-features = ["prover"]

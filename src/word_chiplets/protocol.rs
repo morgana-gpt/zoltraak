@@ -6,6 +6,7 @@
 use super::{
     add64, and64, code_byte,
     dyadic::{DyadicChipletShape, WordLayout},
+    factored::ImageTerm,
     functional::Rank1Term,
     mask64, narrow21,
     permutation::{PermutationLeafClaims, PermutationPlan, Side},
@@ -41,6 +42,7 @@ pub struct WordProgram {
     context: Digest,
     word_count: usize,
     permutation: Option<PermutationPlan>,
+    factored_opening: bool,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -83,6 +85,33 @@ enum FamilyClaim {
 }
 
 impl FamilyClaim {
+    fn image_terms(&self, batch: E) -> Vec<ImageTerm> {
+        let (chiplet, ports): (ChipletId, &[super::bit_bridge::WordFunctional]) = match self {
+            Self::And(claim) => (BIT_AND, &claim.ports),
+            Self::Add(id, claim) => (*id, &claim.ports),
+            Self::Narrow(claim) => (NARROW_MUL21, &claim.ports),
+            Self::Mask(id, claim) => (*id, &claim.ports),
+            Self::Raw(id, claim) => (*id, &claim.ports),
+            _ => {
+                return self
+                    .terms(batch)
+                    .into_iter()
+                    .map(ImageTerm::Point)
+                    .collect();
+            }
+        };
+        ports
+            .iter()
+            .enumerate()
+            .map(|(port, functional)| ImageTerm::Additive {
+                chiplet,
+                port: port as u16,
+                scale: batch,
+                functional: functional.clone(),
+            })
+            .collect()
+    }
+
     fn target(&self) -> E {
         match self {
             Self::Empty(_) => E::ZERO,
@@ -252,7 +281,21 @@ impl WordProgram {
             context,
             word_count,
             permutation,
+            factored_opening: false,
         })
+    }
+
+    /// Select the direct factored PCS boundary in the program key before the
+    /// primary commitment. Default constructors keep the baseline format.
+    /// A verifier never falls back between these two opening protocols.
+    pub fn with_factored_opening(mut self) -> Self {
+        if !self.factored_opening {
+            let mut bytes = b"ZoltraaK.word-chiplets.factored-opening.v1".to_vec();
+            bytes.extend_from_slice(&self.context.0);
+            self.context = Digest(keccak256::hash(&bytes));
+            self.factored_opening = true;
+        }
+        self
     }
 
     fn layout(&self) -> Result<WordLayout<'_>> {
@@ -411,20 +454,46 @@ impl WordProgram {
             .zip(&batches)
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
-        let weights = claims
-            .iter()
-            .zip(layout.shapes())
-            .zip(&batches)
-            .map(|((claim, shape), &batch)| claim.dense(shape, batch))
-            .collect::<Result<Vec<_>>>()?;
-        let mut pullback = layout.pullback_to_primary(&weights)?;
-        if pullback.words.is_empty() {
-            pullback.words.push(E::ZERO);
+        let factored = if self.factored_opening {
+            let terms: Vec<_> = claims
+                .iter()
+                .zip(&batches)
+                .flat_map(|(claim, &batch)| claim.image_terms(batch))
+                .collect();
+            Some(
+                layout.factored_pullback(
+                    &terms,
+                    (self.word_count.next_power_of_two().ilog2() as usize)
+                        .max(leanvm_verifier::MIN_STACKED_LOG),
+                )?,
+            )
+        } else {
+            None
+        };
+        let mut pullback = if factored.is_none() {
+            let weights = claims
+                .iter()
+                .zip(layout.shapes())
+                .zip(&batches)
+                .map(|((claim, shape), &batch)| claim.dense(shape, batch))
+                .collect::<Result<Vec<_>>>()?;
+            Some(layout.pullback_to_primary(&weights)?)
+        } else {
+            None
+        };
+        if let Some(pullback) = &mut pullback {
+            if pullback.words.is_empty() {
+                pullback.words.push(E::ZERO);
+            }
         }
         let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
-        let (proof, opening) =
-            session.finish_profiled(&pullback.words, target + pullback.constant)?;
+        let (proof, opening) = if let Some(functional) = &factored {
+            session.finish_factored_profiled(functional, target + functional.constant)?
+        } else {
+            let pullback = pullback.as_ref().unwrap();
+            session.finish_profiled(&pullback.words, target + pullback.constant)?
+        };
         let sumcheck_and_pcs_opening_ms = stage.elapsed().as_secs_f64() * 1000.;
         let profile = ProvingProfile {
             primary_words: words.len(),
@@ -551,6 +620,23 @@ impl WordProgram {
             .zip(&batches)
             .map(|(c, &b)| mul(c.target(), b))
             .sum();
+        if self.factored_opening {
+            let terms: Vec<_> = claims
+                .iter()
+                .zip(&batches)
+                .flat_map(|(claim, &batch)| claim.image_terms(batch))
+                .collect();
+            let functional = layout
+                .factored_pullback(
+                    &terms,
+                    (self.word_count.next_power_of_two().ilog2() as usize)
+                        .max(leanvm_verifier::MIN_STACKED_LOG),
+                )
+                .ok()?;
+            return session
+                .finish_factored(&functional, target + functional.constant)
+                .then_some(());
+        }
         let terms: Vec<_> = claims
             .iter()
             .zip(&batches)

@@ -1,0 +1,122 @@
+diff --git a/crates/experimental_prover/pcs/Cargo.toml b/crates/experimental_prover/pcs/Cargo.toml
+index fb13140a..bad42680 100644
+--- a/crates/experimental_prover/pcs/Cargo.toml
++++ b/crates/experimental_prover/pcs/Cargo.toml
+@@ -8,14 +8,14 @@ publish = false
+ workspace = true
+ 
+ [dependencies]
+-parallel = { package = "experimental_parallel", path = "../parallel" }
+-primitives = { package = "experimental_primitives", path = "../primitives" }
+-fiat_shamir = { package = "fiat_shamir_prover", path = "../../fiat_shamir_prover" }
++parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
++primitives = { package = "experimental_primitives", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
++fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+ tracing.workspace = true
+-verifier.workspace = true
++verifier = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+ 
+ [dev-dependencies]
+-primitives = { package = "experimental_primitives", path = "../primitives", features = ["test-util"] }
++primitives = { package = "experimental_primitives", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", features = ["test-util"] }
+ rand.workspace = true
+ allocator.workspace = true
+ bench_harness.workspace = true
+diff --git a/crates/experimental_prover/pcs/src/stack_open.rs b/crates/experimental_prover/pcs/src/stack_open.rs
+index 8fd814ea..51b74802 100644
+--- a/crates/experimental_prover/pcs/src/stack_open.rs
++++ b/crates/experimental_prover/pcs/src/stack_open.rs
+@@ -115,6 +115,93 @@ pub struct RingSwitchOpen {
+     pub claims: Vec<RingSwitchClaim>,
+ }
+ 
++/// A scaled equality weight on the whole logical word stack. Shorter live
++/// ranges must be represented by appending their fixed address coordinates.
++#[derive(Clone, Debug)]
++pub struct ScaledPointWeight {
++    pub point: Vec<F128>,
++    pub scale: F128,
++}
++
++/// `Psi(eq(point, index))` on Boolean stack addresses, with Psi specified on
++/// the 128 coordinate basis vectors of E over GF(2). At a field point its
++/// transparent weight is the MLE of this table, not Psi(eq(point, field_point)).
++#[derive(Clone, Debug)]
++pub struct AdditivePointWeight {
++    pub point: Vec<F128>,
++    pub coordinate_images: [F128; 128],
++}
++
++/// Open one already-bound linear functional against the committed K stack,
++/// using the same factored lane-projection/WHIR kernels as mixed openings.
++/// No dense stack-weight table or preliminary full-stack sumcheck is built.
++///
++/// The caller must bind the commitment, public term geometry, additive maps
++/// and target before entry. A protocol may derive the maps and target from
++/// prior authenticated reductions in this same transcript. The OOD point and
++/// value must have been bound after the commitment, as with mixed openings.
++/// After a fresh batching grind/challenge, this proves
++/// `<weight + lambda * eq(ood), stack> = target + lambda * ood.value`.
++/// The verifier must evaluate the SAME combined transparent weight in WHIR.
++/// Existing mixed-opening entry points and their proof format are unchanged.
++pub fn open_factored_whir_stacked(
++    ps: &mut ProverState,
++    log_n: usize,
++    stack: Vec<F64>,
++    prover_data: ProverData,
++    config: &WhirConfig,
++    point_weights: &[ScaledPointWeight],
++    additive_weights: &[AdditivePointWeight],
++    target: F128,
++    ood: &StackClaim,
++) {
++    assert!(point_weights.iter().all(|term| term.point.len() == log_n));
++    assert!(additive_weights.iter().all(|term| term.point.len() == log_n));
++    assert!(ood.range().1 <= 1usize << log_n);
++    // Every input to the functional and the OOD claim is fixed before lambda.
++    ps.grind(BATCH_GRINDING_BITS);
++    let lambda = ps.sample();
++    let mut claims: Vec<_> = point_weights
++        .iter()
++        .map(|term| StackClaim::Point {
++            offset: 0,
++            low_point: term.point.clone(),
++            // initial_basis uses only this claim's geometry; the functional's
++            // already-bound aggregate target is supplied to WHIR below.
++            value: F128::ZERO,
++        })
++        .collect();
++    claims.push(ood.clone());
++    let mut scales: Vec<_> = point_weights.iter().map(|term| term.scale).collect();
++    scales.push(lambda);
++    let ring = RingSwitchOpen {
++        offset: 0,
++        claims: additive_weights
++            .iter()
++            .map(|term| RingSwitchClaim {
++                suffix_point: term.point.clone(),
++                s_hat_v: None,
++            })
++            .collect(),
++    };
++    let rings: Vec<_> = additive_weights
++        .iter()
++        .map(|term| ring_switch::RingWeight::new(term.coordinate_images, term.point.clone()))
++        .collect();
++    let lane_vars = log_n - config.folds[0];
++    let initial_basis = tracing::info_span!("Factored linear basis")
++        .in_scope(|| basis::initial_basis(&stack, log_n, lane_vars, &claims, &scales, &ring, &rings));
++    super::whir::recursive_prover_with_prepared_basis(
++        config,
++        log_n,
++        stack,
++        initial_basis,
++        target + lambda * ood.value(),
++        prover_data,
++        ps,
++    );
++}
++
+ impl RingSwitchOpen {
+     /// The logical width of the ring sub-block in word coordinates.
+     pub(crate) fn qkeccak_vars(&self) -> usize {
