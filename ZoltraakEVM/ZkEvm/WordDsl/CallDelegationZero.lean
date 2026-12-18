@@ -1,4 +1,5 @@
 import ZkEvm.WordDsl.CallInputs
+import ZkEvm.WordDsl.FrameProtocol
 
 /-! One-hop code delegation for ordinary original and destination addresses.
 The first phase authenticates a genuine size-23 designation property and
@@ -6,8 +7,10 @@ the second reads only destination account metadata. Both account-access
 charges precede EIP-150 forwarding in entry; their cold warmth appends
 precede its rollback mark. The original recipient metadata is preserved.
 No destination delegation property is inspected, so chains are not followed.
-Native destinations and insufficient delegated-access gas are separate,
-explicitly excluded domains; account/code/root authentication is external.
+Native destinations use one warm-only empty-code outcome under the selected
+valid transaction profile. A pooled access-gas fault preserves the actual
+warmth payload before exceptional halt. Account/code/root authentication
+and warm-set admission remain external.
 -/
 set_option autoImplicit false
 namespace ZkEvm.WordDsl.CallDelegationZero
@@ -190,6 +193,85 @@ def destination (cold : Bool) : Source := Id.run do
       AccountProtocol.field delegateAddress 2 (word "clock") selectedMetadata,
       AccountProtocol.warmth delegateAddress StorageContext.transactionScope (word "clock") (literal 1)] ++ append.sends }
 
-def components : Array Source := #[indicator false,indicator true,destination false,destination true]
+/-- All precompiles start warm in the admitted transaction profile. The
+full destination address is bound through literal-zero upper packet words.
+No accelerator or destination account metadata is consulted: EIP-7702
+requires this destination to execute empty code rather than a precompile.
+-/
+def nativeDestination : Source := Id.run do
+  let nativeAddress : Owner160 := ⟨word "delegate_low",literal 0,literal 0⟩
+  let incoming : CallProtocol.Delegated := {
+    prepared := CallInputs.zeroValuePacket,delegateAddress := nativeAddress,
+    recipientMetadata := originalMetadata }
+  let outgoing : CallProtocol.Resolved := {
+    prepared := { CallInputs.zeroValuePacket with clock := word "clock_next",parentHot := word "hot_next" }
+    executedCodeOwner := literal 0,executedCodeSize := literal 0,isNative := literal 0,
+    emptyTouch := literal 0,recipientMetadata := originalMetadata }
+  let nativeLow := ((word "native_below_eighteen").xor (word "native_low_is_zero")).xor
+    (word "native_is_256")
+  let gasCarries := ((word "parent_hot").xor (literal (Nat.xor (2 ^ 64 - 1) 100))).xor
+    (word "hot_next")
+  return {
+    name := "call_resolve_delegated_zero_value_warm_native_destination_empty_code"
+    inputs := CallInputs.zeroValueInputs ++ originalMetadataInputs ++ #[
+      named "delegate_low" "Complete native destination address; its upper 96 bits are literal zero",
+      named "warm_time" "Previous timestamp of the actual literal-warm destination history"]
+    instructions := #[
+      instruction "transaction_scope" "Exact transaction scope from the admitted packed parent context"
+        (.slice StorageContext.payload.limb2 33 31),
+      instruction "native_below_eighteen" "Canonical flag for complete destination below 18"
+        (.lessThan #[word "delegate_low"] #[literal 18]),
+      instruction "native_low_is_zero" "Canonical flag for destination zero, which is not native"
+        (.isZero64 (word "delegate_low")),
+      instruction "native_is_256" "Canonical flag for the separate selected native address 256"
+        (.isZero64 ((word "delegate_low").xor (literal 256))),
+      instruction "hot_next" "Pay the actual warm delegated-access charge before empty-code entry"
+        (.sub64 (word "parent_hot") (literal 100) (some false)),
+      instruction "warm_time_order" "The actual warm history read strictly advances its timestamp"
+        (.sub64 (word "warm_time") (word "clock") (some true)),
+      instruction "clock_next" "The empty-code entry decision follows native destination resolution"
+        (.add64 (word "clock") (literal 1) (some false))]
+    assertions := #[.equal nativeLow (literal 1),
+      .and64 gasCarries (literal (2 ^ 32)) (literal (2 ^ 32))]
+    outputs := #[]
+    receives := #[incoming.message,
+      AccountProtocol.warmth nativeAddress (word "transaction_scope") (word "warm_time") (literal 1)]
+    sends := #[outgoing.message,
+      AccountProtocol.warmth nativeAddress (word "transaction_scope") (word "clock") (literal 1)] }
+
+/-- Exceptional access failure uses the actual canonical warmth and leaves
+its payload unchanged. First-phase effects remain owned for the enclosing
+frame rollback. No second metadata read, warming append or allocation is
+authorized by this outcome.
+-/
+def accessGasFault : Source := Id.run do
+  let price := (literal 100).xor
+    (((word "was_warm").xor (literal 1)).scale (Nat.xor 100 2600))
+  return {
+    name := "call_resolve_delegated_zero_value_account_access_gas_fault"
+    inputs := CallInputs.zeroValueInputs ++ originalMetadataInputs ++ delegateInputs ++ #[
+      named "was_warm" "Actual canonical destination warmth in this transaction scope",
+      named "warm_time" "Previous timestamp of the actual destination warmth history"]
+    instructions := #[
+      instruction "remaining_gas" "Actual gas remaining after the first lookup and memory charges"
+        (.slice (word "parent_hot") 0 32),
+      instruction "transaction_scope" "Exact transaction scope from the admitted packed parent context"
+        (.slice StorageContext.payload.limb2 33 31),
+      instruction "insufficient_gas" "Borrow proves gas is below the genuine warm/cold delegated-access charge"
+        (.sub64 (word "remaining_gas") price (some true)),
+      instruction "warm_time_order" "The actual warmth history read strictly advances its timestamp"
+        (.sub64 (word "warm_time") (word "clock") (some true)),
+      instruction "clock_next" "Exceptional parent halt follows the failed delegated-access charge"
+        (.add64 (word "clock") (literal 1) (some false))]
+    assertions := #[.range (word "was_warm") 1]
+    outputs := #[]
+    receives := #[delegatedPacket.message,
+      AccountProtocol.warmth delegateAddress (word "transaction_scope") (word "warm_time") (word "was_warm")]
+    sends := #[FrameProtocol.halt (word "run") (word "parent_frame") (word "clock_next")
+      (literal 2) (literal 0) (literal 0) (literal 0) (literal 0),
+      AccountProtocol.warmth delegateAddress (word "transaction_scope") (word "clock") (word "was_warm")] }
+
+def components : Array Source :=
+  #[indicator false,indicator true,destination false,destination true,nativeDestination,accessGasFault]
 
 end ZkEvm.WordDsl.CallDelegationZero
