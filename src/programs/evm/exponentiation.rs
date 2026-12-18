@@ -6,7 +6,7 @@ use crate::{Error, ErrorPath, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExponentiationJob {
     pub run: u64,
