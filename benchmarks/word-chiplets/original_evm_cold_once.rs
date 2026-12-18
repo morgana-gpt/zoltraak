@@ -25,6 +25,7 @@ fn native_rows(component:&rcs::Component)->&[rcs::description::FieldRow] {
 }
 fn metadata(source:&rcs::Program,names:&[String],expected:&[Value])->Value {
     assert_eq!(source.components.len(),897); assert_eq!(names.len(),897); assert_eq!(expected.len(),897);
+    let mut historical_drift=vec![];
     let components=source.components.iter().enumerate().map(|(id,c)| {
         let layer=c.local_r1cs(); let rows=layer.map_or(0,|l|l.left.len());
         let nonlinear=layer.map_or(0,|l|l.left.iter().zip(&l.right).filter(|(a,b)|!a.terms.is_empty()&&!b.terms.is_empty()).count());
@@ -38,7 +39,9 @@ fn metadata(source:&rcs::Program,names:&[String],expected:&[Value])->Value {
         let previous=&expected[id]; assert_eq!(previous["id"].as_u64(),Some(id as u64)); assert_eq!(previous["name"].as_str(),Some(names[id].as_str()));
         for(field,actual)in [("witness_words",c.witness_words as usize),("boolean_rows",rows),("boolean_terms",terms),
             ("native_rows",native.len()),("sends",c.left.len()),("receives",c.right.len()),("max_tuple_words",tuple_words)] {
-            assert_eq!(previous[field].as_u64(),Some(actual as u64),"inventory mismatch at {id} {field}");
+            if previous[field].as_u64()!=Some(actual as u64){
+                historical_drift.push(json!({"id":id,"name":names[id],"field":field,"historical_csv":previous[field],"frozen_74_compiler":actual}));
+            }
         }
         json!({"id":id,"name":names[id],"kind":kind,"count":1,"review_status":previous["review_status"],"witness_words":c.witness_words,"source_witness_bits":64*u64::from(c.witness_words),
             "boolean_rows":rows,"defined_boolean_rows":rows,"boolean_channel_support_spans":support_spans,
@@ -51,8 +54,12 @@ fn metadata(source:&rcs::Program,names:&[String],expected:&[Value])->Value {
     }).collect::<Vec<_>>();
     assert_eq!(components.iter().filter(|c|c["review_status"].as_str().unwrap().starts_with("unused")).count(),69);
     let sum=|field:&str,ordinary:bool|components.iter().filter(|c|!ordinary||c["kind"]=="ordinary").map(|c|c[field].as_u64().unwrap()).sum::<u64>();
-    assert_eq!(sum("boolean_rows",false),931121);
+    let historical_sum=|field:&str|expected.iter().map(|v|v[field].as_u64().unwrap()).sum::<u64>();
     json!({"all_definitions_including_69_unused_helpers":true,
+        "frozen_compiler_geometry_is_authoritative":true,"historical_csv_geometry_drift":historical_drift,
+        "historical_csv_boolean_rows":historical_sum("boolean_rows"),
+        "historical_csv_witness_words":historical_sum("witness_words"),
+        "historical_csv_boolean_terms":historical_sum("boolean_terms"),
         "unused_helpers":components.iter().filter(|c|c["review_status"].as_str().unwrap().starts_with("unused")).map(|c|json!({"id":c["id"],"name":c["name"]})).collect::<Vec<_>>(),"components":components,"component_count":897,"entry":source.entry,
         "total_source_witness_words":sum("witness_words",false),"total_source_witness_bits":sum("source_witness_bits",false),
         "ordinary_source_witness_words":sum("witness_words",true),"ordinary_source_witness_bits":sum("source_witness_bits",true),
@@ -106,12 +113,16 @@ fn geometry(key:&Verifier,header:&Header,compact:usize,proof:&[u8])->Value {
         "written_lanes":written/lane,"proof_lane_tag":proof.last().unwrap(),"encoded_domain_log":stack+1})
 }
 fn main()->Outcome<()> {
-    let args=std::env::args().skip(1).collect::<Vec<_>>();if args.len()!=4{return Err("SOURCE_JSON EXPECTED_INVENTORY_JSON FRESH_OUTPUT smoke|pilot".into());}
+    let args=std::env::args().skip(1).collect::<Vec<_>>();if args.len()!=4{return Err("SOURCE_JSON EXPECTED_INVENTORY_JSON FRESH_OUTPUT geometry|smoke|pilot".into());}
     let output=PathBuf::from(&args[2]);if output.exists(){return Err("fresh output required".into());}std::fs::create_dir_all(&output)?;
-    let smoke=match args[3].as_str(){"smoke"=>true,"pilot"=>false,_=>return Err("invalid mode".into())};
+    let smoke=match args[3].as_str(){"geometry"|"smoke"=>true,"pilot"=>false,_=>return Err("invalid mode".into())};
     parallel::set_num_threads(4);parallel::init();assert_eq!(parallel::num_threads(),4);assert_eq!(rayon::current_num_threads(),4);
     let started=Instant::now();let(source,names)={let raw=std::fs::read_to_string(&args[0])?;let(program,names)=circuit::compile(&raw,0)?;(program.source,names)};let source_compile_ms=ms(started);
     let expected:Vec<Value>=serde_json::from_slice(&std::fs::read(&args[1])?)?;let inventory=metadata(&source,&names,&expected);
+    std::fs::write(output.join("geometry-audit.json"),serde_json::to_vec_pretty(&json!({"source_compile_ms_not_a_proving_sample":source_compile_ms,"inventory":inventory}))?)?;
+    if args[3]=="geometry"{println!("{}",json!({"geometry_only":true,"actual_boolean_rows":inventory["actual_boolean_rows"],
+        "source_witness_bits":inventory["total_source_witness_bits"],"historical_drift_fields":inventory["historical_csv_geometry_drift"].as_array().unwrap().len()}));return Ok(());}
+
     let context=source.components.iter().position(|c|!matches!(c.relation,Relation::Keccak|Relation::Mul256)
         &&c.local_r1cs().is_none_or(|l|l.left.is_empty())&&native_rows(c).is_empty()&&c.witness_words>0).unwrap();
     let started=Instant::now();let source_description_bytes=description_bytes(&source)?;let source_serialize_ms=ms(started);

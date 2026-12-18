@@ -60,7 +60,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=("smoke", "pilot"), default="smoke")
+    parser.add_argument("--mode", choices=("geometry", "smoke", "pilot"), default="smoke")
     parser.add_argument("--source",type=Path,required=True)
     parser.add_argument("--inventory",type=Path,required=True)
     args = parser.parse_args()
