@@ -970,6 +970,13 @@ fn install_initial_providers(
     l: &mut Ledger,
     data: &Value,
 ) -> Result<Value> {
+    let (old_key, new_key) = match data["schema_version"].as_u64() {
+        Some(1) => ("P0", "Q0"),
+        Some(2) => ("prepared_message", "message_result"),
+        _ => return Err(invalid("unsupported trie-provider input schema")),
+    };
+    let old_root = limbs(&data["roots"][old_key])?;
+    let new_root = limbs(&data["roots"][new_key])?;
     let identity = |state: &Value| -> Result<(u64, u64)> {
         let digest = limbs(&state["code_hash"])?;
         if digest
@@ -1074,7 +1081,7 @@ fn install_initial_providers(
         .ok_or_else(|| invalid("no generated allocator before trie provider"))?
         .clone();
     let job = json!({"run":p.admission.run,"scope_owner":[0,0,0],"generation":p.admission.generation,
-        "next_owner":before[1],"old_root":limbs(&data["roots"]["P0"])?,"new_root":limbs(&data["roots"]["Q0"])?,
+        "next_owner":before[1],"old_root":old_root,"new_root":new_root,
         "nodes":nodes,"accounts":accounts,"manifests":manifests});
     let trie = trie_accounts::execute(program, names, serde_json::from_value(job.clone())?)?;
     trie.validate(program)?;
@@ -1115,8 +1122,8 @@ fn install_initial_providers(
     p.next_owner = trie.report.allocator_after[1];
     p.steps.push(json!({"replacement_key":"tx0:trie-provider","operation":{"kind":"trie_accounts","job":job}}));
     let mut args = vec![p.admission.run, p.admission.generation];
-    args.extend(limbs(&data["roots"]["P0"])?);
-    args.extend(limbs(&data["roots"]["Q0"])?);
+    args.extend(old_root);
+    args.extend(new_root);
     args.extend(&trie.report.work[12..21]);
     let selector = json!({"replacement_key":null,"operation":{"kind":"kernel","component":"root_state_selected","inputs":args}});
     execute_step(program, names, selector.clone())?;
