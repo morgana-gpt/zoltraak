@@ -8,8 +8,13 @@ use crate::{
     Component, E, K, Result,
     description::{AffineBit, FieldAffine, FieldRow, Layer, Relation, WordSource},
     word_chiplets::matrix::AffineWord,
+    word_chiplets::{boolean_gkr::LinearBits, narrow21::Narrow21Circuit},
 };
 use std::collections::BTreeSet;
+use std::sync::Arc;
+
+const NARROW_PRODUCT_BITS: usize = 896;
+const NARROW_AUXILIARY_WORDS: usize = NARROW_PRODUCT_BITS / 64;
 
 #[derive(Clone, Debug)]
 pub struct AuxiliaryProjection {
@@ -23,6 +28,8 @@ pub enum BackendAuxiliaryKind {
     /// Thirty bytes hold the nonterminal mux results. The last word's upper
     /// sixteen bits are unused, unconstrained and generated as zero.
     CodeByteMux { call_index: usize, packed_word: u8 },
+    /// The 896 nonterminal nonlinear outputs occupy fourteen full words.
+    Narrow21Product { call_index: usize, packed_word: u8 },
 }
 #[derive(Clone, Debug)]
 pub struct BackendAuxiliaryProjection {
@@ -34,6 +41,13 @@ struct CodeBytePlan {
     call_index: usize,
     first_word: u32,
     operands: Vec<AffineWord>,
+}
+#[derive(Clone, Debug)]
+struct Narrow21Plan {
+    call_index: usize,
+    first_word: u32,
+    operands: Vec<AffineWord>,
+    circuit: Arc<Narrow21Circuit>,
 }
 
 #[derive(Clone, Debug)]
@@ -48,6 +62,7 @@ pub struct LoweredLocal {
     backend_to_original: Vec<Option<u32>>,
     boolean_words: u32,
     code_byte_plans: Vec<CodeBytePlan>,
+    narrow21_plans: Vec<Narrow21Plan>,
 }
 
 fn direct_column(value: &AffineWord) -> Option<u32> {
@@ -205,6 +220,113 @@ fn code_byte_rows(
     Ok(())
 }
 
+fn narrow_form(form: &LinearBits, previous: &[AffineBit]) -> AffineBit {
+    form.terms
+        .iter()
+        .fold(AffineBit::default(), |value, &index| {
+            value.xor(previous[usize::from(index)].clone())
+        })
+}
+
+fn narrow21_rows(
+    lowered: &LoweredLocal,
+    plan: &Narrow21Plan,
+    ports: &[AffineWord],
+    rows: &mut Layer,
+) -> Result<()> {
+    let raw = ports
+        .iter()
+        .map(|port| lowered.bit_word(port))
+        .collect::<Result<Vec<_>>>()?;
+    let mut previous: Vec<_> = raw[0][..21]
+        .iter()
+        .chain(&raw[1][..21])
+        .chain(&raw[2][..42])
+        .cloned()
+        .collect();
+    let mut packed_bit = 0u32;
+    for (layer_index, layer) in plan.circuit.layers.iter().enumerate() {
+        let terminal = layer_index + 1 == plan.circuit.layers.len();
+        let mut next = Vec::with_capacity(layer.gates.len());
+        for gate in &layer.gates {
+            let left = narrow_form(&gate.left, &previous);
+            let right = narrow_form(&gate.right, &previous);
+            let linear = narrow_form(&gate.linear, &previous);
+            if terminal {
+                // The final layer contains residuals, not new witness outputs.
+                boolean_row(rows, left, right, linear);
+            } else if gate.left.terms.is_empty() || gate.right.terms.is_empty() {
+                // Inline only affine paths; every nonlinear output is a cut.
+                next.push(linear);
+            } else {
+                let output = AffineBit::wire(64 * plan.first_word + packed_bit);
+                packed_bit += 1;
+                boolean_row(rows, left, right, linear.xor(output.clone()));
+                next.push(output);
+            }
+        }
+        previous = next;
+    }
+    if packed_bit as usize != NARROW_PRODUCT_BITS {
+        return Err(invalid("single-local narrow auxiliary shape mismatch"));
+    }
+    for (port, width) in raw.iter().zip([21, 21, 42]) {
+        for bit in &port[width..] {
+            boolean_row(
+                rows,
+                AffineBit::default(),
+                AffineBit::default(),
+                bit.clone(),
+            );
+        }
+    }
+    Ok(())
+}
+
+impl Narrow21Plan {
+    fn generate(&self, original_frame: &[u64]) -> Result<[u64; NARROW_AUXILIARY_WORDS]> {
+        let input = self
+            .operands
+            .iter()
+            .map(|operand| evaluate(operand, original_frame))
+            .collect::<Result<Vec<_>>>()?;
+        let mut previous: Vec<_> = input
+            .iter()
+            .zip([21, 21, 42])
+            .flat_map(|(&word, width)| (0..width).map(move |bit| word >> bit & 1 != 0))
+            .collect();
+        let mut words = [0u64; NARROW_AUXILIARY_WORDS];
+        let mut packed_bit = 0;
+        for layer in plan_nonterminal_layers(&self.circuit) {
+            let value = |form: &LinearBits| {
+                form.terms
+                    .iter()
+                    .fold(false, |value, &index| value ^ previous[usize::from(index)])
+            };
+            let mut next = Vec::with_capacity(layer.gates.len());
+            for gate in &layer.gates {
+                let output = (value(&gate.left) & value(&gate.right)) ^ value(&gate.linear);
+                if !gate.left.terms.is_empty() && !gate.right.terms.is_empty() {
+                    words[packed_bit / 64] |= u64::from(output) << (packed_bit % 64);
+                    packed_bit += 1;
+                }
+                next.push(output);
+            }
+            previous = next;
+        }
+        if packed_bit != NARROW_PRODUCT_BITS {
+            return Err(invalid("single-local narrow generation shape mismatch"));
+        }
+        Ok(words)
+    }
+}
+
+fn plan_nonterminal_layers(
+    circuit: &Narrow21Circuit,
+) -> &[crate::word_chiplets::boolean_gkr::QuadraticLayer] {
+    &circuit.layers[..circuit.layers.len() - 1]
+}
+
 impl CodeBytePlan {
     fn generate(&self, original_frame: &[u64]) -> Result<[u64; 4]> {
         let input = self
@@ -256,6 +378,10 @@ impl LoweredLocal {
         }
         for plan in &self.code_byte_plans {
             projected[plan.first_word as usize..plan.first_word as usize + 4]
+                .copy_from_slice(&plan.generate(frame)?);
+        }
+        for plan in &self.narrow21_plans {
+            projected[plan.first_word as usize..plan.first_word as usize + NARROW_AUXILIARY_WORDS]
                 .copy_from_slice(&plan.generate(frame)?);
         }
         Ok(projected)
@@ -337,7 +463,8 @@ impl LoweredLocal {
 }
 
 /// Native products, conjunction, integer carry conditions, prefix masks and
-/// byte selection. Other signatures fail explicitly; no schema-v1 fallback.
+/// byte selection and bounded integer products. Accelerators fail explicitly;
+/// there is no schema-v1 fallback.
 pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     let width = compiled.witness_words();
     if width == 0 || width > u32::MAX as usize / 64 {
@@ -346,18 +473,22 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     let mut bit_words = BTreeSet::new();
     let mut native_rows = 0;
     let mut code_byte_calls = vec![];
+    let mut narrow21_calls = vec![];
     for (call_index, call) in compiled.chiplets().iter().enumerate() {
         match call.signature {
             Signature::FieldMul64 => native_rows += 1,
             Signature::And64
             | Signature::AddCarry64
             | Signature::Mask64(_)
-            | Signature::CodeByte64 => {
+            | Signature::CodeByte64
+            | Signature::NarrowMul21 => {
                 for operand in &call.ports {
                     collect_words(operand, &mut bit_words, width)?;
                 }
                 if call.signature == Signature::CodeByte64 {
                     code_byte_calls.push(call_index);
+                } else if call.signature == Signature::NarrowMul21 {
+                    narrow21_calls.push(call_index);
                 }
             }
             _ => {
@@ -404,6 +535,12 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
             code_byte_calls
                 .len()
                 .checked_mul(4)
+                .and_then(|code_words| {
+                    narrow21_calls
+                        .len()
+                        .checked_mul(NARROW_AUXILIARY_WORDS)
+                        .and_then(|narrow_words| code_words.checked_add(narrow_words))
+                })
                 .ok_or_else(|| invalid("single-local backend auxiliary width overflow"))?,
         )
         .ok_or_else(|| invalid("single-local backend frame width overflow"))?;
@@ -412,6 +549,7 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     }
     let mut backend_to_original: Vec<_> = bit_words.iter().copied().map(Some).collect();
     let mut code_byte_plans = vec![];
+    let mut narrow21_plans = vec![];
     let mut backend_auxiliary_projections = vec![];
     for call_index in code_byte_calls {
         let first_word = backend_to_original.len() as u32;
@@ -430,6 +568,36 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
             first_word,
             operands: compiled.chiplets()[call_index].ports[..5].to_vec(),
         });
+    }
+    if !narrow21_calls.is_empty() {
+        let circuit = Arc::new(Narrow21Circuit::new());
+        circuit.validate()?;
+        let products: usize = plan_nonterminal_layers(&circuit)
+            .iter()
+            .map(|layer| layer.products())
+            .sum();
+        if products != NARROW_PRODUCT_BITS {
+            return Err(invalid("single-local fixed narrow product count mismatch"));
+        }
+        for call_index in narrow21_calls {
+            let first_word = backend_to_original.len() as u32;
+            backend_to_original.extend([None; NARROW_AUXILIARY_WORDS]);
+            for packed_word in 0..NARROW_AUXILIARY_WORDS {
+                backend_auxiliary_projections.push(BackendAuxiliaryProjection {
+                    backend_column: first_word + packed_word as u32,
+                    kind: BackendAuxiliaryKind::Narrow21Product {
+                        call_index,
+                        packed_word: packed_word as u8,
+                    },
+                });
+            }
+            narrow21_plans.push(Narrow21Plan {
+                call_index,
+                first_word,
+                operands: compiled.chiplets()[call_index].ports.to_vec(),
+                circuit: circuit.clone(),
+            });
+        }
     }
     let boolean_words = backend_to_original.len() as u32;
     backend_to_original.extend(
@@ -460,6 +628,7 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
         backend_to_original,
         boolean_words,
         code_byte_plans,
+        narrow21_plans,
     };
     lowered.auxiliary_projections = compiled
         .layout()
@@ -530,6 +699,14 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
                     .find(|plan| plan.call_index == call_index)
                     .expect("CodeByte auxiliary plan was assigned before frame mapping");
                 code_byte_rows(&lowered, plan, &call.ports, &mut boolean)?;
+            }
+            Signature::NarrowMul21 => {
+                let plan = lowered
+                    .narrow21_plans
+                    .iter()
+                    .find(|plan| plan.call_index == call_index)
+                    .expect("Narrow21 auxiliary plan was assigned before frame mapping");
+                narrow21_rows(&lowered, plan, &call.ports, &mut boolean)?;
             }
             _ => unreachable!("supported signatures checked before frame mapping"),
         }
