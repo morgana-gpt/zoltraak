@@ -54,6 +54,14 @@ currently validates signed full blocks by itself.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
+   The actual transaction-0 code/root prelude and first six opcode bodies
+   now generate and pass local/history checks. They load the real 16,660-byte
+   code, derive its bitmap, and reproduce the taken JUMPI and all live stack
+   and gas transitions. This remains an open fragment, with 44 packet rows
+   awaiting account/journal/root/continuation work; it is not a complete
+   transaction witness or a new occupancy sample.
+   [Executable entry checkpoint](../benchmarks/real-transactions/tx0-entry-v1/README.md).
+
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
    providers and boundary adapters. Count actual retained Boolean packs and
