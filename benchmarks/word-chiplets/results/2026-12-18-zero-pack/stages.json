@@ -1,0 +1,2618 @@
+[
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.100905,
+      "minimum_ms": 0.08098999999999999,
+      "maximum_ms": 0.11386
+    },
+    "traced_diagnostic_wall_ms": 0.09772,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.015930000000000003,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00231,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.0016899999999999999,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.03302,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0262,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.0848555,
+      "minimum_ms": 0.079601,
+      "maximum_ms": 0.09203
+    },
+    "traced_diagnostic_wall_ms": 0.09424,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01927,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0023599999999999997,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.00206,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.03074,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02415,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 1,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.082865,
+      "minimum_ms": 0.07805999999999999,
+      "maximum_ms": 0.094121
+    },
+    "traced_diagnostic_wall_ms": 0.08739999999999999,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01924,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0024,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.0019,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.02666,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.020829999999999998,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.0763355,
+      "minimum_ms": 0.07401,
+      "maximum_ms": 0.07754000000000001
+    },
+    "traced_diagnostic_wall_ms": 0.1009,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01469,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0023,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.0015,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.04087,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03426,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.0833505,
+      "minimum_ms": 0.075,
+      "maximum_ms": 0.086481
+    },
+    "traced_diagnostic_wall_ms": 0.093,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.0193,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00248,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.00208,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.027800000000000002,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0208,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1,
+    "count": 64,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.08421000000000001,
+      "minimum_ms": 0.08261,
+      "maximum_ms": 0.09175
+    },
+    "traced_diagnostic_wall_ms": 0.091161,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01942,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00233,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.0017000000000000001,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.027379999999999998,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02128,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.09325050000000001,
+      "minimum_ms": 0.08671999999999999,
+      "maximum_ms": 0.10614
+    },
+    "traced_diagnostic_wall_ms": 0.1129,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01482,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00245,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.0141,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.03263,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02423,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.206816,
+      "minimum_ms": 0.20082,
+      "maximum_ms": 0.21878
+    },
+    "traced_diagnostic_wall_ms": 0.23070100000000002,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.08682,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.01124,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.041321,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.04287,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03227,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 1,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.20458500000000002,
+      "minimum_ms": 0.201641,
+      "maximum_ms": 0.21225000000000002
+    },
+    "traced_diagnostic_wall_ms": 0.21567999999999998,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.08817,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.011090000000000001,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.03795,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.03548,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02434,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.0909755,
+      "minimum_ms": 0.088841,
+      "maximum_ms": 0.10422000000000001
+    },
+    "traced_diagnostic_wall_ms": 0.10858,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.014929999999999999,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00248,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.01419,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.037070000000000006,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02831,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.2023105,
+      "minimum_ms": 0.19562,
+      "maximum_ms": 0.20410099999999998
+    },
+    "traced_diagnostic_wall_ms": 0.22455,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.08672099999999999,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.01045,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.03943,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.043519999999999996,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03184,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 64,
+    "count": 64,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.2044605,
+      "minimum_ms": 0.197631,
+      "maximum_ms": 0.21148999999999998
+    },
+    "traced_diagnostic_wall_ms": 0.217621,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.088411,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.011429,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.03924,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.035679999999999996,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.02431,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.169546,
+      "minimum_ms": 0.16057,
+      "maximum_ms": 0.18573
+    },
+    "traced_diagnostic_wall_ms": 0.19518000000000002,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01633,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00296,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.024620000000000003,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.096531,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.038970000000000005,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 1.7225735,
+      "minimum_ms": 1.7123030000000001,
+      "maximum_ms": 1.848454
+    },
+    "traced_diagnostic_wall_ms": 1.7789139999999999,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.066312,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0535,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.411381,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.167081,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.055951,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 1,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 1.725649,
+      "minimum_ms": 1.6941529999999998,
+      "maximum_ms": 1.736554
+    },
+    "traced_diagnostic_wall_ms": 1.688634,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.069062,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.05025,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.38293099999999997,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.10356099999999999,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0455,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.16750600000000002,
+      "minimum_ms": 0.16144,
+      "maximum_ms": 0.172521
+    },
+    "traced_diagnostic_wall_ms": 0.194411,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.015099999999999999,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0026690000000000004,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.02356,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.089231,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03739,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 1.778729,
+      "minimum_ms": 1.766664,
+      "maximum_ms": 1.7987039999999999
+    },
+    "traced_diagnostic_wall_ms": 1.8118139999999998,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.073543,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.05322,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.434861,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.16434100000000001,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.053761,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 1024,
+    "count": 64,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 1.7223290000000002,
+      "minimum_ms": 1.703783,
+      "maximum_ms": 1.7387139999999999
+    },
+    "traced_diagnostic_wall_ms": 1.7669039999999998,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.072362,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.052590000000000005,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.41261,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.134981,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.04652,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.433291,
+      "minimum_ms": 0.374411,
+      "maximum_ms": 0.442181
+    },
+    "traced_diagnostic_wall_ms": 0.454301,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01525,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00322,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.03823,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.30747100000000005,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.061431,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 6.5593900000000005,
+      "minimum_ms": 6.3976750000000004,
+      "maximum_ms": 6.685565
+    },
+    "traced_diagnostic_wall_ms": 6.766426,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.43349,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.15783,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 1.548383,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.428481,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.097351,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 1,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 6.3553939999999995,
+      "minimum_ms": 6.274254,
+      "maximum_ms": 6.503595
+    },
+    "traced_diagnostic_wall_ms": 6.375894,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.19724,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.14597,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 1.414333,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.420371,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.06804,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 0.452826,
+      "minimum_ms": 0.41079099999999996,
+      "maximum_ms": 0.463561
+    },
+    "traced_diagnostic_wall_ms": 0.49822099999999997,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.016120000000000002,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00279,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 0.03805,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.350001,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.062431,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 6.5619250000000005,
+      "minimum_ms": 6.432824999999999,
+      "maximum_ms": 6.668215
+    },
+    "traced_diagnostic_wall_ms": 6.446375,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.18934,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.16329,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 1.4052330000000002,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.426591,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.093651,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "conditional_local",
+    "rows": 4096,
+    "count": 64,
+    "pattern": "affine_zero_witness",
+    "measured_unsubscribed_wall": {
+      "median_ms": 6.1804185,
+      "minimum_ms": 6.1761740000000005,
+      "maximum_ms": 6.202974
+    },
+    "traced_diagnostic_wall_ms": 6.195583999999999,
+    "traced_stages": {
+      "Isolated old RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.213639,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old RS64 field fold": {
+        "calls": 1,
+        "inclusive_ms": 0.12405000000000001,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old cubic sumcheck": {
+        "calls": 1,
+        "inclusive_ms": 1.2852320000000002,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old low normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.31313100000000005,
+        "traced_diagnostic_only": true
+      },
+      "Isolated old original slice fold": {
+        "calls": 1,
+        "inclusive_ms": 0.06505,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 1,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 13.29419,
+      "minimum_ms": 11.804997,
+      "maximum_ms": 15.560195
+    },
+    "traced_diagnostic_after_pack_ms": 11.993716999999998,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.0369,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.661052,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.21463,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.015390000000000001,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00283,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.03893,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.12671000000000002,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.11154,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 10.048672999999999,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 1,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 21.333763500000003,
+      "minimum_ms": 17.416289000000003,
+      "maximum_ms": 27.084062
+    },
+    "traced_diagnostic_after_pack_ms": 17.476759,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.03959,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.649281,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.368031,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.09417,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.013271,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.038130000000000004,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.13669,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.11809,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 15.631336,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 1,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 14.8568185,
+      "minimum_ms": 10.601344000000001,
+      "maximum_ms": 19.964875
+    },
+    "traced_diagnostic_after_pack_ms": 14.963614,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.04768,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.792922,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.24726099999999998,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.015359999999999999,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00396,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.036711,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.13452,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.212241,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 12.680339,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 1,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 21.607653,
+      "minimum_ms": 8.529999,
+      "maximum_ms": 24.574875
+    },
+    "traced_diagnostic_after_pack_ms": 18.833062,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.045771,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.645721,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.356701,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.09722,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.012849,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.035460000000000005,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.13094,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.237451,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 16.826998,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 8,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 13.8120855,
+      "minimum_ms": 10.083072999999999,
+      "maximum_ms": 24.134195000000002
+    },
+    "traced_diagnostic_after_pack_ms": 24.326225,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.14757,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.651702,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.31705099999999997,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01636,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00269,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.092371,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.24135,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.15773,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 22.324881,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 8,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 14.489222999999999,
+      "minimum_ms": 12.553398,
+      "maximum_ms": 21.583399
+    },
+    "traced_diagnostic_after_pack_ms": 20.952257,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.15666000000000002,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.673812,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.072283,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.556302,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03435,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.073961,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.24676,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.15343,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 17.267149,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 8,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 20.095025,
+      "minimum_ms": 14.895073,
+      "maximum_ms": 31.190371000000003
+    },
+    "traced_diagnostic_after_pack_ms": 20.724657,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.16093,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.7192109999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.28941,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.015880000000000002,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00569,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.06715,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.230381,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.8204119999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 18.001421,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 8,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 21.4900135,
+      "minimum_ms": 13.154570000000001,
+      "maximum_ms": 34.801688999999996
+    },
+    "traced_diagnostic_after_pack_ms": 27.034781000000002,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.149431,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.703201,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.096182,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.5542210000000001,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.03446,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.12032,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.23829,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.795702,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 23.507223,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 64,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 18.331806,
+      "minimum_ms": 16.170417,
+      "maximum_ms": 22.835352
+    },
+    "traced_diagnostic_after_pack_ms": 19.375844,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.941062,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.656902,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.910762,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01584,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.0028,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.5596009999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.146603,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.367091,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 11.448455,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 64,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 24.177375,
+      "minimum_ms": 22.845982,
+      "maximum_ms": 24.972616
+    },
+    "traced_diagnostic_after_pack_ms": 23.673644,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.972183,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.675852,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 5.988913999999999,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.209039000000001,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.14816100000000001,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.517241,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.019222,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.39620099999999997,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 11.185646,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 64,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 25.480852499999997,
+      "minimum_ms": 21.561939,
+      "maximum_ms": 33.676786
+    },
+    "traced_diagnostic_after_pack_ms": 21.98026,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.9470919999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 1.1046630000000002,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.782092,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01561,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00562,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.423381,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.032602,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.0384229999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 13.972940999999999,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 64,
+    "components": 64,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 30.3225285,
+      "minimum_ms": 22.165339999999997,
+      "maximum_ms": 48.455869
+    },
+    "traced_diagnostic_after_pack_ms": 34.412487,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.939952,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.985112,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 5.865693,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.20296,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.144801,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.508131,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.0090819999999998,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.056733,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 20.920168,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 1,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 25.557357500000002,
+      "minimum_ms": 15.533244999999999,
+      "maximum_ms": 35.905441
+    },
+    "traced_diagnostic_after_pack_ms": 36.334872,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.27893999999999997,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.804912,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.321141,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01554,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00296,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.092241,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.31697000000000003,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.115431,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 32.696633000000006,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 1,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 16.114336,
+      "minimum_ms": 15.332925000000001,
+      "maximum_ms": 22.978002
+    },
+    "traced_diagnostic_after_pack_ms": 16.691638,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.28756099999999996,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.785912,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.952074,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.083302,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.044520000000000004,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.10349,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.333601,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.11335100000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 11.904326,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 1,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 15.78814,
+      "minimum_ms": 9.694161999999999,
+      "maximum_ms": 20.029175
+    },
+    "traced_diagnostic_after_pack_ms": 10.018562,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.324901,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.793452,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.318721,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01579,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00284,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.08893100000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.33309,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.9232020000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 5.515243000000001,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 1,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 21.545214,
+      "minimum_ms": 14.875193999999999,
+      "maximum_ms": 29.540127
+    },
+    "traced_diagnostic_after_pack_ms": 15.040404,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.280801,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.800591,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.924704,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 1.082722,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.04532,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.10572,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.328601,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.9685619999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 7.677497,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 8,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 24.1607595,
+      "minimum_ms": 20.493716,
+      "maximum_ms": 30.832819
+    },
+    "traced_diagnostic_after_pack_ms": 25.334798,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 1.976944,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.781542,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.301253,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01573,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00573,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.961142,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.6253330000000001,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.356641,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 15.194575,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 8,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 48.197633999999994,
+      "minimum_ms": 40.356661,
+      "maximum_ms": 51.409526
+    },
+    "traced_diagnostic_after_pack_ms": 36.904843,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 1.599664,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.646461,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 11.892127,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 8.396089,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.24426,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.9657319999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.378483,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.32666999999999996,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 13.675701,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 8,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 33.0333245,
+      "minimum_ms": 25.109367,
+      "maximum_ms": 36.497322
+    },
+    "traced_diagnostic_after_pack_ms": 24.926655999999998,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 1.519514,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 1.392573,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 1.144982,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01592,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00327,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.792242,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.258043,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.156352,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 13.651651000000001,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 1024,
+    "components": 8,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 43.71925349999999,
+      "minimum_ms": 37.351274,
+      "maximum_ms": 44.44422
+    },
+    "traced_diagnostic_after_pack_ms": 42.482256,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 1.4935230000000002,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 1.366543,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 11.371486,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 8.400119,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.18192999999999998,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.751822,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 1.276612,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.074202,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 20.220996000000003,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 1,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 25.4687365,
+      "minimum_ms": 17.750829999999997,
+      "maximum_ms": 31.656001000000003
+    },
+    "traced_diagnostic_after_pack_ms": 23.853714,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.715432,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.647632,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.660761,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.0158,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00305,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.368611,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.861872,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.20123100000000002,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 18.844772,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 1,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 24.526629999999997,
+      "minimum_ms": 20.856447,
+      "maximum_ms": 29.183246
+    },
+    "traced_diagnostic_after_pack_ms": 25.705538,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.654532,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.6499910000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 6.905006,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.330760000000001,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.086741,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.26492,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.9036120000000001,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.204221,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 13.41878,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 1,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 23.446127500000003,
+      "minimum_ms": 23.400223,
+      "maximum_ms": 25.536687
+    },
+    "traced_diagnostic_after_pack_ms": 23.424173,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.6659320000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.9917719999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 0.570492,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.01609,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00309,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.270281,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.870081,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.721252,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 16.812068,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 1,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 30.194083000000003,
+      "minimum_ms": 24.364684,
+      "maximum_ms": 38.358056000000005
+    },
+    "traced_diagnostic_after_pack_ms": 27.422512,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 0.771901,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.994033,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 6.685885,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 4.192969000000001,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.121311,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 0.25995100000000004,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 0.909091,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.763062,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 14.556693000000001,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 8,
+    "count": 1,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 46.381489,
+      "minimum_ms": 39.845890000000004,
+      "maximum_ms": 51.725817
+    },
+    "traced_diagnostic_after_pack_ms": 49.083420000000004,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 7.508927,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.724662,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 3.4650369999999997,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.020550000000000002,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.00418,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 2.879807,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 5.065281,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.5877519999999999,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 16.998378000000002,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 8,
+    "count": 1,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 87.384907,
+      "minimum_ms": 80.50357199999999,
+      "maximum_ms": 100.42334699999999
+    },
+    "traced_diagnostic_after_pack_ms": 86.681375,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 5.072022,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 0.714152,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 43.481588,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 33.310415000000006,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.5572109999999999,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 2.647546,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 4.22202,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 0.502941,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 14.460323,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 8,
+    "count": 64,
+    "pattern": "all_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 68.9203955,
+      "minimum_ms": 57.5917,
+      "maximum_ms": 71.933102
+    },
+    "traced_diagnostic_after_pack_ms": 74.787678,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 8.701399,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 2.0222249999999997,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 3.823369,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 0.02602,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.01497,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 3.187567,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 5.617312999999999,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.774924,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 35.454060000000005,
+        "traced_diagnostic_only": true
+      }
+    }
+  },
+  {
+    "scope": "full_prover",
+    "rows": 4096,
+    "components": 8,
+    "count": 64,
+    "pattern": "one_live_lane_63_zero",
+    "measured_unsubscribed_wall": {
+      "median_ms": 98.621702,
+      "minimum_ms": 96.175297,
+      "maximum_ms": 105.601629
+    },
+    "traced_diagnostic_after_pack_ms": 102.01495,
+    "traced_stages": {
+      "Tiled scatter and linear maps": {
+        "calls": 1,
+        "inclusive_ms": 6.282964000000001,
+        "traced_diagnostic_only": true
+      },
+      "Tiled commitment": {
+        "calls": 1,
+        "inclusive_ms": 1.474473,
+        "traced_diagnostic_only": true
+      },
+      "Tiled common quadratic layer": {
+        "calls": 1,
+        "inclusive_ms": 48.62291,
+        "traced_diagnostic_only": true
+      },
+      "RS64 message": {
+        "calls": 1,
+        "inclusive_ms": 36.064521,
+        "traced_diagnostic_only": true
+      },
+      "RS64 fold": {
+        "calls": 1,
+        "inclusive_ms": 0.683882,
+        "traced_diagnostic_only": true
+      },
+      "Common RS64 normalization": {
+        "calls": 1,
+        "inclusive_ms": 4.600821,
+        "traced_diagnostic_only": true
+      },
+      "Tiled universal contraction": {
+        "calls": 1,
+        "inclusive_ms": 4.77018,
+        "traced_diagnostic_only": true
+      },
+      "Initial tiling": {
+        "calls": 1,
+        "inclusive_ms": 1.491634,
+        "traced_diagnostic_only": true
+      },
+      "Tiled PCS opening": {
+        "calls": 1,
+        "inclusive_ms": 17.552498999999997,
+        "traced_diagnostic_only": true
+      }
+    }
+  }
+]
