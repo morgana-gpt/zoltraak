@@ -1,14 +1,19 @@
 //! One old-single-tiling Rs64 proof of actual saved message witnesses0..29.
 //! Independent admission, fees, system transitions and native recovery remain outer.
+#[path = "message_batch_metrics.rs"]
+mod message_batch_metrics;
 #[path = "message_claim.rs"]
 mod message_claim;
+#[path = "../common-layer-profile/support/profile.rs"]
+mod trace_profile;
 use rcs::{
     Verifier,
     programs::evm::{
         circuit::{self, Gate, NamedCircuit},
         ecrecover, message_batch, message_proof, message_witness, restricted_shanghai,
+        visit_geometry::{PreparedGeometry, Scan},
     },
-    verifier::{BooleanBackend, Profile, pack_frames},
+    verifier::{BooleanBackend, Header, Profile, pack_frames},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -19,6 +24,7 @@ const WORKER_SHA: &str = "c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53
 const BOUNDARIES_SHA: &str = "28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d";
 const GUARDED_SHA: &str = "b97ccaaf7919986f81a8808a50f5c40df53d86291fb5ca93d2bd71ecb70b7322";
 const GUARD_MANIFEST_SHA: &str = "ed630852f5ca4dcf9fb1fb47e34dbe61ce4e4ddc02365be2640e9c16e28c469f";
+const PROGRAM_ID: &str = "Digest([177, 114, 169, 47, 4, 205, 143, 182, 68, 234, 231, 107, 82, 72, 192, 123, 186, 43, 219, 75, 99, 88, 108, 40, 206, 187, 13, 151, 27, 199, 217, 245])";
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 fn require(ok: bool, reason: &str) -> Outcome<()> {
     if ok { Ok(()) } else { Err(reason.into()) }
@@ -36,6 +42,10 @@ fn read(path: &str, expected: &str) -> Outcome<Vec<u8>> {
 }
 fn ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.
+}
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    values[values.len() / 2]
 }
 fn returns(a: &NamedCircuit) -> usize {
     a.returns
@@ -137,10 +147,14 @@ fn raw_contract(base: &[u8], guarded: &[u8]) -> Outcome<Value> {
 fn main() -> Outcome<()> {
     parallel::set_num_threads(4);
     parallel::init();
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mut args = std::env::args().skip(1).collect::<Vec<_>>();
+    let benchmark = args.first().is_some_and(|arg| arg == "--benchmark");
+    if benchmark {
+        args.remove(0);
+    }
     require(
         args.len() == 8,
-        "FIXED_BASE GUARDED_JSON WORKER_JSON GUARD_MANIFEST BOUNDARIES WG_BATCH_MANIFEST WG_BATCH_MANIFEST_SHA FRESH_OUTPUT",
+        "[--benchmark] FIXED_BASE GUARDED_JSON WORKER_JSON GUARD_MANIFEST BOUNDARIES WG_BATCH_MANIFEST WG_BATCH_MANIFEST_SHA FRESH_OUTPUT",
     )?;
     let output = PathBuf::from(&args[7]);
     require(!output.exists(), "fresh aggregate proof output required")?;
@@ -317,6 +331,38 @@ fn main() -> Outcome<()> {
                 .any(|row| row[0] == 1 && row[2] == *allocator_chain.last().unwrap()),
         "internal allocator endpoint was exposed/reset",
     )?;
+    eprintln!("stage: borrowed final912 Boolean retention/geometry scan outside proof timers");
+    let geometry_start = Instant::now();
+    let mut bridge_names = names.clone();
+    bridge_names.push("$entry".to_owned());
+    bridge_names.extend(
+        prepared
+            .bridge
+            .transport_names()
+            .map(|name| format!("$public:{name}")),
+    );
+    let geometry = PreparedGeometry::new(prepared.bridge.source(), &bridge_names)?
+        .collect(&prepared.frames, Scan::BooleanRetention)?;
+    require(
+        geometry.components.len() == 912
+            && geometry
+                .components
+                .iter()
+                .zip(&prepared.statement.counts)
+                .all(|(component, &count)| component.visits == u64::from(count)),
+        "final geometry differs from actual statement counts",
+    )?;
+    let (occupancy, geometry_csv) = message_batch_metrics::summarize(&geometry)?;
+    let geometry_ms = ms(geometry_start);
+    fs::write(
+        output.join("geometry.json"),
+        serde_json::to_vec_pretty(&geometry)?,
+    )?;
+    fs::write(
+        output.join("occupancy.json"),
+        serde_json::to_vec_pretty(&occupancy)?,
+    )?;
+    fs::write(output.join("components.csv"), geometry_csv)?;
     let profile = Profile {
         boolean: BooleanBackend::Rs64,
         ..Profile::default()
@@ -325,21 +371,97 @@ fn main() -> Outcome<()> {
     let build = Instant::now();
     let key = Verifier::from_rcs(prepared.bridge.source(), profile)?;
     let key_ms = ms(build);
-    let producer = Instant::now();
-    let pack = Instant::now();
-    let (header, words) = pack_frames(key.program(), &prepared.frames, vec![])?;
-    let packed_words = words.len();
-    let pack_ms = ms(pack);
-    let prove = Instant::now();
-    let proof = key.prove_owned(&prepared.statement, &header, words)?;
-    let prove_ms = ms(prove);
-    let producer_ms = ms(producer);
-    let verify = Instant::now();
     require(
-        key.verify(&prepared.statement, &header, &proof),
-        "actual30 aggregate proof rejected",
+        format!("{:?}", key.program_id()) == PROGRAM_ID,
+        "actual fixed guarded912 key differs",
     )?;
-    let verify_ms = ms(verify);
+    let mut samples = vec![];
+    let mut retained: Option<(Header, Vec<u8>)> = None;
+    for repetition in 0..if benchmark { 4 } else { 1 } {
+        let producer = Instant::now();
+        let pack = Instant::now();
+        let (header, words) = pack_frames(key.program(), &prepared.frames, vec![])?;
+        let packed_words = words.len();
+        let pack_ms = ms(pack);
+        let prove = Instant::now();
+        let proof = key.prove_owned(&prepared.statement, &header, words)?;
+        let prove_ms = ms(prove);
+        let producer_ms = ms(producer);
+        let verify = Instant::now();
+        require(
+            key.verify(&prepared.statement, &header, &proof),
+            "actual30 aggregate proof rejected",
+        )?;
+        let verify_ms = ms(verify);
+        if let Some((expected_header, expected_proof)) = &retained {
+            require(
+                proof == *expected_proof
+                    && serde_json::to_value(&header)? == serde_json::to_value(expected_header)?,
+                "untraced actual proof/header differs between identical-witness samples",
+            )?;
+        }
+        samples.push(
+            json!({"repetition":repetition,"warmup":benchmark && repetition==0,"traced":false,
+            "pack_ms":pack_ms,"prove_after_pack_ms":prove_ms,"complete_producer_ms":producer_ms,
+            "verify_ms":verify_ms,"packed_words":packed_words,"proof_bytes":proof.len(),
+            "proof_sha256":digest(&proof),"accepted":true}),
+        );
+        if retained.is_none() {
+            retained = Some((header, proof));
+        }
+        eprintln!(
+            "{}",
+            json!({"repetition":repetition,"warmup":benchmark && repetition==0,"accepted":true})
+        );
+    }
+    let (header, proof) = retained.ok_or("no accepted actual proof")?;
+    let diagnostic = if benchmark {
+        let whole = Instant::now();
+        let pack = Instant::now();
+        let (traced_header, words) = pack_frames(key.program(), &prepared.frames, vec![])?;
+        let pack_ms = ms(pack);
+        let trace = trace_profile::Profile::default();
+        let prove = Instant::now();
+        let traced_proof = tracing::subscriber::with_default(trace.clone(), || {
+            key.prove_owned(&prepared.statement, &traced_header, words)
+        })?;
+        let prove_ms = ms(prove);
+        let complete_ms = ms(whole);
+        require(
+            traced_proof == proof
+                && serde_json::to_value(&traced_header)? == serde_json::to_value(&header)?,
+            "diagnostic changed accepted untraced proof/header",
+        )?;
+        let verify = Instant::now();
+        require(
+            key.verify(&prepared.statement, &traced_header, &traced_proof),
+            "diagnostic proof rejected",
+        )?;
+        let verify_ms = ms(verify);
+        let budget = message_batch_metrics::root_budget(trace.tree_report(), prove_ms)?;
+        Some(
+            json!({"excluded_from_primary":true,"pack_ms":pack_ms,"complete_producer_ms":complete_ms,
+            "verify_ms":verify_ms,"proof_bytes_exact":true,"header_exact":true,"accepted":true,
+            "budget":budget,"spans":trace.report(),"span_paths":trace.tree_report(),"span_fields":trace.field_report()}),
+        )
+    } else {
+        None
+    };
+    let measured = if benchmark {
+        &samples[1..]
+    } else {
+        &samples[..]
+    };
+    let med = |field: &str| {
+        median(
+            measured
+                .iter()
+                .map(|sample| sample[field].as_f64().unwrap())
+                .collect(),
+        )
+    };
+    let primary = json!({"pack":med("pack_ms"),"prove_after_pack":med("prove_after_pack_ms"),
+        "complete_producer":med("complete_producer_ms"),"verify":med("verify_ms")});
     let mut changed = prepared.statement.clone();
     let last_run = prepared.claims.last().unwrap().admission.run;
     let summary = changed
@@ -377,18 +499,27 @@ fn main() -> Outcome<()> {
         "batch_manifest_sha256":args[6],"base_sha256":BASE_SHA,"boundaries_sha256":BOUNDARIES_SHA,
         "source_frames_regenerated":false,
         "trace_regathered":false,"native_receipts":2,"pending_native_checks":2,"native_crypto_checked":false,
-        "packed_words":packed_words,"proof_bytes":proof.len(),"proof_sha256":digest(&proof)
+        "packed_words":samples[0]["packed_words"],"proof_bytes":proof.len(),"proof_sha256":digest(&proof)
     }).as_object().unwrap().clone());
     report.as_object_mut().unwrap().extend(json!({
         "changed_last_public_summary_rejected":true,"changed_native_output_rejected":true,
-        "timing_ms":{"compile":compile_ms,"load_actual_witnesses":load_ms,"prepare_many":prepare_ms,
-            "key":key_ms,"pack":pack_ms,"prove_after_pack":prove_ms,"producer":producer_ms,"verify":verify_ms},
+        "setup_ms":{"compile":compile_ms,"load_actual_witnesses":load_ms,"prepare_many":prepare_ms,
+            "geometry":geometry_ms,"key":key_ms},
+        "benchmark":benchmark,"untraced_samples":samples,"primary_medians_ms":primary,"diagnostic":diagnostic,
+        "occupancy":occupancy,"witness_generation_measured_here":false,
+        "witness_generation_scope":"external actual serial WG; this process only loads and revalidates its saved frames",
+        "sample_plan":if benchmark {"one key; one warmup+three measured untraced complete producers; one separate diagnostic; identical witnesses/proof bytes"}
+            else {"one untraced correctness proof; no benchmark or diagnostic"},
+    }).as_object().unwrap().clone());
+    report.as_object_mut().unwrap().extend(json!({
         "source_visits":prepared.validation.messages.iter().map(|message|message.total_visits).sum::<usize>(),
         "source_words":prepared.validation.messages.iter().map(|message|message.witness_words).sum::<usize>(),
         "source_boolean_row_visits":prepared.validation.messages.iter().map(|message|message.boolean_rows).sum::<usize>(),
         "source_boolean_term_visits":prepared.validation.messages.iter().map(|message|message.boolean_terms).sum::<usize>(),
         "source_keccak_permutations":prepared.validation.messages.iter().map(|message|message.keccak_permutations).sum::<usize>(),
-        "timing_scope":"single correctness gate; no throughput extrapolation",
+    }).as_object().unwrap().clone());
+    report.as_object_mut().unwrap().extend(json!({
+        "timing_scope":"producer=pack+prove; excludes key/WG/load/validation/geometry/verify/artifact IO; traced diagnostic excluded from primary; no full-block extrapolation",
         "transaction_admission_proved":false,"between_cut_fees_prepayment_verified":false,
         "full_transaction_validity":false,"full_block_validity":false,"osaka_validity":false
     }).as_object().unwrap().clone());
