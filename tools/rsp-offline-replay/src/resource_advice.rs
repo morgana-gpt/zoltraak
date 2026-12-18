@@ -24,6 +24,7 @@ struct Range {
     role: &'static str,
     offset: U256,
     length: U256,
+    captured: Result<(U256, U256), String>,
     before: Result<Vec<u8>, String>,
 }
 struct Source {
@@ -94,6 +95,16 @@ fn stack(i: &Interpreter, n: usize) -> Result<U256> {
     i.stack.data().iter().rev().nth(n).copied().ok_or_else(|| anyhow!("short operand stack"))
 }
 fn address(word: U256) -> Address { Address::from_word(B256::from(word.to_be_bytes::<32>())) }
+fn covering(offset:U256,length:U256)->Result<(U256,U256)> {
+    if length.is_zero() {return Ok((offset,U256::ZERO));}
+    let at:usize=offset.try_into().map_err(|_|anyhow!("nonempty range offset exceeds usize"))?;
+    let n:usize=length.try_into().map_err(|_|anyhow!("range length exceeds usize"))?;
+    ensure!(n<=MAX_RANGE_BYTES,"required range exceeds explicit1MiB cap");
+    let end=at.checked_add(n).and_then(|v|v.checked_add(31)).context("aligned resource endpoint overflow")?&!31;
+    let start=at&!31;let length=end-start;
+    ensure!(length<=MAX_RANGE_BYTES,"required aligned word cover exceeds explicit1MiB cap");
+    Ok((U256::from(start),U256::from(length)))
+}
 fn memory(i: &Interpreter, offset: U256, length: U256, zero_extend: bool) -> Result<Vec<u8>> {
     if length.is_zero() { return Ok(vec![]); }
     let n: usize = length.try_into().map_err(|_| anyhow!("range length exceeds usize"))?;
@@ -203,7 +214,12 @@ impl ResourceAdvice {
         // run. A stack/static/gas rejection must not require unexecuted data.
         let operands = (|| -> Result<()> {
             let mut range = |role, offset, length| {
-                p.ranges.push(Range {role,offset,length,before:memory(i,offset,length,true).map_err(|e|format!("{e:#}"))});
+                let captured=covering(offset,length).map_err(|e|format!("{e:#}"));
+                let before=match &captured {
+                    Ok(&(at,n))=>memory(i,at,n,true).map_err(|e|format!("{e:#}")),
+                    Err(e)=>Err(e.clone()),
+                };
+                p.ranges.push(Range {role,offset,length,captured,before});
             };
             match opcode {
                 0x51|0x52 => range("word",stack(i,0)?,U256::from(32)),
@@ -264,9 +280,13 @@ impl ResourceAdvice {
         for r in p.ranges {
             let mut item=json!({"role":r.role,"offset":format!("{:#x}",r.offset),"length":format!("{:#x}",r.length)});
             if executed {
+                let (at,n)=r.captured.map_err(|e|anyhow!(e))?;
+                item["captured_offset"]=json!(format!("{at:#x}"));
+                item["captured_length"]=json!(format!("{n:#x}"));
+                item["capture_is_word_aligned_context"]=json!(true);
                 let before=r.before.map_err(|e|anyhow!(e))?;
                 item["before_blob"]=self.blob(Bytes::from(before))?;
-                item["after_immediate_blob"]=self.blob(Bytes::from(memory(i,r.offset,r.length,false)?))?;
+                item["after_immediate_blob"]=self.blob(Bytes::from(memory(i,at,n,false)?))?;
                 item["before_zero_extension_is_vm_initialization"]=json!(true);
             } else { item["not_executed"]=json!(true);item["deferred_range_error"]=json!(r.before.err()); }
             ranges.push(item);
