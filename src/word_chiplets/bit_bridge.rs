@@ -189,6 +189,37 @@ impl WordFunctional {
         Ok(weights)
     }
 
+    /// Exact coefficients on a requested address interval, preserving the
+    /// original input scale and all fixed high selectors inside Phi.
+    pub fn weights_range(&self, start: usize, length: usize) -> Result<Vec<E>, BridgeError> {
+        let mut weights =
+            super::weight_table::scaled_eq_range(&self.point, start, length, self.input_scale)
+                .ok_or(BridgeError::PrefixOutsideDomain)?;
+        for weight in &mut weights {
+            *weight = self.map.apply(*weight);
+        }
+        Ok(weights)
+    }
+
+    /// Reuse caller-owned bounded scratch; invalid ranges leave it untouched.
+    pub fn weights_range_into(&self, start: usize, output: &mut [E]) -> Result<(), BridgeError> {
+        super::weight_table::scaled_eq_range_into(&self.point, start, output, self.input_scale)
+            .ok_or(BridgeError::PrefixOutsideDomain)?;
+        for weight in output {
+            *weight = self.map.apply(*weight);
+        }
+        Ok(())
+    }
+
+    /// Additivity gives sum_i Phi(alpha·eq(r,i)) = Phi(alpha·sum_i eq(r,i)).
+    /// Any image-row constant or outer E batch scale remains outside Phi.
+    pub fn sum_range(&self, start: usize, length: usize) -> Result<E, BridgeError> {
+        let mass =
+            super::weight_table::scaled_eq_range_sum(&self.point, start, length, self.input_scale)
+                .ok_or(BridgeError::PrefixOutsideDomain)?;
+        Ok(self.map.apply(mass))
+    }
+
     /// Evaluate the full public weight MLE without building its dense table.
     pub fn mle_at(&self, point: &[E]) -> Result<E, BridgeError> {
         self.prefix_mle_at(point, self.domain_size())
