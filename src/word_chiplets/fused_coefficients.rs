@@ -297,7 +297,16 @@ mod materialize {
         /// Linear in actual row-prefix storage, with no component*maxVisits
         /// rectangle. Maps are prepared once per original local functional.
         pub fn materialize_native(&self) -> Vec<Vec<F128>> {
-            if tracing::enabled!(tracing::Level::INFO) {
+            let geometry = tracing::info_span!(
+                "Fused coefficient prefix geometry",
+                original_functionals = self.functions.len(),
+                routing_pieces = self.pieces.len(),
+                low_prefix_groups = tracing::field::Empty,
+                generated_prefix_words = tracing::field::Empty,
+                unique_prefix_words = tracing::field::Empty
+            );
+            if !geometry.is_disabled() {
+                let _entered = geometry.enter();
                 // Diagnostic equality reuse only. High selectors, maps and
                 // output scales are deliberately excluded from this key.
                 let mut prefixes = BTreeMap::new();
@@ -313,15 +322,15 @@ mod materialize {
                     prefixes.entry(key).or_insert(words);
                 }
                 let unique_words: u128 = prefixes.values().sum();
-                let _geometry = tracing::info_span!(
-                    "Fused coefficient prefix geometry",
-                    original_functionals = self.functions.len(),
-                    routing_pieces = self.pieces.len(),
-                    low_prefix_groups = prefixes.len(),
-                    generated_prefix_words = u64::try_from(generated_words).unwrap_or(u64::MAX),
-                    unique_prefix_words = u64::try_from(unique_words).unwrap_or(u64::MAX)
-                )
-                .entered();
+                geometry.record("low_prefix_groups", prefixes.len());
+                geometry.record(
+                    "generated_prefix_words",
+                    u64::try_from(generated_words).unwrap_or(u64::MAX),
+                );
+                geometry.record(
+                    "unique_prefix_words",
+                    u64::try_from(unique_words).unwrap_or(u64::MAX),
+                );
             }
             let maps: Vec<_> =
                 tracing::info_span!("Fused coefficient map preparation").in_scope(|| {

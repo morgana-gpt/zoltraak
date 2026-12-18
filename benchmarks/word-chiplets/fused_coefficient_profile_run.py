@@ -46,6 +46,8 @@ for mode,records in [('reference',reference['libraries']),('profile',candidate)]
  manifest['runs'].append({'mode':mode,'libraries':records,'compile':cmd,'run':execute,'returncode':child.returncode,'peak_rss_kib':usage.ru_maxrss,'executable_sha256':sha(run_out/'check')})
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');assert child.returncode==0,(run_out/'run.log').read_text()
 proofs=[out/mode/'result/salt1.proof'for mode in ['reference','profile']];assert proofs[0].read_bytes()==proofs[1].read_bytes()==retained.read_bytes()
+assert (out/'reference/result/wrong-sum.proof').read_bytes()==(out/'profile/result/wrong-sum.proof').read_bytes()
+manifest['false_reference_profile_stream_identical']=True
 manifest['retained_reference_profile_stream_identical']=True
 manifest['proof_sha256']={str(p.relative_to(out)):sha(p)for p in out.glob('*/result/*.proof')}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
