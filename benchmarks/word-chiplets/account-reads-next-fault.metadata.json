@@ -1,0 +1,191 @@
+{
+  "account_owners": 7,
+  "account_read_bodies": 14,
+  "all_four_new_bodies_visited": true,
+  "client_visits": 9,
+  "counts": [
+    {
+      "name": "opcode_BALANCE_0x31_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_BALANCE_0x31_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_variant_1",
+      "visits": 0
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_source_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_source_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_access_gas_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_BALANCE_0x31_completed_next_fault",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_completed_next_fault",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_completed_next_fault",
+      "visits": 4
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_completed_next_fault",
+      "visits": 1
+    },
+    {
+      "name": "declare_account_fields_1",
+      "visits": 7
+    },
+    {
+      "name": "declare_account_fields_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_warmth_1",
+      "visits": 14
+    },
+    {
+      "name": "declare_account_warmth_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_1",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_journal_head_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_1",
+      "visits": 4
+    },
+    {
+      "name": "declare_journal_16",
+      "visits": 0
+    },
+    {
+      "name": "opcode_STOP_0x00_variant_1",
+      "visits": 0
+    },
+    {
+      "name": "shared_fault",
+      "visits": 9
+    }
+  ],
+  "fresh_false_proofs_generated_and_rejected": 18,
+  "full_conditional_provider_proofs_accepted": 1,
+  "journal_rows_closed": 4,
+  "native_guards_or_membership_cases": 1039,
+  "negative_controls": 18,
+  "new_completed_next_fault_bodies": 4,
+  "proof_bytes": 93392,
+  "scenarios": 9,
+  "scope": "Completed account reads followed by a genuinely undefined fetched byte. Exact admitted account/warm facts and channel 108 remain explicit; account/current/warmth and one journal provider chain close. Control, stack, code and context snapshots remain explicit. Warm journal tuples are zero and actual cold H14 undo records remain live. No transaction/frame admission, MPT/state-root authentication, EXTCODECOPY or rollback/settlement claim.",
+  "single_journal_head_authority": true,
+  "source_count": 26,
+  "transaction_scopes": 2,
+  "schemaVersion": 1,
+  "clientSource": "8682f85b8fbe5a73daa7b4eb9d733acdba35a914",
+  "fixtureSource": "e2d6ac0aed11c8fc4627203e45f772852d266ad2",
+  "baselineClientSource": "09188e55e668758adab45ec2c246a7c8800a7136",
+  "accountProviderSource": "6cc7af39ef14f63f67b8695a9e64f94331d218ae",
+  "journalProviderSource": "c46919484436a7e5cfc61600d373c094d9cb5302",
+  "terminalSource": "b24ae9997ffd87226417253ed0c442f132b6e37a",
+  "runtimeSource": "7780152c65e3ca9e463449ac5ff0710b1a0b9e7c",
+  "runtimeRcsSha256": "58e3ceae91b13592da0c6be00bebcb2593ff767b28a0df3c247907855058dc71",
+  "runtimeLibrariesHashChecked": 92,
+  "nativeWorkers": 4,
+  "rayonWorkers": 4,
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/account-reads-next-fault-v1",
+  "existingTenSerializedRecordsByteIdentical": true,
+  "nativeGuardRejections": 15,
+  "successorMembershipCases": 1024,
+  "definedBytesPerOpcode": 149,
+  "undefinedBytesPerOpcode": 107,
+  "warmJournalAdvice": "All three raw journal advice inputs set to u64::MAX. All four receive and four send tuples are wholly zero; no head or triple endpoint is required.",
+  "eofBoundary": "Code fetching uses the admitted zero-padded code word. EOF is byte zero (STOP), which all four new bodies reject. Changing code_size alone does not alter the padded word and is not an EOF witness.",
+  "fixtureAuthority": [
+    "Seven exact raw admitted account facts and two explicit transaction-scope warmth boundaries; no MPT or transaction-admission proof.",
+    "One explicit journal head authorization 108; all real head/triple/cursor endpoints close through JournalDeclarations.",
+    "Named initial/final control, stack, immutable code and frame-context histories remain boundary authority.",
+    "Four cold H14 warmth undo rows remain live and close through their actual final declaration values; rollback and settlement are not run in this fixture."
+  ],
+  "negativeControlKinds": [
+    "missing account fact",
+    "missing warmth fact",
+    "missing journal authorization",
+    "forged balance",
+    "forged hash",
+    "wrong transaction scope",
+    "wrong undo header scope",
+    "wrong undo timestamp",
+    "forged final account balance",
+    "duplicate account provider",
+    "wrong initial warmth",
+    "omitted undo row provider",
+    "corrupt zeroized run carrier",
+    "corrupt zeroized undo header carrier",
+    "corrupt cold top increment",
+    "corrupt discarded remaining gas",
+    "corrupt actual code size result",
+    "corrupt defined-opcode membership"
+  ],
+  "sha256": {
+    "client-sources.json": "e4af96b89ca18527610748a57df162ef836cc6650a2495bbb9c74cf5446a616c",
+    "program-sources.json": "35403e8e23c9a197c8810bab9c7673067d51026079c13bed4c08ac5611b38f21",
+    "account-reads-next-fault.proof": "3678dd849fea43b6b52009eb13bca0dc1d99d9df4fc21ccfa116ac2c285d12a0",
+    "validation.json": "fd9b73523823b31ab771dcc501816b40dfb57b7c9fdcad9cf0578c74daeb87a7",
+    "preservation.json": "617e32785287fc61351c3d5e2e7732dd1eb757d966fcf9befb498cb25b4d46c8",
+    "build-command.json": "310240dc6f0ade098a62ae3ed608937dd490d8a62bb7a7f0f25f6d33770f90f6",
+    "runtime-checks.json": "fc4ab87c2654a5410829b035b96e975cc6861c55155ebbf307627aeaf520a65f",
+    "build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "check.log": "6cd05499ddd40831995fb8281632812a768d00e946757f4c79130b4ff4caeb6b",
+    "check_account_reads_next_fault": "355012d95cf4b483131cae392f79b14d889628c7a9f7cbfd5e17fd6574d4dd68",
+    "account_reads_next_fault_check.rs": "4f6e3893bad3e3bc38774a099d9f7329d3a4f80abf7816b787ebe086d9b1deb3",
+    "run_account_reads_next_fault_check.py": "4efea238b3b0dc978b8527a78c6b5ef229c5c1a26acccfbe7cf4b921988e7f7a",
+    "AccountReads.lean": "c4467a02cf4cff2b007bb35ded4b7356c0533fadb725b420ea9ce5fe6887537b",
+    "StackStep.lean": "c1ee3a9a4d1e0d5e80d30e228fc81870b5e5ac0892b6443aef64a6bc3c423b48",
+    "original-ten-sources.json": "9f05336805cc238c4df3ce3ade0ccdff652aa56b9dd38911605ad8509b88d7d5",
+    "account-profile-sources.json": "9b01d7c0f311a5a3292ac702b2cb898630b85a05454880b0886b0cb5fd49d6bd",
+    "journal-declaration-sources.json": "fcbd2afd3003ad9983ca2a16c41e3767449f7e26ce6160049689d48cb12b6920",
+    "terminal-program-sources.json": "7c3578d9d230661c619b2490a5b1ea53080e4b6439b8e48ad67b6aa88504340f",
+    "runtime-manifest.json": "ff8724819cec23dcc8e8d35551978224605b198de57e77b056d49931dca86cc6"
+  }
+}
