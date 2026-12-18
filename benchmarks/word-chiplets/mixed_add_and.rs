@@ -140,13 +140,11 @@ fn old_key() -> Outcome<(Verifier, Value)> {
         ..Default::default()
     };
     let key = Verifier::from_rcs(&source, profile)?;
-    Ok((
-        key,
-        json!({"source_build_ms":source_ms,"prepare_key_ms":ms(started),
+    let metadata = json!({"source_build_ms":source_ms,"prepare_key_ms":ms(started),
         "program_id":format!("{:?}",key.program_id()),"components":COMPONENTS,"entry":ENTRY,
         "boolean_rows_per_component":{"ADD":65,"AND":64},
-        "padded_boolean_rows_per_component":{"ADD":128,"AND":64},"profile":profile}),
-    ))
+        "padded_boolean_rows_per_component":{"ADD":128,"AND":64},"profile":profile});
+    Ok((key, metadata))
 }
 fn component(f: Option<usize>) -> ComponentImages {
     match f {
