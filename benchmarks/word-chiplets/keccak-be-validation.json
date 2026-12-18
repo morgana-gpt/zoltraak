@@ -1,0 +1,499 @@
+{
+  "scope": "Actual separately keyed BE Keccak word protocol, global WHIR binding and exact LE preservation. No EVM SHA3/sponge execution or timing claim.",
+  "status": "passed",
+  "source_commits": {
+    "adapter_schema": "1ae1ede48ad724bcbb4b5ddab254c33ecbcf33a7",
+    "control_harness": "5ea1337b25660d22a7f6aa9c459d0a13917d6014",
+    "actual_runtime": "ebb8aa61f044a6e788d0115992008e4eb34afa61",
+    "leanvm_fork": "202fbd13a6e521e406ddf449320ca935b72e2cd5",
+    "shared_original_packages": "14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+  },
+  "word_shape": {
+    "input_words": 25,
+    "output_words": 25,
+    "hidden_midpoint_words": 25,
+    "primary_words": 75,
+    "image_words": 75,
+    "source_trace_words": 50,
+    "arithmetic_specialization": 18,
+    "extra_boolean_chiplet_invocations": 0
+  },
+  "settings": {
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "allocator": "system",
+    "native_address_space_cap_gib": 24,
+    "timing_measurement": false
+  },
+  "actual_cargo_libraries_hash_checked": 92,
+  "summary": {
+    "honest_complete_proofs": 24,
+    "generated_complete_false_proof_rejections": 14,
+    "malformed_or_trailing_rejections": 24,
+    "wrong_public_key_rejections": 2,
+    "retained_LE_and_side17_streams_byte_identical": 12
+  },
+  "be_report": {
+    "BE_count_ceiling_rejections": 1,
+    "allocator": "system",
+    "generated_complete_false_proof_rejections": 11,
+    "malformed_or_trailing_rejections": 15,
+    "native_basis_cases": 1601,
+    "native_changed_port_rejections": 75,
+    "native_workers": 4,
+    "rayon_workers": 4,
+    "records": [
+      {
+        "count": 0,
+        "kind": "raw_BE",
+        "mode": "staged",
+        "proof_bytes": 58272,
+        "proof_file": "be-0-staged.proof",
+        "verified": true
+      },
+      {
+        "count": 1,
+        "kind": "raw_BE",
+        "mode": "dense",
+        "proof_bytes": 77360,
+        "proof_file": "be-1-dense.proof",
+        "verified": true
+      },
+      {
+        "count": 1,
+        "kind": "raw_BE",
+        "mode": "factored",
+        "proof_bytes": 76176,
+        "proof_file": "be-1-factored.proof",
+        "verified": true
+      },
+      {
+        "count": 1,
+        "kind": "raw_BE",
+        "mode": "staged",
+        "proof_bytes": 80072,
+        "proof_file": "be-1-staged.proof",
+        "verified": true
+      },
+      {
+        "count": 1,
+        "kind": "raw_BE",
+        "mode": "bypass",
+        "proof_bytes": 81840,
+        "proof_file": "be-1-bypass.proof",
+        "verified": true
+      },
+      {
+        "count": 1,
+        "kind": "raw_BE",
+        "mode": "fused",
+        "proof_bytes": 78008,
+        "proof_file": "be-1-fused.proof",
+        "verified": true
+      },
+      {
+        "count": 3,
+        "kind": "raw_BE",
+        "mode": "bypass",
+        "proof_bytes": 79840,
+        "proof_file": "be-3-bypass.proof",
+        "verified": true
+      },
+      {
+        "count": 511,
+        "kind": "raw_BE",
+        "mode": "staged",
+        "proof_bytes": 143968,
+        "proof_file": "be-511-staged.proof",
+        "verified": true
+      },
+      {
+        "count": 512,
+        "kind": "raw_BE",
+        "mode": "staged",
+        "proof_bytes": 142928,
+        "proof_file": "be-512-staged.proof",
+        "verified": true
+      },
+      {
+        "count": 513,
+        "kind": "raw_BE",
+        "mode": "staged",
+        "proof_bytes": 143584,
+        "proof_file": "be-513-staged.proof",
+        "verified": true
+      },
+      {
+        "count": 513,
+        "kind": "raw_BE",
+        "mode": "bypass",
+        "proof_bytes": 144064,
+        "proof_file": "be-513-bypass.proof",
+        "verified": true
+      },
+      {
+        "count": 513,
+        "kind": "raw_BE",
+        "mode": "fused",
+        "proof_bytes": 142912,
+        "proof_file": "be-513-fused.proof",
+        "verified": true
+      },
+      {
+        "counts": [
+          3,
+          1
+        ],
+        "kind": "mixed_LE_BE",
+        "mode": "staged",
+        "proof_bytes": 100936,
+        "verified": true
+      },
+      {
+        "count": 3,
+        "hidden_midpoint_words": 25,
+        "images_per_call": 75,
+        "kind": "exported_BE_DSL_with_call_receipts",
+        "primary_words_per_call": 75,
+        "proof_bytes": 78704,
+        "source_trace_words": 50,
+        "verified": true
+      }
+    ],
+    "scope": "explicit BE Keccak GKR specialization and actual global commitment/transport; no EVM SHA3 or sponge claim",
+    "unrelated_side18_capacity_preserved": true,
+    "valid_complete_proofs": 15,
+    "wrong_public_key_rejections": 2
+  },
+  "unchanged_LE_report": {
+    "arithmetic_boolean_chiplets_per_call": 0,
+    "complete_forgery_rejections": 3,
+    "complete_proofs": 3,
+    "midpoint_auxiliaries": 25,
+    "primary_words_per_call": 75,
+    "proofs": [
+      {
+        "count": 1,
+        "mode": "dense",
+        "proof_bytes": 76952,
+        "trailing_rejected": true,
+        "verified": true,
+        "wrong_midpoint_proof_rejected": true
+      },
+      {
+        "count": 3,
+        "mode": "direct",
+        "proof_bytes": 77520,
+        "trailing_rejected": true,
+        "verified": true,
+        "wrong_midpoint_proof_rejected": true
+      },
+      {
+        "count": 3,
+        "mode": "native_bypass",
+        "proof_bytes": 80552,
+        "trailing_rejected": true,
+        "verified": true,
+        "wrong_midpoint_proof_rejected": true
+      }
+    ],
+    "scope": "actual exported Keccak callable, public input/output receipts and one global committed-word transport; not EVM SHA3 or sponge padding",
+    "source_trace_words_per_call": 50,
+    "specialized_chiplets_per_call": 1
+  },
+  "unchanged_side17_report": {
+    "scope": "actual no-Keccak permutation-side-id-17 full proofs, original staged and native-bypass keys",
+    "trailing_rejections": 6,
+    "valid_full_proofs": 6
+  },
+  "retained_streams_byte_identical": [
+    {
+      "family": "LE",
+      "proof": "dense-1-false-midpoint.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/dense-1-false-midpoint.proof",
+      "bytes": 77584,
+      "sha256": "ae05bbc812a44e67bcc1d4437b81024526e917dbbbdb613af66d47dbfb7f8855"
+    },
+    {
+      "family": "LE",
+      "proof": "dense-1.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/dense-1.proof",
+      "bytes": 76952,
+      "sha256": "0f9849bd9aaf1351594a6950751afc6892bad68b8ceddd27e6cc1ac23890c17b"
+    },
+    {
+      "family": "LE",
+      "proof": "direct-3-false-midpoint.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/direct-3-false-midpoint.proof",
+      "bytes": 76336,
+      "sha256": "313db2ac0ed4383742a42bf0ad49c0419a634d572b314f7f9d6777b71e39f1d4"
+    },
+    {
+      "family": "LE",
+      "proof": "direct-3.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/direct-3.proof",
+      "bytes": 77520,
+      "sha256": "649082be2083f4c9c6c81a11001cc61bbadc5a8e67c79d56f23cc41e42ddbe6b"
+    },
+    {
+      "family": "LE",
+      "proof": "native_bypass-3-false-midpoint.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/native_bypass-3-false-midpoint.proof",
+      "bytes": 80096,
+      "sha256": "5e89c493e29432984fe4d8d80ab7a09ef7450c1f310e6ebe7549ee0062cf74d9"
+    },
+    {
+      "family": "LE",
+      "proof": "native_bypass-3.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/native_bypass-3.proof",
+      "bytes": 80552,
+      "sha256": "9cc6377723ffe124bef1e9e70edb13c8fae89b8faf81e8c7df3a23fe336021b8"
+    },
+    {
+      "family": "side17",
+      "proof": "n0-bypassfalse.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n0-bypassfalse.proof",
+      "bytes": 55592,
+      "sha256": "584d15f7c526fb348f423c6fded2958c0cbf09858368aa96a735ea3cc1414021"
+    },
+    {
+      "family": "side17",
+      "proof": "n0-bypasstrue.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n0-bypasstrue.proof",
+      "bytes": 56752,
+      "sha256": "df775f75fa3d3a694cebfd5c0db5b4ab58735c43958fa310506272e8ee59e4a7"
+    },
+    {
+      "family": "side17",
+      "proof": "n3-bypassfalse.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n3-bypassfalse.proof",
+      "bytes": 57968,
+      "sha256": "d871c14c84201169892a7481f3308f220f538532a0d452a04b52d2deb344ef9e"
+    },
+    {
+      "family": "side17",
+      "proof": "n3-bypasstrue.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n3-bypasstrue.proof",
+      "bytes": 56872,
+      "sha256": "cbda96fb89f048546757fbf9ae9f3efdcfdfc6994815dc7240de6fcd80a88f81"
+    },
+    {
+      "family": "side17",
+      "proof": "n65-bypassfalse.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n65-bypassfalse.proof",
+      "bytes": 58704,
+      "sha256": "705861e59c25f56f1881b46792bf7fe396b551ad744e56b2cac3782d01a1802b"
+    },
+    {
+      "family": "side17",
+      "proof": "n65-bypasstrue.proof",
+      "retained": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-adapter-v1/keccak/side17-reference-result/n65-bypasstrue.proof",
+      "bytes": 57576,
+      "sha256": "3c25ba0ab73317a00b90624fc699bd6bdab1842e936eaf9c0702b97a65c37fee"
+    }
+  ],
+  "proof_sha256": {
+    "side17-result/n65-bypassfalse.proof": "705861e59c25f56f1881b46792bf7fe396b551ad744e56b2cac3782d01a1802b",
+    "side17-result/n0-bypassfalse.proof": "584d15f7c526fb348f423c6fded2958c0cbf09858368aa96a735ea3cc1414021",
+    "side17-result/n65-bypasstrue.proof": "3c25ba0ab73317a00b90624fc699bd6bdab1842e936eaf9c0702b97a65c37fee",
+    "side17-result/n3-bypasstrue.proof": "cbda96fb89f048546757fbf9ae9f3efdcfdfc6994815dc7240de6fcd80a88f81",
+    "side17-result/n3-bypassfalse.proof": "d871c14c84201169892a7481f3308f220f538532a0d452a04b52d2deb344ef9e",
+    "side17-result/n0-bypasstrue.proof": "df775f75fa3d3a694cebfd5c0db5b4ab58735c43958fa310506272e8ee59e4a7",
+    "be-result/be-0-staged.proof": "66e4600ccc4d775521623af1791d7e27a8ac006fca3c950671ce9ebf6a168df6",
+    "be-result/false-port-50.proof": "1855f8db9508265bbb3a409f6d41c17751ac6db1ff3c9160d32d02e0809326c1",
+    "be-result/false-call-receipt.proof": "e7cdcdda821579bafde1ce119769e2ebe52a2ce3bd05528c044f962e7f013ad6",
+    "be-result/mixed-le3-be1.proof": "e274a82f1714322ed884e7a774be798b0cb00c3986241da21cb2e9012943169f",
+    "be-result/be-1-dense.proof": "ff1551d61ec4466490f4e46be888da0b2f8773ef99d5ea6bdb290b37f46cb0a3",
+    "be-result/be-3-bypass.proof": "79d1dc0dcda85fa72a8b62b7d0fc120fc010dac1e01cf12db4dc5a6a0611405d",
+    "be-result/be-1-staged.proof": "682e09fa8be7202dbe9b3bb1d3eaa75e73379ff144ae1d1e9f8048dfe5ccc02b",
+    "be-result/be-511-staged.proof": "3402002c8395d1072869b89c470727989fbd3392a97b6ede019368480a419b86",
+    "be-result/be-512-staged.proof": "45a1de87881d64d7a59f953dbd4703212eb539c2431bd6a82662b20aeb4658db",
+    "be-result/be-513-bypass.proof": "7ce586e06cb3f0a18d84bf007b06c607dd40588f681e6fea9d6872ec8f3741a2",
+    "be-result/be-513-fused.proof": "e5e1401a162fed81f666e5e17a222ab7d7c6ebc50bb45b12a347fe49749d1acb",
+    "be-result/false-port-0.proof": "8ff55c44692bbf23a90ac371e8b81e28bb4787b4e6743b5c4ddf5a162b2a1074",
+    "be-result/be-1-factored.proof": "04bd48323dcc6f024855fe263f8e138da16506012eef2fe1a653a820b20f0bbc",
+    "be-result/false-port-25.proof": "a8b8e3503f70482b160ff80a089ddc3f9a64774da91fd38f16dffc92e140362f",
+    "be-result/be-1-bypass.proof": "c9c0d876a0c2247d04d5bfbd70e596304b4927e1634d15e5385a2d5553cb5028",
+    "be-result/be-513-staged.proof": "a491171c89fb4c9bfe54a3febb5c13070ee6f2dcc33bfb25006667628db82e55",
+    "be-result/be-1-fused.proof": "5183859422af4317c13e110555d3b995b23db2ba6f69af87f7e37cb3d209d9ec",
+    "be-result/be-dsl-receipts.proof": "8b708840cb8995943d2825cde11f4968afeea62862d99922361ec1a82c184986",
+    "le-result/native_bypass-3.proof": "9cc6377723ffe124bef1e9e70edb13c8fae89b8faf81e8c7df3a23fe336021b8",
+    "le-result/direct-3.proof": "649082be2083f4c9c6c81a11001cc61bbadc5a8e67c79d56f23cc41e42ddbe6b",
+    "le-result/direct-3-false-midpoint.proof": "313db2ac0ed4383742a42bf0ad49c0419a634d572b314f7f9d6777b71e39f1d4",
+    "le-result/native_bypass-3-false-midpoint.proof": "5e89c493e29432984fe4d8d80ab7a09ef7450c1f310e6ebe7549ee0062cf74d9",
+    "le-result/dense-1-false-midpoint.proof": "ae05bbc812a44e67bcc1d4437b81024526e917dbbbdb613af66d47dbfb7f8855",
+    "le-result/dense-1.proof": "0f9849bd9aaf1351594a6950751afc6892bad68b8ceddd27e6cc1ac23890c17b"
+  },
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/manifest.json",
+      "sha256": "ce4acd50a6495c78ae1f65b577d2ee3bcdc6e2558f2384f5597c2643e2ac3715"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/be-result/report.json",
+      "sha256": "1d8223d8c0913de945d030138ce610ce5dff3083f7ee35172e7c28c0a5dd0814"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/le-result/report.json",
+      "sha256": "f459bf0d3252bf2f3f5f0e6897983e7a579fcac309e5789e99119bd17181ee94"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/side17-result/report.json",
+      "sha256": "429f2c0c3bc04a7eb21b3fbd9dcc560567d03715d74397e276932f904aff6fdc"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime-manifest.json",
+      "sha256": "83a32eac10d5990e1804a2f569e7466f191112859383b12bb9ea077009a4e856"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/dependency-audit.json",
+      "sha256": "6113d514f70ac03663335254b99b72f6abe06222f20dd75e914d33bb8195ca34"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/lean-validation.json",
+      "sha256": "e64ab43322da4b40fb9918c43c9ed2b2d2f1b8731342fd6a9a3f11c42c6a094d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/be-control-sources.json",
+      "sha256": "733d77909dc6596ad5dbc91f22cde0c244a374fd245da18d7c02c64aad11f15f"
+    }
+  ],
+  "runs": [
+    {
+      "name": "be",
+      "driver_source_sha256": "bf0a20ac0d4a739139bdd1e6ba8c830f495131cb667a103a35ba7e8deda69d2d",
+      "compile": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean-agents/word-keccak-be/benchmarks/word-chiplets/keccak_be_check.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librcs-3faf0d42e8ceb841.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "keccak256=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+        "--extern",
+        "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libtracing-c043eecb5da63947.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/be"
+      ],
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/be",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/be-control-sources.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/be-result"
+      ],
+      "executable_sha256": "bf06cdb9e114f0023c9b315253488399633a601b48b9794080ad9ed1049dd58f",
+      "returncode": 0,
+      "peak_rss_kib": 24148
+    },
+    {
+      "name": "le",
+      "driver_source_sha256": "c12c9c88764568df0f05ac865afacd411fac43a33e2f4607794c28f4d7e4e4f8",
+      "compile": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean-agents/word-keccak-be/benchmarks/word-chiplets/keccak_dsl_check.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librcs-3faf0d42e8ceb841.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "keccak256=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+        "--extern",
+        "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libtracing-c043eecb5da63947.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/le"
+      ],
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/le",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-dsl-v1/keccak-sources.json",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/le-result/report.json"
+      ],
+      "executable_sha256": "09e307c93fd0ae1db969e841f4f5ac58c06228fe83d50d69156f82765f0cc552",
+      "returncode": 0,
+      "peak_rss_kib": 24148
+    },
+    {
+      "name": "side17",
+      "driver_source_sha256": "8ed21a3c6c0cf5dafa2bf4ea3174fc13313a6d223bc1280434552a3f84520da8",
+      "compile": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "/home/codex/work/lean-agents/word-keccak-be/benchmarks/word-chiplets/keccak_side17_compat.rs",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librcs-3faf0d42e8ceb841.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "keccak256=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libverifier-d9082415921c0cd4.rlib",
+        "--extern",
+        "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime/libtracing-c043eecb5da63947.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/side17"
+      ],
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/side17",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-gate-v1/side17-result"
+      ],
+      "executable_sha256": "a831fe5c075b5c55071e89c1d8a332f32d8691fd87024db33b3663d80b6590e1",
+      "returncode": 0,
+      "peak_rss_kib": 24152
+    }
+  ],
+  "replay": [
+    "python",
+    "benchmarks/word-chiplets/keccak_be_check_run.py",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime-manifest.json",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/be-control-sources.json",
+    "FRESH_OUTPUT_DIRECTORY"
+  ],
+  "boundaries": [
+    "The control-only callable binds exact public input/output receipts; it is not a production helper.",
+    "Resource channels 117 and 118 are reserved for the later caller, not exercised by this backend gate.",
+    "No sponge absorption, Ethereum padding, gas/memory pricing or whole-transaction claim.",
+    "The ordered donor reuses native LE Keccak rounds; exposed input, midpoint and output lane words are BE.",
+    "The main word-affine map remains scalar-linear over GF(2^64); no bit-affine map is introduced."
+  ]
+}
