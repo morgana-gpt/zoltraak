@@ -1,0 +1,761 @@
+{
+  "scope": "valid controlled indexed-row Boolean RCS family; no EVM prediction",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1",
+  "compiled_runtime_source": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+  "driver_source": "44b28b2d24f3d0df20791d1f05d9bbe478d48c66",
+  "manifest_sha256": "17be00ef678dbe6d80823be31029ed605fe99965cab3b4cae57d52f8bc1f40cb",
+  "runtime_manifest_sha256": "4d7f71b9fb2035344197305733ee04afc4c573f77234a569993b90ccb01677ac",
+  "frozen_rcs_sha256": "cf7f67a24ba524ab1076af135ad1460e99c2f393541d771aecfbcf7cb48b693b",
+  "executable_sha256": "fac1ee956e11bcaeb3490c2bbeb943208d5c772db26cf9ac39dcd80d4849543c",
+  "source_sha256": {
+    "benchmarks/word-chiplets/controlled_bg.rs": "cb32164ac8c579148355ad84cd3c82bd9d338f10ccf3d37683984a7fa64a30c9",
+    "benchmarks/word-chiplets/controlled_bg_run.py": "7cd6c14e05982b194d193206b7e3f62554eaf206920ed6720294ff598ab518a3",
+    "benchmarks/common-layer-profile/support/profile.rs": "332e09995ae0150393d51633d8874176c6607af9c8cb7f5d87d074ffa6dc72f2"
+  },
+  "config": {
+    "components": 256,
+    "q_bits": [
+      1024,
+      2048,
+      4096
+    ],
+    "rows": [
+      2048,
+      4096,
+      8192
+    ],
+    "measured_repetitions": 4
+  },
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "allocator": "System",
+  "primary": "one warmup plus four fresh salted unsubscribed pack+prove calls per cell",
+  "diagnostic": "one separate same-salt exact proof replay, clock covers prove_owned after packing",
+  "rss_scope": "whole isolated child includes source/key preparation, checks and proofs",
+  "controls": {
+    "untraced_positive_proofs": 25,
+    "traced_positive_proofs": 5,
+    "emitted_rejected_false_proofs": 10,
+    "wrong_public_and_trailing_rejections": 10
+  },
+  "descriptive_fits": {
+    "untraced_full": {
+      "boundary": "unsubscribed complete pack-plus-proof medians",
+      "intercept_seconds": 0.05611010434783115,
+      "B_microseconds_per_bit": 0.08857321566153109,
+      "G_microseconds_per_indexed_row": 1.6824524304182618,
+      "observed_seconds": [
+        1.917476044,
+        1.9173103630000001,
+        2.112681533,
+        1.0781785265,
+        3.724114796
+      ],
+      "fitted_seconds": [
+        1.8899461551652195,
+        1.9596029663043488,
+        2.098916588582607,
+        1.0775133464652191,
+        3.723782205982608
+      ],
+      "residuals_ms": [
+        27.52988883478058,
+        -42.292603304348695,
+        13.764944417392844,
+        0.6651800347807768,
+        0.33259001739205374
+      ],
+      "maximum_absolute_residual_ms": 42.292603304348695,
+      "caveat": "descriptive five-point fit only: C256, N1, M=3G, all G row packs retained, redundant q-dividing-R family; no universal law or uncertainty estimate"
+    },
+    "traced_inclusive_iop": {
+      "boundary": "one traced postpack producer minus its own commitment and PCS roots",
+      "intercept_seconds": 0.018522790608699324,
+      "B_microseconds_per_bit": 0.08934463125035252,
+      "G_microseconds_per_indexed_row": 1.679543184363323,
+      "observed_seconds": [
+        1.8757171640000003,
+        1.86973007,
+        2.073606484,
+        1.0474440919999997,
+        3.685222098
+      ],
+      "fitted_seconds": [
+        1.8499149417391325,
+        1.9201784187826096,
+        2.060705372869564,
+        1.0396140817391317,
+        3.6813070928695657
+      ],
+      "residuals_ms": [
+        25.802222260867815,
+        -50.44834878260973,
+        12.901111130435794,
+        7.830010260867937,
+        3.9150051304344125
+      ],
+      "maximum_absolute_residual_ms": 50.44834878260973,
+      "caveat": "descriptive five-point fit only: C256, N1, M=3G, all G row packs retained, redundant q-dividing-R family; no universal law or uncertainty estimate"
+    }
+  },
+  "finite_differences": {
+    "gate_sweep": [
+      {
+        "from_cell": 3,
+        "to_cell": 1,
+        "axis": "formal_boolean_gate_rows_G",
+        "additional_units": 524288,
+        "full_median_difference_ms": 839.1318365000002,
+        "full_median_microseconds_per_additional_unit": 1.6005169610977177,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": 722.373382,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": 1.3778178825378418,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": 822.2859780000001,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": 1.5683860359191897
+      },
+      {
+        "from_cell": 1,
+        "to_cell": 4,
+        "axis": "formal_boolean_gate_rows_G",
+        "additional_units": 1048576,
+        "full_median_difference_ms": 1806.8044329999998,
+        "full_median_microseconds_per_additional_unit": 1.7231029825210569,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": 1552.068806,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": 1.4801681575775147,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": 1815.4920280000003,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": 1.7313881187438969
+      },
+      {
+        "from_cell": 3,
+        "to_cell": 4,
+        "axis": "formal_boolean_gate_rows_G",
+        "additional_units": 1572864,
+        "full_median_difference_ms": 2645.9362695,
+        "full_median_microseconds_per_additional_unit": 1.6822409753799439,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": 2274.442188,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": 1.4460513992309572,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": 2637.7780060000005,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": 1.677054091135661
+      }
+    ],
+    "bit_sweep": [
+      {
+        "from_cell": 0,
+        "to_cell": 1,
+        "axis": "ordinary_function_bits_B",
+        "additional_units": 786432,
+        "full_median_difference_ms": -0.16568099999994956,
+        "full_median_microseconds_per_additional_unit": -0.00021067428588860773,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": -5.469101999999793,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": -0.006954322814941144,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": -5.987094000000525,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": -0.007612983703613949
+      },
+      {
+        "from_cell": 1,
+        "to_cell": 2,
+        "axis": "ordinary_function_bits_B",
+        "additional_units": 1572864,
+        "full_median_difference_ms": 195.3711699999999,
+        "full_median_microseconds_per_additional_unit": 0.12421364466349277,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": 138.79520799999977,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": 0.08824361673990871,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": 203.87641400000007,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": 0.12962113316853846
+      },
+      {
+        "from_cell": 0,
+        "to_cell": 2,
+        "axis": "ordinary_function_bits_B",
+        "additional_units": 2359296,
+        "full_median_difference_ms": 195.20548899999994,
+        "full_median_microseconds_per_additional_unit": 0.08273887168036564,
+        "selected_five_iop_root_sum_ms_diagnostic_difference": 133.32610599999998,
+        "selected_five_iop_root_sum_ms_diagnostic_microseconds_per_additional_unit": 0.05651097022162542,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_difference": 197.88931999999954,
+        "inclusive_producer_minus_commitment_and_pcs_ms_diagnostic_microseconds_per_additional_unit": 0.08387642754448765
+      }
+    ]
+  },
+  "middle_to_large_B_diagnostic": {
+    "whole_after_pack_difference_ms": 217.9605250000002,
+    "root_differences_ms": {
+      "Initial tiling": 0.5491310000000003,
+      "Mul256 reduction": -6.899999999999994e-05,
+      "OOD": 0.004801000000000003,
+      "Tiled PCS opening": 13.596771,
+      "Tiled commitment": 0.4873399999999999,
+      "Tiled common quadratic layer": 23.977584999999863,
+      "Tiled paired Keccak rounds 11 through 1": 7.099999999999999e-05,
+      "Tiled scatter and linear maps": 18.89787400000003,
+      "Tiled universal contraction": 114.26849
+    },
+    "unspanned_residual_difference_ms": 46.17853100000025
+  },
+  "cells": [
+    {
+      "cell": 0,
+      "B": 786432,
+      "G": 1048576,
+      "M": 3145728,
+      "primary": {
+        "complete_prove_ms": {
+          "samples": [
+            1913.50148,
+            1921.450608,
+            1921.729429,
+            1876.143845
+          ],
+          "minimum": 1876.143845,
+          "median": 1917.476044,
+          "maximum": 1921.729429
+        },
+        "packing_ms": {
+          "samples": [
+            0.476191,
+            0.481762,
+            0.49936100000000005,
+            0.466081
+          ],
+          "minimum": 0.466081,
+          "median": 0.4789765,
+          "maximum": 0.49936100000000005
+        },
+        "proof_after_pack_ms": {
+          "samples": [
+            1913.024789,
+            1920.968316,
+            1921.229527,
+            1875.677164
+          ],
+          "minimum": 1875.677164,
+          "median": 1916.9965525,
+          "maximum": 1921.229527
+        },
+        "verify_ms": {
+          "samples": [
+            4.0404990000000005,
+            4.054519,
+            4.027289,
+            4.045399
+          ],
+          "minimum": 4.027289,
+          "median": 4.042949,
+          "maximum": 4.054519
+        }
+      },
+      "geometry": {
+        "compact_words": 12289,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 12,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 13,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 13,
+        "written_words": 13312,
+        "header_sha256": "1eaed13112b4daa5b6d720c7541372fab0c6472dee287dbfcfb6a46fada01b20",
+        "header_tile_count": 513,
+        "header_word_bits": 14,
+        "header_instance_bits": 6
+      },
+      "peak_rss_kib": 1209128,
+      "setup": {
+        "all_bits_referenced": true,
+        "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+        "allocated_abc_payload_bytes": 25165824,
+        "boolean_rows_per_body_R": 4096,
+        "components_C": 256,
+        "disjoint_a_b_c_rails": true,
+        "distinct_AND_relations": 262144,
+        "entry_bits_not_in_B": 64,
+        "entry_native_zero_rows_not_in_G": 1,
+        "entry_words": 1,
+        "formal_boolean_gate_rows_G": 1048576,
+        "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+        "input_bits_per_rail_q": 1024,
+        "kept_row_packs": 1048576,
+        "key_build_ms": 4056.14034,
+        "key_description_bytes": 81069,
+        "key_serialization_ms": 0.14857,
+        "live_boolean_cells": 1048576,
+        "local_validation_ms_outside_proving": 6.531015,
+        "nominal_row_packs": 1048576,
+        "ordinary_function_bits_B": 786432,
+        "ordinary_packet_ports": 0,
+        "primary_sample_order": "one warmup then fresh public nonce per salt",
+        "primary_words_expected": 12289,
+        "public_entry_receipt": [
+          0,
+          256,
+          10501034700566051207
+        ],
+        "repetitions_per_distinct_relation": 4,
+        "source_build_ms": 195.10297300000002,
+        "source_description_bytes": 105847047,
+        "source_serialization_ms": 53.751302,
+        "sparse_lower_ms": 107.038213,
+        "sparse_tensor_entries": 3145730,
+        "unit_boolean_affine_occurrences_M": 3145728,
+        "visits_per_body_N": 1,
+        "witness_generation_ms": 0.08478,
+        "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+        "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+      }
+    },
+    {
+      "cell": 1,
+      "B": 1572864,
+      "G": 1048576,
+      "M": 3145728,
+      "primary": {
+        "complete_prove_ms": {
+          "samples": [
+            1918.568021,
+            1954.1914519999998,
+            1887.6628210000001,
+            1916.052705
+          ],
+          "minimum": 1887.6628210000001,
+          "median": 1917.310363,
+          "maximum": 1954.1914519999998
+        },
+        "packing_ms": {
+          "samples": [
+            0.732942,
+            0.7421920000000001,
+            0.776992,
+            0.776991
+          ],
+          "minimum": 0.732942,
+          "median": 0.7595915,
+          "maximum": 0.776992
+        },
+        "proof_after_pack_ms": {
+          "samples": [
+            1917.83466,
+            1953.44877,
+            1886.8853589999999,
+            1915.275294
+          ],
+          "minimum": 1886.8853589999999,
+          "median": 1916.554977,
+          "maximum": 1953.44877
+        },
+        "verify_ms": {
+          "samples": [
+            4.081079,
+            4.02424,
+            4.0012490000000005,
+            4.040710000000001
+          ],
+          "minimum": 4.0012490000000005,
+          "median": 4.032475,
+          "maximum": 4.081079
+        }
+      },
+      "geometry": {
+        "compact_words": 24577,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 13,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 25,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 25,
+        "written_words": 25600,
+        "header_sha256": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "header_tile_count": 513,
+        "header_word_bits": 15,
+        "header_instance_bits": 6
+      },
+      "peak_rss_kib": 1236720,
+      "setup": {
+        "all_bits_referenced": true,
+        "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+        "allocated_abc_payload_bytes": 25165824,
+        "boolean_rows_per_body_R": 4096,
+        "components_C": 256,
+        "disjoint_a_b_c_rails": true,
+        "distinct_AND_relations": 524288,
+        "entry_bits_not_in_B": 64,
+        "entry_native_zero_rows_not_in_G": 1,
+        "entry_words": 1,
+        "formal_boolean_gate_rows_G": 1048576,
+        "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+        "input_bits_per_rail_q": 2048,
+        "kept_row_packs": 1048576,
+        "key_build_ms": 4088.944305,
+        "key_description_bytes": 83389,
+        "key_serialization_ms": 0.20068,
+        "live_boolean_cells": 1048576,
+        "local_validation_ms_outside_proving": 6.448034,
+        "nominal_row_packs": 1048576,
+        "ordinary_function_bits_B": 1572864,
+        "ordinary_packet_ports": 0,
+        "primary_sample_order": "one warmup then fresh public nonce per salt",
+        "primary_words_expected": 24577,
+        "public_entry_receipt": [
+          0,
+          256,
+          10501034700566051207
+        ],
+        "repetitions_per_distinct_relation": 2,
+        "source_build_ms": 196.937477,
+        "source_description_bytes": 106415367,
+        "source_serialization_ms": 53.638162,
+        "sparse_lower_ms": 108.560657,
+        "sparse_tensor_entries": 3145730,
+        "unit_boolean_affine_occurrences_M": 3145728,
+        "visits_per_body_N": 1,
+        "witness_generation_ms": 0.160561,
+        "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+        "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+      }
+    },
+    {
+      "cell": 2,
+      "B": 3145728,
+      "G": 1048576,
+      "M": 3145728,
+      "primary": {
+        "complete_prove_ms": {
+          "samples": [
+            2132.172787,
+            2104.066144,
+            2121.296922,
+            2099.705163
+          ],
+          "minimum": 2099.705163,
+          "median": 2112.681533,
+          "maximum": 2132.172787
+        },
+        "packing_ms": {
+          "samples": [
+            1.464644,
+            1.408364,
+            1.409193,
+            1.475123
+          ],
+          "minimum": 1.408364,
+          "median": 1.4369185,
+          "maximum": 1.475123
+        },
+        "proof_after_pack_ms": {
+          "samples": [
+            2130.707543,
+            2102.65726,
+            2119.887229,
+            2098.2295400000003
+          ],
+          "minimum": 2098.2295400000003,
+          "median": 2111.2722445,
+          "maximum": 2130.707543
+        },
+        "verify_ms": {
+          "samples": [
+            4.061999,
+            4.0517900000000004,
+            4.030279999999999,
+            4.055829
+          ],
+          "minimum": 4.030279999999999,
+          "median": 4.0538095,
+          "maximum": 4.061999
+        }
+      },
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "peak_rss_kib": 1354776,
+      "setup": {
+        "all_bits_referenced": true,
+        "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+        "allocated_abc_payload_bytes": 25165824,
+        "boolean_rows_per_body_R": 4096,
+        "components_C": 256,
+        "disjoint_a_b_c_rails": true,
+        "distinct_AND_relations": 1048576,
+        "entry_bits_not_in_B": 64,
+        "entry_native_zero_rows_not_in_G": 1,
+        "entry_words": 1,
+        "formal_boolean_gate_rows_G": 1048576,
+        "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+        "input_bits_per_rail_q": 4096,
+        "kept_row_packs": 1048576,
+        "key_build_ms": 4162.432863,
+        "key_description_bytes": 85077,
+        "key_serialization_ms": 0.217501,
+        "live_boolean_cells": 1048576,
+        "local_validation_ms_outside_proving": 6.426515,
+        "nominal_row_packs": 1048576,
+        "ordinary_function_bits_B": 3145728,
+        "ordinary_packet_ports": 0,
+        "primary_sample_order": "one warmup then fresh public nonce per salt",
+        "primary_words_expected": 49153,
+        "public_entry_receipt": [
+          0,
+          256,
+          10501034700566051207
+        ],
+        "repetitions_per_distinct_relation": 1,
+        "source_build_ms": 194.18781099999998,
+        "source_description_bytes": 107285511,
+        "source_serialization_ms": 54.071213,
+        "sparse_lower_ms": 108.324716,
+        "sparse_tensor_entries": 3145730,
+        "unit_boolean_affine_occurrences_M": 3145728,
+        "visits_per_body_N": 1,
+        "witness_generation_ms": 0.314341,
+        "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+        "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+      }
+    },
+    {
+      "cell": 3,
+      "B": 1572864,
+      "G": 524288,
+      "M": 1572864,
+      "primary": {
+        "complete_prove_ms": {
+          "samples": [
+            1084.827026,
+            1082.652132,
+            1072.015517,
+            1073.704921
+          ],
+          "minimum": 1072.015517,
+          "median": 1078.1785264999999,
+          "maximum": 1084.827026
+        },
+        "packing_ms": {
+          "samples": [
+            0.771582,
+            0.730732,
+            0.781122,
+            0.758692
+          ],
+          "minimum": 0.730732,
+          "median": 0.765137,
+          "maximum": 0.781122
+        },
+        "proof_after_pack_ms": {
+          "samples": [
+            1084.054884,
+            1081.921059,
+            1071.234005,
+            1072.94579
+          ],
+          "minimum": 1071.234005,
+          "median": 1077.4334245,
+          "maximum": 1084.054884
+        },
+        "verify_ms": {
+          "samples": [
+            4.081739,
+            4.05754,
+            4.100918999999999,
+            4.0876790000000005
+          ],
+          "minimum": 4.05754,
+          "median": 4.084709,
+          "maximum": 4.100918999999999
+        }
+      },
+      "geometry": {
+        "compact_words": 24577,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 13,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 25,
+        "row_axis_bits": 11,
+        "words_per_lane": 1024,
+        "written_lanes": 25,
+        "written_words": 25600,
+        "header_sha256": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "header_tile_count": 513,
+        "header_word_bits": 15,
+        "header_instance_bits": 6
+      },
+      "peak_rss_kib": 717380,
+      "setup": {
+        "all_bits_referenced": true,
+        "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+        "allocated_abc_payload_bytes": 12582912,
+        "boolean_rows_per_body_R": 2048,
+        "components_C": 256,
+        "disjoint_a_b_c_rails": true,
+        "distinct_AND_relations": 524288,
+        "entry_bits_not_in_B": 64,
+        "entry_native_zero_rows_not_in_G": 1,
+        "entry_words": 1,
+        "formal_boolean_gate_rows_G": 524288,
+        "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+        "input_bits_per_rail_q": 2048,
+        "kept_row_packs": 524288,
+        "key_build_ms": 1964.564446,
+        "key_description_bytes": 82080,
+        "key_serialization_ms": 0.17528,
+        "live_boolean_cells": 524288,
+        "local_validation_ms_outside_proving": 3.367578,
+        "nominal_row_packs": 524288,
+        "ordinary_function_bits_B": 1572864,
+        "ordinary_packet_ports": 0,
+        "primary_sample_order": "one warmup then fresh public nonce per salt",
+        "primary_words_expected": 24577,
+        "public_entry_receipt": [
+          0,
+          256,
+          10501034700566051207
+        ],
+        "repetitions_per_distinct_relation": 1,
+        "source_build_ms": 98.481584,
+        "source_description_bytes": 53222151,
+        "source_serialization_ms": 27.600752999999997,
+        "sparse_lower_ms": 54.239534,
+        "sparse_tensor_entries": 1572866,
+        "unit_boolean_affine_occurrences_M": 1572864,
+        "visits_per_body_N": 1,
+        "witness_generation_ms": 0.173231,
+        "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+        "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+      }
+    },
+    {
+      "cell": 4,
+      "B": 1572864,
+      "G": 2097152,
+      "M": 6291456,
+      "primary": {
+        "complete_prove_ms": {
+          "samples": [
+            3719.778856,
+            3749.065173,
+            3728.4507360000002,
+            3708.489331
+          ],
+          "minimum": 3708.489331,
+          "median": 3724.114796,
+          "maximum": 3749.065173
+        },
+        "packing_ms": {
+          "samples": [
+            0.714662,
+            0.7170110000000001,
+            0.741792,
+            0.726411
+          ],
+          "minimum": 0.714662,
+          "median": 0.721711,
+          "maximum": 0.741792
+        },
+        "proof_after_pack_ms": {
+          "samples": [
+            3719.0637039999997,
+            3748.347661,
+            3727.7084139999997,
+            3707.7624490000003
+          ],
+          "minimum": 3707.7624490000003,
+          "median": 3723.3860589999995,
+          "maximum": 3748.347661
+        },
+        "verify_ms": {
+          "samples": [
+            4.15968,
+            4.161129000000001,
+            4.132499,
+            5.226492
+          ],
+          "minimum": 4.132499,
+          "median": 4.1604045,
+          "maximum": 5.226492
+        }
+      },
+      "geometry": {
+        "compact_words": 24577,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 13,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 25,
+        "row_axis_bits": 13,
+        "words_per_lane": 1024,
+        "written_lanes": 25,
+        "written_words": 25600,
+        "header_sha256": "f2a960a4374cbab02076c0dc253a646903e9704b262884e7c8a0d84c82ab625b",
+        "header_tile_count": 513,
+        "header_word_bits": 15,
+        "header_instance_bits": 6
+      },
+      "peak_rss_kib": 2218052,
+      "setup": {
+        "all_bits_referenced": true,
+        "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+        "allocated_abc_payload_bytes": 50331648,
+        "boolean_rows_per_body_R": 8192,
+        "components_C": 256,
+        "disjoint_a_b_c_rails": true,
+        "distinct_AND_relations": 524288,
+        "entry_bits_not_in_B": 64,
+        "entry_native_zero_rows_not_in_G": 1,
+        "entry_words": 1,
+        "formal_boolean_gate_rows_G": 2097152,
+        "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+        "input_bits_per_rail_q": 2048,
+        "kept_row_packs": 2097152,
+        "key_build_ms": 8512.859261,
+        "key_description_bytes": 84041,
+        "key_serialization_ms": 0.188141,
+        "live_boolean_cells": 2097152,
+        "local_validation_ms_outside_proving": 13.820131,
+        "nominal_row_packs": 2097152,
+        "ordinary_function_bits_B": 1572864,
+        "ordinary_packet_ports": 0,
+        "primary_sample_order": "one warmup then fresh public nonce per salt",
+        "primary_words_expected": 24577,
+        "public_entry_receipt": [
+          0,
+          256,
+          10501034700566051207
+        ],
+        "repetitions_per_distinct_relation": 4,
+        "source_build_ms": 388.787834,
+        "source_description_bytes": 212801799,
+        "source_serialization_ms": 106.984873,
+        "sparse_lower_ms": 216.145871,
+        "sparse_tensor_entries": 6291458,
+        "unit_boolean_affine_occurrences_M": 6291456,
+        "visits_per_body_N": 1,
+        "witness_generation_ms": 0.193381,
+        "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+        "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+      }
+    }
+  ]
+}

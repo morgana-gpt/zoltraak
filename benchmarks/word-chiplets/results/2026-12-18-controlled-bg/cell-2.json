@@ -1,0 +1,1295 @@
+{
+  "cell": 2,
+  "setup": {
+    "all_bits_referenced": true,
+    "all_row_packs_retained_by": "a OR b = 0xffffffffffffffff in every operand word",
+    "allocated_abc_payload_bytes": 25165824,
+    "boolean_rows_per_body_R": 4096,
+    "components_C": 256,
+    "disjoint_a_b_c_rails": true,
+    "distinct_AND_relations": 1048576,
+    "entry_bits_not_in_B": 64,
+    "entry_native_zero_rows_not_in_G": 1,
+    "entry_words": 1,
+    "formal_boolean_gate_rows_G": 1048576,
+    "gate_repetition_is_algebraically_redundant_but_row_coordinates_are_retained": true,
+    "input_bits_per_rail_q": 4096,
+    "kept_row_packs": 1048576,
+    "key_build_ms": 4162.432863,
+    "key_description_bytes": 85077,
+    "key_serialization_ms": 0.217501,
+    "live_boolean_cells": 1048576,
+    "local_validation_ms_outside_proving": 6.426515,
+    "nominal_row_packs": 1048576,
+    "ordinary_function_bits_B": 3145728,
+    "ordinary_packet_ports": 0,
+    "primary_sample_order": "one warmup then fresh public nonce per salt",
+    "primary_words_expected": 49153,
+    "public_entry_receipt": [
+      0,
+      256,
+      10501034700566051207
+    ],
+    "repetitions_per_distinct_relation": 1,
+    "source_build_ms": 194.18781099999998,
+    "source_description_bytes": 107285511,
+    "source_serialization_ms": 54.071213,
+    "sparse_lower_ms": 108.324716,
+    "sparse_tensor_entries": 3145730,
+    "unit_boolean_affine_occurrences_M": 3145728,
+    "visits_per_body_N": 1,
+    "witness_generation_ms": 0.314341,
+    "witness_pattern": "deterministic dense a; b = independently seeded word OR NOT a; c = a AND b",
+    "witness_seed_key": "component ID, word within rail, fixed distinct rail seed; no timing-dependent randomness"
+  },
+  "samples": [
+    {
+      "accepted": true,
+      "complete_prove_ms": 2662.615583,
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "packing_ms": 1.4018329999999999,
+      "proof_after_pack_ms": 2661.21321,
+      "proof_bytes": 151833,
+      "salt": 0,
+      "unsubscribed": true,
+      "verify_ms": 4.014309,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "complete_prove_ms": 2132.172787,
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "packing_ms": 1.464644,
+      "proof_after_pack_ms": 2130.707543,
+      "proof_bytes": 153065,
+      "salt": 1,
+      "unsubscribed": true,
+      "verify_ms": 4.061999,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "complete_prove_ms": 2104.066144,
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "packing_ms": 1.408364,
+      "proof_after_pack_ms": 2102.65726,
+      "proof_bytes": 153097,
+      "salt": 2,
+      "unsubscribed": true,
+      "verify_ms": 4.0517900000000004,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "complete_prove_ms": 2121.296922,
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "packing_ms": 1.409193,
+      "proof_after_pack_ms": 2119.887229,
+      "proof_bytes": 148889,
+      "salt": 3,
+      "unsubscribed": true,
+      "verify_ms": 4.030279999999999,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "complete_prove_ms": 2099.705163,
+      "geometry": {
+        "compact_words": 49153,
+        "component_axis_bits": 9,
+        "encoded_domain_log": 17,
+        "input_axis_bits": 14,
+        "log_inverse_rate": 1,
+        "pcs_domain_words": 65536,
+        "pcs_stack_log": 16,
+        "proof_lane_tag": 49,
+        "row_axis_bits": 12,
+        "words_per_lane": 1024,
+        "written_lanes": 49,
+        "written_words": 50176,
+        "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+        "header_tile_count": 513,
+        "header_word_bits": 16,
+        "header_instance_bits": 6
+      },
+      "packing_ms": 1.475123,
+      "proof_after_pack_ms": 2098.2295400000003,
+      "proof_bytes": 152433,
+      "salt": 4,
+      "unsubscribed": true,
+      "verify_ms": 4.055829,
+      "warmup": false
+    }
+  ],
+  "diagnostic": {
+    "accepted": true,
+    "accounting": {
+      "all_root_sum_ms": 1968.7787889999997,
+      "identity": "inclusive_noncommit_nonpcs = noncommit_nonpcs_root_sum + unspanned_residual",
+      "inclusive_producer_minus_commitment_and_pcs_ms": 2073.606484,
+      "noncommit_nonpcs_root_sum_ms": 1939.9724739999997,
+      "root_spans_exact_singleton_paths": {
+        "Initial tiling": [
+          1,
+          2.4876460000000002
+        ],
+        "Mul256 reduction": [
+          1,
+          0.000791
+        ],
+        "OOD": [
+          1,
+          0.019711000000000003
+        ],
+        "Tiled PCS opening": [
+          1,
+          26.888711
+        ],
+        "Tiled commitment": [
+          1,
+          1.917604
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          1491.4123209999998
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          0.000271
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          224.21371000000002
+        ],
+        "Tiled universal contraction": [
+          1,
+          221.838024
+        ]
+      },
+      "selected_five_iop_root_names": [
+        "Mul256 reduction",
+        "Tiled paired Keccak rounds 11 through 1",
+        "Tiled common quadratic layer",
+        "Tiled universal contraction",
+        "Initial tiling"
+      ],
+      "selected_five_iop_root_sum_ms": 1715.7390529999998,
+      "traced_only_no_subtraction_from_primary_medians": true,
+      "unspanned_producer_residual_ms": 133.63401000000044
+    },
+    "proof_after_pack_ms": 2102.412799,
+    "proof_byte_identical": true,
+    "salt": 1,
+    "span_fields": [
+      {
+        "fields": {
+          "kind": "\"base encode\"",
+          "lanes": 56,
+          "log_domain": 11
+        },
+        "id": 3,
+        "name": "NTT"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 0
+        },
+        "id": 196,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 74
+        },
+        "id": 197,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 1
+        },
+        "id": 198,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 13
+        },
+        "id": 199,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 2
+        },
+        "id": 200,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 7
+        },
+        "id": 201,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 3
+        },
+        "id": 202,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 4
+        },
+        "id": 203,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 4
+        },
+        "id": 204,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 2
+        },
+        "id": 205,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "level": "0",
+          "round": 5
+        },
+        "id": 206,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "lanes": 1
+        },
+        "id": 207,
+        "name": "Project"
+      },
+      {
+        "fields": {
+          "len": 1030
+        },
+        "id": 208,
+        "name": "Lanes"
+      },
+      {
+        "fields": {
+          "level": 1
+        },
+        "id": 210,
+        "name": "Commit"
+      },
+      {
+        "fields": {
+          "kind": "\"extension encode\"",
+          "lanes": 16,
+          "log_domain": 10
+        },
+        "id": 211,
+        "name": "NTT"
+      },
+      {
+        "fields": {
+          "level": 0
+        },
+        "id": 213,
+        "name": "Open"
+      },
+      {
+        "fields": {
+          "level": 0
+        },
+        "id": 214,
+        "name": "Induce"
+      },
+      {
+        "fields": {
+          "level": 0
+        },
+        "id": 215,
+        "name": "Glue"
+      },
+      {
+        "fields": {
+          "level": 1,
+          "round": 0
+        },
+        "id": 216,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 1,
+          "round": 1
+        },
+        "id": 217,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 1,
+          "round": 2
+        },
+        "id": 218,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 1,
+          "round": 3
+        },
+        "id": 219,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 2
+        },
+        "id": 220,
+        "name": "Commit"
+      },
+      {
+        "fields": {
+          "kind": "\"extension encode\"",
+          "lanes": 16,
+          "log_domain": 9
+        },
+        "id": 221,
+        "name": "NTT"
+      },
+      {
+        "fields": {
+          "level": 1
+        },
+        "id": 223,
+        "name": "Open"
+      },
+      {
+        "fields": {
+          "level": 1
+        },
+        "id": 224,
+        "name": "Induce"
+      },
+      {
+        "fields": {
+          "level": 1
+        },
+        "id": 225,
+        "name": "Glue"
+      },
+      {
+        "fields": {
+          "level": 2,
+          "round": 0
+        },
+        "id": 226,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 2,
+          "round": 1
+        },
+        "id": 227,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 2,
+          "round": 2
+        },
+        "id": 228,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "level": 2,
+          "round": 3
+        },
+        "id": 229,
+        "name": "Fold round"
+      },
+      {
+        "fields": {
+          "round": 0
+        },
+        "id": 232,
+        "name": "Tail round"
+      },
+      {
+        "fields": {
+          "round": 1
+        },
+        "id": 233,
+        "name": "Tail round"
+      }
+    ],
+    "span_paths": [
+      {
+        "calls": 1,
+        "exclusive_ms": 2.4876460000000002,
+        "inclusive_ms": 2.4876460000000002,
+        "path": [
+          "Initial tiling"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.000791,
+        "inclusive_ms": 0.000791,
+        "path": [
+          "Mul256 reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.019711000000000003,
+        "inclusive_ms": 0.019711000000000003,
+        "path": [
+          "OOD"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 18.474221,
+        "inclusive_ms": 26.888711,
+        "path": [
+          "Tiled PCS opening"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.413604,
+        "inclusive_ms": 1.4177440000000001,
+        "path": [
+          "Tiled PCS opening",
+          "Basis"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0041400000000000005,
+        "inclusive_ms": 0.0041400000000000005,
+        "path": [
+          "Tiled PCS opening",
+          "Basis",
+          "Repeats"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.046909000000000006,
+        "inclusive_ms": 0.812971,
+        "path": [
+          "Tiled PCS opening",
+          "Commit"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.0022700000000000003,
+        "inclusive_ms": 0.0022700000000000003,
+        "path": [
+          "Tiled PCS opening",
+          "Commit",
+          "Merkle"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.763792,
+        "inclusive_ms": 0.763792,
+        "path": [
+          "Tiled PCS opening",
+          "Commit",
+          "NTT"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 2.492416,
+        "inclusive_ms": 2.498136,
+        "path": [
+          "Tiled PCS opening",
+          "Final level"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00313,
+        "inclusive_ms": 0.00572,
+        "path": [
+          "Tiled PCS opening",
+          "Final level",
+          "Tail"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.0025900000000000003,
+        "inclusive_ms": 0.0025900000000000003,
+        "path": [
+          "Tiled PCS opening",
+          "Final level",
+          "Tail",
+          "Tail round"
+        ]
+      },
+      {
+        "calls": 14,
+        "exclusive_ms": 0.6020319999999999,
+        "inclusive_ms": 1.8689150000000003,
+        "path": [
+          "Tiled PCS opening",
+          "Fold round"
+        ]
+      },
+      {
+        "calls": 6,
+        "exclusive_ms": 1.266883,
+        "inclusive_ms": 1.266883,
+        "path": [
+          "Tiled PCS opening",
+          "Fold round",
+          "Project"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.00821,
+        "inclusive_ms": 0.00821,
+        "path": [
+          "Tiled PCS opening",
+          "Glue"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.735491,
+        "inclusive_ms": 0.735491,
+        "path": [
+          "Tiled PCS opening",
+          "Induce"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00742,
+        "inclusive_ms": 0.00742,
+        "path": [
+          "Tiled PCS opening",
+          "Lanes"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.06839100000000001,
+        "inclusive_ms": 0.06839100000000001,
+        "path": [
+          "Tiled PCS opening",
+          "Lift"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.781692,
+        "inclusive_ms": 0.781692,
+        "path": [
+          "Tiled PCS opening",
+          "Open"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.21552,
+        "inclusive_ms": 0.21552,
+        "path": [
+          "Tiled PCS opening",
+          "Ring switch"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.037229999999999874,
+        "inclusive_ms": 1.917604,
+        "path": [
+          "Tiled commitment"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00137,
+        "inclusive_ms": 0.00137,
+        "path": [
+          "Tiled commitment",
+          "Merkle"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.8790040000000001,
+        "inclusive_ms": 1.8790040000000001,
+        "path": [
+          "Tiled commitment",
+          "NTT"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0230709999998453,
+        "inclusive_ms": 1491.4123209999998,
+        "path": [
+          "Tiled common quadratic layer"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.022449000000001718,
+        "inclusive_ms": 25.973039,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 0.17232500000000198,
+        "inclusive_ms": 25.95059,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 4.12198,
+        "inclusive_ms": 4.12198,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common Boolean binds"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 15.251073000000002,
+        "inclusive_ms": 15.251073000000002,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common Boolean messages"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 6.315204999999999,
+        "inclusive_ms": 6.315204999999999,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common axis transitions"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.02501,
+        "inclusive_ms": 0.02501,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common bus binds"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.00976,
+        "inclusive_ms": 0.00976,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common bus messages"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 0.025427999999999996,
+        "inclusive_ms": 0.025427999999999996,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common native binds"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 0.004731000000000001,
+        "inclusive_ms": 0.004731000000000001,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common native messages"
+        ]
+      },
+      {
+        "calls": 21,
+        "exclusive_ms": 0.025078000000000003,
+        "inclusive_ms": 0.025078000000000003,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common after Keccak base",
+          "Common reduction round",
+          "Common transcript"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 140.149369,
+        "inclusive_ms": 140.149369,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common axis transitions"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.038660000000021455,
+        "inclusive_ms": 134.65841600000002,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common finalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 134.619756,
+        "inclusive_ms": 134.619756,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common finalization",
+          "Common RS64 normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.039240000000063446,
+        "inclusive_ms": 1190.471056,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common row and weight setup"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 101.61131,
+        "inclusive_ms": 1190.431816,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common row and weight setup",
+          "Common RS64 skip"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 13.931292,
+        "inclusive_ms": 13.931292,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common row and weight setup",
+          "Common RS64 skip",
+          "RS64 fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1074.889214,
+        "inclusive_ms": 1074.889214,
+        "path": [
+          "Tiled common quadratic layer",
+          "Common row and weight setup",
+          "Common RS64 skip",
+          "RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.020779999999999993,
+        "inclusive_ms": 0.13737,
+        "path": [
+          "Tiled common quadratic layer",
+          "Tiled product preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.11659,
+        "inclusive_ms": 0.11659,
+        "path": [
+          "Tiled common quadratic layer",
+          "Tiled product preparation",
+          "Tiled upper product tree"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.000271,
+        "inclusive_ms": 0.000271,
+        "path": [
+          "Tiled paired Keccak rounds 11 through 1"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 224.21371000000002,
+        "inclusive_ms": 224.21371000000002,
+        "path": [
+          "Tiled scatter and linear maps"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 8.243897000000004,
+        "inclusive_ms": 221.838024,
+        "path": [
+          "Tiled universal contraction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 19.274514,
+        "inclusive_ms": 19.274514,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction active matrices"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 34.96778,
+        "inclusive_ms": 34.96778,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction active projections"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.013929,
+        "inclusive_ms": 0.013929,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction component product"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.11212100000000001,
+        "inclusive_ms": 0.11212100000000001,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction row weights"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 159.22563300000002,
+        "inclusive_ms": 159.22563300000002,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction source folds"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00015,
+        "inclusive_ms": 0.00015,
+        "path": [
+          "Tiled universal contraction",
+          "Contraction support ranges"
+        ]
+      }
+    ],
+    "spans": {
+      "Basis": [
+        1,
+        1.4177440000000001
+      ],
+      "Commit": [
+        2,
+        0.812971
+      ],
+      "Common Boolean binds": [
+        21,
+        4.12198
+      ],
+      "Common Boolean messages": [
+        21,
+        15.251073000000002
+      ],
+      "Common RS64 normalization": [
+        1,
+        134.619756
+      ],
+      "Common RS64 skip": [
+        1,
+        1190.431816
+      ],
+      "Common after Keccak base": [
+        1,
+        25.973039
+      ],
+      "Common axis transitions": [
+        22,
+        146.46457399999997
+      ],
+      "Common bus binds": [
+        9,
+        0.02501
+      ],
+      "Common bus messages": [
+        9,
+        0.00976
+      ],
+      "Common finalization": [
+        1,
+        134.65841600000002
+      ],
+      "Common native binds": [
+        21,
+        0.025427999999999996
+      ],
+      "Common native messages": [
+        21,
+        0.004731000000000001
+      ],
+      "Common reduction round": [
+        21,
+        25.95059
+      ],
+      "Common row and weight setup": [
+        1,
+        1190.471056
+      ],
+      "Common transcript": [
+        21,
+        0.025078000000000003
+      ],
+      "Contraction active matrices": [
+        1,
+        19.274514
+      ],
+      "Contraction active projections": [
+        1,
+        34.96778
+      ],
+      "Contraction component product": [
+        1,
+        0.013929
+      ],
+      "Contraction row weights": [
+        1,
+        0.11212100000000001
+      ],
+      "Contraction source folds": [
+        1,
+        159.22563300000002
+      ],
+      "Contraction support ranges": [
+        1,
+        0.00015
+      ],
+      "Final level": [
+        1,
+        2.498136
+      ],
+      "Fold round": [
+        14,
+        1.8689150000000003
+      ],
+      "Glue": [
+        2,
+        0.00821
+      ],
+      "Induce": [
+        2,
+        0.735491
+      ],
+      "Initial tiling": [
+        1,
+        2.4876460000000002
+      ],
+      "Lanes": [
+        1,
+        0.00742
+      ],
+      "Lift": [
+        1,
+        0.06839100000000001
+      ],
+      "Merkle": [
+        3,
+        0.00364
+      ],
+      "Mul256 reduction": [
+        1,
+        0.000791
+      ],
+      "NTT": [
+        3,
+        2.6427959999999997
+      ],
+      "OOD": [
+        1,
+        0.019711000000000003
+      ],
+      "Open": [
+        2,
+        0.781692
+      ],
+      "Project": [
+        6,
+        1.266883
+      ],
+      "RS64 fold": [
+        1,
+        13.931292
+      ],
+      "RS64 message": [
+        1,
+        1074.889214
+      ],
+      "Repeats": [
+        1,
+        0.0041400000000000005
+      ],
+      "Ring switch": [
+        1,
+        0.21552
+      ],
+      "Tail": [
+        1,
+        0.00572
+      ],
+      "Tail round": [
+        2,
+        0.0025900000000000003
+      ],
+      "Tiled PCS opening": [
+        1,
+        26.888711
+      ],
+      "Tiled commitment": [
+        1,
+        1.917604
+      ],
+      "Tiled common quadratic layer": [
+        1,
+        1491.4123209999998
+      ],
+      "Tiled paired Keccak rounds 11 through 1": [
+        1,
+        0.000271
+      ],
+      "Tiled product preparation": [
+        1,
+        0.13737
+      ],
+      "Tiled scatter and linear maps": [
+        1,
+        224.21371000000002
+      ],
+      "Tiled universal contraction": [
+        1,
+        221.838024
+      ],
+      "Tiled upper product tree": [
+        1,
+        0.11659
+      ]
+    },
+    "traced_not_in_primary_medians": true
+  },
+  "primary": {
+    "complete_prove_ms": {
+      "samples": [
+        2132.172787,
+        2104.066144,
+        2121.296922,
+        2099.705163
+      ],
+      "minimum": 2099.705163,
+      "median": 2112.681533,
+      "maximum": 2132.172787
+    },
+    "packing_ms": {
+      "samples": [
+        1.464644,
+        1.408364,
+        1.409193,
+        1.475123
+      ],
+      "minimum": 1.408364,
+      "median": 1.4369185,
+      "maximum": 1.475123
+    },
+    "proof_after_pack_ms": {
+      "samples": [
+        2130.707543,
+        2102.65726,
+        2119.887229,
+        2098.2295400000003
+      ],
+      "minimum": 2098.2295400000003,
+      "median": 2111.2722445,
+      "maximum": 2130.707543
+    },
+    "verify_ms": {
+      "samples": [
+        4.061999,
+        4.0517900000000004,
+        4.030279999999999,
+        4.055829
+      ],
+      "minimum": 4.030279999999999,
+      "median": 4.0538095,
+      "maximum": 4.061999
+    }
+  },
+  "geometry": {
+    "compact_words": 49153,
+    "component_axis_bits": 9,
+    "encoded_domain_log": 17,
+    "input_axis_bits": 14,
+    "log_inverse_rate": 1,
+    "pcs_domain_words": 65536,
+    "pcs_stack_log": 16,
+    "proof_lane_tag": 49,
+    "row_axis_bits": 12,
+    "words_per_lane": 1024,
+    "written_lanes": 49,
+    "written_words": 50176,
+    "header_sha256": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+    "header_tile_count": 513,
+    "header_word_bits": 16,
+    "header_instance_bits": 6
+  },
+  "whole_child_peak_rss_kib": 1354776,
+  "whole_child_wall_seconds": 22.25208498397842,
+  "controls": {
+    "actual_false_proofs": [
+      {
+        "emitted_full_proof": true,
+        "reason": "wrong_result",
+        "rejected": true
+      },
+      {
+        "emitted_full_proof": true,
+        "reason": "wrong_entry_nonce",
+        "rejected": true
+      }
+    ],
+    "wrong_public_statement_rejected": true,
+    "trailing_byte_rejected": true
+  },
+  "retained_sha256": {
+    "valid.proof": "7bb1905366df5e47da16e51f245715e8a515f7bffd7d43b29fe4b7bcc9b760a5",
+    "wrong_result.proof": "4919bbfdd53bc3593a462e285d9596e201218b494a0abbf5ce74733ea65d0bce",
+    "wrong_entry_nonce.proof": "e1996511c2da0e79993ef738f55a6b01169eb04a16b63a13a2c7b2bc4781930f",
+    "header.json": "59212c79b07bed0583033b30367a7b75f1a213fd158dfeb77277a7bd67ce4a71",
+    "frames.json": "b79aedd11aeaffd4bdca89b71b40389b62e4b65a1a1bb2637c139fd7337df270",
+    "statement.json": "94e152cc5e59fea104131f0d39d08263412f9e5c8e7bd1452bc87e0773f2a87c",
+    "setup.json": "87f1f1550efa63c1da299587aedd4c09d48c4d8f3a31010c8b03f4bff60746a8",
+    "report.json": "130c3ba1f070b3a26383827bd41dfc73332589161e5ef155b6455d8c764de38e"
+  }
+}
