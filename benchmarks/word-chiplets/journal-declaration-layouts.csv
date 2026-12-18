@@ -1,0 +1,5 @@
+source,primary_words,arithmetic_image_words,resource_tuple_count,linked_live_image_words,receives,sends,fieldMul64,and64,addCarry64,narrowMul21,mask64,codeByte64
+declare_journal_head_anchor,9,15,4,23,2,2,0,0,3,0,0,0
+declare_journal_anchor,4,0,3,6,2,1,0,0,0,0,0,0
+declare_journal_1,22,20,8,36,4,4,0,0,4,0,0,0
+declare_journal_16,277,245,98,441,49,49,0,0,49,0,0,0
