@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import signal
 import subprocess
 import time
 
@@ -23,7 +24,38 @@ def cap():
     resource.setrlimit(resource.RLIMIT_AS, (24 << 30, 24 << 30))
 
 
+def interrupted(_signal, _frame):
+    raise KeyboardInterrupt
+
+
+def run_attached(command, log, environment):
+    child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=environment, preexec_fn=cap)
+    try:
+        _, status, usage = os.wait4(child.pid, 0)
+        child.returncode = os.waitstatus_to_exitcode(status)
+        return child.returncode, usage
+    except BaseException:
+        old_term = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        old_int = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        try:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+            else:
+                child.wait()
+        finally:
+            signal.signal(signal.SIGTERM, old_term)
+            signal.signal(signal.SIGINT, old_int)
+        raise
+
+
 def main():
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -58,17 +90,18 @@ def main():
                     compile=command, native_workers=4, rayon_workers=4, address_space_cap_bytes=24<<30,
                     no_backend_rebuild=True, no_N256_substitution=True)
     with (output/"build.log").open("w") as log:
-        subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT, env=environment, preexec_fn=cap)
+        status, _ = run_attached(command, log, environment)
+        if status:
+            raise RuntimeError((output/"build.log").read_text())
     started=time.monotonic()
     with (output/"run.log").open("w") as log:
-        child=subprocess.Popen([str(executable),str(output/"result"),args.mode],stdout=log,stderr=subprocess.STDOUT,env=environment,preexec_fn=cap)
-        _,status,usage=os.wait4(child.pid,0);child.returncode=os.waitstatus_to_exitcode(status)
-    manifest.update(returncode=child.returncode,wall_seconds=time.monotonic()-started,peak_rss_kib=usage.ru_maxrss,
+        status,usage=run_attached([str(executable),str(output/"result"),args.mode], log, environment)
+    manifest.update(returncode=status,wall_seconds=time.monotonic()-started,peak_rss_kib=usage.ru_maxrss,
                     executable_sha256=digest(executable),result_sha256={str(path.relative_to(output)):digest(path) for path in (output/"result").glob("*.json")})
     (output/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
-    if child.returncode:
+    if status:
         raise RuntimeError((output/"run.log").read_text())
-    print(json.dumps({"output":str(output),"returncode":child.returncode,"wall_seconds":manifest["wall_seconds"]}))
+    print(json.dumps({"output":str(output),"returncode":status,"wall_seconds":manifest["wall_seconds"]}))
 
 
 if __name__ == "__main__":
