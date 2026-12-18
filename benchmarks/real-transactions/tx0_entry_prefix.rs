@@ -1675,41 +1675,136 @@ fn finish_root(
     program: &Program,
     names: &[String],
     circuits: &[(usize, NamedCircuit)],
+    p: &mut RootPrelude,
     l: &mut Ledger,
     boundaries: &Value,
+    terminal: &Value,
+    resources: &Value,
     transaction_index: usize,
     indexed: bool,
 ) -> Result<(Vec<Value>, Frames, Value)> {
     let c = ExecutionControl::from_tuple(&l.control)?;
     require(
-        c.dispatch == 0 && l.pending.is_none() && l.child_leases.is_empty(),
-        "root completion needs the actual unsuspended final STOP control",
+        matches!(c.dispatch, 0 | 0xf3)
+            && l.pending.is_none()
+            && l.child_leases.is_empty()
+            && terminal["host_frame_id"] == 0
+            && matches!(
+                (
+                    terminal["opcode"].as_str(),
+                    terminal["instruction_result"].as_str()
+                ),
+                (Some("0x00"), Some("Stop")) | (Some("0xf3"), Some("Return"))
+            ),
+        "root completion needs an actual mapped successful final STOP/RETURN control",
     )?;
-    let stop_sources: Vec<_> = circuits
+    let mut selected = None;
+    let mut diagnostics = vec![];
+    for (_, circuit) in circuits
         .iter()
         .filter(|(_, circuit)| candidate(circuit, c.dispatch))
-        .collect();
-    require(
-        stop_sources.len() == 1,
-        "final root STOP source candidate is not unique",
-    )?;
-    let (_, circuit) = stop_sources[0];
-    let gathered = match component_inputs::gather(circuit, &c, |key| l.lookup(key))? {
-        GatherOutcome::Ready(gathered) => gathered,
-        GatherOutcome::Unresolved(_) => {
-            return Err(invalid("actual root STOP inputs are unresolved"));
-        }
+    {
+        let gathered = match component_inputs::gather(circuit, &c, |key| l.lookup(key)) {
+            Ok(GatherOutcome::Ready(gathered)) => gathered,
+            Ok(GatherOutcome::Unresolved(unresolved)) => {
+                diagnostics.push(json!({"name":circuit.name,"reasons":unresolved.reasons,
+                    "unresolved_raw_bits":unresolved.raw_input_bits.len()}));
+                continue;
+            }
+            Err(error) => {
+                diagnostics.push(json!({"name":circuit.name,"gather_error":error.to_string()}));
+                continue;
+            }
+        };
+        let (step, frames, messages) =
+            match phase_kernel(program, names, &circuit.name, gathered.inputs.clone()) {
+                Ok(execution) => execution,
+                Err(error) => {
+                    diagnostics.push(json!({"name":circuit.name,"kernel_error":error.to_string()}));
+                    continue;
+                }
+            };
+        audit_gathered(&gathered, &messages)?;
+        selected = Some((circuit, gathered, step, frames, messages));
+        break;
+    }
+    let Some((circuit, gathered, terminal_step, mut frames, messages)) = selected else {
+        return Err(invalid(format!(
+            "actual root terminal inputs/conformation unresolved: {diagnostics:?}"
+        )));
     };
-    let (stop_step, mut frames, messages) =
-        phase_kernel(program, names, &circuit.name, gathered.inputs.clone())?;
-    audit_gathered(&gathered, &messages)?;
     let halt = unique(&messages.sends, 16)?;
     require(
-        halt == [16, c.run, c.frame, c.clock, 0, u64::from(c.gas), 0, 0, 0]
+        halt.len() == 9
+            && halt[..3] == [16, c.run, c.frame]
+            && halt[4] == 0
+            && halt[5] == num(&terminal["gas_remaining_after_opcode"])?
             && messages.sends.iter().all(|row| row.first() != Some(&2)),
-        "actual root STOP did not emit its same-clock empty successful halt",
+        "actual successful root halt context/gas differs",
     )?;
+    if c.dispatch == 0 {
+        require(
+            halt[3] == c.clock && halt[6..9] == [0; 3],
+            "actual root STOP must emit its same-clock empty halt",
+        )?;
+    } else {
+        require(
+            Some(halt[3]) == c.clock.checked_add(1)
+                && ((halt[8] == 0 && halt[6..8] == [0; 2]) || (halt[8] != 0 && halt[6] == c.frame)),
+            "actual root RETURN must emit its next-clock canonical borrowed RAM view",
+        )?;
+    }
     l.apply(&messages, &circuit.name, 16)?;
+    let completed: Vec<_> = resources["records"]
+        .as_array()
+        .ok_or_else(|| invalid("root terminal resource records missing"))?
+        .iter()
+        .filter(|record| record["event"] == "call_end" && record["host_frame_id"] == 0)
+        .collect();
+    require(
+        completed.len() == 1,
+        "root terminal has no unique captured completion",
+    )?;
+    let completed = completed[0];
+    let digest = completed["returndata_blob"]["sha256"]
+        .as_str()
+        .ok_or_else(|| invalid("root terminal output digest missing"))?;
+    let output = hex(&resources["blobs"][digest])?;
+    require(
+        completed["parent_host_frame_id"].is_null()
+            && completed["origin"].is_null()
+            && completed["result"] == terminal["instruction_result"]
+            && num(&completed["gas_out"])? == halt[5]
+            && num(&completed["returndata_blob"]["bytes"])? == halt[8]
+            && output.len() as u64 == halt[8]
+            && sha(&output) == digest,
+        "actual root completion output/gas/context differs from source halt",
+    )?;
+    for (index, expected) in output.iter().enumerate() {
+        let address = halt[7]
+            .checked_add(index as u64)
+            .ok_or_else(|| invalid("root output view address overflow"))?;
+        let key = (0, halt[6], address / 32);
+        if !l.memory.contains_key(&key) {
+            require(
+                materialize_provider(program, names, p, l, key)?,
+                "root output word lacks an actual owned scratch provider",
+            )?;
+        }
+        let row = l.read(key.0, key.1, key.2)?;
+        let offset = address % 32;
+        let actual = (row[5 + (3 - offset / 8) as usize] >> (8 * (7 - offset % 8))) as u8;
+        require(
+            actual == *expected,
+            "root output differs from genuine generated RAM",
+        )?;
+    }
+    if !l.memory.contains_key(&(4, c.frame, 0x103)) {
+        require(
+            materialize_provider(program, names, p, l, (4, c.frame, 0x103))?,
+            "root refund lacks its actual owned cold declaration",
+        )?;
+    }
     let lease = l
         .owned
         .get(&72)
@@ -1823,12 +1918,16 @@ fn finish_root(
     )?;
     l.memory.extend(after);
     let report = json!({"scope":"actual root completion; full retained MessageClaim validation follows",
-        "stop_component":circuit.name,"stop_inputs":gathered.inputs,"actual_halt":halt,
+        "stop_component":if c.dispatch == 0 {Some(&circuit.name)}else{None},
+        "stop_inputs":if c.dispatch == 0 {Some(&gathered.inputs)}else{None},
+        "terminal_component":circuit.name,"terminal_inputs":gathered.inputs,
+        "terminal_opcode":terminal["opcode"],"terminal_result":terminal["instruction_result"],
+        "output_sha256":digest,"output_bytes":output.len(),"actual_halt":halt,
         "completion":completion.report,"retired_owned":completion.retired_owned,"retired_kv":completion.retired_kv,
         "public_outputs":completion.public_outputs,"final_boundary":completion.final_boundary,
         "last_hot_context_is_diagnostic_only":true,"allocator_preserved":allocator});
     append(&mut frames, completion.frames)?;
-    let mut steps = vec![stop_step];
+    let mut steps = vec![terminal_step];
     steps.extend(completion.steps);
     Ok((steps, frames, report))
 }
@@ -2803,12 +2902,17 @@ pub fn generate(
         require(
             index + 1 == trace.len()
                 && terminal["host_frame_id"] == 0
-                && terminal["opcode"] == "0x00"
-                && terminal["instruction_result"] == "Stop"
+                && matches!(
+                    (
+                        terminal["opcode"].as_str(),
+                        terminal["instruction_result"].as_str()
+                    ),
+                    (Some("0x00"), Some("Stop")) | (Some("0xf3"), Some("Return"))
+                )
                 && frame_map.get(&0) == Some(&c.frame)
                 && frame_map.len() == 1
                 && l.child_leases.is_empty(),
-            "final trace row is not the actual mapped root STOP",
+            "final trace row is not the actual mapped successful root STOP/RETURN",
         )?;
         control_matches(&c, terminal)?;
         l.check_stack(&c, &terminal["top17_stack"])?;
@@ -2817,12 +2921,15 @@ pub fn generate(
             program,
             names,
             circuits,
+            &mut p,
             &mut l,
             boundaries,
+            terminal,
+            resources,
             transaction_index,
             indexed,
         )?;
-        root_phase_count = steps.len() - 1; // STOP is one actual opcode body.
+        root_phase_count = steps.len() - 1; // The terminal is one actual opcode body.
         body_steps.extend(steps);
         append(&mut body_frames, frames)?;
         root_completion = Some(report);
