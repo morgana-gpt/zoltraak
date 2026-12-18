@@ -1,0 +1,57 @@
+{
+  "scope": "Compile exact exporter source, run one bounded oracle and one validated message scan; no proofs.",
+  "compiler_mode": "standalone direct-source module, not a rebuilt rcs library",
+  "frozen_runtime_source": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+  "runtime_manifest_sha256": "4d7f71b9fb2035344197305733ee04afc4c573f77234a569993b90ccb01677ac",
+  "exporter_source_commit": "f3b604cecd3b2cd8b8a2c3d8d18542fbf0a1e38d",
+  "source_sha256": {
+    "benchmarks/real-occupancy/geometry_oracle.rs": "b96afdbbc0f9835a8bdaee900d32f20eb93a2c2a0ae1cf1ad50033adc72f3386",
+    "benchmarks/real-occupancy/geometry_run.py": "eaa213b866b8a90b9d866fbcc105b6848ba495885d7e28502f8630dfd73037c8",
+    "src/programs/evm/visit_geometry.rs": "99f6b2a97eb68da1d66c99a596f8a6767562a00e1e75ad90022df04415d661e1",
+    "src/programs/evm/validate.rs": "a73af778dde1d6767e3d5963c9f58e228a4b9514f47cd7f47d58214610d2519b",
+    "src/description/projection.rs": "6bf4c6493bb5ddb0bfa907b181384bc997b9a6c377a21e160aad8a10ef850918"
+  },
+  "source_path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/journal-frontier-circuits.json",
+  "source_sha": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "witness_path": "/home/codex/work/evm-message-proof-artifacts/journal-frontier/nested-success-frontier-witness.json",
+  "witness_sha": "485c39f4c5d5e7e664e7068c44575ec84d40ff635819f667d65f98d72d86e121",
+  "compile": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/original-frame-geometry/benchmarks/real-occupancy/geometry_oracle.rs",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/original-frame-geometry-v1/geometry-oracle",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/librcs-a7daab0234b78513.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/librayon-649b1e4da63347fb.rlib",
+    "--extern",
+    "serde=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libserde-a9a5c9b911a1ce38.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "zoltraak_witness_runtime=/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime/libzoltraak_witness_runtime-2fd82b9266ced8aa.rlib"
+  ],
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  },
+  "address_space_cap_bytes": 25769803776,
+  "no_proof": true,
+  "no_backend_rebuild": true,
+  "runs": [
+    {
+      "phase": "compile",
+      "returncode": 1,
+      "peak_rss_kib": 211416
+    }
+  ]
+}
