@@ -46,6 +46,14 @@ currently validates signed full blocks by itself.
    [Actual proof, geometry and scope](../benchmarks/real-transactions/tx29-message-v1/README.md),
    [all 30 preparation/message/settlement boundaries](../benchmarks/real-transactions/message-accounting-v1/README.md).
 
+   Resource capture also passes for all 30 transactions: 19,109 resource
+   steps, exact aligned memory bytes, storage before/after values and every
+   child input/output and parent resumption. Execution, receipts, refunds
+   and state deltas remain identical to the accepted host replay. These are
+   advice for the component-input gatherer, with circuit history clocks and
+   complete resource closure still to be generated.
+   [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
+
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
    providers and boundary adapters. Count actual retained Boolean packs and
