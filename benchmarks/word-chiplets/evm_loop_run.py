@@ -35,6 +35,9 @@ def main():
     output = arguments.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     runtime = json.loads(arguments.runtime_manifest.read_text())
+    runtime_source_commit = runtime.get("compiled_source_commit", runtime.get("source_commit"))
+    if runtime_source_commit is None:
+        raise RuntimeError("Frozen runtime manifest has no compiled source identity")
     libraries = runtime["libraries"]
     for library in libraries:
         if digest(Path(library["frozen"])) != library["sha256"]:
@@ -75,7 +78,7 @@ def main():
                             "sha256":digest(destination/"report.json")})
     manifest = {"runtime_manifest":str(arguments.runtime_manifest.resolve()),
                 "runtime_manifest_sha256":digest(arguments.runtime_manifest),
-                "runtime_source_commit":runtime["source_commit"],
+                "runtime_source_commit":runtime_source_commit,
                 "catalogue":str(arguments.catalogue.resolve()),"catalogue_sha256":digest(arguments.catalogue),
                 "sources":{str(path):digest(path) for path in [source, source.with_name("evm_loop_trace.rs"), Path(__file__).resolve()]},
                 "libraries":libraries,"commands":commands,"results":results,
