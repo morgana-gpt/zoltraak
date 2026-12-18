@@ -641,15 +641,15 @@ impl Source {
                     if *bits > 64 {
                         return Err(invalid("word DSL range width"));
                     }
+                    // Even a vacuous 64-bit range must contain a valid,
+                    // canonical source expression rather than an unresolved
+                    // name that disappears during lowering.
+                    let value = expression(value, &names)?;
                     if *bits < 64 {
                         call(
                             &mut chiplets,
                             Signature::And64,
-                            vec![
-                                expression(value, &names)?,
-                                constant(!mask(*bits)),
-                                constant(0),
-                            ],
+                            vec![value, constant(!mask(*bits)), constant(0)],
                         );
                     }
                 }
