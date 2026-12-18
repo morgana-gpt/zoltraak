@@ -4,7 +4,7 @@ This adapter proves the 75-word relation M = round0..11(I), O = round12..23(M), 
 
 ## Public shape and logical donor table
 
-For live count N, use depth 12 and D = 2^max(9,ceil_log2(N)). Donor slots are 0..24 for I and 25..49 for M; slots 50..63 are zero. The private logical table C has 64D K words:
+For live count 1 ≤ N ≤ 2^20, use depth 12 and D = 2^max(9,ceil_log2(N)). Donor slots are 0..24 for I and 25..49 for M; slots 50..63 are zero. The private logical table C has 64D K words:
 
 - For i < N, C(l,i) = I_l(i) and C(25+l,i) = M_l(i).
 - For N ≤ i < D, C(l,i) = 0 and C(25+l,i) = M0_l, where (M0,O0) is the fixed zero-input half/full permutation.
