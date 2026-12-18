@@ -1,0 +1,88 @@
+{
+  "complete_linked_proofs_accepted": 2,
+  "layouts": [
+    {
+      "chiplet_calls": 3,
+      "name": "declare_scratch_anchor",
+      "physical_words": 8,
+      "receives": 2,
+      "sends": 1
+    },
+    {
+      "chiplet_calls": 4,
+      "name": "declare_scratch_1",
+      "physical_words": 16,
+      "receives": 2,
+      "sends": 2
+    },
+    {
+      "chiplet_calls": 49,
+      "name": "declare_scratch_16",
+      "physical_words": 151,
+      "receives": 17,
+      "sends": 17
+    }
+  ],
+  "malformed_linked_proofs_rejected": 3,
+  "native_guard_cases": 227,
+  "opcode_chain": {
+    "external_stack_endpoints": 0,
+    "final_gas": 83,
+    "final_stack_height": 1,
+    "initial_gas": 100,
+    "initial_stack_height": 0,
+    "opcodes": [
+      "PUSH0",
+      "PUSH0",
+      "PUSH0",
+      "PUSH0",
+      "ADD",
+      "ADD",
+      "ADD",
+      "STOP"
+    ],
+    "private_declared_keys": 4,
+    "proof_bytes": 85904,
+    "public_final_tuples": 2,
+    "public_initial_tuples": 3,
+    "wrong_linked_proofs_rejected": 3
+  },
+  "scope": "direct scratch declaration provider plus linked real opcode histories; not full resource-frame/KV/transaction integration",
+  "sixteen_untouched_keys_proof_bytes": 65160,
+  "trailing_proofs_rejected": 2,
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_rlib_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/resource-declarations-v1",
+  "artifacts": [
+    {
+      "name": "word-declarations.json",
+      "bytes": 44836,
+      "sha256": "7715b1704d952142888b0e0b62d114fc17d0f57b3e858fbb9bc9664b25ca5bf3"
+    },
+    {
+      "name": "word-dsl-with-helpers.json",
+      "bytes": 965172,
+      "sha256": "8c59c37f371f9fb940f7b26823c62913de2f0105dd90ed9f83d7e8f9214350dd"
+    },
+    {
+      "name": "resource-declarations-validation.json",
+      "bytes": 1235,
+      "sha256": "eaa49fc2e0857c5c7703ff9d38e1a8a56e345acac2182c384d30e744d4bc49b7"
+    },
+    {
+      "name": "resource-declarations-build-command.json",
+      "bytes": 711,
+      "sha256": "c053e3d360b75a0bd35972312ce3f370c5f8cc3dda520059bbaa3544123d22aa"
+    },
+    {
+      "name": "resource-declarations-build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "resource-declarations-check",
+      "bytes": 7504080,
+      "sha256": "364517bb77be083c3a772056e0f30ea8cbb4e892e5a6364890e6bb41cf2f05bf"
+    }
+  ]
+}
