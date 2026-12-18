@@ -26,7 +26,7 @@ EXP_COMPATIBILITY_EVIDENCE = dict(
     path='/home/codex/work/evm-message-proof-artifacts/block-path/message-exp-runtime-compatibility-v1/manifest.json',
     sha256='0e8efdaec6375d553ceeeaef988569cd7c8412ccb858375bc45c5f7e82c3ecb5')
 ALIASES = {'rcs': 'rcs', 'parallel': 'experimental_parallel',
-           'serde_json': 'serde_json', 'sha2': 'sha2'}
+           'serde_json': 'serde_json', 'serde': 'serde', 'sha2': 'sha2'}
 RESOLVER_SHA = '1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421'
 WORKER_SHA = 'c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff'
 WORKER_NAME = 'native_ecrecover_success_aligned128_v1'
