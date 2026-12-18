@@ -30,6 +30,8 @@ mod native;
 mod registry;
 mod rust;
 pub mod typed;
+#[cfg(feature = "word-chiplets")]
+pub mod word;
 pub(crate) use rust::rust_recursive_witness;
 mod witness_graph;
 mod subcircuit;

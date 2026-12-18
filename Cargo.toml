@@ -15,6 +15,7 @@ leanvm-comparison = ["bench", "dep:leanvm_aggregation", "dep:leanvm_experimental
 profile-verifier = ["dep:tracing"]
 axis-bench = ["prover"]
 word-chiplets = []
+word-chiplets-baseline = ["word-chiplets"]
 
 [dependencies]
 num-bigint = "=0.4.8"

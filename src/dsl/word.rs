@@ -1,0 +1,915 @@
+//! Canonical schema-v2 word DSL for the experimental chiplet protocol.
+//!
+//! Source authors name words and operations. Affine expressions use genuine
+//! F64 coefficients; integer arithmetic and field multiplication are distinct.
+//! Every instruction result is an explicit primary word. Assertions introduce
+//! constraints without allocating hidden Boolean or carry-vector witnesses.
+use crate::word_chiplets::{
+    matrix::{AffineWord, ComponentMatrix, WordTerm},
+    relations::{self, Add64Layout, AddExit},
+    tiling::{ChipletId, ComponentImages, Invocation},
+};
+use crate::{Error, ErrorPath, ErrorType, K, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_WORDS: usize = 1 << 20;
+
+fn invalid(message: impl Into<String>) -> Error {
+    Error::new(
+        ErrorPath::Description,
+        ErrorType::MustNotHappen,
+        message.into(),
+    )
+}
+fn failed(message: impl Into<String>) -> Error {
+    Error::new(ErrorPath::Witness, ErrorType::MustNotHappen, message.into())
+}
+fn mask(bits: u32) -> u64 {
+    match bits {
+        0 => 0,
+        64 => u64::MAX,
+        _ => (1u64 << bits) - 1,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedWord {
+    pub name: String,
+    pub role: String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Term {
+    pub register: String,
+    pub coefficient: u64,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Expr {
+    pub constant: u64,
+    /// Register names are strictly increasing; coefficients are nonzero.
+    pub terms: Vec<Term>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    Left,
+    Right,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum Operation {
+    FieldMul {
+        left: Expr,
+        right: Expr,
+    },
+    And64 {
+        left: Expr,
+        right: Expr,
+    },
+    Add64 {
+        left: Expr,
+        right: Expr,
+        #[serde(rename = "carryOut")]
+        carry_out: Option<bool>,
+    },
+    Sub64 {
+        left: Expr,
+        right: Expr,
+        #[serde(rename = "borrowOut")]
+        borrow_out: Option<bool>,
+    },
+    AddChain {
+        left: Vec<Expr>,
+        right: Vec<Expr>,
+        subtract: bool,
+    },
+    NarrowMul21 {
+        left: Expr,
+        right: Expr,
+    },
+    Slice {
+        value: Expr,
+        first: u32,
+        width: u32,
+    },
+    FixedShift {
+        value: Expr,
+        amount: u32,
+        direction: Direction,
+    },
+    Shift64 {
+        value: Expr,
+        amount: Expr,
+        direction: Direction,
+    },
+    CodeByte {
+        code: Vec<Expr>,
+        index: Expr,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Instruction {
+    pub results: Vec<NamedWord>,
+    pub operation: Operation,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum Assertion {
+    And64 {
+        left: Expr,
+        right: Expr,
+        product: Expr,
+    },
+    FieldMul {
+        left: Expr,
+        right: Expr,
+        product: Expr,
+    },
+    Range {
+        value: Expr,
+        bits: u32,
+    },
+    Equal {
+        left: Expr,
+        right: Expr,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedOutput {
+    pub name: String,
+    pub role: String,
+    pub value: Expr,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Call {
+    pub callee: String,
+    pub arguments: Vec<Expr>,
+    pub results: Vec<Expr>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Source {
+    pub schema_version: u32,
+    pub name: String,
+    pub inputs: Vec<NamedWord>,
+    pub instructions: Vec<Instruction>,
+    pub assertions: Vec<Assertion>,
+    pub outputs: Vec<NamedOutput>,
+    pub sends: Vec<Vec<Expr>>,
+    pub receives: Vec<Vec<Expr>>,
+    pub calls: Vec<Call>,
+    pub returns: Vec<Expr>,
+}
+
+/// No numeric IDs or old-expression compatibility cases live in this API.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Signature {
+    FieldMul64,
+    And64,
+    AddCarry64(Add64Layout),
+    NarrowMul21,
+    Shift64(Direction),
+    CodeByte64,
+}
+impl Signature {
+    pub fn ports(&self) -> usize {
+        match self {
+            Self::AddCarry64(_) => 4,
+            Self::CodeByte64 => 6,
+            _ => 3,
+        }
+    }
+
+    /// The canonical runtime binds semantic operations to the fixed protocol
+    /// registry. Same-arity families cannot be interchanged accidentally.
+    pub fn builtin_id(&self) -> ChipletId {
+        use crate::word_chiplets::protocol as fixed;
+        match self {
+            Self::FieldMul64 => fixed::FIELD_MUL,
+            Self::And64 => fixed::BIT_AND,
+            Self::AddCarry64(layout) => fixed::addition_chiplet(*layout),
+            Self::NarrowMul21 => fixed::NARROW_MUL21,
+            Self::Shift64(Direction::Left) => fixed::SHIFT_LEFT,
+            Self::Shift64(Direction::Right) => fixed::SHIFT_RIGHT,
+            Self::CodeByte64 => fixed::CODE_BYTE,
+        }
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChipletCall {
+    pub signature: Signature,
+    pub ports: Vec<AffineWord>,
+}
+#[derive(Clone, Debug)]
+struct Recipe {
+    operation: Operation,
+    arguments: Vec<AffineWord>,
+    first: usize,
+}
+#[derive(Clone, Debug)]
+pub struct LayoutWord {
+    pub name: String,
+    pub role: String,
+    pub column: u32,
+}
+#[derive(Clone, Debug)]
+pub struct CompiledCall {
+    pub callee: String,
+    pub arguments: Vec<AffineWord>,
+    pub results: Vec<AffineWord>,
+}
+#[derive(Clone, Debug)]
+pub struct Compiled {
+    source: Source,
+    layout: Vec<LayoutWord>,
+    chiplets: Vec<ChipletCall>,
+    recipes: Vec<Recipe>,
+    outputs: Vec<AffineWord>,
+    sends: Vec<Vec<AffineWord>>,
+    receives: Vec<Vec<AffineWord>>,
+    calls: Vec<CompiledCall>,
+    returns: Vec<AffineWord>,
+}
+#[derive(Clone, Debug)]
+pub struct EvaluatedCall {
+    pub callee: String,
+    pub arguments: Vec<u64>,
+    pub results: Vec<u64>,
+}
+#[derive(Clone, Debug)]
+pub struct Execution {
+    pub frame: Vec<u64>,
+    pub outputs: Vec<u64>,
+    pub sends: Vec<Vec<u64>>,
+    pub receives: Vec<Vec<u64>>,
+    pub calls: Vec<EvaluatedCall>,
+    pub returns: Vec<u64>,
+    pub admitted: bool,
+}
+
+fn constant(value: u64) -> AffineWord {
+    AffineWord::new(value, [])
+}
+fn xor(left: &AffineWord, right: &AffineWord) -> AffineWord {
+    AffineWord::new(
+        left.constant ^ right.constant,
+        left.terms.iter().chain(&right.terms).copied(),
+    )
+}
+fn scale(value: &AffineWord, coefficient: u64) -> AffineWord {
+    AffineWord::new(
+        (K(value.constant) * K(coefficient)).0,
+        value.terms.iter().map(|term| WordTerm {
+            column: term.column,
+            coefficient: (K(term.coefficient) * K(coefficient)).0,
+        }),
+    )
+}
+fn evaluate(value: &AffineWord, frame: &[u64]) -> Result<u64> {
+    value.terms.iter().try_fold(value.constant, |sum, term| {
+        let word = frame
+            .get(term.column as usize)
+            .ok_or_else(|| failed("word DSL frame reference"))?;
+        Ok(sum ^ (K(term.coefficient) * K(*word)).0)
+    })
+}
+fn values(expressions: &[AffineWord], frame: &[u64]) -> Result<Vec<u64>> {
+    expressions.iter().map(|e| evaluate(e, frame)).collect()
+}
+fn valid_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 1024
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+fn expression(expr: &Expr, names: &BTreeMap<String, u32>) -> Result<AffineWord> {
+    let mut previous: Option<&str> = None;
+    let mut terms = Vec::with_capacity(expr.terms.len());
+    for term in &expr.terms {
+        if term.coefficient == 0 || previous.is_some_and(|p| p >= term.register.as_str()) {
+            return Err(invalid("word DSL affine terms are not canonical"));
+        }
+        let &column = names
+            .get(&term.register)
+            .ok_or_else(|| invalid(format!("unknown/forward word {}", term.register)))?;
+        terms.push(WordTerm {
+            column,
+            coefficient: term.coefficient,
+        });
+        previous = Some(&term.register);
+    }
+    Ok(AffineWord::new(expr.constant, terms))
+}
+
+impl Operation {
+    fn arguments(&self) -> Vec<&Expr> {
+        match self {
+            Self::FieldMul { left, right }
+            | Self::And64 { left, right }
+            | Self::Add64 { left, right, .. }
+            | Self::Sub64 { left, right, .. }
+            | Self::NarrowMul21 { left, right } => vec![left, right],
+            Self::AddChain { left, right, .. } => left.iter().chain(right).collect(),
+            Self::Slice { value, .. } | Self::FixedShift { value, .. } => vec![value],
+            Self::Shift64 { value, amount, .. } => vec![value, amount],
+            Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
+        }
+    }
+    fn result_count(&self) -> usize {
+        match self {
+            Self::AddChain { left, .. } => left.len(),
+            _ => 1,
+        }
+    }
+    fn validate(&self) -> Result<()> {
+        match self {
+            Self::AddChain { left, right, .. }
+                if left.is_empty() || left.len() != right.len() || left.len() > 64 =>
+            {
+                Err(invalid("word DSL add chain shape"))
+            }
+            Self::Slice { first, width, .. } if *first > 64 || *width > 64 - first => {
+                Err(invalid("word DSL slice geometry"))
+            }
+            Self::CodeByte { code, .. } if code.len() != 4 => {
+                Err(invalid("CodeByte requires four code words"))
+            }
+            _ => Ok(()),
+        }
+    }
+    fn execute(&self, a: &[u64]) -> Vec<u64> {
+        vec![match self {
+            Self::FieldMul { .. } => (K(a[0]) * K(a[1])).0,
+            Self::And64 { .. } => a[0] & a[1],
+            Self::Add64 { .. } => a[0].wrapping_add(a[1]),
+            Self::Sub64 { .. } => a[0].wrapping_sub(a[1]),
+            Self::AddChain { left, subtract, .. } => {
+                let n = left.len();
+                let mut carry = u128::from(*subtract);
+                let mut out = Vec::with_capacity(n);
+                for i in 0..n {
+                    let sum = u128::from(a[i])
+                        + u128::from(if *subtract { !a[n + i] } else { a[n + i] })
+                        + carry;
+                    out.push(sum as u64);
+                    carry = sum >> 64;
+                }
+                return out;
+            }
+            Self::NarrowMul21 { .. } => (u128::from(a[0]) * u128::from(a[1])) as u64,
+            Self::Slice { first, width, .. } => {
+                if *width == 0 {
+                    0
+                } else {
+                    (a[0] >> first) & mask(*width)
+                }
+            }
+            Self::FixedShift {
+                amount, direction, ..
+            } => match direction {
+                Direction::Left => a[0].checked_shl(*amount).unwrap_or(0),
+                Direction::Right => a[0].checked_shr(*amount).unwrap_or(0),
+            },
+            Self::Shift64 { direction, .. } => {
+                if a[1] >= 64 {
+                    0
+                } else {
+                    match direction {
+                        Direction::Left => a[0] << a[1],
+                        Direction::Right => a[0] >> a[1],
+                    }
+                }
+            }
+            Self::CodeByte { .. } => {
+                if a[4] >= 32 {
+                    0
+                } else {
+                    (a[(a[4] / 8) as usize] >> (8 * (a[4] % 8))) & 255
+                }
+            }
+        }]
+    }
+}
+
+fn call(calls: &mut Vec<ChipletCall>, signature: Signature, ports: Vec<AffineWord>) {
+    debug_assert_eq!(signature.ports(), ports.len());
+    calls.push(ChipletCall { signature, ports });
+}
+fn zero(calls: &mut Vec<ChipletCall>, value: AffineWord) {
+    call(
+        calls,
+        Signature::And64,
+        vec![value, constant(u64::MAX), constant(0)],
+    );
+}
+fn slice(
+    calls: &mut Vec<ChipletCall>,
+    value: AffineWord,
+    result: AffineWord,
+    first: u32,
+    width: u32,
+) {
+    if width == 0 {
+        zero(calls, result);
+    } else {
+        call(
+            calls,
+            Signature::And64,
+            vec![
+                value,
+                constant(mask(width) << first),
+                scale(&result, 1u64 << first),
+            ],
+        );
+    }
+}
+fn compile_operation(
+    operation: &Operation,
+    a: &[AffineWord],
+    out: &[AffineWord],
+    calls: &mut Vec<ChipletCall>,
+) {
+    match operation {
+        Operation::FieldMul { .. } => call(
+            calls,
+            Signature::FieldMul64,
+            vec![a[0].clone(), a[1].clone(), out[0].clone()],
+        ),
+        Operation::And64 { .. } => call(
+            calls,
+            Signature::And64,
+            vec![a[0].clone(), a[1].clone(), out[0].clone()],
+        ),
+        Operation::Add64 { carry_out, .. } => call(
+            calls,
+            Signature::AddCarry64(Add64Layout {
+                initial_carry: Some(false),
+                exit: if carry_out.is_some() {
+                    AddExit::BindBoolean
+                } else {
+                    AddExit::Modular
+                },
+            }),
+            vec![
+                a[0].clone(),
+                a[1].clone(),
+                out[0].clone(),
+                constant(u64::from(carry_out.unwrap_or(false))),
+            ],
+        ),
+        Operation::Sub64 { borrow_out, .. } => call(
+            calls,
+            Signature::AddCarry64(Add64Layout {
+                initial_carry: Some(true),
+                exit: if borrow_out.is_some() {
+                    AddExit::BindBoolean
+                } else {
+                    AddExit::Modular
+                },
+            }),
+            vec![
+                a[0].clone(),
+                xor(&a[1], &constant(u64::MAX)),
+                out[0].clone(),
+                constant(u64::from(!borrow_out.unwrap_or(true))),
+            ],
+        ),
+        Operation::AddChain { left, subtract, .. } => {
+            let n = left.len();
+            for i in 0..n {
+                let right = xor(&a[n + i], &constant(if *subtract { u64::MAX } else { 0 }));
+                let next = if i + 1 == n {
+                    constant(0)
+                } else {
+                    xor(
+                        &xor(
+                            &a[i + 1],
+                            &xor(
+                                &a[n + i + 1],
+                                &constant(if *subtract { u64::MAX } else { 0 }),
+                            ),
+                        ),
+                        &out[i + 1],
+                    )
+                };
+                call(
+                    calls,
+                    Signature::AddCarry64(Add64Layout {
+                        initial_carry: (i == 0).then_some(*subtract),
+                        exit: if i + 1 == n {
+                            AddExit::Modular
+                        } else {
+                            AddExit::Continue
+                        },
+                    }),
+                    vec![a[i].clone(), right, out[i].clone(), next],
+                );
+            }
+        }
+        Operation::NarrowMul21 { .. } => call(
+            calls,
+            Signature::NarrowMul21,
+            vec![a[0].clone(), a[1].clone(), out[0].clone()],
+        ),
+        Operation::Slice { first, width, .. } => {
+            slice(calls, a[0].clone(), out[0].clone(), *first, *width)
+        }
+        Operation::FixedShift {
+            amount, direction, ..
+        } => {
+            if *amount >= 64 {
+                zero(calls, out[0].clone());
+            } else {
+                match direction {
+                    Direction::Right => {
+                        slice(calls, a[0].clone(), out[0].clone(), *amount, 64 - amount)
+                    }
+                    Direction::Left => call(
+                        calls,
+                        Signature::And64,
+                        vec![
+                            a[0].clone(),
+                            constant(mask(64 - amount)),
+                            scale(&out[0], K(1u64 << amount).inv().0),
+                        ],
+                    ),
+                }
+            }
+        }
+        Operation::Shift64 { direction, .. } => call(
+            calls,
+            Signature::Shift64(*direction),
+            vec![a[1].clone(), a[0].clone(), out[0].clone()],
+        ),
+        Operation::CodeByte { .. } => {
+            let mut ports = a.to_vec();
+            ports.push(out[0].clone());
+            call(calls, Signature::CodeByte64, ports);
+        }
+    }
+}
+
+impl Source {
+    pub fn compile(&self) -> Result<Compiled> {
+        if self.schema_version != 2 || !valid_name(&self.name) {
+            return Err(invalid("word DSL schema/name"));
+        }
+        let mut names = BTreeMap::new();
+        let mut layout = vec![];
+        let mut declare = |word: &NamedWord, names: &mut BTreeMap<String, u32>| -> Result<u32> {
+            if !valid_name(&word.name) || word.role.len() > 4096 || layout.len() >= MAX_WORDS {
+                return Err(invalid("word DSL register declaration"));
+            }
+            let column = layout.len() as u32;
+            if names.insert(word.name.clone(), column).is_some() {
+                return Err(invalid("duplicate word DSL register"));
+            }
+            layout.push(LayoutWord {
+                name: word.name.clone(),
+                role: word.role.clone(),
+                column,
+            });
+            Ok(column)
+        };
+        for input in &self.inputs {
+            declare(input, &mut names)?;
+        }
+        let mut recipes = vec![];
+        let mut chiplets = vec![];
+        for instruction in &self.instructions {
+            instruction.operation.validate()?;
+            if instruction.results.len() != instruction.operation.result_count() {
+                return Err(invalid("word DSL result arity"));
+            }
+            let arguments = instruction
+                .operation
+                .arguments()
+                .into_iter()
+                .map(|e| expression(e, &names))
+                .collect::<Result<Vec<_>>>()?;
+            let first = names.len();
+            let out = instruction
+                .results
+                .iter()
+                .map(|word| Ok(AffineWord::column(declare(word, &mut names)?)))
+                .collect::<Result<Vec<_>>>()?;
+            compile_operation(&instruction.operation, &arguments, &out, &mut chiplets);
+            recipes.push(Recipe {
+                operation: instruction.operation.clone(),
+                arguments,
+                first,
+            });
+        }
+        if layout.is_empty() {
+            return Err(invalid("word DSL requires a physical word"));
+        }
+        for assertion in &self.assertions {
+            match assertion {
+                Assertion::And64 {
+                    left,
+                    right,
+                    product,
+                } => call(
+                    &mut chiplets,
+                    Signature::And64,
+                    vec![
+                        expression(left, &names)?,
+                        expression(right, &names)?,
+                        expression(product, &names)?,
+                    ],
+                ),
+                Assertion::FieldMul {
+                    left,
+                    right,
+                    product,
+                } => call(
+                    &mut chiplets,
+                    Signature::FieldMul64,
+                    vec![
+                        expression(left, &names)?,
+                        expression(right, &names)?,
+                        expression(product, &names)?,
+                    ],
+                ),
+                Assertion::Range { value, bits } => {
+                    if *bits > 64 {
+                        return Err(invalid("word DSL range width"));
+                    }
+                    if *bits < 64 {
+                        call(
+                            &mut chiplets,
+                            Signature::And64,
+                            vec![
+                                expression(value, &names)?,
+                                constant(!mask(*bits)),
+                                constant(0),
+                            ],
+                        );
+                    }
+                }
+                Assertion::Equal { left, right } => zero(
+                    &mut chiplets,
+                    xor(&expression(left, &names)?, &expression(right, &names)?),
+                ),
+            }
+        }
+        let mut output_names = BTreeSet::new();
+        let outputs = self
+            .outputs
+            .iter()
+            .map(|output| {
+                if !valid_name(&output.name)
+                    || !output_names.insert(&output.name)
+                    || output.role.len() > 4096
+                {
+                    return Err(invalid("word DSL output name/role"));
+                }
+                expression(&output.value, &names)
+            })
+            .collect::<Result<_>>()?;
+        let tuple = |ports: &Vec<Expr>| -> Result<Vec<AffineWord>> {
+            if ports.is_empty() || ports.len() > 1024 {
+                return Err(invalid("word DSL resource tuple arity"));
+            }
+            ports.iter().map(|p| expression(p, &names)).collect()
+        };
+        let sends = self.sends.iter().map(tuple).collect::<Result<_>>()?;
+        let receives = self.receives.iter().map(tuple).collect::<Result<_>>()?;
+        let calls = self
+            .calls
+            .iter()
+            .map(|source| {
+                if !valid_name(&source.callee) {
+                    return Err(invalid("word DSL callee name"));
+                }
+                Ok(CompiledCall {
+                    callee: source.callee.clone(),
+                    arguments: source
+                        .arguments
+                        .iter()
+                        .map(|e| expression(e, &names))
+                        .collect::<Result<_>>()?,
+                    results: source
+                        .results
+                        .iter()
+                        .map(|e| expression(e, &names))
+                        .collect::<Result<_>>()?,
+                })
+            })
+            .collect::<Result<_>>()?;
+        let returns = self
+            .returns
+            .iter()
+            .map(|e| expression(e, &names))
+            .collect::<Result<_>>()?;
+        Ok(Compiled {
+            source: self.clone(),
+            layout,
+            chiplets,
+            recipes,
+            outputs,
+            sends,
+            receives,
+            calls,
+            returns,
+        })
+    }
+}
+
+pub fn compile_library(
+    json: &str,
+    externals: &BTreeMap<String, (usize, usize)>,
+) -> Result<Vec<Compiled>> {
+    let sources: Vec<Source> =
+        serde_json::from_str(json).map_err(|e| invalid(format!("word DSL JSON: {e}")))?;
+    if sources.is_empty() || sources.len() > 65536 {
+        return Err(invalid("word DSL directory size"));
+    }
+    let mut directory = externals.clone();
+    for source in &sources {
+        if directory
+            .insert(
+                source.name.clone(),
+                (source.inputs.len(), source.returns.len()),
+            )
+            .is_some()
+        {
+            return Err(invalid("duplicate word DSL component/callee"));
+        }
+    }
+    for source in &sources {
+        for call in &source.calls {
+            if directory.get(&call.callee) != Some(&(call.arguments.len(), call.results.len())) {
+                return Err(invalid("unknown word DSL callee or call arity"));
+            }
+        }
+    }
+    sources.iter().map(Source::compile).collect()
+}
+
+impl Compiled {
+    pub fn source(&self) -> &Source {
+        &self.source
+    }
+    pub fn layout(&self) -> &[LayoutWord] {
+        &self.layout
+    }
+    pub fn chiplets(&self) -> &[ChipletCall] {
+        &self.chiplets
+    }
+    pub fn witness_words(&self) -> usize {
+        self.layout.len()
+    }
+    pub fn sends(&self) -> &[Vec<AffineWord>] {
+        &self.sends
+    }
+    pub fn receives(&self) -> &[Vec<AffineWord>] {
+        &self.receives
+    }
+    pub fn evaluate(&self, inputs: &[u64]) -> Result<Execution> {
+        if inputs.len() != self.source.inputs.len() {
+            return Err(failed("word DSL input arity"));
+        }
+        let mut frame = inputs.to_vec();
+        for recipe in &self.recipes {
+            if frame.len() != recipe.first {
+                return Err(failed("word DSL result layout"));
+            }
+            frame.extend(
+                recipe
+                    .operation
+                    .execute(&values(&recipe.arguments, &frame)?),
+            );
+        }
+        let outputs = values(&self.outputs, &frame)?;
+        let sends = self
+            .sends
+            .iter()
+            .map(|t| values(t, &frame))
+            .collect::<Result<_>>()?;
+        let receives = self
+            .receives
+            .iter()
+            .map(|t| values(t, &frame))
+            .collect::<Result<_>>()?;
+        let calls = self
+            .calls
+            .iter()
+            .map(|call| {
+                Ok(EvaluatedCall {
+                    callee: call.callee.clone(),
+                    arguments: values(&call.arguments, &frame)?,
+                    results: values(&call.results, &frame)?,
+                })
+            })
+            .collect::<Result<_>>()?;
+        let returns = values(&self.returns, &frame)?;
+        let admitted = self.check_native_relations(&frame)?;
+        Ok(Execution {
+            frame,
+            outputs,
+            sends,
+            receives,
+            calls,
+            returns,
+            admitted,
+        })
+    }
+    pub fn generate(&self, inputs: &[u64]) -> Result<Execution> {
+        let execution = self.evaluate(inputs)?;
+        if !execution.admitted {
+            return Err(failed("word DSL chiplet constraint failed"));
+        }
+        Ok(execution)
+    }
+    /// Diagnostic local relation check; this is not a cryptographic verifier.
+    pub fn check_native_relations(&self, frame: &[u64]) -> Result<bool> {
+        if frame.len() != self.witness_words() {
+            return Err(failed("word DSL frame arity"));
+        }
+        for call in &self.chiplets {
+            let p = values(&call.ports, frame)?;
+            let holds = match call.signature {
+                Signature::FieldMul64 => relations::field_mul64_holds(p[0], p[1], p[2]),
+                Signature::And64 => relations::and64_holds(p[0], p[1], p[2]),
+                Signature::AddCarry64(layout) => {
+                    relations::add64_holds(p[0], p[1], p[2], p[3], layout)
+                }
+                Signature::NarrowMul21 => {
+                    p[0] < 1 << 21
+                        && p[1] < 1 << 21
+                        && u128::from(p[0]) * u128::from(p[1]) == u128::from(p[2])
+                }
+                Signature::Shift64(direction) => {
+                    p[0] < 64
+                        && p[2]
+                            == match direction {
+                                Direction::Left => p[1] << (p[0] & 63),
+                                Direction::Right => p[1] >> (p[0] & 63),
+                            }
+                }
+                Signature::CodeByte64 => {
+                    p[4] < 32
+                        && p[5] < 256
+                        && p[5] == (p[(p[4] / 8) as usize] >> (8 * (p[4] % 8))) & 255
+                }
+            };
+            if !holds {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+    pub fn images(&self) -> Result<ComponentImages> {
+        self.images_with_backend(|signature| Ok(signature.builtin_id()))
+    }
+
+    /// Explicit extension hook for a separately justified custom backend.
+    /// Ordinary callers should use images() and its fixed builtin registry.
+    pub fn images_with_backend(
+        &self,
+        mut bind: impl FnMut(&Signature) -> Result<ChipletId>,
+    ) -> Result<ComponentImages> {
+        let mut rows = vec![];
+        let mut invocations = vec![];
+        for call in &self.chiplets {
+            let chiplet = bind(&call.signature)?;
+            let first = rows.len();
+            rows.extend(call.ports.iter().cloned());
+            invocations.push(Invocation {
+                chiplet,
+                image_rows: (first..rows.len()).map(|i| i as u32).collect(),
+            });
+        }
+        let matrix = ComponentMatrix {
+            witness_words: self.witness_words() as u32,
+            rows,
+        };
+        matrix.validate()?;
+        Ok(ComponentImages {
+            matrix,
+            invocations,
+        })
+    }
+    pub fn public_description(&self) -> serde_json::Value {
+        use serde_json::json;
+        let calls: Vec<_> = self.chiplets.iter().map(|call| {
+            let signature = match call.signature {
+                Signature::FieldMul64 => json!({"family":"fieldMul64"}), Signature::And64 => json!({"family":"and64"}),
+                Signature::NarrowMul21 => json!({"family":"narrowMul21"}), Signature::CodeByte64 => json!({"family":"codeByte64"}),
+                Signature::Shift64(direction) => json!({"family":"shift64","direction":direction}),
+                Signature::AddCarry64(layout) => json!({"family":"addCarry64","initialCarry":layout.initial_carry,
+                    "exit":match layout.exit {AddExit::Continue=>"continue",AddExit::Modular=>"modular",AddExit::BindBoolean=>"bindBoolean"}}),
+            };
+            json!({"signature":signature,"ports":call.ports})
+        }).collect();
+        json!({"source":self.source,"witnessWords":self.witness_words(),"chipletCalls":calls,
+            "sends":self.sends,"receives":self.receives})
+    }
+}

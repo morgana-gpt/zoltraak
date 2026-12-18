@@ -1,77 +1,61 @@
-# Operation-preserving word DSL for the chiplet experiment
+# Canonical word DSL and direct EVM source rewriting
 
-This is a migration proposal for the experimental protocol. Chiplet family selection remains subject to the requested design review. The [generic Lean interface](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/ZoltraakEVM/ZkEvm/Experimental/WordIR.lean#L1) is published in `ZkEvm.Experimental.WordIR`; it describes compiler obligations, not a completed protocol or EVM lowering.
+Schema v2 is the source language for the experimental word protocol. Components are authored directly in this language. Its runtime does not recognize old Boolean expressions, choose special lowerings by old component names, or fall back to the schema-v1 importer. The new schema, compiler and direct Lean source are unpublished until task-branch integration.
+
+The Rust entry points are `dsl::word::Source::compile` and `dsl::word::compile_library`. Lean definitions live in `ZkEvm.WordDsl`; direct packed ADD/SUB source lives in `ZkEvm.WordDsl.PackedArithmetic`, exported by `ExportWordDsl.lean`. The schema-v1 importer and source matcher are historical baseline tools behind the separate `word-chiplets-baseline` feature. The canonical `word-chiplets` feature does not expose them.
 
 ## Definitions
 
-A **word carrier** is one 64-bit value in the primary committed component frame. A **width** is an integer from 0 through 64. A carrier has width w when its unsigned value is smaller than 2ʷ; width zero means zero. A width annotation must be enforced by the component/chiplet relation. It cannot be a promise made only by the witness generator.
+A **word** is one 64-bit carrier interpreted in the pinned binary field F64 when used in a field expression. A **named register** identifies a component input or a deterministic instruction result. Declarations include a human-readable role; authors do not need to guess physical offsets.
 
-A **word register** names a carrier. A **word-affine expression** is a constant plus an F64-linear combination of existing registers. F64 addition is XOR in the chosen binary encoding. Such an expression can become a universal-matrix image without allocating a new committed register.
+A **word-affine expression** is a field constant plus named registers multiplied by F64 coefficients. Serialized terms are sorted by register name, have nonzero coefficients and do not repeat registers. XOR is field addition. Integer addition, integer multiplication and shifts are explicit operations with different semantics.
 
-A **chiplet instruction** has a public operation, word-affine arguments and new result registers. A **component body** is a straight-line sequence of these instructions. This does not introduce component calls or call receipts: local arithmetic instructions are collected into the relevant dense chiplet through secondary tiling. Existing execution/resource/callee ports remain word tuples.
+An **instruction** computes named result words and introduces its intrinsic chiplet constraints. Each result occupies a primary word carrier. An **assertion** adds a supported constraint without allocating another result. A width is enforced by an operation or assertion; a name or role description is not a trusted range assumption.
 
-A **trace** contains every instruction's result words. The compiler must bind those results to the primary committed frame, bind input/output widths, and prove the source/target relations agree. An unconstrained advice function is not a lowering witness. The proposed Lean `LoweringWitness` therefore requires a target-frame projection, a decoded trace, exact binding of input/result words, and local soundness/completeness.
+A **component** contains named inputs, instructions, assertions, named output expressions, resource sends/receives, callee observations and return expressions. Resource and call arguments are word-affine expressions. Local instructions do not create execution calls or opcode component IDs: their images go to shared chiplets through the public secondary layout.
 
-## Why a second exporter is needed
+## Operations
 
-The [current Lean exporter](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/ZoltraakEVM/ZkEvm/Circuit/Export.lean#L10-L31) accepts BVExpr, invokes BitVec.bitblast and exports only constants, XOR and AND. The integer/field operation distinction and the identity of additions, slices and narrow products are gone by the JSON boundary. The [Rust importer](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/src/programs/evm/circuit.rs#L220-L274) reconstructs bit references and repacks outputs. Recovering selected patterns after this step is useful for fallback compatibility but is not a dependable primary compiler design.
+| Operation | Semantics and target |
+| --- | --- |
+| `fieldMul` | F64 multiplication; one FieldMul64 invocation. |
+| `and64` | Bitwise conjunction; one And64 invocation. |
+| `add64` | Addition modulo 2⁶⁴, optionally requiring a public final carry; one AddCarry64 invocation. |
+| `sub64` | Subtraction modulo 2⁶⁴, optionally requiring a public borrow; complement plus initial carry one. |
+| `addChain` | Modular multi-limb ADD/SUB; one AddCarry64 invocation per limb and no independent carry-vector witness. |
+| `narrowMul21` | Exact unsigned 21×21→42 integer product, including operand range checks. |
+| `slice` | Fixed extraction; one And64 check with a field-scaled result image. |
+| `fixedShift` | Fixed truncated left/right shift; one And64 check or a zero check. |
+| `shift64` | Bounded variable shift; the shared local Boolean GKR family checks amount < 64. |
+| `codeByte` | Select one of 32 bytes from four code words; a shared Boolean GKR family checks index/result ranges. |
 
-Add a versioned word-operation representation alongside the old Boolean-netlist representation. It should carry component names, input/result widths, word-affine expressions, explicit operation nodes and the existing resource/call ports. Both Lean builders and the Rust DSL should emit the same abstract operation vocabulary before final relation lowering. The experimental backend consumes the word representation directly. Boolean fallback remains an explicit local chiplet instruction; it must not expand an entire word component back into a global Boolean frame.
+Assertions support AND, field multiplication, range and equality. There is no unrestricted host-predicate operation. The witness evaluator reports admission failures; it is not a cryptographic verifier.
 
-The Rust DSL already has a typed component API and a staged word witness program, so retain its advice/call scheduling. Add an operation-preserving backend implementation instead of routing the experimental backend through the existing Boolean-row accumulator. Distinguish `field_mul64` from `integer_mul_narrow`: existing `Builder.mul64` is field multiplication, not integer multiplication.
+Fixed slices do not claim that arbitrary bit projection is F64-linear. For r = slice(a,k,w), the local check is And64(a, windowMask, Xᵏr). Multiplication by nonzero Xᵏ is injective, and the actual masked word has the required unreduced quotient. Fixed left shifts use X⁻ᵏ on the result. These are genuine local AND checks with word-affine images.
 
-## Required word operations
+## Direct packed ADD/SUB
 
-| Source operation | Word-level treatment | Committed results and obligations |
-| --- | --- | --- |
-| XOR, NOT | F64-affine image; NOT is XOR with the all-one word | No nonlinear result register is required solely for the affine expression. |
-| Field multiplication | Field-product chiplet | Product word; F64 multiplication semantics. |
-| AND; OR; select | Bitwise chiplet; OR = XOR plus AND; select(flag, yes, no) = no XOR (mask(flag) AND (yes XOR no)) | Result word; a select flag must be canonical 0/1, distinct from its all-bit mask. |
-| Modular addition | Add chiplet over 64-bit limbs | Result word per limb; derive internal carry vector from a XOR b XOR sum. Public chain boundaries bind carry propagation. |
-| SUB, LT, GT, signed comparisons | Reuse add chain, complement and carry-out view | SUB uses a + NOT b + 1. LT must bind the final carry/borrow bit; signed comparisons first flip the sign bit. |
-| Narrow unsigned multiplication | Narrow integer-product chiplet, initially 21-bit operands and full 42-bit product; the memory midpoint rewrite handles its 22-bit source factor | Product word and actual operand/result range checks. Local proof auxiliaries, if needed, are explicit committed words. |
-| Slice, split, join, fixed shifts, byte windows | Binary-linear word-transform chiplet | Result words, explicit offset/width and exact boundary semantics. This is GF2-linear, generally not F64-linear. |
-| Variable shift, rotate, sign extension | Bounded word-transform construction; share its implementation across opcode families | Explicit domain check and result; high EVM shift/index limbs retain their exceptional semantics. |
-| Zero test, equality, nonzero | Constrained flag plus inverse/bitwise construction selected by the protocol | The flag is canonical and both implications are checked; a guessed flag is insufficient. |
-| BigMul, Keccak | Existing distinguished families | Keep existing word receipts and specialized protocols. |
+The source declares 22 input carriers: run, frame, code, clock, PC, packed hot context, code size, four code limbs, eight stack-value limbs and three previous timestamps. The hot carrier contains gas32, height11 and paid-memory21. The source uses the existing nine-word control tuple directly.
 
-The transform construction is needed even if the first optimized opcode is ADD: hot-context field extraction, code-byte fetch, mask construction and bounded counter checks all use partial words. Multiplication by a constant field element does not implement integer left shift or bit projection in general.
+Instructions are the four-limb arithmetic operation, checked clock/PC increments, a packed hot subtraction, a height slice, a checked index subtraction, the low-PC slice, CodeByte and three checked timestamp subtractions. Assertions check the hot subtraction's gas/height carry taps and the successor height range. These declarations produce the 36-word layout directly. No legacy matcher or rewrite from a 59-word imported program is involved.
 
-## Packing that must be reviewed
+CodeByte takes `[code_word_0, code_word_1, code_word_2, code_word_3, byte_index, result]`. Packed arithmetic supplies byte_index = 31 XOR low_PC. The five-stage byte-selection tree has 248 products. Intermediate mux wires stay in local chiplet workspace rather than the global witness.
 
-The [hot-control transport](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/src/programs/evm/control.rs#L9-L98) packs gas32, stack-height11 and paid-memory21 into one word. This encoding is injective only after checking each width. Preserve that ABI if useful, but model projections and repacking with the binary-linear transform relation. Do not infer three independent unconstrained scalar registers from one incoming carrier.
+`IRs/Experimental-packed-arithmetic.md` records the packed arithmetic construction and its earlier baseline layout. Canonical authoring is now the direct schema-v2 source above. The current scope is executable correctness checks, protocol integration and measurements. Formal equivalence obligations may be recorded, but proving them is outside this pass.
 
-The same rule applies to Rust `pack_input_fields`, paired u32 carriers, selected Boolean flags, sparse Boolean witness columns, EVM's four little-endian 64-bit limbs, and big-endian byte placement inside those EVM words. Bit order and active masks must be explicit. The scalar source guards zero high gas/stack bits today; the new exporter must preserve their meaning as range checks, not erase them because a host type is narrower.
+## Rewriting further families
 
-The [existing Rust addition checker](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/src/dsl/mod.rs#L640-L724) already derives carries from the three words. The new protocol should preserve this useful property while reducing the global Boolean/image representation. It should not reintroduce an independent committed carry word per bit.
+1. Rewrite scalar bookkeeping and common arithmetic with named operations. Preserve shared rare-case bodies and resource/control interfaces; local chiplet calls do not require new opcode component IDs.
+2. Rewrite memory charging explicitly with NarrowMul21, slices, field selection and addition. Keep complete cost bits until affordability is decided and subtract remaining gas immediately. Empty ranges retain arbitrary offsets.
+3. Rewrite copies, variable shifts and serialization with shared local Boolean families and fixed masks/slices. Measure alternatives rather than assuming a word-stage barrel network is efficient.
+4. Rewrite resource/frame and storage families while retaining Keccak and BigMul as distinguished accelerators. External calls remain explicit and resolve through a supplied callee directory.
 
-## Migration order and concrete targets
+Actual scalar multiplication widths are recorded in `IRs/Experimental-word-multiplication-widths.md`. Wider integer helper ABIs do not force every scalar multiply to use a wider engine.
 
-1. Implement pure word addition and its lowering witness, including 64-bit overflow, four-limb propagation and malformed carry-boundary rejection. Connect ADD, SUB, LT and their common gas/clock/stack guard machinery. Preserve shared pessimistic opcode bodies and witness-dependent dispatch IDs; local chiplet calls do not create new opcode components.
-2. Move memory expansion arithmetic to typed narrow-word operations. The [general product](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/ZoltraakEVM/ZkEvm/Circuit/Memory.lean#L71-L103) is exactly 21×22→43 bits; the final cost has 35 bits, even though admitted gas is below 2³². Preserve exact affordability checks and immediate gas subtraction. Do not truncate the cost to 32 bits. Preserve the empty-range rule that arbitrary 256-bit offsets are allowed when length is zero.
-3. Migrate bitwise stack operations, code-byte fetch and word-transform helpers. Use one shared transform implementation for MLOAD/MSTORE, byte copies, calldata/code/return-data copies and shift/index helpers. Keep the existing alignment strategy subject to measurement; adding a new opcode component for every local chiplet instruction would defeat batching.
-4. Migrate high-impact trie/serialization and frame-management components after the primary word path proves stable. Retain Keccak/BigMul accelerator boundaries throughout. Per-component fallback must retain all original guard and port equations while a family is being migrated.
+## Binding, validation and measurements
 
-The retained catalogue reports optimistic ADD/SUB as 37 witness words and 954 Boolean rows, XOR as 33 words and 699 rows, low-index SHL as 65 words and 2,995 rows, low-index SIGNEXTEND as 73 words and 3,505 rows, `memory_grow` as 33 words and 1,967 rows, and `memory_grow_one` as six words and 270 rows. These are [existing catalogue entries](https://github.com/morgana-gpt/zoltraak/blob/4f59bfe1a6ba22a502d95b73983f2361ab924996/IRs/Concrete-costs.csv#L1-L200), not estimates of the new protocol.
+The default `Compiled::images()` binds semantic signatures to the fixed builtin protocol registry, including public addition modes. An explicitly named `images_with_backend` hook is separate. Ordinary callers cannot accidentally substitute a same-arity chiplet through a required numeric-ID callback.
 
-## Evidence required for the experiment
+The compiler rejects duplicate/forward names, malformed result arities, noncanonical affine expressions, invalid parameters, unknown JSON fields and unresolved/mismatched library calls. A compiled component retains immutable source, named layout and public signatures. Program authentication must include carry modes, geometry and source parameters.
 
-Measure committed frame bytes, primary and secondary image bytes, peak resident memory, per-family visits/occupancy, image-map and tiling work, chiplet proving, commitment/opening, and complete proving separately. An addition chiplet reduces Boolean-row/image materialization; it does not automatically imply 64× fewer committed words. The existing backend can already keep some results affine and derive carries.
-
-Use matched pure arithmetic workloads first, then the retained full EVM workloads with identical public statements, gas and storage geometry. Actual complete proofs must verify, and changed sums, overflow bits, range boundaries, transform indices and public bindings must reject. Compare protocol stages under the same allocator, worker count and warm-up conditions; the previous RS64 audit demonstrates why this matters. A kernel-only improvement is not evidence of a complete EVM improvement.
-
-## First operation-preserving exports
-
-The initial working exporter covers the existing optimistic ADD and SUB bodies and the existing general `memory_grow` helper. The new implementation is currently unpublished. Its versioned JSON keeps component names, input/output word positions, zero pins and all resource/call port metadata. Source instruction tags are arithmetic operations rather than fixed chiplet IDs; final lowering into the reviewed chiplet registry remains separate work.
-
-| Exported component | Input words | Source instructions | Output words | Sends / receives |
-| --- | ---: | ---: | ---: | ---: |
-| ADD optimistic body | 25 | 22 | 22 | 4 / 4 |
-| SUB optimistic body | 25 | 22 | 22 | 4 / 4 |
-| General memory growth | 10 | 24 | 6, of which 2 returned | 0 / 0 |
-
-Constants and XOR are affine operands. A four-limb ADD/SUB is one source instruction with four explicit result words and no committed per-bit carries. Scalar width checks, comparisons, word slices, code-byte windows and narrow integer products remain visible. The source currently records memory's 21×22 product honestly; the midpoint lowering described in the multiplication-width inventory can map it into a 21×21 engine.
-
-The emitter assigns result slots in linear time, and the witness evaluator rejects forward references, wrong SSA result offsets, oversized input/constants, invalid width parameters and narrow-product operands outside their declared ranges. It also checks component zero pins. This evaluator supplies source witnesses; it is not a proof system or a replacement for proving each chiplet relation.
-
-Light validation compared all three exported ABIs against the current legacy Lean-generated descriptors, including every send/receive/call field and zero-pin array. Full output vectors matched on 84 boundary cases covering gas/stack/clock overflow, code-byte offsets and memory candidates. These finite comparisons are executable evidence only. The source/target equivalence theorem and integration into the experimental proving backend remain required.
+Compiler/native checks are diagnostics; complete prover/verifier runs establish executable protocol acceptance. Compare frame words, image words, local workspace, proving stages, proof bytes and total time separately under matched allocator, worker and warm-up settings. A smaller frame alone does not establish a full EVM speedup.
