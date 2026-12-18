@@ -154,11 +154,9 @@ fn round_input(fixture: &mut Fixture, salt: u64) -> u64 {
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     for family in 0..3 {
         let range = family * COMPONENTS_PER_FAMILY..(family + 1) * COMPONENTS_PER_FAMILY;
-        let first = range
-            .clone()
-            .find(|&i| !fixture.frames[i].is_empty())
-            .unwrap();
-        fixture.frames[first][0] = salted_record(family, 0, salt).to_vec();
+        if let Some(first) = range.clone().find(|&i| !fixture.frames[i].is_empty()) {
+            fixture.frames[first][0] = salted_record(family, 0, salt).to_vec();
+        }
         let total = fixture.metadata["family_totals"][family].as_u64().unwrap() as u32;
         total.hash(&mut hash);
         for component in range {
