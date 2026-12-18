@@ -77,11 +77,10 @@ def main():
         except BaseException:
             cleanup()
             raise
-        finally:
-            if active is not None and active.poll() is not None:
-                active = None
         if code:
+            cleanup()
             raise subprocess.CalledProcessError(code, command)
+        active = None
     command = ['cargo', 'build', '--release', '--locked', '--offline', '--jobs', '4',
                '--manifest-path', str(HERE/'Cargo.toml'), '--target-dir', str(args.target_dir)]
     build_start = time.monotonic()
