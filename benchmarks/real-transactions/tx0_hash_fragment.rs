@@ -5,6 +5,7 @@ use rcs::dsl::Program;
 use rcs::programs::evm::{copy::MemoryWord, hash_slices, validate};
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 type Frames = Vec<Vec<Vec<u64>>>;
 type MemoryKey = (u64, u64, u64);
@@ -63,6 +64,7 @@ pub fn execute(
         "hash request and successful pending control disagree",
     )?;
     let mut memory = vec![];
+    let mut initial = BTreeMap::new();
     for (namespace, owner, index) in keys {
         let row = lookup((namespace, owner, index))?;
         require(
@@ -81,6 +83,7 @@ pub fn execute(
             timestamp: row[4],
             value: row[5..9].try_into().unwrap(),
         });
+        initial.insert((namespace, owner, index), row);
     }
     let job = json!({"run":request[1],"ticket":request[2],"clock":request[3],
         "source_namespace":request[4],"source_owner":request[5],
@@ -90,6 +93,14 @@ pub fn execute(
         hash.report.request == request,
         "hash service consumed a different request",
     )?;
+    for word in &hash.report.initial_memory {
+        let mut row = vec![1, word.namespace, word.owner, word.index, word.timestamp];
+        row.extend(word.value);
+        require(
+            initial.get(&(word.namespace, word.owner, word.index)) == Some(&row),
+            "hash service initial history was not preflighted from the ledger",
+        )?;
+    }
     let completion = &hash.report.completion;
     require(
         completion.len() == 10
