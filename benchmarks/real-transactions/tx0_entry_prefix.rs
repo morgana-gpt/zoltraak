@@ -602,6 +602,7 @@ pub fn generate(
     program: &Program,
     names: &[String],
     circuits: &[(usize, NamedCircuit)],
+    pure_callees: &BTreeMap<String, NamedCircuit>,
     bundle: &Value,
     facts: &Value,
     boundaries: &Value,
@@ -741,7 +742,37 @@ pub fn generate(
             for (id, circuit) in circuits.iter().filter(|(id, circuit)| {
                 candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
             }) {
-                let outcome = match component_inputs::gather(circuit, &c, |key| l.lookup(key)) {
+                let mut pure_advice = vec![];
+                let outcome = match component_inputs::gather_with_calls(
+                    circuit,
+                    &c,
+                    |key| l.lookup(key),
+                    pure_callees,
+                    |callee, arguments| {
+                        require(
+                            callee.sends.is_empty() && callee.receives.is_empty(),
+                            "pure callback metadata has resource ports",
+                        )?;
+                        let target = names
+                            .iter()
+                            .position(|name| name == &callee.name)
+                            .ok_or_else(|| {
+                                invalid("verified raw pure callee has no compiled ID")
+                            })?;
+                        let execution =
+                            program.run(target as u32, arguments, |_, site, context, count| {
+                                integers::witness_advice(site, context, count)
+                            })?;
+                        validate::local_frames(&program.source, &execution.frames)?;
+                        pure_advice.push(
+                            json!({"component":target,"name":callee.name,"arguments":arguments,
+                            "outputs":execution.outputs,"recorded_as_extra_frames":false}),
+                        );
+                        // These are advice-only computations. The caller's
+                        // actual execution emits its own nested helper frames.
+                        Ok(execution.outputs)
+                    },
+                ) {
                     Ok(outcome) => outcome,
                     Err(error) => {
                         diagnostics.push(
@@ -798,7 +829,7 @@ pub fn generate(
                 }
                 let messages = validate::word_messages(&program.source, &execution.frames)?;
                 audit_gathered(&gathered, &messages)?;
-                chosen = Some((*id, gathered, execution.frames));
+                chosen = Some((*id, gathered, execution.frames, pure_advice));
                 break;
             }
             if chosen.is_some() {
@@ -820,7 +851,7 @@ pub fn generate(
                 "candidate_diagnostics":diagnostics});
             break None;
         };
-        let Some((id, gathered, frames)) = selected else {
+        let Some((id, gathered, frames, pure_advice)) = selected else {
             break;
         };
         let name = &names[id];
@@ -865,7 +896,7 @@ pub fn generate(
             )?;
         }
         gather_audits.push(json!({"sequence":index,"component":id,"name":name,
-            "canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
+            "pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
         append(&mut body_frames, frames)?;
@@ -963,12 +994,23 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         sha(&bundle_bytes) == tx0_root_prelude::BUNDLE_SHA && sha(&host_bytes) == STEPS_SHA,
         "pinned actual input SHA mismatch",
     )?;
-    // Retain only source opcode bodies, not all helper netlists twice.
-    let circuits: Vec<(usize, NamedCircuit)> = serde_json::from_str::<Vec<NamedCircuit>>(&source)?
+    // Retain exact original descriptors only for attempted opcode bodies and
+    // verifiably pure callees. No helper metadata is inferred from host code.
+    let mut circuits = vec![];
+    let mut pure_callees = BTreeMap::new();
+    for (id, circuit) in serde_json::from_str::<Vec<NamedCircuit>>(&source)?
         .into_iter()
         .enumerate()
-        .filter(|(_, c)| c.name.starts_with("opcode_"))
-        .collect();
+    {
+        if circuit.receives.is_empty() && circuit.sends.is_empty() {
+            require(
+                pure_callees.insert(circuit.name.clone(), circuit).is_none(),
+                "duplicate raw pure callee",
+            )?;
+        } else if circuit.name.starts_with("opcode_") {
+            circuits.push((id, circuit));
+        }
+    }
     let (program, names) = rcs::programs::evm::circuit::compile(&source, 0)?;
     require(
         names.len() == 897,
@@ -978,6 +1020,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         &program,
         &names,
         &circuits,
+        &pure_callees,
         &bundle,
         &facts,
         &boundaries,
