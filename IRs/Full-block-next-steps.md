@@ -140,6 +140,17 @@ block path and its weighted occupancy/IOP measurements are completed.
    [resolver regression evidence](../benchmarks/real-transactions/resolver-replay-v1/README.md),
    [consecutive admitted-message aggregate](../benchmarks/real-transactions/message-prefix-0-1-v1/README.md).
 
+   The next actual transaction-3 witness now closes all 11,426 trace positions,
+   including five bucket-3 divisions and 27 constrained 256-bit MULMOD calls.
+   Its 30,390 visits and allocator 790→1,110 extend the retained 0/1/2 prefix.
+   The corrected guarded verifier-only consumer and separate canonical
+   signature recovery of all 30 signed envelopes also pass. These close
+   specific integration gates; complete transaction/block acceptance remains
+   unfinished.
+   [Transaction-3 witness](../benchmarks/real-transactions/indexed-message-tx03-v1/README.md),
+   [guarded final-verifier gate](../benchmarks/real-transactions/guarded-verifier-only-v1/README.md),
+   [actual signed-envelope recovery](../benchmarks/real-transactions/signature-decoder-actual30-v1/README.md).
+
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
    providers and boundary adapters. Count actual retained Boolean packs and

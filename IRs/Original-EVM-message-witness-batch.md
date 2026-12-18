@@ -51,3 +51,11 @@ transaction admission, signatures, preparation/fee transitions, or full block
 validity. Native receipts remain explicit pending independent recovery checks.
 It neither forecasts performance nor claims Osaka conformance from this
 historical restricted-overlap run.
+
+A retained prefix can be reused with `--resume-manifest` and its exact reviewed
+`--resume-manifest-sha256`. The controller rehashes every retained artifact,
+checks typed claims and complete physical arrays/counts against the same fixed
+source/input inventory, and continues from the actual last allocator. This is
+producer checkpoint recovery. The aggregate proof producer must still validate
+all retained frames under the actual Program; a checkpoint flag never accepts
+a proof or replaces local constraints.
