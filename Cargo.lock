@@ -424,7 +424,7 @@ dependencies = [
 [[package]]
 name = "experimental_keccak_gkr"
 version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+source = "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#202fbd13a6e521e406ddf449320ca935b72e2cd5"
 dependencies = [
  "experimental_parallel",
  "experimental_pcs",
@@ -459,7 +459,7 @@ dependencies = [
 [[package]]
 name = "experimental_pcs"
 version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+source = "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#202fbd13a6e521e406ddf449320ca935b72e2cd5"
 dependencies = [
  "experimental_parallel",
  "experimental_primitives",
@@ -1313,7 +1313,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "verifier"
 version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+source = "git+https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#202fbd13a6e521e406ddf449320ca935b72e2cd5"
 
 [[package]]
 name = "version_check"

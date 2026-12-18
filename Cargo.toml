@@ -41,7 +41,9 @@ zoltraak-witness = { path = ".local/witness" }
 fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 
 [patch."https://github.com/morgana-proofs/leanVM"]
-experimental_pcs = { git = "https://github.com/morgana-gpt/leanVM", rev = "14c0cd86e2fc3e48a52b66092a9e5950fd06d093" }
+experimental_keccak_gkr = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
+verifier = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
+experimental_pcs = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
 
 [[example]]
 name = "boolean"
