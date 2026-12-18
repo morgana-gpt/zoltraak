@@ -1,0 +1,28 @@
+{
+  "source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "dependency_search_directory": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps",
+  "artifacts": [
+    {
+      "name": "librcs-263a2de857d38033.rlib",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+      "sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+      "bytes": 32015964
+    },
+    {
+      "name": "librcs-263a2de857d38033.rmeta",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rmeta",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rmeta",
+      "sha256": "dbf06dc6913dbea6c9ff083548f256c3f0da537aa9e523017f0a42d574b8a121",
+      "bytes": 12632587
+    },
+    {
+      "name": "word-transport-proof",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/word-transport-proof",
+      "sha256": "c6280a71e84eb731a59d5f20fbad1e83aa3c693b098ac4a454d73db786953259",
+      "bytes": 3720032
+    }
+  ],
+  "scope": "Explicit callable/resource linker; complete WHIR checks plus three-ADD/STOP public-boundary fragment; no full transaction or world-state claim"
+}
