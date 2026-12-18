@@ -8,6 +8,8 @@
 mod component_inputs;
 #[path = "message_claim.rs"]
 mod message_claim;
+#[path = "message_empty_root.rs"]
+mod message_empty_root;
 #[path = "message_empty_transfer.rs"]
 mod message_empty_transfer;
 #[path = "message_exp_fragment.rs"]
@@ -2543,6 +2545,99 @@ pub fn generate(
         indexed || (transaction_index == 0 && initial_next_owner == 1),
         "legacy mode is pinned to transaction0 and initial allocator1",
     )?;
+    if indexed
+        && host["trace"]["steps"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+    {
+        let transaction = &bundle["transactions"][transaction_index]["original_transaction"];
+        require(
+            num(&host["trace"]["steps_total"])? == 0
+                && host["index"] == transaction_index
+                && host["hash"] == transaction["hash"]
+                && resources["transaction_index"] == transaction_index
+                && resources["transaction_hash"] == transaction["hash"]
+                && resources["bundle_sha256"] == tx0_root_prelude::BUNDLE_SHA
+                && resources["complete"] == true
+                && resources["error"].is_null()
+                && facts["bundle_sha256"] == tx0_root_prelude::BUNDLE_SHA
+                && facts["parent_state_root"] == bundle["parent_header"]["stateRoot"],
+            "zero-trace indexed input identity/completeness",
+        )?;
+        let records = resources["records"]
+            .as_array()
+            .ok_or_else(|| invalid("zero-trace root resource records missing"))?;
+        require(
+            records.len() == 2
+                && records[0]["event"] == "call_start"
+                && records[1]["event"] == "call_end"
+                && records.iter().all(|row| {
+                    row["host_frame_id"] == 0 && row["parent_host_frame_id"].is_null()
+                })
+                && records[0]["scheme"] == "Call"
+                && records[0]["is_static"] == false
+                && records[0]["caller"] == transaction["from"]
+                && records[0]["code_address"] == transaction["to"]
+                && records[0]["storage_address"] == transaction["to"]
+                && records[0]["value"] == transaction["value"],
+            "zero-trace actual root context",
+        )?;
+        for descriptor in ["calldata_blob", "returndata_blob"] {
+            let record = &records[usize::from(descriptor == "returndata_blob")];
+            let digest = record[descriptor]["sha256"]
+                .as_str()
+                .ok_or_else(|| invalid("zero-trace root blob digest missing"))?;
+            let bytes = hex(&resources["blobs"][digest])?;
+            require(
+                bytes.is_empty()
+                    && sha(&bytes) == digest
+                    && num(&record[descriptor]["bytes"])? == 0,
+                "zero-trace actual root input/output bytes",
+            )?;
+        }
+        let checked_data = trie_data
+            .ok_or_else(|| invalid("zero-trace root needs checked indexed P/Q providers"))?;
+        require(
+            checked_data["candidate_message"]
+                == boundaries["transactions"][transaction_index]["candidate_message"],
+            "zero-trace selected candidate claim differs from independent phase",
+        )?;
+        let empty = message_empty_root::execute(
+            program,
+            names,
+            boundaries,
+            checked_data,
+            transaction_index,
+            &[27, initial_next_owner],
+        )?;
+        require(
+            num(&records[0]["gas_in"])? == empty.witness.claim.admission.gas
+                && num(&records[1]["gas_out"])? == empty.witness.claim.expected.summary.unused_gas
+                && num(&records[1]["refund_counter_before_cap"])? == empty.witness.claim.expected.summary.refund_bits,
+            "zero-trace source result differs from observed root gas/refund",
+        )?;
+        let steps: Vec<Value> = serde_json::from_value(empty.plan["steps"].clone())?;
+        let counts: Vec<_> = empty.witness.frames.iter().map(Vec::len).collect();
+        let mut report = json!({
+            "scope":"CLOSED actual empty-root original-component admitted-message witness; no proof or full transaction-validity claim",
+            "transaction_hash":transaction["hash"],"transaction_index":transaction_index,"indexed_mode":true,
+            "source_components":names.len(),"initial_next_owner":empty.initial_allocator[1],
+            "counts":counts,"visits":empty.validation.total_visits,
+            "active_components":counts.iter().filter(|count|**count>0).count(),
+            "body_visits":0,"trace_sequence_next":0,"completed_non_call_opcode_steps":0,
+            "closed_message":true,"open_packets":[],"open_packet_rows":0,
+            "message_claim":&empty.witness.claim,"message_validation":&empty.validation,
+            "empty_root":empty.metadata});
+        report.as_object_mut().unwrap().extend(json!({
+            "root_phase_recipe_steps":steps.len(),"root_terminal_generated":true,"trie_witness_validated":true,
+            "locally_valid":true,"private_endpoints_used_as_claim_authority":false,
+            "proof_generated":false,"full_transaction_validity":false,"trie_authenticated":false,
+            "native_receipts":[],"pending_native_checks":0,"native_crypto_checked":false,
+            "initial_control":null,"final_control":null,"current_frontier":null,
+            "compiled_pure_setup":{"status":"not_required","scope":"explicit source empty-root recipe; no opcode gather"}
+        }).as_object().unwrap().clone());
+        return Ok((empty.witness.frames, steps, report));
+    }
     let reference_prefix = !indexed;
     // Names locate roots only; all purity/ABI evidence comes from this Program.
     let pure_roots = [
