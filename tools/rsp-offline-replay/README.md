@@ -34,8 +34,8 @@ python3 tools/rsp-offline-replay/run.py \
 
 No generic fixture is silently substituted on failure. A successful host replay is a reference-execution/input-consistency milestone; the original component witness adapter and actual Zoltraak proof remain separate work.
 
-## Next source-only instrumentation checkpoint
+## Checked native-byte and transaction-delta instrumentation
 
-After the checked `4e736dd` replay, the source adds exact native input/output bytes up to 4,096 bytes per side (with explicit truncation flags) and a `state-delta-NN.json` for each committed transaction. Those changes have not yet been compiled or replayed. The original checked evidence and 288,527-step output remain unchanged.
+After the checked `4e736dd` replay, source `5fdf0a3f2a8f11dae50384b67522c88264f2376e` adds exact native input/output bytes up to 4,096 bytes per side (with explicit truncation flags) and a `state-delta-NN.json` for each committed transaction. One cached build/replay passed with step records disabled. Every original receipt/gas/log/output and aggregate trace metric matches the accepted full-step replay, and the final change-set file hash is identical. The original checked evidence and 288,527-step output remain unchanged. Compact hashes and the two exact native receipts are in `benchmarks/real-transactions/rsp-host-deltas-v1`.
 
 Each delta has schema version 1, original bundle hash, transaction index/hash and the same lowercase `accounts` map shape as the final change set: `exists`, `nonce`, `balance`, `code_hash`, `storage_reset`, `storage_changes`, including zero writes. It includes irreversible nonce/prepayment and fee/refund changes from the actual Revm transaction, before the block's later withdrawals. Applying the deltas in order to the authenticated parent supports independent prefix-root reconstruction; it does not make a supplied prefix an authoritative circuit admission. In particular the prestate of transaction 29 must include transactions 0 through 28.
