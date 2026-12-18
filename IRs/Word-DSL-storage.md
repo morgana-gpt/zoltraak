@@ -46,8 +46,40 @@ One complete fragment runs TSTORE, TLOAD and STOP: gas 500 → 300, stack height
 
 The two proofs pass; five locally valid forged previous-value, journal-time/frontier/head or underpriced-warm controls reject. Two trailing-data controls reject. The 210 TSTORE native boundary cases include zero/max paid memory extent as well as gas, stack height and static mode. Exact layouts, proof sizes and artifact provenance are in [storage-program-validation.json](../benchmarks/word-chiplets/storage-program-validation.json).
 
-The initial journal zero triples and head remain explicit boundary data in these fragments. Their separately implemented typed declaration provider is being integrated; the general scratch provider does not establish the triple/head contract.
+The initial journal zero triples and head remain explicit in those retained fragments. The [typed journal provider](Word-DSL-journal-declarations.md) now separately closes both storage sequences and a sixteen-TSTORE sequence using one authorized channel-108 token, with no external head or per-cell journal endpoints. The general scratch provider does not establish that triple/head contract.
+
+## Definition 4. SSTORE price and refund delta
+
+Let O be the transaction-original value, C the current value, N the requested new value, and w the canonical slot-warmth flag. Equality compares all four limbs. The warm base charge is 100 if C = N or O ≠ C; otherwise it is 20000 when O = 0, and 2900 when O ≠ 0. The complete charge is the warm base plus 2100 when w = 0.
+
+The signed refund delta is defined by these cases:
+
+- If C = N, the delta is zero.
+- If C ≠ N and O = C, the delta is 4800 exactly when O ≠ 0 and N = 0; otherwise it is zero.
+- If C ≠ N and O ≠ C, subtract 4800 when O ≠ 0 and C = 0, add 4800 when O ≠ 0 and N = 0, and add a reset refund when N = O. That reset refund is 19900 for O = 0 and 2800 otherwise.
+
+The actual delta lies between −4800 and 19900. Its carrier is the corresponding 64-bit two's-complement word. The helper computes exact OR reductions for six equality/zero flags, then constrained integer additions/subtraction and field selections on canonical flags. It never substitutes an XOR checksum or field fingerprint for full-width equality. Its callable signature is thirteen words in (O[4], C[4], N[4], w) and three out (charge, signed delta, C-equals-N).
+
+## SSTORE (0x55) conformations
+
+There are four successful bodies: warm/cold crossed with changed/unchanged. All check static mode is disabled, gas is strictly greater than 2300, stack height is between 2 and 1024, and the full charge fits the remaining gas. The gas sentry checks the bit-32 carry of a packed subtraction directly, without extracting a separate gas word. Packed charge subtraction also prevents borrowing across gas, height and paid memory fields.
+
+An unchanged body uses the requested new stack value directly as its incoming current-KV payload. History matching therefore certifies C = N without another four-word advice vector or equality circuit. It charges 100 warm or 2200 cold, and needs no original-value read, refund-counter access or pricing call. A cold unchanged body still journals the slot-warmth transition.
+
+A changed body supplies original/current/new arguments to the actual pricing helper. Its receipt binds charge and signed delta and binds C-equals-N to literal zero. It updates signed 64-bit refund field 0x103 and rejects signed overflow. It journals the prior persistent value; a cold body also journals prior zero warmth. Every triple is written at the opcode clock, with one actual prior timestamp per triple. Warmth/store undo entries need not have equal prior timestamps.
+
+| Source | Primary words | Arithmetic image words |
+| --- | ---: | ---: |
+| SSTORE pricing helper | 54 | 129 |
+| Warm unchanged | 45 | 87 |
+| Cold unchanged | 51 | 102 |
+| Warm changed | 71 | 132 |
+| Cold changed | 74 | 142 |
+
+Changed-body totals exclude the separate helper visit; both visits and their receipt are included in the linked proofs. These are actual word layouts, not estimates from Boolean widths.
+
+The [validation record](../benchmarks/word-chiplets/persistent-store-validation.json) contains one complete pricing-helper proof covering 128 cases and five connected SSTORE/STOP proofs covering all four bodies, including a negative refund delta. It records 1260 gas/height/static/paid-extent boundaries and six rejected incorrect-result, wrong unchanged-history or forged caller-charge cases. A correspondingly altered public halt-gas claim cannot rescue the forged charge. Initial state, original values, refund fields and journal endpoints remain explicit; this is not state-root authentication or fault completeness.
 
 ## Remaining integration
 
-SSTORE still needs its direct pricing/refund bodies. Successful TSTORE/SLOAD bodies need their completed-next-fault conformations and all dynamic source-fault coverage. Actual journal initialization and global owner/generation freshness remain provider obligations. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
+Successful storage bodies still need their completed-next-fault conformations and all dynamic source-fault coverage. Global owner/generation freshness remains an admission obligation. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
