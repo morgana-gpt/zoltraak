@@ -1,0 +1,44 @@
+{
+  "scope": "Bind existing combined-BE controls and compare every retained BE stream.",
+  "source_commit": "e27b8e8fd53d66aa84b167ef96f999dba98203d0",
+  "compiled_source_commit": "7f0e07b897a957f47512fed9e44a43cd091d9570",
+  "BE_retained_streams_byte_identical": 18,
+  "BE_valid_full_proofs": 15,
+  "BE_generated_false_proof_rejections": 11,
+  "LE_and_side17_retained_streams_byte_identical": 12,
+  "fused_BE_counts": [
+    1,
+    513
+  ],
+  "fused_BE_midpoint_false_proof_rejected": true,
+  "fused_generic_retained_streams": 63,
+  "short_staged_retained_streams": 20,
+  "large_staged_retained_streams": 4,
+  "legacy_retained_anchors": 2,
+  "BE_proof_sha256": {
+    "be-0-staged.proof": "66e4600ccc4d775521623af1791d7e27a8ac006fca3c950671ce9ebf6a168df6",
+    "be-1-bypass.proof": "c9c0d876a0c2247d04d5bfbd70e596304b4927e1634d15e5385a2d5553cb5028",
+    "be-1-dense.proof": "ff1551d61ec4466490f4e46be888da0b2f8773ef99d5ea6bdb290b37f46cb0a3",
+    "be-1-factored.proof": "04bd48323dcc6f024855fe263f8e138da16506012eef2fe1a653a820b20f0bbc",
+    "be-1-fused.proof": "5183859422af4317c13e110555d3b995b23db2ba6f69af87f7e37cb3d209d9ec",
+    "be-1-staged.proof": "682e09fa8be7202dbe9b3bb1d3eaa75e73379ff144ae1d1e9f8048dfe5ccc02b",
+    "be-3-bypass.proof": "79d1dc0dcda85fa72a8b62b7d0fc120fc010dac1e01cf12db4dc5a6a0611405d",
+    "be-511-staged.proof": "3402002c8395d1072869b89c470727989fbd3392a97b6ede019368480a419b86",
+    "be-512-staged.proof": "45a1de87881d64d7a59f953dbd4703212eb539c2431bd6a82662b20aeb4658db",
+    "be-513-bypass.proof": "7ce586e06cb3f0a18d84bf007b06c607dd40588f681e6fea9d6872ec8f3741a2",
+    "be-513-fused.proof": "e5e1401a162fed81f666e5e17a222ab7d7c6ebc50bb45b12a347fe49749d1acb",
+    "be-513-staged.proof": "a491171c89fb4c9bfe54a3febb5c13070ee6f2dcc33bfb25006667628db82e55",
+    "be-dsl-receipts.proof": "8b708840cb8995943d2825cde11f4968afeea62862d99922361ec1a82c184986",
+    "false-call-receipt.proof": "e7cdcdda821579bafde1ce119769e2ebe52a2ce3bd05528c044f962e7f013ad6",
+    "false-port-0.proof": "8ff55c44692bbf23a90ac371e8b81e28bb4787b4e6743b5c4ddf5a162b2a1074",
+    "false-port-25.proof": "a8b8e3503f70482b160ff80a089ddc3f9a64774da91fd38f16dffc92e140362f",
+    "false-port-50.proof": "1855f8db9508265bbb3a409f6d41c17751ac6db1ff3c9160d32d02e0809326c1",
+    "mixed-le3-be1.proof": "e274a82f1714322ed884e7a774be798b0cb00c3986241da21cb2e9012943169f"
+  },
+  "input_manifest_sha256": {
+    "runtime-manifest.json": "48621a4c1e8c1c31491f3648e78cd752d70d23d1a52b06c29901abb07556e3d7",
+    "be-controls/manifest.json": "dc9fca28164c8e8d314c825bcfe1fd58aed8338afa6141d3c1eccb4c056960ec",
+    "gate-manifest.json": "a9055b794281cf0ef1e382cf8469284de35b4b1bf0d2be48b49ec912068a54eb",
+    "homogeneous/manifest.json": "708ab3790f801b7a41818cfa30328ed309069dfef8d71f3081c8f0623fe8a26c"
+  }
+}

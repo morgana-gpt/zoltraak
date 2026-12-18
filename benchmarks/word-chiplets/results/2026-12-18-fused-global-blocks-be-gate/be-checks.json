@@ -1,0 +1,132 @@
+{
+  "BE_count_ceiling_rejections": 1,
+  "allocator": "system",
+  "generated_complete_false_proof_rejections": 11,
+  "malformed_or_trailing_rejections": 15,
+  "native_basis_cases": 1601,
+  "native_changed_port_rejections": 75,
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "records": [
+    {
+      "count": 0,
+      "kind": "raw_BE",
+      "mode": "staged",
+      "proof_bytes": 58272,
+      "proof_file": "be-0-staged.proof",
+      "verified": true
+    },
+    {
+      "count": 1,
+      "kind": "raw_BE",
+      "mode": "dense",
+      "proof_bytes": 77360,
+      "proof_file": "be-1-dense.proof",
+      "verified": true
+    },
+    {
+      "count": 1,
+      "kind": "raw_BE",
+      "mode": "factored",
+      "proof_bytes": 76176,
+      "proof_file": "be-1-factored.proof",
+      "verified": true
+    },
+    {
+      "count": 1,
+      "kind": "raw_BE",
+      "mode": "staged",
+      "proof_bytes": 80072,
+      "proof_file": "be-1-staged.proof",
+      "verified": true
+    },
+    {
+      "count": 1,
+      "kind": "raw_BE",
+      "mode": "bypass",
+      "proof_bytes": 81840,
+      "proof_file": "be-1-bypass.proof",
+      "verified": true
+    },
+    {
+      "count": 1,
+      "kind": "raw_BE",
+      "mode": "fused",
+      "proof_bytes": 78008,
+      "proof_file": "be-1-fused.proof",
+      "verified": true
+    },
+    {
+      "count": 3,
+      "kind": "raw_BE",
+      "mode": "bypass",
+      "proof_bytes": 79840,
+      "proof_file": "be-3-bypass.proof",
+      "verified": true
+    },
+    {
+      "count": 511,
+      "kind": "raw_BE",
+      "mode": "staged",
+      "proof_bytes": 143968,
+      "proof_file": "be-511-staged.proof",
+      "verified": true
+    },
+    {
+      "count": 512,
+      "kind": "raw_BE",
+      "mode": "staged",
+      "proof_bytes": 142928,
+      "proof_file": "be-512-staged.proof",
+      "verified": true
+    },
+    {
+      "count": 513,
+      "kind": "raw_BE",
+      "mode": "staged",
+      "proof_bytes": 143584,
+      "proof_file": "be-513-staged.proof",
+      "verified": true
+    },
+    {
+      "count": 513,
+      "kind": "raw_BE",
+      "mode": "bypass",
+      "proof_bytes": 144064,
+      "proof_file": "be-513-bypass.proof",
+      "verified": true
+    },
+    {
+      "count": 513,
+      "kind": "raw_BE",
+      "mode": "fused",
+      "proof_bytes": 142912,
+      "proof_file": "be-513-fused.proof",
+      "verified": true
+    },
+    {
+      "counts": [
+        3,
+        1
+      ],
+      "kind": "mixed_LE_BE",
+      "mode": "staged",
+      "proof_bytes": 100936,
+      "verified": true
+    },
+    {
+      "count": 3,
+      "hidden_midpoint_words": 25,
+      "images_per_call": 75,
+      "kind": "exported_BE_DSL_with_call_receipts",
+      "primary_words_per_call": 75,
+      "proof_bytes": 78704,
+      "source_trace_words": 50,
+      "verified": true
+    }
+  ],
+  "scope": "explicit BE Keccak GKR specialization and actual global commitment/transport; no EVM SHA3 or sponge claim",
+  "unrelated_side18_capacity_preserved": true,
+  "valid_complete_proofs": 15,
+  "wrong_public_key_rejections": 2
+}
