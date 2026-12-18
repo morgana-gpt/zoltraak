@@ -104,8 +104,8 @@
     },
     {
       "name": "immutable_input_compiled.rs",
-      "bytes": 5342,
-      "sha256": "ea862d9c28a308a79ea09f403cfd951f81b0b024c1bbd64fe2585e24caa83c2a"
+      "bytes": 5283,
+      "sha256": "e69b28343e546d30872994b4a2a6dbc51264f207c14f47d6be40a8a47165d9ae"
     },
     {
       "name": "storage-stop-sources.json",
