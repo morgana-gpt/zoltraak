@@ -1,0 +1,150 @@
+{
+  "source_bodies": 14,
+  "complete_linked_proofs_accepted": 4,
+  "forged_tuple_data_controls_rejected": 5,
+  "direct": {
+    "allocation_snapshot_guards": 8,
+    "geometry": [
+      {
+        "arithmetic_images": 0,
+        "name": "code_empty_anchor",
+        "primary_words": 1
+      },
+      {
+        "arithmetic_images": 3,
+        "name": "code_load_empty",
+        "primary_words": 6
+      },
+      {
+        "arithmetic_images": 0,
+        "name": "code_load_scan_only_empty",
+        "primary_words": 5
+      },
+      {
+        "arithmetic_images": 15,
+        "name": "code_load_direct",
+        "primary_words": 8
+      },
+      {
+        "arithmetic_images": 53,
+        "name": "code_load_snapshot",
+        "primary_words": 17
+      },
+      {
+        "arithmetic_images": 53,
+        "name": "code_load_scan_only_snapshot",
+        "primary_words": 17
+      },
+      {
+        "arithmetic_images": 5,
+        "name": "code_load_after_copy",
+        "primary_words": 8
+      },
+      {
+        "arithmetic_images": 318,
+        "name": "code_scan_direct_full",
+        "primary_words": 98
+      },
+      {
+        "arithmetic_images": 392,
+        "name": "code_scan_direct_partial",
+        "primary_words": 116
+      },
+      {
+        "arithmetic_images": 323,
+        "name": "code_scan_snapshot_full",
+        "primary_words": 101
+      },
+      {
+        "arithmetic_images": 397,
+        "name": "code_scan_snapshot_partial",
+        "primary_words": 119
+      },
+      {
+        "arithmetic_images": 72,
+        "name": "code_scan_done",
+        "primary_words": 36
+      },
+      {
+        "arithmetic_images": 69,
+        "name": "code_scan_only_done",
+        "primary_words": 35
+      },
+      {
+        "arithmetic_images": 5,
+        "name": "code_load_hash_complete",
+        "primary_words": 12
+      }
+    ],
+    "linked_direct_cases": [
+      {
+        "carried_final_skip": 32,
+        "code_size": 23,
+        "delegation_property": [
+          2459565876494606975,
+          2459566121307742754,
+          4867629602,
+          0
+        ],
+        "jump_target": 10,
+        "proof_bytes": 75280,
+        "semantic_words": 1
+      },
+      {
+        "carried_final_skip": 32,
+        "code_size": 32,
+        "delegation_property": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jump_target": 0,
+        "proof_bytes": 72024,
+        "semantic_words": 1
+      },
+      {
+        "carried_final_skip": 32,
+        "code_size": 70,
+        "delegation_property": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jump_target": 33,
+        "proof_bytes": 74576,
+        "semantic_words": 3
+      }
+    ],
+    "locally_valid_or_public_tuple_controls_rejected": 3,
+    "scope": "Direct allocation, scan cursor loop, ROM/bitmap/property/tail declarations, hash-completion adapter and an actual JUMP connected through the resource permutation. The hash request/completion pair is an explicit external accelerator boundary; Keccak computation and the authenticated expected account-code hash are not established."
+  },
+  "snapshot": {
+    "active_source_names": [
+      "code_load_scan_only_snapshot",
+      "code_load_after_copy",
+      "code_scan_snapshot_partial",
+      "code_scan_only_done",
+      "copy_resource_fragment_separate_source_0_target_0",
+      "copy_resource_dispatch_fragment_forward",
+      "copy_resource_slice_next",
+      "copy_resource_slice_done"
+    ],
+    "bitmap": 17,
+    "code_size": 7,
+    "copy_completion_clock": 12,
+    "engine_visits": 4,
+    "forged_consistent_rom_and_wrong_copy_ticket_rejected": 2,
+    "next_skip": 31,
+    "proof_bytes": 75032,
+    "ready_clock": 14,
+    "scope": "One actual scan-only RAM snapshot through the shared copy engine, genuine whole completion, loader continuation, partial scanner and finalizer. Public boundary supplies independent initial/final source and fresh-zero RAM histories and receives the real scratch declaration demand; that declaration provider and initial source authentication are not claimed here. No external copy completion, cursor or bitmap fact is supplied.",
+    "source_address": 5
+  },
+  "remaining_obligations": "Actual Keccak backend and caller expected-hash binding; initial source authentication and scratch declaration provider; root authorization of global owner frontier and empty code. The empty-anchor/empty-reply sources compile but have no separate connected fixture in this checkpoint. No complete EVM execution claim.",
+  "runtime_source": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "copy_engine_source": "fae54e67ef897bc8b55a2173931108c9774ec3e4",
+  "retained_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/code-loading-v1"
+}
