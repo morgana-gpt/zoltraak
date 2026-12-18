@@ -1,8 +1,8 @@
 //! Bounded complete staged transport controls, not performance medians.
 #[path = "old_new_add.rs"]
-mod addition;
+pub(crate) mod addition;
 #[path = "opening_profile.rs"]
-mod canonical;
+pub(crate) mod canonical;
 use primitives::field::F64;
 use rcs::word_chiplets::{
     matrix::{AffineWord, ComponentMatrix, WordTerm},
@@ -16,7 +16,7 @@ use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 type Frames = Vec<Vec<Vec<u64>>>;
-fn controls(key: &WordProgram, proof: &[u8]) -> usize {
+pub(crate) fn controls(key: &WordProgram, proof: &[u8]) -> usize {
     let mut n = 0;
     for index in [0, proof.len() / 2, proof.len() - 1] {
         let mut bad = proof.to_vec();
@@ -29,7 +29,7 @@ fn controls(key: &WordProgram, proof: &[u8]) -> usize {
     assert!(!key.verify(&trailing));
     n + 1
 }
-fn bus(n: u32, m: u32) -> Outcome<(WordProgram, Frames)> {
+pub(crate) fn bus(n: u32, m: u32) -> Outcome<(WordProgram, Frames)> {
     assert!(n == m || n == m + 1);
     let components = vec![
         ComponentImages {
@@ -100,7 +100,7 @@ fn bus(n: u32, m: u32) -> Outcome<(WordProgram, Frames)> {
         frames,
     ))
 }
-fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
+pub(crate) fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
     let first = AffineWord::new(
         7,
         [WordTerm {
@@ -133,7 +133,7 @@ fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
         frames,
     ))
 }
-fn reused_sources(n: u32) -> Outcome<(WordProgram, Frames)> {
+pub(crate) fn reused_sources(n: u32) -> Outcome<(WordProgram, Frames)> {
     let mut component = ComponentImages {
         matrix: ComponentMatrix {
             witness_words: 5,
