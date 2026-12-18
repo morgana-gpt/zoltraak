@@ -1,0 +1,774 @@
+{
+  "scope": "Run four complete backends on three mixed layouts and the million-ADD anchor.",
+  "driver_source_commit": "770a388729e578f02bd3e18f1204a0754f872158",
+  "runtime_source_commit": "81eaa7abc85080043eb1f1ec37a317918e8bba17",
+  "original_runtime_manifest_sha256": "0f1118ad6b1a41e3e637257129b63d7337147f6a9b571e09b71d89ab53f4eb74",
+  "libraries": [
+    {
+      "target": "unicode_ident",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-ident@1.0.27",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libunicode_ident-4ebb927eb458ccf6.rlib",
+      "sha256": "1d542cd3e4a65c95a4bc1dbfb6c1aadd3d03e1585ff7c96a3181a45346ff2e64"
+    },
+    {
+      "target": "typenum",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#typenum@1.20.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtypenum-c954f7901cd70df9.rlib",
+      "sha256": "7f7362f838401208726922acf86419414c783f8afba3b1390b7209797a5a30e3"
+    },
+    {
+      "target": "proc_macro2",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libproc_macro2-b93b7d9650a462f7.rlib",
+      "sha256": "bd635920bdc5830c7de071022329b2d32ddf77ed34bd0749e0fa83eb2be2051d"
+    },
+    {
+      "target": "cfg_if",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcfg_if-2463d3fa79be519c.rlib",
+      "sha256": "1e00679af73f85b3448711b22d970aa5215fe1bfdb96c58819ffcd531b85b2e9"
+    },
+    {
+      "target": "autocfg",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#autocfg@1.5.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libautocfg-b56ba0bfd4815fdb.rlib",
+      "sha256": "84e6992b3952498958eea54b6b2ce8d240383cbbef21cb07da81e85d5888d43f"
+    },
+    {
+      "target": "quote",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libquote-4c710874a8a8e42e.rlib",
+      "sha256": "a951daa95d4e512ab031ad57b84833add646d717e98ce9f1b2963cc0f4328d56"
+    },
+    {
+      "target": "syn",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#syn@3.0.10",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libsyn-ce0585c7db6db6c3.rlib",
+      "sha256": "10549ff6bb3d082245230577cd1b8bfbd873c9aa83bf33a1cc5f47a976575f09"
+    },
+    {
+      "target": "syn",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#syn@2.0.119",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libsyn-db0b526a990a3db3.rlib",
+      "sha256": "445bb98aa78a630047b62a2a6cade3dda8f927839c3a4cc8e08057e8a3e10372"
+    },
+    {
+      "target": "libc",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/liblibc-cb5e9c6e42c61929.rlib",
+      "sha256": "dc7668a1745697ef925c3a25c1ca7c89b13a2f076a39e88ac7d7f3a50cdedb7d"
+    },
+    {
+      "target": "hybrid_array",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.16",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libhybrid_array-e6cb8ae9943cc9b7.rlib",
+      "sha256": "da03bd1134ae69c13839780f6f3af4a0d3995be2122c760e9ad1dc60d3a35e81"
+    },
+    {
+      "target": "num_traits",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-traits@0.2.19",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libnum_traits-a65d47bc3d425a78.rlib",
+      "sha256": "64482e6b3ac2e97efc9f3fd1bcc396bc8d2d3cb26e44b000edfa5f3b015de7bc"
+    },
+    {
+      "target": "cpufeatures",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.3.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcpufeatures-252941bfe23cc730.rlib",
+      "sha256": "7f2e4ddb54f6572e6656ceb301874b55e98c7ccc85d67b2b5ea67b31662b3f05"
+    },
+    {
+      "target": "getrandom",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.2.17",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libgetrandom-0f12c41a6ee0aecf.rlib",
+      "sha256": "fc37772e0f2d9e1a74f0aa47838d7d3a4374a78693696fb422fd4a03087211f0"
+    },
+    {
+      "target": "zerocopy",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.66",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzerocopy-0c359d9fd9b4de61.rlib",
+      "sha256": "2b6c04415f3e490191f65248954901d3e6bf27ea4593041d29c22d7e1ba55fc3"
+    },
+    {
+      "target": "crypto_common",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.2.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_common-521658ffcc07104e.rlib",
+      "sha256": "8111061e32cda8a07d7f417bec29b1801ada5ba3ed8f8ade6848041e0bbc5d8c"
+    },
+    {
+      "target": "ppv_lite86",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#ppv-lite86@0.2.21",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libppv_lite86-a479052c70904d60.rlib",
+      "sha256": "ff1c0bd1e950ffe02693cbace3f7ce49f75b437b44cc0718f2c29d85e9e994b8"
+    },
+    {
+      "target": "block_buffer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.12.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libblock_buffer-288e449a1c70da79.rlib",
+      "sha256": "b395644d790aedcc544a7cbe65a6e46c805490f422b6df15eb359a33bade8df8"
+    },
+    {
+      "target": "rand_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_core@0.6.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librand_core-cc2b99d241e2898e.rlib",
+      "sha256": "5b0c7a56456e09c3507a3acf13b0fc25bef06d7a3796f946425da484da23f57e"
+    },
+    {
+      "target": "rand_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_core@0.10.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librand_core-25aff9d615f5e72d.rlib",
+      "sha256": "281d381de445fd7a26bf2109f4e9effe33113829bf3874151c69145091787d30"
+    },
+    {
+      "target": "const_oid",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#const-oid@0.10.3",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libconst_oid-60e23f48d628be3e.rlib",
+      "sha256": "63de77b00b79f0f2245faa471f822606aa2a94a5a442707a8cf09d896816397f"
+    },
+    {
+      "target": "rand_chacha",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand_chacha@0.3.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librand_chacha-ee677466cca0fd0b.rlib",
+      "sha256": "61b95274cd69e8d6bb001b6b035b66e18fe125005e23c12ae447edc51aa2dffe"
+    },
+    {
+      "target": "digest",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#digest@0.11.3",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libdigest-efbb232ab58ff2da.rlib",
+      "sha256": "98d862038e071fa39a33a08e64487553c206f1e089ee2047b7666cc000912fa1"
+    },
+    {
+      "target": "rustversion",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rustversion@1.0.23",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librustversion-580d0aa1c66b27f7.so",
+      "sha256": "b74ae93c9cfc1062b2f9ca26ab834d1411f6e6b6fe0f09e783ee3ebc0af38544"
+    },
+    {
+      "target": "crossbeam_utils",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-utils@0.8.23",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrossbeam_utils-8bd17e732262e121.rlib",
+      "sha256": "dd5c8d564ff020ca9ca68187a738e75e510397fdec03daaa7f455ed90b521ce7"
+    },
+    {
+      "target": "keccak",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#keccak@0.2.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libkeccak-c31f90455975e899.rlib",
+      "sha256": "9232fb125dc704625af0ccaefe972ebe2b9e4344b7666d48f9f08141f74d30d6"
+    },
+    {
+      "target": "zeroize_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zeroize_derive@1.5.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzeroize_derive-ed78ba3586d4e4a5.so",
+      "sha256": "1a1177c262bb51b70fc88130ffa8d7a0b91cf98af3934e528ba70b29072fc832"
+    },
+    {
+      "target": "thiserror_impl",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror-impl@2.0.21",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libthiserror_impl-493fac17dd575efb.so",
+      "sha256": "ab24572d6ae23ed265c69a05503aa2616297ef43b841469b6f3e89921a101981"
+    },
+    {
+      "target": "shlex",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#shlex@2.0.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libshlex-e04f81ccf00cd8c4.rlib",
+      "sha256": "287ea3144dc51406f5fce440da0de0bde0633ebe913d794909274e98f5129882"
+    },
+    {
+      "target": "version_check",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#version_check@0.9.5",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libversion_check-2c805ee20bef8587.rlib",
+      "sha256": "976665641b4f34b6be577fb2171e247e85c79794f78905e586d0c031ea2ef719"
+    },
+    {
+      "target": "find_msvc_tools",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#find-msvc-tools@0.1.18",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libfind_msvc_tools-ec8992161589a5f7.rlib",
+      "sha256": "203ca51f71f3c2adda07ee8c3b9d9ccad8577e4d267aab7f1dd31f30f8c3db02"
+    },
+    {
+      "target": "thiserror",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libthiserror-6f95c72a3256aacd.rlib",
+      "sha256": "7836378ffede0f7145a45d068ce23f1f09c7a389840d8ca08909d7d5d0de6ce3"
+    },
+    {
+      "target": "cc",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cc@1.14.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcc-d16d13c44b631359.rlib",
+      "sha256": "59015d667b072edefb80c790ed79e2c7422cf933f1e77f8d1e0f16d00c4da59a"
+    },
+    {
+      "target": "zeroize",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zeroize@1.9.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzeroize-1a016900eb9b9c57.rlib",
+      "sha256": "6e4634e31485e174fc07b19864dbc2c478fde501079bcc0f2b13e2cd824578c5"
+    },
+    {
+      "target": "crossbeam_epoch",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-epoch@0.9.21",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrossbeam_epoch-2c54a7bb51e0d1f1.rlib",
+      "sha256": "b59f302e35b638d353b5fd6db9ef45a1b2dc35ba9c0f7af36ef7577751c07b58"
+    },
+    {
+      "target": "sha3",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#sha3@0.11.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libsha3-0167ad90d9488074.rlib",
+      "sha256": "c81814ffd554c224d12c094a34870d460a13ae1c2139f8b88c2b36ac8cd96ebd"
+    },
+    {
+      "target": "rand",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand@0.8.8",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librand-af66cdda458f490d.rlib",
+      "sha256": "942a7ceb6452ee215b5afa2d79cd2253ca2d52935f610acb465ca227d217b348"
+    },
+    {
+      "target": "rand",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rand@0.10.5",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librand-b17ee4eac14433bd.rlib",
+      "sha256": "d581558af5c809c880303bbb1187fdffcc391faf204cfcf63bf67517befa715f"
+    },
+    {
+      "target": "crypto_primitives_proc_macros",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#crypto-primitives-proc-macros@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_primitives_proc_macros-f2c4e7481b125aa1.so",
+      "sha256": "ab9646346d86cedeed44fd2b2e1b35c4b016907f3d5f3bdc5cc490e7e5babb28"
+    },
+    {
+      "target": "bytemuck_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck_derive@1.12.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libbytemuck_derive-0d17a2907350ba42.so",
+      "sha256": "ae23197f23c341ef184868d621cf8f006933212f3a66ddb8f841e5749a621f69"
+    },
+    {
+      "target": "pastey",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#pastey@0.2.3",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libpastey-65e4705c2498af3b.so",
+      "sha256": "519bee5de378a5ffee0dac31e0fd1888ec8d5260602f22041384dcbbbc66665a"
+    },
+    {
+      "target": "bytemuck",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#bytemuck@1.25.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libbytemuck-a22eb94cd0a85fda.rlib",
+      "sha256": "07c3f009e2313e77fb8480e0d4b0afc02d0f0a66e9f0663f7a1edcfa11012c55"
+    },
+    {
+      "target": "crypto_primitives",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#crypto-primitives@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_primitives-e9d6fff728f56742.rlib",
+      "sha256": "5b1ff90b4d150ce7c6c2bd0bd992b49a7610973f1888052eed370b15e6d4dfcc"
+    },
+    {
+      "target": "spongefish",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#spongefish@0.7.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libspongefish-a4de675ccd081117.rlib",
+      "sha256": "531f0f18d8eed30ee82fdbd214e7c4280578b9e4846cf1c5aa5b78fcd32b5fb6"
+    },
+    {
+      "target": "crossbeam_deque",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crossbeam-deque@0.8.8",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrossbeam_deque-4db53e7726c7ffa9.rlib",
+      "sha256": "c4e21f8b5c5b8883ca3cb5ebbfd8bdc2335d5cdcfeda546a147f05a61140ef10"
+    },
+    {
+      "target": "crypto_primitives_proc_macros",
+      "package_id": "git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b#crypto-primitives-proc-macros@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_primitives_proc_macros-c789efc29410f6ae.so",
+      "sha256": "81eb750e603aaa47986b737f6cca53d7386b19d32f3107be0f49582b45193989"
+    },
+    {
+      "target": "keccak256",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#keccak256@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+      "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a"
+    },
+    {
+      "target": "rayon_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rayon-core@1.13.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librayon_core-992352b354f76118.rlib",
+      "sha256": "0e3f8a8fc2ab413bc36ea142ee61edc7d08d20e3c58c7f30a3c84126bc661633"
+    },
+    {
+      "target": "generic_array",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#generic-array@0.14.7",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libgeneric_array-7138b573be44e912.rlib",
+      "sha256": "99498526eb16ec47176bb9f01760e45eb3f176db916014d17ae95e2237e5131a"
+    },
+    {
+      "target": "field",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#field@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libfield-96aaaee78f378177.rlib",
+      "sha256": "308f54f9e017a18b0f886ab4039a0402f125c833b756aa7e0d44dc5fa0399f24"
+    },
+    {
+      "target": "constant_time_eq",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#constant_time_eq@0.6.2",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libconstant_time_eq-d598ca82731b773f.rlib",
+      "sha256": "2d224ba232f787811680aaa21fd15cfb27cbbe41548ae1c14ccb4dd0fc270c5e"
+    },
+    {
+      "target": "tracing_attributes",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing-attributes@0.1.32",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtracing_attributes-a508fa29e716aef1.so",
+      "sha256": "170c4a1612ee426e891bf524b79dce008849863bc3fe29b0d7a58fa5b26ddab0"
+    },
+    {
+      "target": "pin_project_lite",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libpin_project_lite-03cb29033771b18f.rlib",
+      "sha256": "06f9a8b207f9d15f625ec3f34599b8eaf96410bdef3c7f05c510d20db3f7cb36"
+    },
+    {
+      "target": "tracing_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing-core@0.1.37",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtracing_core-3afd9df96618b2d5.rlib",
+      "sha256": "d315b5d35d1f0fb7df2ca852d47c30287d03580aab57ce48d9196bb1c79b5ada"
+    },
+    {
+      "target": "either",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#either@1.19.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libeither-cad5945ff1a09506.rlib",
+      "sha256": "d4beaa223e3629034d0fda4d7b38bd2f1395e279f51b02cee59976a2bc291d96"
+    },
+    {
+      "target": "arrayvec",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#arrayvec@0.7.9",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libarrayvec-2f98d4cecf54635e.rlib",
+      "sha256": "ab56171de82f6ca3f952ffb721fb9143a85337cdbf12fbbca7b596077e8774b9"
+    },
+    {
+      "target": "rayon",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#rayon@1.12.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librayon-649b1e4da63347fb.rlib",
+      "sha256": "de33eb3047fc7fdc74ad0c0a6243eba20efc0c8c5e2f0376bad24099191e80a1"
+    },
+    {
+      "target": "blake3",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#blake3@1.8.9",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libblake3-5706629a2f7c6b3c.rlib",
+      "sha256": "29f17758a827234e372429f7ff86ddcda463e28bb6e7ffea1cac2383edd122e7"
+    },
+    {
+      "target": "tracing",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#tracing@0.1.45",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtracing-c043eecb5da63947.rlib",
+      "sha256": "f5c9c83ad3d30516510695be21b1fc9348436c6669d4f43b03583501fa45f2fe"
+    },
+    {
+      "target": "cmov",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cmov@0.5.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcmov-be88e33aed3615a3.rlib",
+      "sha256": "0efa56bd487b194c22958b9564e429b5d54a8d3116f9b08be4fda859b73c3151"
+    },
+    {
+      "target": "verifier",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#verifier@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libverifier-1df672ea22ae240d.rlib",
+      "sha256": "69a408953910155d65d8d46fce7d0906f7be5b227d94287acc7f3f16ece493f9"
+    },
+    {
+      "target": "ctutils",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#ctutils@0.4.9",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libctutils-abd93bf9ec58b018.rlib",
+      "sha256": "c81a1673677911d816a427e0e401a1f85d8af48b82666e21185479cef8c65acf"
+    },
+    {
+      "target": "transcript",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#transcript@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtranscript-1a62b313244f1b2c.rlib",
+      "sha256": "5bd794657ef39f1a4bd9c707c086ac00a754fe24efe69af96adace80f9e83e58"
+    },
+    {
+      "target": "poly",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#poly@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libpoly-c5b9355609f809d9.rlib",
+      "sha256": "af7b94fa2681b633db87865c20ed8d190529186ddf45893d8247a4e92190a5bc"
+    },
+    {
+      "target": "fiat_shamir_prover",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#fiat_shamir_prover@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libfiat_shamir_prover-cae872d441e4c931.rlib",
+      "sha256": "f213ee9fec622c2d431177891911137c03eeed21da5886817a30a0def35da88f"
+    },
+    {
+      "target": "block_buffer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.10.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libblock_buffer-0441e260d1159c5e.rlib",
+      "sha256": "320389fea34e7029c3069a923bfc5e89e18b3f54b2e4b60d8a4d294d6d14e8dc"
+    },
+    {
+      "target": "crypto_common",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.1.7",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_common-6da9000b53ebab71.rlib",
+      "sha256": "d421d1ea727b0fda4a572bcb646ccd1b411b5699ebf8b8c4da8f9f0b485f7b4f"
+    },
+    {
+      "target": "num_integer",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-integer@0.1.47",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libnum_integer-16632829886df01e.rlib",
+      "sha256": "2302dc6b62814e8d84551a45bef5ce702fbac746e93925e98e1aae2d91f6c4e1"
+    },
+    {
+      "target": "cpubits",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpubits@0.1.1",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcpubits-f2b6b94574b57a75.rlib",
+      "sha256": "be3e570e39a132fd371cbb422c27a2e6c2dd9e21b690df4f378baf046e076483"
+    },
+    {
+      "target": "experimental_parallel",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_parallel@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+      "sha256": "6b48f44b8ad724987f5d72c8a591f48158ffabc27afd4df7e8c8324bb081d74d"
+    },
+    {
+      "target": "digest",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#digest@0.10.7",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libdigest-f25316098ddddbc8.rlib",
+      "sha256": "922467e3275a170d11ed8bd125d4a9e3757dc464f262079fa54b7cfcbaf67973"
+    },
+    {
+      "target": "crypto_bigint",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#crypto-bigint@0.7.12",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcrypto_bigint-72bf0c79e9a150b4.rlib",
+      "sha256": "e96fe4776d9c67ddd85388cf7c1cf6120e5a0f66e3741cae4518c427695fdc8a"
+    },
+    {
+      "target": "experimental_primitives",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_primitives@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+      "sha256": "c68bd360af63ef3345acdf2d9734e74e6b02aef532dee6204f332dd9e9812634"
+    },
+    {
+      "target": "num_bigint",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#num-bigint@0.4.8",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libnum_bigint-73660260231ce8fd.rlib",
+      "sha256": "b4baf53fb63934f26fc80e6a6706907be5d3f27bbd2d11c8b51bbd37d3f0b987"
+    },
+    {
+      "target": "common",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#common@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcommon-28d54f75c718a55d.rlib",
+      "sha256": "f9bf9a67cf46f9a2d9a36225739c91429a70922e9c615f50fe36a21067b966c4"
+    },
+    {
+      "target": "cpufeatures",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.2.17",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcpufeatures-770ccac1d98bbcca.rlib",
+      "sha256": "f47a4456c5212de029612cfe3b4c84fdba2c481d0667f76a9c6c1cd6645579c5"
+    },
+    {
+      "target": "serde_core",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.230",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libserde_core-3ab97d30f9d8aef4.rlib",
+      "sha256": "dc6e6ffd840614054bc7cd1e20942ba307c6db30be9e9e41117a1a121dadeb39"
+    },
+    {
+      "target": "sha2",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#sha2@0.10.9",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libsha2-d49a0a255e9a3454.rlib",
+      "sha256": "21a25908db432b47d212d4429b50b1b52daa60fd3fdf5d604956882ac096f809"
+    },
+    {
+      "target": "circuit",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#circuit@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libcircuit-59901796577e12b1.rlib",
+      "sha256": "abb6ce47924b65c60f1a865c2d98a3ef95400a5c9773c8dddd6e0f58c678dddc"
+    },
+    {
+      "target": "zmij",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#zmij@1.0.23",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzmij-5c9e66ee5e871cac.rlib",
+      "sha256": "538ad763acb79599bec6aec99b7d657773dec78a5ad3bfbf7b87f385f0f3b834"
+    },
+    {
+      "target": "spartan",
+      "package_id": "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#spartan@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libspartan-b37c1f54a5e38dc8.rlib",
+      "sha256": "c7b27261e366c235950dd913968a29e452ce5717e2b66ddbdde063a08482e165"
+    },
+    {
+      "target": "experimental_pcs",
+      "package_id": "git+https://github.com/morgana-gpt/leanVM?rev=14c0cd86e2fc3e48a52b66092a9e5950fd06d093#experimental_pcs@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_pcs-ec6b3530fb079d59.rlib",
+      "sha256": "61f414be2249e634e0374f298242372243c18b35ab437bb3896e451c0c438fba"
+    },
+    {
+      "target": "serde_derive",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_derive@1.0.230",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libserde_derive-ecf455999d8877da.so",
+      "sha256": "5c9bdd80c4af147611e34ac33355fdd0d6ed7e4d1efdb10d9910f029a67ee385"
+    },
+    {
+      "target": "memchr",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.4",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libmemchr-820afb191c4b8df2.rlib",
+      "sha256": "c87e2694fca98233620c950433922a6938767d1b96f9a1fb392196e6de6ebebb"
+    },
+    {
+      "target": "itoa",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.19",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libitoa-130b0bac6b3bb3e3.rlib",
+      "sha256": "038e44aafcc60debe50b15aa81a398dbe29c7592655f1f7f28464e8eeb8aea18"
+    },
+    {
+      "target": "serde",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libserde-a9a5c9b911a1ce38.rlib",
+      "sha256": "b833b881ddaf142ec188d2207ea3b239e5d93ea58540fd265eabff1c9795839b"
+    },
+    {
+      "target": "experimental_keccak_gkr",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#experimental_keccak_gkr@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_keccak_gkr-eb0d7a77da62020d.rlib",
+      "sha256": "e379117a68be918a26c8c60c5c2366c22064a7e0b51d0c49ff4deaad2b24d9ab"
+    },
+    {
+      "target": "serde_json",
+      "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+      "sha256": "affda36a4c2872fb9c450af25fe87cd618a8b26b37b9a9b2c11ebefca2059804"
+    },
+    {
+      "target": "lean_xmss",
+      "package_id": "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#lean_xmss@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/liblean_xmss-073549955ab5a473.rlib",
+      "sha256": "c4af3969bbc2952560f8950910fc4983adcf49f6a5abb1f49c5372f83dbd750a"
+    },
+    {
+      "target": "zoltraak_dsl_macros",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-fused-t2/dsl-macros#zoltraak-dsl-macros@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzoltraak_dsl_macros-669f236ab8c38722.so",
+      "sha256": "166954105879364d8e317b05205611fa450a2d337c00a049d3107730ebe936dc"
+    },
+    {
+      "target": "zoltraak_witness_runtime",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-fused-t2/witness-runtime#zoltraak-witness-runtime@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzoltraak_witness_runtime-bbf2a6d58e503eef.rlib",
+      "sha256": "e9b6ab69ff0ba098b4848df4ab79ef0b6c4f0ac06601ffe193745a5db7126bfc"
+    },
+    {
+      "target": "zoltraak_bitz",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-fused-t2/bitz#zoltraak-bitz@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libzoltraak_bitz-e4f48fc73b4f3936.rlib",
+      "sha256": "48a4f51b3326e270d04309bb5865ca5c60a0d3fa2673c658fb83834fbfd10083"
+    },
+    {
+      "target": "rcs",
+      "package_id": "path+file:///home/codex/work/lean-agents/word-fused-t2#rcs@0.1.0",
+      "frozen": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librcs-76aab3e8c67eee1b.rlib",
+      "sha256": "8a8fbc6c50a75c0ec25304a343d55e491610ba97e685ee9afe255df51de3cff1"
+    }
+  ],
+  "driver_source_sha256": {
+    "benchmarks/word-chiplets/fused_matrix.rs": "29b9ca192777b7fb85b0041f674fbf696641a41af3369fddb509dd975e077633",
+    "benchmarks/word-chiplets/mixed_add_and.rs": "5fc9461c2c9508baa1f05c01ec6c31156280aa9f15a1d561597ee4830434db36",
+    "benchmarks/word-chiplets/old_new_add.rs": "41319b76ebeca529bf522db90fd0403ebf3f8e78a43eeba2b94fadf31cde17d6",
+    "benchmarks/common-layer-profile/support/profile.rs": "332e09995ae0150393d51633d8874176c6607af9c8cb7f5d87d074ffa6dc72f2"
+  },
+  "compile": [
+    "rustc",
+    "--edition",
+    "2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/word-fused-t2/benchmarks/word-chiplets/fused_matrix.rs",
+    "--extern",
+    "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librcs-76aab3e8c67eee1b.rlib",
+    "--extern",
+    "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+    "--extern",
+    "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/librayon-649b1e4da63347fb.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime/libverifier-1df672ea22ae240d.rlib",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/full/candidate/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/comparison"
+  ],
+  "allocator": "system",
+  "native_workers": 4,
+  "rayon_workers": 4,
+  "address_space_limit_bytes": 25769803776,
+  "runs": [
+    {
+      "condition": "few_large",
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/comparison",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/few_large",
+        "few_large"
+      ],
+      "returncode": 0,
+      "wall_seconds": 6.896961690974422,
+      "peak_rss_kib": 268252
+    },
+    {
+      "condition": "many_small",
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/comparison",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/many_small",
+        "many_small"
+      ],
+      "returncode": 0,
+      "wall_seconds": 6.758836136898026,
+      "peak_rss_kib": 271600
+    },
+    {
+      "condition": "skewed",
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/comparison",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/skewed",
+        "skewed"
+      ],
+      "returncode": 0,
+      "wall_seconds": 9.763048834982328,
+      "peak_rss_kib": 407976
+    },
+    {
+      "condition": "million_add",
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/comparison",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/million_add",
+        "million_add"
+      ],
+      "returncode": 0,
+      "wall_seconds": 10.23332601704169,
+      "peak_rss_kib": 507596
+    }
+  ],
+  "compile_returncode": 0,
+  "each_backend_each_measured_position_once": true,
+  "canonical_mixed_inputs_match_all_cells": true,
+  "retained_old_direct_staged_mixed_proofs_identical": 36,
+  "proof_sha256": {
+    "skewed/proofs/false-staged_word-wrong_add.proof": "41719d3456ae1015681225e901e8e84d238224870d8a6580de6a9b6d6746f41e",
+    "skewed/proofs/fused_word-3.proof": "2c684ce0dd9c4629639dd6e1362b6e8f85183b56a206ca2eecfbb3ae06493e06",
+    "skewed/proofs/false-fused_word-wrong_add.proof": "f44840655390e2eec3e981645fd7e9e3555a0d844f57f4893ef82feaff04dc88",
+    "skewed/proofs/false-old_rs64-wrong_and.proof": "57dddbc7734b72bf855e6b4d7950a0276a0409caa18c23f7fbc65ee10cdb7ebc",
+    "skewed/proofs/false-direct_word-wrong_add.proof": "e1d1608c69e6540d15b0757de6133a9657fefd13aaa02d34de35b5523d11242d",
+    "skewed/proofs/old_rs64-1.proof": "d55e2607dc7fdf5f83bb007f58a9db198819dae2dfca4ae3b8cda4a20e09cd6e",
+    "skewed/proofs/staged_word-1.proof": "0225c9f00da080e551a1f6d55d5c5c35860bb6ae4ab392fb1ccd2505e101bf2a",
+    "skewed/proofs/fused_word-0.proof": "5ebc0cd2abb11250683edeb012ab2ead05854f43cde83e226c376acfad74c5d3",
+    "skewed/proofs/old_rs64-2.proof": "852fddf5f3945a2dc319cb767718eb7335504a8a9922caf17f367ad77ce286dd",
+    "skewed/proofs/direct_word-1.proof": "a50a695da006e12acd013a65a24bc98a0d366269f89536f4013dce3171d0d45e",
+    "skewed/proofs/staged_word-2.proof": "8bebb0801bda2ae87db704625d9ba6be24ceccf2121c9df98f1be874fa69441e",
+    "skewed/proofs/direct_word-0.proof": "c302378f14e8c3f392ab9098c12728f96d5db9035b08f61a6c763f8e790cb34c",
+    "skewed/proofs/direct_word-2.proof": "2e54e6cef1d9b04af7c6493a6e26684458b2072b0f072117849c26c2eb78b419",
+    "skewed/proofs/false-fused_word-wrong_and.proof": "6f7e37c064c06190b5ac036105a819eab1a64ce55b01f0c2eda58ab1a10021da",
+    "skewed/proofs/false-old_rs64-wrong_add.proof": "52bb01332714901b9779362314e49245524e06eef3d41b1defc5697bfcaecf79",
+    "skewed/proofs/false-direct_word-wrong_nonce.proof": "a20b31de6b784b1e8925ab6be6937aabc21c34f9f32f4bd8ef9f6b55e99a45dd",
+    "skewed/proofs/direct_word-3.proof": "db2fb6809ab2448e838624c94a318a53bfaf7e70e23fae9f6d97f13e396d90c6",
+    "skewed/proofs/false-staged_word-wrong_and.proof": "a75b3f8a671857c0e45e48431295c89e618f739e13948f3440a37c8a45f73853",
+    "skewed/proofs/staged_word-3.proof": "b7f2e4d2c4f6ab8d9f0acaed17d0303dcc6bf6bcd472a808de0396c6976503f9",
+    "skewed/proofs/old_rs64-4.proof": "44000c1d5ebe917afc4251df406ec9b9188536294e7d2a6efae0c6ff82ef0858",
+    "skewed/proofs/false-direct_word-wrong_and.proof": "e99bad47cc22ad5300d29ff2b9459485fba99161bf2b12b20278a0907fef1af2",
+    "skewed/proofs/direct_word-4.proof": "8079ab8541578c658b5aa9eeca714bda8d9ee1666750c42b24db6462fbca5ad0",
+    "skewed/proofs/fused_word-2.proof": "f2d7934d50501f2ee7a36047edfee5bbc33f3137f8c6d99dfd1d902829be0473",
+    "skewed/proofs/fused_word-1.proof": "1d0d59631cdc8bad3247f5e52a1e6dbf4eea95df8316f75cde04a3743396ed03",
+    "skewed/proofs/old_rs64-3.proof": "3d3957953aaf8d0a912090cbd3a6632cefffdc81825b191963d1b0aeeb4f3ece",
+    "skewed/proofs/false-fused_word-wrong_nonce.proof": "419d2b05aa1e1a58aadd7c24189ffa137b66dd0872ed4f37c2459f54f42ed018",
+    "skewed/proofs/fused_word-4.proof": "1885fa6a075a30d2e0671ef08aad045e624a9c478c06af64f27ec8ff58bb5821",
+    "skewed/proofs/staged_word-4.proof": "a79c9916c59814d2c129f8fb686fdf5a637ed4ebde727d565f3af33275c240c7",
+    "skewed/proofs/false-old_rs64-wrong_nonce.proof": "745cce9d2516e0d423738f0438d17fe7c4bedad3602fdaed1f0d1d65b6b0447b",
+    "skewed/proofs/staged_word-0.proof": "e7ec0be8a2d728481f70026f85179b6e7ad1cb5db2a7484e233c681eedaa533d",
+    "skewed/proofs/old_rs64-0.proof": "7c836b61e5764b55b2b3b24266862eac588510d02dfe6dd05f5fed804188bd9a",
+    "skewed/proofs/false-staged_word-wrong_nonce.proof": "61f9ec96cc99660cf171d853db93154b67bdeb22ec2926f9c5258a680a3c2b0e",
+    "many_small/proofs/false-staged_word-wrong_add.proof": "b1d11420903e742b73f93fe78ebd726aea30d58bceded4c7681c6bf7c1c9693e",
+    "many_small/proofs/fused_word-3.proof": "661b145f9bc10f7112443665123f02125fd4cb3bb0de9b6411f36dc03aebd7a8",
+    "many_small/proofs/false-fused_word-wrong_add.proof": "e2eb37f22a65a409a188cdc62f878a55a7249cdf10c389c3b867c9c96124956c",
+    "many_small/proofs/false-old_rs64-wrong_and.proof": "02ec12f35cdc0c0ab63dcb1e67b65fb901f12f9a17aa20b90f27decbce2b6b03",
+    "many_small/proofs/false-direct_word-wrong_add.proof": "9fbcf30b03104e344ad140bdac634b3548db38f29375e3912fd4c3f41b1a4bfc",
+    "many_small/proofs/old_rs64-1.proof": "9c454e2455474326aab6f1d27f1132fbe980ab14509884638de47a86eea0aa9e",
+    "many_small/proofs/staged_word-1.proof": "19e2c86b03ae30025b9ffd1fbdc118b11cabbe5f940bcb5e0e379606e6bef36b",
+    "many_small/proofs/fused_word-0.proof": "54aa90d199e4a5043925d3a725ea2e98312beb86f559a7ac1c9fc52a1aaa64fb",
+    "many_small/proofs/old_rs64-2.proof": "69482a192d407645cb58e6a153ba2dc8a44f83107a2f0d34b3ea2992345ab16c",
+    "many_small/proofs/direct_word-1.proof": "09e74884628615e61aac541b67eeb8cd7df09d052973738ceb2bebd4fc98c507",
+    "many_small/proofs/staged_word-2.proof": "49b04a5aeafc05a51a93e32605235b32a6a63ca5652361293c433d1a946b6bd2",
+    "many_small/proofs/direct_word-0.proof": "34c250f6167367997e2938f308de0ca86971e785ceb174e7638d1c66764770ef",
+    "many_small/proofs/direct_word-2.proof": "d2098d0f1e0fd0c636f3aaf31426d7870c1e434ab77f9fa44e426d3c014d6d78",
+    "many_small/proofs/false-fused_word-wrong_and.proof": "bfcd139fbfc81a30c602ba6a30b4453e6dcbb799e4ba31d64f907d47165b3574",
+    "many_small/proofs/false-old_rs64-wrong_add.proof": "f40798d0abb6e5fad5f10e6f6c09a5b3ccffc507d3df5b17943f107b1aa89873",
+    "many_small/proofs/false-direct_word-wrong_nonce.proof": "fd564836953dec59381558f861d034ae0a7831f8385aa9c48dcd74ae24e6fd72",
+    "many_small/proofs/direct_word-3.proof": "49a1b24feb76d86f6189909976d374153e605da004cf528b6e03c7081c356a8c",
+    "many_small/proofs/false-staged_word-wrong_and.proof": "e9f601937eddc7b55347d8c3f83c1fc2ec387833b551f579ecc5ecaa2d3d4587",
+    "many_small/proofs/staged_word-3.proof": "04bfa93678c5d56752aa1eda311f7849119759258a616d3ae1621d143eed9773",
+    "many_small/proofs/old_rs64-4.proof": "d1775612c7e05312839e3205b4f2a49ccd3c71972a023643c0146658478aa44b",
+    "many_small/proofs/false-direct_word-wrong_and.proof": "1aa34b1fa0c551c992c06893a0f0c33389edad64a9a11c38601250c4bd2732e9",
+    "many_small/proofs/direct_word-4.proof": "1a8e3306f254c1031962a29ba53336d986d9e2b84e13e98dd32252f258de5217",
+    "many_small/proofs/fused_word-2.proof": "aa9eba5165f88616fc23f49af8a149e34ef22dd908c959aac3ee86b779d9d9ec",
+    "many_small/proofs/fused_word-1.proof": "2cbf15fd6ab6e2ed76f888dce623abdd896e4906a23d873299868219b21351ec",
+    "many_small/proofs/old_rs64-3.proof": "743ad10d42a542f958d88e6e3504f3148c0992b2792e379df730d31952bac20f",
+    "many_small/proofs/false-fused_word-wrong_nonce.proof": "5cfb552f1e5576fd3f0ca20ff075049ec312b884f98384308caa47c2d3c75d77",
+    "many_small/proofs/fused_word-4.proof": "8374f735f331bb72fadea5b628a005c700e04f550bf534d33ab9dbfc9e946808",
+    "many_small/proofs/staged_word-4.proof": "b212986ef72d7ea2bb37deec6bd60238c6572a9865d9ac5a2d49cbf670f3ea6f",
+    "many_small/proofs/false-old_rs64-wrong_nonce.proof": "025aa375224584b67072ff10dd4cfc23a91d3c5ce566c278e60b793666160c7c",
+    "many_small/proofs/staged_word-0.proof": "662d1a9b8d6acdcf3160446d912ed04152233f2a16f608b19f20f5b675f43c2d",
+    "many_small/proofs/old_rs64-0.proof": "2e720b732ff4f1eaf41ffec6b151b9d51b7ff4fef742a5538aebbaec9c4b7b34",
+    "many_small/proofs/false-staged_word-wrong_nonce.proof": "3bfc657775bd4437cd219f483a8179e55f8140e35b3e39cf9028b73b1c7a6098",
+    "million_add/proofs/false-staged_word-wrong_add.proof": "afe5fe3adecfc867a4b8e15744c3830af7ba5b1679435bb24b60302de32a5fd8",
+    "million_add/proofs/fused_word-3.proof": "dbee43c0337fc6cd85f3a61173af501d9496af90836cecc4ac6b9c90ea51fa76",
+    "million_add/proofs/false-fused_word-wrong_add.proof": "43f4f86de37432bf913990e7d664d6ed277c6ea86cfd5e1a0dcb590fadf344e1",
+    "million_add/proofs/false-direct_word-wrong_add.proof": "a630d03fb8033ceafbb36d7dc73d7855b369876bf26244de37d5dd25032d78d5",
+    "million_add/proofs/old_rs64-1.proof": "13fdc4c2a03ed3a2f63f6d2a5854e0d4f846adec22ac494fb75cc6fce56693c1",
+    "million_add/proofs/staged_word-1.proof": "b7c918544c4f8dc7ae0df1202571b77bf302d0f2c86e3c6ccee8744cac247acb",
+    "million_add/proofs/fused_word-0.proof": "018fc261a83ccc71340c01bb33a3f15298d286f75a3f55db8b4d0e343eb8e5ab",
+    "million_add/proofs/old_rs64-2.proof": "c16e1a2f4aa4453f668661d9b860e736dbc3f45f975c59b55c63d7af63e31e0c",
+    "million_add/proofs/direct_word-1.proof": "ba98af65576a724f1a05b67521e4c25a38ffc5600df69e0a51bd6bb05ee26f67",
+    "million_add/proofs/staged_word-2.proof": "4e62f380d3a2834d845f80777df5159186d7e682dd6417266ed0361bb008d271",
+    "million_add/proofs/direct_word-0.proof": "ce1f7c895ce931dfa74abbc478798ffed6db10851aeecd44136253720ee78b27",
+    "million_add/proofs/direct_word-2.proof": "4e96d19d4bf48ea76e4e20af798f484b5c20179768d5c525b3c59d82ace08876",
+    "million_add/proofs/false-old_rs64-wrong_add.proof": "6faae9d0b86eb75c8c916b4076f753ed8927d9aa02c8f377d2d46b67057bf846",
+    "million_add/proofs/false-direct_word-wrong_nonce.proof": "09682418c9c4081338329c707c7f3463f7b12798dcad41add9917b58a6d20d7d",
+    "million_add/proofs/direct_word-3.proof": "8912acad1a60824d551758dfb84f4169545dc1eb3185ee51030fc9d770d3fb00",
+    "million_add/proofs/staged_word-3.proof": "461a5ea55e8b69224d073509c90e5bf7e8568e6857f5cd8d1fa90b9ec7415b1e",
+    "million_add/proofs/old_rs64-4.proof": "5ae095725b2fcc3d2605912a31c3be570fefc9cc48d7e9b8661b2ca536eac617",
+    "million_add/proofs/direct_word-4.proof": "a31e852ed3598f6dfd82cbedef02a74fd4b6c0e9b22ea5f469f106bf3031488d",
+    "million_add/proofs/fused_word-2.proof": "3791fbe2445dd30f72654dd89aa2e90d6932a3168f58b6bc3817720ceb7750ad",
+    "million_add/proofs/fused_word-1.proof": "0fc6efdaa06cf58ecdfa06b1ae63384508be6609f3b64880b62164dea4728d17",
+    "million_add/proofs/old_rs64-3.proof": "78d74e208e9bec3efd47377d5c240d59d646ffa42cc686cdb43af559a50f8a71",
+    "million_add/proofs/false-fused_word-wrong_nonce.proof": "8b91363b615f0212192920481a8cef9540a1f20b2e5db66b3ff550439ebd2610",
+    "million_add/proofs/fused_word-4.proof": "2a1c099cffef9555e3dfea369d470bf74604dc2c40b505351b069b80ea372b94",
+    "million_add/proofs/staged_word-4.proof": "a58a7f3f2783a92c8b82725a39785d73f3337cc35c3b4f99fd914d5054f5ae23",
+    "million_add/proofs/false-old_rs64-wrong_nonce.proof": "ee3f1f808d8ff5a7bbb19c91aafad92ffdb33bafaf994a536ba3c7c6754e1beb",
+    "million_add/proofs/staged_word-0.proof": "315dfeeee6f62b98ab83ff0256c945cb70c1d07ce2c66e6a4a8243a514e4417d",
+    "million_add/proofs/old_rs64-0.proof": "797691a965115860caf3dc178d39d164e968c90f56d92e7ea8c55e691977abf7",
+    "million_add/proofs/false-staged_word-wrong_nonce.proof": "222cf1ab0fe914c5848b9a2516f5c385d0ca9e1b4be784421db864ee6c1122be",
+    "few_large/proofs/false-staged_word-wrong_add.proof": "85cab1ae5559bd0894030ed04f67c3543f096168708c7bb451c90395ee50f1c6",
+    "few_large/proofs/fused_word-3.proof": "29703c463aa4455e487e1376771ff6ca1299261eab3f1ef2750f7e6b6f68ad37",
+    "few_large/proofs/false-fused_word-wrong_add.proof": "5611f68011dd0c731fc2ecf6fdb18003fcecae5fb87c2ac9c265017bbbdb8c75",
+    "few_large/proofs/false-old_rs64-wrong_and.proof": "b985cd1d2c9847dd3764bee0f537fd800da1c3d1e070fda769e91f2714fd3bb9",
+    "few_large/proofs/false-direct_word-wrong_add.proof": "b4af60694d311ffb37a231a96b484edcac9841d2b1fd95f6316d78aad2e713cb",
+    "few_large/proofs/old_rs64-1.proof": "3e82ad58eba07a84a341cfb953da492115ea27c534ae3e9d942d288d8f8400c5",
+    "few_large/proofs/staged_word-1.proof": "8cf3c6e4b283494eb9b9a19f4cfd96b1207112c1b3a4bf4be69fdde380c2ad56",
+    "few_large/proofs/fused_word-0.proof": "076d01bb8e3feada3ffe73846b3aaef91e6f158b4bc4d16d703a5ee817781537",
+    "few_large/proofs/old_rs64-2.proof": "07e465c095970b0fe8cf7077e9f23f41ab7ef559864cee674753f5915be24b81",
+    "few_large/proofs/direct_word-1.proof": "553ba71cbbc747e19bc3280a15dc94b650a6609946d5ad38c6263153b74c99d2",
+    "few_large/proofs/staged_word-2.proof": "a5609083ff16f008ec91e2ba84b47df8e6761e7116fc937c736e8773749872b6",
+    "few_large/proofs/direct_word-0.proof": "362ce561ad1cbd4cf33fc41e1666bb565c3f46162cf348158306fd516618c4da",
+    "few_large/proofs/direct_word-2.proof": "4de5be1eda90c8e689d73022b8a95855c4f86fe5fabb8b375844df539253edc3",
+    "few_large/proofs/false-fused_word-wrong_and.proof": "f11d779aa4b5d3fd2e3707fce8199f9392e2573831bae44c5dc2d3c43d33da0b",
+    "few_large/proofs/false-old_rs64-wrong_add.proof": "030c158f1e8bbaecf0c4c2576661d16b0bdfb8a2975c36c6c14eae993d3f5481",
+    "few_large/proofs/false-direct_word-wrong_nonce.proof": "43c819157766d26c6da2e1a48a8680a82e12a2d43ddf152986c82116b8203d7e",
+    "few_large/proofs/direct_word-3.proof": "9b3b37f211c97fe7ff17f0f57e9d72c35b6d4cb33f6f0c05941c3ade9243a5b3",
+    "few_large/proofs/false-staged_word-wrong_and.proof": "b5174144ff921d2290fc0bf97e339be7f0474034e220f3ca8351015b41322107",
+    "few_large/proofs/staged_word-3.proof": "719170d85f4b13dd04de3b8eeb5210406a85f8cdb9a19f3fda67e418824c1412",
+    "few_large/proofs/old_rs64-4.proof": "a58c4a7f71af866fbc1de0f7daa99df01db608e4f1d205f87074ed26091f8fc3",
+    "few_large/proofs/false-direct_word-wrong_and.proof": "1f3173959f941e08323eb49fb9d87977ecba18d26d63dbba36c070122b3a029b",
+    "few_large/proofs/direct_word-4.proof": "6f91a7ff79e6954e7a279be1365ee9d55b850fee402f2edd3c62b2e1abd3f7fc",
+    "few_large/proofs/fused_word-2.proof": "9c74be13285b9ccd052d71b3874d33bcba6bb4a065410b2c68e04e01d575950e",
+    "few_large/proofs/fused_word-1.proof": "d22a3836694ac38f7addd7fd17b764d3cfcb027e88dcfb9f7fc444fbcb6a98ae",
+    "few_large/proofs/old_rs64-3.proof": "08b96fcd9450273b2db82f7212f544e913819694e86f6144c5217dbb6ea92c77",
+    "few_large/proofs/false-fused_word-wrong_nonce.proof": "fe3db1363ca5f4d1a046be37c14da56f520950b106985527d9dcd67e1ba01009",
+    "few_large/proofs/fused_word-4.proof": "1d2f10a450b7f2241d2bc0fa5f395229514789a68c1d54e562f8628b512d650f",
+    "few_large/proofs/staged_word-4.proof": "4ba0b1833f7ed6c5faefa68f76def2c1f1bd094a0185ed5f4fc277e4d1d45ad0",
+    "few_large/proofs/false-old_rs64-wrong_nonce.proof": "f9b89b0863cd3e7a7929813f52029ed63459de5968f628951d9f6a42e002bd3e",
+    "few_large/proofs/staged_word-0.proof": "785227b27e94135297d62514655c2f59ed0901a5996959d828a50a967b095440",
+    "few_large/proofs/old_rs64-0.proof": "3c535aacd583067b2b5e861b67d9008e2fec324d3b146c33eeb72831919c1288",
+    "few_large/proofs/false-staged_word-wrong_nonce.proof": "fdec41843cf12bb5486035c37d84e432b66e38adc6cb398880154dfc174fcce3"
+  }
+}
