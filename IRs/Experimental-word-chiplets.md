@@ -16,13 +16,15 @@ A **chiplet family** has a fixed word-port interface and a batch proof reducing 
 
 The current proposed primitive families are:
 
-| Family | Word-level relation | Implementation status at the first milestone |
+| Family | Word-level relation | Current implementation status |
 | --- | --- | --- |
 | FieldMul64 | a · b = c in K | [RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/rs64_field.rs#L1-L30) and complete shared-commitment proofs work. |
 | And64 | c = a AND b, bitwise | [Boolean RS64 reduction](https://github.com/morgana-gpt/zoltraak/blob/1b8d3deb3a59b363b34b74a8842da2ff8c11db92/src/word_chiplets/and64.rs#L82-L125), local bit-to-word bridge and complete shared-commitment proofs work. |
 | AddCarry64 | Integer limb sum with public boundary/carry policy | Executable raw four-port reduction and complete shared-commitment integration run for all nine public boundary modes. |
 | NarrowMul21 | Bounded integer product, initially 21 × 21 → 42 bits | Dedicated local RS64/GKR reduction and complete shared-commitment integration run, including checked operand/result widths. |
 | Mask64 | Checked low-prefix or left-retained mask for an amount below 64 | Six affine folds enforce 63 Boolean products with no committed power or intermediate-mask words; both modes run through the shared commitment. |
+| Shift64 | Logical left/right shift for an amount below 64 | Six local Boolean mux stages, 384 products; both modes run through the shared word commitment. |
+| CodeByte | Select one byte from four word carriers at a checked byte index | Five local mux stages, 248 products; its six raw ports run through the shared commitment. |
 | Permutation | Equality of produced/consumed word tuples | Full E challenges are retained through paired K images; product-tree adapter remains to implement. |
 | Keccak | Existing permutation relation | Existing specialized protocol; adapter to the new transport remains to implement. |
 | BigMul256 | Existing full-width integer product relation | Existing specialized protocol; adapter to the new transport remains to implement. |
@@ -53,7 +55,7 @@ Raw bit-slice functionals are not K-linear. The [local bridge](https://github.co
 
 And64 packs the 64 bit positions within a word into RS64's low coordinates. Original words are already packed inputs; no global N × 64 bit transpose is needed. It sends and checks 64 slice evaluations directly, then performs the local bridge. FieldMul64 instead interpolates 64 K-valued invocations, uses random E weights on all high pack coordinates and performs six low-coordinate normalization rounds. The Boolean protocol's 128 fixed GF2-independent weights are invalid for general K-valued residuals.
 
-The current implementation completes the local native and Boolean reductions first, then combines their terminal word functionals in one quadratic sumcheck against W after matrix transposition. This is terminal-opening batching, not shared rounds between the ring-switch terminal check and native constraint sumchecks. The proposed common-round scheduler must align the public word-record axes and phase transitions. It will combine full round polynomials under fresh batching challenges; a Gruen-factored prover computation must be expanded before combining responses. The grand-product adapter and this common scheduler are not implemented yet.
+The current implementation completes the local native and Boolean reductions first, then combines their terminal word functionals in one quadratic sumcheck against W after matrix transposition. This is terminal-opening batching, not shared rounds between the ring-switch terminal check and native constraint sumchecks. The proposed common-round scheduler must align the public word-record axes and phase transitions. It will combine full round polynomials under fresh batching challenges; a Gruen-factored prover computation must be expanded before combining responses. The grand-product adapter and this common scheduler are not implemented yet. The [common-round schedule](../docs/word-chiplets-common-round-schedule.md) specifies the proposed axes, padding and transition barrier; benchmark work currently has priority over implementing that scheduler.
 
 ## Definition 5. Addition, shifts and narrow multiplication
 
@@ -88,6 +90,14 @@ At source commit `1b8d3deb3a59b363b34b74a8842da2ff8c11db92`, 27 complete FieldMu
 
 The word exporter matches all full output vectors and legacy ABIs on 84 boundary cases. This executable evidence supplements the source inspection; it is not a legacy-equivalence theorem. The generic WordIR and memory-width modules were checked with Lean 4.36.
 
-The current arithmetic integration additionally runs 52 complete executions covering every addition boundary mode, affine-linked 256-bit sums, NarrowMul21 and both Mask64 conventions. It rejects 165 changed-sum, carry-boundary, range, mask and trailing-data controls. The original 27 FieldMul64/And64 executions and 130 controls also pass with the dyadic verifier. These counts describe executable correctness checks, not formal proofs or performance gains.
+At [the arithmetic integration milestone](../benchmarks/word-chiplets/arithmetic-proof-result.json), 52 additional complete executions run covering every addition boundary mode, affine-linked 256-bit sums, NarrowMul21 and both Mask64 conventions. It rejects 165 changed-sum, carry-boundary, range, mask and trailing-data controls. The original 27 FieldMul64/And64 executions and 130 controls also pass with the dyadic verifier. The [shared transform integration](../benchmarks/word-chiplets/transform-proof-result.json) adds 12 executions and 21 rejected invalid result/index controls. These counts describe executable correctness checks, not formal proofs or performance gains.
 
-Remaining implementation includes the canonical word DSL and direct EVM component rewrites, variable transforms, the common-round scheduler, permutation/resource integration, accelerator adapters, and the full EVM connection. After those paths are available, measure committed/image bytes, memory, visit occupancy, witness generation and complete proving under matched allocator/thread/warm-up settings. Kernel speedups alone do not establish an EVM improvement.
+Remaining implementation includes the canonical word DSL and direct EVM component rewrites, full 256-bit EVM transform wrappers, the common-round scheduler, permutation/resource integration, accelerator adapters, and the full EVM connection. After those paths are available, measure committed/image bytes, memory, visit occupancy, witness generation and complete proving under matched allocator/thread/warm-up settings. Kernel speedups alone do not establish an EVM improvement.
+
+## Measurements in progress
+
+The protocol benchmark holds per-family logical work fixed while varying its distribution over source components: one active source, balanced sources, many small sources, skewed sources and additional unvisited sources. A separate family-skew experiment measures the remaining effects of different intrinsic family costs and per-family padding. Dense chiplet occupancy is reported rather than inferred from source component counts.
+
+The production linear layer evaluates each affine row directly into its secondary chiplet-port location. Its measured cost includes matrix evaluation and secondary gathering together. Separate diagnostics measure primary layout construction, primary packing, secondary-plan construction, matrix-only evaluation and gathering of precomputed images. Those unfused reference measurements identify costs; they are not added together and reported as the cost of the fused production path.
+
+Complete prover wall time includes return-time cleanup. The diagnostic internal profile samples its total before local buffers are released, so benchmark reports include the outer wall timer and the cleanup tail explicitly. Warm-up, worker counts, allocator, per-round witness salt, proof verification and retained artifact hashes accompany the measurements.
