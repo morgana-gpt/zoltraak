@@ -53,6 +53,7 @@ coefficient is never interpreted as an integer shift. See
 | AddCarry64 | 64 Boolean carry equations and one initial-residual bit check | 0 |
 | Mask64, either public style | 63 fold products, a terminal bit check and amount range checks | 0 |
 | CodeByte64 | Five mux stages, 248 products, index/result upper-bit checks | 4 |
+| NarrowMul21 | Fixed 21-by-21-bit integer carry-save circuit and full operand/result bounds | 14 |
 
 The AddCarry64 equation links the original five ports. It checks only bit zero
 of outgoing carry and initial residual; it does not add 126 unrelated bit checks.
@@ -65,11 +66,11 @@ The source index remains less than 32 and the source result less than 256. See
 [Mask64](https://github.com/morgana-gpt/zoltraak/blob/8e315ba46ddcd806499dcd58771982c70f30829c/src/dsl/word/single_local.rs#L98-L145)
 and [CodeByte64](https://github.com/morgana-gpt/zoltraak/blob/8e315ba46ddcd806499dcd58771982c70f30829c/src/dsl/word/single_local.rs#L147-L234).
 
-NarrowMul21, inline KeccakF and inline KeccakFBE currently reject explicitly.
-They are not replaced with a semantic predicate or a Boolean expansion of field
-multiplication. In the checked 379-source catalogue, 357 bodies lower and 22
-bodies require those remaining adapters; 305 supported bodies retain native
-quadratic rows.
+Inline KeccakF and inline KeccakFBE currently reject explicitly. They are not
+replaced with a semantic predicate or a Boolean expansion of field
+multiplication. The initial CodeByte/Mask gate below covered 357 bodies in the
+379-source catalogue. Adding NarrowMul21 brings that to 361 supported bodies;
+the remaining 18 require the distinguished Keccak adapters.
 
 ## Checked executable scope
 
@@ -105,3 +106,63 @@ streams and fixture logs are retained under
 `/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-code-mask-v1`.
 The source/compiler commit is `89ba3a550802e33dd5e0588593a08c25ad75ce0f`;
 the standalone fixture commit is `7ae90ae00f8923e21ce0c4276d84ccb98403295d`.
+
+## Finite NarrowMul21 lowering and actual MSTORE segment
+
+NarrowMul21 means a < 2²¹, b < 2²¹ and c = a·b as integers. Its local
+implementation reuses the existing fixed partial-product/carry-save circuit.
+Each of its 896 nonterminal nonlinear outputs occupies one packed auxiliary
+bit: exactly 14 backend words, with no unused bits. Affine pass-throughs are
+inlined only between these nonlinear cuts. The last 42 quadratic residuals and
+the initial-carry residual are checked against zero directly; they need no new
+output words. All 108 high bits outside the 21/21/42 port bounds are checked.
+See the [row lowering and deterministic generation](https://github.com/morgana-gpt/zoltraak/blob/d6a490e17c9965abeed8506d3cd82fbfef6929e1/src/dsl/word/single_local.rs#L223-L328).
+
+For three independent unit-coefficient ports this gives 938 product rows, one
+terminal linear row and 108 range rows: 1,047 rows total. There are 11,065
+affine wire terms across A, B and C; the largest form has 81 terms. The
+intentionally dense nonunit-coefficient probe has the same rows and auxiliary
+words, with 39,896 affine wire terms and the same maximum form length. These
+counts include constants only through the forms' separate constant fields.
+Integer multiplication is not replaced by multiplication in F64.
+
+The [independent fixture](https://github.com/morgana-gpt/zoltraak/blob/e32ca14e25309771142a339d761e86fd2f50236a/benchmarks/word-chiplets/single_local_narrow_check.rs#L1-L376)
+checks 84 literal-reference products, including zero, maximum operands, powers
+of two and fixed pseudorandom pairs. It rejects all 3,528 single product-bit
+changes, all 1,792 internal auxiliary-bit changes and 52 malformed high-range
+cases. Unit and nonunit affine-port batches each produce accepted complete
+proofs. Altered product/operand/auxiliary proofs are generated with matching
+public arguments/results where appropriate, so local arithmetic cannot hide
+behind an unrelated boundary mismatch.
+
+The third accepted complete proof uses the original MSTORE segment from the
+retained Scroll message: offset 64, value 128, old paid extent zero and 46 gas.
+The actual `memory_expand` receipt is
+`[43,0,64,0,0,0,32,0,0,0] → [34,3]`.
+The source writes `[128,0,0,0]` to RAM cell 2 at clock 12 and resumes at the
+original following PUSH1, with clock 13, PC 6 and 34 gas. Source/control/stack/
+RAM/code snapshots remain explicit public input/output authority. The helper
+receipt is closed by the real memory-growth implementation, not a private
+external callee. This is one 12-gas opcode segment; the full original message
+has 52 execution gas. It makes no signed-transaction admission claim.
+
+| Segment component | Source words | Backend words | Added words |
+| --- | ---: | ---: | ---: |
+| MSTORE aligned/general growth | 46 | 50 | 4 for successor CodeByte |
+| memory_grow | 25 | 53 | 28 for two complete NarrowMul21 squares |
+
+The segment proof has 64,593 bytes. Across the three new complete proofs,
+ten generated false proofs reject, including a changed square auxiliary and
+a forged locally valid gas result with its public history endpoint changed
+to match; the real charging receipt still rejects it. The verifier-only build
+passes. The 17- and 43-visit prior EVM streams remain byte-identical, and 1,083
+generated catalogue decisions match the independent row evaluator.
+
+These remain stock-intermediate correctness checks, with the old packing and
+opening limitation stated above. The extra words are an explicit cost of this
+finite local R1CS lowering; no timing or efficiency improvement is claimed.
+The machine-readable record is
+`benchmarks/word-chiplets/results/single-local-narrow-v1.json`.
+The frozen 92-library manifest, exact input hashes, three valid and ten false
+proof streams, retained byte comparisons and logs are under
+`/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1`.

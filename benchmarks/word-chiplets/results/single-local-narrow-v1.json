@@ -1,0 +1,192 @@
+{
+  "accepted_complete_proofs": 3,
+  "actual_MSTORE": {
+    "RAM_cell_2": [
+      128,
+      0,
+      0,
+      0
+    ],
+    "boundary": "Actual segment incoming/outgoing control, stack, RAM and code histories explicitly public; memory helper receipt closed internally",
+    "execution_gas": 12,
+    "memory_expand_results": [
+      34,
+      3
+    ],
+    "original_message_execution_gas": 52,
+    "proof_bytes": 64593,
+    "source_layouts": [
+      {
+        "backend_shape": {
+          "Boolean_rows": 1630,
+          "affine_wire_terms": 8117,
+          "backend_auxiliary_words": 4,
+          "backend_words": 50,
+          "largest_affine_form_terms": 6,
+          "nonlinear_rows": 888
+        },
+        "name": "opcode_MSTORE_0x52_aligned_grow",
+        "source_words": 46
+      },
+      {
+        "backend_shape": {
+          "Boolean_rows": 3044,
+          "affine_wire_terms": 28717,
+          "backend_auxiliary_words": 28,
+          "backend_words": 53,
+          "largest_affine_form_terms": 81,
+          "nonlinear_rows": 2516
+        },
+        "name": "memory_grow",
+        "source_words": 25
+      }
+    ]
+  },
+  "changed_auxiliary_bit_controls": 1792,
+  "changed_product_bit_controls": 3528,
+  "generated_false_proofs_rejected": 10,
+  "high_range_controls": 52,
+  "narrow_shapes": [
+    {
+      "literal_reference_cases": 42,
+      "nonunit_affine_ports": false,
+      "proof_bytes": 65601,
+      "shape": {
+        "Boolean_rows": 1047,
+        "affine_wire_terms": 11065,
+        "backend_auxiliary_words": 14,
+        "backend_words": 17,
+        "largest_affine_form_terms": 81,
+        "nonlinear_rows": 938
+      }
+    },
+    {
+      "literal_reference_cases": 42,
+      "nonunit_affine_ports": true,
+      "proof_bytes": 66033,
+      "shape": {
+        "Boolean_rows": 1047,
+        "affine_wire_terms": 39896,
+        "backend_auxiliary_words": 14,
+        "backend_words": 17,
+        "largest_affine_form_terms": 81,
+        "nonlinear_rows": 938
+      }
+    }
+  ],
+  "scope": "Finite local Boolean integer multiplication and actual original MSTORE/memory growth segment through STOCK intermediate proof; no final raw-word endpoint, transaction validity or timing claim",
+  "compiled_source_commit": "e32ca14e25309771142a339d761e86fd2f50236a",
+  "fixture_source_commit": "e32ca14e25309771142a339d761e86fd2f50236a",
+  "source_lowering_commit": "d6a490e17c9965abeed8506d3cd82fbfef6929e1",
+  "actual_library_count": 92,
+  "runtime_manifest_sha256": "8b5ae6d81969bd19534be4c57d969a2527bf86ea93f9aace190af27b6df1e85e",
+  "verifier_only_build_passed": true,
+  "verifier_only_log_sha256": "8ca0ebb1d82e2703a0fc299696767aede982ec9010afbaa0e30a8473ba9e352f",
+  "supported_catalogue_bodies": 361,
+  "unsupported_catalogue_bodies": [
+    {
+      "name": "keccak_f1600",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakF"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_zero_data",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    }
+  ],
+  "catalogue_differential_admission_decisions": 1083,
+  "original_EVM_streams_byte_identical": {
+    "actual-evm-1.json": "151f0031ecb57a318905e9d8a0ef39e2afb22a70411919e3ff81e663ea13863a",
+    "actual-evm-3.json": "af857a7e1f9a75242bb43b54ce950806b78f496e826a4ac1401f502af4b222c6"
+  },
+  "proof_sha256": {
+    "actual-mstore-false-charging-receipt.json": "0ec6428cbc736b63f9fd4979d7b488b92c4267bcda4fac0709cefc944f646131",
+    "actual-mstore-false-square-aux.json": "54cde663327770dcf0fd457a6ad60f359de7f6d3d80c0bedb5a168ee4bc15f5a",
+    "actual-mstore-growth.json": "c172c11d13aca5280e4f82c5e17de3c5a5389da21579fb004ee89e9049640f28",
+    "narrow-false-false-aux.json": "14af934e9e5cee6b620d9796655a44130f4d4827e0974500c038ea06bd886bc2",
+    "narrow-false-false-operand.json": "a8ebc60e35e226e8003b3729fb5bbebfdde6bc55c1cd08a9e762d20e43d280de",
+    "narrow-false-false-output-0.json": "8e703b34b53298c4940cda91d2c1d0537004d84c18b139252425eb3ac9efc182",
+    "narrow-false-false-output-42.json": "be61e80868de4fc81b814b1ec0ad1fadb2a7576cd8f021ffa0e88abc31bd44ce",
+    "narrow-false.json": "29e42bc67d3d7be7cd30e1031c00343b244a99dde724d71fbec65b892c1170bd",
+    "narrow-true-false-aux.json": "14f797a95360c825d997cba114e42fda1875334127115621feb92b361ce837ce",
+    "narrow-true-false-operand.json": "ab8268dad12788145f0ed941fb58a9f65e8e9aaffbf2069107e7b6c5520bfabe",
+    "narrow-true-false-output-0.json": "95eee1137ed15445f5f44951610511c62329e1070000991f8c3a6d8891f94167",
+    "narrow-true-false-output-42.json": "650c601ab5e97a0e503dccc5ba6011185d5092f0b774a8f4760dfef2854ed7aa",
+    "narrow-true.json": "b5db130b71b513bfd590004b7efb926c5a6308e67b9b599f5f9b3c4f8ab61249"
+  },
+  "input_authority": {
+    "catalogue": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-379-v1/catalogue.json",
+    "catalogue_sha256": "feb634219afc41b02619c0b723b71331cd81c51e2f953d0a96fbe5819d846f3f",
+    "original_tiny_vector": [
+      {
+        "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/scroll-5224657-tx1.json",
+        "sha256": "e63911a72a9bb490a2367c149f2efe25268f3f7fc8d795000c68fcce711e3764"
+      }
+    ]
+  },
+  "artifacts": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-narrow-v1",
+  "peak_rss_kib": 76636
+}
