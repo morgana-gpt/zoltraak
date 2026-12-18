@@ -4,14 +4,14 @@
 //! F64 coefficients; integer arithmetic and field multiplication are distinct.
 //! Every instruction result is an explicit primary word. Assertions introduce
 //! constraints without allocating hidden Boolean or carry-vector witnesses.
-//! Discarded modular carries use unnamed implementation words; source_trace
-//! projects them away and source expressions cannot refer to their columns.
+//! Discarded carries and inverse/comparison auxiliaries use unnamed words;
+//! source_trace projects them away and source expressions cannot refer to them.
 use crate::word_chiplets::{
     matrix::{AffineWord, ComponentMatrix, WordTerm},
     relations,
     tiling::{ChipletId, ComponentImages, Invocation},
 };
-use crate::{Error, ErrorPath, ErrorType, Result, K};
+use crate::{Error, ErrorPath, ErrorType, K, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -89,6 +89,16 @@ pub enum Operation {
     And64 {
         left: Expr,
         right: Expr,
+    },
+    /// One canonical whole-word Boolean result, certified by two field products.
+    IsZero64 {
+        value: Expr,
+    },
+    /// Unsigned comparison of equally sized little-endian limb arrays. The
+    /// result is a canonical whole-word Boolean; differences are unnamed.
+    LessThan {
+        left: Vec<Expr>,
+        right: Vec<Expr>,
     },
     Add64 {
         left: Expr,
@@ -239,8 +249,8 @@ struct Recipe {
     operation: Operation,
     arguments: Vec<AffineWord>,
     result_start: usize,
-    /// A physical word with no source name or source-trace position.
-    internal_carry: Option<u32>,
+    /// Physical columns with no source name or source-trace position.
+    internal_words: Vec<u32>,
 }
 #[derive(Clone, Debug)]
 pub struct LayoutWord {
@@ -276,7 +286,7 @@ pub struct EvaluatedCall {
 #[derive(Clone, Debug)]
 pub struct Execution {
     pub frame: Vec<u64>,
-    /// Named source inputs/results in declaration order; no internal carries.
+    /// Named source inputs/results in declaration order; no implementation words.
     pub source_trace: Vec<u64>,
     pub outputs: Vec<u64>,
     pub sends: Vec<Vec<u64>>,
@@ -366,8 +376,14 @@ impl Operation {
             | Self::Add64 { left, right, .. }
             | Self::Sub64 { left, right, .. }
             | Self::NarrowMul21 { left, right } => vec![left, right],
-            Self::AddChain { left, right, .. } => left.iter().chain(right).collect(),
-            Self::Slice { value, .. } | Self::FixedShift { value, .. } => vec![value],
+            Self::AddChain { left, right, .. } | Self::LessThan { left, right } => {
+                left.iter().chain(right).collect()
+            }
+            Self::Slice { value, .. }
+            | Self::FixedShift { value, .. }
+            | Self::IsZero64 { value } => {
+                vec![value]
+            }
             Self::Mask64 { amount, .. } => vec![amount],
             Self::Shift64 { value, amount, .. } => vec![value, amount],
             Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
@@ -417,9 +433,46 @@ impl Operation {
         let incoming = a ^ b ^ sum;
         Some((((a ^ incoming) & (b ^ incoming)) ^ incoming) >> 63)
     }
+    fn internal_roles(&self) -> Vec<String> {
+        if self.needs_internal_carry() {
+            return vec!["Discarded modular carry; only bit zero is constrained".to_owned()];
+        }
+        match self {
+            Self::IsZero64 { .. } => vec!["Field inverse used to certify a zero test".to_owned()],
+            Self::LessThan { left, .. } => (0..left.len())
+                .map(|i| format!("Difference limb {i} used to certify unsigned comparison"))
+                .collect(),
+            _ => vec![],
+        }
+    }
+    fn internal_values(&self, arguments: &[u64], results: &[u64]) -> Vec<u64> {
+        if let Some(carry) = self.discarded_carry(arguments, results) {
+            return vec![carry];
+        }
+        match self {
+            Self::IsZero64 { .. } => vec![if arguments[0] == 0 {
+                0
+            } else {
+                K(arguments[0]).inv().0
+            }],
+            Self::LessThan { left, .. } => {
+                let limbs = left.len();
+                let mut carry = 1u128;
+                (0..limbs)
+                    .map(|i| {
+                        let difference =
+                            arguments[i] as u128 + (!arguments[limbs + i]) as u128 + carry;
+                        carry = difference >> 64;
+                        difference as u64
+                    })
+                    .collect()
+            }
+            _ => vec![],
+        }
+    }
     fn validate(&self) -> Result<()> {
         match self {
-            Self::AddChain { left, right, .. }
+            Self::AddChain { left, right, .. } | Self::LessThan { left, right }
                 if left.is_empty() || left.len() != right.len() || left.len() > 64 =>
             {
                 Err(invalid("word DSL add chain shape"))
@@ -437,6 +490,11 @@ impl Operation {
         vec![match self {
             Self::FieldMul { .. } => (K(a[0]) * K(a[1])).0,
             Self::And64 { .. } => a[0] & a[1],
+            Self::IsZero64 { .. } => u64::from(a[0] == 0),
+            Self::LessThan { left, .. } => {
+                let limbs = left.len();
+                u64::from(a[..limbs].iter().rev().cmp(a[limbs..].iter().rev()).is_lt())
+            }
             Self::Add64 { .. } => a[0].wrapping_add(a[1]),
             Self::Sub64 { .. } => a[0].wrapping_sub(a[1]),
             Self::AddChain { left, subtract, .. } => {
@@ -501,9 +559,53 @@ fn call(calls: &mut Vec<ChipletCall>, signature: Signature, ports: Vec<AffineWor
 fn zero(calls: &mut Vec<ChipletCall>, value: AffineWord) {
     call(
         calls,
-        Signature::And64,
-        vec![value, constant(u64::MAX), constant(0)],
+        Signature::FieldMul64,
+        vec![value, constant(1), constant(0)],
     );
+}
+fn boolean(calls: &mut Vec<ChipletCall>, flag: AffineWord) {
+    call(
+        calls,
+        Signature::FieldMul64,
+        vec![flag.clone(), xor(&flag, &constant(1)), constant(0)],
+    );
+}
+fn add_chain(
+    calls: &mut Vec<ChipletCall>,
+    left: &[AffineWord],
+    right: &[AffineWord],
+    sum: &[AffineWord],
+    subtract: bool,
+    final_carry: AffineWord,
+) {
+    let right: Vec<_> = right
+        .iter()
+        .map(|word| xor(word, &constant(if subtract { u64::MAX } else { 0 })))
+        .collect();
+    for i in 0..left.len() {
+        let incoming = xor(&xor(&left[i], &right[i]), &sum[i]);
+        let residual = if i == 0 {
+            xor(&incoming, &constant(u64::from(subtract)))
+        } else {
+            constant(0)
+        };
+        let outgoing = if i + 1 < left.len() {
+            xor(&xor(&left[i + 1], &right[i + 1]), &sum[i + 1])
+        } else {
+            final_carry.clone()
+        };
+        call(
+            calls,
+            Signature::AddCarry64,
+            vec![
+                left[i].clone(),
+                right[i].clone(),
+                sum[i].clone(),
+                outgoing,
+                residual,
+            ],
+        );
+    }
 }
 fn slice(
     calls: &mut Vec<ChipletCall>,
@@ -530,7 +632,7 @@ fn compile_operation(
     operation: &Operation,
     a: &[AffineWord],
     out: &[AffineWord],
-    internal_carry: Option<AffineWord>,
+    internal: &[AffineWord],
     calls: &mut Vec<ChipletCall>,
 ) {
     match operation {
@@ -544,10 +646,38 @@ fn compile_operation(
             Signature::And64,
             vec![a[0].clone(), a[1].clone(), out[0].clone()],
         ),
+        Operation::IsZero64 { .. } => {
+            call(
+                calls,
+                Signature::FieldMul64,
+                vec![
+                    a[0].clone(),
+                    internal[0].clone(),
+                    xor(&constant(1), &out[0]),
+                ],
+            );
+            call(
+                calls,
+                Signature::FieldMul64,
+                vec![a[0].clone(), out[0].clone(), constant(0)],
+            );
+        }
+        Operation::LessThan { left, .. } => {
+            let limbs = left.len();
+            add_chain(
+                calls,
+                &a[..limbs],
+                &a[limbs..],
+                internal,
+                true,
+                xor(&constant(1), &out[0]),
+            );
+            boolean(calls, out[0].clone());
+        }
         Operation::Add64 { carry_out, .. } => {
             let outgoing = carry_out
                 .map(|carry| constant(u64::from(carry)))
-                .or(internal_carry)
+                .or_else(|| internal.first().cloned())
                 .expect("modular addition has an internal carry");
             let residual = xor(&xor(&a[0], &a[1]), &out[0]);
             call(
@@ -566,7 +696,7 @@ fn compile_operation(
             let right = xor(&a[1], &constant(u64::MAX));
             let outgoing = borrow_out
                 .map(|borrow| constant(u64::from(!borrow)))
-                .or(internal_carry)
+                .or_else(|| internal.first().cloned())
                 .expect("modular subtraction has an internal carry");
             let incoming = xor(&xor(&a[0], &right), &out[0]);
             let residual = xor(&incoming, &constant(1));
@@ -578,38 +708,7 @@ fn compile_operation(
         }
         Operation::AddChain { left, subtract, .. } => {
             let n = left.len();
-            for i in 0..n {
-                let right = xor(&a[n + i], &constant(if *subtract { u64::MAX } else { 0 }));
-                let residual = if i == 0 {
-                    xor(
-                        &xor(&xor(&a[i], &right), &out[i]),
-                        &constant(u64::from(*subtract)),
-                    )
-                } else {
-                    constant(0)
-                };
-                let outgoing = if i + 1 < n {
-                    xor(
-                        &xor(
-                            &a[i + 1],
-                            &xor(
-                                &a[n + i + 1],
-                                &constant(if *subtract { u64::MAX } else { 0 }),
-                            ),
-                        ),
-                        &out[i + 1],
-                    )
-                } else {
-                    internal_carry
-                        .clone()
-                        .expect("modular chain has an internal carry")
-                };
-                call(
-                    calls,
-                    Signature::AddCarry64,
-                    vec![a[i].clone(), right, out[i].clone(), outgoing, residual],
-                );
-            }
+            add_chain(calls, &a[..n], &a[n..], out, *subtract, internal[0].clone());
         }
         Operation::NarrowMul21 { .. } => call(
             calls,
@@ -715,32 +814,36 @@ impl Source {
                     )?))
                 })
                 .collect::<Result<Vec<_>>>()?;
-            let internal_carry = if instruction.operation.needs_internal_carry() {
+            let mut internal_words = Vec::new();
+            for role in instruction.operation.internal_roles() {
                 if layout.len() >= MAX_WORDS {
-                    return Err(invalid("word DSL internal carry exceeds frame limit"));
+                    return Err(invalid("word DSL implementation words exceed frame limit"));
                 }
                 let column = layout.len() as u32;
                 layout.push(LayoutWord {
                     name: None,
-                    role: "Discarded modular carry; only bit zero is constrained".to_owned(),
+                    role,
                     column,
                 });
-                Some(column)
-            } else {
-                None
-            };
+                internal_words.push(column);
+            }
+            let internal: Vec<_> = internal_words
+                .iter()
+                .copied()
+                .map(AffineWord::column)
+                .collect();
             compile_operation(
                 &instruction.operation,
                 &arguments,
                 &out,
-                internal_carry.map(AffineWord::column),
+                &internal,
                 &mut chiplets,
             );
             recipes.push(Recipe {
                 operation: instruction.operation.clone(),
                 arguments,
                 result_start,
-                internal_carry,
+                internal_words,
             });
         }
         if layout.is_empty() {
@@ -782,7 +885,11 @@ impl Source {
                     // canonical source expression rather than an unresolved
                     // name that disappears during lowering.
                     let value = expression(value, &names)?;
-                    if *bits < 64 {
+                    if *bits == 0 {
+                        zero(&mut chiplets, value);
+                    } else if *bits == 1 {
+                        boolean(&mut chiplets, value);
+                    } else if *bits < 64 {
                         call(
                             &mut chiplets,
                             Signature::And64,
@@ -904,7 +1011,7 @@ impl Compiled {
         self.layout.len()
     }
     /// Project physical words to named source inputs/results only. Internal
-    /// carry bits are implementation witnesses, not semantic source results.
+    /// words are implementation witnesses, not semantic source results.
     pub fn source_trace(&self, frame: &[u64]) -> Result<Vec<u64>> {
         if frame.len() != self.witness_words() {
             return Err(failed("word DSL source-trace frame arity"));
@@ -933,12 +1040,16 @@ impl Compiled {
             }
             let arguments = values(&recipe.arguments, &frame)?;
             let results = recipe.operation.execute(&arguments);
-            let carry = recipe.operation.discarded_carry(&arguments, &results);
+            let internal = recipe.operation.internal_values(&arguments, &results);
             frame.extend(results);
-            match (recipe.internal_carry, carry) {
-                (Some(column), Some(value)) if column as usize == frame.len() => frame.push(value),
-                (None, None) => (),
-                _ => return Err(failed("word DSL internal carry layout")),
+            if internal.len() != recipe.internal_words.len() {
+                return Err(failed("word DSL implementation result arity"));
+            }
+            for (&column, value) in recipe.internal_words.iter().zip(internal) {
+                if column as usize != frame.len() {
+                    return Err(failed("word DSL implementation word layout"));
+                }
+                frame.push(value);
             }
         }
         let outputs = values(&self.outputs, &frame)?;
