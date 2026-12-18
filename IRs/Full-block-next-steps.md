@@ -56,18 +56,18 @@ worker at ID 897; its source directory therefore has 898 definitions.
    complete resource closure still to be generated.
    [Resource observations and exact comparison](../benchmarks/real-transactions/resource-advice-v1/README.md).
 
-   The actual transaction-0 witness now includes all six code images, the
-   existing account/storage trie and public auxiliary providers, 65 immediate
-   opcode steps and its first CALL preparation/resolution/entry. The generated
-   child owner comes from the shared allocator; its code identity, gas and
-   saved parent fields match the actual execution. The generic gatherer also
-   reproduces the independent first six input vectors and three memory
-   expansions. Execution now stops at the first child opcode. Child execution,
-   return/resumption and complete journal/root closure are the next work.
-   The fragment has 15,571 component visits across 138 active definitions and
-   91 residual packet rows. Final state histories remain open promises; this
-   is not a complete transaction witness or a full-block occupancy sample.
-   [First actual CALL entry and exact provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
+   The actual transaction-0 witness now follows trace steps 0–239, including
+   all six code images, account/storage and public auxiliary providers, the
+   first CALL, child DIV, two SHA3 phases and warm storage reads. The generated
+   child owner, code identity, gas, stack and context match the retained actual
+   execution. The independent first six input vectors also match. Execution
+   stops before SSTORE at sequence 240; actual journal declarations and owned
+   head binding are next, followed by LOG, child return and root closure.
+   The open fragment has 15,771 component visits across 151 active definitions
+   and 89 residual packet rows. Final histories remain open promises; this is
+   not a complete transaction witness or a full-block occupancy sample.
+   [Current executable child checkpoint](../benchmarks/real-transactions/tx0-child-hash-v1/README.md),
+   [first CALL entry and provider provenance](../benchmarks/real-transactions/tx0-call-entry-v1/README.md).
    [Concrete remaining helper and return phases](Original-EVM-tx0-remainder-map.md)
    lists their first actual locations and existing implementations.
 
