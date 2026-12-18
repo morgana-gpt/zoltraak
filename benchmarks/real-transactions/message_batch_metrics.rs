@@ -79,7 +79,7 @@ pub fn summarize(geometry: &FrameGeometry) -> Outcome<(Value, String)> {
         thresholds
             .push(json!({"visits_at_most":limit,"weighted":weighted(&|row|row.visits<=limit)?}));
     }
-    let summary = json!({"scope":"actual final prepared912 bridge; helpers, providers, entry and public transports included",
+    let summary = json!({"scope":"actual final prepared bridge (912 components); helpers, providers, entry and public transports included",
         "no_frame_copies":true,"scan_outside_proving_timers":true,
         "retained_boolean_packs":retention.retained_row_pack_capacity,
         "retained_pack_definition":"sum of retained whole Boolean rows times ceil(component visits/64); zero packs inside retained rows remain work",

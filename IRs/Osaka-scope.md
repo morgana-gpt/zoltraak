@@ -11,12 +11,19 @@ proof or a claim that all transaction/block validation is implemented.
 
 ## Concrete execution rules checked
 
+This table describes current source definitions. The fixed performance-pilot
+key uses a cached 855-definition Lean export plus 42 Rust definitions and the
+appended ECRECOVER worker. That cache predates the later MODEXP append: MODEXP
+code exists in the checkout but is not linked into that key. Its native routes
+are the bounded ECRECOVER worker, SHA256, RIPEMD160, identity and BLAKE2.
+[Exact fixed-key inventory and proposed historical domain](Original-EVM-fixed-key-historical-overlap.md).
+
 | Area | Actual source and scope |
 | --- | --- |
 | Opcode dispatch | Membership comes from the declared EVM opcode profile; undefined bytes go to fault. No EOF/Amsterdam execution family was found. [Dispatch mask](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/Fault.lean#L12-L17). |
 | CLZ | Opcode 0x1E counts leading zeros in a 256-bit word at five gas. [Concrete circuit](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/Words.lean#L85-L89), [final EIP-7939](https://eips.ethereum.org/EIPS/eip-7939). |
 | Native registry | Full-address predicate recognizes 1–17 and 0x100. Recognition is separate from implementing each native operation. [Predicate](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L22-L27). |
-| MODEXP | All three lengths are capped at 1,024 bytes. The quote uses minimum 500, complexity 16 for maximum length ≤32 and otherwise 2 × ceil(maximum length/8)², with the long-exponent factor 16. [Cap](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/ModexpPrecompile.lean#L99-L118), [quote](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/ModexpPrecompile.lean#L122-L179), [EIP-7823](https://eips.ethereum.org/EIPS/eip-7823), [EIP-7883](https://eips.ethereum.org/EIPS/eip-7883). |
+| MODEXP source (not linked in the pilot key) | All three lengths are capped at 1,024 bytes. The quote uses minimum 500, complexity 16 for maximum length ≤32 and otherwise 2 × ceil(maximum length/8)², with the long-exponent factor 16. [Cap](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/ModexpPrecompile.lean#L99-L118), [quote](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/ModexpPrecompile.lean#L122-L179), [EIP-7823](https://eips.ethereum.org/EIPS/eip-7823), [EIP-7883](https://eips.ethereum.org/EIPS/eip-7883). |
 | Delegation | Resolves one authenticated delegation destination, applies the access charge and treats delegated native destinations as empty code. Authorization processing is a separate admission obligation. [Resolver](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L159-L217), [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702). |
 | SELFDESTRUCT | Destruction depends on creation in the current transaction; self-beneficiary balance handling and no refund follow that distinction. Complete lifecycle initialization/rollback must still be linked. [Decisions](https://github.com/morgana-gpt/zoltraak/blob/c08f4061ff7eb479c6ccac0980a00a7cf26e4b17/ZoltraakEVM/ZkEvm/Circuit/SelfDestruct.lean#L41-L73), [EIP-6780](https://eips.ethereum.org/EIPS/eip-6780). |
 
