@@ -8,6 +8,7 @@ import ZkEvm.WordDsl.HotGetters
 import ZkEvm.WordDsl.Environment
 import ZkEvm.WordDsl.Jump
 import ZkEvm.WordDsl.Push
+import ZkEvm.WordDsl.CompletedControlFault
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -19,10 +20,13 @@ def main (arguments : List String) : IO Unit := do
   let declarationSources ← match ZkEvm.WordDsl.ResourceDeclarations.components with
     | .ok sources => pure sources
     | .error message => throw (IO.userError message)
+  let completedControlFaultSources ← match ZkEvm.WordDsl.CompletedControlFault.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
   let sources := ZkEvm.WordDsl.ArithmeticLibrary.components ++ ZkEvm.WordDsl.Memory.components ++
     ZkEvm.WordDsl.Copy.components ++ ZkEvm.WordDsl.Control.components ++
     ZkEvm.WordDsl.Stack.components ++ getterSources ++ environmentSources ++ declarationSources ++
-    ZkEvm.WordDsl.Jump.components ++ ZkEvm.WordDsl.Push.components
+    ZkEvm.WordDsl.Jump.components ++ ZkEvm.WordDsl.Push.components ++ completedControlFaultSources
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
