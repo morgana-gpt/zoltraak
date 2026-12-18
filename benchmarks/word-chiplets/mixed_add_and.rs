@@ -241,8 +241,10 @@ pub(crate) fn word_key(counts: &[u32], mode: &str) -> Outcome<(WordProgram, Valu
     let started = Instant::now();
     let base = WordProgram::new_with_permutation(components, counts.to_vec(), plan)?;
     let key = match mode {
+        "default" => base,
         "direct" => base.with_factored_opening(),
         "staged" => base.with_staged_native_bypass(),
+        "repeated" => base.with_repeated_blocks()?,
         _ => return Err("unknown word opening mode".into()),
     };
     assert_eq!(key.committed_words(), 6 * TOTAL as usize + 1);
