@@ -1,0 +1,147 @@
+//! Actual RLP data span -> readonly byte counts -> fee/gas helper receipts.
+#[allow(dead_code)]
+#[path="replay.rs"]
+mod rlp;
+use rcs::dsl::word::{self,Compiled,Execution,link::{self,Boundary,PublicCall}};
+use serde_json::{Value,json};
+use std::{collections::BTreeMap,path::Path};
+use rlp::{Batch,Inputs,Frames,Word,Outcome};
+
+fn assign(inputs:&mut Inputs,prefix:&str,word:Word){for(i,value)in word.into_iter().enumerate(){inputs.insert(format!("{prefix}_{i}"),value);}}
+fn find(all:&[Compiled],name:&str)->usize{all.iter().position(|source|source.source().name==name).unwrap()}
+fn counts(frames:&Frames)->Vec<u32>{frames.iter().map(|rows|rows.len()as u32).collect()}
+fn bytes(word:Word)->Vec<u8>{word.into_iter().rev().flat_map(u64::to_be_bytes).collect()}
+fn logical_arguments(source:&Compiled,inputs:&Inputs)->Vec<u64>{
+    // Evaluate the declared logical projection, never all physical inputs.
+    source.source().callable.as_ref().unwrap().arguments.iter().map(|expression|{
+        let mut result=expression.constant;
+        for term in &expression.terms{assert_eq!(term.coefficient,1);result^=inputs[&term.register];}
+        result
+    }).collect()
+}
+fn prefix(batch:&mut Batch<'_>,data:Word,length:u64)->Outcome<Execution>{
+    let mut inputs=Inputs::from_iter([("prefix_bytes".into(),length)]);assign(&mut inputs,"data",data);
+    let execution=batch.add("helper_input_nonzero_prefix",inputs)?;
+    let expected=bytes(data)[..length as usize].iter().filter(|&&byte|byte!=0).count()as u64;
+    assert_eq!(execution.returns,[expected]);Ok(execution)
+}
+fn result_name(name:&str)->String{
+    match name{"next_clock"=>"clock".into(),"data_start"=>"source_start".into(),"data_length"=>"total_length".into(),_=>format!("read_{name}")}
+}
+
+fn build<'a>(all:&'a[Compiled],case:&Value,fee_fixture:&Value,forged_counts:Option<(u64,u64)>,exercise_prefixes:bool)->Outcome<(Batch<'a>,Value)>{
+    let mut batch=Batch::new(all);
+    let mut cells=batch.read_case(case,true)?;
+    let parsed=batch.boundary.calls.pop().unwrap();assert_eq!(parsed.callee,"type2_header_sequence");
+    let owner=case["owner"].as_u64().unwrap();let run=case["run"].as_u64().unwrap();let ticket=901;
+    let request_clock=parsed.results[0];let start=parsed.results[15];let length=parsed.results[16];
+    assert_eq!((request_clock,start,length),(114,52,59));
+    let common=Inputs::from_iter([("run".into(),run),("count_ticket".into(),ticket),("input_owner".into(),owner),
+        ("source_start".into(),start),("total_length".into(),length)]);
+    let mut input=common.clone();input.insert("clock".into(),request_clock);
+    let begin=batch.add("input_byte_count_begin_nonempty",input)?;
+    let mut cursor=begin.sends[0].clone();let mut read_clocks=vec![];
+    let completion=loop{
+        assert_eq!(cursor.len(),11);assert_eq!(cursor[0],120);
+        let(clock,index,offset,remaining,nonzero_before)=(cursor[3],cursor[6],cursor[7],cursor[8],cursor[10]);
+        let last=remaining<=32-offset;let end=if last{offset+remaining}else{32};
+        let(prior,data)=cells[index as usize];
+        let before=prefix(&mut batch,data,offset)?;let after=prefix(&mut batch,data,end)?;
+        let mut inputs=common.clone();
+        for(name,value)in [("clock",clock),("source_index",index),("source_byte",offset),("remaining",remaining),
+            ("nonzero_before",nonzero_before),("prior_time",prior),("prefix_before",before.returns[0]),("prefix_after",after.returns[0])]{inputs.insert(name.into(),value);}
+        assign(&mut inputs,"data",data);
+        let execution=batch.add(if last{"input_byte_count_final_cell"}else{"input_byte_count_more_cells"},inputs)?;
+        batch.apply(&execution,owner,&mut cells);
+        assert_eq!(execution.calls.len(),2);
+        for(call,helper,prefix_bytes)in [(&execution.calls[0],&before,offset),(&execution.calls[1],&after,end)]{
+            assert_eq!(call.callee,"input_nonzero_prefix");assert_eq!(call.arguments,[data.to_vec(),vec![prefix_bytes]].concat());assert_eq!(call.results,helper.returns);
+        }
+        read_clocks.push(clock);cursor=execution.sends[0].clone();
+        if last{assert_eq!(cursor[0],121);break cursor;}
+    };
+    assert_eq!(read_clocks,[115,116,117]);assert_eq!(&completion[3..],[118,owner,52,59,2,57]);
+    let(zero_count,nonzero_count)=forged_counts.unwrap_or((completion[7],completion[8]));
+    let mut fee_inputs=fee_fixture["inputs"].as_object().unwrap().iter().map(|(name,value)|(name.clone(),value.as_u64().unwrap())).collect::<Inputs>();
+    fee_inputs.insert("data_zero_bytes".into(),zero_count);fee_inputs.insert("data_nonzero_bytes".into(),nonzero_count);
+    fee_inputs.insert("is_creation".into(),parsed.results[25]);
+    let fee=batch.add("helper_transaction_header_fee_gas",fee_inputs.clone())?;
+    if forged_counts.is_none(){assert_eq!(serde_json::to_value(&fee.returns)?,fee_fixture["expected_results"]);}
+    let arithmetic=&all[find(all,"helper_transaction_header_fee_gas")];
+    let mut bound_inputs=fee_inputs.clone();bound_inputs.extend(common.clone());bound_inputs.insert("clock".into(),completion[3]);
+    for(output,value)in arithmetic.source().outputs.iter().zip(&fee.returns){bound_inputs.insert(format!("checked_{}",output.name),*value);}
+    let bound=batch.add("helper_transaction_header_counted_data",bound_inputs)?;
+    assert_eq!(bound.returns,fee.returns);
+    let mut caller=fee_inputs.clone();caller.remove("data_zero_bytes");caller.remove("data_nonzero_bytes");caller.remove("is_creation");
+    caller.extend(Inputs::from_iter([("run".into(),run),("count_ticket".into(),ticket),("input_owner".into(),owner),
+        ("envelope_end".into(),parsed.arguments[1]),("base_clock".into(),parsed.arguments[2])]));
+    let parser=&all[find(all,"type2_header_sequence")];
+    for(output,value)in parser.source().outputs.iter().zip(&parsed.results){caller.insert(result_name(&output.name),*value);}
+    for(output,value)in arithmetic.source().outputs.iter().zip(&fee.returns){caller.insert(format!("checked_{}",output.name),*value);}
+    let source_index=find(all,"helper_type2_header_counted_data");
+    let public_arguments=logical_arguments(&all[source_index],&caller);
+    let caller_execution=batch.add("helper_type2_header_counted_data",caller)?;
+    assert_eq!(caller_execution.sends,vec![vec![119,run,ticket,114,owner,52,59]]);
+    assert_eq!(caller_execution.returns,fee.returns);
+    batch.boundary.calls.push(PublicCall{callee:"type2_header_counted_data".into(),arguments:public_arguments,results:fee.returns.clone()});
+    batch.declare_input(case,&cells)?;
+    if exercise_prefixes{
+        for data in [[0;4],[u64::MAX;4],[0x8080808080808080;4],
+            [0x0001007f0080ff00,0x800001ff007f0100,0x0100010001000100,0xff00000000000080]]{
+            for length in 0..=32{
+                let execution=prefix(&mut batch,data,length)?;
+                batch.boundary.calls.push(PublicCall{callee:"input_nonzero_prefix".into(),arguments:[data.to_vec(),vec![length]].concat(),results:execution.returns});
+            }
+        }
+    }
+    assert!(batch.admission.iter().all(|(_,ok)|*ok));
+    let summary=json!({"request_clock":114,"cell_read_clocks":read_clocks,"completion_clock":118,
+        "data_start":52,"data_length":59,"actual_zero_bytes":completion[7],"actual_nonzero_bytes":completion[8],
+        "bridge_zero_bytes":zero_count,"bridge_nonzero_bytes":nonzero_count,"fee_gas_results":fee.returns,
+        "standalone_prefix_public_calls":if exercise_prefixes{132}else{0}});
+    Ok((batch,summary))
+}
+
+fn reject(label:&str,all:&[Compiled],frames:&Frames,boundary:&Boundary)->Outcome<Value>{
+    let key=link::program(all,&counts(frames),boundary)?.with_staged_native_bypass();let proof=key.prove(frames)?;
+    assert!(!key.verify(&proof),"accepted false counted header {label}");
+    Ok(json!({"label":label,"generated_false_proof":true,"rejected":true,"proof_bytes":proof.len()}))
+}
+fn column(source:&Compiled,name:&str)->usize{source.layout().iter().find(|word|word.name.as_deref()==Some(name)).unwrap().column as usize}
+fn main()->Outcome<()> {
+    parallel::set_num_threads(4);parallel::init();let args=std::env::args().collect::<Vec<_>>();
+    if args.len()!=6{return Err("usage: counted-replay SOURCES RLP_FIXTURE FEE_FIXTURE OUTPUT smoke|proof".into());}
+    let all=word::compile_library(&std::fs::read_to_string(&args[1])?,&BTreeMap::new())?;
+    let fixture:Value=serde_json::from_str(&std::fs::read_to_string(&args[2])?)?;let case=&fixture["positives"][0];
+    let fees:Value=serde_json::from_str(&std::fs::read_to_string(&args[3])?)?;
+    let output=Path::new(&args[4]);std::fs::create_dir_all(output)?;
+    let(batch,summary)=build(&all,case,&fees[0],None,true)?;batch.balanced();
+    let mut report=json!({"scope":"Actual type2 RLP data view, immutable-input byte counts and fee/gas receipt. Scalar integer decoding, access-list children/counts, chain/signature/state/prepayment/transaction validity remain separate.",
+        "summary":summary,"source_bodies":all.len(),"original_raw_sha256":fixture["original_raw_sha256"],
+        "inventory":all.iter().zip(&batch.frames).map(|(source,rows)|json!({"name":source.source().name,"visits":rows.len(),"primary_words_per_visit":source.witness_words()})).collect::<Vec<_>>()});
+    std::fs::write(output.join("rows.json"),serde_json::to_vec_pretty(&batch.rows)?)?;
+    std::fs::write(output.join("boundary.json"),serde_json::to_vec_pretty(&batch.boundary)?)?;
+    if args[5]=="proof"{
+        let key=link::program(&all,&counts(&batch.frames),&batch.boundary)?.with_staged_native_bypass();
+        let proof=key.prove(&batch.frames)?;assert!(key.verify(&proof));std::fs::write(output.join("counted.proof"),&proof)?;
+        report["positive_proof"]=json!({"accepted":true,"proof_bytes":proof.len()});let mut controls=vec![];
+        let(forged,_)=build(&all,case,&fees[0],Some((3,56)),false)?;
+        let mut count_forgery=reject("forged Z3/N56 with all local fee equations and public results recomputed",&all,&forged.frames,&forged.boundary)?;
+        count_forgery["all_local_relations_hold"]=json!(true);controls.push(count_forgery);
+        let mut frames=batch.frames.clone();let index=find(&all,"helper_type2_header_counted_data");frames[index][0][column(&all[index],"total_length")]-=1;
+        controls.push(reject("forged data length after actual RLP receipt",&all,&frames,&batch.boundary)?);
+        let mut frames=batch.frames.clone();let index=find(&all,"helper_input_nonzero_prefix");frames[index][0][column(&all[index],"nonzero_bytes")]+=1;
+        controls.push(reject("forged prefix helper result",&all,&frames,&batch.boundary)?);
+        let mut frames=batch.frames.clone();let index=find(&all,"input_byte_count_final_cell");frames[index].clear();
+        controls.push(reject("missing actual final input-cell read",&all,&frames,&batch.boundary)?);
+        let mut frames=batch.frames.clone();let index=find(&all,"input_byte_count_begin_nonempty");frames[index][0][column(&all[index],"count_ticket")]+=1;
+        controls.push(reject("count job with a foreign ticket",&all,&frames,&batch.boundary)?);
+        let mut boundary=batch.boundary.clone();boundary.resources.sends.iter_mut().find(|tuple|tuple[0]==101&&tuple[4]==1).unwrap()[8]^=1;
+        controls.push(reject("changed authenticated raw envelope word",&all,&batch.frames,&boundary)?);
+        let mut boundary=batch.boundary.clone();let position=arithmetic_output_position(&all,"intrinsic_gas");boundary.calls.iter_mut().find(|call|call.callee=="type2_header_counted_data").unwrap().results[position]+=1;
+        controls.push(reject("changed public counted intrinsic gas",&all,&batch.frames,&boundary)?);
+        report["rejection_controls"]=json!(controls);
+    }else if args[5]!="smoke"{return Err("unknown mode".into());}
+    std::fs::write(output.join("report.json"),serde_json::to_vec_pretty(&report)?)?;println!("{report}");Ok(())
+}
+fn arithmetic_output_position(all:&[Compiled],name:&str)->usize{all[find(all,"helper_transaction_header_fee_gas")].source().outputs.iter().position(|output|output.name==name).unwrap()}

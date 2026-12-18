@@ -20,3 +20,16 @@ One aggregate positive proof and twenty-one actual false proofs exercise local c
 The exact return tuple at base clock 100 is `[114,4,1,6,2,9,5,15,5,21,3,25,20,46,4,52,59,114,783,898,0,899,32,932,32,0]`. It is next clock, twelve start/length pairs in EIP-1559 field order, and is_creation. Data occupies return slots 15/16. No resource channel is reserved by these callable sources.
 
 Access-list child traversal/counts, complete integer decoding, chain equality, signature scalar/order rules and recovery, state admission, fee purchase, root launch and settlement remain separate producers. A list's canonical header and contained byte length do not establish canonical children. The gate report contains no throughput or transaction-validity claim.
+
+## Actual data counts and fee/gas composition
+
+The counted replay extends the same history builder after the real RLP reads and before input declaration closure. It binds the parser's actual data view [52,111) and next clock114 to an owned count request, actual input-cell reads at115/116/117, completion118, and the existing arithmetic receipt. Z2/N57 is produced by those reads rather than trusted as a logical argument. Other scalar values and access-list counts remain explicit external inputs.
+
+```
+python3 benchmarks/word-chiplets/rlp-header-replay/counted-run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/counted-header-reproduction \
+  --mode proof
+```
+
+The wrapper exports twenty-four bodies and checks both original signed-envelope records refer to identical bytes. The original sixteen RLP/provider source records are unchanged. One complete116,896-byte proof and seven actual false-proof controls pass; the strongest control recomputes valid local fee equations for forgedZ3/N56 and still rejects at the actual count-completion binding. All generated files stay outside Git, except ignored local Lean build artifacts. Scalar decoding, access-list children/signature/state admission and transaction validity remain outside this composition.

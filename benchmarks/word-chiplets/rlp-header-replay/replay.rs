@@ -2,10 +2,10 @@
 use rcs::dsl::word::{self, Compiled, Execution, link::{self,Boundary,PublicCall}};
 use serde_json::{Value,json};
 use std::{collections::BTreeMap,path::Path};
-type Outcome<T> = Result<T,Box<dyn std::error::Error>>;
-type Word = [u64;4];
-type Inputs = BTreeMap<String,u64>;
-type Frames = Vec<Vec<Vec<u64>>>;
+pub(crate) type Outcome<T> = Result<T,Box<dyn std::error::Error>>;
+pub(crate) type Word = [u64;4];
+pub(crate) type Inputs = BTreeMap<String,u64>;
+pub(crate) type Frames = Vec<Vec<Vec<u64>>>;
 const FIELD_NAMES:[&str;12]=["chain","nonce","priority","fee","gas","destination","value","data","access","parity","r","s"];
 const RESULT_NAMES:[&str;5]=["payload_start","payload_length","item_end","is_list","first_payload_byte"];
 
@@ -21,12 +21,12 @@ fn number(case:&Value,key:&str)->u64{case[key].as_u64().unwrap_or_else(||panic!(
 fn result(item:&Value)->Vec<u64>{RESULT_NAMES.iter().map(|name|number(item,name)).collect()}
 fn counts(frames:&Frames)->Vec<u32>{frames.iter().map(|rows|rows.len() as u32).collect()}
 
-struct Batch<'a>{all:&'a[Compiled],directory:BTreeMap<String,usize>,frames:Frames,boundary:Boundary,
-    ledger:BTreeMap<Vec<u64>,i64>,rows:Vec<Value>,admission:Vec<(String,bool)>}
+pub(crate) struct Batch<'a>{all:&'a[Compiled],directory:BTreeMap<String,usize>,pub(crate) frames:Frames,pub(crate) boundary:Boundary,
+    ledger:BTreeMap<Vec<u64>,i64>,pub(crate) rows:Vec<Value>,pub(crate) admission:Vec<(String,bool)>}
 impl<'a> Batch<'a>{
-    fn new(all:&'a[Compiled])->Self{Self{all,directory:all.iter().enumerate().map(|(i,c)|(c.source().name.clone(),i)).collect(),
+    pub(crate) fn new(all:&'a[Compiled])->Self{Self{all,directory:all.iter().enumerate().map(|(i,c)|(c.source().name.clone(),i)).collect(),
         frames:vec![vec![];all.len()],boundary:Boundary::default(),ledger:BTreeMap::new(),rows:vec![],admission:vec![]}}
-    fn add(&mut self,name:&str,inputs:Inputs)->Outcome<Execution>{
+    pub(crate) fn add(&mut self,name:&str,inputs:Inputs)->Outcome<Execution>{
         let index=*self.directory.get(name).ok_or_else(||format!("missing source {name}"))?;
         let arguments=self.all[index].source().inputs.iter().map(|input|inputs.get(&input.name).copied().ok_or_else(||format!("{name}: missing {}",input.name))).collect::<Result<Vec<_>,_>>()?;
         let execution=self.all[index].evaluate(&arguments)?;
@@ -36,7 +36,7 @@ impl<'a> Batch<'a>{
         self.rows.push(json!({"source":name,"inputs":inputs,"outputs":execution.outputs,"admitted":execution.admitted,"receives":execution.receives,"sends":execution.sends}));
         Ok(execution)
     }
-    fn apply(&self,execution:&Execution,owner:u64,cells:&mut[(u64,Word)]){
+    pub(crate) fn apply(&self,execution:&Execution,owner:u64,cells:&mut[(u64,Word)]){
         for tuple in &execution.receives{if tuple[0]==1{
             assert_eq!((tuple[1],tuple[2]),(2,owner));let i=tuple[3]as usize;
             assert_eq!(cells[i],(tuple[4],tuple[5..9].try_into().unwrap()),"actual readonly input history");
@@ -57,7 +57,7 @@ impl<'a> Batch<'a>{
         let execution=self.add(&format!("rlp_item_header_{shape}_alignment_{}",start%32/8),inputs)?;
         self.apply(&execution,owner,cells);Ok(execution)
     }
-    fn case(&mut self,case:&Value,positive:bool)->Outcome<()> {
+    pub(crate) fn read_case(&mut self,case:&Value,positive:bool)->Outcome<Vec<(u64,Word)>> {
         let bytes=data(case)?;let owner=number(case,"owner");let clock=number(case,"base_clock");
         let mut cells=bytes.chunks(32).map(|data|(0,word(data))).collect::<Vec<_>>();
         if case["kind"]=="type2"{
@@ -91,6 +91,10 @@ impl<'a> Batch<'a>{
             if positive{assert_eq!(serde_json::to_value(&execution.returns)?,case["expected"]);}
             self.boundary.calls.push(PublicCall{callee:"rlp_item_header".into(),arguments:vec![owner,bytes.len()as u64,start,end,clock],results:execution.returns});
         }
+        Ok(cells)
+    }
+    pub(crate) fn declare_input(&mut self,case:&Value,cells:&[(u64,Word)])->Outcome<()> {
+        let owner=number(case,"owner");
         let run=number(case,"run");let limit=cells.len()as u64;let final_clock=number(case,"final_clock");let mut cursor=0usize;
         while cursor<cells.len(){
             let size=if cells.len()-cursor>=16{16}else{1};
@@ -108,7 +112,11 @@ impl<'a> Batch<'a>{
         self.boundary.resources.sends.push(vec![110,run,owner,limit,final_clock]);
         Ok(())
     }
-    fn balanced(&self){
+    fn case(&mut self,case:&Value,positive:bool)->Outcome<()> {
+        let cells=self.read_case(case,positive)?;
+        self.declare_input(case,&cells)
+    }
+    pub(crate) fn balanced(&self){
         let mut ledger=self.ledger.clone();
         for tuple in &self.boundary.resources.sends{*ledger.entry(tuple.clone()).or_default()+=1;}
         for tuple in &self.boundary.resources.receives{*ledger.entry(tuple.clone()).or_default()-=1;}
