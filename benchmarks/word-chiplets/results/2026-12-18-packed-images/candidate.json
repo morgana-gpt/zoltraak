@@ -1,0 +1,3751 @@
+{
+  "allocator": "system",
+  "count": 1048576,
+  "diagnostics": [
+    {
+      "byte_identical_to_measured": true,
+      "mode": "old",
+      "outer_ms": 220.895801,
+      "profile": null,
+      "salt": 1,
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.007740000000012515,
+          "inclusive_ms": 220.885141,
+          "path": [
+            "Matched complete addition proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 11.046686,
+          "inclusive_ms": 11.046686,
+          "path": [
+            "Matched complete addition proof",
+            "Old primary packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.5278040000000033,
+          "inclusive_ms": 209.830715,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 19.909146999999997,
+          "inclusive_ms": 19.909146999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Initial tiling"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00037,
+          "inclusive_ms": 0.00037,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Mul256 reduction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.687092,
+          "inclusive_ms": 0.687092,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.672040999999993,
+          "inclusive_ms": 89.96192599999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.369563,
+          "inclusive_ms": 1.417443,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.04788,
+          "inclusive_ms": 0.04788,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10627899999999824,
+          "inclusive_ms": 15.108815,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.00216,
+          "inclusive_ms": 0.00216,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 15.000376,
+          "inclusive_ms": 15.000376,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 14.526565,
+          "inclusive_ms": 14.536515,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.005809999999999999,
+          "inclusive_ms": 0.009949999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.00414,
+          "inclusive_ms": 0.00414,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.6142529999999993,
+          "inclusive_ms": 24.613479,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 22.999226,
+          "inclusive_ms": 22.999226,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.13731100000000002,
+          "inclusive_ms": 0.13731100000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9238129999999999,
+          "inclusive_ms": 1.4255140000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.5017010000000001,
+          "inclusive_ms": 0.5017010000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.372651,
+          "inclusive_ms": 0.372651,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.351411,
+          "inclusive_ms": 0.351411,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.632275000000002,
+          "inclusive_ms": 14.632275000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.694471,
+          "inclusive_ms": 0.694471,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled PCS opening",
+            "Ring switch"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.042601000000004774,
+          "inclusive_ms": 45.003239,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00107,
+          "inclusive_ms": 0.00107,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 44.959568,
+          "inclusive_ms": 44.959568,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled commitment",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.008978999999996518,
+          "inclusive_ms": 43.325813999999994,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.014626000000006911,
+          "inclusive_ms": 18.471605,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.12828400000000068,
+          "inclusive_ms": 18.456978999999993,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 3.161419,
+          "inclusive_ms": 3.161419,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 14.925746,
+          "inclusive_ms": 14.925746,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common Boolean messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.032,
+          "inclusive_ms": 0.032,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.10534199999999999,
+          "inclusive_ms": 0.10534199999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus binds"
+          ]
+        },
+        {
+          "calls": 15,
+          "exclusive_ms": 0.006090999999999999,
+          "inclusive_ms": 0.006090999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common bus messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.06409899999999999,
+          "inclusive_ms": 0.06409899999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native binds"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.004828000000000001,
+          "inclusive_ms": 0.004828000000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common native messages"
+          ]
+        },
+        {
+          "calls": 22,
+          "exclusive_ms": 0.029169999999999998,
+          "inclusive_ms": 0.029169999999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common after Keccak base",
+            "Common reduction round",
+            "Common transcript"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00009099999999999999,
+          "inclusive_ms": 0.00009099999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common axis transitions"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.023859999999999104,
+          "inclusive_ms": 5.0465919999999995,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.022732,
+          "inclusive_ms": 5.022732,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common finalization",
+            "Common RS64 normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.06359000000000137,
+          "inclusive_ms": 19.477677,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.12710999999999828,
+          "inclusive_ms": 19.414087,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.193548,
+          "inclusive_ms": 3.193548,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.093429,
+          "inclusive_ms": 16.093429,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Common row and weight setup",
+            "Common RS64 skip",
+            "RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.08288000000000001,
+          "inclusive_ms": 0.32087,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.23798999999999998,
+          "inclusive_ms": 0.23798999999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled common quadratic layer",
+            "Tiled product preparation",
+            "Tiled upper product tree"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00028000000000000003,
+          "inclusive_ms": 0.00028000000000000003,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled paired Keccak rounds 11 through 1"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 2.978767,
+          "inclusive_ms": 2.978767,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled scatter and linear maps"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.013700000000000934,
+          "inclusive_ms": 6.436276,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00682,
+          "inclusive_ms": 0.00682,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active matrices"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.392473,
+          "inclusive_ms": 5.392473,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction active projections"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00083,
+          "inclusive_ms": 0.00083,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction component product"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.006240000000000001,
+          "inclusive_ms": 0.006240000000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction row weights"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.0160429999999998,
+          "inclusive_ms": 1.0160429999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction source folds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00016999999999999999,
+          "inclusive_ms": 0.00016999999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Old proof after packing",
+            "Tiled universal contraction",
+            "Contraction support ranges"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Basis": [
+          1,
+          1.417443
+        ],
+        "Commit": [
+          3,
+          15.108815
+        ],
+        "Common Boolean binds": [
+          22,
+          3.161419
+        ],
+        "Common Boolean messages": [
+          22,
+          14.925746
+        ],
+        "Common RS64 normalization": [
+          1,
+          5.022732
+        ],
+        "Common RS64 skip": [
+          1,
+          19.414087
+        ],
+        "Common after Keccak base": [
+          1,
+          18.471605
+        ],
+        "Common axis transitions": [
+          23,
+          0.032091
+        ],
+        "Common bus binds": [
+          15,
+          0.10534199999999999
+        ],
+        "Common bus messages": [
+          15,
+          0.006090999999999999
+        ],
+        "Common finalization": [
+          1,
+          5.0465919999999995
+        ],
+        "Common native binds": [
+          22,
+          0.06409899999999999
+        ],
+        "Common native messages": [
+          22,
+          0.004828000000000001
+        ],
+        "Common reduction round": [
+          22,
+          18.456978999999993
+        ],
+        "Common row and weight setup": [
+          1,
+          19.477677
+        ],
+        "Common transcript": [
+          22,
+          0.029169999999999998
+        ],
+        "Contraction active matrices": [
+          1,
+          0.00682
+        ],
+        "Contraction active projections": [
+          1,
+          5.392473
+        ],
+        "Contraction component product": [
+          1,
+          0.00083
+        ],
+        "Contraction row weights": [
+          1,
+          0.006240000000000001
+        ],
+        "Contraction source folds": [
+          1,
+          1.0160429999999998
+        ],
+        "Contraction support ranges": [
+          1,
+          0.00016999999999999999
+        ],
+        "Final level": [
+          1,
+          14.536515
+        ],
+        "Fold round": [
+          18,
+          24.613479
+        ],
+        "Glue": [
+          3,
+          0.13731100000000002
+        ],
+        "Induce": [
+          3,
+          1.4255140000000002
+        ],
+        "Initial tiling": [
+          1,
+          19.909146999999997
+        ],
+        "Lanes": [
+          1,
+          0.372651
+        ],
+        "Lift": [
+          1,
+          0.351411
+        ],
+        "Matched complete addition proof": [
+          1,
+          220.885141
+        ],
+        "Merkle": [
+          4,
+          0.0032300000000000002
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00037
+        ],
+        "NTT": [
+          5,
+          60.461645
+        ],
+        "OOD": [
+          1,
+          0.687092
+        ],
+        "Old primary packing": [
+          1,
+          11.046686
+        ],
+        "Old proof after packing": [
+          1,
+          209.830715
+        ],
+        "Open": [
+          3,
+          14.632275000000002
+        ],
+        "Project": [
+          6,
+          22.999226
+        ],
+        "RS64 fold": [
+          1,
+          3.193548
+        ],
+        "RS64 message": [
+          1,
+          16.093429
+        ],
+        "Repeats": [
+          1,
+          0.04788
+        ],
+        "Ring switch": [
+          1,
+          0.694471
+        ],
+        "Tail": [
+          1,
+          0.009949999999999999
+        ],
+        "Tail round": [
+          4,
+          0.00414
+        ],
+        "Tiled PCS opening": [
+          1,
+          89.96192599999999
+        ],
+        "Tiled commitment": [
+          1,
+          45.003239
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          43.325813999999994
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          0.00028000000000000003
+        ],
+        "Tiled product preparation": [
+          1,
+          0.32087
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          2.978767
+        ],
+        "Tiled universal contraction": [
+          1,
+          6.436276
+        ],
+        "Tiled upper product tree": [
+          1,
+          0.23798999999999998
+        ]
+      }
+    },
+    {
+      "byte_identical_to_measured": true,
+      "mode": "direct",
+      "outer_ms": 240.00344800000002,
+      "profile": {
+        "batching_and_transpose_ms": 0.07872000000000001,
+        "commitment_and_ood_ms": 48.439916,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 79.66166199999999
+          }
+        ],
+        "layout_compile_ms": 0.0048400000000000006,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 5.2491129999999995,
+        "opening": {
+          "claim_preparation_ms": 0.00457,
+          "cleanup_ms": 0.455781,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 82.972919,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 83.4334,
+          "word_count": 3145729
+        },
+        "pack_ms": 13.859984,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00505,
+        "permutation_preparation_ms": 0.011130000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 83.43406,
+        "total_ms": 230.778955
+      },
+      "salt": 1,
+      "span_paths": [
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0014899999999897773,
+          "inclusive_ms": 239.99767699999998,
+          "path": [
+            "Matched complete addition proof"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 31.307983999999948,
+          "inclusive_ms": 239.996187,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0020800000000000003,
+          "inclusive_ms": 0.00297,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct claim preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.00089,
+          "inclusive_ms": 0.00089,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct claim preparation",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.01524,
+          "inclusive_ms": 0.01524,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct descriptor preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.03485,
+          "inclusive_ms": 0.03485,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct projection images preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0017300000000000006,
+          "inclusive_ms": 0.0051,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct public basis selection"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0033699999999999997,
+          "inclusive_ms": 0.0033699999999999997,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Direct public basis selection",
+            "Direct factor geometry"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.0014399999999999999,
+          "inclusive_ms": 0.0014399999999999999,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 46.045111,
+          "inclusive_ms": 46.045111,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.664311,
+          "inclusive_ms": 0.664311,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "OOD"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.110221,
+          "inclusive_ms": 0.110221,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Add claim construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 8.062329,
+          "inclusive_ms": 8.062329,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Add packed affine operands"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 6.940147000000003,
+          "inclusive_ms": 63.504083,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.3826780000000003,
+          "inclusive_ms": 3.3826780000000003,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 field fold"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 16.051678,
+          "inclusive_ms": 16.051678,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word AND RS64 message"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 14.715826,
+          "inclusive_ms": 14.715826,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean cubic table preparation"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.06486200000000153,
+          "inclusive_ms": 22.413754,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck"
+          ]
+        },
+        {
+          "calls": 20,
+          "exclusive_ms": 11.322415,
+          "inclusive_ms": 11.322415,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic binds"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 5.245603,
+          "inclusive_ms": 5.245603,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic first response"
+          ]
+        },
+        {
+          "calls": 19,
+          "exclusive_ms": 5.780874,
+          "inclusive_ms": 5.780874,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word Boolean RS64 arithmetic",
+            "Word Boolean product sumcheck",
+            "Word cubic later responses"
+          ]
+        },
+        {
+          "calls": 5,
+          "exclusive_ms": 6.9376180000000005,
+          "inclusive_ms": 6.9376180000000005,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word chiplet direct slice normalization"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 19.975479999999976,
+          "inclusive_ms": 82.971519,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.10758800000000068,
+          "inclusive_ms": 15.092215000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.002221,
+          "inclusive_ms": 0.002221,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit",
+            "Merkle"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.982406000000001,
+          "inclusive_ms": 14.982406000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Commit",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.24544,
+          "inclusive_ms": 0.24544,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Direct OOD batching grind"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 1.1635920000000002,
+          "inclusive_ms": 1.2165920000000001,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Factored linear basis"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.053,
+          "inclusive_ms": 0.053,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Factored linear basis",
+            "Repeats"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 3.672719,
+          "inclusive_ms": 3.681209,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.004519999999999999,
+          "inclusive_ms": 0.00849,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail"
+          ]
+        },
+        {
+          "calls": 4,
+          "exclusive_ms": 0.0039700000000000004,
+          "inclusive_ms": 0.0039700000000000004,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Final level",
+            "Tail",
+            "Tail round"
+          ]
+        },
+        {
+          "calls": 18,
+          "exclusive_ms": 1.7789340000000002,
+          "inclusive_ms": 25.565021000000005,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Fold round"
+          ]
+        },
+        {
+          "calls": 6,
+          "exclusive_ms": 23.786087000000002,
+          "inclusive_ms": 23.786087000000002,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Fold round",
+            "Project"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.2561,
+          "inclusive_ms": 0.2561,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Glue"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 0.9435119999999998,
+          "inclusive_ms": 1.4536939999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Induce"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.510182,
+          "inclusive_ms": 0.510182,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Induce",
+            "NTT"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.37856100000000004,
+          "inclusive_ms": 0.37856100000000004,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Lanes"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.36308100000000004,
+          "inclusive_ms": 0.36308100000000004,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Lift"
+          ]
+        },
+        {
+          "calls": 3,
+          "exclusive_ms": 14.744126,
+          "inclusive_ms": 14.744126,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word factored PCS opening",
+            "Open"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.22322999999999998,
+          "inclusive_ms": 0.22322999999999998,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word ring map construction"
+          ]
+        },
+        {
+          "calls": 1,
+          "exclusive_ms": 0.110181,
+          "inclusive_ms": 0.110181,
+          "path": [
+            "Matched complete addition proof",
+            "Direct word proof including packing",
+            "Word ring map grind"
+          ]
+        }
+      ],
+      "span_totals": {
+        "Commit": [
+          3,
+          15.092215000000001
+        ],
+        "Direct OOD batching grind": [
+          1,
+          0.24544
+        ],
+        "Direct claim preparation": [
+          1,
+          0.00297
+        ],
+        "Direct descriptor preparation": [
+          1,
+          0.01524
+        ],
+        "Direct factor geometry": [
+          2,
+          0.00426
+        ],
+        "Direct projection images preparation": [
+          1,
+          0.03485
+        ],
+        "Direct public basis selection": [
+          1,
+          0.0051
+        ],
+        "Direct word proof including packing": [
+          1,
+          239.996187
+        ],
+        "Factored linear basis": [
+          1,
+          1.2165920000000001
+        ],
+        "Final level": [
+          1,
+          3.681209
+        ],
+        "Fold round": [
+          18,
+          25.565021000000005
+        ],
+        "Glue": [
+          3,
+          0.2561
+        ],
+        "Induce": [
+          3,
+          1.4536939999999998
+        ],
+        "Lanes": [
+          1,
+          0.37856100000000004
+        ],
+        "Lift": [
+          1,
+          0.36308100000000004
+        ],
+        "Matched complete addition proof": [
+          1,
+          239.99767699999998
+        ],
+        "Merkle": [
+          4,
+          0.0036609999999999998
+        ],
+        "NTT": [
+          5,
+          61.537698999999996
+        ],
+        "OOD": [
+          1,
+          0.664311
+        ],
+        "Open": [
+          3,
+          14.744126
+        ],
+        "Project": [
+          6,
+          23.786087000000002
+        ],
+        "Repeats": [
+          1,
+          0.053
+        ],
+        "Tail": [
+          1,
+          0.00849
+        ],
+        "Tail round": [
+          4,
+          0.0039700000000000004
+        ],
+        "Word AND RS64 field fold": [
+          1,
+          3.3826780000000003
+        ],
+        "Word AND RS64 message": [
+          1,
+          16.051678
+        ],
+        "Word Add claim construction": [
+          1,
+          0.110221
+        ],
+        "Word Add packed affine operands": [
+          1,
+          8.062329
+        ],
+        "Word Boolean RS64 arithmetic": [
+          1,
+          63.504083
+        ],
+        "Word Boolean cubic table preparation": [
+          1,
+          14.715826
+        ],
+        "Word Boolean product sumcheck": [
+          1,
+          22.413754
+        ],
+        "Word chiplet direct slice normalization": [
+          5,
+          6.9376180000000005
+        ],
+        "Word cubic binds": [
+          20,
+          11.322415
+        ],
+        "Word cubic first response": [
+          1,
+          5.245603
+        ],
+        "Word cubic later responses": [
+          19,
+          5.780874
+        ],
+        "Word factored PCS opening": [
+          1,
+          82.971519
+        ],
+        "Word ring map construction": [
+          1,
+          0.22322999999999998
+        ],
+        "Word ring map grind": [
+          1,
+          0.110181
+        ]
+      }
+    }
+  ],
+  "direct_key": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.01897,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.01829,
+    "source_primary_words_per_addition": 3
+  },
+  "fresh_measured_salts_per_backend": 3,
+  "generated_complete_false_proof_rejections": 2,
+  "logical_primary_words": 3145729,
+  "native_workers": 4,
+  "old_key": {
+    "boolean_rows": 65,
+    "entry_primary_words": 1,
+    "padded_boolean_rows": 128,
+    "prepare_key_ms": 1.1238920000000001,
+    "profile": {
+      "boolean": "Rs64",
+      "chunk_bits": 8,
+      "x_max": 24,
+      "y_max": 24,
+      "z_max": 16
+    },
+    "program_id": "Digest([229, 80, 19, 214, 174, 9, 95, 167, 178, 255, 3, 2, 151, 64, 67, 139, 133, 125, 125, 133, 219, 144, 159, 117, 119, 199, 6, 203, 21, 71, 137, 53])",
+    "prover_api": "pack_frames then prove_owned; returned packed buffer is transferred without an avoidable clone",
+    "source": {
+      "components": [
+        {
+          "left": [],
+          "relation": {
+            "constraints": {
+              "add": [
+                {
+                  "constant": false,
+                  "terms": [
+                    0,
+                    64,
+                    128
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    0,
+                    1,
+                    64,
+                    65,
+                    128,
+                    129
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    1,
+                    2,
+                    65,
+                    66,
+                    129,
+                    130
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    2,
+                    3,
+                    66,
+                    67,
+                    130,
+                    131
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    3,
+                    4,
+                    67,
+                    68,
+                    131,
+                    132
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    4,
+                    5,
+                    68,
+                    69,
+                    132,
+                    133
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    5,
+                    6,
+                    69,
+                    70,
+                    133,
+                    134
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    6,
+                    7,
+                    70,
+                    71,
+                    134,
+                    135
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    7,
+                    8,
+                    71,
+                    72,
+                    135,
+                    136
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    8,
+                    9,
+                    72,
+                    73,
+                    136,
+                    137
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    9,
+                    10,
+                    73,
+                    74,
+                    137,
+                    138
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    10,
+                    11,
+                    74,
+                    75,
+                    138,
+                    139
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    11,
+                    12,
+                    75,
+                    76,
+                    139,
+                    140
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    12,
+                    13,
+                    76,
+                    77,
+                    140,
+                    141
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    13,
+                    14,
+                    77,
+                    78,
+                    141,
+                    142
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    14,
+                    15,
+                    78,
+                    79,
+                    142,
+                    143
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    15,
+                    16,
+                    79,
+                    80,
+                    143,
+                    144
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    16,
+                    17,
+                    80,
+                    81,
+                    144,
+                    145
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    17,
+                    18,
+                    81,
+                    82,
+                    145,
+                    146
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    18,
+                    19,
+                    82,
+                    83,
+                    146,
+                    147
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    19,
+                    20,
+                    83,
+                    84,
+                    147,
+                    148
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    20,
+                    21,
+                    84,
+                    85,
+                    148,
+                    149
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    21,
+                    22,
+                    85,
+                    86,
+                    149,
+                    150
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    22,
+                    23,
+                    86,
+                    87,
+                    150,
+                    151
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    23,
+                    24,
+                    87,
+                    88,
+                    151,
+                    152
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    24,
+                    25,
+                    88,
+                    89,
+                    152,
+                    153
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    25,
+                    26,
+                    89,
+                    90,
+                    153,
+                    154
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    26,
+                    27,
+                    90,
+                    91,
+                    154,
+                    155
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    27,
+                    28,
+                    91,
+                    92,
+                    155,
+                    156
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    28,
+                    29,
+                    92,
+                    93,
+                    156,
+                    157
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    29,
+                    30,
+                    93,
+                    94,
+                    157,
+                    158
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    30,
+                    31,
+                    94,
+                    95,
+                    158,
+                    159
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    31,
+                    32,
+                    95,
+                    96,
+                    159,
+                    160
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    32,
+                    33,
+                    96,
+                    97,
+                    160,
+                    161
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    33,
+                    34,
+                    97,
+                    98,
+                    161,
+                    162
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    34,
+                    35,
+                    98,
+                    99,
+                    162,
+                    163
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    35,
+                    36,
+                    99,
+                    100,
+                    163,
+                    164
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    36,
+                    37,
+                    100,
+                    101,
+                    164,
+                    165
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    37,
+                    38,
+                    101,
+                    102,
+                    165,
+                    166
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    38,
+                    39,
+                    102,
+                    103,
+                    166,
+                    167
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    39,
+                    40,
+                    103,
+                    104,
+                    167,
+                    168
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    40,
+                    41,
+                    104,
+                    105,
+                    168,
+                    169
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    41,
+                    42,
+                    105,
+                    106,
+                    169,
+                    170
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    42,
+                    43,
+                    106,
+                    107,
+                    170,
+                    171
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    43,
+                    44,
+                    107,
+                    108,
+                    171,
+                    172
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    44,
+                    45,
+                    108,
+                    109,
+                    172,
+                    173
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    45,
+                    46,
+                    109,
+                    110,
+                    173,
+                    174
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    46,
+                    47,
+                    110,
+                    111,
+                    174,
+                    175
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    47,
+                    48,
+                    111,
+                    112,
+                    175,
+                    176
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    48,
+                    49,
+                    112,
+                    113,
+                    176,
+                    177
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    49,
+                    50,
+                    113,
+                    114,
+                    177,
+                    178
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    50,
+                    51,
+                    114,
+                    115,
+                    178,
+                    179
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    51,
+                    52,
+                    115,
+                    116,
+                    179,
+                    180
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    52,
+                    53,
+                    116,
+                    117,
+                    180,
+                    181
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    53,
+                    54,
+                    117,
+                    118,
+                    181,
+                    182
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    54,
+                    55,
+                    118,
+                    119,
+                    182,
+                    183
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    55,
+                    56,
+                    119,
+                    120,
+                    183,
+                    184
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    56,
+                    57,
+                    120,
+                    121,
+                    184,
+                    185
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    57,
+                    58,
+                    121,
+                    122,
+                    185,
+                    186
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    58,
+                    59,
+                    122,
+                    123,
+                    186,
+                    187
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    59,
+                    60,
+                    123,
+                    124,
+                    187,
+                    188
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    60,
+                    61,
+                    124,
+                    125,
+                    188,
+                    189
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    61,
+                    62,
+                    125,
+                    126,
+                    189,
+                    190
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    62,
+                    63,
+                    126,
+                    127,
+                    190,
+                    191
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    63,
+                    127,
+                    191
+                  ]
+                }
+              ],
+              "left": [
+                {
+                  "constant": false,
+                  "terms": []
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    64,
+                    128
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    65,
+                    129
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    66,
+                    130
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    67,
+                    131
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    68,
+                    132
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    69,
+                    133
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    70,
+                    134
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    71,
+                    135
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    72,
+                    136
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    73,
+                    137
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    74,
+                    138
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    75,
+                    139
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    76,
+                    140
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    77,
+                    141
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    78,
+                    142
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    79,
+                    143
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    80,
+                    144
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    81,
+                    145
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    82,
+                    146
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    83,
+                    147
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    84,
+                    148
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    85,
+                    149
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    86,
+                    150
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    87,
+                    151
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    88,
+                    152
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    89,
+                    153
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    90,
+                    154
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    91,
+                    155
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    92,
+                    156
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    93,
+                    157
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    94,
+                    158
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    95,
+                    159
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    96,
+                    160
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    97,
+                    161
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    98,
+                    162
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    99,
+                    163
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    100,
+                    164
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    101,
+                    165
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    102,
+                    166
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    103,
+                    167
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    104,
+                    168
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    105,
+                    169
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    106,
+                    170
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    107,
+                    171
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    108,
+                    172
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    109,
+                    173
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    110,
+                    174
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    111,
+                    175
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    112,
+                    176
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    113,
+                    177
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    114,
+                    178
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    115,
+                    179
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    116,
+                    180
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    117,
+                    181
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    118,
+                    182
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    119,
+                    183
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    120,
+                    184
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    121,
+                    185
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    122,
+                    186
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    123,
+                    187
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    124,
+                    188
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    125,
+                    189
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    126,
+                    190
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    127,
+                    191
+                  ]
+                }
+              ],
+              "right": [
+                {
+                  "constant": false,
+                  "terms": []
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    0,
+                    128
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    1,
+                    129
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    2,
+                    130
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    3,
+                    131
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    4,
+                    132
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    5,
+                    133
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    6,
+                    134
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    7,
+                    135
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    8,
+                    136
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    9,
+                    137
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    10,
+                    138
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    11,
+                    139
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    12,
+                    140
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    13,
+                    141
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    14,
+                    142
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    15,
+                    143
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    16,
+                    144
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    17,
+                    145
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    18,
+                    146
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    19,
+                    147
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    20,
+                    148
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    21,
+                    149
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    22,
+                    150
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    23,
+                    151
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    24,
+                    152
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    25,
+                    153
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    26,
+                    154
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    27,
+                    155
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    28,
+                    156
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    29,
+                    157
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    30,
+                    158
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    31,
+                    159
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    32,
+                    160
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    33,
+                    161
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    34,
+                    162
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    35,
+                    163
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    36,
+                    164
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    37,
+                    165
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    38,
+                    166
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    39,
+                    167
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    40,
+                    168
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    41,
+                    169
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    42,
+                    170
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    43,
+                    171
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    44,
+                    172
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    45,
+                    173
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    46,
+                    174
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    47,
+                    175
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    48,
+                    176
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    49,
+                    177
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    50,
+                    178
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    51,
+                    179
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    52,
+                    180
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    53,
+                    181
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    54,
+                    182
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    55,
+                    183
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    56,
+                    184
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    57,
+                    185
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    58,
+                    186
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    59,
+                    187
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    60,
+                    188
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    61,
+                    189
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    62,
+                    190
+                  ]
+                },
+                {
+                  "constant": false,
+                  "terms": [
+                    63,
+                    191
+                  ]
+                }
+              ]
+            },
+            "kind": "r1cs"
+          },
+          "right": [],
+          "witness_words": 3
+        },
+        {
+          "left": [],
+          "relation": {
+            "kind": "field_r1cs",
+            "rows": [
+              [
+                {
+                  "constant": [
+                    0,
+                    0
+                  ],
+                  "terms": []
+                },
+                {
+                  "constant": [
+                    0,
+                    0
+                  ],
+                  "terms": []
+                },
+                {
+                  "constant": [
+                    0,
+                    0
+                  ],
+                  "terms": []
+                }
+              ]
+            ]
+          },
+          "right": [
+            [
+              {
+                "constant": 0
+              },
+              {
+                "constant": 1
+              },
+              {
+                "witness": 0
+              }
+            ]
+          ],
+          "witness_words": 1
+        }
+      ],
+      "entry": 1,
+      "version": 14
+    },
+    "source_build_ms": 0.189431,
+    "source_primary_words_per_addition": 3
+  },
+  "old_padded_rows": 128,
+  "old_rows": 65,
+  "rayon_workers": 4,
+  "retained_anchor_streams_byte_identical": 2,
+  "sampled_full_proofs_verified": 8,
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 69.870949,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "mode": "old",
+      "outer_ms": 293.339545,
+      "packing_ms": 11.640887000000001,
+      "profile": null,
+      "proof_bytes": 222369,
+      "proof_trailer_byte": 49,
+      "salt": 0,
+      "verify_ms": 4.557411,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b6af7389225e3a45",
+      "generation_ms": 69.870949,
+      "header": null,
+      "mode": "direct",
+      "outer_ms": 294.639549,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.06986,
+        "commitment_and_ood_ms": 88.396532,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 91.335169
+          }
+        ],
+        "layout_compile_ms": 0.00486,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.8374619999999995,
+        "opening": {
+          "claim_preparation_ms": 0.00281,
+          "cleanup_ms": 0.416081,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 89.548935,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 89.967996,
+          "word_count": 3145729
+        },
+        "pack_ms": 11.739879,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00564,
+        "permutation_preparation_ms": 0.014280000000000001,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 89.968686,
+        "total_ms": 286.417299
+      },
+      "proof_bytes": 213920,
+      "proof_trailer_byte": 247,
+      "salt": 0,
+      "verify_ms": 4.527551,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 34.414373,
+      "header": null,
+      "mode": "direct",
+      "outer_ms": 295.01317900000004,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.06611,
+        "commitment_and_ood_ms": 95.587789,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 83.770751
+          }
+        ],
+        "layout_compile_ms": 0.00696,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 5.167993,
+        "opening": {
+          "claim_preparation_ms": 0.00263,
+          "cleanup_ms": 0.519181,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 86.03830699999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 86.56027800000001,
+          "word_count": 3145729
+        },
+        "pack_ms": 23.564417000000002,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00528,
+        "permutation_preparation_ms": 0.01367,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 86.560788,
+        "total_ms": 294.999879
+      },
+      "proof_bytes": 213720,
+      "proof_trailer_byte": 190,
+      "salt": 1,
+      "verify_ms": 4.505151,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "190ac33b42839530",
+      "generation_ms": 34.414373,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "mode": "old",
+      "outer_ms": 225.534993,
+      "packing_ms": 10.333145,
+      "profile": null,
+      "proof_bytes": 222745,
+      "proof_trailer_byte": 49,
+      "salt": 1,
+      "verify_ms": 4.5728610000000005,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 52.361436,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "mode": "old",
+      "outer_ms": 207.499389,
+      "packing_ms": 9.718134,
+      "profile": null,
+      "proof_bytes": 220993,
+      "proof_trailer_byte": 49,
+      "salt": 2,
+      "verify_ms": 4.665911,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "8b08f01554920887",
+      "generation_ms": 52.361436,
+      "header": null,
+      "mode": "direct",
+      "outer_ms": 244.956149,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.06736,
+        "commitment_and_ood_ms": 70.190119,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 74.269499
+          }
+        ],
+        "layout_compile_ms": 0.00519,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.962502,
+        "opening": {
+          "claim_preparation_ms": 0.00257,
+          "cleanup_ms": 0.566662,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 81.366465,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 81.935887,
+          "word_count": 3145729
+        },
+        "pack_ms": 13.458862,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00443,
+        "permutation_preparation_ms": 0.01024,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 81.93664700000001,
+        "total_ms": 244.94189899999998
+      },
+      "proof_bytes": 214720,
+      "proof_trailer_byte": 255,
+      "salt": 2,
+      "verify_ms": 4.524121,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 42.378592,
+      "header": null,
+      "mode": "direct",
+      "outer_ms": 236.699099,
+      "packing_ms": null,
+      "profile": {
+        "batching_and_transpose_ms": 0.07332,
+        "commitment_and_ood_ms": 68.80895600000001,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 74.131238
+          }
+        ],
+        "layout_compile_ms": 0.006350000000000001,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 4.580061,
+        "opening": {
+          "claim_preparation_ms": 0.0027099999999999997,
+          "cleanup_ms": 0.600441,
+          "pcs_additive_groups": 1,
+          "pcs_additive_maps": 3,
+          "pcs_basis_a_payload_bytes": 133120,
+          "pcs_basis_kind": "factored",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 77.616477,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 130,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 78.219818,
+          "word_count": 3145729
+        },
+        "pack_ms": 10.814546,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00486,
+        "permutation_preparation_ms": 0.01203,
+        "primary_words": 3145729,
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 78.220429,
+        "total_ms": 236.68575
+      },
+      "proof_bytes": 215224,
+      "proof_trailer_byte": 67,
+      "salt": 3,
+      "verify_ms": 4.557491000000001,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "11315a5a8f2f1279",
+      "generation_ms": 42.378592,
+      "header": {
+        "final_times": [],
+        "instance_bits": 20,
+        "tiles": [
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 7,
+              "offset": 0
+            },
+            "source_offset": 0
+          },
+          {
+            "component": 0,
+            "instance_bits": 20,
+            "local": {
+              "free_bits": 6,
+              "offset": 128
+            },
+            "source_offset": 134217728
+          },
+          {
+            "component": 1,
+            "instance_bits": 0,
+            "local": {
+              "free_bits": 0,
+              "offset": 0
+            },
+            "source_offset": 201326592
+          }
+        ],
+        "word_bits": 22
+      },
+      "mode": "old",
+      "outer_ms": 202.433307,
+      "packing_ms": 9.251772,
+      "profile": null,
+      "proof_bytes": 222017,
+      "proof_trailer_byte": 49,
+      "salt": 3,
+      "verify_ms": 4.642411,
+      "warmup": false
+    }
+  ],
+  "scope": "complete matched nonoverflowing u64 addition plus identical public nonce/entry receipt; one exact runtime; old Rs64 vs direct factored word transport; no EVM claim",
+  "traced_full_proofs_verified": 2,
+  "traced_streams_byte_identical": 2,
+  "warmups_per_backend": 1,
+  "word_carry_products": 64,
+  "word_linear_initial_condition_bits": 1
+}
