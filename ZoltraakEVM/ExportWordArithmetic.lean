@@ -1,8 +1,8 @@
-import ZkEvm.Experimental.ArithmeticExport
+import ZkEvm.WordDsl.ArithmeticLibrary
 
 def main (arguments : List String) : IO Unit := do
-  let json := Lean.toJson ZkEvm.Experimental.ArithmeticExport.components
+  let text := (Lean.toJson ZkEvm.WordDsl.ArithmeticLibrary.components).compress ++ "\n"
   match arguments with
-  | [] => IO.println json.compress
-  | [path] => IO.FS.writeFile path (json.compress ++ "\n")
+  | [] => IO.print text
+  | [path] => IO.FS.writeFile path text
   | _ => throw (IO.userError "usage: export-word-arithmetic [output.json]")
