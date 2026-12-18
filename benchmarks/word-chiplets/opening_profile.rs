@@ -69,15 +69,18 @@ fn record(family: usize, index: usize, salt: u64) -> Vec<u64> {
     }
     row
 }
-struct Fixture {
-    name: String,
-    totals: [u32; 3],
-    components: Vec<ComponentImages>,
-    counts: Vec<u32>,
-    program: WordProgram,
+pub(crate) struct Fixture {
+    pub name: String,
+    pub totals: [u32; 3],
+    pub components: Vec<ComponentImages>,
+    pub counts: Vec<u32>,
+    pub program: WordProgram,
 }
 impl Fixture {
     fn new(base: u32, composition: &str) -> Outcome<Self> {
+        Self::with_layout(base, composition, "few_big")
+    }
+    pub(crate) fn with_layout(base: u32, composition: &str, layout: &str) -> Outcome<Self> {
         let mut totals = [base; 3];
         if composition != "equal" {
             let dominant = match composition {
@@ -92,27 +95,41 @@ impl Fixture {
         let components: Vec<_> = (0..3)
             .flat_map(|family| (0..COMPONENTS).map(move |_| component(family)))
             .collect();
+        if !matches!(layout, "few_big" | "many_tiny") {
+            return Err("unknown source layout".into());
+        }
         let counts: Vec<_> = (0..3)
             .flat_map(|family| {
-                (0..COMPONENTS).map(move |i| if i == 0 { totals[family] } else { 0 })
+                (0..COMPONENTS).map(move |i| {
+                    if layout == "few_big" {
+                        if i == 0 { totals[family] } else { 0 }
+                    } else {
+                        totals[family] / COMPONENTS as u32
+                            + u32::from(i < (totals[family] % COMPONENTS as u32) as usize)
+                    }
+                })
             })
             .collect();
         let program = WordProgram::new(components.clone(), counts.clone())?;
         Ok(Self {
-            name: format!("n{base}_{composition}_few_big"),
+            name: format!("n{base}_{composition}_{layout}"),
             totals,
             components,
             counts,
             program,
         })
     }
-    fn frames(&self, salt: u64) -> Frames {
+    pub(crate) fn frames(&self, salt: u64) -> Frames {
+        let mut offsets = [0usize; 3];
         self.counts
             .iter()
             .enumerate()
             .map(|(component, &count)| {
+                let family = component / COMPONENTS;
+                let start = offsets[family];
+                offsets[family] += count as usize;
                 (0..count as usize)
-                    .map(|i| record(component / COMPONENTS, i, salt))
+                    .map(|i| record(family, start + i, salt))
                     .collect()
             })
             .collect()
