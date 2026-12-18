@@ -19,7 +19,12 @@ currently validates signed full blocks by itself.
    accounts and 191 storage writes; no account deletion/storage reset occurred.
    This is reference execution, without a Zoltraak proof.
    [Input evidence](../benchmarks/real-transactions/results/2026-12-18-input-audit/audit.json),
+   [actual host work](../benchmarks/real-transactions/rsp-host-replay-v1/README.md),
    [complete state-root check](../benchmarks/real-transactions/results/2026-12-18-input-audit/state-root-check.json).
+   Sequentially applying all 30 transaction deltas and then the 16 withdrawals
+   also reaches that exact root. [Derived prefix roots](../benchmarks/real-transactions/results/2026-12-18-input-audit/prefix-roots.json)
+   expose the actual settled prefix states for witness integration. They are
+   not independent chain commitments or post-preparation message roots.
 
 2. **Generate the original components from that execution.** Start with the
    actual transaction-0 prefix. Add conformation/input gatherers and a shared
