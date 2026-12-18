@@ -35,6 +35,9 @@ pub struct StagedProfile {
     pub frontier_ports: usize,
     pub frontier_prefix_capacity_bytes: usize,
     pub image_prefix_capacity_bytes: usize,
+    pub secondary_dense_coefficient_bytes_avoided: usize,
+    pub secondary_canonical_copy_bytes_avoided: usize,
+    pub secondary_field_capacity_bound_bytes: usize,
     pub projected_capacity_bytes: usize,
     pub primary_prefix_capacity_bytes: usize,
     pub primary_dense_coefficient_bytes_avoided: usize,
@@ -435,11 +438,15 @@ mod prover {
             .collect();
         Ok((ordinary, keys.len(), capacity))
     }
-    fn canonical(plan: &Plan, layout: &WordLayout<'_>, dense: &[DenseChiplet]) -> Vec<Vec<u64>> {
+    fn canonical_views<'a>(
+        plan: &Plan,
+        layout: &WordLayout<'_>,
+        dense: &'a [DenseChiplet],
+    ) -> Vec<super::super::implicit_tiles::WordView<'a>> {
+        use super::super::implicit_tiles::{WordSegment, WordView};
         plan.rows
             .iter()
             .map(|&(c, row)| {
-                let mut out = vec![0; layout.primary.counts()[c] as usize];
                 let (invocation, port) = layout.components[c]
                     .invocations
                     .iter()
@@ -451,43 +458,53 @@ mod prover {
                             .map(|p| (i, p))
                     })
                     .unwrap();
-                let id = layout.components[c].invocations[invocation].chiplet;
-                let shape = layout.shape_index(id).unwrap();
-                for tile in &layout.shapes[shape].tiles {
-                    if tile.component as usize == c && tile.invocation as usize == invocation {
+                let shape = layout
+                    .shape_index(layout.components[c].invocations[invocation].chiplet)
+                    .unwrap();
+                let mut segments: Vec<_> = layout.shapes[shape]
+                    .tiles
+                    .iter()
+                    .filter(|t| t.component as usize == c && t.invocation as usize == invocation)
+                    .map(|tile| {
                         let n = 1usize << tile.visit_log;
-                        out[tile.visit_start as usize..tile.visit_start as usize + n]
-                            .copy_from_slice(
-                                &dense[shape].ports[port][tile.dense_offset..tile.dense_offset + n],
-                            );
-                    }
+                        WordSegment {
+                            start: tile.visit_start as usize,
+                            words: &dense[shape].ports[port]
+                                [tile.dense_offset..tile.dense_offset + n],
+                        }
+                    })
+                    .collect();
+                segments.sort_unstable_by_key(|s| s.start);
+                WordView {
+                    live: layout.primary.counts()[c] as usize,
+                    segments,
                 }
-                out
             })
             .collect()
     }
-    fn secondary_weights(
+    fn secondary_pieces(
         plan: &Plan,
         layout: &WordLayout<'_>,
         terms: &[Rank1Term],
-    ) -> Result<Vec<Vec<F128>>> {
-        let mut out: Vec<_> = plan
-            .rows
-            .iter()
-            .map(|&(c, _)| vec![F128::ZERO; layout.primary.counts()[c] as usize])
-            .collect();
+    ) -> Result<Vec<Vec<crate::verifier::prover::tiles::Piece>>> {
+        use crate::verifier::prover::tiles::Piece;
+        let mut out: Vec<Vec<Piece>> = (0..plan.rows.len()).map(|_| vec![]).collect();
         for term in terms {
             let shape = &layout.shapes[layout.shape_index(term.chiplet)?];
-            let weights = term.weights_prefix(shape.live_instances)?;
             for tile in &shape.tiles {
                 let call = &layout.components[tile.component as usize].invocations
                     [tile.invocation as usize];
                 let row = call.image_rows[term.port as usize] as usize;
-                let index = plan.index[&(tile.component as usize, row)];
-                let start = tile.visit_start as usize;
-                for i in 0..1usize << tile.visit_log {
-                    out[index][start + i] += native(weights[tile.dense_offset + i]);
-                }
+                let free = tile.visit_log as usize;
+                let scale = mul(
+                    term.scale,
+                    eq(&term.point[free..], tile.dense_offset >> free),
+                );
+                out[plan.index[&(tile.component as usize, row)]].push(Piece {
+                    base: tile.visit_start as usize,
+                    point: term.point[..free].iter().copied().map(native).collect(),
+                    scale: native(scale),
+                });
             }
         }
         Ok(out)
@@ -495,30 +512,29 @@ mod prover {
     fn secondary(
         plan: &Plan,
         layout: &WordLayout<'_>,
-        pairs: &mut Vec<Pair>,
+        terminals: &[(F128, F128)],
+        mut point: Vec<E>,
         ps: &mut ProverState,
     ) -> (Vec<E>, E) {
-        let mut point = staged_prefix::prove(pairs, plan.visit_bits, ps);
         let mut row_weights: Vec<_> = layout
             .components
             .iter()
             .map(|c| vec![F128::ZERO; c.matrix.rows.len()])
             .collect();
         let mut row_values = row_weights.clone();
-        for (&(c, row), pair) in plan.rows.iter().zip(pairs.iter()) {
-            let (a, b) = pair.terminal();
+        for (&(c, row), &(a, b)) in plan.rows.iter().zip(terminals) {
             row_weights[c][row] = a;
             row_values[c][row] = b;
         }
-        pairs.clear();
+        let mut pairs = Vec::with_capacity(row_weights.len());
         for (a, b) in row_weights.into_iter().zip(row_values) {
             pairs.push(Pair::field(a, b));
         }
-        point.extend(staged_prefix::prove(pairs, plan.row_bits, ps));
+        point.extend(staged_prefix::prove(&mut pairs, plan.row_bits, ps));
         let (a, b): (Vec<_>, Vec<_>) = pairs.iter().map(Pair::terminal).unzip();
         pairs.clear();
         pairs.push(Pair::field(a, b));
-        point.extend(staged_prefix::prove(pairs, plan.component_bits, ps));
+        point.extend(staged_prefix::prove(&mut pairs, plan.component_bits, ps));
         let value = scalar(pairs[0].terminal().1);
         ps.add_scalar(native(value));
         (point, value)
@@ -658,21 +674,40 @@ mod prover {
         profile.frontier_prefix_capacity_bytes = capacity;
         profile.local_frontier_ms = ms(stage);
         let stage = Instant::now();
-        let values = canonical(&plan, layout, &dense);
-        drop(dense);
+        let views = canonical_views(&plan, layout, &dense);
         profile.canonical_gather_ms = ms(stage);
         let stage = Instant::now();
-        let weights = secondary_weights(&plan, layout, &ordinary)?;
-        let mut pairs: Vec<_> = weights
+        let pieces = secondary_pieces(&plan, layout, &ordinary)?;
+        let rows = pieces
             .into_iter()
-            .zip(values)
-            .map(|(a, b)| Pair::words(a, b))
+            .zip(views)
+            .map(|(pieces, words)| super::super::implicit_tiles::PackedRow { pieces, words })
             .collect();
-        profile.image_prefix_capacity_bytes = pairs.iter().map(Pair::capacity_bytes).sum();
+        profile.secondary_dense_coefficient_bytes_avoided = profile.canonical_image_words * 16;
+        profile.secondary_canonical_copy_bytes_avoided = profile.canonical_image_words * 8;
         profile.secondary_coefficients_ms = ms(stage);
         let stage = Instant::now();
-        let (image, _) = secondary(&plan, layout, &mut pairs, ps);
-        drop(pairs);
+        let (mut fields, mut visit) =
+            super::super::implicit_tiles::begin_rows(rows, plan.visit_bits, ps);
+        drop(dense);
+        profile.image_prefix_capacity_bytes = fields.iter().map(|row| row.capacity_bytes()).sum();
+        profile.secondary_field_capacity_bound_bytes =
+            fields.iter().map(|row| row.field_bound_bytes()).sum();
+        let remaining = plan.visit_bits - visit.len();
+        visit.extend(super::super::implicit_tiles::continue_rows(
+            &mut fields,
+            remaining,
+            ps,
+        ));
+        let terminals: Vec<_> = fields.iter().map(|row| row.terminal()).collect();
+        drop(fields);
+        let (image, _) = secondary(
+            &plan,
+            layout,
+            &terminals,
+            visit.into_iter().map(scalar).collect(),
+            ps,
+        );
         profile.secondary_sumcheck_ms = ms(stage);
         let stage = Instant::now();
         let values = project(&plan, layout, frames, &image[..plan.visit_bits]);
