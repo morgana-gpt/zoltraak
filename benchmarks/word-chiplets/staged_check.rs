@@ -135,7 +135,7 @@ fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
 }
 fn main() -> Outcome<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if args.len() != 2 {
+    if !(2..=3).contains(&args.len()) {
         return Err("FRESH_OUTPUT RETAINED_COMPARISON_DIR".into());
     }
     let out = PathBuf::from(&args[0]);
@@ -225,7 +225,36 @@ fn main() -> Outcome<()> {
             "baseline stream {mode}"
         );
     }
-    let report = json!({"scope":"complete staged T2/M/T1 controls, no warmed performance claim","valid_full_proofs":valid,"malformed_or_trailing_rejections":rejected,"generated_complete_false_proof_rejections":complete_false,"unchanged_baseline_streams":2,"native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"allocator":"system","records":records});
+    let mut large_identical = 0;
+    if args.len() == 3 {
+        for name in ["addition", "equal_few", "equal_many", "field_many"] {
+            let (key, frames) = if name == "addition" {
+                let (key, _) = addition::word_key(1 << 20)?;
+                (key.with_staged_opening(), addition::witness(1 << 20, 1).0)
+            } else {
+                let (composition, layout) = match name {
+                    "equal_few" => ("equal", "few_big"),
+                    "equal_many" => ("equal", "many_tiny"),
+                    _ => ("field_dominant", "many_tiny"),
+                };
+                let f = canonical::Fixture::with_layout(65536, composition, layout)?;
+                let frames = f.frames(1);
+                (
+                    WordProgram::new(f.components, f.counts)?.with_staged_opening(),
+                    frames,
+                )
+            };
+            let proof = key.prove(&frames)?;
+            assert!(key.verify(&proof));
+            assert_eq!(
+                proof,
+                std::fs::read(PathBuf::from(&args[2]).join(format!("{name}-staged/salt1.proof")))?,
+                "large retained {name}"
+            );
+            large_identical += 1;
+        }
+    }
+    let report = json!({"scope":"complete staged T2/M/T1 controls, no warmed performance claim","valid_full_proofs":valid,"malformed_or_trailing_rejections":rejected,"generated_complete_false_proof_rejections":complete_false,"unchanged_baseline_streams":2,"large_staged_byte_identical":large_identical,"native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),"allocator":"system","records":records});
     std::fs::write(out.join("report.json"), serde_json::to_vec_pretty(&report)?)?;
     println!(
         "{}",
