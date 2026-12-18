@@ -543,12 +543,25 @@ mod prover {
             polynomial[1] = native(target) + polynomial[2];
             ps.add_round_poly(&polynomial, false);
             let r = ps.sample();
-            let pairs = tracing::info_span!("Word frontier first bind").in_scope(|| {
+            let mut cache =
+                super::super::packed_frontier::EqualityPrefixCache::for_ports(&prepared);
+            let bind_span = tracing::info_span!(
+                "Word frontier first bind",
+                prefix_cache_hits = tracing::field::Empty,
+                prefix_cache_misses = tracing::field::Empty,
+                prefix_cache_peak_retained_bytes = tracing::field::Empty
+            );
+            let pairs = bind_span.in_scope(|| {
                 prepared
                     .into_iter()
-                    .map(|port| port.bind_first(r))
+                    .map(|port| port.bind_first_cached(r, &mut cache))
                     .collect()
             });
+            let (hits, misses, peak) = cache.statistics();
+            bind_span.record("prefix_cache_hits", hits);
+            bind_span.record("prefix_cache_misses", misses);
+            bind_span.record("prefix_cache_peak_retained_bytes", peak);
+            drop(cache);
             let copy = keys
                 .iter()
                 .map(|&(shape, _)| layout.shapes[shape].live_instances * 8)
