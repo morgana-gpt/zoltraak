@@ -42,6 +42,23 @@ These are one real message's component counts, not a block distribution.
 matrix channels from the fixed Keccak receipt support. Donor-internal maps
 are excluded from those counts.
 
+Low visit counts are substantial in this message. The following cumulative
+groups sum `retained_row_packs` from that CSV; the denominator is 33,250.
+Components without Boolean rows contribute zero packs.
+
+| Visits per component | Active definitions | Retained row-pack capacity | Share of total |
+|---|---:|---:|---:|
+| 1 | 22 | 5,500 | 16.5% |
+| 1–4 | 35 | 17,026 | 51.2% |
+| 1–16 | 45 | 19,128 | 57.5% |
+| 1–64 | 73 | 28,737 | 86.4% |
+
+For example, `trie_account_decode` has four visits and 5,085 retained packs;
+`trie_account_value_distinct_leaf_leaf` has two visits and 2,127 retained packs.
+The number of cold definitions alone misses this difference in area. These
+capacity shares are not shares of proving time. This empty-code transfer
+does not establish whether a block's combined visits fill the same components.
+
 The single acceptance gate took 315 ms proving and 178 ms verifying, after
 19.05 s key construction. There was no warmup or repeated performance study.
 Witness generation, key construction and verification are outside prove_ms.

@@ -35,6 +35,17 @@ currently validates signed full blocks by itself.
    unsupported operations at their actual location; do not use a synthetic
    replacement for the prefix. [Exact APIs and gates](Original-EVM-full-block-path.md).
 
+   The first actual message witness and complete old-single-tiling Rs64 proof
+   now pass for transaction 29, an empty-code value transfer. Its admission
+   root includes the real preceding transaction prefix, nonce increment and
+   gas prepayment; its output root precedes fee settlement. It has 1,720
+   component visits and no opcode steps. A locally valid forged old-root
+   frame produced a proof that the verifier rejected. This closes one real
+   message boundary, while bytecode-to-component witness generation remains
+   necessary for transactions 0–28.
+   [Actual proof, geometry and scope](../benchmarks/real-transactions/tx29-message-v1/README.md),
+   [all 30 preparation/message/settlement boundaries](../benchmarks/real-transactions/message-accounting-v1/README.md).
+
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
    providers and boundary adapters. Count actual retained Boolean packs and
@@ -50,13 +61,15 @@ currently validates signed full blocks by itself.
    occupancy. Archived physical frames from another layout were rejected;
    they were not padded or reinterpreted.
 
-   The existing MessageProofBridge accepts one message claim and constructs
-   one entry. A small aggregate boundary builder is still required to prove
-   the block's combined frame sets under one fixed key, with uniquely addressed
-   public rows and explicit run/allocator ownership. Separate transaction
-   proofs are a functional fallback; they reset the batches and cannot measure
-   the desired cross-transaction occupancy. No new tiling is needed to add
-   that builder. [Exact aggregate boundary change](Original-EVM-block-batching-boundary.md).
+   The aggregate boundary builder is implemented: it combines claims under
+   one entry, uniquely addresses public rows, checks distinct run ownership
+   and concatenates one continuous allocator stream. With the actual
+   transaction-29 claim, its statement equals the single-message statement
+   and the complete proof passes. A positive proof combining multiple actual
+   messages is still required. Separate transaction proofs are a functional
+   fallback; they reset the batches and cannot measure the desired
+   cross-transaction occupancy. No new tiling is needed for the aggregate.
+   [Aggregate boundary contract](Original-EVM-block-batching-boundary.md).
 
 4. **Close the block statement around the existing message proofs.** The
    fastest prototype uses an explicit deterministic outer verifier for raw
@@ -97,6 +110,12 @@ underfilled. Measure total IOP and its nonlinear, contraction/permutation and
 transport stages on the same real frames; keep witness generation and
 commitment/PCS separate. Report heavy contributors and the share from
 components visited at most 1, 4, 16 and 64 times.
+
+The first real transaction-29 witness has 35 of 76 active definitions at
+1–4 visits. They account for 17,026 of 33,250 retained row-pack capacity
+(51.2%). The cold tail is substantial for that message. This is an
+empty-code transfer's call/state-proof work, rather than a block sample;
+only the aggregate block frames can establish the block's cold-tail share.
 
 The retained constructed CALL/CREATE/revert and unscaled storage witnesses
 show 1.9–27.4% nominal occupancy. The old large repeated benchmarks show
