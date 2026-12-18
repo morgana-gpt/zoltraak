@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One bounded actual tx0 prelude/entry generation gate; no message proof."""
+"""One bounded actual tx0 witness generation gate; no proof."""
 import argparse
 import json
 from pathlib import Path
@@ -21,6 +21,7 @@ def main():
                  'host-tx0', 'resources-tx0', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--trie-inputs', type=Path)
+    parser.add_argument('--require-closed-message', action='store_true')
     args = parser.parse_args()
     output = args.output.resolve()
     assert not output.exists() and output != ROOT and ROOT not in output.parents
@@ -65,6 +66,7 @@ def main():
                       ROOT / 'benchmarks/real-transactions/tx29_message_run.py')},
         inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
         checked_trie_inputs=bool(args.trie_inputs),
+        require_closed_message=args.require_closed_message,
         libraries=runtime['libraries'], compile_command=command,
         workers=dict(native=4, rayon=4), address_space_cap_bytes=24 << 30,
         driver_only_compilation=True, no_proof=True, runs=[])
@@ -80,9 +82,17 @@ def main():
             raise RuntimeError((output / f'{phase}.log').read_text())
     manifest['outputs_sha256'] = {str(path.relative_to(output)): digest(path)
                                   for path in (output / 'fragment').iterdir()}
+    report = json.loads((output / 'fragment/report.json').read_bytes())
+    manifest['closed_message'] = report['closed_message'] is True
+    if args.require_closed_message and not manifest['closed_message']:
+        manifest['completed'] = False
+        manifest['failure'] = 'Actual execution did not close the typed message witness'
+        (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+        raise RuntimeError(manifest['failure'])
     manifest['completed'] = True
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print(json.dumps(dict(completed=True, output=str(output), closed_message=False, no_proof=True)))
+    print(json.dumps(dict(completed=True, output=str(output),
+                         closed_message=manifest['closed_message'], no_proof=True)))
 
 
 if __name__ == '__main__':
