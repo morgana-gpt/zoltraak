@@ -1,0 +1,175 @@
+{
+  "geometry": [
+    {
+      "arithmetic_images": 261,
+      "primary_words": 98,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_within"
+    },
+    {
+      "arithmetic_images": 267,
+      "primary_words": 101,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_grow"
+    },
+    {
+      "arithmetic_images": 251,
+      "primary_words": 95,
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within"
+    },
+    {
+      "arithmetic_images": 257,
+      "primary_words": 98,
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow"
+    },
+    {
+      "arithmetic_images": 273,
+      "primary_words": 103,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_completed_next_fault"
+    },
+    {
+      "arithmetic_images": 263,
+      "primary_words": 100,
+      "source": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault"
+    },
+    {
+      "arithmetic_images": 74,
+      "primary_words": 49,
+      "source": "call_resolve_zero_value_warm_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 55,
+      "source": "call_resolve_zero_value_cold_code_high_address"
+    },
+    {
+      "arithmetic_images": 166,
+      "primary_words": 80,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__STATICCALL_0xFA_entry_zero_value"
+    },
+    {
+      "arithmetic_images": 155,
+      "primary_words": 83,
+      "source": "opcode_DELEGATECALL_0xF4_entry"
+    },
+    {
+      "arithmetic_images": 65,
+      "primary_words": 81,
+      "source": "declare_cold_frame_profile"
+    }
+  ],
+  "proofs": [
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 89752,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115776,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 89344,
+      "undefined_child_opcode": true
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90976,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115952,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 89704,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 1,
+      "proof_bytes": 116648,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_next_fault": true,
+      "parent_static": 1,
+      "proof_bytes": 89312,
+      "undefined_child_opcode": false
+    }
+  ],
+  "scope": "Shared checked DELEGATECALL/STATICCALL six-argument preparation intentionally replaces three STATICCALL-only source keys. Specialized DELEGATECALL entry inherits actual parent CALLER/CALLVALUE, storage owner/epoch/static flag, and transaction scope with zero explicit transfer and no stipend. Actual child CALLER/CALLVALUE opcodes, stack/cold declarations and return are connected. Ordinary target resolution, account/warmth/journal providers remain real; root/account/code authentication and global allocator authority remain external.",
+  "source_guard_rejections": 208,
+  "fresh_forged_inheritance_state_helper_provider_or_missing_history_rejected": 39,
+  "source_commit": "f5c20aed574a09eb5c94669e8e3bfcc7a26238e4",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "compiled_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+  "compiled_library_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "three_call_callcode_preparation_and_ordinary_entry_objects_unchanged": true,
+  "intentional_source_key_replacements": {
+    "opcode_STATICCALL_0xFA_prepare_within": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within",
+    "opcode_STATICCALL_0xFA_prepare_grow": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow",
+    "opcode_STATICCALL_0xFA_prepare_completed_next_fault": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault"
+  },
+  "measured_performance": false,
+  "files": {
+    "sources.json": "6c4aef78e8b5da3cc370171dee9a371f208780d0d13b288c138b06a8d6cef37b",
+    "report.json": "7fd8f19bf5d94de0f4542c7cd22e89763484cf8b809abecb78a020a86a82689a",
+    "fixtures.json": "d86b940dc8ebf1b8c52fb19b82dfdcc78c22884d3f89aa9a2a9acd4aa35883df",
+    "make_fixtures.py": "7648a34d8e5be8a3c0ba1fcecb43d960bbd05ebc701b0b822edcdd0856e8a7b1",
+    "call-next-fault-fixtures.json": "12bf71fbca74a324c80628a7c68348765bbb70ebe3c24b93bacc5f25afcea113",
+    "export.lean": "eb2f9392d88b7763ed11dbedb688665855b9d055451344eb0a08567430856f78",
+    "renamed_source_keys.json": "c84a99a3be9b1be0950b2d2be2b760bb31e0480288a343fdeba049ba42b4b6c8",
+    "replay.rs": "18953c078f9b65bca80a3f11e867c9912c63a8b5553f4c218a8f1ad290a7a220",
+    "call-prepare-fixtures.json": "b388fea9946701b9436fd8651d17afd88b6c62cb30527648aee9f290fc79e833"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-delegate-v1"
+}
