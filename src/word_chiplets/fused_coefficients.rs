@@ -294,7 +294,7 @@ mod materialize {
         }
     }
     const PREFIX_CACHE_BYTES: usize = 16 << 20;
-    const WEIGHT_BLOCK_WORDS: usize = 4096;
+    const WEIGHT_BLOCK_ENTRIES: usize = 4096;
     type PrefixKey = (Vec<(u64, u64)>, usize);
     fn prefix_key(point: &[E], length: usize) -> PrefixKey {
         (point.iter().map(|r| (r.c0, r.c1)).collect(), length)
@@ -446,10 +446,10 @@ mod materialize {
                     });
                 let mut blocks = Vec::new();
                 for (row, weights) in rows.iter_mut().enumerate() {
-                    for (block, weights) in weights.chunks_mut(WEIGHT_BLOCK_WORDS).enumerate() {
+                    for (block, weights) in weights.chunks_mut(WEIGHT_BLOCK_ENTRIES).enumerate() {
                         blocks.push(WeightBlock {
                             row,
-                            first_visit: block * WEIGHT_BLOCK_WORDS,
+                            first_visit: block * WEIGHT_BLOCK_ENTRIES,
                             weights,
                         });
                     }
