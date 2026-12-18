@@ -111,6 +111,10 @@ fn first_message(pieces: &[Piece], words: &WordView<'_>) -> [F128; 3] {
     [result[0], F128::ZERO, result[1]]
 }
 
+pub(super) fn packed_message(pieces: &[Piece], words: &[u64]) -> [F128; 3] {
+    first_message(pieces, &WordView::contiguous(words))
+}
+
 /// Same adjacent-pair polynomials as a dense coefficient/product reduction.
 /// Fixed selectors always see the same globally folded word witness.
 pub(super) fn prove(

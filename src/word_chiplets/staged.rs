@@ -34,6 +34,7 @@ pub struct StagedProfile {
     pub matrix_nonzeros: usize,
     pub frontier_ports: usize,
     pub frontier_prefix_capacity_bytes: usize,
+    pub frontier_word_copy_bytes_avoided: usize,
     pub image_prefix_capacity_bytes: usize,
     pub secondary_dense_coefficient_bytes_avoided: usize,
     pub secondary_canonical_copy_bytes_avoided: usize,
@@ -402,28 +403,71 @@ mod prover {
         layout: &WordLayout<'_>,
         dense: &[DenseChiplet],
         terms: &[ImageTerm],
+        target: E,
         ps: &mut ProverState,
-    ) -> Result<(Vec<Rank1Term>, usize, usize)> {
+    ) -> Result<(Vec<Rank1Term>, usize, usize, usize)> {
         let (keys, bits) = groups(layout, terms)?;
-        let mut pairs = Vec::with_capacity(keys.len());
-        for &(shape, port) in &keys {
-            let n = layout.shapes[shape].live_instances;
-            let mut sum = vec![F128::ZERO; n];
-            for term in terms {
-                let (id, p, _) = term_location(term);
-                if id == layout.shapes[shape].signature.id && p == port {
-                    for (out, w) in sum.iter_mut().zip(weights(term, n)?) {
-                        *out += w;
+        let (mut pairs, mut point, copy_avoided) = if bits == 0 {
+            let mut pairs = Vec::with_capacity(keys.len());
+            for &(shape, port) in &keys {
+                let n = layout.shapes[shape].live_instances;
+                let mut sum = vec![F128::ZERO; n];
+                for term in terms {
+                    let (id, p, _) = term_location(term);
+                    if id == layout.shapes[shape].signature.id && p == port {
+                        for (out, w) in sum.iter_mut().zip(weights(term, n)?) {
+                            *out += w;
+                        }
                     }
                 }
+                pairs.push(Pair::words(
+                    sum,
+                    dense[shape].ports[port as usize][..n].to_vec(),
+                ));
             }
-            pairs.push(Pair::words(
-                sum,
-                dense[shape].ports[port as usize][..n].to_vec(),
-            ));
-        }
+            (pairs, vec![], 0)
+        } else {
+            let prepared = keys
+                .iter()
+                .map(|&(shape, port)| {
+                    let matching = terms
+                        .iter()
+                        .filter(|term| {
+                            let (id, p, _) = term_location(term);
+                            id == layout.shapes[shape].signature.id && p == port
+                        })
+                        .collect();
+                    super::super::packed_frontier::PackedFrontierPort::new(
+                        &dense[shape].ports[port as usize][..layout.shapes[shape].live_instances],
+                        matching,
+                    )
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let mut polynomial = [F128::ZERO; 3];
+            for port in &prepared {
+                let p = port.first_coefficients();
+                for i in 0..3 {
+                    polynomial[i] += p[i];
+                }
+            }
+            // The full polynomial has the fixed endpoint sum. The unchanged
+            // compressed serializer omits this reconstructible linear term.
+            polynomial[1] = native(target) + polynomial[2];
+            ps.add_round_poly(&polynomial, false);
+            let r = ps.sample();
+            let pairs = prepared
+                .into_iter()
+                .map(|port| port.bind_first(r))
+                .collect();
+            let copy = keys
+                .iter()
+                .map(|&(shape, _)| layout.shapes[shape].live_instances * 8)
+                .sum();
+            (pairs, vec![scalar(r)], copy)
+        };
         let capacity = pairs.iter().map(Pair::capacity_bytes).sum();
-        let point = staged_prefix::prove(&mut pairs, bits, ps);
+        let remaining = bits - point.len();
+        point.extend(staged_prefix::prove(&mut pairs, remaining, ps));
         let values: Vec<_> = pairs.iter().map(|p| p.terminal().1).collect();
         ps.add_scalars(&values);
         // Values are all bound before independent transport batching weights.
@@ -436,7 +480,7 @@ mod prover {
                 point: point.clone(),
             })
             .collect();
-        Ok((ordinary, keys.len(), capacity))
+        Ok((ordinary, keys.len(), capacity, copy_avoided))
     }
     fn canonical_views<'a>(
         plan: &Plan,
@@ -642,6 +686,7 @@ mod prover {
         words: Vec<u64>,
         dense: Vec<DenseChiplet>,
         terms: &[ImageTerm],
+        target: E,
         ps: &mut ProverState,
     ) -> Result<(WordEvaluation, StagedProfile)> {
         let stage = Instant::now();
@@ -669,7 +714,9 @@ mod prover {
             ..Default::default()
         };
         let stage = Instant::now();
-        let (ordinary, ports, capacity) = frontier(layout, &dense, terms, ps)?;
+        let (ordinary, ports, capacity, copy_avoided) =
+            frontier(layout, &dense, terms, target, ps)?;
+        profile.frontier_word_copy_bytes_avoided = copy_avoided;
         profile.frontier_ports = ports;
         profile.frontier_prefix_capacity_bytes = capacity;
         profile.local_frontier_ms = ms(stage);
@@ -760,7 +807,8 @@ pub fn prove(
     words: Vec<u64>,
     dense: Vec<DenseChiplet>,
     terms: &[ImageTerm],
+    target: E,
     transcript: &mut primitives::transcript::ProverState,
 ) -> Result<(WordEvaluation, StagedProfile)> {
-    prover::prove(layout, frames, words, dense, terms, transcript)
+    prover::prove(layout, frames, words, dense, terms, target, transcript)
 }
