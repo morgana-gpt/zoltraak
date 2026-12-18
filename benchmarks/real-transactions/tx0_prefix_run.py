@@ -45,6 +45,7 @@ def main():
     journal_helper = ROOT / 'benchmarks/real-transactions/tx0_journal_declarations.rs'
     copy_helper = ROOT / 'benchmarks/real-transactions/tx0_copy_fragment.rs'
     return_helper = ROOT / 'benchmarks/real-transactions/tx0_return_fragment.rs'
+    exp_helper = ROOT / 'benchmarks/real-transactions/tx0_exp_power_two.rs'
     command = ['rustc', '--edition=2024', '-C', 'opt-level=3', '-C', 'target-cpu=native',
                str(driver), '-L', f"dependency={libraries['rcs'].parent}", '-o', str(executable)]
     for alias, target in ALIASES.items():
@@ -58,7 +59,7 @@ def main():
     manifest = dict(scope=__doc__, compiled_source=CORE_SOURCE,
         driver_source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
         runtime_manifest_sha256=digest(args.runtime_manifest),
-        source_files={str(path.relative_to(ROOT)): digest(path) for path in (driver, helper, gatherer, hash_helper, journal_helper, copy_helper, return_helper, Path(__file__),
+        source_files={str(path.relative_to(ROOT)): digest(path) for path in (driver, helper, gatherer, hash_helper, journal_helper, copy_helper, return_helper, exp_helper, Path(__file__),
                       ROOT / 'benchmarks/real-transactions/tx29_message_run.py')},
         inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
         checked_trie_inputs=bool(args.trie_inputs),
