@@ -1,7 +1,9 @@
 //! Bind a typed admitted-message boundary to the native backend's read-once rows.
 //! The source program/key is supplied independently; this adapter does not
 //! certify an arbitrary replacement program as an EVM implementation.
+use super::message_batch::{self, MessageBatchReport, MessageFrames};
 use super::message_witness::{self, MessageClaim, MessageWitness, MessageWitnessReport};
+use super::native_receipt::{self, NATIVE_RECEIPT_TAG, NATIVE_RECEIPT_WORDS};
 use crate::description::{Component, Layer, Relation, WordSource};
 use crate::{Error, ErrorPath, ErrorType, Result, Statement};
 
@@ -100,13 +102,70 @@ const SCHEMAS: [Schema; 12] = [
     },
 ];
 
-fn excludes_read_once(word: &WordSource) -> bool {
-    // One fixed differing bit proves this entire affine word cannot equal2,
+const NATIVE_SCHEMA: Schema = Schema {
+    direction: 1,
+    name: "native_receipt_v1",
+    width: NATIVE_RECEIPT_WORDS,
+    constants: native_receipt::FIXED_WORDS,
+};
+
+fn excludes_constant(word: &WordSource, value: u64) -> bool {
+    // One fixed differing bit proves this entire affine word cannot equal value,
     // even when other bits select between private protocol tags (e.g.29/31).
     (0..64).any(|bit| {
         let expression = word.bit(bit);
-        expression.terms.is_empty() && expression.constant != (2u64 >> bit & 1 != 0)
+        expression.terms.is_empty() && expression.constant != (value >> bit & 1 != 0)
     })
+}
+
+fn equals_constant(word: &WordSource, value: u64) -> bool {
+    (0..64).all(|bit| {
+        let expression = word.bit(bit);
+        expression.terms.is_empty() && expression.constant == (value >> bit & 1 != 0)
+    })
+}
+
+/// Enable the public receipt adapter only for a fixed source with an exact
+/// outgoing emitter. No original private consumer may cancel a receipt, and
+/// every other first word must be statically disjoint from its resource tag.
+fn native_receipt_source(source: &crate::Program) -> Result<bool> {
+    let emits = source
+        .components
+        .iter()
+        .flat_map(|component| &component.left)
+        .any(|port| {
+            port.first()
+                .is_some_and(|tag| equals_constant(tag, NATIVE_RECEIPT_TAG))
+        });
+    if !emits {
+        return Ok(false);
+    }
+    for (id, component) in source.components.iter().enumerate() {
+        for (outgoing, ports) in [(true, &component.left), (false, &component.right)] {
+            for port in ports {
+                let Some(tag) = port.first() else {
+                    continue;
+                };
+                if equals_constant(tag, NATIVE_RECEIPT_TAG) {
+                    if !outgoing
+                        || port.len() != NATIVE_RECEIPT_WORDS
+                        || native_receipt::FIXED_WORDS
+                            .iter()
+                            .any(|&(index, value)| !equals_constant(&port[index], value))
+                    {
+                        return Err(rejected(format!(
+                            "component {id} has a private native receipt consumer or malformed emitter"
+                        )));
+                    }
+                } else if !excludes_constant(tag, NATIVE_RECEIPT_TAG) {
+                    return Err(rejected(format!(
+                        "component {id} has a first port word not statically disjoint from the native receipt tag"
+                    )));
+                }
+            }
+        }
+    }
+    Ok(true)
 }
 
 impl Schema {
@@ -175,11 +234,16 @@ pub struct MessageProofBridge {
     source: crate::Program,
     original_components: usize,
     tuple_width: usize,
+    schemas: Vec<Schema>,
 }
 
 impl MessageProofBridge {
     pub fn new(mut source: crate::Program) -> Result<Self> {
         source.validate()?;
+        let mut schemas = SCHEMAS.to_vec();
+        if native_receipt_source(&source)? {
+            schemas.push(NATIVE_SCHEMA);
+        }
         let original_components = source.components.len();
         let mut tuple_width = 46;
         for (id, component) in source.components.iter().enumerate() {
@@ -187,7 +251,7 @@ impl MessageProofBridge {
                 tuple_width = tuple_width.max(port.len());
                 // Short records are zero at word nine. A long record must be
                 // statically disjoint from the public read-once tag.
-                if port.len() > 9 && !excludes_read_once(&port[0]) {
+                if port.len() > 9 && !excludes_constant(&port[0], 2) {
                     return Err(rejected(format!(
                         "component {id} has a long port without a static bit excluding read-once tag2"
                     )));
@@ -215,12 +279,13 @@ impl MessageProofBridge {
         });
         source
             .components
-            .extend(SCHEMAS.iter().map(|schema| schema.component(tuple_width)));
+            .extend(schemas.iter().map(|schema| schema.component(tuple_width)));
         source.validate()?;
         Ok(Self {
             source,
             original_components,
             tuple_width,
+            schemas,
         })
     }
 
@@ -234,14 +299,28 @@ impl MessageProofBridge {
         self.original_components
     }
     pub fn transport_names(&self) -> impl Iterator<Item = &'static str> {
-        SCHEMAS.iter().map(|s| s.name)
+        self.schemas.iter().map(|s| s.name)
     }
 
     fn public_rows(&self, claim: &MessageClaim) -> Result<Vec<(usize, Vec<u64>)>> {
+        self.rows_from_boundaries(claim.initial_boundary()?, claim.final_boundary()?)
+    }
+
+    fn public_rows_many(&self, claims: &[MessageClaim]) -> Result<Vec<(usize, Vec<u64>)>> {
+        let (initial, final_rows) = message_batch::boundaries_many(claims)?;
+        self.rows_from_boundaries(initial, final_rows)
+    }
+
+    fn rows_from_boundaries(
+        &self,
+        initial: Vec<Vec<u64>>,
+        final_rows: Vec<Vec<u64>>,
+    ) -> Result<Vec<(usize, Vec<u64>)>> {
         let mut rows = Vec::new();
-        for (direction, tuples) in [(0, claim.initial_boundary()?), (1, claim.final_boundary()?)] {
+        for (direction, tuples) in [(0, initial), (1, final_rows)] {
             for tuple in tuples {
-                let schema = SCHEMAS
+                let schema = self
+                    .schemas
                     .iter()
                     .position(|schema| schema.accepts(&tuple, direction))
                     .ok_or_else(|| {
@@ -259,20 +338,42 @@ impl MessageProofBridge {
     /// Only original visit counts are proof metadata. Public packets and all
     /// adapter counts are reconstructed from the independently supplied claim.
     pub fn statement(&self, claim: &MessageClaim, original_counts: &[u32]) -> Result<Statement> {
+        self.statement_from_rows(original_counts, self.public_rows(claim)?)
+    }
+
+    /// One entry and one commitment/proof for the complete ordered batch.
+    /// Native receipts remain obligations for the independent outer checker.
+    pub fn statement_many(
+        &self,
+        claims: &[MessageClaim],
+        counts_by_message: &[Vec<u32>],
+    ) -> Result<Statement> {
+        if claims.len() != counts_by_message.len() {
+            return Err(rejected("message batch claim/count table length"));
+        }
+        let counts = message_batch::sum_counts(counts_by_message, self.original_components)?;
+        self.statement_from_rows(&counts, self.public_rows_many(claims)?)
+    }
+
+    fn statement_from_rows(
+        &self,
+        original_counts: &[u32],
+        rows: Vec<(usize, Vec<u64>)>,
+    ) -> Result<Statement> {
         if original_counts.len() != self.original_components {
             return Err(rejected("source count vector width"));
         }
         let mut counts = original_counts.to_vec();
         counts.push(1);
-        counts.extend([0; SCHEMAS.len()]);
+        counts.extend(vec![0; self.schemas.len()]);
         let mut read_once = Vec::new();
-        for (schema, mut tuple) in self.public_rows(claim)? {
+        for (schema, mut tuple) in rows {
             counts[self.original_components + 1 + schema] = counts
                 [self.original_components + 1 + schema]
                 .checked_add(1)
                 .ok_or_else(|| rejected("transport count overflow"))?;
             tuple.resize(self.tuple_width, 0);
-            let mut row = vec![SCHEMAS[schema].direction];
+            let mut row = vec![self.schemas[schema].direction];
             row.extend_from_slice(&tuple[..6]);
             row.push(PUBLIC_MARKER);
             row.extend_from_slice(&tuple[6..]);
@@ -295,16 +396,39 @@ impl MessageProofBridge {
     pub fn extend_frames(
         &self,
         claim: &MessageClaim,
-        mut frames: Vec<Vec<Vec<u64>>>,
+        frames: Vec<Vec<Vec<u64>>>,
     ) -> Result<Vec<Vec<Vec<u64>>>> {
+        self.extend_from_rows(frames, self.public_rows(claim)?)
+    }
+
+    /// Concatenate source instances before packing, preserving physical source
+    /// columns/values. Only the first/last allocator endpoints are external.
+    pub fn extend_frames_many(
+        &self,
+        claims: &[MessageClaim],
+        frames: Vec<MessageFrames>,
+    ) -> Result<MessageFrames> {
+        if claims.len() != frames.len() {
+            return Err(rejected("message batch claim/frame table length"));
+        }
+        let rows = self.public_rows_many(claims)?;
+        let combined = message_batch::concatenate_frames(frames, self.original_components)?;
+        self.extend_from_rows(combined, rows)
+    }
+
+    fn extend_from_rows(
+        &self,
+        mut frames: MessageFrames,
+        rows: Vec<(usize, Vec<u64>)>,
+    ) -> Result<MessageFrames> {
         if frames.len() != self.original_components {
             return Err(rejected("source frame table width"));
         }
         frames.push(vec![vec![0]]);
-        frames.extend((0..SCHEMAS.len()).map(|_| vec![]));
-        for (address, (schema, tuple)) in self.public_rows(claim)?.iter().enumerate() {
+        frames.extend((0..self.schemas.len()).map(|_| vec![]));
+        for (address, (schema, tuple)) in rows.iter().enumerate() {
             frames[self.original_components + 1 + schema]
-                .push(SCHEMAS[*schema].frame(address as u64, tuple));
+                .push(self.schemas[*schema].frame(address as u64, tuple));
         }
         Ok(frames)
     }
@@ -315,6 +439,16 @@ pub struct PreparedMessageProof {
     pub statement: Statement,
     pub frames: Vec<Vec<Vec<u64>>>,
     pub validation: MessageWitnessReport,
+}
+
+/// A bound aggregate execution statement, not a transaction/block validator.
+/// `validation.pending_native_checks` must be discharged by the outer verifier.
+pub struct PreparedMessageBatchProof {
+    pub bridge: MessageProofBridge,
+    pub statement: Statement,
+    pub claims: Vec<MessageClaim>,
+    pub frames: MessageFrames,
+    pub validation: MessageBatchReport,
 }
 
 /// Validate the original witness before adding any boundary transport frames.
@@ -338,6 +472,35 @@ pub fn prepare(
     Ok(PreparedMessageProof {
         bridge,
         statement,
+        frames,
+        validation,
+    })
+}
+
+/// Aggregate already generated original witnesses under one fixed source/key.
+/// This validates all original locals and the full combined boundary; it never
+/// accepts private unfinished endpoints or authenticates native recovery.
+pub fn prepare_many(
+    program: crate::dsl::Program,
+    names: &[String],
+    witnesses: Vec<MessageWitness>,
+) -> Result<PreparedMessageBatchProof> {
+    let mut claims = Vec::with_capacity(witnesses.len());
+    let mut frames = Vec::with_capacity(witnesses.len());
+    for witness in witnesses {
+        claims.push(witness.claim);
+        frames.push(witness.frames);
+    }
+    let validation = message_batch::validate_many(&program, names, &claims, &frames)?;
+    let counts = message_batch::counts_by_message(&frames, program.source.components.len())?;
+    let bridge = MessageProofBridge::new(program.source)?;
+    let statement = bridge.statement_many(&claims, &counts)?;
+    let frames = bridge.extend_frames_many(&claims, frames)?;
+    super::validate::local_frames(&bridge.source, &frames)?;
+    Ok(PreparedMessageBatchProof {
+        bridge,
+        statement,
+        claims,
         frames,
         validation,
     })
