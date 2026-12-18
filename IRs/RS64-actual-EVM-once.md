@@ -32,3 +32,7 @@ python3 benchmarks/word-chiplets/original_evm_cold_once_run.py \
 ```
 
 The large generated source export and its small inventory are external pinned inputs; this initial source checkpoint does not claim a from-Git reconstruction of that historical export or contain measured results. The current word DSL's 415-body inventory is a separate population and is not used here.
+
+The geometry-only extraction completed before any key/proof. It confirms all 897 IDs/names, 931,121 defined and support-span Boolean rows, 864,863 syntactic nonlinear rows and 66,258 other rows, with 5,395,892 Boolean affine terms. Current source width is 41,072 words (2,628,608 bits), including 41,006 ordinary words (2,624,384 bits). Native R1CS rows are zero; the dedicated Keccak/Mul256 relations remain distinct. Ragged A/B/C allocation for one visit is 2,774,584 u64 channel packs, or 22,196,672 bytes.
+
+The historical comparison has 75 field differences across 31 components: 471 fewer witness words and 22 canceled send/receive pairs. Boolean rows, Boolean terms, native rows and maximum tuple widths do not change. The full per-component metadata and exact field-level drift are retained in `benchmarks/word-chiplets/results/2026-12-18-original-evm-once/geometry.json`; provenance records the source/runtime/input hashes and geometry-only boundary. These are compiler-derived dimensions, not a timing result. Total sparse matrix support including ports and fixed Keccak entries is still pending the key-lowering smoke.

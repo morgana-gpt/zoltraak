@@ -1,0 +1,15 @@
+{
+  "driver_source_commit": "1ece955f01e66f7621d21bdfabcdf07c78a1b477",
+  "runtime_source_commit": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+  "runtime_manifest_sha256": "4d7f71b9fb2035344197305733ee04afc4c573f77234a569993b90ccb01677ac",
+  "input_export_sha256": "7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd",
+  "inventory_sha256": "591581b2915cffa6341c4be2c547fb3a28ed8fa6dd300e1c706cf7ec574302ee",
+  "returncode": 0,
+  "wall_seconds": 5.34263694495894,
+  "peak_rss_kib": 2516748,
+  "scope": "Geometry extraction only; no key, proof or proving-time sample",
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/original-evm-once-geometry-v1",
+  "geometry_artifact_sha256": "bb9c9267e22498ea6a1775c0db5c0a90311600367c65572eeaaf20b875e32965",
+  "full_drift_field_count": 75,
+  "changed_component_count": 31
+}
