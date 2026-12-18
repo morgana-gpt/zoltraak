@@ -1,0 +1,361 @@
+//! Read-only resource observations for the pinned Shanghai workload.
+//! No method receives mutable interpreter, journal or database access.
+use super::StrictDb;
+use anyhow::{anyhow, bail, ensure, Context, Result};
+use alloy_primitives::{Address, Bytes, B256, U256};
+use revm::{JournaledState, interpreter::{CallInputs, CallOutcome, InstructionResult, Interpreter}};
+use serde::Serialize;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{collections::BTreeMap, fs, path::Path};
+
+const MAX_RANGE_BYTES: usize = 1 << 20;
+const MAX_BLOB_BYTES: usize = 64 << 20;
+const MAX_RECORDS: usize = 200_000;
+
+#[derive(Clone, Serialize)]
+pub struct Key {
+    sequence: u64,
+    host_frame_id: u64,
+    pc: usize,
+    opcode: String,
+}
+struct Range {
+    role: &'static str,
+    offset: U256,
+    length: U256,
+    before: Result<Vec<u8>, String>,
+}
+struct Source {
+    role: &'static str,
+    data: Result<Bytes, String>,
+    offset: U256,
+    length: U256,
+    zero_padding: bool,
+}
+#[derive(Clone)]
+struct Slot {
+    original: U256,
+    current: U256,
+    cold: bool,
+    cached: bool,
+    source: &'static str,
+}
+impl Slot {
+    fn value(&self) -> Value {
+        json!({"original":format!("{:#x}",self.original),"current":format!("{:#x}",self.current),
+            "cold":self.cold,"cached":self.cached,"source":self.source})
+    }
+}
+struct Storage {
+    address: Address,
+    key: U256,
+    new: Option<U256>,
+    before: Result<Slot, String>,
+    journal_len: usize,
+    host_access_after_operand_checks: bool,
+}
+struct Pending {
+    key: Key,
+    gas: u64,
+    memory_len: usize,
+    ranges: Vec<Range>,
+    sources: Vec<Source>,
+    storage: Option<Storage>,
+    accounts: Vec<(Address, Result<Value, String>)>,
+    operand_error: Option<String>,
+}
+struct Call {
+    parent: Option<u64>,
+    origin: Option<Key>,
+}
+struct Resume {
+    origin: Key,
+    child: u64,
+    offset: usize,
+    length: usize,
+    output: Bytes,
+    copy: bool,
+}
+
+pub struct ResourceAdvice {
+    initial: BTreeMap<Address, Option<super::KnownAccount>>,
+    codes: BTreeMap<B256, Bytes>,
+    records: Vec<Value>,
+    blobs: BTreeMap<String, Bytes>,
+    blob_bytes: usize,
+    pending: BTreeMap<u64, Pending>,
+    last: BTreeMap<u64, Key>,
+    calls: BTreeMap<u64, Call>,
+    resumes: BTreeMap<u64, Resume>,
+    error: Option<String>,
+}
+fn stack(i: &Interpreter, n: usize) -> Result<U256> {
+    i.stack.data().iter().rev().nth(n).copied().ok_or_else(|| anyhow!("short operand stack"))
+}
+fn address(word: U256) -> Address { Address::from_word(B256::from(word.to_be_bytes::<32>())) }
+fn memory(i: &Interpreter, offset: U256, length: U256, zero_extend: bool) -> Result<Vec<u8>> {
+    if length.is_zero() { return Ok(vec![]); }
+    let n: usize = length.try_into().map_err(|_| anyhow!("range length exceeds usize"))?;
+    ensure!(n <= MAX_RANGE_BYTES, "required range exceeds explicit1MiB cap");
+    let at: usize = offset.try_into().map_err(|_| anyhow!("nonempty range offset exceeds usize"))?;
+    let end = at.checked_add(n).context("resource range endpoint overflow")?;
+    let current = i.shared_memory.context_memory();
+    ensure!(zero_extend || end <= current.len(), "executed memory range is unavailable");
+    let mut data = vec![0; n];
+    if at < current.len() {
+        let live = end.min(current.len()) - at;
+        data[..live].copy_from_slice(&current[at..at + live]);
+    }
+    Ok(data)
+}
+impl ResourceAdvice {
+    pub fn new(db: &StrictDb) -> Self {
+        Self { initial:db.accounts.clone(), codes:db.codes.iter().map(|(h,c)|(*h,c.original_bytes())).collect(),
+            records:vec![],blobs:BTreeMap::new(),blob_bytes:0,pending:BTreeMap::new(),last:BTreeMap::new(),
+            calls:BTreeMap::new(),resumes:BTreeMap::new(),error:None }
+    }
+    fn checked(&mut self, f: impl FnOnce(&mut Self)->Result<()>) {
+        if self.error.is_none() {
+            if let Err(e) = f(self) { self.error = Some(format!("{e:#}")); }
+        }
+    }
+    fn push(&mut self, value: Value) -> Result<()> {
+        ensure!(self.records.len() < MAX_RECORDS, "resource advice exceeds explicit200000-record cap");
+        self.records.push(value); Ok(())
+    }
+    fn blob(&mut self, data: Bytes) -> Result<Value> {
+        ensure!(data.len() <= MAX_RANGE_BYTES, "required immutable blob exceeds explicit1MiB cap");
+        let sha = hex::encode(Sha256::digest(&data));
+        if let Some(old) = self.blobs.get(&sha) {
+            ensure!(*old == data, "resource blob digest collision");
+        } else {
+            self.blob_bytes = self.blob_bytes.checked_add(data.len()).context("resource byte counter overflow")?;
+            ensure!(self.blob_bytes <= MAX_BLOB_BYTES, "resource advice exceeds explicit64MiB blob cap");
+            self.blobs.insert(sha.clone(), data.clone());
+        }
+        Ok(json!({"sha256":sha,"bytes":data.len()}))
+    }
+    fn slot(&self, j: &JournaledState, address: Address, key: U256) -> Result<Slot> {
+        let account = j.state.get(&address).context("executing storage account not loaded by Revm")?;
+        if let Some(slot) = account.storage.get(&key) {
+            return Ok(Slot {original:slot.original_value,current:slot.present_value,cold:slot.is_cold,cached:true,source:"revm_journal_cache"});
+        }
+        ensure!(!account.is_created(), "CREATE storage lies outside the selected block profile");
+        let value = match self.initial.get(&address).context("unknown transaction-entry storage account")? {
+            Some(a) => a.slots.get(&key).copied().or_else(|| a.complete_empty_base.then_some(U256::ZERO))
+                .context("needed storage advice absent from authenticated known-slot snapshot")?,
+            None => U256::ZERO,
+        };
+        Ok(Slot {original:value,current:value,cold:true,cached:false,source:"immutable_transaction_entry_snapshot"})
+    }
+    fn code(&self, j: &JournaledState, target: Address) -> Result<Bytes> {
+        let info = if let Some(a) = j.state.get(&target) {
+            &a.info
+        } else {
+            match self.initial.get(&target).context("unknown EXTCODECOPY account")? {
+                Some(a) => &a.info,
+                None => return Ok(Bytes::new()),
+            }
+        };
+        if let Some(code) = &info.code { return Ok(code.original_bytes()); }
+        self.codes.get(&info.code_hash).cloned().context("needed EXTCODECOPY bytes absent from authenticated code set")
+    }
+    fn account(&self,j:&JournaledState,address:Address)->Result<Value> {
+        if let Some(a)=j.state.get(&address) {
+            return Ok(json!({"source":"revm_journal_cache","balance":format!("{:#x}",a.info.balance),
+                "nonce":a.info.nonce,"code_hash":a.info.code_hash,"status_bits":a.status.bits(),
+                "cold":a.status.contains(revm::primitives::AccountStatus::Cold)}));
+        }
+        let warm=j.warm_preloaded_addresses.contains(&address);
+        Ok(match self.initial.get(&address).context("needed account advice absent from authenticated entry snapshot")? {
+            Some(a)=>json!({"source":"immutable_transaction_entry_snapshot","balance":format!("{:#x}",a.info.balance),
+                "nonce":a.info.nonce,"code_hash":a.info.code_hash,"cold":!warm,"loaded_as_not_existing":false}),
+            None=>json!({"source":"authenticated_transaction_entry_absence","balance":"0x0","nonce":0,
+                "code_hash":alloy_primitives::keccak256([]),"cold":!warm,"loaded_as_not_existing":true}),
+        })
+    }
+    fn optional_account(&self,j:&JournaledState,address:Address)->Value {
+        match self.account(j,address) {
+            Ok(value)=>value,
+            Err(e)=>json!({"unavailable":format!("{e:#}"),"host_account_not_loaded":!j.state.contains_key(&address),
+                "no_value_inferred":true}),
+        }
+    }
+    fn step_inner(&mut self, i: &Interpreter, j: &JournaledState, sequence: u64, frame: u64) -> Result<()> {
+        let opcode = i.current_opcode();
+        let key = Key {sequence,host_frame_id:frame,pc:i.program_counter(),opcode:format!("0x{opcode:02x}")};
+        if let Some(resume) = self.resumes.remove(&frame) {
+            let data = memory(i, U256::from(resume.offset), U256::from(resume.length), false)?;
+            ensure!(i.return_data_buffer == resume.output, "parent returndata differs from observed child completion");
+            let copied = if resume.copy { data.len().min(resume.output.len()) } else { 0 };
+            ensure!(data[..copied] == resume.output[..copied], "parent CALL output insertion differs from child completion");
+            let after = self.blob(Bytes::from(data))?;
+            self.push(json!({"event":"call_resume","key":resume.origin,"child_host_frame_id":resume.child,
+                "resumed_before_key":key,"output_memory_offset":resume.offset,"output_memory_length":resume.length,
+                "copied_bytes":copied,"after_completion_blob":after}))?;
+        }
+        self.last.insert(frame,key.clone());
+        if matches!(opcode,0xf0|0xf5|0xff) { bail!("CREATE/SELFDESTRUCT outside resource-advice block profile"); }
+        if !matches!(opcode,0x20|0x31|0x37|0x39|0x3b..=0x3f|0x47|0x51..=0x55|0xa0..=0xa4|0xf1..=0xf4|0xfa|0xfd) { return Ok(()); }
+        let mut p = Pending {key,gas:i.gas.remaining(),memory_len:i.shared_memory.len(),ranges:vec![],sources:vec![],storage:None,accounts:vec![],operand_error:None};
+        // Operand/range failures remain deferred until the real instruction has
+        // run. A stack/static/gas rejection must not require unexecuted data.
+        let operands = (|| -> Result<()> {
+            let mut range = |role, offset, length| {
+                p.ranges.push(Range {role,offset,length,before:memory(i,offset,length,true).map_err(|e|format!("{e:#}"))});
+            };
+            match opcode {
+                0x51|0x52 => range("word",stack(i,0)?,U256::from(32)),
+                0x53 => range("byte",stack(i,0)?,U256::from(1)),
+                0x20|0xa0..=0xa4|0xf3|0xfd => range("read",stack(i,0)?,stack(i,1)?),
+                0x37|0x39|0x3e => {
+                    let offset=stack(i,1)?;let length=stack(i,2)?;
+                    range("copy_destination",stack(i,0)?,length);
+                    let (role,data,zero_padding) = match opcode {
+                        0x37 => ("calldata",i.contract.input.clone(),true),
+                        0x39 => ("code",i.contract.bytecode.original_bytes(),true),
+                        _ => ("returndata",i.return_data_buffer.clone(),false),
+                    };
+                    p.sources.push(Source {role,data:Ok(data),offset,length,zero_padding});
+                }
+                0x3c => {
+                    range("copy_destination",stack(i,1)?,stack(i,3)?);
+                    p.sources.push(Source {role:"external_code",data:self.code(j,address(stack(i,0)?)).map_err(|e|format!("{e:#}")),
+                        offset:stack(i,2)?,length:stack(i,3)?,zero_padding:true});
+                }
+                0xf1|0xf2|0xf4|0xfa => {
+                    let first = if matches!(opcode,0xf1|0xf2) {3} else {2};
+                    range("call_input",stack(i,first)?,stack(i,first+1)?);
+                    range("call_output",stack(i,first+2)?,stack(i,first+3)?);
+                }
+                0x54|0x55 => {
+                    let address=i.contract.target_address;let key=stack(i,0)?;
+                    p.storage=Some(Storage {address,key,new:if opcode==0x55 {Some(stack(i,1)?)} else {None},
+                        before:self.slot(j,address,key).map_err(|e|format!("{e:#}")),
+                        journal_len:j.journal.last().map_or(0,Vec::len),
+                        // Revm15.2 loads/stores before its dynamic gas check,
+                        // even when an already-warm access leaves no journal delta.
+                        host_access_after_operand_checks:opcode==0x54||!i.is_static});
+                }
+                _ => (),
+            }
+            let observed=match opcode {
+                0x31|0x3b|0x3c|0x3f=>vec![address(stack(i,0)?)],
+                0x47=>vec![i.contract.target_address],
+                0xf1|0xf2|0xf4|0xfa=>vec![i.contract.target_address,address(stack(i,1)?)],
+                _=>vec![],
+            };
+            for address in observed {p.accounts.push((address,self.account(j,address).map_err(|e|format!("{e:#}"))));}
+            Ok(())
+        })();
+        p.operand_error=operands.err().map(|e|format!("{e:#}"));
+        ensure!(self.pending.insert(frame,p).is_none(),"resource instruction did not receive step_end");
+        Ok(())
+    }
+    pub fn step(&mut self,i:&Interpreter,j:&JournaledState,sequence:u64,frame:Option<u64>) {
+        self.checked(|s|s.step_inner(i,j,sequence,frame.context("resource step lacks host frame")?));
+    }
+    fn end_inner(&mut self,i:&Interpreter,j:&JournaledState,frame:u64)->Result<()> {
+        let Some(p)=self.pending.remove(&frame) else {return Ok(())};
+        let executed=matches!(i.instruction_result,InstructionResult::Continue|InstructionResult::Return|InstructionResult::Revert|InstructionResult::CallOrCreate);
+        let mut ranges=vec![];let mut sources=vec![];
+        if executed {ensure!(p.operand_error.is_none(),"executed resource instruction lacks operands: {:?}",p.operand_error);}
+        for r in p.ranges {
+            let mut item=json!({"role":r.role,"offset":format!("{:#x}",r.offset),"length":format!("{:#x}",r.length)});
+            if executed {
+                let before=r.before.map_err(|e|anyhow!(e))?;
+                item["before_blob"]=self.blob(Bytes::from(before))?;
+                item["after_immediate_blob"]=self.blob(Bytes::from(memory(i,r.offset,r.length,false)?))?;
+                item["before_zero_extension_is_vm_initialization"]=json!(true);
+            } else { item["not_executed"]=json!(true);item["deferred_range_error"]=json!(r.before.err()); }
+            ranges.push(item);
+        }
+        for src in p.sources {
+            let mut item=json!({"role":src.role,"offset":format!("{:#x}",src.offset),"length":format!("{:#x}",src.length),"zero_padding":src.zero_padding});
+            if executed {
+                let data=src.data.map_err(|e|anyhow!(e))?;
+                if !src.zero_padding {
+                    let at:usize=src.offset.try_into().map_err(|_|anyhow!("executed returndata offset exceeds usize"))?;
+                    let n:usize=src.length.try_into().map_err(|_|anyhow!("executed returndata length exceeds usize"))?;
+                    ensure!(at.checked_add(n).is_some_and(|end|end<=data.len()),"executed returndata source unavailable");
+                }
+                item["source_blob"]=self.blob(data)?;
+            } else {item["not_executed"]=json!(true);item["deferred_source_error"]=json!(src.data.err());}
+            sources.push(item);
+        }
+        let storage = if let Some(st)=p.storage {
+            let after=self.slot(j,st.address,st.key);
+            let cache=j.state.get(&st.address).and_then(|a|a.storage.get(&st.key));
+            let changed=j.journal.last().map_or(0,Vec::len)>st.journal_len
+                || cache.is_some_and(|v|st.before.as_ref().is_ok_and(|b|!b.cached||b.cold!=v.is_cold||b.current!=v.present_value));
+            let required=executed||changed||st.host_access_after_operand_checks;
+            if required {
+                let before=st.before.map_err(|e|anyhow!(e))?;let after=after?;
+                json!({"address":st.address,"key":format!("{:#x}",st.key),"new_operand":st.new.map(|v|format!("{v:#x}")),
+                    "before":before.value(),"after":after.value(),"access_observed":true,"required_despite_fault":!executed})
+            } else {
+                json!({"address":st.address,"key":format!("{:#x}",st.key),"new_operand":st.new.map(|v|format!("{v:#x}")),
+                    "access_observed":false,"before":st.before.ok().map(|v|v.value()),"deferred_missing_data":after.err().map(|e|format!("{e:#}"))})
+            }
+        } else {Value::Null};
+        let mut accounts=vec![];
+        for (address,before) in p.accounts {
+            let after=self.account(j,address);
+            if executed {ensure!(before.is_ok()&&after.is_ok(),"executed account access lacks read-only advice");}
+            accounts.push(json!({"address":address,"before_error":before.as_ref().err(),
+                "after_error":after.as_ref().err().map(|e|format!("{e:#}")),"before":before.ok(),"after":after.ok()}));
+        }
+        self.push(json!({"event":"resource_step","key":p.key,"gas_before":p.gas,"gas_after_opcode":i.gas.remaining(),
+            "memory_bytes_before":p.memory_len,"memory_bytes_after_opcode":i.shared_memory.len(),
+            "instruction_result":format!("{:?}",i.instruction_result),"operand_error":p.operand_error,
+            "memory":ranges,"immutable_sources":sources,"storage":storage,"accounts":accounts}))
+    }
+    pub fn step_end(&mut self,i:&Interpreter,j:&JournaledState,frame:Option<u64>) {
+        self.checked(|s|s.end_inner(i,j,frame.context("resource step_end lacks frame")?));
+    }
+    pub fn call(&mut self,frame:u64,parent:Option<u64>,inputs:&CallInputs,j:&JournaledState) {
+        self.checked(|s| {
+            let origin=parent.and_then(|p|s.last.get(&p).cloned());
+            let data=s.blob(inputs.input.clone())?;
+            s.push(json!({"event":"call_start","host_frame_id":frame,"parent_host_frame_id":parent,"origin":origin,
+                "code_address":inputs.bytecode_address,"storage_address":inputs.target_address,"caller":inputs.caller,
+                "scheme":format!("{:?}",inputs.scheme),"is_static":inputs.is_static,"gas_in":inputs.gas_limit,
+                "value":format!("{:#x}",inputs.call_value()),"calldata_blob":data,
+                "caller_account":s.optional_account(j,inputs.caller),"target_account":s.optional_account(j,inputs.target_address),
+                "return_memory_offset":inputs.return_memory_offset.start,"return_memory_length":inputs.return_memory_offset.len()}))?;
+            ensure!(s.calls.insert(frame,Call {parent,origin}).is_none(),"host call frame repeated");Ok(())
+        });
+    }
+    pub fn call_end(&mut self,frame:Option<u64>,inputs:&CallInputs,outcome:&CallOutcome,j:&JournaledState) {
+        self.checked(|s| {
+            let frame=frame.context("resource call_end lacks frame")?;
+            let call=s.calls.remove(&frame).context("resource call_end lacks matching start")?;
+            let output=s.blob(outcome.result.output.clone())?;
+            s.push(json!({"event":"call_end","host_frame_id":frame,"parent_host_frame_id":call.parent,"origin":call.origin,
+                "result":format!("{:?}",outcome.result.result),"gas_out":outcome.result.gas.remaining(),
+                "refund_counter_before_cap":outcome.result.gas.refunded(),"returndata_blob":output,
+                "caller_account":s.optional_account(j,inputs.caller),"target_account":s.optional_account(j,inputs.target_address),
+                "return_memory_offset":outcome.memory_offset.start,"return_memory_length":outcome.memory_offset.len()}))?;
+            if let Some(parent)=call.parent {
+                let origin=call.origin.context("child call lacks source opcode key")?;
+                ensure!(s.resumes.insert(parent,Resume {origin,child:frame,offset:outcome.memory_offset.start,
+                    length:outcome.memory_offset.len(),output:outcome.result.output.clone(),
+                    copy:outcome.result.result.is_ok()||outcome.result.result.is_revert()}).is_none(),"parent resume repeated");
+            }
+            Ok(())
+        });
+    }
+    pub fn forbidden_create(&mut self) {self.checked(|_|bail!("CREATE outside selected actual block profile"));}
+    pub fn write(self,path:&Path,index:usize,tx_hash:B256,bundle:&str)->Result<()> {
+        let complete=self.error.is_none()&&self.pending.is_empty()&&self.calls.is_empty()&&self.resumes.is_empty();
+        let blobs=self.blobs.into_iter().map(|(h,b)|(h,format!("0x{}",hex::encode(b)))).collect::<BTreeMap<_,_>>();
+        fs::write(path.join(format!("resource-advice-{index:02}.json")),serde_json::to_vec_pretty(&json!({
+            "schema_version":1,"bundle_sha256":bundle,"transaction_index":index,"transaction_hash":tx_hash,
+            "scope":"read-only host resource advice; no RCS clocks, component visits or authenticated witness claim",
+            "complete":complete,"error":self.error,"pending_steps":self.pending.len(),"pending_calls":self.calls.len(),
+            "pending_resumes":self.resumes.len(),"range_limit_bytes":MAX_RANGE_BYTES,"blob_limit_bytes":MAX_BLOB_BYTES,
+            "record_limit":MAX_RECORDS,"unique_blob_bytes":self.blob_bytes,"records":self.records,"blobs":blobs}))?)?;
+        ensure!(complete,"resource advice incomplete; see resource-advice-{index:02}.json");Ok(())
+    }
+}

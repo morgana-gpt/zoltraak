@@ -1,4 +1,5 @@
 //! Offline reference execution only; no circuit or Zoltraak proof is produced.
+mod resource_advice;
 use alloy_consensus::{proofs, Eip658Value, Receipt, ReceiptEnvelope, Transaction, TxEnvelope};
 use alloy_eips::{eip2718::{Decodable2718, Encodable2718}, eip4895::Withdrawal};
 use alloy_primitives::{keccak256, Address, Bloom, Bytes, B256, U256};
@@ -170,12 +171,16 @@ struct Trace {
     #[serde(skip)] pending_step: Option<usize>,
     #[serde(skip)] frames: Vec<u64>,
     #[serde(skip)] next_frame: u64,
+    #[serde(skip)] resource_advice: Option<resource_advice::ResourceAdvice>,
 }
 impl<DB: Database> Inspector<DB> for Trace {
     fn step(&mut self, i: &mut Interpreter, c: &mut EvmContext<DB>) {
         let op = i.current_opcode();
         let depth = c.journaled_state.depth();
         self.steps_total += 1;
+        if let Some(advice)=&mut self.resource_advice {
+            advice.step(i,&c.journaled_state,self.steps_total-1,self.frames.last().copied());
+        }
         self.max_depth = self.max_depth.max(depth);
         *self.opcodes.entry(format!("0x{op:02x}")).or_default() += 1;
         *self.opcode_depths.entry(format!("{depth}:0x{op:02x}")).or_default() += 1;
@@ -202,7 +207,10 @@ impl<DB: Database> Inspector<DB> for Trace {
                 "top17_stack":i.stack.data().iter().rev().take(17).map(|v|format!("{v:#x}")).collect::<Vec<_>>()}));
         }
     }
-    fn step_end(&mut self, i: &mut Interpreter, _: &mut EvmContext<DB>) {
+    fn step_end(&mut self, i: &mut Interpreter, c: &mut EvmContext<DB>) {
+        if let Some(advice)=&mut self.resource_advice {
+            advice.step_end(i,&c.journaled_state,self.frames.last().copied());
+        }
         let after = i.shared_memory.len();
         self.max_memory_bytes = self.max_memory_bytes.max(after);
         if let Some((before, _, _)) = self.before.take() {
@@ -224,6 +232,7 @@ impl<DB: Database> Inspector<DB> for Trace {
         let frame = self.next_frame;
         self.next_frame += 1;
         let parent = self.frames.last().copied();
+        if let Some(advice)=&mut self.resource_advice { advice.call(frame,parent,i,&c.journaled_state); }
         self.frames.push(frame);
         let target = i.bytecode_address;
         *self.call_targets.entry(address_key(&target)).or_default() += 1;
@@ -241,8 +250,9 @@ impl<DB: Database> Inspector<DB> for Trace {
         }
         None
     }
-    fn call_end(&mut self, _: &mut EvmContext<DB>, inputs: &CallInputs, outcome: CallOutcome) -> CallOutcome {
+    fn call_end(&mut self, c: &mut EvmContext<DB>, inputs: &CallInputs, outcome: CallOutcome) -> CallOutcome {
         let frame = self.frames.pop();
+        if let Some(advice)=&mut self.resource_advice { advice.call_end(frame,inputs,&outcome,&c.journaled_state); }
         let number = U256::from_be_slice(inputs.bytecode_address.as_slice());
         let native = number>=U256::from(1) && number<=U256::from(9);
         if self.calls.len() < MAX_CALLS_RECORDED {
@@ -254,6 +264,7 @@ impl<DB: Database> Inspector<DB> for Trace {
         outcome
     }
     fn create(&mut self, c: &mut EvmContext<DB>, i: &mut CreateInputs) -> Option<CreateOutcome> {
+        if let Some(advice)=&mut self.resource_advice { advice.forbidden_create(); }
         self.calls_total += 1;
         let frame = self.next_frame;
         self.next_frame += 1;
@@ -354,7 +365,7 @@ fn decode_transactions(bundle: &Value) -> Result<Vec<TxEnvelope>> {
     Ok(txs)
 }
 
-fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output: &Path) -> Result<Value> {
+fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, record_resources: bool, output: &Path) -> Result<Value> {
     ensure!(bundle["source_profile"].as_str()==Some("Ethereum mainnet historical Shanghai; not Osaka"), "fixture fork mismatch");
     let block = &bundle["block"];
     ensure!(u64v(&block["number"])?==BLOCK && u64v(&bundle["parent_header"]["number"])?==BLOCK-1, "block height mismatch");
@@ -377,9 +388,10 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
             transact_to:tx.kind(),value:tx.value(),data:tx.input().clone(),nonce:Some(tx.nonce()),chain_id:tx.chain_id(),
             access_list:tx.access_list().map(|x|x.0.clone()).unwrap_or_default(),
             gas_priority_fee:tx.max_priority_fee_per_gas().map(U256::from),..TxEnv::default() };
-        let trace = Trace { step_limit,..Trace::default() };
+        let trace = Trace { step_limit,
+            resource_advice:record_resources.then(||resource_advice::ResourceAdvice::new(&db)),..Trace::default() };
         let started = Instant::now();
-        let (execution,trace) = {
+        let (execution,mut trace) = {
             let mut evm = Evm::builder().with_db(&mut db).with_external_context(trace).with_spec_id(SpecId::SHANGHAI)
                 .modify_cfg_env(|c|c.chain_id=1).modify_block_env(|b|*b=env.clone()).modify_tx_env(|t|*t=txenv)
                 .append_handler_register(inspector_handle_register).build();
@@ -395,6 +407,11 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
                 return Err(anyhow!("transaction {index}: {error:?}"));
             }
         };
+        if let Some(advice)=trace.resource_advice.take() {
+            // Recording errors fail the capture after unmodified Revm execution,
+            // before committing this transaction to the strict host database.
+            advice.write(output,index,keccak256(tx.encoded_2718()),BUNDLE_SHA)?;
+        }
         let host_execution_ms = started.elapsed().as_secs_f64()*1000.0;
         let gas = execution.result.gas_used();
         cumulative_gas = cumulative_gas.checked_add(gas).context("cumulative gas overflow")?;
@@ -480,10 +497,12 @@ fn replay(bundle: &Value, facts: &AuthenticatedParent, step_limit: usize, output
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
-    ensure!((4..=5).contains(&args.len()),"usage: rsp-offline-replay BUNDLE_JSON AUTHENTICATED_PARENT_JSON FRESH_OUTPUT_DIR [STEP_LIMIT_PER_TX<=100000]");
+    let resource_advice=args.last().is_some_and(|s|s=="--resource-advice");
+    let positional=&args[..args.len()-usize::from(resource_advice)];
+    ensure!((4..=5).contains(&positional.len()),"usage: rsp-offline-replay BUNDLE_JSON AUTHENTICATED_PARENT_JSON FRESH_OUTPUT_DIR [STEP_LIMIT_PER_TX<=100000] [--resource-advice]");
     let output = PathBuf::from(&args[3]);
     ensure!(!output.exists(),"output directory already exists");
-    let step_limit = args.get(4).map(|s|s.parse()).transpose()?.unwrap_or(0);
+    let step_limit = positional.get(4).map(|s|s.parse()).transpose()?.unwrap_or(0);
     ensure!(step_limit<=MAX_STEPS_RECORDED,"step trace bound exceeded");
     let (bytes,bundle) = read_json(&PathBuf::from(&args[1]))?;
     ensure!(sha(&bytes)==BUNDLE_SHA,"pinned bundle SHA256 mismatch");
@@ -491,7 +510,7 @@ fn main() -> Result<()> {
     let facts: AuthenticatedParent = serde_json::from_value(fact_value)?;
     fs::create_dir(&output)?;
     let started = Instant::now();
-    let outcome = replay(&bundle,&facts,step_limit,&output);
+    let outcome = replay(&bundle,&facts,step_limit,resource_advice,&output);
     let mut report = match outcome {Ok(v)=>v,Err(e)=>json!({"status":"failed","error":format!("{e:#}"),"scope":"offline reference replay; no proof"})};
     report["bundle_sha256"] = json!(sha(&bytes));
     report["authenticated_parent_sha256"] = json!(sha(&fact_bytes));
