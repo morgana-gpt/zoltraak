@@ -29,6 +29,19 @@ impl Rank1Term {
             self.scale,
         ))
     }
+
+    pub fn weights_range(&self, start: usize, length: usize) -> Result<Vec<E>> {
+        super::weight_table::scaled_eq_range(&self.point, start, length, self.scale)
+            .ok_or_else(|| invalid("rank-one range outside its cube or allocation limit"))
+    }
+    pub fn weights_range_into(&self, start: usize, output: &mut [E]) -> Result<()> {
+        super::weight_table::scaled_eq_range_into(&self.point, start, output, self.scale)
+            .ok_or_else(|| invalid("rank-one range outside its cube"))
+    }
+    pub fn sum_range(&self, start: usize, length: usize) -> Result<E> {
+        super::weight_table::scaled_eq_range_sum(&self.point, start, length, self.scale)
+            .ok_or_else(|| invalid("rank-one range outside its cube"))
+    }
 }
 
 impl WordLayout<'_> {

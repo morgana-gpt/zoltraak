@@ -15,8 +15,11 @@ use super::{
     word_opening::*,
 };
 use crate::{Digest, Error, ErrorPath, Result, E};
+#[path = "repeated_adjoint.rs"]
+mod repeated_adjoint;
 #[path = "repeated_transport.rs"]
 mod repeated_transport;
+use repeated_adjoint::{RepeatedAdjointProfile, RepeatedRouting};
 use repeated_transport::TransportLayout;
 
 pub const FIELD_MUL: ChipletId = ChipletId(0);
@@ -73,6 +76,7 @@ pub struct ProvingProfile {
     pub sumcheck_and_pcs_opening_ms: f64,
     pub opening: WordOpeningProfile,
     pub staged: Option<super::staged::StagedProfile>,
+    pub repeated_adjoint: Option<RepeatedAdjointProfile>,
     pub total_ms: f64,
 }
 
@@ -731,11 +735,12 @@ impl WordProgram {
                     sumcheck_and_pcs_opening_ms,
                     opening,
                     staged: Some(staged),
+                    repeated_adjoint: None,
                     total_ms: started.elapsed().as_secs_f64() * 1000.,
                 },
             ));
         }
-        let direct_terms: Vec<_> = if self.factored_opening {
+        let direct_terms: Vec<_> = if self.factored_opening || self.repeated_blocks {
             claims
                 .iter()
                 .zip(&batches)
@@ -774,7 +779,13 @@ impl WordProgram {
                     .factored_pullback(&direct_terms, factored.as_ref().unwrap().stack_log)?,
             );
         }
-        let mut pullback = if factored.is_none() || identity {
+        let mut repeated_adjoint = None;
+        let mut pullback = if self.repeated_blocks {
+            let _span = tracing::info_span!("Repeated functional adjoint").entered();
+            let (pulled, profile) = layout.pullback_terms(&direct_terms)?;
+            repeated_adjoint = Some(profile);
+            Some(pulled)
+        } else if factored.is_none() || identity {
             let weights = {
                 let _span = tracing::info_span!("Direct dense chiplet weights").entered();
                 claims
@@ -838,6 +849,7 @@ impl WordProgram {
             sumcheck_and_pcs_opening_ms,
             opening,
             staged: None,
+            repeated_adjoint,
             total_ms: started.elapsed().as_secs_f64() * 1000.,
         };
         Ok((proof, profile))
@@ -988,14 +1000,12 @@ impl WordProgram {
                 .then_some(());
         }
         if self.repeated_blocks {
-            let weights = claims
+            let terms = claims
                 .iter()
-                .zip(layout.shapes())
                 .zip(&batches)
-                .map(|((claim, shape), &batch)| claim.dense(shape, batch))
-                .collect::<Result<Vec<_>>>()
-                .ok()?;
-            let mut pullback = layout.pullback_to_primary(weights).ok()?;
+                .flat_map(|(claim, &batch)| claim.image_terms(batch))
+                .collect::<Vec<_>>();
+            let (mut pullback, _) = layout.pullback_terms(&terms).ok()?;
             if pullback.words.is_empty() {
                 pullback.words.push(E::ZERO);
             }
