@@ -1,11 +1,6 @@
 //! Complete commitment/protocol checks for the new word arithmetic families.
 //! This executable checks implementation behavior; it is not a Lean theorem.
-use rcs::word_chiplets::{
-    matrix::*,
-    protocol::*,
-    relations::{Add64Layout, AddExit},
-    tiling::*,
-};
+use rcs::word_chiplets::{matrix::*, protocol::*, relations::AddBoundary, tiling::*};
 use serde_json::{Value, json};
 
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
@@ -48,13 +43,13 @@ fn rejected(program: &WordProgram, frames: &[Vec<Vec<u64>>]) -> Outcome<()> {
 pub fn run() -> Outcome<Value> {
     let mut cases = Vec::new();
     let mut negative_controls = 0usize;
-    for initial in [None, Some(false), Some(true)] {
-        for exit in [AddExit::Continue, AddExit::Modular, AddExit::BindBoolean] {
-            let layout = Add64Layout {
-                initial_carry: initial,
-                exit,
+    for bind_initial in [false, true] {
+        for bind_outgoing in [false, true] {
+            let boundary = AddBoundary {
+                bind_initial,
+                bind_outgoing,
             };
-            let component = identity(addition_chiplet(layout), 4);
+            let component = identity(addition_chiplet(boundary), boundary.ports() as u32);
             for count in [0u32, 1, 3, 65] {
                 let frames: Vec<_> = (0..count as u64)
                     .map(|i| {
@@ -64,53 +59,40 @@ pub fn run() -> Outcome<Value> {
                             i.wrapping_mul(0x9e3779b97f4a7c15)
                         };
                         let b = i.wrapping_mul(0xd1b54a32d192ed03) ^ 1;
-                        let carry = initial.unwrap_or(i & 1 != 0);
+                        let carry = i & 1;
                         let total = u128::from(a) + u128::from(b) + u128::from(carry);
-                        let next = match exit {
-                            AddExit::Continue => (total >> 64) as u64 | 0xfedcba9876543210,
-                            AddExit::Modular => 0x123456789abcdef0,
-                            AddExit::BindBoolean => (total >> 64) as u64,
-                        };
-                        vec![a, b, total as u64, next]
+                        let mut ports = vec![a, b, total as u64];
+                        // Carry-word upper bits are deliberately non-Boolean.
+                        if bind_initial {
+                            ports.push(carry | 0xfedcba9876543210);
+                        }
+                        if bind_outgoing {
+                            ports.push((total >> 64) as u64 | 0x123456789abcdef0);
+                        }
+                        ports
                     })
                     .collect();
                 let program = WordProgram::new(vec![component.clone()], vec![count])?;
                 let bytes = accepted(&program, &[frames.clone()])?;
-                negative_controls += 1; // trailing data
+                negative_controls += 1;
                 if count > 0 {
                     let mut wrong = frames.clone();
                     wrong[0][2] ^= 2;
                     rejected(&program, &[wrong])?;
                     negative_controls += 1;
-                    if exit != AddExit::Modular {
+                    for port in [boundary.initial_port(), boundary.outgoing_port()]
+                        .into_iter()
+                        .flatten()
+                    {
                         let mut wrong = frames.clone();
-                        wrong[0][3] ^= 1;
-                        rejected(&program, &[wrong])?;
-                        negative_controls += 1;
-                    }
-                    if exit == AddExit::BindBoolean {
-                        let mut wrong = frames.clone();
-                        wrong[0][3] |= 2;
+                        wrong[0][port] ^= 1;
                         rejected(&program, &[wrong])?;
                         negative_controls += 1;
                     }
                 }
-                cases.push(json!({"family":"add64","initial":initial,
-                    "exit":format!("{exit:?}"),"count":count,
+                cases.push(json!({"family":"add64","bind_initial":bind_initial,
+                    "bind_outgoing":bind_outgoing,"count":count,
                     "committed_words":program.committed_words(),"proof_bytes":bytes}));
-            }
-            if let Some(carry) = initial {
-                // The carry recurrence itself remains valid: only the public
-                // first-limb boundary is wrong in this execution.
-                let total = u128::from(u64::MAX) + 7 + u128::from(!carry);
-                let next = if exit == AddExit::Modular {
-                    0
-                } else {
-                    (total >> 64) as u64
-                };
-                let program = WordProgram::new(vec![component], vec![1])?;
-                rejected(&program, &[vec![vec![u64::MAX, 7, total as u64, next]]])?;
-                negative_controls += 1;
             }
         }
     }
@@ -136,18 +118,19 @@ pub fn run() -> Outcome<Value> {
             AffineWord::column(limb),
             AffineWord::column(limb + 4),
             AffineWord::column(limb + 8),
-            next,
         ]);
+        if limb == 0 {
+            rows.push(AffineWord::default());
+        }
+        if limb < 3 {
+            rows.push(next);
+        }
         invocations.push(Invocation {
-            chiplet: addition_chiplet(Add64Layout {
-                initial_carry: (limb == 0).then_some(false),
-                exit: if limb == 3 {
-                    AddExit::Modular
-                } else {
-                    AddExit::Continue
-                },
+            chiplet: addition_chiplet(AddBoundary {
+                bind_initial: limb == 0,
+                bind_outgoing: limb < 3,
             }),
-            image_rows: (first..first + 4).collect(),
+            image_rows: (first..rows.len() as u32).collect(),
         });
     }
     let component = ComponentImages {

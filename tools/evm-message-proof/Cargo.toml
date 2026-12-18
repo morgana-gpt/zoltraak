@@ -38,8 +38,3 @@ path = "../../benchmarks/rs64-audit/mixer.rs"
 name = "word-transport-proof"
 path = "../../benchmarks/word-chiplets/transport.rs"
 required-features = ["experimental-word-chiplets"]
-
-[[bin]]
-name = "word-shift-compare"
-path = "../../benchmarks/word-chiplets/shift_compare.rs"
-required-features = ["experimental-word-chiplets"]

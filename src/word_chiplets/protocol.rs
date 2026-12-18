@@ -8,8 +8,8 @@ use super::{
     dyadic::{DyadicChipletShape, WordLayout},
     functional::Rank1Term,
     mask64, narrow21, raw_gkr,
-    relations::{Add64Layout, AddExit},
-    rs64_field, shift64,
+    relations::AddBoundary,
+    rs64_field,
     tiling::*,
     word_opening::*,
 };
@@ -20,42 +20,22 @@ pub const BIT_AND: ChipletId = ChipletId(1);
 pub const NARROW_MUL21: ChipletId = ChipletId(11);
 pub const MASK_LOW_PREFIX: ChipletId = ChipletId(12);
 pub const MASK_LEFT_RETAINED: ChipletId = ChipletId(13);
-pub const SHIFT_LEFT: ChipletId = ChipletId(14);
-pub const SHIFT_RIGHT: ChipletId = ChipletId(15);
 pub const CODE_BYTE: ChipletId = ChipletId(16);
-/// Nine public boundary modes of one addition family, gathered separately.
+/// Four public boundary shapes of one addition family, gathered separately.
 /// These identifiers are chiplet batch tags, not execution-component IDs.
 const ADD_BASE: u16 = 2;
-const ADD_MODES: u16 = 9;
-pub fn addition_chiplet(layout: Add64Layout) -> ChipletId {
-    let initial = match layout.initial_carry {
-        None => 0,
-        Some(false) => 1,
-        Some(true) => 2,
-    };
-    let exit = match layout.exit {
-        AddExit::Continue => 0,
-        AddExit::Modular => 1,
-        AddExit::BindBoolean => 2,
-    };
-    ChipletId(ADD_BASE + 3 * initial + exit)
+const ADD_MODES: u16 = 4;
+pub fn addition_chiplet(boundary: AddBoundary) -> ChipletId {
+    ChipletId(ADD_BASE + 2 * u16::from(boundary.bind_initial) + u16::from(boundary.bind_outgoing))
 }
-fn addition_layout(id: ChipletId) -> Option<Add64Layout> {
+fn addition_boundary(id: ChipletId) -> Option<AddBoundary> {
     let mode = id.0.checked_sub(ADD_BASE)?;
     if mode >= ADD_MODES {
         return None;
     }
-    Some(Add64Layout {
-        initial_carry: match mode / 3 {
-            0 => None,
-            1 => Some(false),
-            _ => Some(true),
-        },
-        exit: match mode % 3 {
-            0 => AddExit::Continue,
-            1 => AddExit::Modular,
-            _ => AddExit::BindBoolean,
-        },
+    Some(AddBoundary {
+        bind_initial: mode & 2 != 0,
+        bind_outgoing: mode & 1 != 0,
     })
 }
 
@@ -67,15 +47,7 @@ fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
     }
 }
 
-fn shift_mode(id: ChipletId) -> Option<shift64::ShiftMode> {
-    match id {
-        SHIFT_LEFT => Some(shift64::ShiftMode::Left),
-        SHIFT_RIGHT => Some(shift64::ShiftMode::Right),
-        _ => None,
-    }
-}
-
-const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v2";
+const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v3";
 
 /// Public component maps and authenticated visit counts. Additional families,
 /// execution/resource ports and the EVM admission layer remain separate work.
@@ -210,7 +182,7 @@ impl WordProgram {
         ];
         signatures.extend((ADD_BASE..ADD_BASE + ADD_MODES).map(|id| Signature {
             id: ChipletId(id),
-            ports: 4,
+            ports: addition_boundary(ChipletId(id)).unwrap().ports() as u16,
         }));
         signatures.extend([
             Signature {
@@ -224,14 +196,6 @@ impl WordProgram {
             Signature {
                 id: MASK_LEFT_RETAINED,
                 ports: 2,
-            },
-            Signature {
-                id: SHIFT_LEFT,
-                ports: 3,
-            },
-            Signature {
-                id: SHIFT_RIGHT,
-                ports: 3,
             },
             Signature {
                 id: CODE_BYTE,
@@ -313,12 +277,16 @@ impl WordProgram {
                 FamilyClaim::Field(rs64_field::prove(session.transcript_mut(), three_ports())?)
             } else if id == BIT_AND {
                 FamilyClaim::And(and64::prove(three_ports(), session.transcript_mut())?)
-            } else if let Some(policy) = addition_layout(id) {
+            } else if let Some(boundary) = addition_boundary(id) {
                 FamilyClaim::Add(
                     id,
                     add64::prove(
-                        std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]),
-                        policy,
+                        &dense
+                            .ports
+                            .iter()
+                            .map(|port| &port[..shape.live_instances])
+                            .collect::<Vec<_>>(),
+                        boundary,
                         session.transcript_mut(),
                     )?,
                 )
@@ -332,11 +300,6 @@ impl WordProgram {
                         mode,
                         session.transcript_mut(),
                     )?,
-                )
-            } else if let Some(mode) = shift_mode(id) {
-                FamilyClaim::Raw(
-                    id,
-                    shift64::prove(three_ports(), mode, session.transcript_mut())?,
                 )
             } else if id == CODE_BYTE {
                 FamilyClaim::Raw(
@@ -431,10 +394,10 @@ impl WordProgram {
                 )
             } else if id == BIT_AND {
                 FamilyClaim::And(and64::read(shape.live_instances, session.transcript_mut()).ok()?)
-            } else if let Some(policy) = addition_layout(id) {
+            } else if let Some(boundary) = addition_boundary(id) {
                 FamilyClaim::Add(
                     id,
-                    add64::read(shape.live_instances, policy, session.transcript_mut()).ok()?,
+                    add64::read(shape.live_instances, boundary, session.transcript_mut()).ok()?,
                 )
             } else if id == NARROW_MUL21 {
                 FamilyClaim::Narrow(
@@ -444,11 +407,6 @@ impl WordProgram {
                 FamilyClaim::Mask(
                     id,
                     mask64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
-                )
-            } else if let Some(mode) = shift_mode(id) {
-                FamilyClaim::Raw(
-                    id,
-                    shift64::read(shape.live_instances, mode, session.transcript_mut()).ok()?,
                 )
             } else if id == CODE_BYTE {
                 FamilyClaim::Raw(

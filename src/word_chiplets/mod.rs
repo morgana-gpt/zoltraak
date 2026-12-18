@@ -18,6 +18,7 @@ pub mod protocol;
 pub mod raw_gkr;
 pub mod relations;
 pub mod rs64_field;
+#[cfg(feature = "word-chiplets-baseline")]
 pub mod shift64;
 pub mod tiling;
 mod weight_table;

@@ -18,6 +18,8 @@ fn input(name: &str, index: u64) -> u64 {
         "code_time" => 3,
         "gas" => 1_000_000,
         "old_extent" => index / 4,
+        "input_word" => (index + 1).wrapping_mul(0x9e3779b97f4a7c15),
+        "shift_amount" => index & 63,
         "offset_0" => 64 * index + 1,
         "count_0" => 32 + index % 31,
         n if n.starts_with("offset_") || n.starts_with("count_") => 0,
@@ -40,7 +42,17 @@ fn input(name: &str, index: u64) -> u64 {
 }
 
 pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
-    let sources = word::compile_library(source_json, &BTreeMap::new())?;
+    let mut descriptions: Vec<Value> = serde_json::from_str(source_json)?;
+    let expression = |name: &str| json!({"constant":0,"terms":[{"register":name,"coefficient":1}]});
+    for direction in ["left", "right"] {
+        descriptions.push(json!({"schemaVersion":2,"name":format!("word_shift_{direction}"),
+            "inputs":[{"name":"input_word","role":"Word to shift"},{"name":"shift_amount","role":"Checked shift amount below 64"}],
+            "instructions":[{"results":[{"name":"shifted_word","role":"Shift result"},{"name":"shift_mask","role":"Mask used by the shift"},{"name":"selected_bits","role":"Conjunction before field scaling"}],
+                "operation":{"shift64":{"value":expression("input_word"),"amount":expression("shift_amount"),"direction":direction}}}],
+            "assertions":[],"outputs":[{"name":"result","role":"Shifted word","value":expression("shifted_word")}],
+            "sends":[],"receives":[],"calls":[],"returns":[]}));
+    }
+    let sources = word::compile_library(&serde_json::to_string(&descriptions)?, &BTreeMap::new())?;
     let mut cases = Vec::new();
     for source in sources {
         let frames: Vec<_> = (0..65u64)
