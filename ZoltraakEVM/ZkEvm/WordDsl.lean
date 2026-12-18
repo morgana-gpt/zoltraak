@@ -63,6 +63,10 @@ inductive Direction where
   | left | right
   deriving ToJson, FromJson
 
+inductive MaskKind where
+  | lowPrefix | leftRetained
+  deriving ToJson, FromJson
+
 inductive Operation where
   | fieldMul (left right : Expr)
   | and64 (left right : Expr)
@@ -70,8 +74,10 @@ inductive Operation where
   | sub64 (left right : Expr) (borrowOut : Option Bool)
   | addChain (left right : Array Expr) (subtract : Bool)
   | narrowMul21 (left right : Expr)
+  | mask64 (amount : Expr) (kind : MaskKind)
   | slice (value : Expr) (first width : Nat)
   | fixedShift (value : Expr) (amount : Nat) (direction : Direction)
+  /-- Results are explicitly named [shifted result, mask, conjunction]. -/
   | shift64 (value amount : Expr) (direction : Direction)
   | codeByte (code : Array Expr) (index : Expr)
   deriving ToJson, FromJson
@@ -80,6 +86,14 @@ structure Instruction where
   results : Array NamedWord
   operation : Operation
   deriving ToJson, FromJson
+
+/-- Author a semantic variable shift with explicit auxiliary register names.
+The mask and conjunction enter the committed component frame; its derived
+field power is only a port expression. The amount must be below 64.
+-/
+def Instruction.shift64 (result mask conjunction : NamedWord)
+    (value amount : Expr) (direction : Direction) : Instruction :=
+  ⟨#[result, mask, conjunction], .shift64 value amount direction⟩
 
 inductive Assertion where
   | and64 (left right product : Expr)

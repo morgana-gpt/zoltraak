@@ -6,10 +6,10 @@
 //! constraints without allocating hidden Boolean or carry-vector witnesses.
 use crate::word_chiplets::{
     matrix::{AffineWord, ComponentMatrix, WordTerm},
-    relations::{self, Add64Layout, AddExit},
+    relations::{self, AddBoundary},
     tiling::{ChipletId, ComponentImages, Invocation},
 };
-use crate::{Error, ErrorPath, ErrorType, K, Result};
+use crate::{Error, ErrorPath, ErrorType, Result, K};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -59,6 +59,24 @@ pub enum Direction {
     Right,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskKind {
+    LowPrefix,
+    LeftRetained,
+}
+impl MaskKind {
+    fn value(self, amount: u64) -> u64 {
+        if amount >= 64 {
+            return 0;
+        }
+        mask(match self {
+            Self::LowPrefix => amount as u32,
+            Self::LeftRetained => 64 - amount as u32,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
@@ -91,6 +109,10 @@ pub enum Operation {
         left: Expr,
         right: Expr,
     },
+    Mask64 {
+        amount: Expr,
+        kind: MaskKind,
+    },
     Slice {
         value: Expr,
         first: u32,
@@ -101,6 +123,8 @@ pub enum Operation {
         amount: u32,
         direction: Direction,
     },
+    /// Three explicit results: [shifted word, mask, conjunction]. The
+    /// lowering uses Mask64, And64 and FieldMul64, with no power register.
     Shift64 {
         value: Expr,
         amount: Expr,
@@ -173,15 +197,16 @@ pub struct Source {
 pub enum Signature {
     FieldMul64,
     And64,
-    AddCarry64(Add64Layout),
+    AddCarry64(AddBoundary),
     NarrowMul21,
-    Shift64(Direction),
+    Mask64(MaskKind),
     CodeByte64,
 }
 impl Signature {
     pub fn ports(&self) -> usize {
         match self {
-            Self::AddCarry64(_) => 4,
+            Self::AddCarry64(boundary) => boundary.ports(),
+            Self::Mask64(_) => 2,
             Self::CodeByte64 => 6,
             _ => 3,
         }
@@ -196,8 +221,8 @@ impl Signature {
             Self::And64 => fixed::BIT_AND,
             Self::AddCarry64(layout) => fixed::addition_chiplet(*layout),
             Self::NarrowMul21 => fixed::NARROW_MUL21,
-            Self::Shift64(Direction::Left) => fixed::SHIFT_LEFT,
-            Self::Shift64(Direction::Right) => fixed::SHIFT_RIGHT,
+            Self::Mask64(MaskKind::LowPrefix) => fixed::MASK_LOW_PREFIX,
+            Self::Mask64(MaskKind::LeftRetained) => fixed::MASK_LEFT_RETAINED,
             Self::CodeByte64 => fixed::CODE_BYTE,
         }
     }
@@ -317,6 +342,7 @@ impl Operation {
             | Self::NarrowMul21 { left, right } => vec![left, right],
             Self::AddChain { left, right, .. } => left.iter().chain(right).collect(),
             Self::Slice { value, .. } | Self::FixedShift { value, .. } => vec![value],
+            Self::Mask64 { amount, .. } => vec![amount],
             Self::Shift64 { value, amount, .. } => vec![value, amount],
             Self::CodeByte { code, index } => code.iter().chain([index]).collect(),
         }
@@ -324,6 +350,7 @@ impl Operation {
     fn result_count(&self) -> usize {
         match self {
             Self::AddChain { left, .. } => left.len(),
+            Self::Shift64 { .. } => 3,
             _ => 1,
         }
     }
@@ -363,6 +390,7 @@ impl Operation {
                 return out;
             }
             Self::NarrowMul21 { .. } => (u128::from(a[0]) * u128::from(a[1])) as u64,
+            Self::Mask64 { kind, .. } => kind.value(a[0]),
             Self::Slice { first, width, .. } => {
                 if *width == 0 {
                     0
@@ -378,13 +406,19 @@ impl Operation {
             },
             Self::Shift64 { direction, .. } => {
                 if a[1] >= 64 {
-                    0
-                } else {
-                    match direction {
-                        Direction::Left => a[0] << a[1],
-                        Direction::Right => a[0] >> a[1],
-                    }
+                    return vec![0, 0, 0];
                 }
+                let (shifted, mask, conjunction) = match direction {
+                    Direction::Left => {
+                        let mask = MaskKind::LeftRetained.value(a[1]);
+                        (a[0] << a[1], mask, a[0] & mask)
+                    }
+                    Direction::Right => {
+                        let mask = MaskKind::LowPrefix.value(a[1]);
+                        (a[0] >> a[1], mask, a[0] & !mask)
+                    }
+                };
+                return vec![shifted, mask, conjunction];
             }
             Self::CodeByte { .. } => {
                 if a[4] >= 32 {
@@ -446,48 +480,49 @@ fn compile_operation(
             Signature::And64,
             vec![a[0].clone(), a[1].clone(), out[0].clone()],
         ),
-        Operation::Add64 { carry_out, .. } => call(
-            calls,
-            Signature::AddCarry64(Add64Layout {
-                initial_carry: Some(false),
-                exit: if carry_out.is_some() {
-                    AddExit::BindBoolean
-                } else {
-                    AddExit::Modular
-                },
-            }),
-            vec![
-                a[0].clone(),
-                a[1].clone(),
-                out[0].clone(),
-                constant(u64::from(carry_out.unwrap_or(false))),
-            ],
-        ),
-        Operation::Sub64 { borrow_out, .. } => call(
-            calls,
-            Signature::AddCarry64(Add64Layout {
-                initial_carry: Some(true),
-                exit: if borrow_out.is_some() {
-                    AddExit::BindBoolean
-                } else {
-                    AddExit::Modular
-                },
-            }),
-            vec![
+        Operation::Add64 { carry_out, .. } => {
+            let mut ports = vec![a[0].clone(), a[1].clone(), out[0].clone(), constant(0)];
+            if let Some(carry) = carry_out {
+                ports.push(constant(u64::from(*carry)));
+            }
+            call(
+                calls,
+                Signature::AddCarry64(AddBoundary {
+                    bind_initial: true,
+                    bind_outgoing: carry_out.is_some(),
+                }),
+                ports,
+            );
+        }
+        Operation::Sub64 { borrow_out, .. } => {
+            let mut ports = vec![
                 a[0].clone(),
                 xor(&a[1], &constant(u64::MAX)),
                 out[0].clone(),
-                constant(u64::from(!borrow_out.unwrap_or(true))),
-            ],
-        ),
+                constant(1),
+            ];
+            if let Some(borrow) = borrow_out {
+                ports.push(constant(u64::from(!*borrow)));
+            }
+            call(
+                calls,
+                Signature::AddCarry64(AddBoundary {
+                    bind_initial: true,
+                    bind_outgoing: borrow_out.is_some(),
+                }),
+                ports,
+            );
+        }
         Operation::AddChain { left, subtract, .. } => {
             let n = left.len();
             for i in 0..n {
                 let right = xor(&a[n + i], &constant(if *subtract { u64::MAX } else { 0 }));
-                let next = if i + 1 == n {
-                    constant(0)
-                } else {
-                    xor(
+                let mut ports = vec![a[i].clone(), right, out[i].clone()];
+                if i == 0 {
+                    ports.push(constant(u64::from(*subtract)));
+                }
+                if i + 1 < n {
+                    ports.push(xor(
                         &xor(
                             &a[i + 1],
                             &xor(
@@ -496,19 +531,15 @@ fn compile_operation(
                             ),
                         ),
                         &out[i + 1],
-                    )
-                };
+                    ));
+                }
                 call(
                     calls,
-                    Signature::AddCarry64(Add64Layout {
-                        initial_carry: (i == 0).then_some(*subtract),
-                        exit: if i + 1 == n {
-                            AddExit::Modular
-                        } else {
-                            AddExit::Continue
-                        },
+                    Signature::AddCarry64(AddBoundary {
+                        bind_initial: i == 0,
+                        bind_outgoing: i + 1 < n,
                     }),
-                    vec![a[i].clone(), right, out[i].clone(), next],
+                    ports,
                 );
             }
         }
@@ -516,6 +547,11 @@ fn compile_operation(
             calls,
             Signature::NarrowMul21,
             vec![a[0].clone(), a[1].clone(), out[0].clone()],
+        ),
+        Operation::Mask64 { kind, .. } => call(
+            calls,
+            Signature::Mask64(*kind),
+            vec![a[0].clone(), out[0].clone()],
         ),
         Operation::Slice { first, width, .. } => {
             slice(calls, a[0].clone(), out[0].clone(), *first, *width)
@@ -542,11 +578,32 @@ fn compile_operation(
                 }
             }
         }
-        Operation::Shift64 { direction, .. } => call(
-            calls,
-            Signature::Shift64(*direction),
-            vec![a[1].clone(), a[0].clone(), out[0].clone()],
-        ),
+        Operation::Shift64 { direction, .. } => {
+            let (kind, and_mask, product) = match direction {
+                Direction::Left => (MaskKind::LeftRetained, out[1].clone(), scale(&out[2], 0x1b)),
+                Direction::Right => (
+                    MaskKind::LowPrefix,
+                    xor(&out[1], &constant(u64::MAX)),
+                    out[2].clone(),
+                ),
+            };
+            call(
+                calls,
+                Signature::Mask64(kind),
+                vec![a[1].clone(), out[1].clone()],
+            );
+            call(
+                calls,
+                Signature::And64,
+                vec![a[0].clone(), and_mask, out[2].clone()],
+            );
+            let power = xor(&constant(1), &scale(&out[1], 3));
+            call(
+                calls,
+                Signature::FieldMul64,
+                vec![power, out[0].clone(), product],
+            );
+        }
         Operation::CodeByte { .. } => {
             let mut ports = a.to_vec();
             ports.push(out[0].clone());
@@ -838,22 +895,13 @@ impl Compiled {
             let holds = match call.signature {
                 Signature::FieldMul64 => relations::field_mul64_holds(p[0], p[1], p[2]),
                 Signature::And64 => relations::and64_holds(p[0], p[1], p[2]),
-                Signature::AddCarry64(layout) => {
-                    relations::add64_holds(p[0], p[1], p[2], p[3], layout)
-                }
+                Signature::AddCarry64(boundary) => relations::add64_boundary_holds(&p, boundary),
                 Signature::NarrowMul21 => {
                     p[0] < 1 << 21
                         && p[1] < 1 << 21
                         && u128::from(p[0]) * u128::from(p[1]) == u128::from(p[2])
                 }
-                Signature::Shift64(direction) => {
-                    p[0] < 64
-                        && p[2]
-                            == match direction {
-                                Direction::Left => p[1] << (p[0] & 63),
-                                Direction::Right => p[1] >> (p[0] & 63),
-                            }
-                }
+                Signature::Mask64(kind) => p[0] < 64 && p[1] == kind.value(p[0]),
                 Signature::CodeByte64 => {
                     p[4] < 32
                         && p[5] < 256
@@ -899,16 +947,22 @@ impl Compiled {
     }
     pub fn public_description(&self) -> serde_json::Value {
         use serde_json::json;
-        let calls: Vec<_> = self.chiplets.iter().map(|call| {
-            let signature = match call.signature {
-                Signature::FieldMul64 => json!({"family":"fieldMul64"}), Signature::And64 => json!({"family":"and64"}),
-                Signature::NarrowMul21 => json!({"family":"narrowMul21"}), Signature::CodeByte64 => json!({"family":"codeByte64"}),
-                Signature::Shift64(direction) => json!({"family":"shift64","direction":direction}),
-                Signature::AddCarry64(layout) => json!({"family":"addCarry64","initialCarry":layout.initial_carry,
-                    "exit":match layout.exit {AddExit::Continue=>"continue",AddExit::Modular=>"modular",AddExit::BindBoolean=>"bindBoolean"}}),
-            };
-            json!({"signature":signature,"ports":call.ports})
-        }).collect();
+        let calls: Vec<_> = self
+            .chiplets
+            .iter()
+            .map(|call| {
+                let signature = match call.signature {
+                    Signature::FieldMul64 => json!({"family":"fieldMul64"}),
+                    Signature::And64 => json!({"family":"and64"}),
+                    Signature::NarrowMul21 => json!({"family":"narrowMul21"}),
+                    Signature::CodeByte64 => json!({"family":"codeByte64"}),
+                    Signature::Mask64(kind) => json!({"family":"mask64","kind":kind}),
+                    Signature::AddCarry64(boundary) => json!({"family":"addCarry64",
+                    "bindInitial":boundary.bind_initial,"bindOutgoing":boundary.bind_outgoing}),
+                };
+                json!({"signature":signature,"ports":call.ports})
+            })
+            .collect();
         json!({"source":self.source,"witnessWords":self.witness_words(),"chipletCalls":calls,
             "sends":self.sends,"receives":self.receives})
     }
