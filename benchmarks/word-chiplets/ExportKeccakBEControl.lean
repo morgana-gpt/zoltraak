@@ -8,8 +8,8 @@ open ZkEvm.WordDsl
 
 private def probe : Source := Id.run do
   let lanes := Array.range 25
-  let inputName := fun lane => s!"input_lane_{lane}"
-  let outputName := fun lane => s!"output_lane_{lane}"
+  let inputName := fun (lane : Nat) => s!"input_lane_{lane}"
+  let outputName := fun (lane : Nat) => s!"output_lane_{lane}"
   let input := lanes.map (fun lane => Expr.word (inputName lane))
   let output := lanes.map (fun lane => Expr.word (outputName lane))
   return {
