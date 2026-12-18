@@ -28,8 +28,8 @@ use std::{
 };
 #[global_allocator]
 static ALLOCATOR: System = System;
-type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
-type Frames = Vec<Vec<Vec<u64>>>;
+pub(crate) type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
+pub(crate) type Frames = Vec<Vec<Vec<u64>>>;
 const TOTAL: u32 = 1 << 18;
 const PARTS: usize = 128;
 const COMPONENTS: usize = 2 * PARTS + 1;
@@ -54,7 +54,7 @@ fn family(component: usize) -> Option<usize> {
         Some(1)
     }
 }
-fn counts(layout: &str) -> Outcome<Vec<u32>> {
+pub(crate) fn counts(layout: &str) -> Outcome<Vec<u32>> {
     let mut out = vec![0; COMPONENTS];
     out[ENTRY] = 1;
     for f in 0..2 {
@@ -190,7 +190,7 @@ fn component(f: Option<usize>) -> ComponentImages {
         _ => unreachable!(),
     }
 }
-fn word_key(counts: &[u32]) -> Outcome<(WordProgram, Value)> {
+pub(crate) fn word_key(counts: &[u32], mode: &str) -> Outcome<(WordProgram, Value)> {
     let started = Instant::now();
     let components: Vec<_> = (0..COMPONENTS).map(|i| component(family(i))).collect();
     let registry = Registry::new(vec![
@@ -239,8 +239,12 @@ fn word_key(counts: &[u32]) -> Outcome<(WordProgram, Value)> {
     let context = format!("{:?}", plan.context_digest());
     let source_ms = ms(started);
     let started = Instant::now();
-    let key = WordProgram::new_with_permutation(components, counts.to_vec(), plan)?
-        .with_factored_opening();
+    let base = WordProgram::new_with_permutation(components, counts.to_vec(), plan)?;
+    let key = match mode {
+        "direct" => base.with_factored_opening(),
+        "staged" => base.with_staged_native_bypass(),
+        _ => return Err("unknown word opening mode".into()),
+    };
     assert_eq!(key.committed_words(), 6 * TOTAL as usize + 1);
     Ok((
         key,
@@ -255,7 +259,7 @@ fn mix(mut x: u64) -> u64 {
     x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
     x ^ (x >> 31)
 }
-fn witness(counts: &[u32], salt: usize) -> (Frames, String, f64) {
+pub(crate) fn witness(counts: &[u32], salt: usize) -> (Frames, String, f64) {
     let started = Instant::now();
     let (mut add, _, _) = addition::witness(TOTAL, salt);
     let additions = std::mem::take(&mut add[0]);
@@ -301,7 +305,7 @@ fn main() -> Outcome<()> {
     let counts = counts(&args[1])?;
     let public = statement(&counts);
     let (old, old_meta) = old_key()?;
-    let (word, word_meta) = word_key(&counts)?;
+    let (word, word_meta) = word_key(&counts, "direct")?;
     let mut samples = vec![];
     for salt in 0..4 {
         let (frames, checksum, generation_ms) = witness(&counts, salt);
