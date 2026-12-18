@@ -245,13 +245,13 @@ Account/code authentication, root admission/coverage, global allocator authority
 
 ## Depth-limit soft failure
 
-A **soft failure** here returns a zero CALL result and continues the parent. The [pooled source](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/WordDsl/CallDepthSoftFailure.lean#L26-L63) covers the four CALL-family bytes in the current zero-explicit-value, ordinary nonempty/nonnative resolved domain. It authenticates exact parent depth 1024 by consuming the actual cold field 0x104 with that literal payload and a strict prior timestamp. No independent depth advice or comparison is allocated.
+A **soft failure** here returns a zero CALL result and continues the parent. The [pooled source](https://github.com/morgana-gpt/zoltraak/blob/22296882c1dc2746079c9ca1fc36d4e4e88767ef/ZoltraakEVM/ZkEvm/WordDsl/CallDepthSoftFailure.lean#L26-L61) covers the four CALL-family bytes in the zero-explicit-value, ordinary nonnative/no-touch resolved domain, with empty or nonempty code. It authenticates exact parent depth 1024 by consuming the actual cold field 0x104 with that literal payload and a strict prior timestamp. No independent depth advice or comparison is allocated.
 
 Preparation already reserved the zero result cell; lookup already cleared return data, paid the account-access charge and established warmth. The soft source preserves those effects and resumes the actual cached parent dispatch/PC/hot at the next clock. No child is allocated. A single mask preserves all hot fields for ordinary dispatch, or clears only the low gas field for cached shared fault. The cached dispatch is checked to be an eight-bit byte or exactly shared fault. Existing cold warmth journal entries remain owned; this phase appends none.
 
-The body uses 37 primary words and 39 arithmetic port-image words. It makes one depth-history interaction and no allocator, new channel, result/return-data write, caller/value read, code fetch or memory-helper call. The already incurred preparation and lookup costs remain separate.
+The generalized body uses 36 primary words and 34 arithmetic port-image words. It makes one depth-history interaction and no allocator, new channel, result/return-data write, caller/value read, code fetch or memory-helper call. The already incurred preparation and lookup costs remain separate. The empty-code extension intentionally removes only the previous nonempty-code guard and updates its input-role text; it keeps the same source name and packet interface instead of introducing a duplicate depth body.
 
-Eight complete WHIR proofs cover every CALL-family byte with normal/fault continuations, real warm/cold lookup, real growth where applicable, typed account/warmth providers and actual journal declarations. They finish at parent STOP or shared fault, preserve result zero, and retain post-lookup gas until a cached fault discards it. Six fresh forged depth/result/gas/dispatch/warmth or missing-history proofs reject; sixty-four source-admission guards reject. Retained replay/provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-depth-soft-v1`.
+Eight retained nonempty-code WHIR traces have been replayed through this generalized source. They cover every CALL-family byte with normal/fault continuations, real warm/cold lookup, real growth where applicable, typed account/warmth providers and actual journal declarations. They finish at parent STOP or shared fault, preserve result zero, and retain post-lookup gas until a cached fault discards it. Six fresh forged depth/result/gas/dispatch/warmth or missing-history proofs and 56 source-admission guards reject. The original checkpoint remains at `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-depth-soft-v1`; the updated regression is retained with the empty-code checkpoint below.
 
 Root/account/code admission, global reachability, successful nonzero-value balance/transfer cases and the remaining native/empty/delegated-code domains remain outside this checkpoint.
 
@@ -279,10 +279,61 @@ The [five complete WHIR proofs](https://github.com/morgana-gpt/zoltraak/blob/881
 
 The CALLCODE case uses parent epoch 2⁶⁴−2 while CALL/STATICCALL use original recipient epoch 2⁶⁴−1. All retain transaction scope 9. Locally valid forged cold scope/epoch promises and removal of the cold provider reject. The checkpoint proves these actual source relations and their matching resource tuples; it assumes the valid resolved packet, existing parent state, first-code history and initial allocator/journal endpoints. It proves no account resolution, root/transaction admission, settlement, cross-run freshness or native-precompile execution.
 
-Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Nonzero-value preparation, the remaining account/delegated-code resolution cases, nonzero-value transfer/touch cases, empty-code/native entry, nonzero-value soft failures and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
+Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Nonzero-value preparation, the remaining account/delegated-code resolution cases, nonzero-value transfer/touch cases, native entry, touched empty-account effects, nonzero-value soft failures and native dispatch remain concrete source work. The no-touch empty-code extension is described below. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
 
-The [empty-code boundary review](Word-DSL-call-empty-code-plan.md) pins depth,
-balance, direct completion and lifecycle obligations before that extension.
-It also records that the deterministic reference omits empty-touch/sticky
-state already represented by the legacy circuits. The review is a plan;
-it adds no executable body or connected proof claim.
+## Implemented empty-code completion without lifecycle touch
+
+An **empty-code completion** is successful zero-explicit-transfer execution
+with native flag zero and complete executed code size zero. It still checks
+actual parent depth below 1024. The [boundary review](Word-DSL-call-empty-code-plan.md)
+records the reference's lifecycle limitation and the separate touched/native
+cases; code size zero alone does not prove absence of a deletion touch.
+
+The [two shared lookups](https://github.com/morgana-gpt/zoltraak/blob/22296882c1dc2746079c9ca1fc36d4e4e88767ef/ZoltraakEVM/ZkEvm/WordDsl/CallEmptyCode.lean#L33-L143)
+authenticate original metadata with literal complete code size zero and the
+actual 256-bit balance. Their checked opcode selectors, existence bit and
+exact zero tests prove touchesOpcode·exists·nonceZero·balanceZero = 0.
+Thus CALLCODE/DELEGATECALL, absent accounts, positive nonce and positive
+balance can pass; existing empty CALL/STATICCALL targets requiring a touch
+cannot. Three conjunction words implement the exact OR of balance limbs,
+so repeated nonzero limbs cannot cancel. Full-address native exclusion checks
+all upper 96 bits and precisely the selected low set 1–17 plus 256.
+
+Warm and cold lookup pay 100 or 2600 immediately, preserve packed height and
+paid extent, and retain the actual account/return-data/warmth histories.
+Cold lookup appends the real warmth undo triple before any entry decision.
+No code-property or first-code-word history is needed on this zero-size path.
+All four prior nonempty lookup source records remain exactly unchanged.
+
+The [direct completion](https://github.com/morgana-gpt/zoltraak/blob/22296882c1dc2746079c9ca1fc36d4e4e88767ef/ZoltraakEVM/ZkEvm/WordDsl/CallEmptyCode.lean#L149-L199)
+authenticates the actual parent depth and the reserved zero result cell at
+the original CALL ticket, writes one, then resumes the cached parent. No gas
+is consumed by empty code and zero explicit transfer has no stipend, so
+post-lookup gas stays unchanged. Cached shared fault alone clears gas while
+preserving the completed result write and other effects. There is no child,
+allocator, cold profile, forwarding computation, copy or return receipt.
+Depth 1024 uses the existing generalized soft-failure body and keeps zero.
+
+| Source | Committed primary words | Arithmetic port-image words |
+| --- | ---: | ---: |
+| Shared warm empty-code lookup | 69 | 124 |
+| Shared cold empty-code lookup | 75 | 139 |
+| Direct empty-code completion | 40 | 55 |
+| Generalized depth-limit soft failure | 36 | 34 |
+
+Twelve complete WHIR proofs connect actual preparation, memory charging,
+account/warmth providers, cold journal declarations and parent STOP/fault.
+Eight successful traces cover all four bytes, warm/cold access, normal/fault
+continuations, depth 0/1023, absent/positive-nonce/positive-balance targets
+and zero-balance CALLCODE/DELEGATECALL. Four traces authenticate depth 1024
+and retain result zero. The retained eight nonempty-depth traces also pass.
+Across both replays, 27 fresh false proofs, 309 source guards, 36 exact native
+exclusions and four required-touch cases reject. Provider/history and derived
+zero-flag forgeries are checked. These are correctness and layout results,
+with no proving-speed claim. The retained replay and exact runtime provenance
+are `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-empty-code-v1`.
+
+Account/code authentication, root admission/settlement, touched existing-empty
+accounts, sticky RIPEMD/native effects, delegated resolution and nonzero
+transfers remain explicit work. The no-touch lookup rejects its touched
+complement; it does not silently skip that state transition.
