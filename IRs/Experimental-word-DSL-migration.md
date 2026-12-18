@@ -26,9 +26,10 @@ A **component** contains named inputs, instructions, assertions, named output ex
 | `sub64` | Subtraction modulo 2⁶⁴, optionally requiring a public borrow; complement plus initial carry one. |
 | `addChain` | Modular multi-limb ADD/SUB; one AddCarry64 invocation per limb and no independent carry-vector witness. |
 | `narrowMul21` | Exact unsigned 21×21→42 integer product, including operand range checks. |
+| `mask64` | Low-prefix or left-retained mask with amount < 64; one Mask64 invocation. |
 | `slice` | Fixed extraction; one And64 check with a field-scaled result image. |
 | `fixedShift` | Fixed truncated left/right shift; one And64 check or a zero check. |
-| `shift64` | Bounded variable shift; the shared local Boolean GKR family checks amount < 64. |
+| `shift64` | Bounded variable shift with three explicit results; lowers to Mask64 + And64 + FieldMul64. |
 | `codeByte` | Select one of 32 bytes from four code words; a shared Boolean GKR family checks index/result ranges. |
 
 Assertions support AND, field multiplication, range and equality. There is no unrestricted host-predicate operation. The witness evaluator reports admission failures; it is not a cryptographic verifier.
@@ -43,11 +44,11 @@ The common instructions are checked clock/PC increments, a packed hot subtractio
 
 | Source | Primary words | AddCarry64 invocations | And64 invocations | CodeByte invocations | Raw image words |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| ADD / SUB | 36 | 11 | 4 | 1 | 62 |
-| AND / OR | 36 | 7 | 8 | 1 | 58 |
-| XOR | 32 | 7 | 4 | 1 | 46 |
+| ADD / SUB | 36 | 11 | 4 | 1 | 69 |
+| AND / OR | 36 | 7 | 8 | 1 | 65 |
+| XOR | 32 | 7 | 4 | 1 | 53 |
 
-These layouts are authored directly. No legacy matcher or rewrite from an imported Boolean program is involved. Resource sends use the same affine result expressions as the named component outputs; no later adapter reconstructs them.
+The image counts use the selected four-form addition interface and remain pending backend integration validation. Primary-word counts are unchanged. These layouts are authored directly. No legacy matcher or rewrite from an imported Boolean program is involved. Resource sends use the same affine result expressions as the named component outputs; no later adapter reconstructs them.
 
 CodeByte takes `[code_word_0, code_word_1, code_word_2, code_word_3, byte_index, result]`. Packed arithmetic supplies byte_index = 31 XOR low_PC. The five-stage byte-selection tree has 248 products. Intermediate mux wires stay in local chiplet workspace rather than the global witness.
 
@@ -59,7 +60,7 @@ The nonempty growing-range source is `ZkEvm.WordDsl.Memory.grow`. Its 10 inputs 
 
 The source computes required extent as the complete `(offset + count + 31) >> 5`, then uses Narrow21 on that extent. This checks the high bits rather than discarding them. It uses two exact squares and computes C(w) = 3w + floor(w²/512) for each extent. It subtracts C(new) − C(old) from gas only after retaining the full cost. The source checks nonempty count, strict growth, input ranges and affordability.
 
-With the current fixed chiplet collection, the alternative difference-product route needs one 21×21 product for the 21×22 wrapper and another Narrow21 invocation for the old nine-bit square, in addition to selection/split plumbing. The direct two-square construction uses the same number of actual multiplication-family invocations and has simpler data flow. Its provisional inventory is 25 primary words, 10 AddCarry, 12 AND and two Narrow21 invocations, with 82 raw image words; execution and proof timing remain to be checked.
+With the current fixed chiplet collection, the alternative difference-product route needs one 21×21 product for the 21×22 wrapper and another Narrow21 invocation for the old nine-bit square, in addition to selection/split plumbing. The direct two-square construction uses the same number of actual multiplication-family invocations and has simpler data flow. Its provisional inventory is 25 primary words, 10 AddCarry, 12 AND and two Narrow21 invocations, with 92 raw image words under the selected four-form addition interface; new backend execution and proof timing remain to be checked.
 
 ## Rewriting further families
 
@@ -71,6 +72,8 @@ With the current fixed chiplet collection, the alternative difference-product ro
 Actual scalar multiplication widths are recorded in `IRs/Experimental-word-multiplication-widths.md`. Wider integer helper ABIs do not force every scalar multiply to use a wider engine.
 
 ## Binding, validation and measurements
+
+The selected backend has ten batch tags in six families: FieldMul, AND, four Add boundary forms, Narrow21, two mask forms and CodeByte. Initial/outgoing carry values are ordinary ports, including literal zero/one. Variable shifts use mask/AND/field multiplication and the dedicated shifter is baseline-only. This replacement is pending backend integration; older published diagnostics retain their original nine-mode/17-tag provenance.
 
 The default `Compiled::images()` binds semantic signatures to the fixed builtin protocol registry, including public addition modes. An explicitly named `images_with_backend` hook is separate. Ordinary callers cannot accidentally substitute a same-arity chiplet through a required numeric-ID callback.
 
