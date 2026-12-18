@@ -121,6 +121,44 @@ class Guards:
             'constant_rejection':predicate is True,'ports':ports})
     def address_member(self,ports,values):
         return self.all([self.member(ports[0],values),self.eq(ports[1],0),self.eq(ports[2],0)])
+    def prune_new_gates(self):
+        """Keep only new gates needed by new guard outputs; never prune old gates.
+
+        The old wire namespace is immutable. New gates are already a DAG in
+        index order, so retaining that order and remapping only new references
+        preserves every guard function by induction on the kept gate index.
+        Output positions (including zeroOutputs bit positions) do not move.
+        """
+        first_new=self.n+self.old_gate_count
+        reachable=set()
+        pending=[wire for wire in self.r['circuit']['outputs'][self.old_output_count:] if wire>=first_new]
+        while pending:
+            wire=pending.pop()
+            if wire in reachable:continue
+            assert first_new<=wire<self.n+len(self.g)
+            reachable.add(wire)
+            gate=self.g[wire-self.n]
+            if 'constant' not in gate:
+                op,args=next(iter(gate.items()));assert op in ('and','xor')
+                pending.extend(child for child in (args['left'],args['right']) if child>=first_new)
+        ordered=sorted(reachable)
+        remap={wire:first_new+index for index,wire in enumerate(ordered)}
+        def reference(wire):return remap[wire] if wire>=first_new else wire
+        kept=[]
+        for index,wire in enumerate(ordered):
+            gate=self.g[wire-self.n]
+            if 'constant' in gate:kept.append(gate)
+            else:
+                op,args=next(iter(gate.items()))
+                left,right=reference(args['left']),reference(args['right'])
+                assert left<first_new+index and right<first_new+index
+                kept.append({op:{'left':left,'right':right}})
+        before=len(self.g)-self.old_gate_count
+        self.g[self.old_gate_count:]=kept
+        outputs=self.r['circuit']['outputs']
+        outputs[self.old_output_count:]=[reference(wire) for wire in outputs[self.old_output_count:]]
+        assert outputs[:self.old_output_count]==self.old_outputs
+        return {'constructed_new_gates':before,'kept_new_gates':len(kept),'pruned_new_gates':before-len(kept)}
     def process_port(self,port,location):
         if not port:return
         def get(i):return port[i] if i<len(port) else {'constant':{'word':0}}
@@ -198,14 +236,17 @@ def main():
         added=len(record['circuit']['outputs'])-len(old_prefix)
         if added and not record.get('sends') and not record.get('receives') and record.get('returns') is None:
             record['returns']=len(old_prefix)//64  # Keep the historical pure return prefix.
+        pruning=builder.prune_new_gates()
         assert record['circuit']['inputBits']==old_input_bits and record['circuit']['outputs'][:len(old_prefix)]==old_prefix
         assert all(record.get(k)==interface[k] for k in ('name','sends','receives','calls'))
+        after=sha(canonical(record))
+        if not added:assert after==before,('unguarded source must remain byte-identical',index,name)
         added_gates=record['circuit']['gates'][builder.old_gate_count:]
         kinds={kind:sum(kind in gate for gate in added_gates) for kind in ('constant','xor','and')}
         total_guards+=added//64
         metadata.append({'original_lean_index':index,'name':name,'before_record_sha256':before,
-            'after_record_sha256':sha(canonical(record)),'input_bits':old_input_bits,'old_outputs_bits':len(old_prefix),
-            'added_guard_words':added//64,'added_gate_counts':kinds,'guards':builder.entries,
+            'after_record_sha256':after,'input_bits':old_input_bits,'old_outputs_bits':len(old_prefix),
+            'added_guard_words':added//64,'added_gate_counts':kinds,'new_gate_pruning':pruning,'guards':builder.entries,
             'explicit_original_return_prefix':record.get('returns') if interface['returns']!=record.get('returns') else None})
     output=json.dumps(records,sort_keys=True,separators=(',',':')).encode()+b'\n'
     args.fresh_output_json.parent.mkdir(parents=True,exist_ok=True);args.fresh_output_json.write_bytes(output)
@@ -215,6 +256,9 @@ def main():
         'requires_compiler_entrypoint':'circuit::compile_with_appended_workers','original_ids_ports_calls_return_arities_preserved':True,
         'forbidden_dispatch_bytes':list(FORBIDDEN_OPCODES),'root_call_stages':list(ROOT_STAGES),'excluded_ordinary_low_addresses':list(EXCLUDED_LOW_TARGETS),
         'added_guard_words':total_guards,'added_gate_counts':{k:sum(m['added_gate_counts'][k] for m in metadata) for k in ('constant','xor','and')},
+        'new_gate_pruning':{k:sum(m['new_gate_pruning'][k] for m in metadata) for k in ('constructed_new_gates','kept_new_gates','pruned_new_gates')},
+        'pruning_policy':'Only new gates unreachable from new guard outputs are removed; every original gate, wire, port and output position is preserved',
+        'unguarded_original_records_canonical_byte_identical':True,
         'compiled_boolean_row_delta':None,'compiled_row_delta_status':'must measure after source compilation; gate counts are not RCS row counts',
         'rust_tail_audit_status':'must check unchanged42 Rust components have no affected control/root/lifecycle path before key acceptance',
         'limitations':['Later-opcode encounters reject rather than prove Shanghai undefined-opcode faults',
