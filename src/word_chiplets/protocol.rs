@@ -163,9 +163,7 @@ impl FamilyClaim {
                 }
                 vec![vec![E::ZERO; shape.padded_instances]; usize::from(shape.signature.ports)]
             }
-            Self::Field(claim) => (0..3)
-                .map(|port| claim.weights(port, shape.padded_instances))
-                .collect::<Result<_>>()?,
+            Self::Field(claim) => claim.all_weights(shape.padded_instances)?.into(),
             Self::And(claim) => claim
                 .ports
                 .iter()
@@ -481,10 +479,7 @@ impl WordProgram {
             .zip(&batches)
             .flat_map(|(c, &b)| c.terms(b))
             .collect();
-        let variables = self.word_count.next_power_of_two().ilog2() as usize;
-        let (_, constant) = layout
-            .evaluate_pullback(&terms, &vec![E::ZERO; variables])
-            .ok()?;
+        let constant = layout.affine_constant(&terms).ok()?;
         if session.finish_functional(
             |point| layout.evaluate_pullback(&terms, point).ok().map(|x| x.0),
             target + constant,

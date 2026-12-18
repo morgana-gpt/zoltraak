@@ -174,9 +174,10 @@ impl WordFunctional {
         if live_words > self.domain_size() {
             return Err(BridgeError::PrefixOutsideDomain);
         }
-        let mut weights = eq_prefix(&self.point, live_words);
+        let mut weights =
+            super::weight_table::scaled_eq_prefix(&self.point, live_words, self.input_scale);
         for weight in &mut weights {
-            *weight = self.map.apply(self.input_scale * *weight);
+            *weight = self.map.apply(*weight);
         }
         Ok(weights)
     }
@@ -246,26 +247,6 @@ fn apply_stages(value: E, f: &[E; MAP_WIDTH], g: &[E; MAP_WIDTH]) -> E {
         }
     }
     out
-}
-
-/// Tensor-expand just the live prefix, with linear work for a dense cube.
-fn eq_prefix(point: &[E], live_words: usize) -> Vec<E> {
-    if live_words == 0 {
-        return vec![];
-    }
-    let mut weights = Vec::with_capacity(live_words);
-    weights.push(E::ONE);
-    for &r in point {
-        let old = weights.len();
-        for i in 0..old {
-            let high = weights[i] * r;
-            weights[i] += high;
-            if old + i < live_words {
-                weights.push(high);
-            }
-        }
-    }
-    weights
 }
 
 fn eq_index(point: &[E], address: usize) -> E {

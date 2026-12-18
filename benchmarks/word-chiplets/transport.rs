@@ -3,6 +3,7 @@ use rcs::word_chiplets::{matrix::*, tiling::*, word_opening};
 use rcs::{Digest, E, K};
 use serde_json::json;
 mod arithmetic;
+mod canonical;
 mod transforms;
 
 fn chiplet_protocol_cases() -> Result<serde_json::Value, Box<dyn std::error::Error>> {
@@ -325,5 +326,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", chiplet_protocol_cases()?);
     println!("{}", arithmetic::run()?);
     println!("{}", transforms::run()?);
+    if let Some(source_path) = std::env::args().nth(1) {
+        println!(
+            "{}",
+            canonical::run(&std::fs::read_to_string(source_path)?)?
+        );
+    }
     Ok(())
 }

@@ -20,4 +20,5 @@ pub mod relations;
 pub mod rs64_field;
 pub mod shift64;
 pub mod tiling;
+mod weight_table;
 pub mod word_opening;

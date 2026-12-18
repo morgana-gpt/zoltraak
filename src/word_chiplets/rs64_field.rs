@@ -41,19 +41,31 @@ impl WordClaim {
     /// Weights on a requested public prefix of one dense word port. Any
     /// omitted coordinates are public zero padding; they contribute nothing.
     pub fn weights(&self, port: usize, prefix: usize) -> Result<Vec<E>> {
-        if port >= 3 || prefix > 1usize << self.point.len() {
+        if port >= 3
+            || self.point.len() >= usize::BITS as usize
+            || prefix > 1usize << self.point.len()
+        {
             return Err(invalid("field-chiplet terminal functional shape mismatch"));
         }
-        Ok((0..prefix)
-            .map(|index| {
-                self.point
-                    .iter()
-                    .enumerate()
-                    .fold(self.port_weights[port], |v, (bit, &r)| {
-                        v * if index >> bit & 1 == 1 { r } else { E::ONE + r }
-                    })
-            })
-            .collect())
+        Ok(super::weight_table::scaled_eq_prefix(
+            &self.point,
+            prefix,
+            self.port_weights[port],
+        ))
+    }
+
+    /// Expand the common equality table once for all three port weights.
+    pub fn all_weights(&self, prefix: usize) -> Result<[Vec<E>; 3]> {
+        if self.point.len() >= usize::BITS as usize || prefix > 1usize << self.point.len() {
+            return Err(invalid("field-chiplet terminal functional shape mismatch"));
+        }
+        let equality = super::weight_table::scaled_eq_prefix(&self.point, prefix, E::ONE);
+        Ok(std::array::from_fn(|port| {
+            equality
+                .iter()
+                .map(|&value| super::weight_table::multiply(value, self.port_weights[port]))
+                .collect()
+        }))
     }
 }
 

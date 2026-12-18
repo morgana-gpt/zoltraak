@@ -1,0 +1,80 @@
+//! Direct schema-v2 source generation and local arithmetic protocol integration.
+//! Resource/call tuples remain metadata until their permutation adapter exists.
+use rcs::{dsl::word, word_chiplets::protocol::WordProgram};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+fn input(name: &str, index: u64) -> u64 {
+    match name {
+        "run" => 3,
+        "frame" => 5,
+        "code" => 7,
+        "clock" => index + 10,
+        "pc" => index & 31,
+        "hot" => 1_000_000 | ((2 + index % 8) << 32) | (31 << 43),
+        "code_size" => 4096,
+        "top_time" => 1,
+        "lower_time" => 2,
+        "code_time" => 3,
+        "gas" => 1_000_000,
+        "old_extent" => index / 4,
+        "offset_0" => 64 * index + 1,
+        "count_0" => 32 + index % 31,
+        n if n.starts_with("offset_") || n.starts_with("count_") => 0,
+        n if n.starts_with("code_word_") => {
+            let limb: u32 = n.rsplit('_').next().unwrap().parse().unwrap();
+            (index + 17)
+                .wrapping_mul(0x9e3779b97f4a7c15)
+                .rotate_left(11 * limb)
+        }
+        n if n.starts_with("stack_top_") || n.starts_with("stack_lower_") => {
+            let limb: u64 = n.rsplit('_').next().unwrap().parse().unwrap();
+            (index + 31 + 17 * limb).wrapping_mul(if n.starts_with("stack_top_") {
+                0xd1b54a32d192ed03
+            } else {
+                0x9e3779b97f4a7c15
+            })
+        }
+        _ => panic!("unrecognized canonical source input: {name}"),
+    }
+}
+
+pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let sources = word::compile_library(source_json, &BTreeMap::new())?;
+    let mut cases = Vec::new();
+    for source in sources {
+        let frames: Vec<_> = (0..65u64)
+            .map(|index| {
+                let inputs = source
+                    .source()
+                    .inputs
+                    .iter()
+                    .map(|word| input(&word.name, index))
+                    .collect::<Vec<_>>();
+                source.generate(&inputs).map(|run| run.frame)
+            })
+            .collect::<rcs::Result<_>>()?;
+        let program = WordProgram::new(vec![source.images()?], vec![65])?;
+        let (proof, profile) = program.prove_profiled(&[frames.clone()])?;
+        assert!(
+            program.verify(&proof),
+            "canonical local arithmetic rejected: {}",
+            source.source().name
+        );
+        let mut wrong = frames;
+        let last = wrong[0].len() - 1;
+        wrong[0][last] ^= 1;
+        if let Ok(proof) = program.prove(&[wrong]) {
+            assert!(!program.verify(&proof), "changed canonical result accepted");
+        }
+        cases.push(json!({"source":source.source().name,"count":65,
+            "primary_words_per_visit":source.witness_words(),
+            "chiplet_calls_per_visit":source.chiplets().len(),
+            "sends":source.sends().len(),"receives":source.receives().len(),
+            "proof_bytes":proof.len(),"profile":profile}));
+    }
+    Ok(
+        json!({"scope":"direct canonical word-DSL generation plus local arithmetic/WHIR; resource and call matching and the admitted EVM statement are not included",
+        "verified_cases":cases}),
+    )
+}
