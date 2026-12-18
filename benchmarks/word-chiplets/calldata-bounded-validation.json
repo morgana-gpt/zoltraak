@@ -56,7 +56,7 @@
       "source": "opcode_CALLDATALOAD_0x35_alignment_3"
     }
   ],
-  "bound": "The constructor range6 plus q2*(count XOR32q2)=0 explicitly enforces0..32. The caller already obtains take from canonical valid/min flags; there is no trusted width annotation.",
+  "bound": "The constructor range6 plus q2*(count XOR32q2)=0 explicitly enforces 0..32. The caller already obtains take from canonical valid/min flags; there is no trusted width annotation.",
   "timing_claim": false,
   "local_artifacts": [
     ".local/word-dsl-v2-calldata.json",

@@ -101,7 +101,33 @@ def source (range : Range) : Except String Source := do
       arguments := #[word "remaining_gas",word "paid_extent"] ++ offset.toArray ++ length.toArray
       results := #[word "charged_gas",word "charged_extent"] }] else #[] }
 
+/-- A base stack failure does not authenticate either argument. It uses
+one shared fault target and does not make a speculative pricing call. -/
+def stackFailure : Except String Source := do
+  let opcode := word "source_opcode"
+  let lookup ← OpcodeSet.fragment "exit_opcode" opcode #[0xf3,0xfd]
+  return {
+    name := "opcode_family_RETURN_0xF3__REVERT_0xFD_source_fault"
+    inputs := executionInputs ++ #[named "source_opcode" "Checked RETURN or REVERT opcode"]
+    instructions := lookup.instructions ++ #[
+      instruction "stack_height" "Incoming frame-exit stack height" (.slice (word "hot") 32 11),
+      instruction "remaining_gas" "Gas discarded by exceptional failure" (.slice (word "hot") 0 32),
+      instruction "stack_too_short" "Canonical frame-exit underflow flag"
+        (.lessThan #[word "stack_height"] #[literal 2]),
+      instruction "stack_too_tall" "Canonical invalid-height flag"
+        (.lessThan #[literal 1024] #[word "stack_height"]),
+      instruction "positive_clock_difference" "Source-fault timestamp is positive"
+        (.sub64 (word "clock") (literal 1) (some false)),
+      instruction "clock_next" "Timestamp after the failed frame-exit attempt"
+        (.add64 (word "clock") (literal 1) (some false))]
+    assertions := lookup.assertions ++ #[
+      .equal ((word "stack_too_short").xor (word "stack_too_tall")) (literal 1)]
+    outputs := #[]
+    receives := #[control opcode (word "clock") (word "pc") (word "hot")]
+    sends := #[control (literal 65536) (word "clock_next") (word "pc")
+      ((word "hot").xor (word "remaining_gas"))] }
+
 def components : Except String (Array Source) := do
-  return #[← source .empty,← source .within,← source .grow]
+  return #[← source .empty,← source .within,← source .grow,← stackFailure]
 
 end ZkEvm.WordDsl.FrameExit
