@@ -252,12 +252,19 @@ struct Recipe {
     /// Physical columns with no source name or source-trace position.
     internal_words: Vec<u32>,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AuxiliaryKind {
+    DiscardedCarry,
+    ZeroTestInverse,
+    ComparisonDifference { limb: usize },
+}
 #[derive(Clone, Debug)]
 pub struct LayoutWord {
     /// None denotes an implementation auxiliary, never a source register.
     pub name: Option<String>,
     pub role: String,
     pub column: u32,
+    pub auxiliary_kind: Option<AuxiliaryKind>,
 }
 #[derive(Clone, Debug)]
 pub struct CompiledCall {
@@ -346,6 +353,7 @@ fn declare_register(
         name: Some(word.name.clone()),
         role: word.role.clone(),
         column,
+        auxiliary_kind: None,
     });
     Ok(column)
 }
@@ -433,14 +441,25 @@ impl Operation {
         let incoming = a ^ b ^ sum;
         Some((((a ^ incoming) & (b ^ incoming)) ^ incoming) >> 63)
     }
-    fn internal_roles(&self) -> Vec<String> {
+    fn internal_roles(&self) -> Vec<(AuxiliaryKind, String)> {
         if self.needs_internal_carry() {
-            return vec!["Discarded modular carry; only bit zero is constrained".to_owned()];
+            return vec![(
+                AuxiliaryKind::DiscardedCarry,
+                "Discarded modular carry; only bit zero is constrained".to_owned(),
+            )];
         }
         match self {
-            Self::IsZero64 { .. } => vec!["Field inverse used to certify a zero test".to_owned()],
+            Self::IsZero64 { .. } => vec![(
+                AuxiliaryKind::ZeroTestInverse,
+                "Field inverse used to certify a zero test".to_owned(),
+            )],
             Self::LessThan { left, .. } => (0..left.len())
-                .map(|i| format!("Difference limb {i} used to certify unsigned comparison"))
+                .map(|i| {
+                    (
+                        AuxiliaryKind::ComparisonDifference { limb: i },
+                        format!("Difference limb {i} used to certify unsigned comparison"),
+                    )
+                })
                 .collect(),
             _ => vec![],
         }
@@ -815,7 +834,7 @@ impl Source {
                 })
                 .collect::<Result<Vec<_>>>()?;
             let mut internal_words = Vec::new();
-            for role in instruction.operation.internal_roles() {
+            for (kind, role) in instruction.operation.internal_roles() {
                 if layout.len() >= MAX_WORDS {
                     return Err(invalid("word DSL implementation words exceed frame limit"));
                 }
@@ -824,6 +843,7 @@ impl Source {
                     name: None,
                     role,
                     column,
+                    auxiliary_kind: Some(kind),
                 });
                 internal_words.push(column);
             }
