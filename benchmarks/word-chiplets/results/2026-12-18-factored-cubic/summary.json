@@ -1,0 +1,26 @@
+{
+  "release_library_source_commit": "20711ceeb761e380ea07705faf48cbaf6868541f",
+  "library_sha256": "7efd5046b1070a6c7ba6bea40845b833bdc238838d68f3075f4ab15509ef3cec",
+  "release_build_success": true,
+  "release_build_elapsed_seconds": 54.62,
+  "math": {
+    "cases": 192,
+    "dimension_rejections": 2,
+    "forced_zero_leaf_rounds": 73,
+    "forced_zero_prefix_cases": 30,
+    "round_polynomials": 1164,
+    "scope": "independent dense full-polynomial equality against actual factored source; no PCS/performance claim"
+  },
+  "retained_staged_short": 20,
+  "retained_staged_large": 4,
+  "retained_legacy": 2,
+  "targeted_arithmetic_cases": 28,
+  "targeted_arithmetic_negative_controls": 105,
+  "retained_mask": 6,
+  "retained_direct_million_add": 1,
+  "retained_suite_malformed_or_trailing": 80,
+  "retained_suite_actual_false_proof_rejections": 4,
+  "proof_bytes_changed": false,
+  "performance_claim": false,
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/factored-cubic-v1"
+}
