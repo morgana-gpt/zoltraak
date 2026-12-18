@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Freeze Cargo-reported native libraries, build one driver, and run serially."""
+import argparse
 import hashlib
 import json
 import os
@@ -11,12 +12,20 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(sys.argv[1]).resolve()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('out', type=Path)
+parser.add_argument('--frozen-dir', type=Path, default=Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/transforms-whir'))
+parser.add_argument('--manifest', default='transform-proof-manifest.json')
+parser.add_argument('--expected-source', default='4d8d203b93f6bf576067d5ad525e38edb05df262')
+args = parser.parse_args()
+OUT = args.out.resolve()
 OUT.mkdir(parents=True, exist_ok=False)
-FROZEN = Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/transforms-whir')
-base = json.loads((FROZEN / 'transform-proof-manifest.json').read_text())
-assert base['source_commit'] == '4d8d203b93f6bf576067d5ad525e38edb05df262'
-build = [json.loads(s) for s in (FROZEN / 'word-transform-build.jsonl').read_text().splitlines() if s.startswith('{')]
+FROZEN = args.frozen_dir.resolve()
+manifest_path = FROZEN / args.manifest
+base = json.loads(manifest_path.read_text())
+assert base['source_commit'] == args.expected_source
+cargo_json = FROZEN / base.get('cargo_artifact_json', 'word-transform-build.jsonl')
+build = [json.loads(s) for s in cargo_json.read_text().splitlines() if s.startswith('{')]
 artifacts = [j for j in build if j.get('reason') == 'compiler-artifact']
 runtime = OUT / 'runtime'
 runtime.mkdir()
@@ -53,9 +62,10 @@ for alias, name in aliases.items():
 command.extend(['-L', f'dependency={runtime}', '-o', str(executable)])
 manifest = {'scope': 'complete mock WordProgram proofs and separate tiling diagnostics; no EVM performance claim',
             'driver_source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-            'rcs_source_commit': base['source_commit'], 'root_frozen_manifest_sha256': sha(FROZEN / 'transform-proof-manifest.json'),
+            'driver_file_sha256': sha(ROOT / 'benchmarks/word-chiplets/load_profile.rs'),
+            'rcs_source_commit': base['source_commit'], 'root_frozen_manifest_sha256': sha(manifest_path),
             'build_command': command, 'libraries': records, 'allocator': 'system', 'workers': 4,
-            'address_space_limit_bytes': 24 << 30, 'cargo_artifact_json_sha256': sha(FROZEN / 'word-transform-build.jsonl'),
+            'address_space_limit_bytes': 24 << 30, 'cargo_artifact_json_sha256': sha(cargo_json),
             'cpu': subprocess.check_output(['lscpu'], text=True), 'runs': [],
             'started_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
 
