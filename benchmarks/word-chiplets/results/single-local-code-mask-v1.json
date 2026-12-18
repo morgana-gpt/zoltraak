@@ -1,0 +1,2998 @@
+{
+  "scope": "Canonical compiler row equivalence and actual existing EVM arithmetic/stack/PUSH/JUMPI/STOP source via explicit STOCK intermediate mixed proof; native-word/Boolean-only-ring endpoint remains pending",
+  "compiled_source_commit": "89ba3a550802e33dd5e0588593a08c25ad75ce0f",
+  "fixture_source_commit": "7ae90ae00f8923e21ce0c4276d84ccb98403295d",
+  "catalogue_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/catalogue-integration-379-v1/catalogue.json",
+  "catalogue_sha256": "feb634219afc41b02619c0b723b71331cd81c51e2f953d0a96fbe5819d846f3f",
+  "actual_library_count": 92,
+  "runtime_manifest_sha256": "67b4bbbd22acd6f38ced5ca7c02fd11d662b8a12d8a53852b8191d84900344b9",
+  "verifier_only_check_passed": true,
+  "verifier_only_log_sha256": "81ec52e4348ae10993a13c6ca5a6e2426c0b20962c7937a6648adef329fb396c",
+  "supported_sources": 357,
+  "supported_sources_with_native_word_rows": 305,
+  "unsupported_sources": [
+    {
+      "name": "memory_grow",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for NarrowMul21"
+    },
+    {
+      "name": "memory_grow_one",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for NarrowMul21"
+    },
+    {
+      "name": "memory_quote_grow",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for NarrowMul21"
+    },
+    {
+      "name": "memory_quote_unfunded",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for NarrowMul21"
+    },
+    {
+      "name": "keccak_f1600",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakF"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_full_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_one_to_32_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_33_to_64_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_0",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_1",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_2",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_65_to_135_word_alignment_3",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    },
+    {
+      "name": "keccak_be_tail_zero_data",
+      "reason": "Description (MustNotHappen): single-local lowering not implemented for KeccakFBE"
+    }
+  ],
+  "differential_admission_decisions": 1071,
+  "mask_positive_cases": 256,
+  "CodeByte_positive_cases": 192,
+  "unused_upper_mux_bit_controls": 192,
+  "actual_EVM_proofs": [
+    {
+      "accepted": true,
+      "active_source_components": 12,
+      "backend_primary_words_with_public_wrapper": 850,
+      "false_controls": [
+        "changed actual fetch mux wire",
+        "changed actual ADD result"
+      ],
+      "gas_used": 52,
+      "iterations": 1,
+      "opcode_visits": 17,
+      "original_primary_words": 785,
+      "proof_bytes": 66425
+    },
+    {
+      "accepted": true,
+      "active_source_components": 12,
+      "backend_primary_words_with_public_wrapper": 2174,
+      "false_controls": [],
+      "gas_used": 140,
+      "iterations": 3,
+      "opcode_visits": 43,
+      "original_primary_words": 2005,
+      "proof_bytes": 70129
+    }
+  ],
+  "proof_sha256": {
+    "actual-evm-1.json": "151f0031ecb57a318905e9d8a0ef39e2afb22a70411919e3ff81e663ea13863a",
+    "actual-evm-3.json": "af857a7e1f9a75242bb43b54ce950806b78f496e826a4ac1401f502af4b222c6"
+  },
+  "artifacts": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/single-local-code-mask-v1",
+  "peak_rss_kib": 92336,
+  "source_layouts": [
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 41,
+      "name": "opcode_ADD_0x01_variant_1",
+      "native_rows": 0,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 41,
+      "name": "opcode_SUB_0x03_variant_1",
+      "native_rows": 0,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 40,
+      "boolean_words": 40,
+      "name": "opcode_AND_0x16_variant_1",
+      "native_rows": 0,
+      "original_words": 36
+    },
+    {
+      "added_words": 4,
+      "backend_words": 40,
+      "boolean_words": 40,
+      "name": "opcode_OR_0x17_variant_1",
+      "native_rows": 0,
+      "original_words": 36
+    },
+    {
+      "added_words": 4,
+      "backend_words": 36,
+      "boolean_words": 36,
+      "name": "opcode_XOR_0x18_variant_1",
+      "native_rows": 0,
+      "original_words": 32
+    },
+    {
+      "added_words": 4,
+      "backend_words": 30,
+      "boolean_words": 30,
+      "name": "opcode_NOT_0x19_variant_1",
+      "native_rows": 0,
+      "original_words": 26
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 37,
+      "name": "opcode_LT_0x10_variant_1",
+      "native_rows": 1,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 37,
+      "name": "opcode_GT_0x11_variant_1",
+      "native_rows": 1,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 37,
+      "name": "opcode_SLT_0x12_variant_1",
+      "native_rows": 1,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 37,
+      "name": "opcode_SGT_0x13_variant_1",
+      "native_rows": 1,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 35,
+      "name": "opcode_EQ_0x14_variant_1",
+      "native_rows": 2,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 35,
+      "boolean_words": 29,
+      "name": "opcode_ISZERO_0x15_variant_1",
+      "native_rows": 2,
+      "original_words": 31
+    },
+    {
+      "added_words": 8,
+      "backend_words": 41,
+      "boolean_words": 34,
+      "name": "opcode_BYTE_0x1A_in_range",
+      "native_rows": 3,
+      "original_words": 33
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 33,
+      "name": "opcode_BYTE_0x1A_out_of_range",
+      "native_rows": 2,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 46,
+      "boolean_words": 35,
+      "name": "opcode_SHL_0x1B_words_0",
+      "native_rows": 8,
+      "original_words": 42
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 33,
+      "name": "opcode_SHL_0x1B_words_1",
+      "native_rows": 7,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 42,
+      "boolean_words": 31,
+      "name": "opcode_SHL_0x1B_words_2",
+      "native_rows": 6,
+      "original_words": 38
+    },
+    {
+      "added_words": 4,
+      "backend_words": 40,
+      "boolean_words": 29,
+      "name": "opcode_SHL_0x1B_words_3",
+      "native_rows": 5,
+      "original_words": 36
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 33,
+      "name": "opcode_SHL_0x1B_out_of_range",
+      "native_rows": 2,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 46,
+      "boolean_words": 35,
+      "name": "opcode_SHR_0x1C_words_0",
+      "native_rows": 8,
+      "original_words": 42
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 33,
+      "name": "opcode_SHR_0x1C_words_1",
+      "native_rows": 7,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 42,
+      "boolean_words": 31,
+      "name": "opcode_SHR_0x1C_words_2",
+      "native_rows": 6,
+      "original_words": 38
+    },
+    {
+      "added_words": 4,
+      "backend_words": 40,
+      "boolean_words": 29,
+      "name": "opcode_SHR_0x1C_words_3",
+      "native_rows": 5,
+      "original_words": 36
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 33,
+      "name": "opcode_SHR_0x1C_out_of_range",
+      "native_rows": 2,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 48,
+      "boolean_words": 37,
+      "name": "opcode_SAR_0x1D_words_0",
+      "native_rows": 8,
+      "original_words": 44
+    },
+    {
+      "added_words": 4,
+      "backend_words": 46,
+      "boolean_words": 35,
+      "name": "opcode_SAR_0x1D_words_1",
+      "native_rows": 7,
+      "original_words": 42
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 33,
+      "name": "opcode_SAR_0x1D_words_2",
+      "native_rows": 6,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 42,
+      "boolean_words": 31,
+      "name": "opcode_SAR_0x1D_words_3",
+      "native_rows": 5,
+      "original_words": 38
+    },
+    {
+      "added_words": 4,
+      "backend_words": 42,
+      "boolean_words": 35,
+      "name": "opcode_SAR_0x1D_out_of_range",
+      "native_rows": 2,
+      "original_words": 38
+    },
+    {
+      "added_words": 8,
+      "backend_words": 46,
+      "boolean_words": 39,
+      "name": "opcode_SIGNEXTEND_0x0B_word_0",
+      "native_rows": 5,
+      "original_words": 38
+    },
+    {
+      "added_words": 8,
+      "backend_words": 46,
+      "boolean_words": 39,
+      "name": "opcode_SIGNEXTEND_0x0B_word_1",
+      "native_rows": 5,
+      "original_words": 38
+    },
+    {
+      "added_words": 8,
+      "backend_words": 46,
+      "boolean_words": 39,
+      "name": "opcode_SIGNEXTEND_0x0B_word_2",
+      "native_rows": 5,
+      "original_words": 38
+    },
+    {
+      "added_words": 8,
+      "backend_words": 46,
+      "boolean_words": 39,
+      "name": "opcode_SIGNEXTEND_0x0B_word_3",
+      "native_rows": 5,
+      "original_words": 38
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 33,
+      "name": "opcode_SIGNEXTEND_0x0B_out_of_range",
+      "native_rows": 2,
+      "original_words": 37
+    },
+    {
+      "added_words": 0,
+      "backend_words": 1,
+      "boolean_words": 1,
+      "name": "frame_gas_admit",
+      "native_rows": 0,
+      "original_words": 1
+    },
+    {
+      "added_words": 0,
+      "backend_words": 10,
+      "boolean_words": 2,
+      "name": "memory_empty",
+      "native_rows": 4,
+      "original_words": 10
+    },
+    {
+      "added_words": 0,
+      "backend_words": 15,
+      "boolean_words": 9,
+      "name": "memory_within",
+      "native_rows": 6,
+      "original_words": 15
+    },
+    {
+      "added_words": 0,
+      "backend_words": 10,
+      "boolean_words": 2,
+      "name": "memory_quote_empty",
+      "native_rows": 4,
+      "original_words": 10
+    },
+    {
+      "added_words": 0,
+      "backend_words": 15,
+      "boolean_words": 9,
+      "name": "memory_quote_within",
+      "native_rows": 6,
+      "original_words": 15
+    },
+    {
+      "added_words": 0,
+      "backend_words": 34,
+      "boolean_words": 30,
+      "name": "memory_quote_geometry",
+      "native_rows": 8,
+      "original_words": 34
+    },
+    {
+      "added_words": 0,
+      "backend_words": 53,
+      "boolean_words": 50,
+      "name": "copy_tail_source_words_0_target_words_0",
+      "native_rows": 16,
+      "original_words": 53
+    },
+    {
+      "added_words": 0,
+      "backend_words": 51,
+      "boolean_words": 47,
+      "name": "copy_tail_source_words_0_target_words_1",
+      "native_rows": 15,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 49,
+      "boolean_words": 44,
+      "name": "copy_tail_source_words_0_target_words_2",
+      "native_rows": 14,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 41,
+      "name": "copy_tail_source_words_0_target_words_3",
+      "native_rows": 13,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 53,
+      "boolean_words": 50,
+      "name": "copy_tail_source_words_1_target_words_0",
+      "native_rows": 16,
+      "original_words": 53
+    },
+    {
+      "added_words": 0,
+      "backend_words": 51,
+      "boolean_words": 47,
+      "name": "copy_tail_source_words_1_target_words_1",
+      "native_rows": 15,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 49,
+      "boolean_words": 44,
+      "name": "copy_tail_source_words_1_target_words_2",
+      "native_rows": 14,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 41,
+      "name": "copy_tail_source_words_1_target_words_3",
+      "native_rows": 13,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 53,
+      "boolean_words": 50,
+      "name": "copy_tail_source_words_2_target_words_0",
+      "native_rows": 16,
+      "original_words": 53
+    },
+    {
+      "added_words": 0,
+      "backend_words": 51,
+      "boolean_words": 47,
+      "name": "copy_tail_source_words_2_target_words_1",
+      "native_rows": 15,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 49,
+      "boolean_words": 44,
+      "name": "copy_tail_source_words_2_target_words_2",
+      "native_rows": 14,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 41,
+      "name": "copy_tail_source_words_2_target_words_3",
+      "native_rows": 13,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 53,
+      "boolean_words": 50,
+      "name": "copy_tail_source_words_3_target_words_0",
+      "native_rows": 16,
+      "original_words": 53
+    },
+    {
+      "added_words": 0,
+      "backend_words": 51,
+      "boolean_words": 47,
+      "name": "copy_tail_source_words_3_target_words_1",
+      "native_rows": 15,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 49,
+      "boolean_words": 44,
+      "name": "copy_tail_source_words_3_target_words_2",
+      "native_rows": 14,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 41,
+      "name": "copy_tail_source_words_3_target_words_3",
+      "native_rows": 13,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 70,
+      "boolean_words": 67,
+      "name": "copy_fragment_source_words_0_target_words_0",
+      "native_rows": 22,
+      "original_words": 70
+    },
+    {
+      "added_words": 0,
+      "backend_words": 68,
+      "boolean_words": 64,
+      "name": "copy_fragment_source_words_0_target_words_1",
+      "native_rows": 21,
+      "original_words": 68
+    },
+    {
+      "added_words": 0,
+      "backend_words": 66,
+      "boolean_words": 61,
+      "name": "copy_fragment_source_words_0_target_words_2",
+      "native_rows": 20,
+      "original_words": 66
+    },
+    {
+      "added_words": 0,
+      "backend_words": 64,
+      "boolean_words": 58,
+      "name": "copy_fragment_source_words_0_target_words_3",
+      "native_rows": 19,
+      "original_words": 64
+    },
+    {
+      "added_words": 0,
+      "backend_words": 70,
+      "boolean_words": 67,
+      "name": "copy_fragment_source_words_1_target_words_0",
+      "native_rows": 22,
+      "original_words": 70
+    },
+    {
+      "added_words": 0,
+      "backend_words": 68,
+      "boolean_words": 64,
+      "name": "copy_fragment_source_words_1_target_words_1",
+      "native_rows": 21,
+      "original_words": 68
+    },
+    {
+      "added_words": 0,
+      "backend_words": 66,
+      "boolean_words": 61,
+      "name": "copy_fragment_source_words_1_target_words_2",
+      "native_rows": 20,
+      "original_words": 66
+    },
+    {
+      "added_words": 0,
+      "backend_words": 64,
+      "boolean_words": 58,
+      "name": "copy_fragment_source_words_1_target_words_3",
+      "native_rows": 19,
+      "original_words": 64
+    },
+    {
+      "added_words": 0,
+      "backend_words": 70,
+      "boolean_words": 67,
+      "name": "copy_fragment_source_words_2_target_words_0",
+      "native_rows": 22,
+      "original_words": 70
+    },
+    {
+      "added_words": 0,
+      "backend_words": 68,
+      "boolean_words": 64,
+      "name": "copy_fragment_source_words_2_target_words_1",
+      "native_rows": 21,
+      "original_words": 68
+    },
+    {
+      "added_words": 0,
+      "backend_words": 66,
+      "boolean_words": 61,
+      "name": "copy_fragment_source_words_2_target_words_2",
+      "native_rows": 20,
+      "original_words": 66
+    },
+    {
+      "added_words": 0,
+      "backend_words": 64,
+      "boolean_words": 58,
+      "name": "copy_fragment_source_words_2_target_words_3",
+      "native_rows": 19,
+      "original_words": 64
+    },
+    {
+      "added_words": 0,
+      "backend_words": 70,
+      "boolean_words": 67,
+      "name": "copy_fragment_source_words_3_target_words_0",
+      "native_rows": 22,
+      "original_words": 70
+    },
+    {
+      "added_words": 0,
+      "backend_words": 68,
+      "boolean_words": 64,
+      "name": "copy_fragment_source_words_3_target_words_1",
+      "native_rows": 21,
+      "original_words": 68
+    },
+    {
+      "added_words": 0,
+      "backend_words": 66,
+      "boolean_words": 61,
+      "name": "copy_fragment_source_words_3_target_words_2",
+      "native_rows": 20,
+      "original_words": 66
+    },
+    {
+      "added_words": 0,
+      "backend_words": 64,
+      "boolean_words": 58,
+      "name": "copy_fragment_source_words_3_target_words_3",
+      "native_rows": 19,
+      "original_words": 64
+    },
+    {
+      "added_words": 4,
+      "backend_words": 23,
+      "boolean_words": 23,
+      "name": "opcode_POP_0x50_variant_1",
+      "native_rows": 0,
+      "original_words": 19
+    },
+    {
+      "added_words": 4,
+      "backend_words": 24,
+      "boolean_words": 24,
+      "name": "opcode_JUMPDEST_0x5B_variant_1",
+      "native_rows": 0,
+      "original_words": 20
+    },
+    {
+      "added_words": 0,
+      "backend_words": 8,
+      "boolean_words": 8,
+      "name": "opcode_STOP_0x00_variant_1",
+      "native_rows": 0,
+      "original_words": 8
+    },
+    {
+      "added_words": 0,
+      "backend_words": 7,
+      "boolean_words": 7,
+      "name": "shared_fault",
+      "native_rows": 0,
+      "original_words": 7
+    },
+    {
+      "added_words": 4,
+      "backend_words": 39,
+      "boolean_words": 39,
+      "name": "opcode_family_DUP1_0x80_to_DUP16_0x8F_variant_1",
+      "native_rows": 0,
+      "original_words": 35
+    },
+    {
+      "added_words": 4,
+      "backend_words": 40,
+      "boolean_words": 40,
+      "name": "opcode_family_SWAP1_0x90_to_SWAP16_0x9F_variant_1",
+      "native_rows": 0,
+      "original_words": 36
+    },
+    {
+      "added_words": 4,
+      "backend_words": 41,
+      "boolean_words": 32,
+      "name": "opcode_family_CODESIZE_0x38__PC_0x58__MSIZE_0x59__GAS_0x5A__PUSH0_0x5F_variant_1",
+      "native_rows": 9,
+      "original_words": 37
+    },
+    {
+      "added_words": 4,
+      "backend_words": 51,
+      "boolean_words": 39,
+      "name": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A_variant_1",
+      "native_rows": 16,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 8,
+      "boolean_words": 0,
+      "name": "declare_scratch_anchor",
+      "native_rows": 3,
+      "original_words": 8
+    },
+    {
+      "added_words": 0,
+      "backend_words": 16,
+      "boolean_words": 16,
+      "name": "declare_scratch_1",
+      "native_rows": 0,
+      "original_words": 16
+    },
+    {
+      "added_words": 0,
+      "backend_words": 151,
+      "boolean_words": 151,
+      "name": "declare_scratch_16",
+      "native_rows": 0,
+      "original_words": 151
+    },
+    {
+      "added_words": 0,
+      "backend_words": 26,
+      "boolean_words": 19,
+      "name": "opcode_JUMP_0x56_variant_1",
+      "native_rows": 5,
+      "original_words": 26
+    },
+    {
+      "added_words": 4,
+      "backend_words": 49,
+      "boolean_words": 42,
+      "name": "opcode_JUMPI_0x57_variant_1",
+      "native_rows": 11,
+      "original_words": 45
+    },
+    {
+      "added_words": 4,
+      "backend_words": 78,
+      "boolean_words": 67,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_0",
+      "native_rows": 24,
+      "original_words": 74
+    },
+    {
+      "added_words": 4,
+      "backend_words": 78,
+      "boolean_words": 68,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_1",
+      "native_rows": 24,
+      "original_words": 74
+    },
+    {
+      "added_words": 4,
+      "backend_words": 78,
+      "boolean_words": 69,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_2",
+      "native_rows": 24,
+      "original_words": 74
+    },
+    {
+      "added_words": 4,
+      "backend_words": 78,
+      "boolean_words": 70,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_alignment_3",
+      "native_rows": 24,
+      "original_words": 74
+    },
+    {
+      "added_words": 8,
+      "backend_words": 37,
+      "boolean_words": 32,
+      "name": "opcode_family_POP_0x50__JUMPDEST_0x5B_completed_next_fault",
+      "native_rows": 4,
+      "original_words": 29
+    },
+    {
+      "added_words": 4,
+      "backend_words": 64,
+      "boolean_words": 51,
+      "name": "opcode_BLOCKHASH_0x40_variant_1",
+      "native_rows": 10,
+      "original_words": 60
+    },
+    {
+      "added_words": 4,
+      "backend_words": 53,
+      "boolean_words": 41,
+      "name": "opcode_BLOBHASH_0x49_variant_1",
+      "native_rows": 8,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 33,
+      "boolean_words": 12,
+      "name": "opcode_family_ADD_0x01__SUB_0x03__LT_0x10__GT_0x11__SLT_0x12__SGT_0x13__EQ_0x14__AND_0x16__OR_0x17__XOR_0x18__BYTE_0x1A__SHL_0x1B__SHR_0x1C__SAR_0x1D_source_fault",
+      "native_rows": 20,
+      "original_words": 33
+    },
+    {
+      "added_words": 0,
+      "backend_words": 22,
+      "boolean_words": 12,
+      "name": "opcode_family_ISZERO_0x15__NOT_0x19__CALLDATALOAD_0x35_source_fault",
+      "native_rows": 9,
+      "original_words": 22
+    },
+    {
+      "added_words": 0,
+      "backend_words": 22,
+      "boolean_words": 14,
+      "name": "opcode_family_MUL_0x02__SIGNEXTEND_0x0B__CLZ_0x1E_source_fault",
+      "native_rows": 9,
+      "original_words": 22
+    },
+    {
+      "added_words": 0,
+      "backend_words": 36,
+      "boolean_words": 10,
+      "name": "opcode_family_ADDRESS_0x30__ORIGIN_0x32__CALLER_0x33__CALLVALUE_0x34__CALLDATASIZE_0x36__CODESIZE_0x38__GASPRICE_0x3A__RETURNDATASIZE_0x3D__COINBASE_0x41__TIMESTAMP_0x42__NUMBER_0x43__PREVRANDAO_0x44__GASLIMIT_0x45__CHAINID_0x46__BASEFEE_0x48__BLOBBASEFEE_0x4A__PC_0x58__MSIZE_0x59__GAS_0x5A__PUSH0_0x5F_source_fault",
+      "native_rows": 24,
+      "original_words": 36
+    },
+    {
+      "added_words": 0,
+      "backend_words": 17,
+      "boolean_words": 11,
+      "name": "opcode_family_PUSH1_0x60_to_PUSH32_0x7F_source_fault",
+      "native_rows": 4,
+      "original_words": 17
+    },
+    {
+      "added_words": 0,
+      "backend_words": 23,
+      "boolean_words": 16,
+      "name": "opcode_family_DUP1_0x80_to_SWAP16_0x9F_source_fault",
+      "native_rows": 6,
+      "original_words": 23
+    },
+    {
+      "added_words": 0,
+      "backend_words": 21,
+      "boolean_words": 13,
+      "name": "opcode_family_JUMP_0x56__JUMPI_0x57_source_fault",
+      "native_rows": 8,
+      "original_words": 21
+    },
+    {
+      "added_words": 0,
+      "backend_words": 21,
+      "boolean_words": 13,
+      "name": "opcode_family_BLOCKHASH_0x40__BLOBHASH_0x49_source_fault",
+      "native_rows": 8,
+      "original_words": 21
+    },
+    {
+      "added_words": 0,
+      "backend_words": 21,
+      "boolean_words": 13,
+      "name": "opcode_family_POP_0x50__JUMPDEST_0x5B_source_fault",
+      "native_rows": 8,
+      "original_words": 21
+    },
+    {
+      "added_words": 4,
+      "backend_words": 96,
+      "boolean_words": 86,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_0",
+      "native_rows": 23,
+      "original_words": 92
+    },
+    {
+      "added_words": 4,
+      "backend_words": 96,
+      "boolean_words": 86,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_1",
+      "native_rows": 23,
+      "original_words": 92
+    },
+    {
+      "added_words": 4,
+      "backend_words": 96,
+      "boolean_words": 86,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_2",
+      "native_rows": 23,
+      "original_words": 92
+    },
+    {
+      "added_words": 4,
+      "backend_words": 96,
+      "boolean_words": 86,
+      "name": "opcode_CALLDATALOAD_0x35_alignment_3",
+      "native_rows": 23,
+      "original_words": 92
+    },
+    {
+      "added_words": 4,
+      "backend_words": 43,
+      "boolean_words": 32,
+      "name": "opcode_MLOAD_0x51_aligned_within",
+      "native_rows": 4,
+      "original_words": 39
+    },
+    {
+      "added_words": 4,
+      "backend_words": 63,
+      "boolean_words": 47,
+      "name": "opcode_MLOAD_0x51_window_0_within",
+      "native_rows": 11,
+      "original_words": 59
+    },
+    {
+      "added_words": 4,
+      "backend_words": 61,
+      "boolean_words": 47,
+      "name": "opcode_MLOAD_0x51_window_1_within",
+      "native_rows": 8,
+      "original_words": 57
+    },
+    {
+      "added_words": 4,
+      "backend_words": 61,
+      "boolean_words": 47,
+      "name": "opcode_MLOAD_0x51_window_2_within",
+      "native_rows": 8,
+      "original_words": 57
+    },
+    {
+      "added_words": 4,
+      "backend_words": 61,
+      "boolean_words": 47,
+      "name": "opcode_MLOAD_0x51_window_3_within",
+      "native_rows": 8,
+      "original_words": 57
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 33,
+      "name": "opcode_MLOAD_0x51_aligned_grow_one",
+      "native_rows": 4,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 64,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_0_grow_one",
+      "native_rows": 11,
+      "original_words": 60
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_1_grow_one",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_2_grow_one",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_3_grow_one",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 33,
+      "name": "opcode_MLOAD_0x51_aligned_grow",
+      "native_rows": 4,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 64,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_0_grow",
+      "native_rows": 11,
+      "original_words": 60
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_1_grow",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_2_grow",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 62,
+      "boolean_words": 48,
+      "name": "opcode_MLOAD_0x51_window_3_grow",
+      "native_rows": 8,
+      "original_words": 58
+    },
+    {
+      "added_words": 4,
+      "backend_words": 49,
+      "boolean_words": 34,
+      "name": "opcode_MSTORE_0x52_aligned_within",
+      "native_rows": 4,
+      "original_words": 45
+    },
+    {
+      "added_words": 4,
+      "backend_words": 72,
+      "boolean_words": 54,
+      "name": "opcode_MSTORE_0x52_window_0_within",
+      "native_rows": 11,
+      "original_words": 68
+    },
+    {
+      "added_words": 4,
+      "backend_words": 70,
+      "boolean_words": 54,
+      "name": "opcode_MSTORE_0x52_window_1_within",
+      "native_rows": 8,
+      "original_words": 66
+    },
+    {
+      "added_words": 4,
+      "backend_words": 70,
+      "boolean_words": 54,
+      "name": "opcode_MSTORE_0x52_window_2_within",
+      "native_rows": 8,
+      "original_words": 66
+    },
+    {
+      "added_words": 4,
+      "backend_words": 70,
+      "boolean_words": 54,
+      "name": "opcode_MSTORE_0x52_window_3_within",
+      "native_rows": 8,
+      "original_words": 66
+    },
+    {
+      "added_words": 4,
+      "backend_words": 50,
+      "boolean_words": 35,
+      "name": "opcode_MSTORE_0x52_aligned_grow_one",
+      "native_rows": 4,
+      "original_words": 46
+    },
+    {
+      "added_words": 4,
+      "backend_words": 73,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_0_grow_one",
+      "native_rows": 11,
+      "original_words": 69
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_1_grow_one",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_2_grow_one",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_3_grow_one",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 50,
+      "boolean_words": 35,
+      "name": "opcode_MSTORE_0x52_aligned_grow",
+      "native_rows": 4,
+      "original_words": 46
+    },
+    {
+      "added_words": 4,
+      "backend_words": 73,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_0_grow",
+      "native_rows": 11,
+      "original_words": 69
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_1_grow",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_2_grow",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 55,
+      "name": "opcode_MSTORE_0x52_window_3_grow",
+      "native_rows": 8,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 54,
+      "boolean_words": 41,
+      "name": "opcode_MSTORE8_0x53_window_0_within",
+      "native_rows": 5,
+      "original_words": 50
+    },
+    {
+      "added_words": 4,
+      "backend_words": 54,
+      "boolean_words": 41,
+      "name": "opcode_MSTORE8_0x53_window_1_within",
+      "native_rows": 5,
+      "original_words": 50
+    },
+    {
+      "added_words": 4,
+      "backend_words": 54,
+      "boolean_words": 41,
+      "name": "opcode_MSTORE8_0x53_window_2_within",
+      "native_rows": 5,
+      "original_words": 50
+    },
+    {
+      "added_words": 4,
+      "backend_words": 54,
+      "boolean_words": 41,
+      "name": "opcode_MSTORE8_0x53_window_3_within",
+      "native_rows": 5,
+      "original_words": 50
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_0_grow_one",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_1_grow_one",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_2_grow_one",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_3_grow_one",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_0_grow",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_1_grow",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_2_grow",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 4,
+      "backend_words": 55,
+      "boolean_words": 42,
+      "name": "opcode_MSTORE8_0x53_window_3_grow",
+      "native_rows": 5,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 38,
+      "boolean_words": 23,
+      "name": "copy_resource_full_aligned_separate",
+      "native_rows": 11,
+      "original_words": 38
+    },
+    {
+      "added_words": 0,
+      "backend_words": 28,
+      "boolean_words": 17,
+      "name": "copy_resource_full_aligned_first",
+      "native_rows": 11,
+      "original_words": 28
+    },
+    {
+      "added_words": 0,
+      "backend_words": 61,
+      "boolean_words": 41,
+      "name": "copy_resource_full_window_0_separate",
+      "native_rows": 18,
+      "original_words": 61
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 33,
+      "name": "copy_resource_full_window_0_first",
+      "native_rows": 15,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 47,
+      "boolean_words": 33,
+      "name": "copy_resource_full_window_0_second",
+      "native_rows": 15,
+      "original_words": 47
+    },
+    {
+      "added_words": 0,
+      "backend_words": 60,
+      "boolean_words": 40,
+      "name": "copy_resource_full_window_1_separate",
+      "native_rows": 18,
+      "original_words": 60
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_1_first",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_1_second",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 60,
+      "boolean_words": 40,
+      "name": "copy_resource_full_window_2_separate",
+      "native_rows": 18,
+      "original_words": 60
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_2_first",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_2_second",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 60,
+      "boolean_words": 40,
+      "name": "copy_resource_full_window_3_separate",
+      "native_rows": 18,
+      "original_words": 60
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_3_first",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 46,
+      "boolean_words": 32,
+      "name": "copy_resource_full_window_3_second",
+      "native_rows": 15,
+      "original_words": 46
+    },
+    {
+      "added_words": 0,
+      "backend_words": 7,
+      "boolean_words": 7,
+      "name": "copy_resource_full_done",
+      "native_rows": 0,
+      "original_words": 7
+    },
+    {
+      "added_words": 0,
+      "backend_words": 39,
+      "boolean_words": 31,
+      "name": "copy_resource_fragment_zero_source_0_target_0",
+      "native_rows": 10,
+      "original_words": 39
+    },
+    {
+      "added_words": 0,
+      "backend_words": 105,
+      "boolean_words": 95,
+      "name": "copy_resource_fragment_separate_source_0_target_0",
+      "native_rows": 36,
+      "original_words": 105
+    },
+    {
+      "added_words": 0,
+      "backend_words": 91,
+      "boolean_words": 82,
+      "name": "copy_resource_fragment_first_source_0_target_0",
+      "native_rows": 33,
+      "original_words": 91
+    },
+    {
+      "added_words": 0,
+      "backend_words": 90,
+      "boolean_words": 84,
+      "name": "copy_resource_fragment_second_source_0_target_0",
+      "native_rows": 33,
+      "original_words": 90
+    },
+    {
+      "added_words": 0,
+      "backend_words": 105,
+      "boolean_words": 95,
+      "name": "copy_resource_fragment_separate_source_1_target_0",
+      "native_rows": 36,
+      "original_words": 105
+    },
+    {
+      "added_words": 0,
+      "backend_words": 91,
+      "boolean_words": 83,
+      "name": "copy_resource_fragment_first_source_1_target_0",
+      "native_rows": 33,
+      "original_words": 91
+    },
+    {
+      "added_words": 0,
+      "backend_words": 90,
+      "boolean_words": 83,
+      "name": "copy_resource_fragment_second_source_1_target_0",
+      "native_rows": 33,
+      "original_words": 90
+    },
+    {
+      "added_words": 0,
+      "backend_words": 105,
+      "boolean_words": 95,
+      "name": "copy_resource_fragment_separate_source_2_target_0",
+      "native_rows": 36,
+      "original_words": 105
+    },
+    {
+      "added_words": 0,
+      "backend_words": 91,
+      "boolean_words": 84,
+      "name": "copy_resource_fragment_first_source_2_target_0",
+      "native_rows": 33,
+      "original_words": 91
+    },
+    {
+      "added_words": 0,
+      "backend_words": 90,
+      "boolean_words": 82,
+      "name": "copy_resource_fragment_second_source_2_target_0",
+      "native_rows": 33,
+      "original_words": 90
+    },
+    {
+      "added_words": 0,
+      "backend_words": 105,
+      "boolean_words": 95,
+      "name": "copy_resource_fragment_separate_source_3_target_0",
+      "native_rows": 36,
+      "original_words": 105
+    },
+    {
+      "added_words": 0,
+      "backend_words": 91,
+      "boolean_words": 85,
+      "name": "copy_resource_fragment_first_source_3_target_0",
+      "native_rows": 33,
+      "original_words": 91
+    },
+    {
+      "added_words": 0,
+      "backend_words": 90,
+      "boolean_words": 81,
+      "name": "copy_resource_fragment_second_source_3_target_0",
+      "native_rows": 33,
+      "original_words": 90
+    },
+    {
+      "added_words": 0,
+      "backend_words": 39,
+      "boolean_words": 31,
+      "name": "copy_resource_fragment_zero_source_0_target_1",
+      "native_rows": 10,
+      "original_words": 39
+    },
+    {
+      "added_words": 0,
+      "backend_words": 103,
+      "boolean_words": 92,
+      "name": "copy_resource_fragment_separate_source_0_target_1",
+      "native_rows": 35,
+      "original_words": 103
+    },
+    {
+      "added_words": 0,
+      "backend_words": 89,
+      "boolean_words": 79,
+      "name": "copy_resource_fragment_first_source_0_target_1",
+      "native_rows": 32,
+      "original_words": 89
+    },
+    {
+      "added_words": 0,
+      "backend_words": 103,
+      "boolean_words": 92,
+      "name": "copy_resource_fragment_separate_source_1_target_1",
+      "native_rows": 35,
+      "original_words": 103
+    },
+    {
+      "added_words": 0,
+      "backend_words": 89,
+      "boolean_words": 80,
+      "name": "copy_resource_fragment_first_source_1_target_1",
+      "native_rows": 32,
+      "original_words": 89
+    },
+    {
+      "added_words": 0,
+      "backend_words": 88,
+      "boolean_words": 80,
+      "name": "copy_resource_fragment_second_source_1_target_1",
+      "native_rows": 32,
+      "original_words": 88
+    },
+    {
+      "added_words": 0,
+      "backend_words": 103,
+      "boolean_words": 92,
+      "name": "copy_resource_fragment_separate_source_2_target_1",
+      "native_rows": 35,
+      "original_words": 103
+    },
+    {
+      "added_words": 0,
+      "backend_words": 89,
+      "boolean_words": 81,
+      "name": "copy_resource_fragment_first_source_2_target_1",
+      "native_rows": 32,
+      "original_words": 89
+    },
+    {
+      "added_words": 0,
+      "backend_words": 88,
+      "boolean_words": 79,
+      "name": "copy_resource_fragment_second_source_2_target_1",
+      "native_rows": 32,
+      "original_words": 88
+    },
+    {
+      "added_words": 0,
+      "backend_words": 103,
+      "boolean_words": 92,
+      "name": "copy_resource_fragment_separate_source_3_target_1",
+      "native_rows": 35,
+      "original_words": 103
+    },
+    {
+      "added_words": 0,
+      "backend_words": 89,
+      "boolean_words": 82,
+      "name": "copy_resource_fragment_first_source_3_target_1",
+      "native_rows": 32,
+      "original_words": 89
+    },
+    {
+      "added_words": 0,
+      "backend_words": 88,
+      "boolean_words": 78,
+      "name": "copy_resource_fragment_second_source_3_target_1",
+      "native_rows": 32,
+      "original_words": 88
+    },
+    {
+      "added_words": 0,
+      "backend_words": 39,
+      "boolean_words": 31,
+      "name": "copy_resource_fragment_zero_source_0_target_2",
+      "native_rows": 10,
+      "original_words": 39
+    },
+    {
+      "added_words": 0,
+      "backend_words": 101,
+      "boolean_words": 89,
+      "name": "copy_resource_fragment_separate_source_0_target_2",
+      "native_rows": 34,
+      "original_words": 101
+    },
+    {
+      "added_words": 0,
+      "backend_words": 87,
+      "boolean_words": 76,
+      "name": "copy_resource_fragment_first_source_0_target_2",
+      "native_rows": 31,
+      "original_words": 87
+    },
+    {
+      "added_words": 0,
+      "backend_words": 101,
+      "boolean_words": 89,
+      "name": "copy_resource_fragment_separate_source_1_target_2",
+      "native_rows": 34,
+      "original_words": 101
+    },
+    {
+      "added_words": 0,
+      "backend_words": 87,
+      "boolean_words": 77,
+      "name": "copy_resource_fragment_first_source_1_target_2",
+      "native_rows": 31,
+      "original_words": 87
+    },
+    {
+      "added_words": 0,
+      "backend_words": 101,
+      "boolean_words": 89,
+      "name": "copy_resource_fragment_separate_source_2_target_2",
+      "native_rows": 34,
+      "original_words": 101
+    },
+    {
+      "added_words": 0,
+      "backend_words": 87,
+      "boolean_words": 78,
+      "name": "copy_resource_fragment_first_source_2_target_2",
+      "native_rows": 31,
+      "original_words": 87
+    },
+    {
+      "added_words": 0,
+      "backend_words": 86,
+      "boolean_words": 76,
+      "name": "copy_resource_fragment_second_source_2_target_2",
+      "native_rows": 31,
+      "original_words": 86
+    },
+    {
+      "added_words": 0,
+      "backend_words": 101,
+      "boolean_words": 89,
+      "name": "copy_resource_fragment_separate_source_3_target_2",
+      "native_rows": 34,
+      "original_words": 101
+    },
+    {
+      "added_words": 0,
+      "backend_words": 87,
+      "boolean_words": 79,
+      "name": "copy_resource_fragment_first_source_3_target_2",
+      "native_rows": 31,
+      "original_words": 87
+    },
+    {
+      "added_words": 0,
+      "backend_words": 86,
+      "boolean_words": 75,
+      "name": "copy_resource_fragment_second_source_3_target_2",
+      "native_rows": 31,
+      "original_words": 86
+    },
+    {
+      "added_words": 0,
+      "backend_words": 39,
+      "boolean_words": 31,
+      "name": "copy_resource_fragment_zero_source_0_target_3",
+      "native_rows": 10,
+      "original_words": 39
+    },
+    {
+      "added_words": 0,
+      "backend_words": 99,
+      "boolean_words": 86,
+      "name": "copy_resource_fragment_separate_source_0_target_3",
+      "native_rows": 33,
+      "original_words": 99
+    },
+    {
+      "added_words": 0,
+      "backend_words": 85,
+      "boolean_words": 73,
+      "name": "copy_resource_fragment_first_source_0_target_3",
+      "native_rows": 30,
+      "original_words": 85
+    },
+    {
+      "added_words": 0,
+      "backend_words": 99,
+      "boolean_words": 86,
+      "name": "copy_resource_fragment_separate_source_1_target_3",
+      "native_rows": 33,
+      "original_words": 99
+    },
+    {
+      "added_words": 0,
+      "backend_words": 85,
+      "boolean_words": 74,
+      "name": "copy_resource_fragment_first_source_1_target_3",
+      "native_rows": 30,
+      "original_words": 85
+    },
+    {
+      "added_words": 0,
+      "backend_words": 99,
+      "boolean_words": 86,
+      "name": "copy_resource_fragment_separate_source_2_target_3",
+      "native_rows": 33,
+      "original_words": 99
+    },
+    {
+      "added_words": 0,
+      "backend_words": 85,
+      "boolean_words": 75,
+      "name": "copy_resource_fragment_first_source_2_target_3",
+      "native_rows": 30,
+      "original_words": 85
+    },
+    {
+      "added_words": 0,
+      "backend_words": 99,
+      "boolean_words": 86,
+      "name": "copy_resource_fragment_separate_source_3_target_3",
+      "native_rows": 33,
+      "original_words": 99
+    },
+    {
+      "added_words": 0,
+      "backend_words": 85,
+      "boolean_words": 76,
+      "name": "copy_resource_fragment_first_source_3_target_3",
+      "native_rows": 30,
+      "original_words": 85
+    },
+    {
+      "added_words": 0,
+      "backend_words": 84,
+      "boolean_words": 72,
+      "name": "copy_resource_fragment_second_source_3_target_3",
+      "native_rows": 30,
+      "original_words": 84
+    },
+    {
+      "added_words": 0,
+      "backend_words": 26,
+      "boolean_words": 22,
+      "name": "copy_resource_dispatch_bulk_forward",
+      "native_rows": 3,
+      "original_words": 26
+    },
+    {
+      "added_words": 0,
+      "backend_words": 26,
+      "boolean_words": 22,
+      "name": "copy_resource_dispatch_bulk_backward",
+      "native_rows": 4,
+      "original_words": 26
+    },
+    {
+      "added_words": 0,
+      "backend_words": 43,
+      "boolean_words": 32,
+      "name": "copy_resource_dispatch_fragment_forward",
+      "native_rows": 15,
+      "original_words": 43
+    },
+    {
+      "added_words": 0,
+      "backend_words": 33,
+      "boolean_words": 27,
+      "name": "copy_resource_dispatch_fragment_backward",
+      "native_rows": 9,
+      "original_words": 33
+    },
+    {
+      "added_words": 0,
+      "backend_words": 25,
+      "boolean_words": 20,
+      "name": "copy_resource_dispatch_zero_bulk",
+      "native_rows": 4,
+      "original_words": 25
+    },
+    {
+      "added_words": 0,
+      "backend_words": 14,
+      "boolean_words": 14,
+      "name": "copy_resource_slice_next",
+      "native_rows": 0,
+      "original_words": 14
+    },
+    {
+      "added_words": 0,
+      "backend_words": 9,
+      "boolean_words": 9,
+      "name": "copy_resource_slice_done",
+      "native_rows": 0,
+      "original_words": 9
+    },
+    {
+      "added_words": 0,
+      "backend_words": 18,
+      "boolean_words": 9,
+      "name": "copy_resource_zero_full",
+      "native_rows": 3,
+      "original_words": 18
+    },
+    {
+      "added_words": 0,
+      "backend_words": 5,
+      "boolean_words": 5,
+      "name": "copy_resource_zero_done",
+      "native_rows": 0,
+      "original_words": 5
+    },
+    {
+      "added_words": 0,
+      "backend_words": 9,
+      "boolean_words": 9,
+      "name": "copy_resource_resume",
+      "native_rows": 0,
+      "original_words": 9
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 44,
+      "name": "opcode_TLOAD_0x5C_variant_1",
+      "native_rows": 0,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 46,
+      "boolean_words": 46,
+      "name": "opcode_SLOAD_0x54_warm",
+      "native_rows": 0,
+      "original_words": 42
+    },
+    {
+      "added_words": 4,
+      "backend_words": 52,
+      "boolean_words": 52,
+      "name": "opcode_SLOAD_0x54_cold",
+      "native_rows": 0,
+      "original_words": 48
+    },
+    {
+      "added_words": 0,
+      "backend_words": 36,
+      "boolean_words": 13,
+      "name": "revert_word",
+      "native_rows": 7,
+      "original_words": 36
+    },
+    {
+      "added_words": 0,
+      "backend_words": 5,
+      "boolean_words": 0,
+      "name": "revert_done",
+      "native_rows": 1,
+      "original_words": 5
+    },
+    {
+      "added_words": 0,
+      "backend_words": 16,
+      "boolean_words": 10,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_empty",
+      "native_rows": 2,
+      "original_words": 16
+    },
+    {
+      "added_words": 0,
+      "backend_words": 33,
+      "boolean_words": 21,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_within",
+      "native_rows": 8,
+      "original_words": 33
+    },
+    {
+      "added_words": 0,
+      "backend_words": 31,
+      "boolean_words": 16,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_grow",
+      "native_rows": 2,
+      "original_words": 31
+    },
+    {
+      "added_words": 0,
+      "backend_words": 17,
+      "boolean_words": 10,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_source_fault",
+      "native_rows": 5,
+      "original_words": 17
+    },
+    {
+      "added_words": 4,
+      "backend_words": 63,
+      "boolean_words": 49,
+      "name": "opcode_MCOPY_0x5E_within",
+      "native_rows": 14,
+      "original_words": 59
+    },
+    {
+      "added_words": 4,
+      "backend_words": 64,
+      "boolean_words": 50,
+      "name": "opcode_MCOPY_0x5E_grow",
+      "native_rows": 14,
+      "original_words": 60
+    },
+    {
+      "added_words": 8,
+      "backend_words": 130,
+      "boolean_words": 107,
+      "name": "opcode_MCOPY_0x5E_pessimistic",
+      "native_rows": 48,
+      "original_words": 122
+    },
+    {
+      "added_words": 4,
+      "backend_words": 68,
+      "boolean_words": 57,
+      "name": "opcode_CODECOPY_0x39_within",
+      "native_rows": 11,
+      "original_words": 64
+    },
+    {
+      "added_words": 4,
+      "backend_words": 69,
+      "boolean_words": 58,
+      "name": "opcode_CODECOPY_0x39_grow",
+      "native_rows": 11,
+      "original_words": 65
+    },
+    {
+      "added_words": 8,
+      "backend_words": 130,
+      "boolean_words": 102,
+      "name": "opcode_CODECOPY_0x39_pessimistic",
+      "native_rows": 46,
+      "original_words": 122
+    },
+    {
+      "added_words": 4,
+      "backend_words": 78,
+      "boolean_words": 65,
+      "name": "opcode_CALLDATACOPY_0x37_within",
+      "native_rows": 15,
+      "original_words": 74
+    },
+    {
+      "added_words": 4,
+      "backend_words": 79,
+      "boolean_words": 66,
+      "name": "opcode_CALLDATACOPY_0x37_grow",
+      "native_rows": 15,
+      "original_words": 75
+    },
+    {
+      "added_words": 8,
+      "backend_words": 147,
+      "boolean_words": 115,
+      "name": "opcode_CALLDATACOPY_0x37_pessimistic",
+      "native_rows": 57,
+      "original_words": 139
+    },
+    {
+      "added_words": 4,
+      "backend_words": 67,
+      "boolean_words": 53,
+      "name": "opcode_RETURNDATACOPY_0x3E_within",
+      "native_rows": 13,
+      "original_words": 63
+    },
+    {
+      "added_words": 4,
+      "backend_words": 68,
+      "boolean_words": 54,
+      "name": "opcode_RETURNDATACOPY_0x3E_grow",
+      "native_rows": 13,
+      "original_words": 64
+    },
+    {
+      "added_words": 8,
+      "backend_words": 145,
+      "boolean_words": 115,
+      "name": "opcode_RETURNDATACOPY_0x3E_pessimistic",
+      "native_rows": 55,
+      "original_words": 137
+    },
+    {
+      "added_words": 4,
+      "backend_words": 29,
+      "boolean_words": 22,
+      "name": "opcode_family_MCOPY_0x5E__CODECOPY_0x39__CALLDATACOPY_0x37_empty",
+      "native_rows": 3,
+      "original_words": 25
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 36,
+      "name": "opcode_RETURNDATACOPY_0x3E_empty",
+      "native_rows": 7,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 57,
+      "boolean_words": 38,
+      "name": "opcode_TSTORE_0x5D_variant_1",
+      "native_rows": 1,
+      "original_words": 53
+    },
+    {
+      "added_words": 0,
+      "backend_words": 59,
+      "boolean_words": 39,
+      "name": "frame_call_return_success",
+      "native_rows": 9,
+      "original_words": 59
+    },
+    {
+      "added_words": 0,
+      "backend_words": 54,
+      "boolean_words": 33,
+      "name": "frame_call_return_failure",
+      "native_rows": 14,
+      "original_words": 54
+    },
+    {
+      "added_words": 0,
+      "backend_words": 16,
+      "boolean_words": 16,
+      "name": "frame_call_return_after_rollback",
+      "native_rows": 0,
+      "original_words": 16
+    },
+    {
+      "added_words": 0,
+      "backend_words": 9,
+      "boolean_words": 9,
+      "name": "declare_journal_head_anchor",
+      "native_rows": 0,
+      "original_words": 9
+    },
+    {
+      "added_words": 0,
+      "backend_words": 4,
+      "boolean_words": 4,
+      "name": "declare_journal_anchor",
+      "native_rows": 0,
+      "original_words": 4
+    },
+    {
+      "added_words": 0,
+      "backend_words": 22,
+      "boolean_words": 22,
+      "name": "declare_journal_1",
+      "native_rows": 0,
+      "original_words": 22
+    },
+    {
+      "added_words": 0,
+      "backend_words": 277,
+      "boolean_words": 277,
+      "name": "declare_journal_16",
+      "native_rows": 0,
+      "original_words": 277
+    },
+    {
+      "added_words": 0,
+      "backend_words": 54,
+      "boolean_words": 39,
+      "name": "helper_SSTORE_0x55_pricing",
+      "native_rows": 20,
+      "original_words": 54
+    },
+    {
+      "added_words": 4,
+      "backend_words": 50,
+      "boolean_words": 35,
+      "name": "opcode_SSTORE_0x55_warm_unchanged",
+      "native_rows": 1,
+      "original_words": 46
+    },
+    {
+      "added_words": 4,
+      "backend_words": 56,
+      "boolean_words": 41,
+      "name": "opcode_SSTORE_0x55_cold_unchanged",
+      "native_rows": 1,
+      "original_words": 52
+    },
+    {
+      "added_words": 4,
+      "backend_words": 76,
+      "boolean_words": 53,
+      "name": "opcode_SSTORE_0x55_warm_changed",
+      "native_rows": 2,
+      "original_words": 72
+    },
+    {
+      "added_words": 4,
+      "backend_words": 79,
+      "boolean_words": 56,
+      "name": "opcode_SSTORE_0x55_cold_changed",
+      "native_rows": 2,
+      "original_words": 75
+    },
+    {
+      "added_words": 0,
+      "backend_words": 29,
+      "boolean_words": 13,
+      "name": "opcode_family_RETURN_0xF3__REVERT_0xFD_memory_fault",
+      "native_rows": 2,
+      "original_words": 29
+    },
+    {
+      "added_words": 0,
+      "backend_words": 6,
+      "boolean_words": 6,
+      "name": "declare_immutable_input_anchor",
+      "native_rows": 0,
+      "original_words": 6
+    },
+    {
+      "added_words": 0,
+      "backend_words": 15,
+      "boolean_words": 15,
+      "name": "declare_immutable_input_1",
+      "native_rows": 0,
+      "original_words": 15
+    },
+    {
+      "added_words": 0,
+      "backend_words": 150,
+      "boolean_words": 150,
+      "name": "declare_immutable_input_16",
+      "native_rows": 0,
+      "original_words": 150
+    },
+    {
+      "added_words": 0,
+      "backend_words": 13,
+      "boolean_words": 13,
+      "name": "declare_persistent_kv_anchor",
+      "native_rows": 0,
+      "original_words": 13
+    },
+    {
+      "added_words": 0,
+      "backend_words": 32,
+      "boolean_words": 18,
+      "name": "declare_persistent_kv_1",
+      "native_rows": 2,
+      "original_words": 32
+    },
+    {
+      "added_words": 0,
+      "backend_words": 332,
+      "boolean_words": 198,
+      "name": "declare_persistent_kv_16",
+      "native_rows": 32,
+      "original_words": 332
+    },
+    {
+      "added_words": 0,
+      "backend_words": 13,
+      "boolean_words": 13,
+      "name": "declare_transient_kv_anchor",
+      "native_rows": 0,
+      "original_words": 13
+    },
+    {
+      "added_words": 0,
+      "backend_words": 28,
+      "boolean_words": 18,
+      "name": "declare_transient_kv_1",
+      "native_rows": 2,
+      "original_words": 28
+    },
+    {
+      "added_words": 0,
+      "backend_words": 268,
+      "boolean_words": 198,
+      "name": "declare_transient_kv_16",
+      "native_rows": 32,
+      "original_words": 268
+    },
+    {
+      "added_words": 0,
+      "backend_words": 13,
+      "boolean_words": 13,
+      "name": "declare_slot_warmth_anchor",
+      "native_rows": 0,
+      "original_words": 13
+    },
+    {
+      "added_words": 0,
+      "backend_words": 26,
+      "boolean_words": 18,
+      "name": "declare_slot_warmth_1",
+      "native_rows": 4,
+      "original_words": 26
+    },
+    {
+      "added_words": 0,
+      "backend_words": 236,
+      "boolean_words": 198,
+      "name": "declare_slot_warmth_16",
+      "native_rows": 64,
+      "original_words": 236
+    },
+    {
+      "added_words": 0,
+      "backend_words": 15,
+      "boolean_words": 15,
+      "name": "declare_original_snapshot_anchor",
+      "native_rows": 0,
+      "original_words": 15
+    },
+    {
+      "added_words": 0,
+      "backend_words": 31,
+      "boolean_words": 20,
+      "name": "declare_original_snapshot_1",
+      "native_rows": 2,
+      "original_words": 31
+    },
+    {
+      "added_words": 0,
+      "backend_words": 301,
+      "boolean_words": 230,
+      "name": "declare_original_snapshot_16",
+      "native_rows": 32,
+      "original_words": 301
+    },
+    {
+      "added_words": 0,
+      "backend_words": 13,
+      "boolean_words": 13,
+      "name": "declare_fresh_zero_persistent_kv_anchor",
+      "native_rows": 0,
+      "original_words": 13
+    },
+    {
+      "added_words": 0,
+      "backend_words": 28,
+      "boolean_words": 18,
+      "name": "declare_fresh_zero_persistent_kv_1",
+      "native_rows": 2,
+      "original_words": 28
+    },
+    {
+      "added_words": 0,
+      "backend_words": 268,
+      "boolean_words": 198,
+      "name": "declare_fresh_zero_persistent_kv_16",
+      "native_rows": 32,
+      "original_words": 268
+    },
+    {
+      "added_words": 0,
+      "backend_words": 1,
+      "boolean_words": 1,
+      "name": "code_empty_anchor",
+      "native_rows": 0,
+      "original_words": 1
+    },
+    {
+      "added_words": 0,
+      "backend_words": 6,
+      "boolean_words": 0,
+      "name": "code_load_empty",
+      "native_rows": 1,
+      "original_words": 6
+    },
+    {
+      "added_words": 0,
+      "backend_words": 5,
+      "boolean_words": 5,
+      "name": "code_load_scan_only_empty",
+      "native_rows": 0,
+      "original_words": 5
+    },
+    {
+      "added_words": 0,
+      "backend_words": 8,
+      "boolean_words": 8,
+      "name": "code_load_direct",
+      "native_rows": 0,
+      "original_words": 8
+    },
+    {
+      "added_words": 0,
+      "backend_words": 17,
+      "boolean_words": 12,
+      "name": "code_load_snapshot",
+      "native_rows": 3,
+      "original_words": 17
+    },
+    {
+      "added_words": 0,
+      "backend_words": 17,
+      "boolean_words": 12,
+      "name": "code_load_scan_only_snapshot",
+      "native_rows": 3,
+      "original_words": 17
+    },
+    {
+      "added_words": 0,
+      "backend_words": 8,
+      "boolean_words": 8,
+      "name": "code_load_after_copy",
+      "native_rows": 0,
+      "original_words": 8
+    },
+    {
+      "added_words": 0,
+      "backend_words": 98,
+      "boolean_words": 92,
+      "name": "code_scan_direct_full",
+      "native_rows": 4,
+      "original_words": 98
+    },
+    {
+      "added_words": 0,
+      "backend_words": 116,
+      "boolean_words": 110,
+      "name": "code_scan_direct_partial",
+      "native_rows": 10,
+      "original_words": 116
+    },
+    {
+      "added_words": 0,
+      "backend_words": 101,
+      "boolean_words": 94,
+      "name": "code_scan_snapshot_full",
+      "native_rows": 4,
+      "original_words": 101
+    },
+    {
+      "added_words": 0,
+      "backend_words": 119,
+      "boolean_words": 112,
+      "name": "code_scan_snapshot_partial",
+      "native_rows": 10,
+      "original_words": 119
+    },
+    {
+      "added_words": 0,
+      "backend_words": 36,
+      "boolean_words": 18,
+      "name": "code_scan_done",
+      "native_rows": 12,
+      "original_words": 36
+    },
+    {
+      "added_words": 0,
+      "backend_words": 35,
+      "boolean_words": 18,
+      "name": "code_scan_only_done",
+      "native_rows": 11,
+      "original_words": 35
+    },
+    {
+      "added_words": 0,
+      "backend_words": 12,
+      "boolean_words": 12,
+      "name": "code_load_hash_complete",
+      "native_rows": 0,
+      "original_words": 12
+    },
+    {
+      "added_words": 8,
+      "backend_words": 88,
+      "boolean_words": 68,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__STATICCALL_0xFA_entry_zero_value",
+      "native_rows": 13,
+      "original_words": 80
+    },
+    {
+      "added_words": 8,
+      "backend_words": 91,
+      "boolean_words": 63,
+      "name": "opcode_DELEGATECALL_0xF4_entry",
+      "native_rows": 5,
+      "original_words": 83
+    },
+    {
+      "added_words": 0,
+      "backend_words": 81,
+      "boolean_words": 81,
+      "name": "declare_cold_frame_profile",
+      "native_rows": 0,
+      "original_words": 81
+    },
+    {
+      "added_words": 0,
+      "backend_words": 43,
+      "boolean_words": 18,
+      "name": "declare_account_fields_1",
+      "native_rows": 2,
+      "original_words": 43
+    },
+    {
+      "added_words": 0,
+      "backend_words": 643,
+      "boolean_words": 258,
+      "name": "declare_account_fields_16",
+      "native_rows": 32,
+      "original_words": 643
+    },
+    {
+      "added_words": 0,
+      "backend_words": 12,
+      "boolean_words": 7,
+      "name": "declare_account_warmth_1",
+      "native_rows": 2,
+      "original_words": 12
+    },
+    {
+      "added_words": 0,
+      "backend_words": 132,
+      "boolean_words": 67,
+      "name": "declare_account_warmth_16",
+      "native_rows": 32,
+      "original_words": 132
+    },
+    {
+      "added_words": 0,
+      "backend_words": 23,
+      "boolean_words": 16,
+      "name": "declare_account_lifecycle_1",
+      "native_rows": 4,
+      "original_words": 23
+    },
+    {
+      "added_words": 0,
+      "backend_words": 308,
+      "boolean_words": 211,
+      "name": "declare_account_lifecycle_16",
+      "native_rows": 64,
+      "original_words": 308
+    },
+    {
+      "added_words": 0,
+      "backend_words": 49,
+      "boolean_words": 26,
+      "name": "call_resolve_zero_value_warm_code_high_address",
+      "native_rows": 1,
+      "original_words": 49
+    },
+    {
+      "added_words": 0,
+      "backend_words": 55,
+      "boolean_words": 32,
+      "name": "call_resolve_zero_value_cold_code_high_address",
+      "native_rows": 1,
+      "original_words": 55
+    },
+    {
+      "added_words": 0,
+      "backend_words": 51,
+      "boolean_words": 25,
+      "name": "call_resolve_zero_value_warm_code_low_address",
+      "native_rows": 8,
+      "original_words": 51
+    },
+    {
+      "added_words": 0,
+      "backend_words": 57,
+      "boolean_words": 31,
+      "name": "call_resolve_zero_value_cold_code_low_address",
+      "native_rows": 8,
+      "original_words": 57
+    },
+    {
+      "added_words": 8,
+      "backend_words": 106,
+      "boolean_words": 82,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_within",
+      "native_rows": 20,
+      "original_words": 98
+    },
+    {
+      "added_words": 8,
+      "backend_words": 109,
+      "boolean_words": 85,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_grow",
+      "native_rows": 22,
+      "original_words": 101
+    },
+    {
+      "added_words": 8,
+      "backend_words": 103,
+      "boolean_words": 79,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within",
+      "native_rows": 20,
+      "original_words": 95
+    },
+    {
+      "added_words": 8,
+      "backend_words": 106,
+      "boolean_words": 82,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow",
+      "native_rows": 22,
+      "original_words": 98
+    },
+    {
+      "added_words": 8,
+      "backend_words": 111,
+      "boolean_words": 87,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_completed_next_fault",
+      "native_rows": 24,
+      "original_words": 103
+    },
+    {
+      "added_words": 8,
+      "backend_words": 108,
+      "boolean_words": 84,
+      "name": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault",
+      "native_rows": 24,
+      "original_words": 100
+    },
+    {
+      "added_words": 0,
+      "backend_words": 19,
+      "boolean_words": 13,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_source_fault",
+      "native_rows": 7,
+      "original_words": 19
+    },
+    {
+      "added_words": 0,
+      "backend_words": 32,
+      "boolean_words": 17,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_output_memory_fault",
+      "native_rows": 4,
+      "original_words": 32
+    },
+    {
+      "added_words": 0,
+      "backend_words": 48,
+      "boolean_words": 23,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_input_memory_fault",
+      "native_rows": 4,
+      "original_words": 48
+    },
+    {
+      "added_words": 0,
+      "backend_words": 31,
+      "boolean_words": 21,
+      "name": "opcode_CALL_0xF1_static_value_fault",
+      "native_rows": 4,
+      "original_words": 31
+    },
+    {
+      "added_words": 0,
+      "backend_words": 29,
+      "boolean_words": 10,
+      "name": "call_resolve_zero_value_account_access_gas_fault",
+      "native_rows": 1,
+      "original_words": 29
+    },
+    {
+      "added_words": 0,
+      "backend_words": 24,
+      "boolean_words": 24,
+      "name": "root_message_success",
+      "native_rows": 0,
+      "original_words": 24
+    },
+    {
+      "added_words": 0,
+      "backend_words": 21,
+      "boolean_words": 14,
+      "name": "root_message_failure_begin",
+      "native_rows": 1,
+      "original_words": 21
+    },
+    {
+      "added_words": 0,
+      "backend_words": 15,
+      "boolean_words": 15,
+      "name": "root_message_after_rollback",
+      "native_rows": 0,
+      "original_words": 15
+    },
+    {
+      "added_words": 4,
+      "backend_words": 47,
+      "boolean_words": 47,
+      "name": "opcode_BALANCE_0x31_warm",
+      "native_rows": 0,
+      "original_words": 43
+    },
+    {
+      "added_words": 4,
+      "backend_words": 53,
+      "boolean_words": 53,
+      "name": "opcode_BALANCE_0x31_cold",
+      "native_rows": 0,
+      "original_words": 49
+    },
+    {
+      "added_words": 4,
+      "backend_words": 48,
+      "boolean_words": 48,
+      "name": "opcode_EXTCODESIZE_0x3B_warm",
+      "native_rows": 0,
+      "original_words": 44
+    },
+    {
+      "added_words": 4,
+      "backend_words": 54,
+      "boolean_words": 54,
+      "name": "opcode_EXTCODESIZE_0x3B_cold",
+      "native_rows": 0,
+      "original_words": 50
+    },
+    {
+      "added_words": 4,
+      "backend_words": 71,
+      "boolean_words": 49,
+      "name": "opcode_EXTCODEHASH_0x3F_warm",
+      "native_rows": 6,
+      "original_words": 67
+    },
+    {
+      "added_words": 4,
+      "backend_words": 77,
+      "boolean_words": 55,
+      "name": "opcode_EXTCODEHASH_0x3F_cold",
+      "native_rows": 6,
+      "original_words": 73
+    },
+    {
+      "added_words": 4,
+      "backend_words": 42,
+      "boolean_words": 42,
+      "name": "opcode_SELFBALANCE_0x47_variant_1",
+      "native_rows": 0,
+      "original_words": 38
+    },
+    {
+      "added_words": 0,
+      "backend_words": 22,
+      "boolean_words": 12,
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_source_fault",
+      "native_rows": 9,
+      "original_words": 22
+    },
+    {
+      "added_words": 0,
+      "backend_words": 17,
+      "boolean_words": 10,
+      "name": "opcode_SELFBALANCE_0x47_source_fault",
+      "native_rows": 5,
+      "original_words": 17
+    },
+    {
+      "added_words": 0,
+      "backend_words": 33,
+      "boolean_words": 19,
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_access_gas_fault",
+      "native_rows": 4,
+      "original_words": 33
+    },
+    {
+      "added_words": 8,
+      "backend_words": 75,
+      "boolean_words": 53,
+      "name": "opcode_BALANCE_0x31_completed_next_fault",
+      "native_rows": 12,
+      "original_words": 67
+    },
+    {
+      "added_words": 8,
+      "backend_words": 76,
+      "boolean_words": 55,
+      "name": "opcode_EXTCODESIZE_0x3B_completed_next_fault",
+      "native_rows": 12,
+      "original_words": 68
+    },
+    {
+      "added_words": 8,
+      "backend_words": 99,
+      "boolean_words": 69,
+      "name": "opcode_EXTCODEHASH_0x3F_completed_next_fault",
+      "native_rows": 18,
+      "original_words": 91
+    },
+    {
+      "added_words": 8,
+      "backend_words": 53,
+      "boolean_words": 38,
+      "name": "opcode_SELFBALANCE_0x47_completed_next_fault",
+      "native_rows": 2,
+      "original_words": 45
+    },
+    {
+      "added_words": 0,
+      "backend_words": 36,
+      "boolean_words": 8,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_depth_limit_soft_failure",
+      "native_rows": 5,
+      "original_words": 36
+    },
+    {
+      "added_words": 0,
+      "backend_words": 69,
+      "boolean_words": 31,
+      "name": "call_resolve_zero_value_warm_empty_code_no_touch",
+      "native_rows": 20,
+      "original_words": 69
+    },
+    {
+      "added_words": 0,
+      "backend_words": 75,
+      "boolean_words": 37,
+      "name": "call_resolve_zero_value_cold_empty_code_no_touch",
+      "native_rows": 20,
+      "original_words": 75
+    },
+    {
+      "added_words": 0,
+      "backend_words": 40,
+      "boolean_words": 14,
+      "name": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_empty_code_complete_no_touch",
+      "native_rows": 5,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 44,
+      "boolean_words": 44,
+      "name": "opcode_EXTCODECOPY_0x3C_empty_warm",
+      "native_rows": 0,
+      "original_words": 40
+    },
+    {
+      "added_words": 4,
+      "backend_words": 50,
+      "boolean_words": 50,
+      "name": "opcode_EXTCODECOPY_0x3C_empty_cold",
+      "native_rows": 0,
+      "original_words": 46
+    },
+    {
+      "added_words": 4,
+      "backend_words": 91,
+      "boolean_words": 70,
+      "name": "opcode_EXTCODECOPY_0x3C_within_warm",
+      "native_rows": 11,
+      "original_words": 87
+    },
+    {
+      "added_words": 4,
+      "backend_words": 97,
+      "boolean_words": 76,
+      "name": "opcode_EXTCODECOPY_0x3C_within_cold",
+      "native_rows": 11,
+      "original_words": 93
+    },
+    {
+      "added_words": 4,
+      "backend_words": 92,
+      "boolean_words": 71,
+      "name": "opcode_EXTCODECOPY_0x3C_grow_warm",
+      "native_rows": 11,
+      "original_words": 88
+    },
+    {
+      "added_words": 4,
+      "backend_words": 98,
+      "boolean_words": 77,
+      "name": "opcode_EXTCODECOPY_0x3C_grow_cold",
+      "native_rows": 11,
+      "original_words": 94
+    },
+    {
+      "added_words": 8,
+      "backend_words": 230,
+      "boolean_words": 129,
+      "name": "opcode_EXTCODECOPY_0x3C_pessimistic",
+      "native_rows": 122,
+      "original_words": 222
+    },
+    {
+      "added_words": 0,
+      "backend_words": 56,
+      "boolean_words": 26,
+      "name": "call_resolve_zero_value_warm_delegation_indicator",
+      "native_rows": 8,
+      "original_words": 56
+    },
+    {
+      "added_words": 0,
+      "backend_words": 62,
+      "boolean_words": 32,
+      "name": "call_resolve_zero_value_cold_delegation_indicator",
+      "native_rows": 8,
+      "original_words": 62
+    },
+    {
+      "added_words": 0,
+      "backend_words": 50,
+      "boolean_words": 19,
+      "name": "call_resolve_delegated_zero_value_warm_ordinary_destination",
+      "native_rows": 8,
+      "original_words": 50
+    },
+    {
+      "added_words": 0,
+      "backend_words": 56,
+      "boolean_words": 25,
+      "name": "call_resolve_delegated_zero_value_cold_ordinary_destination",
+      "native_rows": 8,
+      "original_words": 56
+    },
+    {
+      "added_words": 0,
+      "backend_words": 37,
+      "boolean_words": 11,
+      "name": "call_resolve_delegated_zero_value_warm_native_destination_empty_code",
+      "native_rows": 6,
+      "original_words": 37
+    },
+    {
+      "added_words": 0,
+      "backend_words": 35,
+      "boolean_words": 10,
+      "name": "call_resolve_delegated_zero_value_account_access_gas_fault",
+      "native_rows": 1,
+      "original_words": 35
+    },
+    {
+      "added_words": 0,
+      "backend_words": 6,
+      "boolean_words": 6,
+      "name": "keccak_be_begin_empty",
+      "native_rows": 0,
+      "original_words": 6
+    },
+    {
+      "added_words": 0,
+      "backend_words": 11,
+      "boolean_words": 6,
+      "name": "keccak_be_begin_nonempty",
+      "native_rows": 2,
+      "original_words": 11
+    },
+    {
+      "added_words": 8,
+      "backend_words": 36,
+      "boolean_words": 32,
+      "name": "opcode_SHA3_0x20_empty",
+      "native_rows": 2,
+      "original_words": 28
+    },
+    {
+      "added_words": 8,
+      "backend_words": 51,
+      "boolean_words": 47,
+      "name": "opcode_SHA3_0x20_within",
+      "native_rows": 2,
+      "original_words": 43
+    },
+    {
+      "added_words": 8,
+      "backend_words": 53,
+      "boolean_words": 49,
+      "name": "opcode_SHA3_0x20_grow",
+      "native_rows": 2,
+      "original_words": 45
+    },
+    {
+      "added_words": 8,
+      "backend_words": 119,
+      "boolean_words": 73,
+      "name": "opcode_SHA3_0x20_pessimistic",
+      "native_rows": 55,
+      "original_words": 111
+    },
+    {
+      "added_words": 0,
+      "backend_words": 28,
+      "boolean_words": 12,
+      "name": "helper_SHA3_0x20_resume",
+      "native_rows": 10,
+      "original_words": 28
+    },
+    {
+      "added_words": 0,
+      "backend_words": 52,
+      "boolean_words": 23,
+      "name": "helper_family_CALL_0xF1__STATICCALL_0xFA_resolve_zero_value_warm_existing_empty_touch",
+      "native_rows": 10,
+      "original_words": 52
+    },
+    {
+      "added_words": 0,
+      "backend_words": 58,
+      "boolean_words": 29,
+      "name": "helper_family_CALL_0xF1__STATICCALL_0xFA_resolve_zero_value_cold_existing_empty_touch",
+      "native_rows": 10,
+      "original_words": 58
+    },
+    {
+      "added_words": 0,
+      "backend_words": 45,
+      "boolean_words": 26,
+      "name": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_first_mark",
+      "native_rows": 3,
+      "original_words": 45
+    },
+    {
+      "added_words": 0,
+      "backend_words": 42,
+      "boolean_words": 22,
+      "name": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_already_marked",
+      "native_rows": 3,
+      "original_words": 42
+    },
+    {
+      "added_words": 0,
+      "backend_words": 30,
+      "boolean_words": 8,
+      "name": "opcode_family_CALL_0xF1__STATICCALL_0xFA_existing_empty_touch_depth_limit",
+      "native_rows": 3,
+      "original_words": 30
+    }
+  ]
+}
