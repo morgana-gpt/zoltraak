@@ -398,6 +398,7 @@ version = "0.1.0"
 dependencies = [
  "allocator",
  "experimental_parallel",
+ "experimental_primitives",
  "rayon",
  "rcs",
  "serde",
