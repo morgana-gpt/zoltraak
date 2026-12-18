@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "scope": "actual offline Shanghai host replay; no circuit component visits, IOP or block proof",
+  "block": 18884864,
+  "source_commit": "4e736dd973c4f780dc30dec723a01367eb853b2d",
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "authenticated_parent_sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+  "run_provenance": {
+    "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+    "authenticated_parent_sha256": "ce5aa71682aa29c1e5ab4f8499bb4175d7d60d9c46c288f7d76122db950df407",
+    "files": {
+      "Cargo.toml": "a701169b0c830192565646c98e720f8b4fca4007a45cbe957ca5c7d5f09a0bd4",
+      "Cargo.lock": "1ae16b1e5501549a341d4e773f1ea7dcc647775d24d83a75bbf0dbf3cabd09b6",
+      "src/main.rs": "5da382f600881c1cd9316fde558e4e60aee0232167c4593e94a354635bd2992e",
+      "run.py": "8a51f8d0fe869449af04ba1f79db86c3b0fe9db3a20c476c9e501a36523f98c9"
+    },
+    "binary_sha256": "e41aae9ce25c132ac7f10329200d0251bd7211fba02bb75894fd6946b9ed7de7",
+    "build_command": [
+      "cargo",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "--jobs",
+      "4",
+      "--manifest-path",
+      "/home/codex/work/lean-agents/rsp-offline-replay/tools/rsp-offline-replay/Cargo.toml",
+      "--target-dir",
+      "/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-build-v1"
+    ],
+    "build_seconds": 5.6451971780043095,
+    "native_workers_limit": 4,
+    "address_space_limit_bytes": 25769803776,
+    "source_commit": "4e736dd973c4f780dc30dec723a01367eb853b2d",
+    "rustc_version": "rustc 1.98.1 (48a229cea 2026-09-01)"
+  },
+  "host_opcode_steps": 288527,
+  "distinct_opcode_bytes": 125,
+  "call_create_starts_including_roots": 358,
+  "native_calls": [
+    {
+      "index": 16,
+      "host_frame_id": 1,
+      "code_address": "0x0000000000000000000000000000000000000001",
+      "scheme": "StaticCall",
+      "input_bytes": 128,
+      "gas_limit": 3000,
+      "result": "Return",
+      "gas_remaining": 0,
+      "output_bytes": 32,
+      "output_keccak": "0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc"
+    },
+    {
+      "index": 22,
+      "host_frame_id": 1,
+      "code_address": "0x0000000000000000000000000000000000000001",
+      "scheme": "StaticCall",
+      "input_bytes": 128,
+      "gas_limit": 3000,
+      "result": "Return",
+      "gas_remaining": 0,
+      "output_bytes": 32,
+      "output_keccak": "0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc"
+    }
+  ],
+  "step_or_call_record_truncation": false,
+  "charged_block_gas": 4266500,
+  "raw_signed_envelopes_decoded_reencoded_hashed": 30,
+  "low_s_signatures_recovered": 30,
+  "commitment_checks": [
+    "transaction trie",
+    "typed receipt trie",
+    "logs bloom",
+    "withdrawals trie"
+  ],
+  "withdrawals_applied": 16,
+  "changed_accounts": 99,
+  "final_storage_write_keys": 191,
+  "deleted_accounts": 0,
+  "reset_storage_accounts": 0,
+  "state_root_recomputed_by_this_tool": false,
+  "final_account_changes_sha256": "ee0ad6ec670b3f2fe61f0b1626039d98727198eafd50bfbb397c47f94f4eea9f",
+  "retained_report": {
+    "bytes": 467376870,
+    "sha256": "d8816f7b5d3b38660de8940b2a278d8b366de112aec60c7981dfec6a1e683f6b"
+  },
+  "transaction_files": [
+    {
+      "name": "transaction-00.json",
+      "bytes": 6797941,
+      "sha256": "798e2f59f704d97289d2599e1a44f728c64d40d66bcdbdc6e338dfea163c3fdb"
+    },
+    {
+      "name": "transaction-01.json",
+      "bytes": 9826062,
+      "sha256": "eccae21e8d73885afc9c0681d01ef78ebf298f47abbc9a3ad0c960bd6297a569"
+    },
+    {
+      "name": "transaction-02.json",
+      "bytes": 6271749,
+      "sha256": "1c04a87e48a1a509d59f81a4131fa1f6ef99e7a66b79d2102a7aab3c93713267"
+    },
+    {
+      "name": "transaction-03.json",
+      "bytes": 17931911,
+      "sha256": "9a344633050ce20e1b7648e2f08f9544d64fbaa263ec85d890adac9d88618dc9"
+    },
+    {
+      "name": "transaction-04.json",
+      "bytes": 14642041,
+      "sha256": "d05884ac18a1e6228b2a3180f90afdfb7abb50e0a0f0aa00f46640c89906d197"
+    },
+    {
+      "name": "transaction-05.json",
+      "bytes": 11348021,
+      "sha256": "fd581aece6d0a2809e109a4c0923db42d9057577ac457d5052cd30c709e9d1f8"
+    },
+    {
+      "name": "transaction-06.json",
+      "bytes": 10850207,
+      "sha256": "f18280b6c2b3a555239d0b8b1bef2029a5886c4ebf45f0cf98fb9dc29819b5c2"
+    },
+    {
+      "name": "transaction-07.json",
+      "bytes": 14874404,
+      "sha256": "c86a73fd04952ed9813c159473607363165e0b13c29bec94f736cfe965ca9f23"
+    },
+    {
+      "name": "transaction-08.json",
+      "bytes": 7918001,
+      "sha256": "6edebbc3ce912d32f406b1815f7f07561cae6f13ecf0f54a07edc301ff6307be"
+    },
+    {
+      "name": "transaction-09.json",
+      "bytes": 10786176,
+      "sha256": "f8853b172015d8e01c0e8615981b6bd70ac61ead5d6a7d98ad1f9c6d4d596c6a"
+    },
+    {
+      "name": "transaction-10.json",
+      "bytes": 7902911,
+      "sha256": "6e443aa576962145e7a03886d580c52467056b205fb6348c7a75464a8fd07399"
+    },
+    {
+      "name": "transaction-11.json",
+      "bytes": 11335268,
+      "sha256": "d675258404fa26d0795f386f47db3e0a6759538cf6bd5853192e42eb5da58330"
+    },
+    {
+      "name": "transaction-12.json",
+      "bytes": 8652279,
+      "sha256": "0f974f65cdfff0dd93425cce58d5fd22862cb91464dbb762990fd6e11606ccf1"
+    },
+    {
+      "name": "transaction-13.json",
+      "bytes": 9445272,
+      "sha256": "0fa6d8e9f4873ae715ec5a1b5004d0096600750f9627914845c962cd4f0d45db"
+    },
+    {
+      "name": "transaction-14.json",
+      "bytes": 11461375,
+      "sha256": "d583eba8bf7c4ae60f8c97daf730af206c877d0ff4ca9fe74d9848787b1d651b"
+    },
+    {
+      "name": "transaction-15.json",
+      "bytes": 13420243,
+      "sha256": "2fa57e85f5e47860db6c25f115d20176ee2a342609373749fbfd88dec0e77f58"
+    },
+    {
+      "name": "transaction-16.json",
+      "bytes": 9575158,
+      "sha256": "26e601ee417a340ec16f45bf423dd8f8f06b0828dafb2210134c3ed3b998695a"
+    },
+    {
+      "name": "transaction-17.json",
+      "bytes": 10796789,
+      "sha256": "edba926d54e4248daa8d9572bc6884013140de2bb09ce6fb9b530f856cc01e62"
+    },
+    {
+      "name": "transaction-18.json",
+      "bytes": 5223707,
+      "sha256": "56d5d63deccefcadccb0e7f7da658d2a29818b1af1f33da869895f8265721bfe"
+    },
+    {
+      "name": "transaction-19.json",
+      "bytes": 8356860,
+      "sha256": "3e6925d53108041b6ea519e56c85c7b1c0e9d5d9b5a89be528ad9821f202cc64"
+    },
+    {
+      "name": "transaction-20.json",
+      "bytes": 74861713,
+      "sha256": "b1f65300de116433caf67089b6437b7c9f040811efdb1a846a99c237ec5e62b2"
+    },
+    {
+      "name": "transaction-21.json",
+      "bytes": 5418708,
+      "sha256": "ceb0891badad9017a3154c1a96a896107b5786881ff7f94ae63440f9c56ac3f9"
+    },
+    {
+      "name": "transaction-22.json",
+      "bytes": 10387028,
+      "sha256": "608014bcc0ca2f893df1dc201519be4aa6f245353a2740fde06953336219972a"
+    },
+    {
+      "name": "transaction-23.json",
+      "bytes": 14725332,
+      "sha256": "c839e4a8e61c86b2f07716b1782245c62b22ac5a32cbf0f712ee27203a700183"
+    },
+    {
+      "name": "transaction-24.json",
+      "bytes": 57663234,
+      "sha256": "87d72d1b35b1e662b9410f607f19c8b94f1254f787ec574bdd95c8cf1a1dc83a"
+    },
+    {
+      "name": "transaction-25.json",
+      "bytes": 9262421,
+      "sha256": "d8756e6e3fb7caa7a815e35b7593a815c500976b6f435641e8604d1087447320"
+    },
+    {
+      "name": "transaction-26.json",
+      "bytes": 14164272,
+      "sha256": "39db4ea94807633bdbdab0beebd03206cf0814d1c0f08f1b8e16f82f3bf957d0"
+    },
+    {
+      "name": "transaction-27.json",
+      "bytes": 10372173,
+      "sha256": "1b04fb7fe3730c53feea6365c0230607bd00a78934f5986ae641a64eab0dd1f9"
+    },
+    {
+      "name": "transaction-28.json",
+      "bytes": 8792602,
+      "sha256": "74716193314b44c351739a054f2511d284533113840f601ba3f797d7e9ef98fd"
+    },
+    {
+      "name": "transaction-29.json",
+      "bytes": 2313,
+      "sha256": "b0fb499a0bd2811120e5273fe6172bf56e99c5dce7c341d503732da1c88650f7"
+    }
+  ],
+  "limits": [
+    "Raw MPT/header authentication is the separate input-audit gate",
+    "Updated full state root is checked by separate sparse-MPT reconstruction",
+    "No raw native input/output bytes in this trace revision",
+    "No full memory/intermediate storage snapshots or circuit resource clocks",
+    "Host wall time includes inspection/serialization and is not prover performance"
+  ]
+}

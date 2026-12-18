@@ -1,0 +1,3 @@
+index,host_frame_id,code_address,scheme,input_bytes,gas_limit,result,gas_remaining,output_bytes,output_keccak
+16,1,0x0000000000000000000000000000000000000001,StaticCall,128,3000,Return,0,32,0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc
+22,1,0x0000000000000000000000000000000000000001,StaticCall,128,3000,Return,0,32,0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc

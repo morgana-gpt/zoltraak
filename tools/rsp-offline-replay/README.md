@@ -1,6 +1,6 @@
 # Pinned offline Shanghai reference replay
 
-This standalone tool decodes and executes the 30 original transactions of RSP's Ethereum-mainnet block 18,884,864 using Revm 19.7.0 with `SpecId::SHANGHAI`. It produces host traces and execution receipts. It does not produce circuit witnesses, component visit counts, an IOP or a Zoltraak block proof. The first source checkpoint is uncompiled and unexecuted.
+This standalone tool decodes and executes the 30 original transactions of RSP's Ethereum-mainnet block 18,884,864 using Revm 19.7.0 with `SpecId::SHANGHAI`. It produces host traces and execution receipts. It does not produce circuit witnesses, component visit counts, an IOP or a Zoltraak block proof. The source-first checkpoint was followed by a successful actual replay at `4e736dd973c4f780dc30dec723a01367eb853b2d`; compact evidence is in `benchmarks/real-transactions/rsp-host-replay-v1`.
 
 The exact extracted bundle is 5,361,626 bytes, SHA256 `93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad`, originally imported at corpus checkpoint `5d6c7abfdd1d5d49a5b8658d9702cb8abcfe2ee5`. No chain parameters, signed bytes or fee caps are normalized/re-signed. All transactions are decoded from their raw EIP-2718 envelopes; exact re-encoding and transaction hashes must agree, signatures must have low s, and recovered senders must match the original body. Revm's normal nonce, chain, sender-code, balance, base-fee, fee-cap and beneficiary accounting remain enabled. There is no `transact_preverified`, dev feature, disabled check, SP1 or Reth dependency.
 
