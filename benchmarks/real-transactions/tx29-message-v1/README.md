@@ -58,6 +58,10 @@ For example, `trie_account_decode` has four visits and 5,085 retained packs;
 The number of cold definitions alone misses this difference in area. These
 capacity shares are not shares of proving time. This empty-code transfer
 does not establish whether a block's combined visits fill the same components.
+The same 35 definitions contribute 2,639 of 58,806 source witness words
+(4.5%) and 710,459 of 9,919,523 explicit matrix-entry invocations (7.2%).
+Pack capacity, witness size and linear work give different weights to this
+tail; a timing claim requires the corresponding IOP measurement.
 
 The single acceptance gate took 315 ms proving and 178 ms verifying, after
 19.05 s key construction. There was no warmup or repeated performance study.
