@@ -1188,6 +1188,56 @@ fn phase_kernel(
     Ok((step, frames, messages))
 }
 
+/// Existing distinct-account transfer entries append exactly two records.
+/// Authenticate their cleared triples under the actual root demand24; the
+/// existing-recipient metadata append remains an exact inactive third pair.
+fn transfer_journal_stamps(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    head: &[u64],
+    clock: u64,
+) -> Result<[u64; 2]> {
+    require(
+        head.len() == 4
+            && head[0] == 21
+            && head[1] == p.admission.run
+            && l.owned
+                .get(&21)
+                .is_some_and(|current| current.as_slice() == head)
+            && l.journal_demand.len() == 4
+            && l.journal_demand[..2] == [24, head[1]],
+        "transfer journal lacks its actual head/demand",
+    )?;
+    let mut stamps = [0; 2];
+    for (offset, stamp) in stamps.iter_mut().enumerate() {
+        let index = head[3]
+            .checked_add(offset as u64)
+            .ok_or_else(|| invalid("transfer journal index overflow"))?;
+        require(
+            index < l.journal_demand[2],
+            "transfer exceeds journal declaration limit",
+        )?;
+        if !l.memory.contains_key(&(8, head[1], index)) {
+            refresh_journal(program, names, p, l, Some(index))?;
+        }
+        *stamp = l.read(8, head[1], index)?[4];
+        require(
+            *stamp < clock,
+            "transfer journal history is not earlier than entry",
+        )?;
+        for namespace in 8..=10 {
+            let row = l.read(namespace, head[1], index)?;
+            require(
+                row[4] == *stamp && row[5..9] == [0; 4],
+                "transfer needs coupled genuinely cleared journal triples",
+            )?;
+        }
+    }
+    Ok(stamps)
+}
+
 /// A no-opcode ordinary child is completed by the actual empty-transfer
 /// kernel. It does not acquire a circuit frame, lease25, halt16 or copy job.
 fn complete_empty_transfer(
@@ -1350,17 +1400,14 @@ fn resolve_and_enter_call(
     )?;
     let empty = metadata[13] == 0;
     let has_value = prepared[24..28] != [0; 4];
-    if (!empty && has_value) || (empty && !has_value) {
+    if empty && !has_value {
         return Ok((
             vec![],
             vec![vec![]; names.len()],
             json!({
             "phase":"unsupported_call_entry","prepared_packet":prepared,
-            "target_metadata":metadata,"reason":if empty {
-                "zero-value empty-code entry is not installed"
-            } else {
-                "nonempty-code value-transfer entry is not installed"
-            },"child_launched":false}),
+            "target_metadata":metadata,"reason":"zero-value empty-code entry is not installed",
+            "child_launched":false}),
         ));
     }
     let properties = if empty {
@@ -1496,6 +1543,22 @@ fn resolve_and_enter_call(
     )?;
     let code = l.read(5, resolved[33], 0)?.to_vec();
     let head = l.owned.get(&21).unwrap().clone();
+    let transfer = if has_value {
+        require(
+            prepared[4] == 0xf1 && context_owner != owner && resolved[42] == 1,
+            "positive nonempty entry supports distinct existing CALL recipients only",
+        )?;
+        let target_balance = kv_word(l, 16, owner, scope, 0)?;
+        let target_metadata = kv_word(l, 16, owner, scope, 2)?;
+        require(
+            target_metadata[11..15] == resolved[39..43],
+            "transfer entry metadata differs from actual resolver packet",
+        )?;
+        let stamps = transfer_journal_stamps(program, names, p, l, &head, resolved[3])?;
+        Some((target_balance, target_metadata, stamps))
+    } else {
+        None
+    };
     let mut args = resolved[1..].to_vec();
     args.extend([depth[5], depth[4]]);
     args.extend(&sender_balance[11..15]);
@@ -1509,9 +1572,20 @@ fn resolve_and_enter_call(
     args.extend([code[4], 0, head[3]]);
     args.extend([0; 49]);
     args.push(head[2]);
-    require(args.len() == 120, "plain entry raw ABI length")?;
+    if let Some((balance, metadata, stamps)) = &transfer {
+        args[70..74].copy_from_slice(&balance[11..15]);
+        args[74] = balance[10];
+        args[75] = metadata[10];
+        args[112..114].copy_from_slice(stamps);
+    }
+    let entry_name = if has_value {
+        "helper_CALL_0xF1_entry_transfer"
+    } else {
+        "call_entry_plain"
+    };
+    require(args.len() == 120, "nonempty entry raw ABI length")?;
     let (entry_step, entry_frames, entry_messages) =
-        phase_kernel(program, names, "call_entry_plain", args)?;
+        phase_kernel(program, names, entry_name, args)?;
     require(
         unique(&entry_messages.receives, 29)? == resolved
             && unique(&entry_messages.receives, 27)? == allocator,
@@ -1547,7 +1621,19 @@ fn resolve_and_enter_call(
             "child initial field lacks actual emitted declaration authority",
         )?;
     }
-    l.apply(&entry_messages, "call_entry_plain", 2)?;
+    l.apply(&entry_messages, entry_name, 2)?;
+    require(
+        l.owned.get(&21)
+            == Some(&vec![
+                21,
+                parent.run,
+                resolved[3] + 1,
+                head[3]
+                    .checked_add(if has_value { 2 } else { 0 })
+                    .ok_or_else(|| invalid("entry journal top overflow"))?,
+            ]),
+        "nonempty entry advanced a different journal frontier/top",
+    )?;
     let lease = unique(&entry_messages.sends, 25)?;
     require(
         lease == [25, parent.run, child] && l.child_leases.insert(child, lease.clone()).is_none(),
@@ -1579,6 +1665,7 @@ fn resolve_and_enter_call(
         json!({"phase":"child_entered","parent_frame":parent.frame,
         "child_host_frame":next_step["host_frame_id"],"child_circuit_frame":child,"child_control":l.control,
         "resolved_packet":resolved,"saved_parent":saved,"child_lease":lease,"child_gas_bound":true,
+        "entry_component":entry_name,"value_transfer":has_value,
         "source":"actual resolver/entry and emitted cold declarations; no host allocator/history authority"}),
     ))
 }
