@@ -1,7 +1,7 @@
 //! Closed-form contraction of rank-one chiplet word claims through both tilings.
 //!
 //! A term is scale · eq(point, chiplet_address) on one chiplet port. Ring-switched
-//! claims have64 such Frobenius terms; ordinary word claims need one per port.
+//! claims have 64 such Frobenius terms; ordinary word claims need one per port.
 //! The verifier walks public matrix nonzeros and dyadic blocks, never visits.
 use super::{
     dyadic::WordLayout,
@@ -85,6 +85,37 @@ impl WordLayout<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// Contract only the known affine offsets of the public image map.
+    ///
+    /// On a tile with `free` visit coordinates, summing the rank-one weights
+    /// over those coordinates gives one. Its contribution is therefore the
+    /// image-row constant times `scale * eq(point[free..], dense_offset >> free)`.
+    /// Extra point coordinates remain fixed to zero, as in evaluate_pullback.
+    /// No compact primary point, source address, or matrix nonzero is needed.
+    pub fn affine_constant(&self, terms: &[Rank1Term]) -> Result<E> {
+        let mut constant = E::ZERO;
+        for term in terms {
+            let shape = &self.shapes[self.validate_term(term)?];
+            if term.scale == E::ZERO {
+                continue;
+            }
+            for tile in &shape.tiles {
+                let component = &self.components[tile.component as usize];
+                let invocation = &component.invocations[tile.invocation as usize];
+                let expression =
+                    &component.matrix.rows[invocation.image_rows[usize::from(term.port)] as usize];
+                if expression.constant == 0 {
+                    continue;
+                }
+                let free = usize::from(tile.visit_log);
+                let image_weight =
+                    term.scale * eq_index(&term.point[free..], tile.dense_offset >> free);
+                constant += multiply_extension_word(image_weight, expression.constant);
+            }
+        }
+        Ok(constant)
     }
 
     /// Return (MLE of the compact primary coefficients at compact_point,
