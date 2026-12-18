@@ -4,7 +4,7 @@
 
 This is a direct [Word DSL component family](Word-DSL.md#component-and-visit). Its instructions lower to the existing fixed chiplets; stack, code, context, account and warmth accesses are inline [resource ports](Word-DSL.md#outputs-resource-ports-and-calls). No native account-lookup predicate, separate read component or new chiplet is introduced.
 
-Ten source bodies currently pass Lean typechecking, export and fixed-registry image compilation. Connected full proofs are being constructed. This checkpoint does not claim EVM equivalence, authenticated account initialization, completed-next-fault coverage or EXTCODECOPY.
+Ten source bodies pass Lean typechecking, export and fixed-registry image compilation. One complete conditional provider-backed proof accepts all ten bodies over 16 scenarios and 18 client visits. Twelve generated false proofs and twelve native guards reject. This checkpoint does not claim EVM equivalence, authenticated account initialization, completed-next-fault coverage or EXTCODECOPY.
 
 ## Definition 1. Account record
 
@@ -55,4 +55,12 @@ A successful operation followed by an undefined successor must preserve that ope
 | SELFBALANCE source fault | 17 | 41 | 1 |
 | Shared account-access-gas fault | 33 | 60 | 4 |
 
-These are compiled layout counts, not component visits, Boolean rows or proof-time measurements. [Source compilation metadata](../benchmarks/word-chiplets/account-reads-source-validation.json) binds the exact source/export hashes. Complete provider-backed proofs and forged-result/history controls remain pending at this source-only checkpoint.
+These are compiled layout counts, not component visits, Boolean rows or proof-time measurements. [Source compilation metadata](../benchmarks/word-chiplets/account-reads-source-validation.json) binds the exact source/export hashes. The historical source-only metadata is followed by the provider-backed proof checkpoint below.
+
+## Conditional provider-backed proof checkpoint
+
+The [exact fixture and boundaries](https://github.com/morgana-gpt/zoltraak/blob/de766e594dc56e756e77adf15a74ed6466b2ac0b/benchmarks/word-chiplets/account_reads_provider_check.rs#L160-L209) close current-account histories for seven owners, warmth in two transaction scopes, and one six-row journal declaration/head/triple chain. Actual cold-to-warm BALANCE and EXTCODESIZE control/stack/code chains end in STOP. Fault cases feed the actual shared fault. The accepted complete proof is 89,552 bytes.
+
+[Proof provenance and cases](https://github.com/morgana-gpt/zoltraak/blob/377aef1dd47580bef48631702ab94646db514ba1/benchmarks/word-chiplets/account-reads-provider.metadata.json#L101-L148) cover absent/existing-empty/funded-empty/nonce-only/nonempty-code hashes, equal nonzero balance limbs, maximum balance and code size, ignored high address bits, static SELFBALANCE ownership and exact gas boundaries. A cold gas failure preserves warmth before a later cold success. Forged facts, values, scopes, journal state and missing/duplicated authority fail.
+
+Admitted account/warm facts, the single journal authority, and control/stack/code/context snapshots remain explicit inputs. The proof does not derive initial warmth from a signed transaction or authenticate an MPT/state root. Its frozen runtime is source 7780152c65e3ca9e463449ac5ff0710b1a0b9e7c with all 92 linked-library hashes checked. [Metadata](../benchmarks/word-chiplets/account-reads-provider.metadata.json) binds source/export/proof hashes; full artifacts are retained outside Git.

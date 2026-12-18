@@ -97,10 +97,10 @@
   "retained_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/account-reads-v1",
   "lean_version": "4.36.0",
   "lean_module_checked": "ZkEvm.WordDsl.AccountReads",
-  "complete_proof_status": "pending",
   "source_sha256": {
     "ZoltraakEVM/ZkEvm/WordDsl/AccountReads.lean": "aaf093ebd2d1e80fe258c02242d7ee3afe1d53054f49eb23339ae4f73eee5c3b",
     "ZoltraakEVM/ExportWordAccountReads.lean": "21c7f9afd2e8e5550b51a2da5ef1fb6f618279112bf4e75671722d6919c934de"
   },
-  "source_export_sha256": "9f05336805cc238c4df3ce3ade0ccdff652aa56b9dd38911605ad8509b88d7d5"
+  "source_export_sha256": "9f05336805cc238c4df3ce3ade0ccdff652aa56b9dd38911605ad8509b88d7d5",
+  "complete_proof_status_at_source_checkpoint": "pending"
 }
