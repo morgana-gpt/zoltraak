@@ -164,7 +164,7 @@ Successful nonzero-value transfer, the other resolution/entry domains, root admi
 
 ## Implemented zero-value target lookup
 
-A **target lookup** consumes a [prepared packet](#packet-fields), accesses the target's account metadata and transaction-scoped account warmth, pays the immediate account-access charge, clears the parent's return data, and emits the next packet. The current [two direct sources](https://github.com/morgana-gpt/zoltraak/blob/14728daf8a5fad439d7d49036806863cb625adcd/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L21-L105) implement zero explicit value, an existing account with positive code size/owner, and a zero delegation property. They cover ordinary addresses with a nonzero upper 96-bit portion, which excludes every native address in the selected profile. Other low addresses, empty accounts/code, delegation, nonzero value and lookup failure remain separate conformations.
+A **target lookup** consumes a [prepared packet](#packet-fields), accesses the target's account metadata and transaction-scoped account warmth, pays the immediate account-access charge, clears the parent's return data, and emits the next packet. The current [four direct sources](https://github.com/morgana-gpt/zoltraak/blob/9bf34e9166541ef267e03bfb556007040f16e8f7/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L22-L127) implement zero explicit value, an existing account with positive code size/owner, and a zero delegation property. The original high-address variants require a nonzero upper 96-bit portion. Rare low-address variants now check exact native-set nonmembership as described below. Together they cover every nonnative address in the selected profile. Empty accounts/code, delegation and nonzero value remain separate conformations; access-gas failure is implemented above.
 
 The warm source consumes warmth one and charges 100 gas. The cold source consumes warmth zero, charges 2600 gas and writes warmth one. Each subtracts from the packed hot carrier immediately and checks the carry at bit 32, so a low-gas borrow cannot silently change stack height or paid memory extent. The exact OR of the two upper address limbs is checked through AND plus affine XOR; no independent nonnative flag is guessed. The metadata decoder checks Range33 and its low-32 slice, then requires existence one and positive code size. The original full code size and its code-object binding remain admission obligations, as described under [account fields](#account-fields-and-cold-context).
 
@@ -174,14 +174,30 @@ The cold source consumes the actual owned journal head and one header/key/previo
 
 | Source | Committed primary words | Arithmetic port-image words |
 | --- | ---: | ---: |
-| Warm ordinary-code lookup | 49 | 74 |
-| Cold ordinary-code lookup | 55 | 89 |
+| Warm high-address lookup | 49 | 74 |
+| Cold high-address lookup | 55 | 89 |
+| Warm low-address lookup | 51 | 89 |
+| Cold low-address lookup | 57 | 104 |
 
 These are local source geometry counts, not new fixed chiplet families or an end-to-end EVM speed estimate. Account metadata, code properties, return fields and journal values are resource tuples; they do not require separate read/write service components.
 
 Three complete WHIR proofs connect warm CALL, cold CALLCODE and cold CALL with an undefined first child opcode to the implemented [entry](#implemented-zero-value-entry), actual fixed cold provider, child STOP/shared fault, packed return, copy completion and parent STOP. Actual account-field/warmth declarations and journal head/triple declarations close those histories. Their external authority consists of the admitted raw account/warmth facts and one channel-108 head authorization; individual account/warmth or journal cell endpoints are not left external. Seven fresh forged provider/scope/epoch or missing-provider proofs reject, and 45 source-admission guard cases reject. The cold failure proof retains journal mark one and warmth one.
 
 This checkpoint starts at a valid prepared packet and existing parent/code snapshots. It does not establish preparation, account/MPT authentication, the admitted VM code-object binding, settlement or whole-block allocator admission. Its retained replay and exact provenance are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-resolution-zero-v1`.
+
+### Exact low-address native exclusion
+
+The selected semantic registry is explicit: [nativeAddress](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/EVM/Frames.lean#L6-L7) is true exactly at addresses 1 through 17 and 256. This is the declared semantic set, independently of which accelerators are implemented. The [older circuit matcher](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L22-L28) agrees.
+
+A **low address** has zero upper 96 bits in its actual 160-bit EVM address. The remaining low word a is a full unsigned 64-bit value. For that domain, nonmembership is exactly (a < 18) = (a = 0), together with a ≠ 256. The [rare classifier](https://github.com/morgana-gpt/zoltraak/blob/9bf34e9166541ef267e03bfb556007040f16e8f7/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L52-L62) uses the existing unsigned comparison and exact zero tests. Its [two assertions](https://github.com/morgana-gpt/zoltraak/blob/9bf34e9166541ef267e03bfb556007040f16e8f7/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L111-L127) enforce that condition. Zero is therefore allowed; native 17 and 256 are excluded.
+
+The upper two address coordinates are literal zero in the incoming/outgoing packet and account/journal tuples, so the rare caller allocates no unused upper-address advice or duplicate high-word range check. Bits 160 through 255 of the original stack operand remain authenticated at preparation and are discarded by the actual address conversion. Those discarded bits cannot turn a native address into an ordinary high address.
+
+Both original high-address source objects remain byte-for-byte unchanged. The low variants reuse the same metadata/code-property reads, immediate account charge, return-data clearing, warmth update and pre-child cold journal append. No native execution, empty-code/touch case, permission primitive, channel or packet shape is added.
+
+Ten complete WHIR proofs connect warm/cold low targets 0, 18, 255, 257 and 2⁶⁴−1 through real preparation, typed account/warmth/journal providers, ordinary or DELEGATECALL entry, actual child execution and packed return. All original operands contain nonzero discarded high bits. Every declared native address rejects; separate discarded-high-bit inputs for 17 and 256 still decode to native addresses and reject. Forty-eight false proofs reject, including flipped computed membership flags while the resource statement stays unchanged; 272 source guards reject. Retained replay, exact native set and runtime provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-low-address-v1`.
+
+The account/code authentication and root/allocator authority boundaries remain unchanged. Empty-code and touch/lifecycle behavior require their separate reference-based boundary before implementation.
 
 ## DELEGATECALL and inherited context
 
@@ -225,7 +241,7 @@ Eight complete WHIR proofs pass: the five prior ordinary opcode traces under the
 
 The parent caller differs from both storage owner and target; the inherited CALLVALUE is nonzero; parent epoch is 2⁶⁴−2 while original recipient epoch is 2⁶⁴−1. Inherited static mode and transaction scope are preserved. Thirty-nine fresh forged inheritance/state/helper/provider or missing-history proofs reject; 208 source guards reject. Ordinary source records stay unchanged except for the three named replacements. Retained replay, replacement map and exact runtime provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-delegate-v1`.
 
-Account/code authentication, root admission/coverage, global allocator authority, settlement, successful nonzero explicit-value calls and low/native/empty/delegated targets remain separate work. The zero-explicit-value depth-limit outcome is implemented below.
+Account/code authentication, root admission/coverage, global allocator authority, settlement, successful nonzero explicit-value calls and native/empty/delegated targets remain separate work. The zero-explicit-value depth-limit outcome is implemented below.
 
 ## Depth-limit soft failure
 
@@ -237,7 +253,7 @@ The body uses 37 primary words and 39 arithmetic port-image words. It makes one 
 
 Eight complete WHIR proofs cover every CALL-family byte with normal/fault continuations, real warm/cold lookup, real growth where applicable, typed account/warmth providers and actual journal declarations. They finish at parent STOP or shared fault, preserve result zero, and retain post-lookup gas until a cached fault discards it. Six fresh forged depth/result/gas/dispatch/warmth or missing-history proofs reject; sixty-four source-admission guards reject. Retained replay/provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-depth-soft-v1`.
 
-Root/account/code admission, global reachability, successful nonzero-value balance/transfer cases and the remaining low/native/empty/delegated-code domains remain outside this checkpoint.
+Root/account/code admission, global reachability, successful nonzero-value balance/transfer cases and the remaining native/empty/delegated-code domains remain outside this checkpoint.
 
 ## Implemented zero-value entry
 

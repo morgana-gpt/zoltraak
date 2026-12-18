@@ -1,0 +1,194 @@
+{
+  "fresh_forged_inheritance_state_helper_provider_or_missing_history_rejected": 48,
+  "geometry": [
+    {
+      "arithmetic_images": 74,
+      "primary_words": 49,
+      "source": "call_resolve_zero_value_warm_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 55,
+      "source": "call_resolve_zero_value_cold_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 51,
+      "source": "call_resolve_zero_value_warm_code_low_address"
+    },
+    {
+      "arithmetic_images": 104,
+      "primary_words": 57,
+      "source": "call_resolve_zero_value_cold_code_low_address"
+    }
+  ],
+  "ignored_high_operand_native_conversions_rejected": 2,
+  "proofs": [
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90688,
+      "target_address": 0,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 114176,
+      "target_address": 0,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90744,
+      "target_address": 18,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115624,
+      "target_address": 18,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 88880,
+      "target_address": 255,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115984,
+      "target_address": 255,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90688,
+      "target_address": 257,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 1,
+      "proof_bytes": 116600,
+      "target_address": 257,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90400,
+      "target_address": 18446744073709551615,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 116360,
+      "target_address": 18446744073709551615,
+      "undefined_child_opcode": false
+    }
+  ],
+  "scope": "Zero-explicit-value ordinary nonempty/nonnative low-address targets, with upper address limbs literally zero. The exact selected native set is 1 through 17 and 256; (low < 18) = (low = 0), together with low != 256, excludes precisely that set. Full original operands retain discarded bits above the 160-bit address. Real preparation, account/warmth/journal providers, unchanged entry and child/return flows are connected. Account/code/root authentication and allocator authority remain external.",
+  "selected_native_set": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    256
+  ],
+  "source_guard_rejections": 272,
+  "source_commit": "9bf34e9166541ef267e03bfb556007040f16e8f7",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "compiled_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+  "compiled_library_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "registry_reference": {
+    "commit": "6080ee46b8d0868abe1bff278476c38be2fbeec1",
+    "path": "ZoltraakEVM/ZkEvm/EVM/Frames.lean",
+    "lines": [
+      6,
+      7
+    ]
+  },
+  "both_high_address_source_objects_unchanged": true,
+  "measured_performance": false,
+  "files": {
+    "sources.json": "48ab0f4843e60b1e4dc25de4da2ff0a54f5e63fa3d34ca30e78a91be4ed20b00",
+    "report.json": "226200122619687c5c4fe8690b2e171d169452dae3aba4cf78bfc9b153eff93e",
+    "fixtures.json": "269b7f45d54488af18e5de39f1fa4da3f4025f3b594a51c8443590617a3c41a2",
+    "base_delegate_fixtures.json": "d86b940dc8ebf1b8c52fb19b82dfdcc78c22884d3f89aa9a2a9acd4aa35883df",
+    "make_fixtures.py": "4132c29a6e8747f117f9e6b75cda750a50094d568aa3f48f53f623d72961d987",
+    "export.lean": "eb2f9392d88b7763ed11dbedb688665855b9d055451344eb0a08567430856f78",
+    "replay.rs": "f466b9833a2f7c8fcb2a5a3e6549993a02a119620ac894e05bf34ec0bf704e73"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-low-address-v1"
+}
