@@ -34,19 +34,26 @@ impl<'point> SparseEquality<'point> {
 }
 
 /// Bound to one image point and shared across its affine and matrix checks.
-pub(super) struct ImageWeights<'point> {
+pub(super) struct ImageWeights {
     components: Vec<E>,
-    rows: SparseEquality<'point>,
+    rows: Vec<E>,
 }
-impl<'point> ImageWeights<'point> {
-    pub(super) fn new(row: &'point [E], component: &[E], component_count: usize) -> Self {
+impl ImageWeights {
+    pub(super) fn new(row: &[E], component: &[E], components: &[ComponentImages]) -> Self {
+        // Actual public rows already occupy this space. In contrast, a huge
+        // declared column width may have only a handful of referenced indices.
+        let row_count = components
+            .iter()
+            .map(|c| c.matrix.rows.len())
+            .max()
+            .unwrap_or(0);
         Self {
-            components: weight_table::scaled_eq_prefix(component, component_count, E::ONE),
-            rows: SparseEquality::new(row),
+            components: weight_table::scaled_eq_prefix(component, components.len(), E::ONE),
+            rows: weight_table::scaled_eq_prefix(row, row_count, E::ONE),
         }
     }
     pub(super) fn affine_at(
-        &mut self,
+        &self,
         components: &[ComponentImages],
         used: &[BTreeSet<usize>],
         live: impl Iterator<Item = (usize, E)>,
@@ -57,14 +64,14 @@ impl<'point> ImageWeights<'point> {
             for &row in &used[component] {
                 let constant = components[component].matrix.rows[row].constant;
                 if constant != 0 {
-                    out += mul(mul(component_scale, self.rows.at(row)), E::new(constant, 0));
+                    out += mul(mul(component_scale, self.rows[row]), E::new(constant, 0));
                 }
             }
         }
         out
     }
     pub(super) fn matrix_at(
-        &mut self,
+        &self,
         components: &[ComponentImages],
         used: &[BTreeSet<usize>],
         column: &[E],
@@ -89,7 +96,7 @@ impl<'point> ImageWeights<'point> {
                         E::new(entry.coefficient, 0),
                     );
                 }
-                out += mul(mul(component_scale, self.rows.at(row)), value);
+                out += mul(mul(component_scale, self.rows[row]), value);
             }
         }
         out
