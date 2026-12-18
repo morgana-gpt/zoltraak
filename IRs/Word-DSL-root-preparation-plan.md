@@ -56,10 +56,13 @@ An **admitted transaction input** binds this transaction identity to:
   to those actual transaction bytes. Owner/base are VM embedding labels,
   not additional signed Ethereum fields.
 
-Signature recovery, typed-envelope/RLP validation and transaction commitment
-binding remain missing producers. Until supplied, an experiment may assume
-exact owned literal admission inputs and must state that conditional scope.
-There is no private Boolean that substitutes for the actual admission.
+The [type-2 header closure](Word-DSL-header-catalogue.md) now binds actual
+RLP fields, complete data/access-list counts and fee arithmetic to immutable
+signed bytes. It does not authenticate the signing hash, signature, block
+context or account state. Other envelope types and transaction commitment
+binding remain missing producers. Until supplied, an experiment must state
+its exact owned literal admission assumptions. There is no private Boolean
+that substitutes for actual admission.
 
 The fixed fork profile must select intrinsic/floor and authorization rules.
 Existing message execution does not implement that full transaction profile.
@@ -100,8 +103,11 @@ Blob envelopes must additionally validate their own cap/affordability and
 actual nonrefundable charge before claiming coverage of that profile.
 
 The current chiplets do not make a 32-by-256-bit integer product into a
-single field product. A real bounded integer lowering or distinguished
-certified multiplier is required. No opaque price predicate is proposed.
+single field product. The [checked bounded integer helper](https://github.com/morgana-gpt/zoltraak/blob/078304a2b9f4a4001fd404716e5f98e2da81d33d/IRs/Word-DSL-gas-price-product.md#L5-L49)
+now supplies that full five-limb product using existing Narrow21, addition
+and slice operations. Its pure proof gate does not yet perform the funded
+comparison, debit actual sender histories or issue preparation authority.
+No opaque price predicate is used.
 Sender code eligibility is also a real account/code check under the
 selected fork; signature recovery alone establishes neither that condition
 nor funding or the current nonce.
