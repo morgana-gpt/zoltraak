@@ -120,7 +120,7 @@ impl Builder<'_> {
         let execution = self.program.run(id as u32, &inputs, |_, site, context, count|
             integers::witness_advice(site, context, count))?;
         let declares_memory = matches!(component, "code_scan_direct_first" | "code_scan_direct_rest"
-            | "code_scan_done" | "root_environment_declare");
+            | "code_scan_done" | "code_load_hash_complete" | "root_environment_declare");
         self.record(json!({"kind":"kernel","component":component,"inputs":inputs}), replacement_key, execution.frames, declares_memory)
     }
     fn account_endpoint(&self, owner: &[u64; 3], key: u64) -> Result<Vec<u64>> {
