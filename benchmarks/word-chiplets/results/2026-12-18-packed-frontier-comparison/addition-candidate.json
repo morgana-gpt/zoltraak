@@ -1,0 +1,440 @@
+{
+  "allocator": "system",
+  "family_totals": null,
+  "fixture": "addition",
+  "generated_false_proofs_rejected": 1,
+  "mode": "staged",
+  "native_workers": 4,
+  "old_key_metadata": null,
+  "prepare_key_ms": 0.122211,
+  "public_counts": null,
+  "rayon_workers": 4,
+  "sampled_full_proofs_verified": 4,
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "9e1570e0d513de22",
+      "generation_ms": 72.722245,
+      "outer_ms": 565.110985,
+      "profile": {
+        "batching_and_transpose_ms": 240.077656,
+        "commitment_and_ood_ms": 69.390506,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 104.573031
+          }
+        ],
+        "layout_compile_ms": 0.005869999999999999,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 44.919888,
+        "opening": {
+          "claim_preparation_ms": 0.00107,
+          "cleanup_ms": 0.505661,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 79.09215,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 79.59934100000001,
+          "word_count": 3145729
+        },
+        "pack_ms": 26.141463,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.00592,
+        "permutation_preparation_ms": 0.016589999999999997,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00249,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 83886208,
+          "frontier_word_copy_bytes_avoided": 41943056,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 139.071304,
+          "matrix_coefficients_ms": 0.00299,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00725,
+          "plan_compile_ms": 0.003749,
+          "primary_coefficients_ms": 0.0019,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 27.865717,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00331,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 51.813124,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 21.288570999999997
+        },
+        "sumcheck_and_pcs_opening_ms": 79.600591,
+        "total_ms": 564.9899350000001
+      },
+      "proof_bytes": 215512,
+      "round": 0,
+      "salt": 0,
+      "verify_ms": 5.670874,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "83d140a81524e316",
+      "generation_ms": 56.322984999999996,
+      "outer_ms": 518.254142,
+      "profile": {
+        "batching_and_transpose_ms": 171.874902,
+        "commitment_and_ood_ms": 103.079847,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 87.62866
+          }
+        ],
+        "layout_compile_ms": 0.0072,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 30.127841999999998,
+        "opening": {
+          "claim_preparation_ms": 0.00135,
+          "cleanup_ms": 0.45296200000000003,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 107.718298,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 108.172879,
+          "word_count": 3145729
+        },
+        "pack_ms": 17.055061,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0067800000000000004,
+        "permutation_preparation_ms": 0.01357,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00221,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 83886208,
+          "frontier_word_copy_bytes_avoided": 41943056,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 117.505212,
+          "matrix_coefficients_ms": 0.00335,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00589,
+          "plan_compile_ms": 0.00365,
+          "primary_coefficients_ms": 0.00202,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 9.958514,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00388,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 25.881262,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 18.492244000000003
+        },
+        "sumcheck_and_pcs_opening_ms": 108.173899,
+        "total_ms": 518.2446130000001
+      },
+      "proof_bytes": 215328,
+      "round": 1,
+      "salt": 1,
+      "verify_ms": 5.615373,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "4ef5a2ec7b5a718d",
+      "generation_ms": 58.522090999999996,
+      "outer_ms": 456.255345,
+      "profile": {
+        "batching_and_transpose_ms": 193.009692,
+        "commitment_and_ood_ms": 65.728597,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 75.645301
+          }
+        ],
+        "layout_compile_ms": 0.007029,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.627319,
+        "opening": {
+          "claim_preparation_ms": 0.0012100000000000001,
+          "cleanup_ms": 0.571502,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 87.49132,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 88.064402,
+          "word_count": 3145729
+        },
+        "pack_ms": 13.109012,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.006319999999999999,
+        "permutation_preparation_ms": 0.012870000000000001,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00261,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 83886208,
+          "frontier_word_copy_bytes_avoided": 41943056,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 122.245383,
+          "matrix_coefficients_ms": 0.0036100000000000004,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.00681,
+          "plan_compile_ms": 0.00396,
+          "primary_coefficients_ms": 0.00183,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 14.979655999999999,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.0034300000000000003,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 38.481111999999996,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 17.263311
+        },
+        "sumcheck_and_pcs_opening_ms": 88.065192,
+        "total_ms": 456.244754
+      },
+      "proof_bytes": 217664,
+      "round": 2,
+      "salt": 2,
+      "verify_ms": 5.679374,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "d718ce54e0083f0c",
+      "generation_ms": 48.755727,
+      "outer_ms": 434.438542,
+      "profile": {
+        "batching_and_transpose_ms": 182.420627,
+        "commitment_and_ood_ms": 67.22909200000001,
+        "families": [
+          {
+            "chiplet": 2,
+            "live_invocations": 1048576,
+            "prove_ms": 76.442364
+          }
+        ],
+        "layout_compile_ms": 0.00575,
+        "live_image_words": 5242882,
+        "matrix_and_secondary_tiling_ms": 20.357948,
+        "opening": {
+          "claim_preparation_ms": 0.0012699999999999999,
+          "cleanup_ms": 0.335131,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "staged_point",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 4194304,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 75.381001,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 3211264,
+          "product_domain_words": 0,
+          "product_sumcheck_ms": 0.0,
+          "sumcheck_rounds": 0,
+          "sumcheck_table_capacity_bytes": 0,
+          "table_preparation_ms": 0.0,
+          "total_ms": 75.717712,
+          "word_count": 3145729
+        },
+        "pack_ms": 12.202328999999999,
+        "padded_image_words": 5242903,
+        "permutation_argument_ms": 0.0062,
+        "permutation_preparation_ms": 0.01376,
+        "primary_words": 3145729,
+        "staged": {
+          "canonical_gather_ms": 0.00293,
+          "canonical_image_words": 5242882,
+          "frontier_ports": 7,
+          "frontier_prefix_capacity_bytes": 83886208,
+          "frontier_word_copy_bytes_avoided": 41943056,
+          "image_prefix_capacity_bytes": 41946048,
+          "local_frontier_ms": 123.70598600000001,
+          "matrix_coefficients_ms": 0.00255,
+          "matrix_nonzeros": 8,
+          "matrix_sumcheck_ms": 0.009101,
+          "plan_compile_ms": 0.00432,
+          "primary_coefficients_ms": 0.00178,
+          "primary_dense_coefficient_bytes_avoided": 50331664,
+          "primary_field_capacity_bound_bytes": 37748800,
+          "primary_prefix_capacity_bytes": 25166632,
+          "primary_sumcheck_ms": 9.415893,
+          "primary_tiles": 3,
+          "projected_capacity_bytes": 128,
+          "projected_source_words": 4,
+          "secondary_canonical_copy_bytes_avoided": 41943056,
+          "secondary_coefficients_ms": 0.00366,
+          "secondary_dense_coefficient_bytes_avoided": 83886112,
+          "secondary_field_capacity_bound_bytes": 62914688,
+          "secondary_sumcheck_ms": 33.07868,
+          "secondary_tiles": 2,
+          "visit_projection_ms": 16.179888
+        },
+        "sumcheck_and_pcs_opening_ms": 75.718442,
+        "total_ms": 434.429642
+      },
+      "proof_bytes": 214616,
+      "round": 3,
+      "salt": 3,
+      "verify_ms": 5.589073,
+      "warmup": false
+    }
+  ],
+  "scope": "matched nonoverflowing u64 addition plus identical entry receipt; full commitment/permutation/WHIR",
+  "source_setup_ms": 0.00021,
+  "word_key_metadata": {
+    "addition_image_ports": 5,
+    "bus_context": "Digest([13, 125, 72, 84, 3, 31, 211, 87, 243, 190, 23, 225, 14, 179, 92, 12, 76, 66, 235, 217, 92, 162, 11, 32, 241, 23, 214, 62, 35, 160, 199, 26])",
+    "bus_live_counts": [
+      0,
+      1
+    ],
+    "entry_primary_words": 1,
+    "linear_initial_residual_bits": 1,
+    "nonlinear_carry_products": 64,
+    "prepare_key_ms": 0.03463,
+    "prover_api": "WordProgram::prove, including primary packing, commitment, permutation and closing WHIR",
+    "source_arithmetic_components": [
+      {
+        "invocations": [
+          {
+            "chiplet": 2,
+            "image_rows": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "matrix": {
+          "rows": [
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 1
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            },
+            {
+              "constant": 0,
+              "terms": []
+            },
+            {
+              "constant": 0,
+              "terms": [
+                {
+                  "coefficient": 1,
+                  "column": 0
+                },
+                {
+                  "coefficient": 1,
+                  "column": 1
+                },
+                {
+                  "coefficient": 1,
+                  "column": 2
+                }
+              ]
+            }
+          ],
+          "witness_words": 3
+        }
+      },
+      {
+        "invocations": [],
+        "matrix": {
+          "rows": [],
+          "witness_words": 1
+        }
+      }
+    ],
+    "source_build_ms": 0.056409999999999995,
+    "source_primary_words_per_addition": 3
+  }
+}
