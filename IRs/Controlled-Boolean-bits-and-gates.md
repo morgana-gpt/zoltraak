@@ -25,3 +25,14 @@ A separate same-salt traced producer invocation must reproduce the retained full
 Each cell also emits full false proofs for a changed result bit and a changed private entry nonce, requiring rejection. A wrong public nonce and a trailing byte are separate verifier controls. The receipt uses the final entry ID 256 explicitly; no compact-index remapping is involved. Valid local and global proof status applies only to this controlled program, with empty ordinary packet sides, not to an EVM execution or reachability claim.
 
 The driver accepts a JSON configuration and a selected cell, with positive C/q/R, q a multiple of 64, q dividing R and checked public source dimensions. The committed configuration is the table above. Future execution must use the frozen native 74f7da4 runtime, System allocator, four backend workers and four Rayon workers under a 24 GiB address-space cap. This checkpoint remains uncompiled and unmeasured until the serialized native window is authorized.
+
+The frozen runner checks every one of the 92 retained library hashes, the source commit, recorded native/PCLMUL flags, System allocator and 4 + 4 worker settings. It compiles only this standalone driver. Each selected cell then runs in a separate attached child with its own warmup and peak RSS; termination/error handling waits for the child before returning. Output must be outside the checkout. A selected cell is available for a later bounded first gate; no command below has been executed for this checkpoint.
+
+```sh
+python3 benchmarks/word-chiplets/controlled_bg_run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/runtime-manifest.json \
+  --output /home/codex/work/evm-message-proof-artifacts/word-chiplets/controlled-bg-v1 \
+  --cell all
+```
+
+An alternate reviewed JSON config can be passed with `--config`; `--cell 0` through `--cell 4` selects one coordinate. The Rust driver independently validates the full five-cell cross before executing any selected cell. The runner manifest records exact config/source/executable hashes, each child exit code, process peak RSS and every retained result hash. Build and proof execution remain pending, including the positive/negative full-proof gate.
