@@ -69,7 +69,7 @@ fn fixture(
         .max()
         .unwrap_or(0);
     let source_offset = if width == 0 { 0 } else { 2 };
-    let stride = u64::from(width) + 1;
+    let stride = if width == 0 { 0 } else { u64::from(width) + 1 };
     let source_len = if n == 0 {
         source_offset
     } else {
@@ -287,7 +287,8 @@ pub fn run() -> Outcome<()> {
     fallback.push(data);
     // The budget is an optimization refusal, never a validity restriction.
     let mut rows = vec![row(0, &[]); 5];
-    rows[0] = row(7, &(0..4097).collect::<Vec<_>>());
+    rows[0] = row(7, &(0..2049).collect::<Vec<_>>());
+    rows[4] = row(11, &(0..2049).collect::<Vec<_>>());
     fallback.push(fixture(rows, 1, 0, terms(map, &p, alpha, beta)));
     for data in &fallback {
         check(data, 0)?;
