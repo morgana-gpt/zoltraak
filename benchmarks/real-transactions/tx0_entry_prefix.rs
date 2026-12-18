@@ -2546,6 +2546,7 @@ pub fn generate(
         "memory_grow",
         "memory_grow_one",
         "integer_divrem256_bucket_4",
+        "integer_divrem256_bucket_3",
         "integer_divrem256_bucket_2",
         "integer_divrem256_bucket_1",
         "integer_mul256_low",
