@@ -28,8 +28,8 @@ def main():
     def interrupt(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupt)
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: repeated_blocks_run.py RUNTIME_MANIFEST FRESH_OUTPUT")
+    if len(sys.argv) not in [3, 4]:
+        raise SystemExit("usage: repeated_blocks_run.py RUNTIME_MANIFEST FRESH_OUTPUT [CONDITIONS]")
     root = Path(__file__).resolve().parents[2]
     manifest_path = Path(sys.argv[1]).resolve()
     out = Path(sys.argv[2]).resolve()
@@ -76,7 +76,11 @@ def main():
     manifest["executable_sha256"] = digest(out / "comparison")
     env = os.environ.copy()
     env["RAYON_NUM_THREADS"] = "4"
-    conditions = ["few_large", "many_small", "skewed", "million_add"]
+    available = ["few_large", "many_small", "skewed", "million_add"]
+    conditions = sys.argv[3].split(",") if len(sys.argv) == 4 else available
+    if not conditions or len(set(conditions)) != len(conditions) or any(c not in available for c in conditions):
+        raise ValueError("conditions must be a nonempty distinct subset of the four known workloads")
+    manifest["conditions"] = conditions
     for condition in conditions:
         command = [str(out / "comparison"), str(out / condition), condition]
         start = time.monotonic()
@@ -102,9 +106,11 @@ def main():
         if child.returncode:
             raise RuntimeError((out / f"{condition}.log").read_text())
     reports = [json.loads((out / c / "report.json").read_text()) for c in conditions]
+    mixed_reports = [r for r in reports if r["condition"] != "million_add"]
     for salt in range(5):
-        assert len({s["checksum_noncryptographic"] for r in reports[:3]
-                    for s in r["samples"] if s["salt"] == salt}) == 1
+        if mixed_reports:
+            assert len({s["checksum_noncryptographic"] for r in mixed_reports
+                        for s in r["samples"] if s["salt"] == salt}) == 1
     backends = reports[0]["backends"]
     for report in reports:
         for backend in backends:
@@ -112,7 +118,7 @@ def main():
                           if s["backend"] == backend and not s["warmup"]) == [0, 1, 2, 3]
     retained = Path("/home/codex/work/evm-message-proof-artifacts/word-chiplets/mixed-matrix-v1")
     identical = 0
-    for condition in conditions[:3]:
+    for condition in (c for c in conditions if c != "million_add"):
         for current, previous in [("old_rs64", "old_rs64"),
                                   ("dyadic_factored", "direct_word"),
                                   ("dyadic_staged", "staged_word")]:
