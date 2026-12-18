@@ -10,7 +10,10 @@ use primitives::{
     field::{F64, F128, F128Unreduced},
     multilinear::eq_table_serial,
 };
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 fn native(x: E) -> F128 {
     F128::new(x.c0, x.c1)
 }
@@ -133,6 +136,91 @@ struct UpdateGroup<'a> {
     correction: F128,
 }
 
+const PREFIX_CACHE_BYTES: usize = 16 << 20;
+type PrefixKey = (Vec<(u64, u64)>, usize);
+
+/// Prover-only sharing of exactly identical equality prefixes. Only planned
+/// repeated uses are retained; a full/disabled cache computes the old prefix.
+pub(super) struct EqualityPrefixCache {
+    uses: BTreeMap<PrefixKey, usize>,
+    tables: BTreeMap<PrefixKey, Arc<Vec<E>>>,
+    limit: usize,
+    retained_bytes: usize,
+    peak_bytes: usize,
+    hits: usize,
+    misses: usize,
+}
+impl EqualityPrefixCache {
+    pub fn for_ports(ports: &[PackedFrontierPort<'_>]) -> Self {
+        Self::with_limit(ports, PREFIX_CACHE_BYTES)
+    }
+    pub fn with_limit(ports: &[PackedFrontierPort<'_>], limit: usize) -> Self {
+        let mut uses = BTreeMap::new();
+        for port in ports {
+            let half = port.words.len().div_ceil(2);
+            let unique: BTreeSet<_> = port
+                .terms
+                .iter()
+                .map(|term| {
+                    let (_, high) = suffix(point(term));
+                    (key(high), half)
+                })
+                .collect();
+            for key in unique {
+                *uses.entry(key).or_insert(0usize) += 1;
+            }
+        }
+        Self {
+            uses,
+            tables: BTreeMap::new(),
+            limit,
+            retained_bytes: 0,
+            peak_bytes: 0,
+            hits: 0,
+            misses: 0,
+        }
+    }
+    fn get(&mut self, point: &[E], length: usize) -> Arc<Vec<E>> {
+        let key = (key(point), length);
+        let remaining = self.uses.get_mut(&key).map_or(0, |uses| {
+            *uses = uses.saturating_sub(1);
+            *uses
+        });
+        if let Some(values) = self.tables.get(&key).cloned() {
+            self.hits += 1;
+            if remaining == 0 {
+                let old = self.tables.remove(&key).unwrap();
+                self.retained_bytes -= old.capacity() * std::mem::size_of::<E>();
+            }
+            return values;
+        }
+        self.misses += 1;
+        let values = Arc::new(super::weight_table::scaled_eq_prefix(point, length, E::ONE));
+        let bytes = values.capacity() * std::mem::size_of::<E>();
+        if remaining != 0 && bytes <= self.limit.saturating_sub(self.retained_bytes) {
+            self.retained_bytes += bytes;
+            self.peak_bytes = self.peak_bytes.max(self.retained_bytes);
+            self.tables.insert(key, values.clone());
+        }
+        values
+    }
+    pub fn statistics(&self) -> (usize, usize, usize) {
+        (self.hits, self.misses, self.peak_bytes)
+    }
+}
+
+/// Each task updates a disjoint weight block; every map remains independent.
+fn add_weights(weights: &mut [F128], equality: &[E], apply: impl Fn(F128) -> F128 + Sync) {
+    const BLOCK: usize = 4096;
+    parallel::chunks_mut(weights, BLOCK, |block, outputs| {
+        let start = block * BLOCK;
+        let end = start + outputs.len();
+        for (out, &weight) in outputs.iter_mut().zip(&equality[start..end]) {
+            *out += apply(native(weight));
+        }
+    });
+}
+
 pub(super) struct PackedFrontierPort<'a> {
     words: &'a [u64],
     terms: Vec<&'a ImageTerm>,
@@ -196,7 +284,12 @@ impl<'a> PackedFrontierPort<'a> {
     }
     /// Build one updated map per distinct high suffix, never two old-Phi
     /// evaluations per record. All source high selectors stay in the map input.
+    #[allow(dead_code)]
     pub fn bind_first(self, r: F128) -> Pair {
+        let mut cache = EqualityPrefixCache::with_limit(&[], 0);
+        self.bind_first_cached(r, &mut cache)
+    }
+    pub fn bind_first_cached(self, r: F128, cache: &mut EqualityPrefixCache) -> Pair {
         let half = self.words.len().div_ceil(2);
         let padded = half.next_multiple_of(2);
         let mut weights = tracing::info_span!("Word frontier first-bind weight allocation")
@@ -247,7 +340,7 @@ impl<'a> PackedFrontierPort<'a> {
         };
         for group in groups.into_values() {
             let eqs = tracing::info_span!("Word frontier first-bind equality prefix")
-                .in_scope(|| super::weight_table::scaled_eq_prefix(group.point, half, E::ONE));
+                .in_scope(|| cache.get(group.point, half));
             if let Some(mut images) = group.images {
                 let map =
                     tracing::info_span!("Word frontier first-bind nibble tables").in_scope(|| {
@@ -257,15 +350,11 @@ impl<'a> PackedFrontierPort<'a> {
                         NibbleMap::new(images)
                     });
                 tracing::info_span!("Word frontier first-bind weight application").in_scope(|| {
-                    for (out, w) in weights.iter_mut().zip(eqs) {
-                        *out += map.apply(native(w));
-                    }
+                    add_weights(&mut weights, &eqs, |weight| map.apply(weight));
                 });
             } else {
                 tracing::info_span!("Word frontier first-bind weight application").in_scope(|| {
-                    for (out, w) in weights.iter_mut().zip(eqs) {
-                        *out += group.linear * native(w);
-                    }
+                    add_weights(&mut weights, &eqs, |weight| group.linear * weight);
                 });
             }
             if self.words.len() % 2 != 0 {
