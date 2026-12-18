@@ -3,7 +3,7 @@
 //! The legacy relation is a correctness bridge. The separate native word
 //! rows retain an all-word view for a closing protocol that ring-switches
 //! only Boolean images. No source variable is duplicated between the views.
-use super::{AuxiliaryKind, Compiled, Signature, invalid};
+use super::{AuxiliaryKind, Compiled, MaskKind, Signature, evaluate, invalid};
 use crate::{
     Component, E, K, Result,
     description::{AffineBit, FieldAffine, FieldRow, Layer, Relation, WordSource},
@@ -19,15 +19,35 @@ pub struct AuxiliaryProjection {
 }
 
 #[derive(Clone, Debug)]
+pub enum BackendAuxiliaryKind {
+    /// Thirty bytes hold the nonterminal mux results. The last word's upper
+    /// sixteen bits are unused, unconstrained and generated as zero.
+    CodeByteMux { call_index: usize, packed_word: u8 },
+}
+#[derive(Clone, Debug)]
+pub struct BackendAuxiliaryProjection {
+    pub backend_column: u32,
+    pub kind: BackendAuxiliaryKind,
+}
+#[derive(Clone, Debug)]
+struct CodeBytePlan {
+    call_index: usize,
+    first_word: u32,
+    operands: Vec<AffineWord>,
+}
+
+#[derive(Clone, Debug)]
 pub struct LoweredLocal {
     /// Ports are filled by the program/resource bridge, never inferred here.
     pub component: Component,
     /// Full physical-word coordinates, before legacy prefix reconstruction.
     pub native_word_rows: Vec<FieldRow>,
     pub auxiliary_projections: Vec<AuxiliaryProjection>,
+    pub backend_auxiliary_projections: Vec<BackendAuxiliaryProjection>,
     original_to_backend: Vec<u32>,
     backend_to_original: Vec<Option<u32>>,
     boolean_words: u32,
+    code_byte_plans: Vec<CodeBytePlan>,
 }
 
 fn direct_column(value: &AffineWord) -> Option<u32> {
@@ -75,6 +95,144 @@ fn legacy_field(form: &FieldAffine, boolean_words: u32) -> FieldAffine {
     }
 }
 
+fn mask_rows(
+    lowered: &LoweredLocal,
+    ports: &[AffineWord],
+    kind: MaskKind,
+    rows: &mut Layer,
+) -> Result<()> {
+    let amount = lowered.bit_word(&ports[0])?;
+    let mask = lowered.bit_word(&ports[1])?;
+    let mut current = match kind {
+        MaskKind::LowPrefix => mask,
+        MaskKind::LeftRetained => mask
+            .into_iter()
+            .rev()
+            .map(|bit| bit.xor(AffineBit::constant(true)))
+            .collect(),
+    };
+    for selector in (0..6).rev() {
+        let half = current.len() / 2;
+        let mut next = Vec::with_capacity(half);
+        for position in 0..half {
+            let low = current[position].clone();
+            let high = current[half + position].clone();
+            boolean_row(
+                rows,
+                amount[selector].clone(),
+                low.clone().xor(high.clone()).xor(AffineBit::constant(true)),
+                high.clone(),
+            );
+            next.push(low.xor(high).xor(amount[selector].clone()));
+        }
+        current = next;
+    }
+    boolean_row(
+        rows,
+        AffineBit::default(),
+        AffineBit::default(),
+        current[0].clone(),
+    );
+    for bit in &amount[6..] {
+        boolean_row(
+            rows,
+            AffineBit::default(),
+            AffineBit::default(),
+            bit.clone(),
+        );
+    }
+    Ok(())
+}
+
+fn code_byte_rows(
+    lowered: &LoweredLocal,
+    plan: &CodeBytePlan,
+    ports: &[AffineWord],
+    rows: &mut Layer,
+) -> Result<()> {
+    let mut current = ports[..4]
+        .iter()
+        .map(|word| lowered.bit_word(word))
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
+    let index = lowered.bit_word(&ports[4])?;
+    let result = lowered.bit_word(&ports[5])?;
+    let mut packed_bit = 0u32;
+    for stage in 0..5 {
+        let next_length = current.len() / 2;
+        let mut next = Vec::with_capacity(next_length);
+        for byte in 0..next_length / 8 {
+            for bit in 0..8 {
+                let output = if stage == 4 {
+                    result[8 * byte + bit].clone()
+                } else {
+                    let output = AffineBit::wire(64 * plan.first_word + packed_bit);
+                    packed_bit += 1;
+                    output
+                };
+                let first = current[16 * byte + bit].clone();
+                let second = current[16 * byte + 8 + bit].clone();
+                boolean_row(
+                    rows,
+                    index[stage].clone(),
+                    first.clone().xor(second),
+                    first.xor(output.clone()),
+                );
+                next.push(output);
+            }
+        }
+        current = next;
+    }
+    debug_assert_eq!(packed_bit, 240);
+    for bit in &index[5..] {
+        boolean_row(
+            rows,
+            AffineBit::default(),
+            AffineBit::default(),
+            bit.clone(),
+        );
+    }
+    for bit in &result[8..] {
+        boolean_row(
+            rows,
+            AffineBit::default(),
+            AffineBit::default(),
+            bit.clone(),
+        );
+    }
+    Ok(())
+}
+
+impl CodeBytePlan {
+    fn generate(&self, original_frame: &[u64]) -> Result<[u64; 4]> {
+        let input = self
+            .operands
+            .iter()
+            .map(|operand| evaluate(operand, original_frame))
+            .collect::<Result<Vec<_>>>()?;
+        let mut bytes = [0u8; 32];
+        for (word, &value) in input[..4].iter().enumerate() {
+            bytes[8 * word..8 * word + 8].copy_from_slice(&value.to_le_bytes());
+        }
+        let mut words = [0u64; 4];
+        let mut live = 32;
+        let mut packed_byte = 0;
+        for stage in 0..4 {
+            let selector = ((input[4] >> stage) & 1) as usize;
+            live /= 2;
+            for byte in 0..live {
+                bytes[byte] = bytes[2 * byte + selector];
+                words[packed_byte / 8] |= u64::from(bytes[byte]) << (8 * (packed_byte % 8));
+                packed_byte += 1;
+            }
+        }
+        debug_assert_eq!(packed_byte, 30);
+        Ok(words)
+    }
+}
+
 impl LoweredLocal {
     pub fn boolean_words(&self) -> u32 {
         self.boolean_words
@@ -90,14 +248,17 @@ impl LoweredLocal {
         if frame.len() != self.original_to_backend.len() {
             return Err(invalid("single-local original frame width"));
         }
-        self.backend_to_original
-            .iter()
-            .map(|column| {
-                column
-                    .map(|column| frame[column as usize])
-                    .ok_or_else(|| invalid("single-local backend auxiliary has no generator"))
-            })
-            .collect()
+        let mut projected = vec![0; self.backend_to_original.len()];
+        for (backend, original) in self.backend_to_original.iter().enumerate() {
+            if let Some(original) = original {
+                projected[backend] = frame[*original as usize];
+            }
+        }
+        for plan in &self.code_byte_plans {
+            projected[plan.first_word as usize..plan.first_word as usize + 4]
+                .copy_from_slice(&plan.generate(frame)?);
+        }
+        Ok(projected)
     }
     pub fn restore_frame(&self, frame: &[u64]) -> Result<Vec<u64>> {
         if frame.len() != self.backend_to_original.len() {
@@ -175,8 +336,8 @@ impl LoweredLocal {
     }
 }
 
-/// First supported relation set: native field products, bitwise conjunction
-/// and integer addition with derived carries. No schema-v1 fallback exists.
+/// Native products, conjunction, integer carry conditions, prefix masks and
+/// byte selection. Other signatures fail explicitly; no schema-v1 fallback.
 pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     let width = compiled.witness_words();
     if width == 0 || width > u32::MAX as usize / 64 {
@@ -184,12 +345,19 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     }
     let mut bit_words = BTreeSet::new();
     let mut native_rows = 0;
-    for call in compiled.chiplets() {
+    let mut code_byte_calls = vec![];
+    for (call_index, call) in compiled.chiplets().iter().enumerate() {
         match call.signature {
             Signature::FieldMul64 => native_rows += 1,
-            Signature::And64 | Signature::AddCarry64 => {
+            Signature::And64
+            | Signature::AddCarry64
+            | Signature::Mask64(_)
+            | Signature::CodeByte64 => {
                 for operand in &call.ports {
                     collect_words(operand, &mut bit_words, width)?;
+                }
+                if call.signature == Signature::CodeByte64 {
+                    code_byte_calls.push(call_index);
                 }
             }
             _ => {
@@ -231,21 +399,54 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
     if native_rows == 0 {
         bit_words.extend(0..width as u32);
     }
-    let boolean_words = bit_words.len() as u32;
-    let backend_to_original: Vec<_> = bit_words
-        .iter()
-        .copied()
-        .chain((0..width as u32).filter(|column| !bit_words.contains(column)))
-        .map(Some)
-        .collect();
+    let backend_width = width
+        .checked_add(
+            code_byte_calls
+                .len()
+                .checked_mul(4)
+                .ok_or_else(|| invalid("single-local backend auxiliary width overflow"))?,
+        )
+        .ok_or_else(|| invalid("single-local backend frame width overflow"))?;
+    if backend_width > u32::MAX as usize / 64 {
+        return Err(invalid("single-local backend frame width unsupported"));
+    }
+    let mut backend_to_original: Vec<_> = bit_words.iter().copied().map(Some).collect();
+    let mut code_byte_plans = vec![];
+    let mut backend_auxiliary_projections = vec![];
+    for call_index in code_byte_calls {
+        let first_word = backend_to_original.len() as u32;
+        backend_to_original.extend([None; 4]);
+        for packed_word in 0u8..4 {
+            backend_auxiliary_projections.push(BackendAuxiliaryProjection {
+                backend_column: first_word + u32::from(packed_word),
+                kind: BackendAuxiliaryKind::CodeByteMux {
+                    call_index,
+                    packed_word,
+                },
+            });
+        }
+        code_byte_plans.push(CodeBytePlan {
+            call_index,
+            first_word,
+            operands: compiled.chiplets()[call_index].ports[..5].to_vec(),
+        });
+    }
+    let boolean_words = backend_to_original.len() as u32;
+    backend_to_original.extend(
+        (0..width as u32)
+            .filter(|column| !bit_words.contains(column))
+            .map(Some),
+    );
     let mut original_to_backend = vec![0; width];
     for (backend, &original) in backend_to_original.iter().enumerate() {
-        original_to_backend[original.unwrap() as usize] = backend as u32;
+        if let Some(original) = original {
+            original_to_backend[original as usize] = backend as u32;
+        }
     }
     let mut lowered = LoweredLocal {
         component: Component {
             subcircuits: vec![],
-            witness_words: width as u32,
+            witness_words: backend_width as u32,
             relation: Relation::R1cs {
                 constraints: Layer::default(),
             },
@@ -254,9 +455,11 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
         },
         native_word_rows: vec![],
         auxiliary_projections: vec![],
+        backend_auxiliary_projections,
         original_to_backend,
         backend_to_original,
         boolean_words,
+        code_byte_plans,
     };
     lowered.auxiliary_projections = compiled
         .layout()
@@ -270,7 +473,7 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
         })
         .collect();
     let mut boolean = Layer::default();
-    for call in compiled.chiplets() {
+    for (call_index, call) in compiled.chiplets().iter().enumerate() {
         match call.signature {
             Signature::FieldMul64 => lowered.native_word_rows.push([
                 lowered.native_word_affine(&call.ports[0])?,
@@ -318,6 +521,15 @@ pub fn lower(compiled: &Compiled) -> Result<LoweredLocal> {
                     AffineBit::default(),
                     raw[4][0].clone(),
                 );
+            }
+            Signature::Mask64(kind) => mask_rows(&lowered, &call.ports, kind, &mut boolean)?,
+            Signature::CodeByte64 => {
+                let plan = lowered
+                    .code_byte_plans
+                    .iter()
+                    .find(|plan| plan.call_index == call_index)
+                    .expect("CodeByte auxiliary plan was assigned before frame mapping");
+                code_byte_rows(&lowered, plan, &call.ports, &mut boolean)?;
             }
             _ => unreachable!("supported signatures checked before frame mapping"),
         }
