@@ -34,7 +34,7 @@ libraries = {}
 records = []
 for artifact in artifacts:
     for original in artifact['filenames']:
-        if not original.endswith('.rlib'):
+        if not original.endswith(('.rlib', '.so')):
             continue
         source = Path(original)
         if artifact['target']['name'] == 'rcs':
@@ -84,7 +84,7 @@ for name, counts, rounds, micros, mode in [('smoke', '64', '1', '3', 'smoke'), (
     args = [str(executable), str(OUT / name), counts, rounds, '4', micros, mode]
     started = time.monotonic()
     with (OUT / f'{name}.log').open('w') as log:
-        result = subprocess.run(args, stdout=log, stderr=log, env=os.environ | {'RAYON_NUM_THREADS': '48'}, preexec_fn=cap)
+        result = subprocess.run(args, stdout=log, stderr=log, env=os.environ | {'RAYON_NUM_THREADS': '4'}, preexec_fn=cap)
     record = {'name': name, 'args': args, 'returncode': result.returncode, 'wall_seconds': time.monotonic() - started, 'available_bytes_before': available}
     manifest['runs'].append(record)
     save()

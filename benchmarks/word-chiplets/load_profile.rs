@@ -130,9 +130,17 @@ fn mix(mut value: u64) -> u64 {
 }
 
 fn record(family: usize, index: usize) -> [u64; 3] {
-    let raw =
-        mix(0x7a6f6c747261616b ^ (family as u64).wrapping_mul(0x94d049bb133111eb) ^ index as u64);
-    let b = mix(0xd1b54a32d192ed03 ^ (index as u64).wrapping_mul(0x9e3779b97f4a7c15));
+    salted_record(family, index, 0)
+}
+
+fn salted_record(family: usize, index: usize, salt: u64) -> [u64; 3] {
+    let raw = mix(0x7a6f6c747261616b
+        ^ (family as u64).wrapping_mul(0x94d049bb133111eb)
+        ^ index as u64
+        ^ mix(salt));
+    let b = mix(0xd1b54a32d192ed03
+        ^ (index as u64).wrapping_mul(0x9e3779b97f4a7c15)
+        ^ mix(salt.wrapping_mul(0xd1b54a32d192ed03)));
     let a = (F64(COEFFICIENT) * F64(raw)).0 ^ CONSTANT;
     let c = match family {
         0 => (F64(a) * F64(b)).0,
@@ -140,6 +148,27 @@ fn record(family: usize, index: usize) -> [u64; 3] {
         _ => a.wrapping_add(b),
     };
     [raw, b, c]
+}
+
+fn round_input(fixture: &mut Fixture, salt: u64) -> u64 {
+    let mut hash = std::collections::hash_map::DefaultHasher::new();
+    for family in 0..3 {
+        let range = family * COMPONENTS_PER_FAMILY..(family + 1) * COMPONENTS_PER_FAMILY;
+        let first = range
+            .clone()
+            .find(|&i| !fixture.frames[i].is_empty())
+            .unwrap();
+        fixture.frames[first][0] = salted_record(family, 0, salt).to_vec();
+        let total = fixture.metadata["family_totals"][family].as_u64().unwrap() as u32;
+        total.hash(&mut hash);
+        for component in range {
+            for frame in &fixture.frames[component] {
+                let row: [u64; 3] = frame.as_slice().try_into().unwrap();
+                row.hash(&mut hash);
+            }
+        }
+    }
+    hash.finish()
 }
 
 fn balanced(total: u32, parts: usize) -> Vec<u32> {
@@ -482,9 +511,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::fs::write(out.join("tiling.json"), serde_json::to_vec_pretty(&micro)?)?;
     }
     let mut proofs = vec![];
+    let mut round_hashes = std::collections::BTreeMap::new();
     for round in 0..=rounds {
         for index in 0..fixtures.len() {
-            let f = &fixtures[(index + round) % fixtures.len()];
+            let position = (index + round) % fixtures.len();
+            let f = &mut fixtures[position];
+            let checksum = round_input(f, round as u64);
+            let key = (
+                f.metadata["base_visits_per_family"].as_u64().unwrap(),
+                f.metadata["composition"].as_str().unwrap().to_owned(),
+                round,
+            );
+            if let Some(previous) = round_hashes.insert(key, checksum) {
+                assert_eq!(previous, checksum);
+            }
             let started = Instant::now();
             let (proof, profile) = f.program.prove_profiled(&f.frames)?;
             let outer_ms = started.elapsed().as_secs_f64() * 1000.;
@@ -497,7 +537,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let verify_ms = started.elapsed().as_secs_f64() * 1000.;
             let cleanup = outer_ms - profile.total_ms;
             assert!(cleanup >= -0.001);
-            let run = json!({"case":f.name,"round":round,"warmup":round==0,"outer_prove_ms":outer_ms,"verify_ms":verify_ms,
+            let run = json!({"case":f.name,"round":round,"warmup":round==0,"round_salt":round,
+                "logical_input_checksum_noncryptographic":format!("{checksum:016x}"),"outer_prove_ms":outer_ms,"verify_ms":verify_ms,
                 "return_cleanup_ms":cleanup.max(0.),"proof_bytes":proof.len(),"accepted":true,"profile":profile});
             if round == 1 {
                 std::fs::write(out.join(format!("{}.proof", f.name)), &proof)?;
