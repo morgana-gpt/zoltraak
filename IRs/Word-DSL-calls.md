@@ -160,7 +160,7 @@ The [access-gas source](https://github.com/morgana-gpt/zoltraak/blob/4b92a142e1d
 
 One complete 115,512-byte proof connects eight cases: four static-value failures and four actual opcode-preparation/memory-growth-to-access-failure chains with the typed warmth provider. Cases include a nonzero top value bit, identical nonzero value limbs, maximum valid stack height/scope, zero gas, and gas immediately below the warm/cold threshold. Cold warmth stays zero. Six fresh forged warmth/context/value/opcode or missing-authority proofs reject; fifty-six source guards reject. The three prior fault source objects remain byte-for-byte unchanged. Retained replay/provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-static-access-fault-v1`.
 
-Successful nonzero-value transfer, DELEGATECALL's inherited caller/value, the other resolution/entry domains, root admission/coverage, code/account authentication and settlement remain separate work. The access-failure source does not claim the nonzero explicit-value pricing rules.
+Successful nonzero-value transfer, the other resolution/entry domains, root admission/coverage, code/account authentication and settlement remain separate work. The access-failure source does not claim the nonzero explicit-value pricing rules.
 
 ## Implemented zero-value target lookup
 
@@ -225,7 +225,19 @@ Eight complete WHIR proofs pass: the five prior ordinary opcode traces under the
 
 The parent caller differs from both storage owner and target; the inherited CALLVALUE is nonzero; parent epoch is 2⁶⁴−2 while original recipient epoch is 2⁶⁴−1. Inherited static mode and transaction scope are preserved. Thirty-nine fresh forged inheritance/state/helper/provider or missing-history proofs reject; 208 source guards reject. Ordinary source records stay unchanged except for the three named replacements. Retained replay, replacement map and exact runtime provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-delegate-v1`.
 
-Account/code authentication, root admission/coverage, global allocator authority, settlement, successful nonzero explicit-value calls, low/native/empty/delegated targets and soft entry failures remain separate work.
+Account/code authentication, root admission/coverage, global allocator authority, settlement, successful nonzero explicit-value calls and low/native/empty/delegated targets remain separate work. The zero-explicit-value depth-limit outcome is implemented below.
+
+## Depth-limit soft failure
+
+A **soft failure** here returns a zero CALL result and continues the parent. The [pooled source](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/WordDsl/CallDepthSoftFailure.lean#L26-L63) covers the four CALL-family bytes in the current zero-explicit-value, ordinary nonempty/nonnative resolved domain. It authenticates exact parent depth 1024 by consuming the actual cold field 0x104 with that literal payload and a strict prior timestamp. No independent depth advice or comparison is allocated.
+
+Preparation already reserved the zero result cell; lookup already cleared return data, paid the account-access charge and established warmth. The soft source preserves those effects and resumes the actual cached parent dispatch/PC/hot at the next clock. No child is allocated. A single mask preserves all hot fields for ordinary dispatch, or clears only the low gas field for cached shared fault. The cached dispatch is checked to be an eight-bit byte or exactly shared fault. Existing cold warmth journal entries remain owned; this phase appends none.
+
+The body uses 37 primary words and 39 arithmetic port-image words. It makes one depth-history interaction and no allocator, new channel, result/return-data write, caller/value read, code fetch or memory-helper call. The already incurred preparation and lookup costs remain separate.
+
+Eight complete WHIR proofs cover every CALL-family byte with normal/fault continuations, real warm/cold lookup, real growth where applicable, typed account/warmth providers and actual journal declarations. They finish at parent STOP or shared fault, preserve result zero, and retain post-lookup gas until a cached fault discards it. Six fresh forged depth/result/gas/dispatch/warmth or missing-history proofs reject; sixty-four source-admission guards reject. Retained replay/provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-depth-soft-v1`.
+
+Root/account/code admission, global reachability, successful nonzero-value balance/transfer cases and the remaining low/native/empty/delegated-code domains remain outside this checkpoint.
 
 ## Implemented zero-value entry
 
@@ -251,4 +263,4 @@ The [five complete WHIR proofs](https://github.com/morgana-gpt/zoltraak/blob/881
 
 The CALLCODE case uses parent epoch 2⁶⁴−2 while CALL/STATICCALL use original recipient epoch 2⁶⁴−1. All retain transaction scope 9. Locally valid forged cold scope/epoch promises and removal of the cold provider reject. The checkpoint proves these actual source relations and their matching resource tuples; it assumes the valid resolved packet, existing parent state, first-code history and initial allocator/journal endpoints. It proves no account resolution, root/transaction admission, settlement, cross-run freshness or native-precompile execution.
 
-Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Nonzero-value preparation, the remaining account/delegated-code resolution cases, nonzero-value transfer/touch cases, empty-code/soft-failure entry and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
+Retained source fixture, independent replay inputs and driver are in `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-entry-zero-v1`. Nonzero-value preparation, the remaining account/delegated-code resolution cases, nonzero-value transfer/touch cases, empty-code/native entry, nonzero-value soft failures and native dispatch remain concrete source work. The target-lookup checkpoint above additionally connects the ordinary warm/cold domain to this entry.
