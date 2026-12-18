@@ -6,12 +6,16 @@
 //! constraints without allocating hidden Boolean or carry-vector witnesses.
 //! Discarded carries and inverse/comparison auxiliaries use unnamed words;
 //! source_trace projects them away and source expressions cannot refer to them.
+#[cfg(not(feature = "prover"))]
+use crate::K as HostField;
 use crate::word_chiplets::{
     matrix::{AffineWord, ComponentMatrix, WordTerm},
     relations,
     tiling::{ChipletId, ComponentImages, Invocation},
 };
-use crate::{Error, ErrorPath, ErrorType, K, Result};
+use crate::{Error, ErrorPath, ErrorType, Result};
+#[cfg(feature = "prover")]
+use primitives::field::F64 as HostField;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -358,12 +362,23 @@ fn xor(left: &AffineWord, right: &AffineWord) -> AffineWord {
         left.terms.iter().chain(&right.terms).copied(),
     )
 }
+// Host witness arithmetic has the same field basis in both configurations.
+// Prover builds use the existing native carry-less multiply/inverse kernels;
+// verifier-only consumers retain the portable implementation.
+#[inline]
+fn field_multiply(left: u64, right: u64) -> u64 {
+    (HostField(left) * HostField(right)).0
+}
+#[inline]
+fn field_inverse(value: u64) -> u64 {
+    HostField(value).inv().0
+}
 fn scale(value: &AffineWord, coefficient: u64) -> AffineWord {
     AffineWord::new(
-        (K(value.constant) * K(coefficient)).0,
+        field_multiply(value.constant, coefficient),
         value.terms.iter().map(|term| WordTerm {
             column: term.column,
-            coefficient: (K(term.coefficient) * K(coefficient)).0,
+            coefficient: field_multiply(term.coefficient, coefficient),
         }),
     )
 }
@@ -372,7 +387,7 @@ fn evaluate(value: &AffineWord, frame: &[u64]) -> Result<u64> {
         let word = frame
             .get(term.column as usize)
             .ok_or_else(|| failed("word DSL frame reference"))?;
-        Ok(sum ^ (K(term.coefficient) * K(*word)).0)
+        Ok(sum ^ field_multiply(term.coefficient, *word))
     })
 }
 fn values(expressions: &[AffineWord], frame: &[u64]) -> Result<Vec<u64>> {
@@ -545,7 +560,7 @@ impl Operation {
             Self::IsZero64 { .. } => vec![if arguments[0] == 0 {
                 0
             } else {
-                K(arguments[0]).inv().0
+                field_inverse(arguments[0])
             }],
             Self::LessThan { left, .. } => {
                 let limbs = left.len();
@@ -603,7 +618,7 @@ impl Operation {
     }
     fn execute(&self, a: &[u64]) -> Vec<u64> {
         vec![match self {
-            Self::FieldMul { .. } => (K(a[0]) * K(a[1])).0,
+            Self::FieldMul { .. } => field_multiply(a[0], a[1]),
             Self::And64 { .. } => a[0] & a[1],
             Self::IsZero64 { .. } => u64::from(a[0] == 0),
             Self::LessThan { left, .. } => {
@@ -1007,7 +1022,7 @@ fn compile_operation(
                         vec![
                             a[0].clone(),
                             constant(mask(64 - amount)),
-                            scale(&out[0], K(1u64 << amount).inv().0),
+                            scale(&out[0], field_inverse(1u64 << amount)),
                         ],
                     ),
                 }
@@ -1397,7 +1412,7 @@ impl Compiled {
         for call in &self.chiplets {
             let p = values(&call.ports, frame)?;
             let holds = match call.signature {
-                Signature::FieldMul64 => relations::field_mul64_holds(p[0], p[1], p[2]),
+                Signature::FieldMul64 => field_multiply(p[0], p[1]) == p[2],
                 Signature::And64 => relations::and64_holds(p[0], p[1], p[2]),
                 Signature::AddCarry64 => {
                     relations::uniform_add64_holds([p[0], p[1], p[2], p[3], p[4]])
