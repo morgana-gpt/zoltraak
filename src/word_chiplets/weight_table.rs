@@ -51,3 +51,34 @@ pub(super) fn scaled_eq_prefix(point: &[E], prefix: usize, scale: E) -> Vec<E> {
     }
     weights.into_iter().map(scalar).collect()
 }
+
+/// Exact MLE of `values`, with zero coefficients outside its live prefix.
+/// Coordinates are ordered from the least significant address bit upward.
+/// This intentionally linear-time verifier helper creates no equality table.
+pub(super) fn evaluate_dense(values: &[E], point: &[E]) -> Option<E> {
+    let address_bits = usize::BITS as usize;
+    if point.len() > address_bits
+        || (point.len() < address_bits && values.len() > 1usize << point.len())
+    {
+        return None;
+    }
+    fn extend(values: &[E], point: &[E]) -> Work {
+        if values.is_empty() {
+            return Work::ZERO;
+        }
+        let Some((&coordinate, lower)) = point.split_last() else {
+            return work(values[0]);
+        };
+        // The outer dimension check makes this shift representable, including
+        // a full usize::BITS-dimensional cube with a shorter live prefix.
+        let half = 1usize << lower.len();
+        let low = extend(&values[..values.len().min(half)], lower);
+        let high = if values.len() > half {
+            extend(&values[half..], lower)
+        } else {
+            Work::ZERO
+        };
+        low + (low + high) * work(coordinate)
+    }
+    Some(scalar(extend(values, point)))
+}
