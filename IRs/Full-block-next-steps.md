@@ -42,6 +42,14 @@ currently validates signed full blocks by itself.
    per-transaction counts across the real ordered block; this geometry
    calculation does not itself assert one authenticated batch.
 
+   The existing MessageProofBridge accepts one message claim and constructs
+   one entry. A small aggregate boundary builder is still required to prove
+   the block's combined frame sets under one fixed key, with uniquely addressed
+   public rows and explicit run/allocator ownership. Separate transaction
+   proofs are a functional fallback; they reset the batches and cannot measure
+   the desired cross-transaction occupancy. No new tiling is needed to add
+   that builder.
+
 4. **Close the block statement around the existing message proofs.** The
    fastest prototype uses an explicit deterministic outer verifier for raw
    signed envelopes, authenticated prepayment/fees, exact log bytes/receipts,
@@ -61,6 +69,11 @@ precompile calls (transactions 16 and 22), so native support is a concrete
 gap, rather than only a hypothetical concern. No CREATE, CREATE2 or
 SELFDESTRUCT executes in this block; a compatibility argument must still bind
 the allowed domain in the actual circuit/proof statement.
+[The concrete native/fork bridge plan](Original-EVM-native-fork-bridge.md)
+specifies a small ECRECOVER success body, one typed public input/output/gas
+receipt, and deterministic outer signature recovery. It reuses existing call
+and return management but needs a new checked source/schema/key. Transaction
+admission's low-s rule must not be imposed on the ECRECOVER precompile.
 
 ## The measurements that decide whether to keep the old transport
 
