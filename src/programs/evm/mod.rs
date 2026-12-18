@@ -38,5 +38,6 @@ pub mod validate;
 pub mod wide_products;
 pub mod wide_remainder;
 pub mod wide_rect_products;
-#[cfg(feature = "word-chiplets")]
+// Historical schema-v1 import/matcher tooling is not the canonical runtime.
+#[cfg(feature = "word-chiplets-baseline")]
 pub mod word_circuit;
