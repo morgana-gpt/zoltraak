@@ -140,6 +140,7 @@ struct Ledger {
     kv: BTreeMap<ResourceKey, Vec<u64>>,
     /// These are actual generated journal21/allocator27 packets, not counters.
     owned: BTreeMap<u64, Vec<u64>>,
+    demands: BTreeMap<(u64, u64), Vec<u64>>,
     control: Vec<u64>,
     /// An actual owned phase packet replaces consumed hot control during CALL.
     pending: Option<Vec<u64>>,
@@ -587,16 +588,26 @@ fn scratch_provider(prelude: &RootPrelude, namespace: u64, words: Vec<Value>) ->
         demands.len() == 1,
         "missing unique GENERATED frame scratch demand",
     )?;
-    let demand = demands[0].0;
-    let key = match namespace {
-        0 => MEMORY_KEY,
-        3 => STACK_KEY,
-        4 => COLD_KEY,
-        _ => unreachable!(),
+    scratch_demand_step(demands[0].0, words)
+}
+fn scratch_demand_step(demand: &[u64], words: Vec<Value>) -> Result<Value> {
+    require(
+        demand.len() == 6 && demand[0] == 5 && matches!(demand[1], 0 | 3 | 4),
+        "actual frame scratch demand schema",
+    )?;
+    let key = if demand[3] == tx0_root_prelude::FRAME {
+        match demand[1] {
+            0 => MEMORY_KEY.to_owned(),
+            3 => STACK_KEY.to_owned(),
+            4 => COLD_KEY.to_owned(),
+            _ => unreachable!(),
+        }
+    } else {
+        format!("tx0:frame-scratch:{}:{}", demand[1], demand[3])
     };
     Ok(
         json!({"replacement_key":key,"operation":{"kind":"scratch_declarations","job":{
-        "run":c.run,"namespace":namespace,"owner":c.frame,"limit":demand[4],"final_clock":demand[5],"words":words}}}),
+        "run":demand[2],"namespace":demand[1],"owner":demand[3],"limit":demand[4],"final_clock":demand[5],"words":words}}}),
     )
 }
 fn materialize_provider(
@@ -610,13 +621,11 @@ fn materialize_provider(
         return Ok(false);
     }
     let c = ExecutionControl::from_tuple(&l.control)?;
-    let step = if matches!(key.0, 0 | 3 | 4) && key.1 == c.frame {
-        let demands: Vec<_> = p
-            .balance
-            .iter()
-            .filter(|(r, n)| **n == 1 && r.len() == 6 && r[..4] == [5, key.0, c.run, key.1])
-            .collect();
-        if demands.len() != 1 || key.2 >= demands[0].0[4] {
+    let step = if matches!(key.0, 0 | 3 | 4) {
+        let Some(demand) = l.demands.get(&(key.0, key.1)) else {
+            return Ok(false);
+        };
+        if demand[2] != c.run || key.2 >= demand[4] {
             return Ok(false);
         }
         let mut words: Vec<_> = l
@@ -626,7 +635,7 @@ fn materialize_provider(
             .map(|(k, r)| json!({"index":k.2,"timestamp":r[4],"value":&r[5..9]}))
             .collect();
         words.push(json!({"index":key.2,"timestamp":0,"value":[0,0,0,0]}));
-        scratch_provider(p, key.0, words)?
+        scratch_demand_step(demand, words)?
     } else if key.0 == 2 {
         // Only normalized immutable input101 is authority for RAM2. No host
         // memory/trace byte or out-of-range zero record is admitted here.
@@ -918,6 +927,244 @@ fn install_initial_providers(
         "accounts":data["accounts"].as_object().unwrap().len(),"trie_report":trie.report,"auxiliary_report":aux.report}),
     )
 }
+fn kv_word(l: &Ledger, kind: u64, owner: [u64; 3], scope: u64, key: u64) -> Result<Vec<u64>> {
+    l.lookup(&ResourceKey::Kv {
+        kind,
+        owner,
+        scope,
+        key: [key, 0, 0, 0],
+    })?
+    .ok_or_else(|| {
+        invalid(format!(
+            "missing actual generated KV{kind} owner{owner:?} scope{scope} key{key}"
+        ))
+    })
+}
+fn phase_kernel(
+    program: &Program,
+    names: &[String],
+    name: &str,
+    inputs: Vec<u64>,
+) -> Result<(Value, Frames, validate::WordMessages)> {
+    let step = json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":inputs}});
+    let frames = execute_step(program, names, step.clone())?;
+    let messages = validate::word_messages(&program.source, &frames)?;
+    Ok((step, frames, messages))
+}
+fn resolve_and_enter_first_call(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    observed: &Value,
+    parent_step: &Value,
+    child_step: &Value,
+) -> Result<(Vec<Value>, Frames, Value)> {
+    let prepared = l
+        .pending
+        .clone()
+        .ok_or_else(|| invalid("no actual owned CALL packet"))?;
+    require(
+        prepared.len() == 33
+            && prepared[0] == 28
+            && prepared[4] == 0xf1
+            && prepared[24..28] == [0; 4],
+        "this scheduler phase handles the actual successful zero-value CALL only",
+    )?;
+    let parent = ExecutionControl::from_tuple(&l.control)?;
+    let owner: [u64; 3] = prepared[17..20].try_into().unwrap();
+    let scope = (prepared[15] >> 32) | (prepared[16] << 32);
+    require(
+        scope == p.admission.generation,
+        "CALL context generation changed",
+    )?;
+    let balance = kv_word(l, 16, owner, scope, 0)?;
+    let metadata = kv_word(l, 16, owner, scope, 2)?;
+    let warm = kv_word(l, 14, owner, scope, 0)?;
+    require(
+        warm[11..15] == [1, 0, 0, 0] && metadata[13] > 0 && metadata[14] == 1,
+        "first actual CALL requires genuine warm existing nonempty target metadata",
+    )?;
+    let properties = l.read(7, metadata[12], 0)?.to_vec();
+    require(
+        properties[5..9] == [0; 4],
+        "delegated-code resolver phase is not installed",
+    )?;
+    if !l.memory.contains_key(&(4, parent.frame, 0x101)) {
+        require(
+            materialize_provider(program, names, p, l, (4, parent.frame, 0x101))?,
+            "no actual fresh return-descriptor provider",
+        )?;
+    }
+    let descriptor = l.read(4, parent.frame, 0x101)?.to_vec();
+    let return_size = l.read(4, parent.frame, 0x3d)?.to_vec();
+    let head = l
+        .owned
+        .get(&21)
+        .ok_or_else(|| invalid("no generated journal frontier"))?
+        .clone();
+    require(
+        head.len() == 4 && head[1] == parent.run,
+        "actual journal head shape/run",
+    )?;
+    let mut args = prepared[1..].to_vec();
+    args.extend(&balance[11..15]);
+    args.extend(&metadata[11..15]);
+    args.extend(&properties[5..9]);
+    args.extend([0; 12]);
+    args.extend(&descriptor[5..9]);
+    args.extend(&return_size[5..9]);
+    // The common trail timestamp is dead here: genuine warm1 disables every
+    // append. All three unknown zero-tail pairs MUST cancel in Ledger::apply.
+    args.extend([
+        balance[10],
+        metadata[10],
+        properties[4],
+        0,
+        warm[10],
+        descriptor[4],
+        return_size[4],
+        1,
+        head[3],
+        head[2],
+    ]);
+    require(args.len() == 74, "resolver raw ABI length")?;
+    let (resolve_step, resolve_frames, resolve_messages) =
+        phase_kernel(program, names, "call_resolve_target", args)?;
+    l.apply(&resolve_messages, "call_resolve_target", 29)?;
+    let resolved = l.pending.clone().unwrap();
+    require(
+        resolved.len() == 43
+            && resolved[0] == 29
+            && resolved[32] == 0
+            && resolved[35] == 0
+            && resolved[33] == metadata[12]
+            && resolved[34] == metadata[13],
+        "actual resolver did not select plain nonempty code",
+    )?;
+    if !l.memory.contains_key(&(4, parent.frame, 0x104)) {
+        require(
+            materialize_provider(program, names, p, l, (4, parent.frame, 0x104))?,
+            "no actual fresh parent-depth provider",
+        )?;
+    }
+    let depth = l.read(4, parent.frame, 0x104)?.to_vec();
+    require(
+        depth[6..9] == [0; 3],
+        "parent circuit depth is not a scalar",
+    )?;
+    let context = &resolved[13..17];
+    let context_owner = [context[0], context[1], context[2] & u64::from(u32::MAX)];
+    let sender_balance = kv_word(l, 16, context_owner, scope, 0)?;
+    let caller = l.read(4, parent.frame, 0x33)?.to_vec();
+    let value = l.read(4, parent.frame, 0x34)?.to_vec();
+    let allocator = l
+        .owned
+        .get(&27)
+        .ok_or_else(|| invalid("no actual allocator for child"))?
+        .clone();
+    require(
+        allocator.len() == 2 && allocator[1] < p.admission.input.owner,
+        "child allocator aliases reserved input owner",
+    )?;
+    let child = allocator[1];
+    let ram_demand = l
+        .demands
+        .get(&(0, parent.frame))
+        .ok_or_else(|| invalid("no actual parent RAM declaration profile"))?
+        .clone();
+    let stack_demand = l
+        .demands
+        .get(&(3, parent.frame))
+        .ok_or_else(|| invalid("no actual parent stack declaration profile"))?
+        .clone();
+    require(
+        ram_demand[5] == stack_demand[5],
+        "parent declaration clocks disagree",
+    )?;
+    let code = l.read(5, resolved[33], 0)?.to_vec();
+    let head = l.owned.get(&21).unwrap().clone();
+    let mut args = resolved[1..].to_vec();
+    args.extend([depth[5], depth[4]]);
+    args.extend(&sender_balance[11..15]);
+    args.push(sender_balance[10]);
+    args.extend(&caller[5..9]);
+    args.push(caller[4]);
+    args.extend(&value[5..9]);
+    args.push(value[4]);
+    args.extend([child, ram_demand[4], stack_demand[4], ram_demand[5]]);
+    args.extend(&code[5..9]);
+    args.extend([code[4], 0, head[3]]);
+    args.extend([0; 49]);
+    args.push(head[2]);
+    require(args.len() == 120, "plain entry raw ABI length")?;
+    let (entry_step, entry_frames, entry_messages) =
+        phase_kernel(program, names, "call_entry_plain", args)?;
+    require(
+        unique(&entry_messages.receives, 29)? == resolved
+            && unique(&entry_messages.receives, 27)? == allocator,
+        "entry did not consume actual phase and fresh owner packets",
+    )?;
+    // The kernel itself owns these fresh declarations. Only its actual demand
+    // packets may authorize initial child fields, before applying the writes.
+    for demand in entry_messages
+        .sends
+        .iter()
+        .filter(|r| r.len() == 6 && r[0] == 5 && matches!(r[1], 0 | 3 | 4))
+    {
+        require(
+            demand[2] == parent.run
+                && demand[3] == child
+                && l.demands
+                    .insert((demand[1], child), demand.clone())
+                    .is_none(),
+            "entry emitted a nonfresh or wrong-run declaration demand",
+        )?;
+    }
+    for row in entry_messages
+        .receives
+        .iter()
+        .filter(|r| r.len() == 9 && r[0] == 1 && r[1] == 4 && r[2] == child)
+    {
+        require(
+            row[4..9] == [0; 5],
+            "child cold input is not genuine fresh zero",
+        )?;
+        require(
+            materialize_provider(program, names, p, l, (4, child, row[3]))?,
+            "child initial field lacks actual emitted declaration authority",
+        )?;
+    }
+    l.apply(&entry_messages, "call_entry_plain", 2)?;
+    let entered = ExecutionControl::from_tuple(&l.control)?;
+    require(
+        entered.frame == child
+            && entered.code == resolved[33]
+            && u64::from(entered.gas) == num(&observed["observed_child_gas_unbound_until_entry"])?
+            && entered.height == 0
+            && entered.memory_words == 0,
+        "actual child entry differs from observed call",
+    )?;
+    control_matches(&entered, child_step)?;
+    l.check_stack(&entered, &child_step["top17_stack"])?;
+    let saved = l.read(4, child, 0x111)?;
+    require(
+        saved[5] == num(&parent_step["gas_remaining_after_opcode"])?
+            && saved[6] == resolved[11]
+            && saved[7] == resolved[9],
+        "saved parent gas/memory/reserved-result height differs from actual continuation",
+    )?;
+    let mut frames = resolve_frames;
+    append(&mut frames, entry_frames)?;
+    Ok((
+        vec![resolve_step, entry_step],
+        frames,
+        json!({"phase":"child_entered","parent_frame":parent.frame,
+        "child_host_frame":child_step["host_frame_id"],"child_circuit_frame":child,"child_control":l.control,
+        "resolved_packet":resolved,"saved_parent":saved,"child_gas_bound":true,
+        "source":"actual resolver/entry and emitted cold declarations; no host allocator/history authority"}),
+    ))
+}
 fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
     let mut replacements = vec![];
     for step in steps {
@@ -972,19 +1219,17 @@ fn finalize_providers(steps: &mut [Value], l: &Ledger) -> Result<Vec<Value>> {
             {
                 args[45 + i] = json!(l.read(6, c.run, *field)?[4]);
             }
-        } else if key == STACK_KEY || key == COLD_KEY || key == MEMORY_KEY {
-            let c = ExecutionControl::from_tuple(&l.control)?;
-            let namespace = if key == STACK_KEY {
-                3
-            } else if key == COLD_KEY {
-                4
-            } else {
-                0
-            };
+        } else if key == STACK_KEY
+            || key == COLD_KEY
+            || key == MEMORY_KEY
+            || key.starts_with("tx0:frame-scratch:")
+        {
+            let namespace = num(&operation["job"]["namespace"])?;
+            let owner = num(&operation["job"]["owner"])?;
             operation["job"]["words"] = json!(
                 l.memory
                     .iter()
-                    .filter(|(k, _)| k.0 == namespace && k.1 == c.frame)
+                    .filter(|(k, _)| k.0 == namespace && k.1 == owner)
                     .map(|(k, r)| json!({"index":k.2,"timestamp":r[4],"value":&r[5..9]}))
                     .collect::<Vec<_>>()
             );
@@ -1198,6 +1443,7 @@ pub fn generate(
     let provider_messages = validate::word_messages(&program.source, &declarations)?;
     let mut kv = BTreeMap::<ResourceKey, Vec<u64>>::new();
     let mut owned = BTreeMap::new();
+    let mut demands = BTreeMap::new();
     for (row, count) in p.balance.iter().filter(|(_, count)| **count > 0) {
         if row.len() == 15 && row[0] == 1 {
             require(*count == 1, "generated KV endpoint duplicated")?;
@@ -1213,6 +1459,12 @@ pub fn generate(
             }
             kv.insert(key, row.clone());
         }
+        if row.len() == 6 && row[0] == 5 && matches!(row[1], 0 | 3 | 4) {
+            require(
+                *count == 1 && demands.insert((row[1], row[3]), row.clone()).is_none(),
+                "duplicate generated frame scratch demand",
+            )?;
+        }
         if matches!(row.first(), Some(21 | 27)) {
             require(
                 *count == 1 && owned.insert(row[0], row.clone()).is_none(),
@@ -1224,6 +1476,7 @@ pub fn generate(
         memory: p.memory.clone(),
         kv,
         owned,
+        demands,
         control: p.control.clone(),
         pending: None,
         audits: vec![],
@@ -1262,6 +1515,7 @@ pub fn generate(
     let mut gather_audits = vec![];
     let mut materialized = vec![];
     let mut stopped = Value::Null;
+    let mut child_entry = Value::Null;
     let mut index = 0;
     while index + 1 < trace.len() {
         let step = &trace[index];
@@ -1347,6 +1601,8 @@ pub fn generate(
                         diagnostics.push(json!({"id":id,"name":circuit.name,"raw_input_bits":unresolved.raw_input_bits,
                             "blocked":unresolved.blocked.iter().map(|b|json!({"receive_index":b.receive_index,
                                 "key":format!("{:?}",b.key),"reason":b.reason})).collect::<Vec<_>>(),
+                            "canceled_pairs":unresolved.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+                            "canonical_choices":unresolved.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
                             "reasons":unresolved.reasons,"pure_callees":circuit.calls.iter().map(|call|&call.callee).collect::<Vec<_>>()}));
                         continue;
                     }
@@ -1416,14 +1672,33 @@ pub fn generate(
             l.apply(&messages, name, 28)?;
             gather_audits.push(
                 json!({"sequence":index,"component":id,"name":name,"phase":"prepare_only",
+                "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+                "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
                 "pure_advice":pure_advice,"matched_reads":gathered.reads.iter().map(|r|
                     json!({"receive_index":r.receive_index,"tuple":r.tuple})).collect::<Vec<_>>()}),
             );
             body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
             append(&mut body_frames, frames)?;
-            stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
-                "reason":"actual parent CALL prepared; resolver requires the recorded owned resource providers",
-                "owned_phase":boundary});
+            if trie_data.is_some() {
+                let (phases, frames, entry) = resolve_and_enter_first_call(
+                    program,
+                    names,
+                    &mut p,
+                    &mut l,
+                    &boundary,
+                    step,
+                    &trace[index + 1],
+                )?;
+                body_steps.extend(phases);
+                append(&mut body_frames, frames)?;
+                child_entry = entry;
+                stopped = json!({"sequence":index+1,"host_pc":trace[index+1]["pc"],"opcode":trace[index+1]["opcode"],
+                    "reason":"actual first child entered; child opcode/return scheduler is the next frontier","child_entry":child_entry});
+            } else {
+                stopped = json!({"sequence":index,"host_pc":step["pc"],"opcode":step["opcode"],
+                    "reason":"actual parent CALL prepared; resolver requires the recorded owned resource providers",
+                    "owned_phase":boundary});
+            }
             break;
         }
         if messages
@@ -1466,6 +1741,8 @@ pub fn generate(
             )?;
         }
         gather_audits.push(json!({"sequence":index,"component":id,"name":name,
+            "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
+            "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
             "pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
@@ -1476,7 +1753,6 @@ pub fn generate(
         index >= PREFIX.len(),
         "generic gatherer did not preserve all six validated entry steps",
     )?;
-    let final_control = ExecutionControl::from_tuple(&l.control)?;
     let body_count = body_steps.len();
     p.steps.extend(body_steps);
     let replacements = finalize_providers(&mut p.steps, &l)?;
@@ -1529,9 +1805,15 @@ pub fn generate(
             "suspended parent control was not consumed exactly once",
         )?;
     }
+    let mut frame_map = vec![
+        json!({"host_frame_id":0,"circuit_frame":ExecutionControl::from_tuple(&initial_control)?.frame}),
+    ];
+    if !child_entry.is_null() {
+        frame_map.push(json!({"host_frame_id":child_entry["child_host_frame"],"circuit_frame":child_entry["child_circuit_frame"]}));
+    }
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
-        "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":[{"host_frame_id":0,"circuit_frame":final_control.frame}],
+        "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
