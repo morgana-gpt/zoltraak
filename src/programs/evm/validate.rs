@@ -11,7 +11,7 @@ fn rejected(reason: &str) -> Error {
     )
 }
 
-fn bit(form: &AffineBit, frame: &[u64]) -> bool {
+pub(super) fn bit(form: &AffineBit, frame: &[u64]) -> bool {
     form.terms.iter().fold(form.constant, |value, &i| {
         value ^ (frame[i as usize / 64] >> (i % 64) & 1 != 0)
     })

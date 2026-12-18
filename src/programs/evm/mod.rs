@@ -35,6 +35,7 @@ pub mod trie_shared;
 pub mod trie_storage;
 mod trie_traversal;
 pub mod validate;
+pub mod visit_geometry;
 pub mod wide_products;
 pub mod wide_remainder;
 pub mod wide_rect_products;

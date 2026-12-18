@@ -160,6 +160,13 @@ impl Kernel {
         self.code.reverse();
     }
 
+    /// Raw kernel argument arity before physical-frame projection/pruning.
+    /// This is not the committed witness width or a host opcode stack arity.
+    pub fn input_words(&self) -> usize { self.inputs }
+
+    /// Logical returned words, including ordinary pure-callee outputs.
+    pub fn output_words(&self) -> usize { self.outputs.len() }
+
     pub fn start(&self, arguments: &[u64]) -> Result<Stage<'_>> {
         if arguments.len() != self.inputs {
             return Err(Error::must_not_happen(crate::ErrorPath::Witness, "DSL component argument length"));
