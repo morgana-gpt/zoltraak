@@ -920,6 +920,46 @@ fn materialize_journal(
         .push(json!({"provider":"coupled journal declarations","report":report}));
     Ok(true)
 }
+
+/// Called only for concrete missing receive keys returned by the current
+/// source gather attempt. A cold SSTORE can request a second active append at
+/// head+1; the generic provider still admits only the current-head append.
+fn materialize_requested_provider(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    key: Key,
+    c: &ExecutionControl,
+) -> Result<bool> {
+    if !l.memory.contains_key(&key) && (8..=10).contains(&key.0) && c.dispatch == 0x55 {
+        let head = l
+            .owned
+            .get(&21)
+            .ok_or_else(|| invalid("source-requested SSTORE append has no actual head21"))?;
+        let demand = &l.journal_demand;
+        require(
+            head.len() == 4
+                && head[..2] == [21, c.run]
+                && demand.len() == 4
+                && demand[..2] == [24, c.run],
+            "source-requested SSTORE append has a different run/head/demand",
+        )?;
+        if key.1 == c.run && Some(key.2) == head[3].checked_add(1) && key.2 < demand[2] {
+            let report = refresh_journal(program, names, p, l, Some(key.2))?;
+            require(
+                l.memory.contains_key(&key),
+                "second journal provider omitted its requested cell",
+            )?;
+            l.audits.push(
+                json!({"provider":"source-requested SSTORE second journal append",
+                "key":[key.0,key.1,key.2],"clock":c.clock,"report":report}),
+            );
+            return Ok(true);
+        }
+    }
+    materialize_provider(program, names, p, l, key)
+}
 // Provider direction is final histories IN, authenticated initial histories
 // OUT. Never pass these frames through Ledger::apply as execution updates.
 fn seed_initial(l: &mut Ledger, row: Vec<u64>) -> Result<()> {
@@ -1474,8 +1514,8 @@ fn resolve_and_enter_call(
     let metadata = kv_word(l, 16, owner, scope, 2)?;
     let warm = kv_word(l, 14, owner, scope, 0)?;
     require(
-        warm[11..15] == [1, 0, 0, 0] && metadata[14] == 1,
-        "CALL-family phase requires genuine warm existing target metadata",
+        warm[11] <= 1 && warm[12..15] == [0; 3] && metadata[14] == 1,
+        "CALL-family phase requires genuine Boolean warmth and existing target metadata",
     )?;
     let empty = metadata[13] == 0;
     let has_value = prepared[24..28] != [0; 4];
@@ -1528,6 +1568,26 @@ fn resolve_and_enter_call(
         head.len() == 4 && head[1] == parent.run,
         "actual journal head shape/run",
     )?;
+    let journal_stamp = if warm[11] == 0 {
+        let key = (8, parent.run, head[3]);
+        if !l.memory.contains_key(&key) {
+            require(
+                materialize_provider(program, names, p, l, key)?,
+                "cold account resolution lacks an actual journal declaration",
+            )?;
+        }
+        let stamp = l.read(key.0, key.1, key.2)?[4];
+        for namespace in 8..=10 {
+            let row = l.read(namespace, parent.run, head[3])?;
+            require(
+                row[4] == stamp && row[5..9] == [0; 4] && stamp < prepared[3],
+                "cold account resolution needs genuinely cleared coupled journal cells",
+            )?;
+        }
+        stamp
+    } else {
+        0 // Inactive literal advice; all three unknown pairs must cancel.
+    };
     let mut args = prepared[1..].to_vec();
     args.extend(&balance[11..15]);
     args.extend(&metadata[11..15]);
@@ -1535,17 +1595,17 @@ fn resolve_and_enter_call(
     args.extend([0; 12]);
     args.extend(&descriptor[5..9]);
     args.extend(&return_size[5..9]);
-    // The common trail timestamp is dead here: genuine warm1 disables every
-    // append. All three unknown zero-tail pairs MUST cancel in Ledger::apply.
+    // Cold access uses the actual declared triple; warm access leaves exact
+    // inactive pairs. The resolver itself computes access price and undo data.
     args.extend([
         balance[10],
         metadata[10],
         properties[4],
-        0,
+        journal_stamp,
         warm[10],
         descriptor[4],
         return_size[4],
-        1,
+        warm[11],
         head[3],
         head[2],
     ]);
@@ -1553,6 +1613,19 @@ fn resolve_and_enter_call(
     let (resolve_step, resolve_frames, resolve_messages) =
         phase_kernel(program, names, "call_resolve_target", args)?;
     l.apply(&resolve_messages, "call_resolve_target", 29)?;
+    require(
+        l.owned.get(&21)
+            == Some(&vec![
+                21,
+                parent.run,
+                prepared[3] + 1,
+                head[3]
+                    .checked_add(u64::from(warm[11] == 0))
+                    .ok_or_else(|| invalid("cold account journal top overflow"))?,
+            ])
+            && kv_word(l, 14, owner, scope, 0)?[10..15] == [prepared[3], 1, 0, 0, 0],
+        "resolver did not produce the actual warmed history and journal frontier",
+    )?;
     let resolved = l.pending.clone().unwrap();
     require(
         resolved.len() == 43
@@ -2602,7 +2675,7 @@ pub fn generate(
             }
             let mut added = false;
             for key in missing {
-                if materialize_provider(program, names, &mut p, &mut l, key)? {
+                if materialize_requested_provider(program, names, &mut p, &mut l, key, &c)? {
                     materialized.push(json!({"before_sequence":index,"key":[key.0,key.1,key.2]}));
                     added = true;
                     break;
