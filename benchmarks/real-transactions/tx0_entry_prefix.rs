@@ -6,6 +6,8 @@
 //! computes their outputs and validates the actual Boolean/word constraints.
 #[path = "component_inputs.rs"]
 mod component_inputs;
+#[path = "tx0_hash_fragment.rs"]
+mod tx0_hash_fragment;
 #[path = "tx0_root_prelude.rs"]
 mod tx0_root_prelude;
 
@@ -1383,6 +1385,27 @@ pub fn generate(
     resources: &Value,
     trie_data: Option<&Value>,
 ) -> Result<(Frames, Vec<Value>, Value)> {
+    // Names locate roots only; all purity/ABI evidence comes from this Program.
+    let pure_roots = [
+        "memory_grow",
+        "memory_grow_one",
+        "integer_divrem256_bucket_4",
+    ]
+    .into_iter()
+    .map(|name| {
+        names
+            .iter()
+            .position(|n| n == name)
+            .map(|id| id as u32)
+            .ok_or_else(|| invalid(format!("compiled-pure SETUP missing root {name}")))
+    })
+    .collect::<Result<Vec<_>>>()?;
+    let compiled = component_inputs::CompiledPureDirectory::new(program, names, &pure_roots)
+        .map_err(|e| {
+            invalid(format!(
+                "compiled-pure SETUP certification failed before execution: {e}"
+            ))
+        })?;
     let mut images = vec![];
     if let Some(data) = trie_data {
         require(
@@ -1573,6 +1596,7 @@ pub fn generate(
     let mut frame_map =
         BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
     let mut immediate_count = 0usize;
+    let mut call_phase_count = 0usize;
     let mut index = 0;
     while index + 1 < trace.len() {
         let step = &trace[index];
@@ -1603,31 +1627,33 @@ pub fn generate(
                 candidate(circuit, c.dispatch) && (index >= PREFIX.len() || *id == PREFIX[index].0)
             }) {
                 let mut pure_advice = vec![];
-                let outcome = match component_inputs::gather_with_calls(
+                let outcome = match component_inputs::gather_with_program_calls(
                     circuit,
                     &c,
                     |key| l.lookup(key),
                     pure_callees,
-                    |callee, arguments| {
+                    &compiled,
+                    |target, arguments| {
+                        let name = names
+                            .get(target as usize)
+                            .ok_or_else(|| invalid("certified pure callback ID outside program"))?;
                         require(
-                            callee.sends.is_empty() && callee.receives.is_empty(),
-                            "pure callback metadata has resource ports",
+                            compiled
+                                .entry(name)
+                                .is_some_and(|entry| entry.component == target),
+                            "pure callback target lacks exact program certificate",
                         )?;
-                        let target = names
-                            .iter()
-                            .position(|name| name == &callee.name)
-                            .ok_or_else(|| {
-                                invalid("verified raw pure callee has no compiled ID")
-                            })?;
-                        let execution =
-                            program.run(target as u32, arguments, |_, site, context, count| {
+                        let execution = compiled.program().run(
+                            target,
+                            arguments,
+                            |_, site, context, count| {
                                 integers::witness_advice(site, context, count)
-                            })?;
+                            },
+                        )?;
                         validate::local_frames(&program.source, &execution.frames)?;
-                        pure_advice.push(
-                            json!({"component":target,"name":callee.name,"arguments":arguments,
-                            "outputs":execution.outputs,"recorded_as_extra_frames":false}),
-                        );
+                        pure_advice
+                            .push(json!({"component":target,"name":name,"arguments":arguments,
+                            "outputs":execution.outputs,"recorded_as_extra_frames":false}));
                         // These are advice-only computations. The caller's
                         // actual execution emits its own nested helper frames.
                         Ok(execution.outputs)
@@ -1713,12 +1739,13 @@ pub fn generate(
                 "candidate_diagnostics":diagnostics});
             break None;
         };
-        let Some((id, gathered, frames, pure_advice)) = selected else {
+        let Some((id, gathered, mut frames, pure_advice)) = selected else {
             break;
         };
         let name = &names[id];
         let messages = validate::word_messages(&program.source, &frames)?;
         if preparing_call {
+            call_phase_count += 1;
             require(
                 messages.sends.iter().all(|r| r.first() != Some(&2)),
                 "CALL preparation fabricated a hot successor",
@@ -1745,6 +1772,7 @@ pub fn generate(
                     step,
                     &trace[index + 1],
                 )?;
+                call_phase_count += phases.len();
                 body_steps.extend(phases);
                 append(&mut body_frames, frames)?;
                 child_entry = entry;
@@ -1763,6 +1791,49 @@ pub fn generate(
             }
             break;
         }
+        let mut extra_steps = vec![];
+        let mut hash_report = None;
+        let expected_clock = if c.dispatch == 0x20 {
+            let request = unique(&messages.sends, 32)?;
+            let pending = unique(&messages.sends, 35)?;
+            for key in tx0_hash_fragment::required_hash_words(&request)? {
+                if !l.memory.contains_key(&key) {
+                    require(
+                        materialize_provider(program, names, &mut p, &mut l, key)?,
+                        "hash source has no genuine demand/provider",
+                    )?;
+                }
+            }
+            let fragment = tx0_hash_fragment::execute(program, names, &request, &pending, |key| {
+                Ok(l.memory.get(&key).cloned())
+            })?;
+            let clock = num(&fragment.report["hash"]["completion"][3])?
+                .checked_add(1)
+                .ok_or_else(|| invalid("hash resume clock overflow"))?;
+            extra_steps = fragment.steps;
+            append(&mut frames, fragment.frames)?;
+            let combined = validate::word_messages(&program.source, &frames)?;
+            let mut internal = BTreeMap::<Vec<u64>, i64>::new();
+            for (rows, sign) in [(&combined.sends, 1), (&combined.receives, -1)] {
+                for row in rows
+                    .iter()
+                    .filter(|r| matches!(r.first(), Some(32 | 34 | 35)))
+                {
+                    *internal.entry(row.clone()).or_default() += sign;
+                }
+            }
+            require(
+                internal.values().all(|n| *n == 0),
+                "hash request/pending/completion did not cancel internally",
+            )?;
+            hash_report = Some(fragment.report);
+            clock
+        } else {
+            c.clock
+                .checked_add(1)
+                .ok_or_else(|| invalid("component clock overflow"))?
+        };
+        let messages = validate::word_messages(&program.source, &frames)?;
         if messages
             .sends
             .iter()
@@ -1777,10 +1848,7 @@ pub fn generate(
         l.apply(&messages, name, 2)?;
         let after = ExecutionControl::from_tuple(&l.control)?;
         require(
-            after.clock
-                == c.clock
-                    .checked_add(1)
-                    .ok_or_else(|| invalid("component clock overflow"))?
+            after.clock == expected_clock
                 && after.run == c.run
                 && after.frame == c.frame
                 && after.code == c.code
@@ -1805,9 +1873,10 @@ pub fn generate(
         gather_audits.push(json!({"sequence":index,"component":id,"name":name,
             "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
             "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
-            "pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
+            "hash_fragment":hash_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
+        body_steps.extend(extra_steps);
         append(&mut body_frames, frames)?;
         immediate_count += 1;
         index += 1;
@@ -1875,11 +1944,14 @@ pub fn generate(
     let counts: Vec<_> = frames.iter().map(Vec::len).collect();
     let report = json!({"scope":"OPEN actual tx0 entry fragment; no global message validation/proof",
         "transaction_hash":transaction["hash"],"host_frame_to_circuit_frame":frame_map,"child_entry":child_entry,
+        "compiled_pure_setup":{"status":"passed","scope":"structural certificate over this exact Program before trace execution"},
+        "compiled_pure_roots":pure_roots.iter().map(|id|{let entry=compiled.entry(&names[*id as usize]).unwrap();
+            json!({"id":id,"name":names[*id as usize],"arguments":entry.arguments,"results":entry.results})}).collect::<Vec<_>>(),
         "code_handles":p.code_handles.iter().map(|(digest,handle)|json!({"digest":digest,"handle":handle})).collect::<Vec<_>>(),
         "checked_trie_input_sha256":trie_data.map(|_|TRIE_INPUTS_SHA),"source_components":names.len(),"body_visits":body_count,"six_explicit_abis_matched":true,
         "stopped_before":stopped,"gather_audits":gather_audits,"materialized_providers":materialized,"initial_control":initial_control,
         "final_control":if l.pending.is_none(){Some(&l.control)}else{None},"last_hot_context":l.control,
-        "trace_sequence_next":index,"completed_immediate_steps":immediate_count,"call_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
+        "trace_sequence_next":index,"completed_immediate_steps":immediate_count,"call_phase_recipe_steps":call_phase_count,"additional_phase_recipe_steps":body_count-immediate_count,"pending_phase":l.pending,"provider_reports":provider_reports,
         "current_frontier":frontier,"kv":l.kv.values().collect::<Vec<_>>(),"owned_packets":l.owned.values().collect::<Vec<_>>(),"audits":l.audits,"memory":l.memory.values().collect::<Vec<_>>(),"provider_replacements":replacements,
         "counts":counts,"visits":counts.iter().sum::<usize>(),"active_components":counts.iter().filter(|n|**n>0).count(),
         "open_packets":open,"open_packet_rows":open.len(),"locally_valid":true,
@@ -1949,7 +2021,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         names.len() == 897,
         "maintained original component inventory changed",
     )?;
-    let (frames, steps, mut report) = generate(
+    let generated = generate(
         &program,
         &names,
         &circuits,
@@ -1960,7 +2032,21 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         &host,
         &resources,
         trie_data.as_ref(),
-    )?;
+    );
+    let (frames, steps, mut report) = match generated {
+        Ok(value) => value,
+        Err(error) => {
+            std::fs::create_dir(&args[6])?;
+            let setup = error.detail().starts_with("compiled-pure SETUP");
+            std::fs::write(
+                args[6].join("failure.json"),
+                serde_json::to_vec_pretty(&json!({
+                "phase":if setup {"compiled_pure_setup"}else{"generation"},"trace_not_started":setup,
+                "error":error.to_string(),"actual_trace_frontier":Value::Null,"completed":false}))?,
+            )?;
+            return Err(error.into());
+        }
+    };
     std::fs::create_dir(&args[6])?;
     for (name, value) in [
         ("frames.json", serde_json::to_value(&frames)?),
