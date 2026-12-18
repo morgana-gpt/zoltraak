@@ -145,16 +145,16 @@ impl WordProverSession {
         let span = tracing::info_span!("Word sumcheck tables").entered();
         let product_log = self.word_count.next_power_of_two().ilog2() as usize;
         let n = 1usize << product_log;
-        let mut a: Vec<F128> = weights
-            .iter()
-            .map(|x| F128::from_limbs([x.c0, x.c1]))
-            .collect();
+        let mut a: Vec<F128> = Vec::with_capacity(n);
+        a.extend(weights.iter().map(|x| F128::from_limbs([x.c0, x.c1])));
         a.resize(n, F128::ZERO);
-        let mut b: Vec<F128> = self.stack[..self.word_count]
-            .iter()
-            .copied()
-            .map(F128::from)
-            .collect();
+        let mut b: Vec<F128> = Vec::with_capacity(n);
+        b.extend(
+            self.stack[..self.word_count]
+                .iter()
+                .copied()
+                .map(F128::from),
+        );
         b.resize(n, F128::ZERO);
         let mut point = Vec::with_capacity(product_log);
         let sumcheck_table_capacity_bytes =
