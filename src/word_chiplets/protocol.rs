@@ -470,7 +470,12 @@ impl WordProgram {
         } else {
             None
         };
-        let mut pullback = if factored.is_none() {
+        let identity = factored
+            .as_ref()
+            .map(|functional| session.identity_basis_recommended(functional))
+            .transpose()?
+            .unwrap_or(false);
+        let mut pullback = if factored.is_none() || identity {
             let weights = claims
                 .iter()
                 .zip(layout.shapes())
@@ -485,11 +490,24 @@ impl WordProgram {
             if pullback.words.is_empty() {
                 pullback.words.push(E::ZERO);
             }
+            if let Some(functional) = &factored {
+                if functional.constant != pullback.constant {
+                    return Err(invalid("dense and sparse affine contractions disagree"));
+                }
+            }
         }
         let batching_and_transpose_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
         let (proof, opening) = if let Some(functional) = &factored {
-            session.finish_factored_profiled(functional, target + functional.constant)?
+            if identity {
+                session.finish_identity_profiled(
+                    functional,
+                    &pullback.as_ref().unwrap().words,
+                    target + functional.constant,
+                )?
+            } else {
+                session.finish_factored_profiled(functional, target + functional.constant)?
+            }
         } else {
             let pullback = pullback.as_ref().unwrap();
             session.finish_profiled(&pullback.words, target + pullback.constant)?

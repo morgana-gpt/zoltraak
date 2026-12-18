@@ -200,6 +200,49 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .finish_factored(&factored, target)
         );
         positive += 1;
+        let coefficients = if pulled.words.is_empty() {
+            vec![E::ZERO]
+        } else {
+            pulled.words.clone()
+        };
+        let (identity_proof, identity_profile) = WordProverSession::new(domain, context, &words)?
+            .finish_identity_profiled(
+            &factored,
+            &coefficients,
+            target,
+        )?;
+        assert_eq!(
+            identity_proof, proof,
+            "identity basis changed the opening proof"
+        );
+        assert_eq!(identity_profile.pcs_basis_kind, "identity");
+        assert!(
+            WordVerifierSession::new(domain, context, words.len(), &identity_proof)
+                .unwrap()
+                .finish_factored(&factored, target)
+        );
+        positive += 2;
+        let (identity_bad, _) = WordProverSession::new(domain, context, &words)?
+            .finish_identity_profiled(&factored, &coefficients, target + E::ONE)?;
+        assert!(
+            !WordVerifierSession::new(domain, context, words.len(), &identity_bad)
+                .unwrap()
+                .finish_factored(&factored, target + E::ONE)
+        );
+        negative += 1;
+        if counts != [0, 0] {
+            let mut false_coefficients = coefficients.clone();
+            false_coefficients[0] += E::ONE;
+            let false_target = target + E::from(K(words[0]));
+            let (forged, _) = WordProverSession::new(domain, context, &words)?
+                .finish_identity_profiled(&factored, &false_coefficients, false_target)?;
+            assert!(
+                !WordVerifierSession::new(domain, context, words.len(), &forged)
+                    .unwrap()
+                    .finish_factored(&factored, false_target)
+            );
+            negative += 1;
+        }
         assert!(
             !WordVerifierSession::new(domain, context, words.len(), &proof)
                 .unwrap()
