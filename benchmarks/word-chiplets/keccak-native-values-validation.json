@@ -25,8 +25,8 @@
     "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a"
   },
   "sources": {
-    "src/word_chiplets/keccak_state.rs": "ab30ea3462b8c26c1043c1e7fc1b07afc62372012035afaa46b75f707d616feb",
-    "benchmarks/word-chiplets/keccak_state_check.rs": "18b7fb19e0bffda92a73eeb3d004a47179c0aeb2468a1359938ccfddd1de6177"
+    "src/word_chiplets/keccak_state.rs": "b738b3e0f72efb6f420783c5cb79e12c75126a89f4bc844855077049c8dbf244",
+    "benchmarks/word-chiplets/keccak_state_check.rs": "a5e16e7178537ede19872c0459119a249c03078ea0ee8753d07dcc62c596319f"
   },
   "result": {
     "native_states": 1858,
