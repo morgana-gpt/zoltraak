@@ -65,6 +65,11 @@ fn backend_metadata(program: &StockMixedProgram, sources: &[Compiled], counts: &
     let components = sources.iter().zip(program.lowered_locals()).zip(counts).enumerate()
         .map(|(id, ((source, local), &count))| {
             let c = &program.source().components[id];
+            let mut originals = local.backend_to_original().iter().flatten().copied().collect::<Vec<_>>();
+            originals.sort_unstable();
+            assert_eq!(originals, (0..source.witness_words() as u32).collect::<Vec<_>>());
+            let auxiliary_words = local.backend_to_original().iter().filter(|column| column.is_none()).count();
+            assert_eq!(c.witness_words as usize, source.witness_words() + auxiliary_words);
             let boolean = c.local_r1cs();
             let spans = boolean.map_or([0; 3], |layer| [&layer.left, &layer.right, &layer.add]
                 .map(|rows| rows.iter().rposition(|row| row.constant || !row.terms.is_empty()).map_or(0, |i| i + 1)));
@@ -74,6 +79,8 @@ fn backend_metadata(program: &StockMixedProgram, sources: &[Compiled], counts: &
             let native = match &c.relation { Relation::FieldR1cs { rows } | Relation::MixedR1cs { rows, .. } => rows.as_slice(), _ => &[] };
             json!({"id": id, "name": source.source().name, "count": count,
                 "original_words_per_visit": source.witness_words(), "backend_words_per_visit": c.witness_words,
+                "backend_added_auxiliary_words_per_visit": auxiliary_words,
+                "each_original_word_occurs_exactly_once": true,
                 "original_to_backend": local.original_to_backend(), "backend_to_original": local.backend_to_original(),
                 "boolean_prefix_words": local.boolean_words(), "boolean_rows": bool_rows,
                 "boolean_terms_including_affine_constants": bool_terms, "boolean_channel_support_spans": spans,
@@ -93,6 +100,8 @@ fn backend_metadata(program: &StockMixedProgram, sources: &[Compiled], counts: &
     let sum = |field: &str| components.iter().map(|c| c[field].as_u64().unwrap() * c["count"].as_u64().unwrap()).sum::<u64>();
     json!({"components": components, "original_live_words": sum("original_words_per_visit"),
         "backend_live_words_excluding_entry": sum("backend_words_per_visit"),
+        "backend_added_live_auxiliary_words": sum("backend_added_auxiliary_words_per_visit"),
+        "backend_added_live_auxiliary_payload_bytes": 8 * sum("backend_added_auxiliary_words_per_visit"),
         "live_boolean_rows": sum("boolean_rows"), "live_boolean_terms": sum("boolean_terms_including_affine_constants"),
         "live_native_rows": sum("native_rows"), "entry_id": program.source().entry,
         "entry_words": 1, "entry_count": 1, "entry_frame": [0], "public_input": program.statement().public_input,
