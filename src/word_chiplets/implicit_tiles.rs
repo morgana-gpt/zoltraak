@@ -76,7 +76,13 @@ pub(super) fn prove(
     }
     ps.add_round_poly(&first_message(&pieces, &words), false);
     let r = ps.sample();
-    let values = parallel::map_collect(words.len().div_ceil(2), |i| {
+    // Reserve the public zero sibling in the initial allocation. Appending
+    // one field element later could otherwise double an odd prefix's capacity.
+    let live = words.len().div_ceil(2);
+    let values = parallel::map_collect(live.next_multiple_of(2), |i| {
+        if i >= live {
+            return F128::ZERO;
+        }
         let a = words[2 * i];
         let b = words.get(2 * i + 1).copied().unwrap_or(0);
         F128::from(F64(a)) + r.mul_base(F64(a ^ b))
