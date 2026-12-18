@@ -1,0 +1,38 @@
+{
+  "scope": "native values against pinned optimized trace; no cryptographic acceptance claim",
+  "compile": [
+    "rustc",
+    "--edition",
+    "2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "benchmarks/word-chiplets/keccak_state_check.rs",
+    "--extern",
+    "keccak256=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+    "-L",
+    "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime",
+    "-o",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-native-values-v1/check"
+  ],
+  "run": [
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-native-values-v1/check"
+  ],
+  "returncode": 0,
+  "reference_library": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/lazy-projections-v1/runtime/libkeccak256-e5582fb0e55b3a9e.rlib",
+    "sha256": "141ee03b6204caf86982a31711580f380bb4f9a061fc1ac197ba1b088820e63a"
+  },
+  "sources": {
+    "src/word_chiplets/keccak_state.rs": "ab30ea3462b8c26c1043c1e7fc1b07afc62372012035afaa46b75f707d616feb",
+    "benchmarks/word-chiplets/keccak_state_check.rs": "18b7fb19e0bffda92a73eeb3d004a47179c0aeb2468a1359938ccfddd1de6177"
+  },
+  "result": {
+    "native_states": 1858,
+    "midpoints_match": true,
+    "outputs_match": true,
+    "scope": "native witness values only; no cryptographic acceptance claim"
+  },
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-native-values-v1"
+}
