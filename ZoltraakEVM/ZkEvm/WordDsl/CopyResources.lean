@@ -258,6 +258,8 @@ def dispatch (kind : Dispatch) : Source := Id.run do
     ("remaining", "Remaining byte count; 26 bits"), ("valid", "Valid source byte count; 26 bits")]
   let (spaceInstructions, spaceAssertions) := allowedSpace
   let mut instructions := spaceInstructions ++ #[
+    instruction "subjob_ticket_difference" "Every subjob begins strictly after its whole-copy ticket"
+      (.sub64 (word "whole_ticket") (word "clock") (some true)),
     instruction "valid_difference" "Valid bytes do not exceed remaining bytes" (.sub64 (word "remaining") (word "valid") (some false)),
     instruction "target_end" "Complete target endpoint" (.add64 (word "target_address") (word "remaining") (some false)),
     instruction "source_end" "Complete valid-source endpoint; no 64-bit wrap" (.add64 (word "source_address") (word "valid") (some false)),
@@ -356,8 +358,11 @@ def sliceNext : Source := {
     ("target_owner", "Target owner"), ("target_address", "Next target byte address"),
     ("remaining", "Remaining bytes"), ("valid", "Remaining valid bytes"), ("backward", "Direction bit"),
     ("completed_clock", "Timestamp authenticated by subjob completion")]
-  instructions := #[instruction "clock_difference" "A completed nonempty subjob advances time"
-    (.sub64 (word "job_ticket") (word "completed_clock") (some true))]
+  instructions := #[
+    instruction "ticket_difference" "A pending subjob ticket is strictly inside the whole-copy lifetime"
+      (.sub64 (word "whole_ticket") (word "job_ticket") (some true)),
+    instruction "clock_difference" "A completed nonempty subjob advances time"
+      (.sub64 (word "job_ticket") (word "completed_clock") (some true))]
   assertions := #[], outputs := #[]
   receives := #[pendingCursor (word "run") (word "job_ticket") (word "whole_ticket") (word "space")
     (word "source_owner") (word "source_address") (word "target_owner") (word "target_address")
