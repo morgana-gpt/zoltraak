@@ -180,7 +180,8 @@ impl FactoredCubic {
             const CHUNK: usize = 4096;
             let old_len = self.values.len();
             parallel::chunks_mut(&mut self.values, CHUNK, |_, row| {
-                bind_prefix(row, row.len(), r);
+                let live = row.len();
+                bind_prefix(row, live, r);
             });
             for job in 1..old_len.div_ceil(CHUNK) {
                 let start = job * CHUNK;
