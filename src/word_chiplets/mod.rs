@@ -16,6 +16,7 @@ pub mod fused_coefficients;
 #[cfg(feature = "prover")]
 pub mod fused_prefix;
 pub mod keccak;
+pub mod keccak_be;
 pub mod keccak_state;
 pub mod mask64;
 pub mod matrix;
