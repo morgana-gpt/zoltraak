@@ -15,7 +15,7 @@ def digest(path):
 
 def write_csv(path, fields, rows):
     with path.open('w',newline='') as f:
-        writer = csv.DictWriter(f,fieldnames=fields)
+        writer = csv.DictWriter(f,fieldnames=fields,lineterminator='\n')
         writer.writeheader(); writer.writerows(rows)
 
 def main():
