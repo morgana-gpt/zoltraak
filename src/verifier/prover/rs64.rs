@@ -357,17 +357,30 @@ pub(crate) fn fold_flat(
             table[k << 8 | value] = table[k << 8 | (value & (value - 1))] + mu[8 * k + bit];
         }
     }
-    let bits = chunk.trailing_zeros();
-    parallel::map_collect(count, |i| {
-        let row = &rows[i >> bits];
-        let pack = i & (chunk - 1);
-        std::array::from_fn(|operand| {
-            let word = row.word(operand, pack);
-            (0..8).fold(F128::ZERO, |sum, k| {
-                sum + table[k << 8 | (word >> (8 * k)) as usize & 255]
-            })
+    let at = |word: u64| {
+        (0..8).fold(F128::ZERO, |sum, k| {
+            sum + table[k << 8 | (word >> (8 * k)) as usize & 255]
         })
-    })
+    };
+    // Match the nested fold's row-local inner loop without a second output
+    // allocation/copy. Each task owns one disjoint, possibly short last row.
+    let mut out: Vec<[F128; 3]> = Vec::with_capacity(count);
+    let destination = parallel::SendPtr(out.as_mut_ptr());
+    parallel::for_each(rows.len(), |i| {
+        let row = &rows[i];
+        let start = i * chunk;
+        let live = (count - start).min(chunk);
+        for pack in 0..live {
+            let value = std::array::from_fn(|operand| at(row.word(operand, pack)));
+            // SAFETY: rows partition 0..count; this task initializes each slot
+            // in its row once. Dispatch joins before out's length is set.
+            unsafe { destination.add(start + pack).write(value) };
+        }
+    });
+    // SAFETY: every output slot was initialized exactly once above. On a task
+    // panic the parallel dispatcher resumes unwinding before this is reached.
+    unsafe { out.set_len(count) };
+    out
 }
 
 /// Values on L for arbitrary row and pack weights, as required by a local
