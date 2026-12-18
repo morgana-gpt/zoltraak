@@ -10,6 +10,8 @@ mod component_inputs;
 mod message_claim;
 #[path = "message_empty_transfer.rs"]
 mod message_empty_transfer;
+#[path = "message_native_fragment.rs"]
+mod message_native_fragment;
 #[path = "message_root_prelude.rs"]
 mod message_root_prelude;
 #[path = "tx0_copy_fragment.rs"]
@@ -36,7 +38,9 @@ use rcs::programs::evm::{
     control::ExecutionControl,
     copy, declarations, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
-    message_witness, root_auxiliary, root_public, trie_accounts, validate,
+    message_witness,
+    native_receipt::NativeReceiptV1,
+    root_auxiliary, root_public, trie_accounts, validate,
 };
 use rcs::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
@@ -145,6 +149,22 @@ fn unique(rows: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     )?;
     Ok(result.clone())
 }
+/// Native30 is a distinct owned schema, never an ExecutionControl. The source
+/// entry may physically emit compact9 while the worker receives raw11; only
+/// those fixed trailing zero words may be restored for phase equality.
+fn native_control(packet: &[u64]) -> Result<[u64; 11]> {
+    require(
+        matches!(packet.len(), 9 | 11) && packet[0] == 30,
+        "native control needs its actual compact9/raw11 schema",
+    )?;
+    let mut raw = [0; 11];
+    raw[..packet.len()].copy_from_slice(packet);
+    require(
+        raw[8..11] == [0; 3],
+        "native control has nonzero reserved padding",
+    )?;
+    Ok(raw)
+}
 fn append(saved: &mut Frames, produced: Frames) -> Result<()> {
     require(
         saved.len() == produced.len(),
@@ -222,8 +242,13 @@ impl Ledger {
         next_tag: u64,
     ) -> Result<()> {
         let incoming = self.pending.as_ref().unwrap_or(&self.control);
+        let received = unique(&messages.receives, incoming[0])?;
         require(
-            unique(&messages.receives, incoming[0])? == *incoming,
+            if incoming[0] == 30 {
+                native_control(&received)? == native_control(incoming)?
+            } else {
+                received == *incoming
+            },
             "kernel consumes a different owned control/phase record",
         )?;
         let outgoing = unique(&messages.sends, next_tag)?;
@@ -1526,6 +1551,184 @@ fn complete_empty_transfer(
     ))
 }
 
+/// Execute the actual owned native30 and return through the existing child25
+/// join in this same host CALL step. Candidate bytes are advice, not recovery
+/// authority; the emitted typed public receipt must be checked independently.
+fn complete_native_call(
+    program: &Program,
+    names: &[String],
+    p: &mut RootPrelude,
+    l: &mut Ledger,
+    observed: &Value,
+    parent_step: &Value,
+    next_step: &Value,
+    resources: &Value,
+) -> Result<(Vec<Value>, Frames, Value)> {
+    let parent = ExecutionControl::from_tuple(&l.control)?;
+    let packet = l
+        .pending
+        .clone()
+        .ok_or_else(|| invalid("native entry has no actual owned30"))?;
+    let raw = native_control(&packet)?;
+    let lease = l
+        .child_leases
+        .get(&raw[2])
+        .ok_or_else(|| invalid("native entry has no retained actual child25"))?
+        .clone();
+    let completed = &observed["observed_child_completion"];
+    require(
+        lease == [25, raw[1], raw[2]]
+            && raw[1] == parent.run
+            && num(&observed["observed_child_gas_unbound_until_entry"])? == raw[7]
+            && next_step["host_frame_id"] == parent_step["host_frame_id"]
+            && completed["result"] == "Return"
+            && completed["parent_host_frame_id"] == parent_step["host_frame_id"]
+            && completed["host_frame_id"] == observed["observed_child_host_frame"],
+        "native completion differs from actual parent/child routing, lease or entry gas",
+    )?;
+    let context = &observed["expected_child_context"];
+    for (field, name) in [
+        (0x30, "storage_address"),
+        (0x33, "caller"),
+        (0x34, "apparent_value"),
+    ] {
+        let expected: [u64; 4] = serde_json::from_value(context[name].clone())?;
+        require(
+            l.read(4, raw[2], field)?[5..9] == expected,
+            "native child context differs from the actual entry cold records",
+        )?;
+    }
+    require(
+        context["static"].as_bool() == Some(l.read(4, raw[2], 0x102)?[8] & (1u64 << 32) != 0),
+        "native child static context differs",
+    )?;
+    for key in message_native_fragment::required_resources(&packet, |key| l.lookup(key))? {
+        if l.lookup(&key)?.is_none() {
+            let ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            } = key
+            else {
+                return Err(invalid("native preflight requested a non-RAM resource"));
+            };
+            require(
+                materialize_provider(program, names, p, l, (namespace, owner, index))?,
+                "native worker lacks an actual bounded RAM declaration",
+            )?;
+        }
+    }
+    let digest = completed["returndata_blob"]["sha256"]
+        .as_str()
+        .ok_or_else(|| invalid("native candidate output blob missing"))?;
+    let output = hex(&resources["blobs"][digest])?;
+    require(
+        output.len() == 32
+            && num(&completed["returndata_blob"]["bytes"])? == 32
+            && sha(&output) == digest,
+        "native candidate needs exact captured32-byte output advice",
+    )?;
+    let candidate = limbs(&resources["blobs"][digest])?;
+    let native =
+        message_native_fragment::execute(program, names, &packet, candidate, |key| l.lookup(key))?;
+    for row in &native.initial_resources {
+        require(
+            l.lookup(&resource_key(row)?)?.as_ref() == Some(row),
+            "native worker substituted a current resource",
+        )?;
+    }
+    let worker_messages = validate::word_messages(&program.source, &native.frames)?;
+    require(
+        worker_messages
+            .sends
+            .iter()
+            .filter(|row| **row == native.receipt.to_tuple())
+            .count()
+            == 1
+            && native.receipt.input_bytes().len()
+                == num(&observed["source_input_bytes_checked"])? as usize
+            && sha(&native.receipt.input_bytes()) == observed["calldata_sha256"]
+            && native.receipt.output_bytes().as_slice() == output.as_slice()
+            && native.receipt.gas_out == num(&completed["gas_out"])?
+            && unique(&worker_messages.sends, 16)? == native.halt,
+        "actual native receipt/halt bytes or gas differ from bound source/observed result",
+    )?;
+    l.apply(
+        &worker_messages,
+        "native_ecrecover_success_aligned128_v1",
+        16,
+    )?;
+    for row in &native.final_resources {
+        require(
+            l.lookup(&resource_key(row)?)?.as_ref() == Some(row),
+            "native worker result differs from actual applied RAM history",
+        )?;
+    }
+    for key in tx0_return_fragment::required_return_words(&native.halt, |key| {
+        Ok(l.memory.get(&key).cloned())
+    })? {
+        if !l.memory.contains_key(&key) {
+            require(
+                materialize_provider(program, names, p, l, key)?,
+                "native return lacks an actual owned resource declaration",
+            )?;
+        }
+    }
+    let returned = tx0_return_fragment::execute(program, names, &native.halt, &lease, |key| {
+        Ok(l.memory.get(&key).cloned())
+    })?;
+    let return_messages = validate::word_messages(&program.source, &returned.frames)?;
+    require(
+        unique(&return_messages.receives, 25)? == lease
+            && return_messages
+                .sends
+                .iter()
+                .all(|row| row.first() != Some(&25)),
+        "native return must consume the retained25 exactly once",
+    )?;
+    l.apply(&return_messages, "native child success return/copy", 2)?;
+    require(
+        l.child_leases.remove(&raw[2]) == Some(lease.clone()),
+        "native return lost its actual child lease",
+    )?;
+    let after = ExecutionControl::from_tuple(&l.control)?;
+    require(
+        after.frame == parent.frame
+            && after.code == parent.code
+            && after.clock == num(&returned.report["copy"]["copy"]["completion"][3])?,
+        "native return restored a different parent/actual copy clock",
+    )?;
+    control_matches(&after, next_step)?;
+    l.check_stack(&after, &next_step["top17_stack"])?;
+    let mut frames = native.frames;
+    append(&mut frames, returned.frames)?;
+    let combined = validate::word_messages(&program.source, &frames)?;
+    let mut internal = BTreeMap::<Vec<u64>, i64>::new();
+    for (rows, sign) in [(&combined.sends, 1), (&combined.receives, -1)] {
+        for row in rows
+            .iter()
+            .filter(|row| matches!(row.first(), Some(16 | 17 | 7 | 6)))
+        {
+            *internal.entry(row.clone()).or_default() += sign;
+        }
+    }
+    require(
+        internal.values().all(|count| *count == 0),
+        "native halt/return/copy service packets failed internal closure",
+    )?;
+    let mut steps = native.steps;
+    steps.extend(returned.steps);
+    Ok((
+        steps,
+        frames,
+        json!({"phase":"native_return_completed",
+        "observed_child_host_frame":observed["observed_child_host_frame"],
+        "native_child":raw[2],"native_control":packet,"native":native.report,
+        "native_receipt":native.receipt,"return":returned.report,"consumed_child_lease":lease,
+        "actual_parent_control":l.control,"pending_native_checks":1,"native_crypto_checked":false}),
+    ))
+}
+
 fn resolve_and_enter_call(
     program: &Program,
     names: &[String],
@@ -1534,6 +1737,7 @@ fn resolve_and_enter_call(
     observed: &Value,
     parent_step: &Value,
     next_step: &Value,
+    resources: &Value,
 ) -> Result<(Vec<Value>, Frames, Value)> {
     let prepared = l
         .pending
@@ -1562,7 +1766,9 @@ fn resolve_and_enter_call(
     )?;
     let empty = metadata[13] == 0;
     let has_value = prepared[24..28] != [0; 4];
-    if empty && !has_value {
+    // Candidate routing only: the actual resolver must emit native1 below.
+    let native_candidate = owner == [1, 0, 0] && empty && !has_value;
+    if empty && !has_value && !native_candidate {
         return Ok((
             vec![],
             vec![vec![]; names.len()],
@@ -1674,12 +1880,13 @@ fn resolve_and_enter_call(
         resolved.len() == 43
             && resolved[0] == 29
             && resolved[32] == 0
-            && resolved[35] == 0
+            && resolved[35] == u64::from(native_candidate)
             && resolved[33] == metadata[12]
             && resolved[34] == metadata[13],
-        "actual resolver did not select the authenticated ordinary code identity",
+        "actual resolver did not select the authenticated ordinary/native code identity",
     )?;
-    if empty {
+    let native = resolved[35] == 1;
+    if empty && !native {
         let (entry_steps, entry_frames, entry_report) = complete_empty_transfer(
             program,
             names,
@@ -1736,7 +1943,13 @@ fn resolve_and_enter_call(
         ram_demand[5] == stack_demand[5],
         "parent declaration clocks disagree",
     )?;
-    let code = l.read(5, resolved[33], 0)?.to_vec();
+    let code = if native {
+        // Native execution has no ROM view. This ABI advice is never seeded;
+        // the entry's exact inactive pair must cancel in Ledger::apply.
+        vec![1, 5, resolved[33], 0, 0, 0, 0, 0, 0]
+    } else {
+        l.read(5, resolved[33], 0)?.to_vec()
+    };
     let head = l.owned.get(&21).unwrap().clone();
     let transfer = if has_value {
         require(
@@ -1816,7 +2029,7 @@ fn resolve_and_enter_call(
             "child initial field lacks actual emitted declaration authority",
         )?;
     }
-    l.apply(&entry_messages, entry_name, 2)?;
+    l.apply(&entry_messages, entry_name, if native { 30 } else { 2 })?;
     require(
         l.owned.get(&21)
             == Some(&vec![
@@ -1834,6 +2047,24 @@ fn resolve_and_enter_call(
         lease == [25, parent.run, child] && l.child_leases.insert(child, lease.clone()).is_none(),
         "entry emitted a repeated or different child lease",
     )?;
+    if native {
+        let (mut native_steps, native_frames, report) = complete_native_call(
+            program,
+            names,
+            p,
+            l,
+            observed,
+            parent_step,
+            next_step,
+            resources,
+        )?;
+        let mut frames = resolve_frames;
+        append(&mut frames, entry_frames)?;
+        append(&mut frames, native_frames)?;
+        let mut steps = vec![resolve_step, entry_step];
+        steps.append(&mut native_steps);
+        return Ok((steps, frames, report));
+    }
     let entered = ExecutionControl::from_tuple(&l.control)?;
     require(
         entered.frame == child
@@ -2576,6 +2807,8 @@ pub fn generate(
     let mut child_entry = Value::Null;
     let mut child_entries = vec![];
     let mut empty_transfers = vec![];
+    let mut native_completions = vec![];
+    let mut native_receipts = Vec::<NativeReceiptV1>::new();
     let mut frame_map =
         BTreeMap::from([(0u64, ExecutionControl::from_tuple(&initial_control)?.frame)]);
     let mut immediate_count = 0usize;
@@ -2791,6 +3024,7 @@ pub fn generate(
                     &boundary,
                     step,
                     &trace[index + 1],
+                    resources,
                 )
                 .map_err(|error| {
                     invalid(format!(
@@ -2813,6 +3047,19 @@ pub fn generate(
                         "no-opcode child already had a circuit-frame mapping",
                     )?;
                     empty_transfers.push(entry);
+                    index += 1;
+                    continue;
+                }
+                if entry["phase"] == "native_return_completed" {
+                    require(
+                        !frame_map.contains_key(&num(&boundary["observed_child_host_frame"])?),
+                        "no-opcode native child already had a circuit-frame mapping",
+                    )?;
+                    let receipt: NativeReceiptV1 =
+                        serde_json::from_value(entry["native_receipt"].clone())?;
+                    receipt.check_shape()?;
+                    native_receipts.push(receipt);
+                    native_completions.push(entry);
                     index += 1;
                     continue;
                 }
@@ -3258,9 +3505,13 @@ pub fn generate(
                 p.admission,
                 starting[0].0,
                 surviving[0].0,
-                vec![],
+                native_receipts.clone(),
             )?
         } else {
+            require(
+                native_receipts.is_empty(),
+                "native receipts require indexed typed-claim mode",
+            )?;
             tx0_message_claim::assemble(boundaries, p.admission, surviving[0].0)?
         };
         let validation = message_witness::validate(program, names, &claim, &frames)?;
@@ -3308,6 +3559,10 @@ pub fn generate(
         "returned_frames":returned_frames,"retained_child_leases":l.child_leases.values().collect::<Vec<_>>(),
         "return_phase_recipe_steps":return_phase_count});
     report["empty_transfers"] = json!(empty_transfers);
+    report["native_completions"] = json!(native_completions);
+    report["native_receipts"] = json!(native_receipts);
+    report["pending_native_checks"] = json!(native_receipts.len());
+    report["native_crypto_checked"] = json!(false);
     // Keep metadata construction below the json! macro recursion limit without
     // changing the report schema or any witness-generation operation.
     for fields in [
@@ -3371,6 +3626,31 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         pin
     } else {
         SOURCE_SHA.to_owned()
+    };
+    let appended_worker = if raw_args
+        .first()
+        .is_some_and(|arg| arg.to_str() == Some("--appended-worker"))
+    {
+        require(
+            raw_args.len() >= 3,
+            "--appended-worker requires JSON_PATH SHA256",
+        )?;
+        let path = raw_args[1].clone();
+        let pin = raw_args[2]
+            .to_str()
+            .ok_or_else(|| invalid("worker SHA must be ASCII"))?
+            .to_owned();
+        require(
+            pin.len() == 64
+                && pin
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)),
+            "worker SHA must be64 lowercase hexadecimal digits",
+        )?;
+        raw_args.drain(..3);
+        Some((path, pin))
+    } else {
+        None
     };
     let indexed = raw_args
         .first()
@@ -3465,9 +3745,26 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             circuits.push((id, circuit));
         }
     }
-    let (program, names) = rcs::programs::evm::circuit::compile(&source, 0)?;
+    let (program, names) = if let Some((path, pin)) = &appended_worker {
+        let workers = std::fs::read_to_string(path)?;
+        require(
+            sha(workers.as_bytes()) == *pin,
+            "appended worker JSON SHA mismatch",
+        )?;
+        let descriptors: Vec<NamedCircuit> = serde_json::from_str(&workers)?;
+        require(
+            descriptors.len() == 1
+                && descriptors[0].name == rcs::programs::evm::ecrecover::SUCCESS_COMPONENT,
+            "explicit worker file must contain the single reviewed ECRECOVER worker",
+        )?;
+        rcs::programs::evm::circuit::compile_with_appended_workers(&source, 0, &workers)?
+    } else {
+        rcs::programs::evm::circuit::compile(&source, 0)?
+    };
     require(
-        names.len() == 897,
+        names.len() == 897 + usize::from(appended_worker.is_some())
+            && (appended_worker.is_none()
+                || names[897] == rcs::programs::evm::ecrecover::SUCCESS_COMPONENT),
         "maintained original component inventory changed",
     )?;
     let generated = generate(
@@ -3509,6 +3806,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     report["checked_trie_input_sha256"] = json!(trie_input_sha256);
     report["input_sha256"] = json!({"source":source_pin,"bundle":sha(&bundle_bytes),"facts":sha(&facts_bytes),
         "boundaries":sha(&boundary_bytes),"host_trace":sha(&host_bytes),"resources":sha(&resource_bytes)});
+    report["appended_worker_sha256"] = json!(appended_worker.as_ref().map(|(_, pin)| pin));
     std::fs::write(
         args[6].join("report.json"),
         serde_json::to_vec_pretty(&report)?,
