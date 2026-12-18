@@ -1,0 +1,265 @@
+{
+  "scope": "Small host field-arithmetic optimization in direct-word DSL generation. Every existing check and full witness representation is retained; no prover speedup or full-transaction claim.",
+  "status": "passed",
+  "source_commits": {
+    "production_candidate": "840296f28ec29a0be9981d2c7e343354d0c16dac",
+    "candidate_compiled_source": "992f8422890d554c88c41f53335f72b963cc5aec",
+    "reference_runtime": "ebb8aa61f044a6e788d0115992008e4eb34afa61",
+    "frozen_gate_driver": "992f8422890d554c88c41f53335f72b963cc5aec"
+  },
+  "settings": {
+    "native_workers": 4,
+    "RAYON_NUM_THREADS": 4,
+    "allocator": "System",
+    "generation_execution": "Sequential",
+    "paired_warmup_rounds": 1,
+    "paired_measured_rounds": 4,
+    "paired_iterations": 4096,
+    "address_space_cap_gib": 24
+  },
+  "runtime_libraries_hash_checked": {
+    "reference": 92,
+    "candidate": 92
+  },
+  "build_checks": {
+    "release_producer": "passed",
+    "portable_verifier_consumer": "passed",
+    "portable_command": [
+      "cargo",
+      "check",
+      "--locked",
+      "--manifest-path",
+      "tools/evm-components/Cargo.toml",
+      "--features",
+      "rcs/word-chiplets"
+    ],
+    "initial_root_package_check": "Stopped at missing unrelated dev-only .local/witness/Cargo.toml in the fresh worktree; existing verifier-only consumer then passed without a source change."
+  },
+  "exact_controls": {
+    "actual_opcode_visits_compared": 54118,
+    "altered_input_or_arity_controls": 378,
+    "catalogue_components_equal": 350,
+    "field_multiply_inverse_cases": 4096,
+    "proofs": [
+      {
+        "exact_proof_bytes": true,
+        "generated_false_proof_controls": [],
+        "iterations": 1,
+        "proof_bytes": 94776,
+        "verified_both": true
+      },
+      {
+        "exact_proof_bytes": true,
+        "generated_false_proof_controls": [
+          "changed actual ADD result",
+          "changed actual JUMPI condition flag",
+          "changed actual public final accumulator"
+        ],
+        "iterations": 65,
+        "proof_bytes": 166192,
+        "verified_both": true
+      },
+      {
+        "exact_proof_bytes": true,
+        "generated_false_proof_controls": [],
+        "iterations": 4096,
+        "proof_bytes": 238496,
+        "verified_both": true
+      }
+    ],
+    "rejected_altered_inputs_or_arities": 283,
+    "scope": "Exact differential host generation, all source outputs/tuples/admission and complete unchanged protocol proofs; no skipped checks or changed witness representation"
+  },
+  "paired_generation": {
+    "reference": {
+      "median_ms": 786.092444,
+      "min_ms": 779.81739,
+      "max_ms": 801.37274,
+      "samples_ms": [
+        801.37274,
+        783.260687,
+        788.924201,
+        779.81739
+      ]
+    },
+    "candidate": {
+      "median_ms": 565.0942175,
+      "min_ms": 555.779195,
+      "max_ms": 568.057605,
+      "samples_ms": [
+        567.769604,
+        555.779195,
+        568.057605,
+        562.418831
+      ]
+    },
+    "median_speedup": 1.3910820880059704
+  },
+  "median_time_decrease_percent": 28.113516188434453,
+  "phase_diagnostic_medians_ms": {
+    "reference": {
+      "full_trace_ms": 756.148056,
+      "generate_replay_ms": 488.6429559999979,
+      "admission_replay_ms": 198.5311830000026,
+      "source_trace_projection_ms": 16.780801999999685,
+      "portable_affine_scan_ms": 208.030947,
+      "native_affine_scan_ms": 39.232734
+    },
+    "candidate": {
+      "full_trace_ms": 545.669901,
+      "generate_replay_ms": 274.0575969999986,
+      "admission_replay_ms": 91.41844700000011,
+      "source_trace_projection_ms": 15.98664799999998,
+      "portable_affine_scan_ms": 207.81977500000002,
+      "native_affine_scan_ms": 38.862922000000005
+    }
+  },
+  "paired_samples": [
+    {
+      "round": 0,
+      "warmup": true,
+      "position": 0,
+      "mode": "reference",
+      "salt": 101,
+      "witness_generation_ms": 779.208388
+    },
+    {
+      "round": 0,
+      "warmup": true,
+      "position": 1,
+      "mode": "candidate",
+      "salt": 101,
+      "witness_generation_ms": 573.415857
+    },
+    {
+      "round": 1,
+      "warmup": false,
+      "position": 0,
+      "mode": "candidate",
+      "salt": 102,
+      "witness_generation_ms": 567.769604
+    },
+    {
+      "round": 1,
+      "warmup": false,
+      "position": 1,
+      "mode": "reference",
+      "salt": 102,
+      "witness_generation_ms": 801.37274
+    },
+    {
+      "round": 2,
+      "warmup": false,
+      "position": 0,
+      "mode": "reference",
+      "salt": 103,
+      "witness_generation_ms": 783.260687
+    },
+    {
+      "round": 2,
+      "warmup": false,
+      "position": 1,
+      "mode": "candidate",
+      "salt": 103,
+      "witness_generation_ms": 555.779195
+    },
+    {
+      "round": 3,
+      "warmup": false,
+      "position": 0,
+      "mode": "candidate",
+      "salt": 104,
+      "witness_generation_ms": 568.057605
+    },
+    {
+      "round": 3,
+      "warmup": false,
+      "position": 1,
+      "mode": "reference",
+      "salt": 104,
+      "witness_generation_ms": 788.924201
+    },
+    {
+      "round": 4,
+      "warmup": false,
+      "position": 0,
+      "mode": "reference",
+      "salt": 105,
+      "witness_generation_ms": 779.81739
+    },
+    {
+      "round": 4,
+      "warmup": false,
+      "position": 1,
+      "mode": "candidate",
+      "salt": 105,
+      "witness_generation_ms": 562.418831
+    }
+  ],
+  "proof_sha256": {
+    "exact-result/iterations-4096.proof": "b7188a283f639c3809e963dda44263d08f6d2792b867070bda80b392302cd081",
+    "exact-result/iterations-1.proof": "04c073584b94c2677be713cae69c17b67177eef47410a9738e2660303e7dca25",
+    "exact-result/false-JUMPI-condition.proof": "fc0bd269c106bcc9713cc62a4b73a04a2a7a19b6d8e0d488fd3d2fb0e60c1f4c",
+    "exact-result/iterations-65.proof": "02f19680ab89933c78edf9cbc78bc7e2daa3f68a9d8082677eeb5ff8e77d95d9",
+    "exact-result/false-ADD-result.proof": "fe305959a6ca4abf62703f26d024c76d0df9d67ca860087748f546445de41557",
+    "exact-result/false-public-result.proof": "682a18af34ffb115afbd6e91718ae23e6fc1392738ac85fa2442204889bc52a0"
+  },
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-gate-v1/manifest.json",
+      "sha256": "b5dc0455cd473bdb8e4b265d15f74abdf5b360126f6f8be559e296a4bb607a09"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-gate-v1/exact-result/report.json",
+      "sha256": "2eb64b9ba17c32b3c86623a7cca41e83e1ede059fc1d70092795e11be3f58bdb"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-gate-v1/candidate-profile-result/report.json",
+      "sha256": "a6219635011bf6ad0b5a7f65f135c0c7ef8af599e6fbbf6a90ebcd1f1d0082a4"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/runtime-manifest.json",
+      "sha256": "c6e31a43cbb8767d378f04e84e516f40aa3a0c6e65d64d6e79daee2b64b9a582"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/build-command.json",
+      "sha256": "ae3450ce83fedc826e37280f4b81eaf90071d146007eab175dd6b77176eb4453"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/build.jsonl",
+      "sha256": "740c670517a213872ce9843e325c228d90ce62f78531104afe800082ef608aed"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/build.log",
+      "sha256": "7da708841382290d630bc9b085b5273701062afcd83379e22211357ef7137390"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/portable-consumer-check-command.json",
+      "sha256": "1ae1b5feda63f71b5459b05e92273cc6f1ad8a1e7a95f4c2db321d605a79e29d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/portable-consumer-check.log",
+      "sha256": "77fa153993e78f65cdab9d5f069dfe5cb86c5634874c48002b7c6fbb4a918c28"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-profile-v1/result/report.json",
+      "sha256": "39996ff309777568b6a12b7e64571d7158f4000b0441475887d4478c2aec2a95"
+    }
+  ],
+  "replay": [
+    "python",
+    "benchmarks/word-chiplets/witness_generation_check_run.py",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/runtime-manifest.json",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/witness-generation-native-v1/runtime-manifest.json",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/keccak-be-integration-v1/catalogue.json",
+    "FRESH_OUTPUT"
+  ],
+  "limitations": [
+    "Phase replays and affine scans overlap and are not additive exclusive stages.",
+    "The complete connected fixture includes reference EVM execution, named input maps and history checks; these remain present in both paired processes.",
+    "Actual loop call lists are empty; no new helper-call or transaction authority is asserted.",
+    "Source-trace and all primary-word allocation/retention remain unchanged.",
+    "Proving performance was not compared. The positive and negative proof bytes are unchanged.",
+    "No input-only retention, unit-coefficient bypass, skipped admission checks, packing or parallel host generation was introduced."
+  ]
+}
