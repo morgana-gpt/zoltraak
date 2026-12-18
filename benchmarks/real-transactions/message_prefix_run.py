@@ -21,13 +21,22 @@ def main():
                  'host-trace', 'resources', 'input-manifest', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--trie-inputs', type=Path, required=True)
+    parser.add_argument('--source-manifest', type=Path)
     parser.add_argument('--transaction-index', type=int, required=True)
     parser.add_argument('--initial-owner', type=int, required=True)
     parser.add_argument('--require-closed-message', action='store_true')
     args = parser.parse_args()
     output = args.output.resolve()
     assert not output.exists() and output != ROOT and ROOT not in output.parents
-    assert digest(args.source) == SOURCE_SHA
+    source_sha = digest(args.source)
+    if args.source_manifest:
+        exported = json.loads(args.source_manifest.read_bytes())
+        assert exported['completed'] and exported['base_sha256'] == SOURCE_SHA
+        assert exported['same_names_order_and_abi'] and exported['raw_components'] == 855
+        assert exported['changed_components'] == [{'id': 301, 'name': 'call_resolve_target'}]
+        assert source_sha == exported['output_sha256']
+    else:
+        assert source_sha == SOURCE_SHA
     extracted = json.loads(args.input_manifest.read_bytes())
     assert 0 <= args.transaction_index < 30 and 0 < args.initial_owner < 2**32
     assert extracted['transaction_index'] == args.transaction_index
@@ -61,7 +70,8 @@ def main():
         command += ['--extern', f'{alias}={libraries[target]}']
     inputs = [args.source, args.bundle, args.facts, args.boundaries, args.host_trace, args.resources]
     all_inputs = inputs + ([args.trie_inputs] if args.trie_inputs else [])
-    generation = [str(executable), '--indexed', str(args.transaction_index),
+    generation = [str(executable), '--source-sha256', source_sha,
+                  '--indexed', str(args.transaction_index),
                   str(args.initial_owner), *map(str, inputs), str(output / 'fragment')]
     if args.trie_inputs:
         generation.append(str(args.trie_inputs))
@@ -71,10 +81,13 @@ def main():
         source_files={str(path.relative_to(ROOT)): digest(path) for path in (driver, helper, gatherer, hash_helper, journal_helper, copy_helper, return_helper, exp_helper, root_helper, claim_helper, Path(__file__),
                       ROOT / 'benchmarks/real-transactions/tx29_message_run.py',
                       ROOT / 'benchmarks/real-transactions/message_root_prelude.rs',
-                      ROOT / 'benchmarks/real-transactions/message_claim.rs')},
+                      ROOT / 'benchmarks/real-transactions/message_claim.rs',
+                      ROOT / 'benchmarks/real-transactions/message_empty_transfer.rs')},
         inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
         checked_trie_inputs=bool(args.trie_inputs), transaction_index=args.transaction_index,
         initial_owner=args.initial_owner, input_manifest_sha256=digest(args.input_manifest),
+        source_sha256=source_sha,
+        source_export_manifest_sha256=digest(args.source_manifest) if args.source_manifest else None,
         require_closed_message=args.require_closed_message,
         libraries=runtime['libraries'], compile_command=command,
         workers=dict(native=4, rayon=4), address_space_cap_bytes=24 << 30,
