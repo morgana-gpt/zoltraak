@@ -1,0 +1,73 @@
+{
+  "status": "Corpus extraction in progress; no workload proof or throughput measurement",
+  "branch": "experimental-real-transaction-corpus",
+  "local_fixture_audit": "Existing local storage/call/loop recipes are synthetic, not an imported historical transaction corpus.",
+  "sources": [
+    {
+      "repository": "scroll-tech/zkevm-circuits",
+      "commit": "18f5bc268ca11988690c7cf59fc4615372ce99f2",
+      "path": "eth-types/src/testdata/trace_v1_5224657.json",
+      "bytes": 2412013,
+      "sha256": "a3d12469cc91fd0fe740ce5496c23a2ea27777b6295700154fed9d0b8f73c71e",
+      "license": "MIT",
+      "license_notice": "licenses/scroll-MIT.txt",
+      "evidence_level": "Repository's real Scroll-mainnet trace fixture; not an independently verified published cryptographic proof",
+      "specific_fixture_use": {
+        "commit": "1e948620cbad74ac0e8d5cd4df4e2cffac42e138",
+        "path": "eth-types/src/l2_types.rs",
+        "lines": [506, 515],
+        "kind": "Ignored V1-to-V2 conversion test explicitly loads this fixture"
+      },
+      "chain_id": 534352,
+      "block_number": 5224657,
+      "source_profile": "Scroll node 5.3.9-mainnet-c430a6cf, April 2024; not Ethereum Osaka",
+      "verified_external_proof": false
+    },
+    {
+      "repository": "succinctlabs/rsp-tests",
+      "commit": "506351502d7ad101f8d1406877e2663742a2219f",
+      "path": "data/dump.rdb",
+      "bytes": 37392218,
+      "sha256": "6e053034a6ba1e1e99320c610dec9ff1751aac97e587fd251a978ba95e1b75a6",
+      "download_cap_bytes": 41943040,
+      "license": "No license file found in this pinned repository tree; no license inferred from rsp",
+      "redis_archive_vendored": false,
+      "evidence_level": "Public RPC-cache input used by RSP integration and zkVM execution workflows; no proof artifact independently verified",
+      "verified_external_proof": false,
+      "mainnet_block_candidate": 18884864,
+      "mainnet_block_transactions": 30,
+      "mainnet_block_recorded_gas_used": 4266500,
+      "method_counts_mainnet": {
+        "eth_getStorageAt": 1733,
+        "eth_getProof": 1434,
+        "eth_getCode": 601,
+        "eth_getBlockByNumber": 6,
+        "eth_chainId": 1
+      },
+      "source_code_repository": "succinctlabs/rsp",
+      "source_code_commit": "d2dfebff15a4ea101eab9110a2cf95570ad2b4a1",
+      "source_code_license": "MIT OR Apache-2.0 (does not automatically license rsp-tests data)"
+    }
+  ],
+  "committed_vectors": [
+    {
+      "path": "vectors/scroll-5224657-tx1.json",
+      "bytes": 25633,
+      "sha256": "ccc86a7ac38309c208efb2ff8b1b20506b3187829d280803dd135f5afe75f76a",
+      "transaction_hash": "0x71463fe83ae2548fd6de0f66684e3d907094e056645354528412741e6fbf67a8",
+      "raw_signed_envelope_hash_verified": true,
+      "sender_signature_recovery_verified": false,
+      "intended_use": "Original signed-envelope Osaka calldata-floor negative, and separate 14-op execution-only workload candidate",
+      "recorded_execution_gas": 52,
+      "recorded_source_transaction_gas": 21116,
+      "osaka_floor_reservation": 21160,
+      "osaka_envelope_valid": false,
+      "gas_per_second": null
+    }
+  ],
+  "canonical_source_coverage_input": {
+    "published_commit": "7b35ef7ac4a0484178eb31c2ac3b7c1f8ceb1cb2",
+    "source_bodies": 379,
+    "availability_is_not_semantic_domain_completeness": true
+  }
+}
