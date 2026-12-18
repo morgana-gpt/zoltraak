@@ -7,8 +7,9 @@ import ZkEvm.WordDsl.OpcodeDefined
 shares CALL/CALLCODE and authenticates a literal-zero amount at its actual
 stack port. STATICCALL uses six arguments. Both permit arbitrary full EVM
 word offsets for empty ranges, charge any memory growth immediately and
-reserve the last argument cell as the zero result. Successor-fault and
-source/quote-failure conformations are separate work.
+reserve the last argument cell as the zero result. Shared successor-fault
+bodies retain all completed CALL effects and defer parent exceptional halt
+until the actual child return. Source/quote failures are separate work.
 -/
 set_option autoImplicit false
 namespace ZkEvm.WordDsl.CallPrepareZero
@@ -58,7 +59,12 @@ private def countWord (registerPrefix : String) : Word256 :=
 memory_expand call. Its helper result is not an unconstrained pricing hint.
 The within body checks both extents directly and needs no helper receipt.
 -/
-def source (valueArguments grow : Bool) : Except String Source := do
+private inductive MemoryCase where
+  | within | grow | anySuccessful
+  deriving DecidableEq
+
+private def build (valueArguments : Bool) (memoryCase : MemoryCase) (nextFault : Bool) : Except String Source := do
+  let hasMemoryCall := memoryCase != .within
   let argumentCount := if valueArguments then 7 else 6
   let opcode := if valueArguments then word "source_opcode" else literal 0xfa
   let lookup ← if valueArguments then
@@ -69,14 +75,16 @@ def source (valueArguments grow : Bool) : Except String Source := do
   let request := CallGas.requestView "request" (Word256.ofPrefix "requested_gas")
   let defined := OpcodeDefined.fragment "successor" (word "fetched")
   let required := (word "input_extent").xor (word "maximum_difference")
-  let nextGas := if grow then word "memory_gas" else word "available_gas"
-  let nextExtent := if grow then required else word "old_extent"
+  let nextGas := if hasMemoryCall then word "memory_gas" else word "available_gas"
+  let nextExtent := if memoryCase == .anySuccessful then
+      (word "old_extent").xor (word "complete_extent_difference")
+    else if hasMemoryCall then required else word "old_extent"
   let nextHot := (((word "height_hot").xor (word "available_gas")).xor nextGas).xor
     (((word "old_extent").xor nextExtent).scale (2 ^ 43))
   let packet : CallProtocol.Prepared := {
     run := word "run",callTicket := word "clock",clock := word "clock_next",opcode,
     parentFrame := word "frame",parentCode := word "code",parentPC := word "pc_next",parentHot := nextHot,
-    parentCodeSize := word "code_size",parentDispatch := word "fetched",
+    parentCodeSize := word "code_size",parentDispatch := if nextFault then literal 65536 else word "fetched",
     storageContext := StorageContext.payload,
     target := ⟨word "target_word_0",word "target_word_1",word "target_high"⟩,
     requestedGas := request.value,explicitValue := Word256.zero,
@@ -120,22 +128,29 @@ def source (valueArguments grow : Bool) : Except String Source := do
     instruction "code_order" "Successor code access strictly advances its timestamp"
       (.sub64 (word "code_time") (word "clock") (some true))] ++ defined.instructions
   let mut assertions := lookup.assertions ++ input.assertions ++ output.assertions ++ defined.assertions ++
-    #[.equal defined.isDefined (literal 1)]
+    #[.equal defined.isDefined (literal (if nextFault then 0 else 1))]
   let mut calls := #[]
-  if grow then
+  if hasMemoryCall then
     inputs := inputs.push (named "memory_gas" "Actual memory_expand returned remaining gas")
     instructions := instructions ++ #[
       instruction "output_is_larger" "Compare the two complete rounded extents"
         (.lessThan #[input.extent] #[output.extent]),
       instruction "maximum_difference" "Select the larger extent without an extra maximum result word"
-        (.fieldMul (word "output_is_larger") (input.extent.xor output.extent)),
-      instruction "strict_growth" "This conformation strictly increases the paid extent"
-        (.sub64 (word "old_extent") required (some true))]
+        (.fieldMul (word "output_is_larger") (input.extent.xor output.extent))]
+    if memoryCase == .anySuccessful then
+      instructions := instructions ++ #[
+        instruction "range_exceeds_old_extent" "Compare the full requested extent with the paid extent"
+          (.lessThan #[word "old_extent"] #[required]),
+        instruction "complete_extent_difference" "Select max(old extent, input extent, output extent)"
+          (.fieldMul (word "range_exceeds_old_extent") ((word "old_extent").xor required))]
+    else
+      instructions := instructions.push (instruction "strict_growth" "This conformation strictly increases the paid extent"
+        (.sub64 (word "old_extent") required (some true)))
     calls := #[{
       callee := "memory_expand"
       arguments := #[word "available_gas",word "old_extent",literal 0,literal 0,literal 0,literal 0,
-        required.scale 32,literal 0,literal 0,literal 0]
-      results := #[nextGas,required] }]
+        nextExtent.scale 32,literal 0,literal 0,literal 0]
+      results := #[nextGas,nextExtent] }]
   else
     instructions := instructions ++ #[
       instruction "input_within" "The paid extent covers the complete calldata range"
@@ -160,13 +175,24 @@ def source (valueArguments grow : Bool) : Except String Source := do
       (word s!"argument_time_{index}") value)
     sends := sends.push (memory 3 (word "frame") (word s!"argument_index_{index}")
       (word "clock") (if index + 1 = argumentCount then Word256.zero else value))
+  let suffix := if nextFault then "completed_next_fault" else if memoryCase == .grow then "grow" else "within"
   return {
     name := if valueArguments then
-        s!"opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_{if grow then "grow" else "within"}"
-      else s!"opcode_STATICCALL_0xFA_prepare_{if grow then "grow" else "within"}"
+        s!"opcode_family_CALL_0xF1__CALLCODE_0xF2_prepare_zero_value_{suffix}"
+      else s!"opcode_STATICCALL_0xFA_prepare_{suffix}"
     inputs,instructions,assertions,calls,outputs := #[],receives,sends }
 
+def source (valueArguments grow : Bool) : Except String Source :=
+  build valueArguments (if grow then .grow else .within) false
+
+/-- A rare completed-next-fault body shares empty/within/grow through the
+actual memory_expand call. Forwarding and child execution retain their real
+gas; only the eventual parent resumption discards it for shared fault. -/
+def completedNextFault (valueArguments : Bool) : Except String Source :=
+  build valueArguments .anySuccessful true
+
 def components : Except String (Array Source) := do
-  return #[← source true false,← source true true,← source false false,← source false true]
+  return #[← source true false,← source true true,← source false false,← source false true,
+    ← completedNextFault true,← completedNextFault false]
 
 end ZkEvm.WordDsl.CallPrepareZero
