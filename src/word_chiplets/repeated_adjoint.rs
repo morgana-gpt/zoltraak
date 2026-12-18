@@ -59,7 +59,11 @@ pub struct RepeatedAdjointProfile {
 }
 
 fn invalid(detail: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Description, detail)
+    Error::new(
+        ErrorPath::Description,
+        crate::ErrorType::MustNotHappen,
+        detail,
+    )
 }
 fn clock() -> Option<Instant> {
     cfg!(feature = "prover").then(Instant::now)
