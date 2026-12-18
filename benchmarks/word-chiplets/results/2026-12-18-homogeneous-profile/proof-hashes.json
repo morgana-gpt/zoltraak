@@ -1,0 +1,14 @@
+{
+  "old-1.proof": {
+    "bytes": 222745,
+    "sha256": "13fdc4c2a03ed3a2f63f6d2a5854e0d4f846adec22ac494fb75cc6fce56693c1"
+  },
+  "baseline-1.proof": {
+    "bytes": 214288,
+    "sha256": "0faff262a13a23f21e12eded905fb20cf3dc43076ecb12a579ff66b82fc2191d"
+  },
+  "direct-1.proof": {
+    "bytes": 213720,
+    "sha256": "ba98af65576a724f1a05b67521e4c25a38ffc5600df69e0a51bd6bb05ee26f67"
+  }
+}

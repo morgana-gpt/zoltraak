@@ -1,0 +1,82 @@
+{
+  "old": {
+    "outer_ms": {
+      "median": 217.142517,
+      "minimum": 208.714237,
+      "maximum": 218.852281
+    },
+    "verify_ms": {
+      "median": 4.557581,
+      "minimum": 4.53329,
+      "maximum": 4.638181
+    },
+    "proof_bytes": {
+      "median": 222017,
+      "minimum": 220993,
+      "maximum": 222745
+    }
+  },
+  "baseline": {
+    "outer_ms": {
+      "median": 601.0890949999999,
+      "minimum": 593.518909,
+      "maximum": 601.6879469999999
+    },
+    "verify_ms": {
+      "median": 5.271072,
+      "minimum": 5.167561,
+      "maximum": 5.492712
+    },
+    "proof_bytes": {
+      "median": 214704,
+      "minimum": 214288,
+      "maximum": 215088
+    }
+  },
+  "direct": {
+    "outer_ms": {
+      "median": 288.167289,
+      "minimum": 282.140536,
+      "maximum": 334.270465
+    },
+    "verify_ms": {
+      "median": 4.511971,
+      "minimum": 4.51074,
+      "maximum": 4.53669
+    },
+    "proof_bytes": {
+      "median": 214720,
+      "minimum": 213720,
+      "maximum": 215224
+    }
+  },
+  "standalone_rs64_kernel": {
+    "kernel_ms": {
+      "median": 43.359499,
+      "minimum": 42.781307999999996,
+      "maximum": 43.46319
+    },
+    "from_w_ms": {
+      "median": 58.296212999999995,
+      "minimum": 57.528521999999995,
+      "maximum": 58.798064
+    },
+    "from_abc_ms": {
+      "median": 43.359499,
+      "minimum": 42.781307999999996,
+      "maximum": 43.46319
+    }
+  },
+  "standalone_add_local_iop": {
+    "local_ms": {
+      "median": 75.976263,
+      "minimum": 74.44901,
+      "maximum": 76.88191599999999
+    },
+    "port_preparation_ms": {
+      "median": 19.947016,
+      "minimum": 19.322105,
+      "maximum": 20.045776
+    }
+  }
+}
