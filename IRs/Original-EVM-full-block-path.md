@@ -84,30 +84,30 @@ Do B0/W0 early enough to make the architecture decision from real work. For each
 
 Separate execution, witness generation, validation/key setup, full prover, commitment/PCS and verification timings. A conditional real-message proof or a successful host block replay is a useful milestone, but neither should be labeled a signed full-block proof. No additional padding benchmark or architecture rewrite is required to begin these gates.
 
-## Actual all30 frontend gaps after the closed tx0/1/2 cuts
+## Actual all 30 frontend gaps after the closed transaction 0/1/2 cuts
 
 This is a source/data audit of frontend `f501e095105992c6f3dd584d98d16071d68c0c59`, not a witness-generation run. It reads the retained historical Shanghai traces one transaction at a time, plus the resource sidecars. Every input hash matches the existing frontier inventory. Local paths are shared artifacts, not proof authority:
 
 - `/home/codex/work/evm-message-proof-artifacts/block-path/message-host-frontiers-v1.json`, SHA256 `42e93594aea3478f449a5c95b158adec43e7cf9cad8e5048cbefa7ebededb62a`.
 - `/home/codex/work/evm-message-proof-artifacts/block-path/rsp-host-replay-v2/transaction-NN.json` and `/home/codex/work/evm-message-proof-artifacts/block-path/rsp-resource-capture-v1/resource-advice-NN.json`.
-- Derived location/hash inventory `/home/codex/work/evm-message-proof-artifacts/block-path/all30-frontend-audit-v1.json`, SHA256 `0c25252f3620ceaa57058c0c3ff08205b357d063dc9069bfd8aafd47fe4e5897`. It contains all30 file hashes and the locations counted below. Exact duplicate account-before snapshots are collapsed only for call classification; no unknown value becomes zero.
+- Derived location/hash inventory `/home/codex/work/evm-message-proof-artifacts/block-path/all30-frontend-audit-v1.json`, SHA256 `0c25252f3620ceaa57058c0c3ff08205b357d063dc9069bfd8aafd47fe4e5897`. It contains all 30 file hashes and the locations counted below. Exact duplicate account-before snapshots are collapsed only for call classification; no unknown value becomes zero.
 
 Four concrete gaps remain visible from source. They need existing helpers and owned joins, not a new EVM interpreter or new arithmetic primitive.
 
 | Priority | First actual location | Concrete missing frontend work |
 |---|---|---|
-| 1 | tx3 sequence618, PC2390, frame2: DIV by2^160 | Add exact `integer_divrem256_bucket_3` to the compiled-pure root directory. Buckets1/2/4 cannot represent this divisor, and the64-bit conformation cannot match its genuine stack row. The existing certificate already permits the bucket3 advice site. There are220 bucket3 DIV/MOD/SDIV/SMOD instances in the retained traces. |
-| 2 | tx3 sequence1660, PC13027, frame2: MULMOD with modulus2^256−1 | Certify existing `helper_MULMOD_0x09_integer_256` and narrowly admit its existing `evm_mulmod256` metadata:12 argument/context words and12 advice words, returning4 result words. A root-list change alone fails the current advice whitelist. All147 nontrivial modular instances are MULMOD; no ADDMOD extension is needed for this workload. |
-| 3 | tx8 sequence1510, PC626, frame1: 10^30; then sequence1521, PC641:10^15 | Add an owned EXP entry103/104 → existing arithmetic coordinator →106 → source resume join. There are22 EXP instances outside the direct cases, across tx8/10/12/15/19/20. Existing power-two advice covers only its stated domain. |
-| 4 | tx29: zero opcode steps, actual empty-code root transfer | Generic indexed generation explicitly requires a nonempty trace. Reuse the already authored genuine tx29 adapter, but replace its fixed allocator/frame1 with the actual incoming allocator after tx28, regenerate all dependent providers, and replay under the selected source/key. Never reset the global stream. |
+| 1 | transaction 3 sequence 618, PC 2390, frame 2: DIV by 2^160 | Add exact `integer_divrem256_bucket_3` to the compiled-pure root directory. Buckets 1/2/4 cannot represent this divisor, and the 64-bit conformation cannot match its genuine stack row. The existing certificate already permits the bucket 3 advice site. There are 220 bucket 3 DIV/MOD/SDIV/SMOD instances in the retained traces. |
+| 2 | transaction 3 sequence 1660, PC 13027, frame 2: MULMOD with modulus2^256−1 | Certify existing `helper_MULMOD_0x09_integer_256` and narrowly admit its existing `evm_mulmod256` metadata:12 argument/context words and 12 advice words, returning4 result words. A root-list change alone fails the current advice whitelist. All 147 nontrivial modular instances are MULMOD; no ADDMOD extension is needed for this workload. |
+| 3 | transaction 8 sequence 1510, PC 626, frame 1: 10^30; then sequence 1521, PC 641:10^15 | Add an owned EXP entry103/104 → existing arithmetic coordinator →106 → source resume join. There are 22 EXP instances outside the direct cases, across transaction 8/10/12/15/19/20. Existing power-two advice covers only its stated domain. |
+| 4 | transaction 29: zero opcode steps, actual empty-code root transfer | Generic indexed generation explicitly requires a nonempty trace. Reuse the already authored genuine transaction 29 adapter, but replace its fixed allocator/frame 1 with the actual incoming allocator after transaction 28, regenerate all dependent providers, and replay under the selected source/key. Never reset the global stream. |
 
-The missing bucket3 root is explicit in the current directory, while its advice shape is already checked. [tx0_entry_prefix.rs:2543–2562](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L2543-L2562), [component_inputs.rs:335–347](https://github.com/morgana-gpt/zoltraak/blob/48046dade4454142f9d52287146365d40ba127b8/benchmarks/real-transactions/component_inputs.rs#L335-L347).
+The missing bucket 3 root is explicit in the current directory, while its advice shape is already checked. [tx0_entry_prefix.rs:2543–2562](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L2543-L2562), [component_inputs.rs:335–347](https://github.com/morgana-gpt/zoltraak/blob/48046dade4454142f9d52287146365d40ba127b8/benchmarks/real-transactions/component_inputs.rs#L335-L347).
 
 The modular helper already constrains quotient/remainder through complete integer reconstruction, native product receipts and the remainder bound. Reuse its `Program::run` and existing `integers::witness_advice`; retain raw/compiled closure, arity and canonical-Mul checks. Certifying a name or trusting a host remainder is insufficient. [modular_integers.rs:18–24](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/src/programs/evm/modular_integers.rs#L18-L24), [modular_integers.rs:108–125](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/src/programs/evm/modular_integers.rs#L108-L125), [modular_integers.rs:198–211](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/src/programs/evm/modular_integers.rs#L198-L211).
 
 For general EXP, derive the job from the actual emitted Ready103 and preserve the actual Pending104. Match the coordinator's request/completion exactly, run `helper_EXP_0x0A_resume`, and apply entry/service/resume as one complete ledger transition: the entry temporarily consumes the lower stack endpoint. All private103/104/105/106 packets must cancel. The arithmetic coordinator already runs finite components and constrained product callees. It is not another pure callback. Saved replay also needs actual kernel recipes or a narrow explicit EXP recipe operation: the present `MessagePlan` enum has no EXP operation. [Exponentiation.lean:130–154](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/ZoltraakEVM/ZkEvm/Circuit/Exponentiation.lean#L130-L154), [exponentiation.rs:169–245](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/src/programs/evm/exponentiation.rs#L169-L245), [message_plan.rs:28–64](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/src/programs/evm/message_plan.rs#L28-L64).
 
-The generic empty-trace rejection and dedicated tx29 fixed frame/allocator are explicit. [tx0_entry_prefix.rs:2675–2681](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L2675-L2681), [tx29_message_plan.rs:13–18](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx29_message_plan.rs#L13-L18), [tx29_message_plan.rs:296–313](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx29_message_plan.rs#L296-L313).
+The generic empty-trace rejection and dedicated transaction 29 fixed frame/allocator are explicit. [tx0_entry_prefix.rs:2675–2681](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L2675-L2681), [tx29_message_plan.rs:13–18](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx29_message_plan.rs#L13-L18), [tx29_message_plan.rs:296–313](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx29_message_plan.rs#L296-L313).
 
 ### Index order for the next real gates
 
@@ -116,35 +116,35 @@ Locations are sequence/PC. These are statically known absent certificate/job rou
 | Indices | Known next missing route |
 |---|---|
 | 0,1,2 | Actual closed ordinary cuts already generated; guarded/native policy is a separate gate. |
-| 3 | bucket3 618/2390; MULMOD1660/13027. |
-| 4,5,6,7 | bucket3 respectively612,611,610,594 at PC2390; then MULMOD. |
-| 8 | general EXP1510/626; later bucket3 2126/4680. |
-| 9 | bucket3 723/2390; MULMOD1803/13027. |
-| 10 | general EXP1496/626; bucket3 2902/11139. |
-| 11 | bucket3 613/2390; MULMOD1678/13027. |
-| 12 | bucket3 834/265; general EXP1866/626. |
+| 3 | bucket 3 618/2390; MULMOD1660/13027. |
+| 4,5,6,7 | bucket 3 respectively612,611,610,594 at PC 2390; then MULMOD. |
+| 8 | general EXP1510/626; later bucket 3 2126/4680. |
+| 9 | bucket 3 723/2390; MULMOD1803/13027. |
+| 10 | general EXP1496/626; bucket 3 2902/11139. |
+| 11 | bucket 3 613/2390; MULMOD1678/13027. |
+| 12 | bucket 3 834/265; general EXP1866/626. |
 | 13 | No additional statically known missing family; actual WG remains ungated. |
-| 14 | bucket3 448/5675; MULMOD1986/13027. |
-| 15 | bucket3 768/3728; general EXP2251/1101. |
-| 16 | Native1 54/459 is implemented but ungated; bucket3 633/2390; MULMOD1721/13027. |
-| 17 | bucket3 723/2390; MULMOD1817/13027. |
+| 14 | bucket 3 448/5675; MULMOD1986/13027. |
+| 15 | bucket 3 768/3728; general EXP2251/1101. |
+| 16 | Native1 54/459 is implemented but ungated; bucket 3 633/2390; MULMOD1721/13027. |
+| 17 | bucket 3 723/2390; MULMOD1817/13027. |
 | 18 | No additional statically known missing family; actual WG remains ungated. |
-| 19 | general EXP1446/626; bucket3 2852/11139. |
-| 20 | bucket3 1271/3786; general EXP40969/20095. |
+| 19 | general EXP1446/626; bucket 3 2852/11139. |
+| 20 | bucket 3 1271/3786; general EXP40969/20095. |
 | 21 | No additional statically known missing family; actual WG remains ungated. |
-| 22 | Native1 54/459 is implemented but ungated; bucket3 602/2390; MULMOD1649/13027. |
-| 23 | bucket3 1902/2390; MULMOD2864/13027. |
-| 24 | bucket3 4446/248; LOG4 at34033/14338 has an existing generic copy/log path, not an identified new job. |
+| 22 | Native1 54/459 is implemented but ungated; bucket 3 602/2390; MULMOD1649/13027. |
+| 23 | bucket 3 1902/2390; MULMOD2864/13027. |
+| 24 | bucket 3 4446/248; LOG4 at34033/14338 has an existing generic copy/log path, not an identified new job. |
 | 25 | No additional statically known missing family; actual WG remains ungated. |
-| 26 | bucket3 2726/2390; MULMOD3688/13027. |
-| 27 | bucket3 4570/5937. |
+| 26 | bucket 3 2726/2390; MULMOD3688/13027. |
+| 27 | bucket 3 4570/5937. |
 | 28 | No additional statically known missing family; actual WG remains ungated. |
 | 29 | Empty root with no opcode trace: dedicated genuine adapter, dynamic allocator. |
 
 ### Existing paths that still require actual gates
 
-All14 ordinary empty-code calls carry positive explicit value; their observed pre-call balances are positive. There are no empty-zero ordinary calls and no positive-value self-calls in these retained observations. Thus the currently explicit empty-zero and self-transfer exclusions are not known blockers here. Existing positive-empty transfer, positive nonempty distinct-account transfer, cold/warm resolution, CALL/DELEGATECALL/STATICCALL, child STOP/RETURN and root RETURN paths should be reused with genuine trie/current histories. This is a data classification, never permission to seed host account values as resource authority. [tx0_entry_prefix.rs:1732–1898](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L1732-L1898).
+All 14 ordinary empty-code calls carry positive explicit value; their observed pre-call balances are positive. There are no empty-zero ordinary calls and no positive-value self-calls in these retained observations. Thus the currently explicit empty-zero and self-transfer exclusions are not known blockers here. Existing positive-empty transfer, positive nonempty distinct-account transfer, cold/warm resolution, CALL/DELEGATECALL/STATICCALL, child STOP/RETURN and root RETURN paths should be reused with genuine trie/current histories. This is a data classification, never permission to seed host account values as resource authority. [tx0_entry_prefix.rs:1732–1898](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L1732-L1898).
 
-Only tx16/22 invoke a precompile: address1, sequence54/PC459,128-byte aligned input and32-byte successful output. The published worker/return path is implemented, not yet an actual native-message gate at this audit checkpoint. It must bind the emitted typed receipts and retain independent cryptographic recovery. [message_native_fragment.rs:95–168](https://github.com/morgana-gpt/zoltraak/blob/28680e3d873248259af5afe355ee7ed680462a89/benchmarks/real-transactions/message_native_fragment.rs#L95-L168), [tx0_entry_prefix.rs:1554–1729](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L1554-L1729).
+Only transaction 16/22 invoke a precompile: address1, sequence 54/PC 459,128-byte aligned input and 32-byte successful output. The published worker/return path is implemented, not yet an actual native-message gate at this audit checkpoint. It must bind the emitted typed receipts and retain independent cryptographic recovery. [message_native_fragment.rs:95–168](https://github.com/morgana-gpt/zoltraak/blob/28680e3d873248259af5afe355ee7ed680462a89/benchmarks/real-transactions/message_native_fragment.rs#L95-L168), [tx0_entry_prefix.rs:1554–1729](https://github.com/morgana-gpt/zoltraak/blob/f501e095105992c6f3dd584d98d16071d68c0c59/benchmarks/real-transactions/tx0_entry_prefix.rs#L1554-L1729).
 
-New bytes alone are not missing implementations. Tx3 SIGNEXTEND622/2395, SGT839/2873, SDIV1049/11328, SAR1082/17598, SMOD1087/17605, MSTORE8 9748/248, BASEFEE11170/548, GASPRICE11181/601 and COINBASE11250/710 have existing source families; the division forms can reuse the same magnitude helpers once the appropriate bucket is certified. PUSH/DUP/SWAP width changes, tx20 PC914/201 and tx24 LOG4 are likewise candidate/generic-service regressions, not evidence for a new circuit. Actual local checks and complete resource closure must decide readiness. No all30 witness/proof, timing estimate, Osaka validity or outer transaction/block composition is claimed by this audit.
+New bytes alone are not missing implementations. Tx3 SIGNEXTEND622/2395, SGT839/2873, SDIV1049/11328, SAR1082/17598, SMOD1087/17605, MSTORE8 9748/248, BASEFEE11170/548, GASPRICE11181/601 and COINBASE11250/710 have existing source families; the division forms can reuse the same magnitude helpers once the appropriate bucket is certified. PUSH/DUP/SWAP width changes, transaction 20 PC 914/201 and transaction 24 LOG4 are likewise candidate/generic-service regressions, not evidence for a new circuit. Actual local checks and complete resource closure must decide readiness. No all 30 witness/proof, timing estimate, Osaka validity or outer transaction/block composition is claimed by this audit.

@@ -9,8 +9,8 @@ The namespace starts at 1 and messages are attempted in exact index order 0–29
 The fixed inputs are the corrected `1ed5e679…ba421` resolver export, its reviewed
 guarded overlay `b97ccaaf…b7322`, guard manifest `ed630852…c469f`, and appended
 ECRECOVER worker `c56dc2f6…dce7ff`. The source/export/guard relationship and
-single worker897 are checked; no controller field asserts fixed-key acceptance.
-IDs0–896 remain the original table. The strict, already checked provider batch
+single worker 897 are checked; no controller field asserts fixed-key acceptance.
+IDs 0–896 remain the original table. The strict, already checked provider batch
 supplies exact per-message trie/code data and pinned host/resource input paths.
 The public warmset is never altered here.
 
@@ -19,7 +19,7 @@ The public warmset is never altered here.
 source additionally requires its explicit source/manifest pins. Both scripts
 keep one attached process group, four native workers and bounded deadlines;
 interruptions/timeouts terminate and reap the process group. The batch reserves
-256MiB for metadata and caps its one child at the remainder of24GiB. The driver
+256 MiB for metadata and caps its one child at the remainder of 24 GiB. The driver
 is compiled once. There is no Cargo/backend build.
 
 The batch does not parse the large diagnostic report into memory. It reads the
