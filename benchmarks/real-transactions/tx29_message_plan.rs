@@ -159,6 +159,8 @@ struct Builder<'a> {
     names: &'a [String],
     steps: Vec<Value>,
     balance: BTreeMap<Vec<u64>, i64>,
+    /// Set only from the actual root_message_begin pending packet.
+    frame: u64,
 }
 impl Builder<'_> {
     fn record(&mut self, operation: Value, frames: &Frames) -> Result<validate::WordMessages> {
@@ -201,7 +203,7 @@ impl Builder<'_> {
     fn scratch(&mut self) -> Result<()> {
         let demands = self.positive(|t| t.len() == 6 && t[0] == 5)?;
         for d in demands {
-            require(d[2] == RUN && ((d[3] == FRAME && matches!(d[1], 0 | 3 | 4))
+            require(d[2] == RUN && ((d[3] == self.frame && matches!(d[1], 0 | 3 | 4))
                 || (d[1] == 21 && d[3] == RUN)), "unexpected tx29 scratch demand")?;
             let rows = self.positive(|t| t.len() == 9 && t[0] == 1 && t[1] == d[1] && t[2] == d[3])?;
             let words = rows.iter().map(|t| json!({"index":t[3],"timestamp":t[4],"value":&t[5..9]})).collect::<Vec<_>>();
@@ -233,17 +235,29 @@ impl Builder<'_> {
     }
 }
 
-fn build(program: &Program, names: &[String], input: Input) -> Result<Value> {
+fn build_with_allocator(program: &Program, names: &[String], input: Input,
+    initial_allocator: &[u64]) -> Result<Value> {
+    require(initial_allocator.len() == 2 && initial_allocator[0] == 27
+        && initial_allocator[1] > 0 && initial_allocator[1] < (1u64 << 32),
+        "tx29 requires the actual bounded incoming global allocator")?;
     let (caller, target) = check(&input)?;
     history_admission_controls(&input.admission)?;
     let caller = caller.clone(); let target = target.clone();
     let a = &input.admission;
     let normalized = admitted_message::normalize(a)?;
-    let mut b = Builder { program, names, steps: vec![], balance: BTreeMap::new() };
+    let mut b = Builder { program, names, steps: vec![], balance: BTreeMap::new(), frame: 0 };
     let mut args = normalized.authorization[1..].to_vec();
-    args.extend([FRAME, 1 << 20, 1024, FINAL_CLOCK, 2, FINAL_CLOCK, 0, 0]);
+    args.extend([initial_allocator[1], 1 << 20, 1024, FINAL_CLOCK, 2, FINAL_CLOCK, 0, 0]);
     let sent = b.kernel("root_message_begin", args)?;
     let pending = Builder::one(&sent.sends, 91)?;
+    require(Builder::one(&sent.receives, 27)?.as_slice() == initial_allocator,
+        "tx29 root did not consume the supplied actual allocator")?;
+    require(pending.len() == 28 && pending[4] == initial_allocator[1],
+        "tx29 root frame is not the actual allocated pending frame")?;
+    b.frame = pending[4];
+    let allocated = Builder::one(&sent.sends, 27)?;
+    require(allocated.len() == 2 && b.frame.checked_add(1) == Some(allocated[1]),
+        "tx29 actual root allocation did not advance exactly once")?;
     let catalogue = Builder::one(&sent.sends, 94)?;
     let mut args = pending[1..].to_vec(); args.push(catalogue[4]);
     let sent = b.kernel("root_catalogue_finish", args)?;
@@ -293,11 +307,16 @@ fn build(program: &Program, names: &[String], input: Input) -> Result<Value> {
             "lifecycle":[{"timestamp":0,"value":0},{"timestamp":0,"value":0},{"timestamp":0,"value":0},{"timestamp":0,"value":0}],
             "initial_code":if p.address == a.target {json!({"handle":0,"size":0})} else {Value::Null},"slots":[]}));
     }
-    let trie_job = json!({"run":RUN,"scope_owner":[0,0,0],"generation":RUN,"next_owner":FRAME+1,
+    let allocator = b.positive(|t| t.len() == 2 && t[0] == 27)?;
+    require(allocator.len() == 1, "tx29 trie must consume the actual unique allocated frontier")?;
+    let trie_job = json!({"run":RUN,"scope_owner":[0,0,0],"generation":RUN,"next_owner":allocator[0][1],
         "old_root":input.old_root,"new_root":input.new_root,"nodes":input.nodes,"accounts":accounts,"manifests":[]});
     let execution = trie_accounts::execute(program, names, serde_json::from_value(trie_job.clone())?)?;
     let work = execution.report.work.clone();
-    let final_next_owner = execution.report.allocator_after[1];
+    require(execution.report.allocator_after.len() == 2 && execution.report.allocator_after[0] == 27,
+        "tx29 trie allocator report shape")?;
+    let reported_final_allocator = execution.report.allocator_after.clone();
+    let final_next_owner = reported_final_allocator[1];
     require(final_next_owner < INPUT_OWNER, "tx29 allocated owner overlaps reserved immutable input")?;
     b.record(json!({"kind":"trie_accounts","job":trie_job}), &execution.frames)?;
     let mut args = vec![RUN, RUN]; args.extend(input.old_root); args.extend(input.new_root); args.extend(&work[12..21]);
@@ -309,11 +328,31 @@ fn build(program: &Program, names: &[String], input: Input) -> Result<Value> {
     let execution = root_auxiliary::execute(program, names, serde_json::from_value(auxiliary_job.clone())?)?;
     b.record(json!({"kind":"root_auxiliary","job":auxiliary_job}), &execution.frames)?;
     b.scratch()?; b.journal()?;
+    let final_allocators = b.positive(|t| t.len() == 2 && t[0] == 27)?;
+    require(final_allocators == vec![reported_final_allocator],
+        "tx29 final allocator is not the actual generated frontier")?;
+    let negative_allocators = b.balance.iter().filter(|(row, count)| **count < 0
+        && row.len() == 2 && row[0] == 27).collect::<Vec<_>>();
+    require(negative_allocators.len() == 1 && negative_allocators[0].0.as_slice() == initial_allocator
+        && *negative_allocators[0].1 == -1,
+        "tx29 recipe has a different or repeated incoming allocator")?;
     let plan = json!({"claim":{"admission":a,"old_root":input.old_root,"new_root":input.new_root,
-        "initial_next_owner":FRAME,"final_next_owner":final_next_owner,"expected":input.expected},"steps":b.steps});
+        "initial_next_owner":initial_allocator[1],"final_next_owner":final_next_owner,"expected":input.expected},"steps":b.steps});
     // The full recipe is replayed by MessagePlan, including all coordinators;
     // no bookkeeping endpoint is accepted as an external boundary packet.
     Ok(plan)
+}
+
+/// Same actual source-kernel recipe as the checked standalone tx29 path.
+/// Only an incoming public allocator endpoint is supplied; all physical frames
+/// and downstream owners are regenerated, never globally relabelled.
+pub fn indexed_plan(program: &Program, names: &[String], input: Value,
+    actual_initial_allocator: &[u64]) -> Result<Value> {
+    build_with_allocator(program, names, serde_json::from_value(input)?, actual_initial_allocator)
+}
+
+fn build(program: &Program, names: &[String], input: Input) -> Result<Value> {
+    build_with_allocator(program, names, input, &[27, FRAME])
 }
 
 fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
