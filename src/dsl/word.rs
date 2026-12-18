@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub mod immutable_input;
+pub mod kv;
 pub mod link;
 
 const MAX_WORDS: usize = 1 << 20;

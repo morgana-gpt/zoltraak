@@ -15,7 +15,7 @@ open StackStep
 def payloadInputs : Array NamedWord := #[
   named "storage_owner_low" "Storage owner address bits 0 through 63",
   named "storage_owner_middle" "Storage owner address bits 64 through 127",
-  named "storage_owner_scope_flags" "Owner high32, static bit32 and transaction scope bits33 through63",
+  named "storage_owner_scope_flags" "Owner bits 128 through 159; static flag at bit 32; transaction scope at bits 33 through 63",
   named "storage_persistent_epoch" "Persistent account epoch, one full 64-bit word"]
 
 def inputs : Array NamedWord := payloadInputs ++

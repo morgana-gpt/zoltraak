@@ -103,4 +103,11 @@ The [validation record](../benchmarks/word-chiplets/persistent-store-validation.
 
 ## Remaining integration
 
+The [typed KV providers](Word-DSL-kv-declarations.md) now close persistent,
+transient, warmth and original-value histories. Persistent instances span
+transactions per owner/epoch; original snapshots read the actual persistent
+history at the admitted transaction-start epoch and clock. Their connected
+two-transaction fragment retains explicit account/context-switch and
+authentication boundaries.
+
 Successful storage bodies still need their completed-next-fault conformations and all dynamic source-fault coverage. Owner/epoch freshness, fresh transaction scopes and ordered transaction-start clocks remain admission obligations. Persistent history is continuous per owner/epoch across transactions; a transaction must not initialize it again merely to reset its local scope. Original-value initialization must capture the actual transaction-start persistent history for the admitted start epoch, even if a later CREATE changes the executing frame’s epoch. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
