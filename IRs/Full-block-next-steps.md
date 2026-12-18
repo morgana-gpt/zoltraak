@@ -99,6 +99,16 @@ worker at ID 897; its source directory therefore has 898 definitions.
    [Complete indexed message witness](../benchmarks/real-transactions/indexed-message-tx02-v1/README.md).
    [Accepted two-message aggregate and geometry](../benchmarks/real-transactions/message-pair-0-2-v1/README.md).
 
+   The corrected source also closes the complete 7,432-step transaction-1
+   message, including real cold accesses, CALL growth, nonempty value entry,
+   one empty transfer and a 64-byte root RETURN. Its allocator continues
+   295→532 with 21,522 visits across 209 definitions and no private endpoints.
+   The old 0/2 raw recipes replay under this source with unchanged public
+   claims/counts/ordered resource tuples. Consecutive-message guarded-key
+   proof composition remains the next gate.
+   [Complete transaction-1 witness](../benchmarks/real-transactions/indexed-message-tx01-v1/README.md),
+   [resolver regression evidence](../benchmarks/real-transactions/resolver-replay-v1/README.md).
+
 3. **Measure real component geometry before more transport work.** Export
    counts from generated, locally validated frames, including helpers,
    providers and boundary adapters. Count actual retained Boolean packs and

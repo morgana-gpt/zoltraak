@@ -1,0 +1,43 @@
+{
+  "transaction_index": 1,
+  "transaction_hash": "0x1472b6431daaf0113d9ed9b221f4748a92c998c32c0b5b10fd74aa886f2b7f20",
+  "indexed_mode": true,
+  "initial_next_owner": 295,
+  "closed_message": true,
+  "trace_sequence_next": 7432,
+  "completed_non_call_opcode_steps": 7408,
+  "body_visits": 7660,
+  "visits": 21522,
+  "active_components": 209,
+  "open_packet_rows": 0,
+  "owned_packets": [
+    [
+      27,
+      532
+    ]
+  ],
+  "retained_child_leases": [],
+  "private_endpoints_used_as_claim_authority": false,
+  "validation_kind": "actual source local constraints and complete typed public/permutation witness boundary",
+  "proof_generated": false,
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/block-path/indexed-message-tx01-v4",
+  "source_commit": "bd53d4ec71c6662b279736e0037d7861829ffd01",
+  "public_source_sha256": "1ed5e6798b71f44ac33b26407b9e7b4b51f9782daa0573b944c54edbfd1ba421",
+  "native_session": 12063,
+  "session_terminal_and_reaped": true,
+  "nonempty_child_entries": 23,
+  "nonempty_child_returns": 23,
+  "empty_transfers": 1,
+  "root_output_bytes": 64,
+  "message_validation": {
+    "boolean_rows": 20522829,
+    "boolean_terms": 178299439,
+    "keccak_permutations": 1141,
+    "native_rows": 0,
+    "port_words": 1510962,
+    "run": 1208631297,
+    "total_visits": 21522,
+    "wide_integer_products": 65,
+    "witness_words": 848459
+  }
+}
