@@ -10,6 +10,8 @@ mod component_inputs;
 mod message_claim;
 #[path = "message_empty_transfer.rs"]
 mod message_empty_transfer;
+#[path = "message_exp_fragment.rs"]
+mod message_exp_fragment;
 #[path = "message_native_fragment.rs"]
 mod message_native_fragment;
 #[path = "message_root_prelude.rs"]
@@ -36,7 +38,7 @@ use rcs::dsl::Program;
 use rcs::programs::evm::{
     circuit::{NamedCircuit, PortWord},
     control::ExecutionControl,
-    copy, declarations, hash_slices, integers,
+    copy, declarations, exponentiation, hash_slices, integers,
     message_plan::{Operation, PlannedStep},
     message_witness,
     native_receipt::NativeReceiptV1,
@@ -773,6 +775,7 @@ fn execute_step(program: &Program, names: &[String], step: Value) -> Result<Fram
                 .frames
         }
         Operation::Hash { job } => hash_slices::execute(program, names, job)?.frames,
+        Operation::Exponentiation { job } => exponentiation::execute(program, names, job)?.frames,
         Operation::Copy { job } => copy::execute(program, names, job)?.frames,
         Operation::ScratchDeclarations { job } => {
             declarations::execute(program, names, &job)?.frames
@@ -3221,6 +3224,7 @@ pub fn generate(
         let mut extra_steps = vec![];
         let mut hash_report = None;
         let mut copy_report = None;
+        let mut exp_report = None;
         let has_hash_request = messages
             .sends
             .iter()
@@ -3229,11 +3233,41 @@ pub fn generate(
             .sends
             .iter()
             .any(|r| matches!(r.first(), Some(17 | 7)));
+        let has_exp_request = messages
+            .sends
+            .iter()
+            .any(|row| matches!(row.first(), Some(103 | 104)));
         require(
-            !(has_hash_request && has_copy_request),
+            usize::from(has_hash_request)
+                + usize::from(has_copy_request)
+                + usize::from(has_exp_request)
+                <= 1,
             "opcode emitted two independent service phases",
         )?;
-        let expected_clock = if has_hash_request {
+        let expected_clock = if has_exp_request {
+            let request = unique(&messages.sends, 103)?;
+            let pending = unique(&messages.sends, 104)?;
+            let fragment = message_exp_fragment::execute(program, names, &request, &pending)?;
+            let clock = num(&fragment.report["resume_control"][3])?;
+            extra_steps = fragment.steps;
+            append(&mut frames, fragment.frames)?;
+            let combined = validate::word_messages(&program.source, &frames)?;
+            let mut internal = BTreeMap::<Vec<u64>, i64>::new();
+            for (rows, sign) in [(&combined.sends, 1), (&combined.receives, -1)] {
+                for row in rows
+                    .iter()
+                    .filter(|row| matches!(row.first(), Some(103 | 104 | 105 | 106)))
+                {
+                    *internal.entry(row.clone()).or_default() += sign;
+                }
+            }
+            require(
+                internal.values().all(|count| *count == 0),
+                "EXP entry/job/result/saved packets failed internal closure",
+            )?;
+            exp_report = Some(fragment.report);
+            clock
+        } else if has_hash_request {
             let request = unique(&messages.sends, 32)?;
             let pending = unique(&messages.sends, 35)?;
             for key in tx0_hash_fragment::required_hash_words(&request)? {
@@ -3363,7 +3397,7 @@ pub fn generate(
             "canceled_pairs":gathered.canceled_pairs.iter().map(|p|json!({"receive_index":p.receive_index,"send_index":p.send_index})).collect::<Vec<_>>(),
             "owned_reads":gathered.owned_reads.iter().map(|r|json!({"receive_index":r.receive_index,"flag":r.flag,"tuple":r.tuple})).collect::<Vec<_>>(),
             "canonical_choices":gathered.canonical_choices.iter().map(|c|json!({"bits":c.bits,"reason":c.reason})).collect::<Vec<_>>(),
-            "hash_fragment":hash_report,"copy_fragment":copy_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
+            "exp_fragment":exp_report,"hash_fragment":hash_report,"copy_fragment":copy_report,"pure_advice":pure_advice,"canonical_zero_bits":gathered.canonical_zero_bits,"matched_reads":gathered.reads.iter().map(|r|
                 json!({"receive_index":r.receive_index,"key":format!("{:?}",r.key),"tuple":r.tuple})).collect::<Vec<_>>()}));
         body_steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":name,"inputs":gathered.inputs}}));
         body_steps.extend(extra_steps);

@@ -25,7 +25,7 @@ HELPERS = ('tx0_entry_prefix.rs', 'tx0_root_prelude.rs', 'component_inputs.rs',
     'tx0_hash_fragment.rs', 'tx0_journal_declarations.rs', 'tx0_copy_fragment.rs',
     'tx0_return_fragment.rs', 'tx0_exp_power_two.rs', 'tx0_root_completion.rs',
     'tx0_message_claim.rs', 'message_root_prelude.rs', 'message_claim.rs',
-    'message_empty_transfer.rs', 'message_native_fragment.rs')
+    'message_empty_transfer.rs', 'message_native_fragment.rs', 'message_exp_fragment.rs')
 
 
 def require(condition, reason):
@@ -229,7 +229,8 @@ def main():
                       ROOT / 'benchmarks/real-transactions/message_root_prelude.rs',
                       ROOT / 'benchmarks/real-transactions/message_claim.rs',
                       ROOT / 'benchmarks/real-transactions/message_empty_transfer.rs',
-                      ROOT / 'benchmarks/real-transactions/message_native_fragment.rs')},
+                      ROOT / 'benchmarks/real-transactions/message_native_fragment.rs',
+                      ROOT / 'benchmarks/real-transactions/message_exp_fragment.rs')},
         inputs=[dict(path=str(path.resolve()), sha256=digest(path)) for path in all_inputs],
         checked_trie_inputs=bool(args.trie_inputs), transaction_index=args.transaction_index,
         initial_owner=args.initial_owner, input_manifest_sha256=digest(args.input_manifest),
