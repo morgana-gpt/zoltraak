@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Cycle full proofs across three warmed persistent processes, one active at a time."""
+import hashlib,json,os,resource,subprocess,sys,time
+from pathlib import Path
+root=Path(__file__).resolve().parents[2]
+reference_path,candidate_path,out=map(Path,sys.argv[1:4]);out=out.resolve();out.mkdir(parents=True,exist_ok=False)
+reference=json.loads(reference_path.read_text());candidate=json.loads(candidate_path.read_text())
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+manifest={'scope':__doc__,'driver_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'reference_source_commit':reference['compiled_source_commit'],'candidate_source_commit':candidate['compiled_source_commit'],'reference_manifest_sha256':sha(reference_path),'candidate_manifest_sha256':sha(candidate_path),'runtimes':[],'conditions':[],'address_space_cap_per_child_bytes':24<<30,'allocator':'system','native_workers_per_process':4,'rayon_workers_per_process':4}
+binaries={}
+for label,runtime in [('reference',reference),('candidate',candidate)]:
+ for record in runtime['libraries']:assert sha(record['frozen'])==record['sha256']
+ libs={r['target']:r['frozen']for r in runtime['libraries']}
+ command=['rustc','--edition','2024','-C','opt-level=3','-C','target-cpu=native',str(root/'benchmarks/word-chiplets/fused_prefix_compare.rs')]
+ for alias,target in [('rcs','rcs'),('parallel','experimental_parallel'),('primitives','experimental_primitives'),('rayon','rayon'),('serde_json','serde_json'),('tracing','tracing'),('leanvm_verifier','verifier')]:command+=['--extern',f'{alias}={libs[target]}']
+ for directory in sorted({str(Path(r['frozen']).parent)for r in runtime['libraries']}):command+=['-L',f'dependency={directory}']
+ binary=out/f'{label}-prover';command+=['-o',str(binary)];binaries[label]=binary
+ build=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);(out/f'{label}-build.log').write_text(build.stdout)
+ manifest['runtimes'].append({'label':label,'libraries':runtime['libraries'],'compile':command,'returncode':build.returncode})
+ (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');assert build.returncode==0,build.stdout
+names=['old_rs64','reference_fused','candidate_fused'];environment=os.environ.copy();environment['RAYON_NUM_THREADS']='4'
+def cap():resource.setrlimit(resource.RLIMIT_AS,(24<<30,24<<30))
+old_anchors=Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison')
+all_pairs=0;old_streams=0
+for ordinal,condition in enumerate(['few_large','many_small','skewed','million_add']):
+ directory=out/condition;directory.mkdir();processes={};logs={};ready={};samples=[];diagnostics=[];negatives=[];orders=[];usage={}
+ def receive(name):
+  line=processes[name].stdout.readline()
+  if not line:raise RuntimeError(f'child {condition}/{name} closed stdout; inspect its stderr log')
+  return json.loads(line)
+ def request(name,identifier,salt,trace=False,corruption=None):
+  token={'id':identifier,'salt':salt,'trace':trace,'corruption':corruption}
+  processes[name].stdin.write(json.dumps(token)+'\n');processes[name].stdin.flush()
+  result=receive(name);assert result['id']==identifier;result['backend']=name
+  assert result['accepted']==(corruption is None)
+  return result
+ try:
+  for name in names:
+   binary=binaries['candidate' if name=='candidate_fused' else 'reference']
+   mode='old' if name=='old_rs64'else'fused'
+   logs[name]=(directory/f'{name}.stderr').open('w')
+   processes[name]=subprocess.Popen([str(binary),str(directory/name),condition,mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=logs[name],text=True,bufsize=1,env=environment,preexec_fn=cap)
+   ready[name]=receive(name);assert ready[name]['ready'];assert ready[name]['native_workers']==ready[name]['rayon_workers']==4
+  for salt in range(4):
+   order=[names[(salt+ordinal+position)%3]for position in range(3)];orders.append({'salt':salt,'order':order})
+   current={}
+   for position,name in enumerate(order):
+    result=request(name,f'salt{salt}',salt);result.update(position=position,warmup=salt==0);samples.append(result);current[name]=result
+    print(json.dumps({'condition':condition,'backend':name,'salt':salt,'outer_ms':result['outer_ms']}),flush=True)
+   assert len({s['checksum_noncryptographic']for s in current.values()})==1
+   assert Path(current['reference_fused']['proof_file']).read_bytes()==Path(current['candidate_fused']['proof_file']).read_bytes();all_pairs+=1
+   assert Path(current['old_rs64']['proof_file']).read_bytes()==(old_anchors/condition/'proofs'/f'old_rs64-{salt}.proof').read_bytes();old_streams+=1
+  for name in names:
+   result=request(name,'diag1',1,trace=True);assert Path(result['proof_file']).read_bytes()==(directory/name/'salt1.proof').read_bytes();result['byte_identical']=True;diagnostics.append(result)
+  assert (directory/'reference_fused/diag1.proof').read_bytes()==(directory/'candidate_fused/diag1.proof').read_bytes();all_pairs+=1
+  reasons=['wrong_add','wrong_nonce']if condition=='million_add'else['wrong_add','wrong_and','wrong_nonce']
+  for reason in reasons:
+   current={}
+   for name in names:
+    result=request(name,f'false-{reason.replace("_","-")}',1,corruption=reason);negatives.append(result);current[name]=result
+   assert Path(current['reference_fused']['proof_file']).read_bytes()==Path(current['candidate_fused']['proof_file']).read_bytes();all_pairs+=1
+ finally:
+  for process in processes.values():
+   if process.stdin and not process.stdin.closed:process.stdin.close()
+  for name,process in processes.items():
+   _,status,info=os.wait4(process.pid,0);process.returncode=os.waitstatus_to_exitcode(status)
+   usage[name]={'returncode':process.returncode,'peak_rss_kib':info.ru_maxrss};process.stdout.close();logs[name].close()
+ for name in names:assert usage[name]['returncode']==0;assert sorted(s['position']for s in samples if s['backend']==name and not s['warmup'])==[0,1,2]
+ report={'scope':__doc__,'condition':condition,'ready':ready,'samples':samples,'diagnostics':diagnostics,'negative_controls':negatives,'cyclic_backend_orders':orders,'child_usage':usage,'warmups_per_backend':1,'measured_salts_per_backend':3,'sampled_complete_proofs':12,'byte_identical_diagnostics':3,'actual_false_proof_rejections':len(negatives)}
+ (directory/'report.json').write_text(json.dumps(report,indent=2)+'\n');manifest['conditions'].append({'condition':condition,'child_usage':usage});(out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+manifest.update(complete_sampled_proofs=48,byte_identical_diagnostics=12,actual_false_proof_rejections=33,reference_candidate_stream_pairs_identical=all_pairs,retained_old_streams_identical=old_streams)
+manifest['proof_sha256']={str(p.relative_to(out)):sha(p)for p in out.glob('*/*/*.proof')}
+manifest['header_sha256']={str(p.relative_to(out)):sha(p)for p in out.glob('*/*/*.header.json')}
+(out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(json.dumps({k:v for k,v in manifest.items()if isinstance(v,int)}))
