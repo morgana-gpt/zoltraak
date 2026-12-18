@@ -27,7 +27,7 @@ for a in artifacts:
 retained=Path('/home/codex/work/evm-message-proof-artifacts/word-chiplets/fused-transport-v1/comparison/million_add/proofs/fused_word-1.proof')
 manifest={'scope':__doc__,'reference_source_commit':reference['compiled_source_commit'],'driver_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'retained_proof_sha256':sha(retained),'runs':[]}
 # Exact build source is a recorded input, not inferred from a later documentation commit.
-manifest['candidate_build_source_commit']=subprocess.check_output(['git','rev-parse','478dac6'],cwd=root,text=True).strip()
+manifest['candidate_build_source_commit']=subprocess.check_output(['git','rev-parse',sys.argv[4] if len(sys.argv)>4 else '478dac6'],cwd=root,text=True).strip()
 env=os.environ.copy();env['RAYON_NUM_THREADS']='4'
 def cap():resource.setrlimit(resource.RLIMIT_AS,(24<<30,24<<30))
 for mode,records in [('reference',reference['libraries']),('profile',candidate)]:
