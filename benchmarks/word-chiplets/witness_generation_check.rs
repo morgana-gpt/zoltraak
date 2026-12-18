@@ -191,6 +191,27 @@ fn main() -> trace::Outcome<()> {
             assert!(!changed.verify(&false_new));
             std::fs::write(out.join("false-JUMPI-condition.proof"), &false_new)?;
             controls.push("changed actual JUMPI condition flag");
+            let mut bad_boundary = witness.boundary.clone();
+            let result = bad_boundary
+                .resources
+                .receives
+                .iter_mut()
+                .find(|tuple| tuple[0] == 1 && tuple[1] == 3 && tuple[3] == 0)
+                .unwrap();
+            result[5] ^= 1;
+            let new_boundary: candidate::link::Boundary =
+                serde_json::from_value(serde_json::to_value(&bad_boundary)?)?;
+            let bad_old = reference::link::program(&old, &counts, &bad_boundary)?
+                .with_fused_frontier_secondary();
+            let bad_new = candidate::link::program(&new, &counts, &new_boundary)?
+                .with_fused_frontier_secondary();
+            let false_old = bad_old.prove(&witness.frames)?;
+            let false_new = bad_new.prove(&witness.frames)?;
+            assert_eq!(false_old, false_new);
+            assert!(!bad_old.verify(&false_old));
+            assert!(!bad_new.verify(&false_new));
+            std::fs::write(out.join("false-public-result.proof"), &false_new)?;
+            controls.push("changed actual public final accumulator");
         }
         proof_records.push(json!({"iterations":iterations,"proof_bytes":proof.len(),"exact_proof_bytes":true,"verified_both":true,"generated_false_proof_controls":controls}));
     }
