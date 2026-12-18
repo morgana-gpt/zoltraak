@@ -4,15 +4,15 @@ use crate::verifier::shape::offset;
 use pcs::stack_open::{RingSwitchClaim, RingSwitchOpen};
 use primitives::bit_fold::{BLOCK, BitFold};
 
-mod product;
+pub(crate) mod product;
 mod slices;
 use product::word_product;
 use slices::projections;
 
-struct Piece {
-    base: usize,
-    point: Vec<F128>,
-    scale: F128,
+pub(crate) struct Piece {
+    pub(crate) base: usize,
+    pub(crate) point: Vec<F128>,
+    pub(crate) scale: F128,
 }
 fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
     use crate::verifier::prover::eq_index;

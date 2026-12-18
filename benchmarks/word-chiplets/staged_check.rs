@@ -189,6 +189,7 @@ fn main() -> Outcome<()> {
         let (proof, profile) = key.prove_profiled(&frames)?;
         let outer_ms = start.elapsed().as_secs_f64() * 1000.;
         assert!(key.verify(&proof), "valid {name}");
+        std::fs::write(out.join(format!("{name}.proof")), &proof)?;
         valid += 1;
         rejected += controls(&key, &proof);
         if name == "width5_3" || name == "addition_receipt_3" {

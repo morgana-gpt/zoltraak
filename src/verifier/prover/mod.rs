@@ -16,7 +16,7 @@ mod poly;
 mod prefix;
 pub(crate) mod rs64;
 mod tables;
-mod tiles;
+pub(crate) mod tiles;
 use super::{shape::Shape, tiling::LocalPoint, *};
 use crate::transcript::grinding_bits;
 pub(super) use fold::FoldMatrices;

@@ -64,7 +64,7 @@ fn message(pieces: &[Piece], round: usize, witness: &[F128]) -> [F128; 3] {
     [a, F128::ZERO, b]
 }
 
-pub(super) fn word_product(
+pub(crate) fn word_product(
     ps: &mut ProverState,
     width: usize,
     mut pieces: Vec<Piece>,
