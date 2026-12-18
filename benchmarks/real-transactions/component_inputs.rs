@@ -143,6 +143,91 @@ impl<'a> CompiledPureDirectory<'a> {
     }
 }
 
+/// Immutable analysis of one EXACT borrowed raw circuit and pure directories.
+/// Construction never rejects an unused candidate: liveness errors and ordered
+/// call-check failures are retained and surface at the original gather stage.
+/// No dynamic expression, binding, resource row, cancellation or reply is cached.
+pub struct GatherTemplate<'a, 'p> {
+    circuit: &'a NamedCircuit,
+    pure_callees: Option<&'a BTreeMap<String, NamedCircuit>>,
+    compiled: Option<&'a CompiledPureDirectory<'p>>,
+    live: Result<Box<[bool]>>,
+    call_checks: Box<[std::result::Result<(), String>]>,
+}
+
+impl<'a, 'p> GatherTemplate<'a, 'p> {
+    /// Prepare once outside opcode attempts/provider retries. Borrowing the
+    /// actual immutable objects prevents reuse under a different same-name
+    /// circuit, raw directory or Program certificate.
+    pub fn new(
+        circuit: &'a NamedCircuit,
+        pure_callees: &'a BTreeMap<String, NamedCircuit>,
+        compiled: &'a CompiledPureDirectory<'p>,
+    ) -> Self {
+        Self::prepare(circuit, Some(pure_callees), Some(compiled))
+    }
+
+    fn prepare(
+        circuit: &'a NamedCircuit,
+        pure_callees: Option<&'a BTreeMap<String, NamedCircuit>>,
+        compiled: Option<&'a CompiledPureDirectory<'p>>,
+    ) -> Self {
+        // input_liveness truncates a gate-sized Vec: boxing releases the spare
+        // capacity, so retained liveness space is only the raw input bit count.
+        let live = input_liveness(circuit).map(Vec::into_boxed_slice);
+        let mut verified = BTreeMap::new();
+        let call_checks = circuit
+            .calls
+            .iter()
+            .map(|call| {
+                let directory = pure_callees.ok_or_else(|| "pure advice is disabled".to_owned())?;
+                let (arguments, results) = pure_signature(
+                    &call.callee,
+                    directory,
+                    compiled,
+                    &mut BTreeSet::new(),
+                    &mut verified,
+                )?;
+                if call.arguments.len() != arguments || call.results.len() != results {
+                    return Err(format!(
+                        "arity {}/{} differs from raw callee {arguments}/{results}",
+                        call.arguments.len(),
+                        call.results.len()
+                    ));
+                }
+                Ok(())
+            })
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        Self {
+            circuit,
+            pure_callees,
+            compiled,
+            live,
+            call_checks,
+        }
+    }
+
+    /// Same contract as the free gather_with_owned, with every dynamic state
+    /// freshly initialized. Replies still come only from the certified ID,
+    /// and the caller must run/check the actual kernel and resource transition.
+    pub fn gather_with_owned(
+        &self,
+        control: &ExecutionControl,
+        lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+        lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
+        mut evaluate_pure: impl FnMut(u32, &[u64]) -> Result<Vec<u64>>,
+    ) -> Result<GatherOutcome> {
+        gather_prepared_impl(self, control, lookup, lookup_owned, |name, arguments| {
+            let entry = self
+                .compiled
+                .and_then(|directory| directory.entry(name))
+                .ok_or_else(|| invalid("pure callback has no certified component ID"))?;
+            evaluate_pure(entry.component, arguments)
+        })
+    }
+}
+
 fn constant_word(word: &WordSource) -> Option<u64> {
     match word {
         WordSource::Constant(value) => Some(*value),
@@ -1097,14 +1182,31 @@ pub fn gather_with_owned(
 fn gather_impl(
     circuit: &NamedCircuit,
     control: &ExecutionControl,
-    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
-    mut lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
     pure_callees: Option<&BTreeMap<String, NamedCircuit>>,
     compiled: Option<&CompiledPureDirectory<'_>>,
+    evaluate_pure: impl FnMut(&str, &[u64]) -> Result<Vec<u64>>,
+) -> Result<GatherOutcome> {
+    let template = GatherTemplate::prepare(circuit, pure_callees, compiled);
+    gather_prepared_impl(&template, control, lookup, lookup_owned, evaluate_pure)
+}
+
+fn gather_prepared_impl(
+    template: &GatherTemplate<'_, '_>,
+    control: &ExecutionControl,
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+    mut lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
     mut evaluate_pure: impl FnMut(&str, &[u64]) -> Result<Vec<u64>>,
 ) -> Result<GatherOutcome> {
     control.to_tuple()?;
-    let live = input_liveness(circuit)?;
+    let circuit = template.circuit;
+    let pure_callees = template.pure_callees;
+    let live = template
+        .live
+        .as_ref()
+        .map_err(|error| error.clone())?
+        .as_ref();
     let mut known = vec![None; live.len()];
     for &bit in &circuit.zero_inputs {
         known[bit] = Some(false);
@@ -1148,29 +1250,7 @@ fn gather_impl(
     let mut static_choices = Vec::new();
     let mut partial_choices = Vec::new();
     let mut pure_cache = BTreeMap::<(String, Vec<u64>), Vec<u64>>::new();
-    let mut verified = BTreeMap::new();
-    let call_checks: Vec<std::result::Result<(), String>> = circuit
-        .calls
-        .iter()
-        .map(|call| {
-            let directory = pure_callees.ok_or_else(|| "pure advice is disabled".to_owned())?;
-            let (arguments, results) = pure_signature(
-                &call.callee,
-                directory,
-                compiled,
-                &mut BTreeSet::new(),
-                &mut verified,
-            )?;
-            if call.arguments.len() != arguments || call.results.len() != results {
-                return Err(format!(
-                    "arity {}/{} differs from raw callee {arguments}/{results}",
-                    call.arguments.len(),
-                    call.results.len()
-                ));
-            }
-            Ok(())
-        })
-        .collect();
+    let call_checks = &template.call_checks;
     loop {
         let wires = evaluate(circuit, &known)?;
         cancel_resource_pairs(circuit, &wires, &mut pairs, &mut used_sends)?;
@@ -1299,7 +1379,7 @@ fn gather_impl(
                 "candidate must have exactly one known raw11 control receive",
             ));
         }
-        for (index, (call, check)) in circuit.calls.iter().zip(&call_checks).enumerate() {
+        for (index, (call, check)) in circuit.calls.iter().zip(call_checks.iter()).enumerate() {
             let context = format!("pure call {index} ({})", call.callee);
             if let Err(reason) = check {
                 call_reasons.push(format!("{context}: {reason}"));
