@@ -2,11 +2,10 @@
 
 This began as a source-first implementation checkpoint. The fresh Lean worker
 and focused export have since passed. The guarded-catalogue retry also passed
-after the fixed-bit recognition correction described below. It preserves all
-855 original Lean interfaces and adds 303 guard words across 185 sources.
-Of 855 raw records, 487 are byte-identical after canonical serialization;
-183 more contain only dangling predicate gates with no new guard output.
-These are raw netlist counts: no worker proof or
+after the fixed-bit recognition correction described below. The latest pruned
+netlist preserves all 855 original Lean interfaces and adds 303 guard words
+across 185 sources; the other 670 records are canonical-byte-identical.
+These are raw netlist counts: no worker proof or accepted full
 compiled guarded-program row measurement has run yet. It imports the separately
 published typed native/batch boundary at `8e58a09d745e0f9d90fac107f077f436398b2359`.
 The cryptographic checker remains a mandatory deterministic outer-verifier
@@ -170,8 +169,16 @@ are removed. Every original gate and wire is retained, kept new gates retain
 topological order, and only new gate references and new output wire references
 are remapped. Output bit positions and `zeroOutputs` do not move. A source
 without appended guard outputs must canonical-hash exactly to its original
-record. The historical pre-pruning export remains retained; this pruner has not
-yet been executed on the full catalogue.
+record. The historical pre-pruning export remains retained separately.
+
+The pruned generation has since passed: it removes 134,249 newly constructed
+dead gates and retains 35,075 (370 constants, 13,294 XOR and 21,411 AND gates).
+All 670 records without new guard outputs are canonical-byte-identical to the
+original. The resulting JSON is SHA256
+`4d4e74b5cec637619254891e5859ab799300b9a2214a165d6dde1378c56dcb4e`.
+The first compiled comparison then stopped at ID 206 because a new guard
+register shifts a physical transport expression by one word. No later native
+fragment/outer check ran in that stopped gate.
 
 The focused `ecrecover_source_gate.rs` driver compiles the original and guarded
 catalogues with the checked worker appended, compares every original name and
@@ -183,7 +190,25 @@ typed receipts and deliberately locally valid changed-output receipts, and
 checks gas/clock/padding rejections. Those synthetic fragment contexts are not
 asserted to be the actual block's component metadata. The separate outer secp
 checker and complete CALL/return proof remain mandatory. This new driver is
-source-only until its coordinated gate.
+source-only until its coordinated gate. The revised correspondence helper
+independently checks original raw gates, outputs, ports, calls and logical
+returns. It accepts only a strictly monotone injective old-word→new-word map
+preserving within-word bit offsets. Port expressions seed forced bindings;
+Boolean-row candidates propagate only bindings shared by every compatible
+candidate. Unresolved correspondence ambiguity rejects. Every original row,
+including constants, must then occur exactly once under the final map, and
+every original port bit expression must match exactly. Non-Boolean original
+components and all 42 Rust-tail components must remain byte-exact.
+
+This is a conservative mapping class, not a general graph-isomorphism solver:
+an equivalent compiler change outside that class is rejected. Original bits
+not used by any equation or port impose no correspondence obligation. Two
+additional paired conditional-kernel controls per original Lean body compare
+actual generated used-wire values, requests, returns and resource tuples.
+Their synthetic arguments/replies may violate the overlap guards; they are
+functional correspondence evidence, not accepted EVM executions. They do not
+replace the complete equation/port mapping check. This revised mapper is
+uncompiled and has not been run yet.
 
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
