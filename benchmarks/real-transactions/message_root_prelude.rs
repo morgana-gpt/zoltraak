@@ -522,7 +522,7 @@ pub fn generate(
             && control.run == run
             && control.frame == initial_next_owner
             && control.pc == 1
-            && control.gas == initial_gas
+            && u64::from(control.gas) == initial_gas
             && control.height == 0
             && control.code_size == code.len() as u64
             && control.memory_words == 0,
