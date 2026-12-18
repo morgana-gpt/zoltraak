@@ -1,0 +1,24 @@
+{
+  "source_commit": "af7f55c009d4a6ff4f2764c276b36406474ced9f",
+  "built_source_note": "Compiled executable source exactly matches this revision; source committed after validation.",
+  "artifacts": [
+    {
+      "name": "librcs-263a2de857d38033.rlib",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/native-weights-whir/librcs-263a2de857d38033.rlib",
+      "sha256": "0a9ac8e5a5d89befd9d40cd9cccc6b116dbab60a207a34faa508a1b1b9b1e943",
+      "bytes": 30973336
+    },
+    {
+      "name": "word-transport-proof",
+      "cargo_artifact_path": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/word-transport-proof",
+      "retained_path": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/native-weights-whir/word-transport-proof",
+      "sha256": "b4e801f47c3810533e305a6037437f99b47940da63b8f455b80e19f9742fc02f",
+      "bytes": 3101576
+    }
+  ],
+  "cargo_artifact_json": "word-fast-weights-build.jsonl",
+  "canonical_source_sha256": "3145c0083216fee3d70416edff28d4d78bd34cb176e8d584c3eba7fb89bc4cfc",
+  "lean_export_rechecked": true,
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+}
