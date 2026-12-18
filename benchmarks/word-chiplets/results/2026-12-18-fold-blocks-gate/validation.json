@@ -1,0 +1,57 @@
+{
+  "scope": "Fold-only MaybeUninit block scheduling exact-output/full-proof gate. Timer fields from identity runs are not performance evidence.",
+  "production_leaf": "4a3a56f086927f714adf476fcc36ac601c959eda",
+  "compiled_source_commit": "91422bb98b90b2a01b6b97ba2683630ef8dac8d7",
+  "canonical_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1",
+  "actual_frozen_libraries": 92,
+  "runtime_manifest_sha256": "10ca3668ae65119c769d4b637ddd64b55f14ea37dedb72e49bc029f8342045d0",
+  "release_build_seconds": 57.56,
+  "exact_fold_cases": 1154,
+  "reference_revision": "6e76228a60c9d9e8301d9d367de0d2d4b3a33788",
+  "reference_implementations": [
+    "old nested fold with per-row live clipping",
+    "current row-grain flat fold"
+  ],
+  "production_checked_suite": {
+    "cross_mode_rejections": 2,
+    "generated_false_proof_rejections": 14,
+    "idempotent_selector_stream_equal": true,
+    "incompatible_selector_rejections": 5,
+    "malformed_controls": 100,
+    "native_workers": 4,
+    "public_map_count_or_arity_key_rejections": 4,
+    "rayon_workers": 4,
+    "scope": "complete repeated-block transport, exact compact description with enumerating verifier; no timing claim",
+    "valid_full_proofs": 28
+  },
+  "byte_identical_production_streams": {
+    "repeated_valid_false": 42,
+    "short_staged": 20,
+    "large_staged": 4,
+    "legacy_anchors": 2,
+    "fused_valid_false_corrupt": 63,
+    "BE_valid_false": 18,
+    "LE_side17": 12
+  },
+  "isolated_local_stream_identity": {
+    "reference_revision": "74f7da4fa67f2c29d69c0b5fbdc71f8851c16675",
+    "reference_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1",
+    "smoke_count": 256,
+    "smoke_streams": 20,
+    "large_count": 1048576,
+    "large_streams": 20,
+    "same_source_and_port_data_hashes": true,
+    "rejecting_controls_per_local_gate": 26,
+    "actual_generated_false_proofs_per_local_gate": 6
+  },
+  "math_manifest_sha256": "03b86a763ab3b136a3996e95bfbc2d70c03715b5115ef5e1128a0a7bbad9ea78",
+  "controls_manifest_sha256": "272bab1eff46af9b2dbef0118e6633b9291d028c25f6fb2d5eefed16d95aa384",
+  "build_log_sha256": "1f12e860be84ccde96353bbb9da30140bf6acd456044546a1141974687449fe6",
+  "unchanged_parts": [
+    "old RCS fold",
+    "RS64 message and polynomial normalization",
+    "Cubic/Phi and all local proof schedules",
+    "keys/transcripts, repeated-map transport and final closing"
+  ],
+  "performance_result": "Not measured or claimed by this gate. Root owns a separate matched follow-up."
+}

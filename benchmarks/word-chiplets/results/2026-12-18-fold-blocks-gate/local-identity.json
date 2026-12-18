@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "repeated": 42,
+    "BE": 18,
+    "local-smoke": 20,
+    "local-large": 20
+  },
+  "runs": [
+    {
+      "name": "local-smoke",
+      "scope": "Proof identity gate only; timer fields are not a benchmark result",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-quadratic-compare",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-smoke",
+        "256"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 9824,
+      "proof_streams_byte_identical": 20
+    },
+    {
+      "name": "local-large",
+      "scope": "Proof identity gate only; timer fields are not a benchmark result",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-quadratic-compare",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-large",
+        "1048576"
+      ],
+      "returncode": 0,
+      "peak_rss_kib": 263532,
+      "proof_streams_byte_identical": 20
+    }
+  ]
+}
