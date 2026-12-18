@@ -125,3 +125,52 @@ Still pending are actual source gates/execution, trusted signature/native and
 guarded-verifier pins, complete genuine 30-message proof coverage, and all
 remaining fork/header/refinement/consensus checks. No Osaka fixture migration,
 new cryptographic protocol or load-balance measurement is made here.
+
+## Fixed-policy integration followup
+
+The earlier source-only status above is historical. The
+[policy integration](https://github.com/morgana-gpt/zoltraak/blob/e375753f40e7cb894bfb1bd85ea24c7f81e3d6f6/benchmarks/real-transactions/outer_forward_accounting.py#L20-L64)
+now installs the trusted executable hashes supplied after their separate build
+gates. `--verifier-policy original897` remains the default with the same original
+source/key and verifier. `--verifier-policy guarded898` selects only the fixed
+guarded source b97ccaaf…, appended worker c56dc2f6…, and program ID beginning
+`[177,114,169,47]`. Paths may locate those exact bytes; there is no producer hash,
+key, executable-policy override, or automatic policy selection from a proof.
+
+The literal executable pins are:
+
+| Purpose | SHA256 |
+| --- | --- |
+| Guarded final verifier | `b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a` |
+| Signed-envelope decoder/recovery | `d6e3f31157e6e61ffee71bfb7d9c8aefec2c5894a93837def915fef04807e93f` |
+| Public native-receipt checker | `dfa8006a3f9c49321039bd47b10b44f1deaf954a1170d449bdeaa3cf7a3a6f93` |
+
+After successful execution of the selected verifier, the controller checks its
+fixed source/worker/key identity, all four actual input digests, and the hashes
+of canonical claims/statement/count outputs. It checks the contiguous run order
+again on canonical claims. For the guarded policy, the native array must equal
+the canonical claims' obligations and the trusted verifier's pending count;
+the exact exported native bytes are copied unchanged to the checker's input.
+[Output and native binding](https://github.com/morgana-gpt/zoltraak/blob/e375753f40e7cb894bfb1bd85ea24c7f81e3d6f6/benchmarks/real-transactions/outer_forward_accounting.py#L289-L338).
+The underlying guarded consumer still requires actual final proof verification
+before exporting those files and explicitly leaves recovery pending.
+[Verifier export boundary](https://github.com/morgana-gpt/zoltraak/blob/d7dfbefd61f7813a080c16976737c82922bdb498/benchmarks/real-transactions/verify_guarded_message_batch.rs#L145-L198).
+
+This integration leaf was checked by Python AST parsing, exact helper-source
+hashes, both policies' actual source/worker/binary hashes, both crypto-binary
+hashes, and a clean diff check. No executable, accounting calculation, replay,
+build, or proof was run for it. Root owns the separate actual outer gate. There
+is no actual native-bearing MessageClaim gate yet; zero receipts do not exercise
+recovery. Nonempty verified obligations require the pinned native checker to
+succeed, with its output bound to the exact input digest and count.
+
+The independent source review found no concrete prepayment/refund/beneficiary
+aliasing, receipt-encoding/bloom, or withdrawal/root-update blocker in the
+supported historical types 0/1/2, successful-message domain. Those mathematical
+routines and all twelve helper pins remain unchanged. This source review is
+not an execution result or a complete refinement audit. Even after every
+implemented check passes, the
+[result](https://github.com/morgana-gpt/zoltraak/blob/e375753f40e7cb894bfb1bd85ea24c7f81e3d6f6/benchmarks/real-transactions/outer_forward_accounting.py#L339-L358)
+retains `full_block_accepted=false`, the unproved fork-semantic flag, and the
+remaining header/consensus and coverage obligations. The 0+1 gate is a prefix;
+it does not establish the final receipt root, withdrawals, or complete block.
