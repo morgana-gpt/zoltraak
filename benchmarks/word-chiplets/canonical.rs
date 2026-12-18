@@ -73,6 +73,38 @@ pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
             "canonical local arithmetic rejected: {}",
             source.source().name
         );
+        let trace_words = source.source_trace(&frames[0])?.len();
+        assert_eq!(
+            trace_words,
+            source.source().inputs.len()
+                + source
+                    .source()
+                    .instructions
+                    .iter()
+                    .map(|instruction| instruction.results.len())
+                    .sum::<usize>()
+        );
+        assert!(source.source_trace(&frames[0][1..]).is_err());
+        let mut internal_carry_checks = 0;
+        for word in source.layout().iter().filter(|word| word.name.is_none()) {
+            let mut upper = frames.clone();
+            upper[0][word.column as usize] ^= 1u64 << 63;
+            assert_eq!(
+                source.source_trace(&upper[0])?,
+                source.source_trace(&frames[0])?
+            );
+            let proof = program.prove(&[upper])?;
+            assert!(
+                program.verify(&proof),
+                "unused carry upper bit was constrained"
+            );
+            let mut lower = frames.clone();
+            lower[0][word.column as usize] ^= 1;
+            if let Ok(proof) = program.prove(&[lower]) {
+                assert!(!program.verify(&proof), "wrong internal carry accepted");
+            }
+            internal_carry_checks += 1;
+        }
         let mut wrong = frames;
         let last = wrong[0].len() - 1;
         wrong[0][last] ^= 1;
@@ -81,6 +113,7 @@ pub fn run(source_json: &str) -> Result<Value, Box<dyn std::error::Error>> {
         }
         cases.push(json!({"source":source.source().name,"count":65,
             "primary_words_per_visit":source.witness_words(),
+            "source_trace_words_per_visit":trace_words,"internal_carry_checks":internal_carry_checks,
             "chiplet_calls_per_visit":source.chiplets().len(),
             "sends":source.sends().len(),"receives":source.receives().len(),
             "proof_bytes":proof.len(),"profile":profile}));

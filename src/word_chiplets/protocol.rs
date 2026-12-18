@@ -7,9 +7,7 @@ use super::{
     add64, and64, code_byte,
     dyadic::{DyadicChipletShape, WordLayout},
     functional::Rank1Term,
-    mask64, narrow21, raw_gkr,
-    relations::AddBoundary,
-    rs64_field,
+    mask64, narrow21, raw_gkr, rs64_field,
     tiling::*,
     word_opening::*,
 };
@@ -17,28 +15,11 @@ use crate::{Digest, E, Error, ErrorPath, Result};
 
 pub const FIELD_MUL: ChipletId = ChipletId(0);
 pub const BIT_AND: ChipletId = ChipletId(1);
+pub const ADD_CARRY: ChipletId = ChipletId(2);
 pub const NARROW_MUL21: ChipletId = ChipletId(11);
 pub const MASK_LOW_PREFIX: ChipletId = ChipletId(12);
 pub const MASK_LEFT_RETAINED: ChipletId = ChipletId(13);
 pub const CODE_BYTE: ChipletId = ChipletId(16);
-/// Four public boundary shapes of one addition family, gathered separately.
-/// These identifiers are chiplet batch tags, not execution-component IDs.
-const ADD_BASE: u16 = 2;
-const ADD_MODES: u16 = 4;
-pub fn addition_chiplet(boundary: AddBoundary) -> ChipletId {
-    ChipletId(ADD_BASE + 2 * u16::from(boundary.bind_initial) + u16::from(boundary.bind_outgoing))
-}
-fn addition_boundary(id: ChipletId) -> Option<AddBoundary> {
-    let mode = id.0.checked_sub(ADD_BASE)?;
-    if mode >= ADD_MODES {
-        return None;
-    }
-    Some(AddBoundary {
-        bind_initial: mode & 2 != 0,
-        bind_outgoing: mode & 1 != 0,
-    })
-}
-
 fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
     match id {
         MASK_LOW_PREFIX => Some(mask64::MaskMode::LowPrefix),
@@ -47,7 +28,7 @@ fn mask_mode(id: ChipletId) -> Option<mask64::MaskMode> {
     }
 }
 
-const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v3";
+const DOMAIN: &[u8] = b"ZoltraaK.experimental.word-chiplets.dyadic.v4";
 
 /// Public component maps and authenticated visit counts. Additional families,
 /// execution/resource ports and the EVM admission layer remain separate work.
@@ -180,10 +161,10 @@ impl WordProgram {
                 ports: 3,
             },
         ];
-        signatures.extend((ADD_BASE..ADD_BASE + ADD_MODES).map(|id| Signature {
-            id: ChipletId(id),
-            ports: addition_boundary(ChipletId(id)).unwrap().ports() as u16,
-        }));
+        signatures.push(Signature {
+            id: ADD_CARRY,
+            ports: 5,
+        });
         signatures.extend([
             Signature {
                 id: NARROW_MUL21,
@@ -277,16 +258,11 @@ impl WordProgram {
                 FamilyClaim::Field(rs64_field::prove(session.transcript_mut(), three_ports())?)
             } else if id == BIT_AND {
                 FamilyClaim::And(and64::prove(three_ports(), session.transcript_mut())?)
-            } else if let Some(boundary) = addition_boundary(id) {
+            } else if id == ADD_CARRY {
                 FamilyClaim::Add(
                     id,
                     add64::prove(
-                        &dense
-                            .ports
-                            .iter()
-                            .map(|port| &port[..shape.live_instances])
-                            .collect::<Vec<_>>(),
-                        boundary,
+                        std::array::from_fn(|port| &dense.ports[port][..shape.live_instances]),
                         session.transcript_mut(),
                     )?,
                 )
@@ -394,10 +370,10 @@ impl WordProgram {
                 )
             } else if id == BIT_AND {
                 FamilyClaim::And(and64::read(shape.live_instances, session.transcript_mut()).ok()?)
-            } else if let Some(boundary) = addition_boundary(id) {
+            } else if id == ADD_CARRY {
                 FamilyClaim::Add(
                     id,
-                    add64::read(shape.live_instances, boundary, session.transcript_mut()).ok()?,
+                    add64::read(shape.live_instances, session.transcript_mut()).ok()?,
                 )
             } else if id == NARROW_MUL21 {
                 FamilyClaim::Narrow(

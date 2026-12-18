@@ -43,62 +43,79 @@ fn rejected(program: &WordProgram, frames: &[Vec<Vec<u64>>]) -> Outcome<()> {
 pub fn run() -> Outcome<Value> {
     let mut cases = Vec::new();
     let mut negative_controls = 0usize;
-    for bind_initial in [false, true] {
-        for bind_outgoing in [false, true] {
-            let boundary = AddBoundary {
-                bind_initial,
-                bind_outgoing,
-            };
-            let component = identity(addition_chiplet(boundary), boundary.ports() as u32);
-            for count in [0u32, 1, 3, 65] {
-                let frames: Vec<_> = (0..count as u64)
-                    .map(|i| {
-                        let a = if i % 3 == 0 {
-                            u64::MAX
-                        } else {
-                            i.wrapping_mul(0x9e3779b97f4a7c15)
-                        };
-                        let b = i.wrapping_mul(0xd1b54a32d192ed03) ^ 1;
-                        let carry = i & 1;
-                        let total = u128::from(a) + u128::from(b) + u128::from(carry);
-                        let mut ports = vec![a, b, total as u64];
-                        // Carry-word upper bits are deliberately non-Boolean.
-                        if bind_initial {
-                            ports.push(carry | 0xfedcba9876543210);
-                        }
-                        if bind_outgoing {
-                            ports.push((total >> 64) as u64 | 0x123456789abcdef0);
-                        }
-                        ports
-                    })
-                    .collect();
-                let program = WordProgram::new(vec![component.clone()], vec![count])?;
-                let bytes = accepted(&program, &[frames.clone()])?;
-                negative_controls += 1;
-                if count > 0 {
+    for expected_initial in [None, Some(0u64), Some(1u64)] {
+        let residual = expected_initial.map_or_else(AffineWord::default, |carry| {
+            AffineWord::new(
+                carry,
+                (0..3).map(|column| WordTerm {
+                    column,
+                    coefficient: 1,
+                }),
+            )
+        });
+        let component = ComponentImages {
+            matrix: ComponentMatrix {
+                witness_words: 4,
+                rows: vec![
+                    AffineWord::column(0),
+                    AffineWord::column(1),
+                    AffineWord::column(2),
+                    AffineWord::column(3),
+                    residual,
+                ],
+            },
+            invocations: vec![Invocation {
+                chiplet: ADD_CARRY,
+                image_rows: (0..5).collect(),
+            }],
+        };
+        for count in [0u32, 1, 3, 65] {
+            let frames: Vec<_> = (0..u64::from(count))
+                .map(|i| {
+                    let a = if i % 3 == 0 {
+                        u64::MAX
+                    } else {
+                        i.wrapping_mul(0x9e3779b97f4a7c15)
+                    };
+                    let b = i.wrapping_mul(0xd1b54a32d192ed03) ^ 1;
+                    let carry = expected_initial.unwrap_or(i & 1);
+                    let total = u128::from(a) + u128::from(b) + u128::from(carry);
+                    vec![
+                        a,
+                        b,
+                        total as u64,
+                        (total >> 64) as u64 | 0xfedcba9876543210,
+                    ]
+                })
+                .collect();
+            let program = WordProgram::new(vec![component.clone()], vec![count])?;
+            let bytes = accepted(&program, &[frames.clone()])?;
+            negative_controls += 1;
+            if count > 0 {
+                for (port, bit) in [(2, 1), (3, 0)] {
                     let mut wrong = frames.clone();
-                    wrong[0][2] ^= 2;
+                    wrong[0][port] ^= 1u64 << bit;
                     rejected(&program, &[wrong])?;
                     negative_controls += 1;
-                    for port in [boundary.initial_port(), boundary.outgoing_port()]
-                        .into_iter()
-                        .flatten()
-                    {
-                        let mut wrong = frames.clone();
-                        wrong[0][port] ^= 1;
-                        rejected(&program, &[wrong])?;
-                        negative_controls += 1;
-                    }
                 }
-                cases.push(json!({"family":"add64","bind_initial":bind_initial,
-                    "bind_outgoing":bind_outgoing,"count":count,
-                    "committed_words":program.committed_words(),"proof_bytes":bytes}));
+                if expected_initial.is_some() {
+                    // At MAX+1 the opposite initial carry preserves every
+                    // carry transition, but violates the source residual bit.
+                    let mut wrong = frames.clone();
+                    wrong[0][2] ^= 1;
+                    rejected(&program, &[wrong])?;
+                    negative_controls += 1;
+                }
             }
+            cases.push(
+                json!({"family":"uniform_add64","expected_initial":expected_initial,
+                "count":count,"committed_words":program.committed_words(),"proof_bytes":bytes}),
+            );
         }
     }
 
     // A 256-bit sum links carries by affine views of the next committed limb;
-    // there are twelve primary words and no committed carry-vector words.
+    // there are twelve data words plus one discarded final-carry carrier.
     let mut rows = Vec::new();
     let mut invocations = Vec::new();
     for limb in 0..4u32 {
@@ -114,35 +131,44 @@ pub fn run() -> Outcome<Value> {
             )
         };
         let first = rows.len() as u32;
+        let residual = if limb == 0 {
+            AffineWord::new(
+                0,
+                [limb, limb + 4, limb + 8].map(|column| WordTerm {
+                    column,
+                    coefficient: 1,
+                }),
+            )
+        } else {
+            AffineWord::default()
+        };
+        let outgoing = if limb < 3 {
+            next
+        } else {
+            AffineWord::column(12)
+        };
         rows.extend([
             AffineWord::column(limb),
             AffineWord::column(limb + 4),
             AffineWord::column(limb + 8),
+            outgoing,
+            residual,
         ]);
-        if limb == 0 {
-            rows.push(AffineWord::default());
-        }
-        if limb < 3 {
-            rows.push(next);
-        }
         invocations.push(Invocation {
-            chiplet: addition_chiplet(AddBoundary {
-                bind_initial: limb == 0,
-                bind_outgoing: limb < 3,
-            }),
-            image_rows: (first..rows.len() as u32).collect(),
+            chiplet: ADD_CARRY,
+            image_rows: (first..first + 5).collect(),
         });
     }
     let component = ComponentImages {
         matrix: ComponentMatrix {
-            witness_words: 12,
+            witness_words: 13,
             rows,
         },
         invocations,
     };
     let frames: Vec<_> = (0..65u64)
         .map(|i| {
-            let mut frame = vec![0; 12];
+            let mut frame = vec![0; 13];
             let mut carry = 0u128;
             for limb in 0..4 {
                 frame[limb] = u64::MAX.wrapping_sub(i.wrapping_mul((limb + 1) as u64));
@@ -151,6 +177,7 @@ pub fn run() -> Outcome<Value> {
                 frame[limb + 8] = sum as u64;
                 carry = sum >> 64;
             }
+            frame[12] = carry as u64;
             frame
         })
         .collect();
