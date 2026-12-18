@@ -15,7 +15,7 @@ mod visit_geometry;
 use description::{AffineBit, Component, FieldAffine, Layer, Relation};
 use rcs::verifier::{BooleanBackend, Channel, Profile, SparseProgram};
 use serde_json::json;
-use std::{collections::BTreeMap, path::PathBuf, time::Instant};
+use std::{path::PathBuf, time::Instant};
 use visit_geometry::{BooleanRetention, PreparedGeometry, Scan};
 type Outcome<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Frames = Vec<Vec<Vec<u64>>>;
