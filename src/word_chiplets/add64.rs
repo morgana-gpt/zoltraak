@@ -1,8 +1,8 @@
 //! Addition with derived carries and a raw-word opening boundary.
 //!
 //! The local RS64 product operates on transformed bit words, but its closing
-//! normalization authenticates the original three to five ports. Shifts and masks in
-//! the derived product never pass unchecked through the K-linear matrix.
+//! normalization authenticates the original three to five ports. Shifts and
+//! masks in the derived product never pass unchecked through the K-linear matrix.
 //!
 //! Each dense batch has one public boundary layout. A program may gather its
 //! first, interior and final limbs into four fixed forms according to whether
