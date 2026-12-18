@@ -1,0 +1,2828 @@
+{
+  "scope": "Alternate complete proofs between two warmed, attached repeated-map runtimes.",
+  "condition": "few_large",
+  "ready": {
+    "reference": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "condition": "few_large",
+      "counts": [
+        262144,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        262144,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_ports": [
+          "a",
+          "b",
+          "sum",
+          "literal_zero",
+          "a_xor_b_xor_sum"
+        ],
+        "and_ports": [
+          "a",
+          "b",
+          "a_and_b"
+        ],
+        "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry": 1,
+        "geometry": {
+          "arithmetic_chiplet_shapes": [
+            {
+              "live_instances": 262144,
+              "padded_instances": 262144,
+              "signature": {
+                "id": 1,
+                "ports": 3
+              },
+              "tiles": [
+                {
+                  "component": 129,
+                  "dense_offset": 0,
+                  "invocation": 0,
+                  "visit_log": 18,
+                  "visit_start": 0
+                }
+              ]
+            },
+            {
+              "live_instances": 262144,
+              "padded_instances": 262144,
+              "signature": {
+                "id": 2,
+                "ports": 5
+              },
+              "tiles": [
+                {
+                  "component": 0,
+                  "dense_offset": 0,
+                  "invocation": 0,
+                  "visit_log": 18,
+                  "visit_start": 0
+                }
+              ]
+            }
+          ],
+          "arithmetic_only": true,
+          "primary_tiles": [
+            {
+              "component": 0,
+              "source_offset": 0,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 1,
+              "word_start": 0
+            },
+            {
+              "component": 129,
+              "source_offset": 524288,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 1,
+              "word_start": 0
+            },
+            {
+              "component": 0,
+              "source_offset": 1048576,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 2
+            },
+            {
+              "component": 129,
+              "source_offset": 1310720,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 2
+            },
+            {
+              "component": 1,
+              "source_offset": 1572864,
+              "visit_log": 0,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 0
+            }
+          ]
+        },
+        "prepare_key_ms": 0.500662,
+        "source_and_geometry_build_ms": 0.358021,
+        "source_components": 257
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 1572865,
+      "rayon_workers": 4,
+      "ready": true
+    },
+    "candidate": {
+      "allocator": "system",
+      "batch_grinding_bits": 13,
+      "challenge_field_bits": 128,
+      "condition": "few_large",
+      "counts": [
+        262144,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        262144,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "log_inv_rate": 1,
+      "metadata": {
+        "addition_ports": [
+          "a",
+          "b",
+          "sum",
+          "literal_zero",
+          "a_xor_b_xor_sum"
+        ],
+        "and_ports": [
+          "a",
+          "b",
+          "a_and_b"
+        ],
+        "bus_context": "Digest([188, 241, 1, 202, 248, 191, 108, 128, 126, 34, 50, 173, 251, 210, 138, 249, 213, 129, 217, 28, 134, 53, 67, 66, 75, 167, 140, 192, 62, 197, 150, 81])",
+        "bus_live_counts": [
+          0,
+          1
+        ],
+        "entry": 1,
+        "geometry": {
+          "arithmetic_chiplet_shapes": [
+            {
+              "live_instances": 262144,
+              "padded_instances": 262144,
+              "signature": {
+                "id": 1,
+                "ports": 3
+              },
+              "tiles": [
+                {
+                  "component": 129,
+                  "dense_offset": 0,
+                  "invocation": 0,
+                  "visit_log": 18,
+                  "visit_start": 0
+                }
+              ]
+            },
+            {
+              "live_instances": 262144,
+              "padded_instances": 262144,
+              "signature": {
+                "id": 2,
+                "ports": 5
+              },
+              "tiles": [
+                {
+                  "component": 0,
+                  "dense_offset": 0,
+                  "invocation": 0,
+                  "visit_log": 18,
+                  "visit_start": 0
+                }
+              ]
+            }
+          ],
+          "arithmetic_only": true,
+          "primary_tiles": [
+            {
+              "component": 0,
+              "source_offset": 0,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 1,
+              "word_start": 0
+            },
+            {
+              "component": 129,
+              "source_offset": 524288,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 1,
+              "word_start": 0
+            },
+            {
+              "component": 0,
+              "source_offset": 1048576,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 2
+            },
+            {
+              "component": 129,
+              "source_offset": 1310720,
+              "visit_log": 18,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 2
+            },
+            {
+              "component": 1,
+              "source_offset": 1572864,
+              "visit_log": 0,
+              "visit_start": 0,
+              "word_log": 0,
+              "word_start": 0
+            }
+          ]
+        },
+        "prepare_key_ms": 0.47521,
+        "source_and_geometry_build_ms": 0.36700099999999997,
+        "source_components": 257
+      },
+      "native_workers": 4,
+      "ood_grinding_bits": 15,
+      "pinned_round_target_bits": 125,
+      "primary_words": 1572865,
+      "rayon_workers": 4,
+      "ready": true
+    }
+  },
+  "samples": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "corruption": null,
+      "id": "salt0",
+      "profile": {
+        "batching_and_transpose_ms": 65.454034,
+        "commitment_and_ood_ms": 33.772769000000004,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 15.618367
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 14.397704000000001
+          }
+        ],
+        "layout_compile_ms": 0.11521100000000001,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 17.17136,
+        "opening": {
+          "claim_preparation_ms": 0.0040999999999999995,
+          "cleanup_ms": 5.629363,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 67.107007,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.405404,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 40.053594,
+          "total_ms": 140.200289,
+          "word_count": 1572865
+        },
+        "pack_ms": 9.931193,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.013900000000000001,
+        "permutation_preparation_ms": 0.289551,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00055,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 14.252782999999999,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01166,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00264,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.510468000000004,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.596097,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 140.201469,
+        "total_ms": 297.208587
+      },
+      "proof_bytes": 207136,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/salt0.proof",
+      "prove_ms": 300.657465,
+      "salt": 0,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 76.77456000000001,
+      "witness_ms": 47.621172,
+      "backend": "reference",
+      "position": 0,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "20e26ce87c2f9a99",
+      "corruption": null,
+      "id": "salt0",
+      "profile": {
+        "batching_and_transpose_ms": 56.226862000000004,
+        "commitment_and_ood_ms": 35.746834,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 17.276529999999998
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 15.884916999999998
+          }
+        ],
+        "layout_compile_ms": 0.11243,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 16.882929,
+        "opening": {
+          "claim_preparation_ms": 0.00366,
+          "cleanup_ms": 5.7893229999999996,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 66.022625,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.354295,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 39.509832,
+          "total_ms": 138.680475,
+          "word_count": 1572865
+        },
+        "pack_ms": 9.374521999999999,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00826,
+        "permutation_preparation_ms": 0.291941,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00047000000000000004,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01339,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 14.227713,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01056,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00318,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 3.108413,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.79169400000003,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 138.68160500000002,
+        "total_ms": 290.819422
+      },
+      "proof_bytes": 207136,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/salt0.proof",
+      "prove_ms": 294.04868899999997,
+      "salt": 0,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 68.789371,
+      "witness_ms": 60.154030999999996,
+      "backend": "candidate",
+      "position": 1,
+      "warmup": true
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": null,
+      "id": "salt1",
+      "profile": {
+        "batching_and_transpose_ms": 48.853044,
+        "commitment_and_ood_ms": 27.563834,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 14.063293
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 14.895294999999999
+          }
+        ],
+        "layout_compile_ms": 0.05391,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 9.430152000000001,
+        "opening": {
+          "claim_preparation_ms": 0.0040999999999999995,
+          "cleanup_ms": 5.878184,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 86.443352,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.002123,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 39.576943,
+          "total_ms": 158.905493,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.682177,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00575,
+        "permutation_preparation_ms": 0.168441,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00038,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01474,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 7.295857,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01206,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00433,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.643643999999997,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.80278799999996,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 158.90674299999998,
+        "total_ms": 276.653449
+      },
+      "proof_bytes": 206624,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/salt1.proof",
+      "prove_ms": 285.264519,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 69.625974,
+      "witness_ms": 44.699805000000005,
+      "backend": "candidate",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": null,
+      "id": "salt1",
+      "profile": {
+        "batching_and_transpose_ms": 56.521513000000006,
+        "commitment_and_ood_ms": 27.466625,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.97373
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.633582
+          }
+        ],
+        "layout_compile_ms": 0.05595,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 9.509552,
+        "opening": {
+          "claim_preparation_ms": 0.00481,
+          "cleanup_ms": 6.153963999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 85.933182,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.097603000000003,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 39.597742,
+          "total_ms": 158.787862,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.590456,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0061909999999999995,
+        "permutation_preparation_ms": 0.17461000000000002,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00061,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 5.565143,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.0134,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00274,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.437700000000002,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.40731400000002,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 158.788662,
+        "total_ms": 281.750341
+      },
+      "proof_bytes": 206624,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/salt1.proof",
+      "prove_ms": 290.286201,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 79.442846,
+      "witness_ms": 22.435942,
+      "backend": "reference",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "corruption": null,
+      "id": "salt2",
+      "profile": {
+        "batching_and_transpose_ms": 56.849233,
+        "commitment_and_ood_ms": 24.695358,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.443292000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.452092
+          }
+        ],
+        "layout_compile_ms": 0.056171,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 9.727483,
+        "opening": {
+          "claim_preparation_ms": 0.00503,
+          "cleanup_ms": 6.719855,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 63.320609,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.176944000000002,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 41.780398000000005,
+          "total_ms": 139.003547,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.658366,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00644,
+        "permutation_preparation_ms": 0.16655,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00113,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 5.687293,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01299,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.002329,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.419323000000003,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.587205000000026,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 139.004416,
+        "total_ms": 260.08842999999996
+      },
+      "proof_bytes": 207960,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/salt2.proof",
+      "prove_ms": 269.369392,
+      "salt": 2,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 79.328066,
+      "witness_ms": 24.599457,
+      "backend": "reference",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "b4c6fa15a90c9c26",
+      "corruption": null,
+      "id": "salt2",
+      "profile": {
+        "batching_and_transpose_ms": 49.360396,
+        "commitment_and_ood_ms": 25.103079,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 14.103053000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 14.053263
+          }
+        ],
+        "layout_compile_ms": 0.053470000000000004,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 9.558033,
+        "opening": {
+          "claim_preparation_ms": 0.0036899999999999997,
+          "cleanup_ms": 5.913464,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 66.161715,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.318194000000002,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 39.477282,
+          "total_ms": 138.87509500000002,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.591196,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0059499999999999996,
+        "permutation_preparation_ms": 0.16228,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00034,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.013869999999999999,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 7.791438,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01096,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00342,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.632348,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.830657999999985,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 138.876035,
+        "total_ms": 253.89566499999998
+      },
+      "proof_bytes": 207960,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/salt2.proof",
+      "prove_ms": 262.018584,
+      "salt": 2,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 70.048924,
+      "witness_ms": 23.241115,
+      "backend": "candidate",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "corruption": null,
+      "id": "salt3",
+      "profile": {
+        "batching_and_transpose_ms": 47.656232,
+        "commitment_and_ood_ms": 31.769955000000003,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 14.510634
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 15.454946000000001
+          }
+        ],
+        "layout_compile_ms": 0.11534,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 10.851816,
+        "opening": {
+          "claim_preparation_ms": 0.00398,
+          "cleanup_ms": 6.271405,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 67.37973799999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.196424,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 41.343857,
+          "total_ms": 142.19627400000002,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.620966,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0058200000000000005,
+        "permutation_preparation_ms": 0.27399100000000004,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0005200000000000001,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01423,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 6.297484,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.012671,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00266,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.426930000000002,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.817800000000034,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 142.197354,
+        "total_ms": 265.514923
+      },
+      "proof_bytes": 206400,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/salt3.proof",
+      "prove_ms": 274.167033,
+      "salt": 3,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 70.171995,
+      "witness_ms": 21.879691,
+      "backend": "candidate",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "9501ba3a057ac48b",
+      "corruption": null,
+      "id": "salt3",
+      "profile": {
+        "batching_and_transpose_ms": 56.455373,
+        "commitment_and_ood_ms": 28.570967,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.438122
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.837283000000001
+          }
+        ],
+        "layout_compile_ms": 0.06532,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 10.497205000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00477,
+          "cleanup_ms": 6.343934,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 65.42218399999999,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.102154,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 40.693155000000004,
+          "total_ms": 139.566577,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.5883659999999997,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.006071,
+        "permutation_preparation_ms": 0.178791,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.000571,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 5.364312000000001,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01302,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00292,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.499671999999996,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.48426799999997,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 139.567477,
+        "total_ms": 265.23673199999996
+      },
+      "proof_bytes": 206400,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/salt3.proof",
+      "prove_ms": 273.68432199999995,
+      "salt": 3,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 78.536305,
+      "witness_ms": 23.012194,
+      "backend": "reference",
+      "position": 1,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "corruption": null,
+      "id": "salt4",
+      "profile": {
+        "batching_and_transpose_ms": 57.223714,
+        "commitment_and_ood_ms": 28.693907,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 14.889165
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 14.006843
+          }
+        ],
+        "layout_compile_ms": 0.151391,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 11.201226,
+        "opening": {
+          "claim_preparation_ms": 0.0042,
+          "cleanup_ms": 7.032367000000001,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 63.492399000000006,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.083053,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 46.63734,
+          "total_ms": 144.249869,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.783226,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.006849999999999999,
+        "permutation_preparation_ms": 0.174451,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00082,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 5.9962740000000005,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01309,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00234,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.5157380000000025,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.608799999999974,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 144.250809,
+        "total_ms": 273.420522
+      },
+      "proof_bytes": 206712,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/salt4.proof",
+      "prove_ms": 282.942524,
+      "salt": 4,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 79.319636,
+      "witness_ms": 30.14277,
+      "backend": "reference",
+      "position": 0,
+      "warmup": false
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "1860f2ca982241b8",
+      "corruption": null,
+      "id": "salt4",
+      "profile": {
+        "batching_and_transpose_ms": 47.817541999999996,
+        "commitment_and_ood_ms": 31.151583,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 15.414396
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 14.882285
+          }
+        ],
+        "layout_compile_ms": 0.07223,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 10.614564999999999,
+        "opening": {
+          "claim_preparation_ms": 0.00371,
+          "cleanup_ms": 6.768476,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 65.590084,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.023063,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 44.289374,
+          "total_ms": 143.67532699999998,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.558796,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.005090000000000001,
+        "permutation_preparation_ms": 0.186961,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00029,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01653,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 6.099834,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01265,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.004031,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.8119960000000037,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.79056899999998,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 143.676437,
+        "total_ms": 266.418015
+      },
+      "proof_bytes": 206712,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/salt4.proof",
+      "prove_ms": 275.15143600000005,
+      "salt": 4,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": true,
+      "verify_ms": 69.135952,
+      "witness_ms": 25.200909,
+      "backend": "candidate",
+      "position": 1,
+      "warmup": false
+    }
+  ],
+  "diagnostics": [
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": null,
+      "id": "diag1",
+      "profile": {
+        "batching_and_transpose_ms": 58.303647,
+        "commitment_and_ood_ms": 31.884524,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.164601
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.714291999999999
+          }
+        ],
+        "layout_compile_ms": 0.06527000000000001,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 8.588470000000001,
+        "opening": {
+          "claim_preparation_ms": 0.00558,
+          "cleanup_ms": 7.626148,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 85.555571,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.093263999999998,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 46.584739,
+          "total_ms": 166.865841,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.632377,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00577,
+        "permutation_preparation_ms": 0.17630099999999999,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.002251,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 6.498996,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01178,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.0020310000000000003,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.897857999999999,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.80535000000001,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 166.866831,
+        "total_ms": 295.43577300000004
+      },
+      "proof_bytes": 206624,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/diag1.proof",
+      "prove_ms": 304.476974,
+      "salt": 1,
+      "span_totals": {
+        "Basis": [
+          1,
+          0.057420000000000006
+        ],
+        "Commit": [
+          3,
+          12.414428000000003
+        ],
+        "Direct public basis selection": [
+          1,
+          7.000000000000001e-05
+        ],
+        "Final level": [
+          1,
+          13.127671000000001
+        ],
+        "Fold round": [
+          18,
+          12.670098999999997
+        ],
+        "Glue": [
+          3,
+          0.093061
+        ],
+        "Induce": [
+          3,
+          1.1442620000000001
+        ],
+        "Lanes": [
+          1,
+          0.270351
+        ],
+        "Lift": [
+          1,
+          0.07028
+        ],
+        "Merkle": [
+          4,
+          0.00336
+        ],
+        "NTT": [
+          5,
+          39.13425099999999
+        ],
+        "OOD": [
+          1,
+          0.38248
+        ],
+        "Open": [
+          3,
+          6.686325999999999
+        ],
+        "Project": [
+          6,
+          11.641108000000001
+        ],
+        "Repeated adjoint affine mass": [
+          2,
+          0.00045999999999999996
+        ],
+        "Repeated adjoint output allocation": [
+          1,
+          6.496235
+        ],
+        "Repeated adjoint transpose": [
+          450,
+          5.500302000000005
+        ],
+        "Repeated adjoint weight generation": [
+          450,
+          45.51334800000002
+        ],
+        "Repeated functional adjoint": [
+          1,
+          58.268907
+        ],
+        "Repeats": [
+          1,
+          0.03383
+        ],
+        "Ring switch": [
+          1,
+          0.19485999999999998
+        ],
+        "Tail": [
+          1,
+          0.00826
+        ],
+        "Tail round": [
+          3,
+          0.003182
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          6.433725
+        ],
+        "Word AND RS64 message": [
+          2,
+          9.544233
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10732
+        ],
+        "Word Add packed affine operands": [
+          1,
+          0.830812
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          21.239869
+        ],
+        "Word PCS claim preparation": [
+          1,
+          0.00239
+        ],
+        "Word PCS opening": [
+          1,
+          85.55358100000001
+        ],
+        "Word base PCS commitment": [
+          1,
+          26.580512
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.401637
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.00263
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.001461
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.229745999999999
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          5.022041
+        ],
+        "Word factored cubic response": [
+          36,
+          2.7066060000000003
+        ],
+        "Word initial OOD sample": [
+          1,
+          0.521902
+        ],
+        "Word opening cleanup": [
+          1,
+          7.622867
+        ],
+        "Word primary stack collection": [
+          1,
+          4.6127199999999995
+        ],
+        "Word product sumcheck": [
+          1,
+          27.087024
+        ],
+        "Word ring map construction": [
+          2,
+          0.44592200000000004
+        ],
+        "Word ring map grind": [
+          2,
+          0.44393000000000005
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.14579999999999999
+        ],
+        "Word sumcheck tables": [
+          1,
+          46.579869
+        ]
+      },
+      "trace": true,
+      "trailing_rejected": true,
+      "verify_ms": 78.922506,
+      "witness_ms": 23.221244,
+      "backend": "reference"
+    },
+    {
+      "accepted": true,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": null,
+      "id": "diag1",
+      "profile": {
+        "batching_and_transpose_ms": 50.228607000000004,
+        "commitment_and_ood_ms": 34.418351,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 15.008344999999998
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 15.773406999999999
+          }
+        ],
+        "layout_compile_ms": 0.08849,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 8.56348,
+        "opening": {
+          "claim_preparation_ms": 0.00661,
+          "cleanup_ms": 6.689706,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 88.714698,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.014953000000002,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 41.744689,
+          "total_ms": 164.171155,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.5504260000000003,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00598,
+        "permutation_preparation_ms": 0.24785,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0020499999999999997,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01991,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 7.580908,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.011470000000000001,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00342,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 3.303402999999998,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 39.231956,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 164.172276,
+        "total_ms": 291.08611299999995
+      },
+      "proof_bytes": 206624,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/diag1.proof",
+      "prove_ms": 298.49712,
+      "salt": 1,
+      "span_totals": {
+        "Basis": [
+          1,
+          0.06002
+        ],
+        "Commit": [
+          3,
+          12.413899
+        ],
+        "Direct public basis selection": [
+          1,
+          0.00016999999999999999
+        ],
+        "Final level": [
+          1,
+          12.998271
+        ],
+        "Fold round": [
+          18,
+          13.483539999999998
+        ],
+        "Glue": [
+          3,
+          0.1006
+        ],
+        "Induce": [
+          3,
+          1.226854
+        ],
+        "Lanes": [
+          1,
+          0.268691
+        ],
+        "Lift": [
+          1,
+          0.08165
+        ],
+        "Merkle": [
+          4,
+          0.0025700000000000002
+        ],
+        "NTT": [
+          5,
+          41.54372800000001
+        ],
+        "OOD": [
+          1,
+          0.43729100000000004
+        ],
+        "Open": [
+          3,
+          6.787236
+        ],
+        "Project": [
+          6,
+          12.347349
+        ],
+        "Repeated adjoint affine mass": [
+          2,
+          0.00029
+        ],
+        "Repeated adjoint column grouping plan": [
+          1,
+          0.018269999999999998
+        ],
+        "Repeated adjoint output allocation": [
+          1,
+          7.577858
+        ],
+        "Repeated adjoint transpose": [
+          386,
+          3.019136999999999
+        ],
+        "Repeated adjoint weight generation": [
+          386,
+          38.86681299999997
+        ],
+        "Repeated functional adjoint": [
+          1,
+          50.198167000000005
+        ],
+        "Repeats": [
+          1,
+          0.034659999999999996
+        ],
+        "Ring switch": [
+          1,
+          0.20405
+        ],
+        "Tail": [
+          1,
+          0.0079
+        ],
+        "Tail round": [
+          3,
+          0.00336
+        ],
+        "Word AND RS64 field fold": [
+          2,
+          6.822636
+        ],
+        "Word AND RS64 message": [
+          2,
+          11.059574999999999
+        ],
+        "Word Add claim construction": [
+          1,
+          0.10766099999999999
+        ],
+        "Word Add packed affine operands": [
+          1,
+          1.016152
+        ],
+        "Word Boolean RS64 arithmetic": [
+          2,
+          24.480637
+        ],
+        "Word PCS claim preparation": [
+          1,
+          0.00286
+        ],
+        "Word PCS opening": [
+          1,
+          88.712728
+        ],
+        "Word base PCS commitment": [
+          1,
+          28.951778
+        ],
+        "Word chiplet direct slice normalization": [
+          6,
+          3.8229189999999997
+        ],
+        "Word commitment transcript setup": [
+          1,
+          0.0022299999999999998
+        ],
+        "Word cubic factor preparation": [
+          2,
+          0.0009500000000000001
+        ],
+        "Word factored cubic binds": [
+          36,
+          2.8750269999999993
+        ],
+        "Word factored cubic product sumcheck": [
+          2,
+          6.357635
+        ],
+        "Word factored cubic response": [
+          36,
+          3.389778
+        ],
+        "Word initial OOD sample": [
+          1,
+          0.592132
+        ],
+        "Word opening cleanup": [
+          1,
+          6.686376
+        ],
+        "Word primary stack collection": [
+          1,
+          4.681981
+        ],
+        "Word product sumcheck": [
+          1,
+          27.008593
+        ],
+        "Word ring map construction": [
+          2,
+          0.453612
+        ],
+        "Word ring map grind": [
+          2,
+          0.502491
+        ],
+        "Word stack written-lane padding": [
+          1,
+          0.171471
+        ],
+        "Word sumcheck tables": [
+          1,
+          41.739089
+        ]
+      },
+      "trace": true,
+      "trailing_rejected": true,
+      "verify_ms": 64.848912,
+      "witness_ms": 23.337355000000002,
+      "backend": "candidate"
+    }
+  ],
+  "negative_controls": [
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_add",
+      "id": "false-wrong-add",
+      "profile": {
+        "batching_and_transpose_ms": 58.298086999999995,
+        "commitment_and_ood_ms": 27.925475000000002,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.346910999999999
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.044271
+          }
+        ],
+        "layout_compile_ms": 0.06951,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 7.343557,
+        "opening": {
+          "claim_preparation_ms": 0.0043100000000000005,
+          "cleanup_ms": 7.143496,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 64.505461,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.101163,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 46.87292,
+          "total_ms": 145.627771,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.709057,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00585,
+        "permutation_preparation_ms": 0.165031,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.00056,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 7.204117,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.011899999999999999,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00262,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.501272999999995,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.49288299999998,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 145.628781,
+        "total_ms": 268.56574
+      },
+      "proof_bytes": 207768,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/false-wrong-add.proof",
+      "prove_ms": 276.70302000000004,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.789031,
+      "witness_ms": 21.455109999999998,
+      "backend": "reference"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_add",
+      "id": "false-wrong-add",
+      "profile": {
+        "batching_and_transpose_ms": 50.507279000000004,
+        "commitment_and_ood_ms": 31.787114999999996,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.684349
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 10.989456
+          }
+        ],
+        "layout_compile_ms": 0.151201,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 7.475608,
+        "opening": {
+          "claim_preparation_ms": 0.00348,
+          "cleanup_ms": 6.331144,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 64.936233,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 26.960523,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 41.120107000000004,
+          "total_ms": 139.352147,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.706136,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.0065,
+        "permutation_preparation_ms": 0.1799,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0005,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01663,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 8.838111,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01166,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00311,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.694689999999999,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.86942700000003,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 139.35297799999998,
+        "total_ms": 255.86936999999998
+      },
+      "proof_bytes": 207768,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/false-wrong-add.proof",
+      "prove_ms": 263.879659,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.793392,
+      "witness_ms": 29.95533,
+      "backend": "candidate"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_and",
+      "id": "false-wrong-and",
+      "profile": {
+        "batching_and_transpose_ms": 57.181815,
+        "commitment_and_ood_ms": 30.987932999999998,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.478829000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.94361
+          }
+        ],
+        "layout_compile_ms": 0.06711,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 8.33473,
+        "opening": {
+          "claim_preparation_ms": 0.00407,
+          "cleanup_ms": 7.041826,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 52.315712,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.033614,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 45.580517,
+          "total_ms": 131.976279,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.774587,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00558,
+        "permutation_preparation_ms": 0.16589,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0006000000000000001,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 6.142275,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01234,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00195,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.546473000000001,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.398289999999996,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 131.977569,
+        "total_ms": 256.94683299999997
+      },
+      "proof_bytes": 207800,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/false-wrong-and.proof",
+      "prove_ms": 265.32655300000005,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.35324,
+      "witness_ms": 23.003344,
+      "backend": "reference"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_and",
+      "id": "false-wrong-and",
+      "profile": {
+        "batching_and_transpose_ms": 50.861289,
+        "commitment_and_ood_ms": 37.341328,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.611872
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 12.988781
+          }
+        ],
+        "layout_compile_ms": 0.054669999999999996,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 7.598848,
+        "opening": {
+          "claim_preparation_ms": 0.00399,
+          "cleanup_ms": 6.589824999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 45.787008,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 26.936613,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 42.189039,
+          "total_ms": 121.507085,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.702257,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.006311000000000001,
+        "permutation_preparation_ms": 0.177841,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0004,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01712,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 8.56981,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01169,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00377,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 3.335452,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.84704400000002,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 121.508195,
+        "total_ms": 246.880009
+      },
+      "proof_bytes": 207800,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/false-wrong-and.proof",
+      "prove_ms": 254.605087,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.347401,
+      "witness_ms": 31.834055,
+      "backend": "candidate"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_nonce",
+      "id": "false-wrong-nonce",
+      "profile": {
+        "batching_and_transpose_ms": 57.437774,
+        "commitment_and_ood_ms": 36.072275,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 13.580972000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 13.973013
+          }
+        ],
+        "layout_compile_ms": 0.05495,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 8.57547,
+        "opening": {
+          "claim_preparation_ms": 0.004560000000000001,
+          "cleanup_ms": 6.920026999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 51.584401,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 26.978143,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 43.353992,
+          "total_ms": 128.841632,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.580966,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.00608,
+        "permutation_preparation_ms": 0.17264,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.0008,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1835010,
+          "input_terms": 10,
+          "output_allocation_ms": 6.164124,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.02111,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00235,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 5.676168000000004,
+          "transposed_values": 2359298,
+          "weight_generation_ms": 45.48660800000003,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 128.842512,
+        "total_ms": 261.328033
+      },
+      "proof_bytes": 206520,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/reference/false-wrong-nonce.proof",
+      "prove_ms": 269.911833,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.338941,
+      "witness_ms": 26.613053,
+      "backend": "reference"
+    },
+    {
+      "accepted": false,
+      "checksum_noncryptographic": "490fc6b14d974864",
+      "corruption": "wrong_nonce",
+      "id": "false-wrong-nonce",
+      "profile": {
+        "batching_and_transpose_ms": 49.924097,
+        "commitment_and_ood_ms": 39.124860999999996,
+        "families": [
+          {
+            "chiplet": 1,
+            "live_invocations": 262144,
+            "prove_ms": 12.344959000000001
+          },
+          {
+            "chiplet": 2,
+            "live_invocations": 262144,
+            "prove_ms": 16.87031
+          }
+        ],
+        "layout_compile_ms": 0.05694,
+        "live_image_words": 2097154,
+        "matrix_and_secondary_tiling_ms": 7.857328,
+        "opening": {
+          "claim_preparation_ms": 0.00433,
+          "cleanup_ms": 6.940265999999999,
+          "pcs_additive_groups": 0,
+          "pcs_additive_maps": 0,
+          "pcs_basis_a_payload_bytes": 2048,
+          "pcs_basis_kind": "point_after_sumcheck",
+          "pcs_basis_lane_rows": 64,
+          "pcs_domain_words": 2097152,
+          "pcs_identity_columns": 0,
+          "pcs_input_point_terms": 2,
+          "pcs_opening_ms": 52.863873999999996,
+          "pcs_point_terms": 2,
+          "pcs_scalar_basis_terms": 2,
+          "pcs_written_words": 1605632,
+          "product_domain_words": 2097152,
+          "product_sumcheck_ms": 27.000982999999998,
+          "sumcheck_rounds": 21,
+          "sumcheck_table_capacity_bytes": 67108864,
+          "table_preparation_ms": 44.180034,
+          "total_ms": 130.990517,
+          "word_count": 1572865
+        },
+        "pack_ms": 2.608336,
+        "padded_image_words": 2097172,
+        "permutation_argument_ms": 0.006690000000000001,
+        "permutation_preparation_ms": 0.169261,
+        "primary_words": 1572865,
+        "repeated_adjoint": {
+          "affine_mass_ms": 0.000391,
+          "constant_only_rows": 0,
+          "generated_weight_values": 1572866,
+          "grouping_fallback_blocks": 0,
+          "grouping_function_values_avoided": 262144,
+          "grouping_generated_functions": 3,
+          "grouping_original_functions": 4,
+          "grouping_original_scatter_values": 1572864,
+          "grouping_plan_ms": 0.01811,
+          "grouping_plan_peak_nonzeros": 6,
+          "grouping_plan_peak_payload_bytes": 32688,
+          "grouping_scatter_values": 786432,
+          "grouping_selected_blocks": 1,
+          "grouping_terms_budget": 4096,
+          "input_terms": 10,
+          "output_allocation_ms": 8.31404,
+          "output_capacity_bytes": 25165840,
+          "plan_ms": 0.01371,
+          "public_rows": 1026,
+          "scratch_allocation_ms": 0.00241,
+          "scratch_capacity_bytes": 65536,
+          "source_words": 1572865,
+          "transpose_ms": 2.6423330000000003,
+          "transposed_values": 1572866,
+          "weight_generation_ms": 38.857220999999974,
+          "zero_rows_skipped": 1,
+          "zero_visit_blocks": 254,
+          "zero_weight_values_avoided": 262144
+        },
+        "staged": null,
+        "sumcheck_and_pcs_opening_ms": 130.991677,
+        "total_ms": 259.984469
+      },
+      "proof_bytes": 206520,
+      "proof_file": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/column-groups-paired-v1/few_large/candidate/false-wrong-nonce.proof",
+      "prove_ms": 267.58702800000003,
+      "salt": 1,
+      "span_totals": null,
+      "trace": false,
+      "trailing_rejected": null,
+      "verify_ms": 0.272121,
+      "witness_ms": 29.876260000000002,
+      "backend": "candidate"
+    }
+  ],
+  "orders": [
+    {
+      "salt": 0,
+      "order": [
+        "reference",
+        "candidate"
+      ]
+    },
+    {
+      "salt": 1,
+      "order": [
+        "candidate",
+        "reference"
+      ]
+    },
+    {
+      "salt": 2,
+      "order": [
+        "reference",
+        "candidate"
+      ]
+    },
+    {
+      "salt": 3,
+      "order": [
+        "candidate",
+        "reference"
+      ]
+    },
+    {
+      "salt": 4,
+      "order": [
+        "reference",
+        "candidate"
+      ]
+    }
+  ],
+  "child_usage": {
+    "reference": {
+      "returncode": 0,
+      "peak_rss_kib": 223928
+    },
+    "candidate": {
+      "returncode": 0,
+      "peak_rss_kib": 224456
+    }
+  },
+  "warmups_per_runtime": 1,
+  "measurements_per_runtime": 4
+}

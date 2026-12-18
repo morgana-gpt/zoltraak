@@ -180,5 +180,11 @@ the source coefficient array and existing opening costs remain. The
 [implemented row-stream path and paired measurements](../benchmarks/word-chiplets/results/2026-12-18-functional-adjoint-comparison/README.md)
 omit weight generation for zero rows, fold constant-only rows into the affine
 correction, and stream the other rows using bounded scratch. They reduce two measured complete-prover medians by 17.1% and 22.2%
-against the prior repeated-map implementation. Nonzero unit-column grouping
-remains a proposal, not part of those results. No closing protocol changed.
+against the prior repeated-map implementation. Those results precede the
+[compatible ADD column-grouping follow-up](../benchmarks/word-chiplets/results/2026-12-18-column-grouping-comparison/README.md).
+That implementation combines unit-column input scales only under the same
+complete point, map and outer batch, and selects grouping only when fewer
+weight functions result. Its public planning budget otherwise falls back to
+the existing row stream. All four paired medians are lower by 1.3–6.0%, with
+three overlapping sample ranges and identical proof streams. Scratch and the
+primary output allocation remain unchanged. No closing protocol changed.
