@@ -21,7 +21,7 @@ The mixed fixtures preserve 65,536 invocations of each family between few/many p
 | Matrix sumcheck, ms | 0.006 | 0.007 |
 | T1 sumcheck, ms | 11.12 | 9.96 |
 | Commitment plus OOD, ms | 67.46 | 67.23 |
-| Final PCS, ms | 88.55 | 88.07 |
+| Final opening, ms | 88.55 | 88.07 |
 | Frontier prefix allocation, bytes | 125,829,168 | 83,886,208 |
 | Separate K-word frontier copy removed, bytes | 0 | 41,943,056 |
 
