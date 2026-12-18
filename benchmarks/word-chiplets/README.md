@@ -13,28 +13,25 @@ The latest pair uses one exact frozen combined runtime and 1,048,576 nonoverflow
 
 [Current homogeneous comparison](https://github.com/morgana-gpt/zoltraak/blob/3ce60868212190f28a579c9abc7b0043219e8c87/benchmarks/word-chiplets/results/2026-12-18-combined-preallocation/README.md#L3-L18). Ranges overlap. The combined word path reaches comparable performance on this fixture after packed-primary images, factored cubic weights, row-grain folding and written-stack preallocation. Exact proof streams and independent arithmetic/Mask controls pass.
 
-## Matched ADD/AND with varying source fragmentation
+## Current matched ADD/AND matrix
 
-All three conditions have 262,144 ADD and 262,144 AND invocations, a fixed inventory of 128 source components per family, identical canonical inputs and identical dense chiplet populations. Only public per-component visit counts change.
+The fresh nine-cell experiment uses one exact frozen frontier-kernel runtime for old RCS/Rs64, direct word and staged word. Every layout has 262,144 ADD and 262,144 AND invocations, the same 128 declared source components per family, identical canonical inputs and the same entry receipt. Only public visit counts change. Backend order cycles across the three measured salts.
 
-| Source distribution | Old RCS/Rs64 prover ms | Current direct word prover ms | Old / word verifier ms |
+| Source distribution | Old RCS/Rs64 prover ms | Direct word prover ms | Staged word prover ms |
 |---|---:|---:|---:|
-| Few large | 126.35 | 127.89 | 4.88 / 4.86 |
-| Many small | 156.62 | 171.62 | 5.08 / 8.09 |
-| Skewed | 182.37 | 421.20 | 5.87 / 11.89 |
+| Few large | 118.35 | 124.76 | 162.36 |
+| Many small | 151.17 | 167.98 | 177.20 |
+| Skewed | 171.63 | 406.79 | 196.89 |
 
-[Matched fragmentation report and controls](https://github.com/morgana-gpt/zoltraak/blob/f45ce272646b2cedf82ed28c82796b6faf419cc0/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and/README.md#L3-L57). The skewed direct opening has 1,560 additive maps and selects an identity basis. Dense weight generation/adjoint work and final opening grow substantially even though dense chiplet occupancy stays fixed. The architecture's load-balancing objective is not achieved by the direct path on this fixture.
+[All nine matched cells, verification costs and exact controls](https://github.com/morgana-gpt/zoltraak/blob/5f3544b3e39e97126cd5f2361eaca6ec6f51302a/benchmarks/word-chiplets/results/2026-12-18-mixed-matrix/README.md#L3-L74). All 36 sampled complete proofs verify, nine diagnostics preserve bytes and 27 generated false proofs reject. Direct is the faster word path for few/many; staged is faster for skewed. Staged skewed remains 14.7% slower than its matched old control. Skewed verification is 5.89 / 11.86 / 8.20 ms for old / direct / staged.
 
-## Explicit staged opening on the same skewed fixture
+Dense chiplet occupancy is identical across layouts. The skewed direct path still has 1,560 additive maps and an identity closure; staging avoids that per-source PCS expansion. There is no automatic mode/default change or witness-sized verifier hint. Public-plan work remains explicit. Any future keyed planner must use symbolic query roles, fixed selectors, public counts and lane geometry before commitment. These data do not establish that load balancing is solved.
 
-A separate exact-runtime pair compares current direct composition with the existing keyed staged-native-bypass mode. Both retain the same logical inputs/receipt and all proof stages.
+## Frontier optimization and earlier stage comparison
 
-| Word opening mode | Prover median ms | Verifier median ms |
-|---|---:|---:|
-| Direct composed | 424.67 | 12.32 |
-| Explicit staged/native bypass | 218.59 | 8.17 |
+The [proof-neutral kernel report](https://github.com/morgana-gpt/zoltraak/blob/a1f5811c353a23558f2386f992eb012974ae81c1/benchmarks/word-chiplets/results/2026-12-18-frontier-kernel/README.md#L3-L41) measures frontier median 52.85 to 28.29 ms. It shares only exact repeated equality prefixes and parallelizes disjoint weight-map blocks. Maps/scales stay independent; cache overflow falls back without changing acceptance, keys or proof bytes. The larger 228.62 to 167.46 ms whole-process difference in that experiment also includes unrelated phase movement and is not an old-RCS parity result. Use the fresh matched matrix above for the current architecture comparison.
 
-[Staged/composed report](https://github.com/morgana-gpt/zoltraak/blob/623141c128405953ca2c55425e9e1c872ea20022/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and-staged/README.md#L3-L17). This is a 48.5% word-prover reduction in that pair. The older 182.37 ms old-RCS number belongs to the preceding experiment; no old backend was rerun in this pair. The staged path has a 52.40 ms extra frontier, 27.80 ms T2 rounds and 46.02 ms final opening. It retains public-plan traversal and closes with two ordinary PCS terms instead of the per-source additive-map expansion. There is no witness-sized verifier hint and no auto-selection/default change. Frontier cost and source fragmentation remain active work.
+The earlier [direct/staged pair](https://github.com/morgana-gpt/zoltraak/blob/623141c128405953ca2c55425e9e1c872ea20022/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and-staged/README.md#L3-L17) measured 424.67 versus 218.59 ms before the frontier optimization; the [original mixed study](https://github.com/morgana-gpt/zoltraak/blob/f45ce272646b2cedf82ed28c82796b6faf419cc0/benchmarks/word-chiplets/results/2026-12-18-mixed-add-and/README.md#L3-L57) established the direct skew regression. Those runs are historical, not additional cells of the current matrix.
 
 ## Earlier attribution reports
 
