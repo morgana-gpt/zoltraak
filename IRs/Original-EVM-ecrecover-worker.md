@@ -164,6 +164,27 @@ assertions, original gates and ports were retained; the new constraints narrow
 the accepted domain. These generation checks do not yet establish that all
 actual block witnesses satisfy the narrowed domain.
 
+The next source checkpoint adds new-gate reachability pruning before the cost
+gate. Only newly constructed gates unreachable from the appended guard outputs
+are removed. Every original gate and wire is retained, kept new gates retain
+topological order, and only new gate references and new output wire references
+are remapped. Output bit positions and `zeroOutputs` do not move. A source
+without appended guard outputs must canonical-hash exactly to its original
+record. The historical pre-pruning export remains retained; this pruner has not
+yet been executed on the full catalogue.
+
+The focused `ecrecover_source_gate.rs` driver compiles the original and guarded
+catalogues with the checked worker appended, compares every original name and
+compiled resource/call port, requires all 42 Rust-tail components to be exactly
+equal, runs the fixed-tag/tail and typed bridge audits, and records actual
+compiled row/term/word deltas. It then executes the two actual native byte
+pairs inside explicit conditional fragment owner/clock contexts, persists
+typed receipts and deliberately locally valid changed-output receipts, and
+checks gas/clock/padding rejections. Those synthetic fragment contexts are not
+asserted to be the actual block's component metadata. The separate outer secp
+checker and complete CALL/return proof remain mandatory. This new driver is
+source-only until its coordinated gate.
+
 Only the ECRECOVER 3,000-gas debit is implemented by this new worker. The used
 opcode/gas audit remains explicit: EIP-150 cap/stipend, warm/cold CALL and
 account access, immediate memory expansion/copy, SSTORE current/original and
