@@ -74,8 +74,9 @@ rollback mark, but an enclosing ancestor must still be able to undo key 2.
 The [legacy final-presence predicate](https://github.com/morgana-gpt/zoltraak/blob/03ec09c347a9e2f78b43538e90484c77aa6716e9/ZoltraakEVM/ZkEvm/Circuit/TrieAccountValue.lean#L69-L73)
 deletes an existing account if destroyed, or if touched/sticky and finally
 empty. A Word DSL touch producer is not by itself settlement: actual
-postrollback marker/account histories must feed the implemented settlement
-and account/code authentication boundaries before a later transaction.
+postrollback marker/account histories must feed actual settlement and
+account/code authentication before a later transaction; those producers are
+still outside the current fragment.
 
 ## Proposed first implementation boundary
 
