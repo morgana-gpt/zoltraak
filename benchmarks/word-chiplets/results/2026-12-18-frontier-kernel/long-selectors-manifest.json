@@ -1,0 +1,89 @@
+{
+  "scope": "complete transport-only long-original-Phi-selector controls; no opcode relation",
+  "source_commit": "86caf2041c0b8350b341576876c2486d1685307e",
+  "runs": [
+    {
+      "mode": "reference",
+      "compile": [
+        "rustc",
+        "--edition",
+        "2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "benchmarks/word-chiplets/packed_frontier_check.rs",
+        "--cfg",
+        "packed_first_api",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/librcs-bcc8200704a7bbdd.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime/libverifier-1df672ea22ae240d.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/reference/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/reference"
+      ],
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/reference",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/reference-result"
+      ],
+      "returncode": 0
+    },
+    {
+      "mode": "candidate",
+      "compile": [
+        "rustc",
+        "--edition",
+        "2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=native",
+        "benchmarks/word-chiplets/packed_frontier_check.rs",
+        "--cfg",
+        "packed_first_api",
+        "--extern",
+        "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/librcs-bcc8200704a7bbdd.rlib",
+        "--extern",
+        "primitives=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+        "--extern",
+        "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+        "--extern",
+        "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+        "--extern",
+        "rayon=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/librayon-649b1e4da63347fb.rlib",
+        "--extern",
+        "leanvm_verifier=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime/libverifier-1df672ea22ae240d.rlib",
+        "-L",
+        "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/candidate/runtime",
+        "-o",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/candidate"
+      ],
+      "run": [
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/candidate",
+        "/home/codex/work/evm-message-proof-artifacts/word-chiplets/frontier-kernel-v1/full/long-selectors/candidate-result"
+      ],
+      "returncode": 0
+    }
+  ],
+  "paired_streams_byte_identical": 8,
+  "proof_sha256": {
+    "n0.proof": "0484bee0323133a5357dab76fc8bcd9a6c040e4a6bb0d0aa54c40c58659ae477",
+    "n1.proof": "5f734c5f52845d23ebaa08d1451ac2d079b631aa0be8d0f3bbd7cc5592773d3a",
+    "n127.proof": "67502dfce5a44a5475e964d976c7075c83d3d0ccef7debc42d3ad88cbd64c0db",
+    "n129.proof": "1f1bbb4bb64147bd575ca775f79800a2e0b63c36b053bfbcf91820f32284603e",
+    "n3.proof": "20bfe791837c9ad812233074835000da640e1e1630f9d8327dd7d54b85c40410",
+    "n63.proof": "123f9233045e85810ae2b3452876b5a36c3ac1421db085fb68eed0e77970fcf4",
+    "n64.proof": "1b1db0be476bacca2823ff71c5fb5ec0805e95062dfd6eb498d6dd295cecfdb5",
+    "n65.proof": "a99007317747f460fab674273d9ffd9da29935fa8efb87fcd82ba5c2b2ab800e"
+  }
+}
