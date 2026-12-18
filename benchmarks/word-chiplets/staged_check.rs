@@ -133,14 +133,44 @@ fn wide(n: u32) -> Outcome<(WordProgram, Frames)> {
         frames,
     ))
 }
-fn shared_rows(n: u32) -> Outcome<(WordProgram, Frames)> {
-    let component = ComponentImages {
+fn reused_sources(n: u32) -> Outcome<(WordProgram, Frames)> {
+    let mut component = ComponentImages {
         matrix: ComponentMatrix {
             witness_words: 5,
-            rows: vec![
+            rows: vec![],
+        },
+        invocations: vec![],
+    };
+    for (chiplet, expressions) in [
+        (
+            BIT_AND,
+            vec![
                 AffineWord::column(0),
                 AffineWord::column(1),
                 AffineWord::column(2),
+            ],
+        ),
+        (
+            BIT_AND,
+            vec![
+                AffineWord::column(0),
+                AffineWord::column(1),
+                AffineWord::column(2),
+            ],
+        ),
+        (
+            BIT_AND,
+            vec![
+                AffineWord::column(0),
+                AffineWord::column(0),
+                AffineWord::column(0),
+            ],
+        ),
+        (
+            ADD_CARRY,
+            vec![
+                AffineWord::column(0),
+                AffineWord::column(1),
                 AffineWord::column(3),
                 AffineWord::column(4),
                 AffineWord::new(
@@ -151,26 +181,25 @@ fn shared_rows(n: u32) -> Outcome<(WordProgram, Frames)> {
                     }),
                 ),
             ],
-        },
-        invocations: vec![
-            Invocation {
-                chiplet: BIT_AND,
-                image_rows: vec![0, 1, 2],
-            },
-            Invocation {
-                chiplet: BIT_AND,
-                image_rows: vec![0, 1, 2],
-            },
-            Invocation {
-                chiplet: BIT_AND,
-                image_rows: vec![0, 0, 0],
-            },
-            Invocation {
-                chiplet: ADD_CARRY,
-                image_rows: vec![0, 1, 3, 4, 5],
-            },
-        ],
-    };
+        ),
+    ] {
+        let rows = expressions
+            .into_iter()
+            .map(|expression| {
+                let row = component.matrix.rows.len() as u32;
+                component.matrix.rows.push(expression);
+                row
+            })
+            .collect();
+        component.invocations.push(Invocation {
+            chiplet,
+            image_rows: rows,
+        });
+    }
+    // Fanout is in M: T2 must keep its existing bijective row directory.
+    let mut duplicate = component.clone();
+    duplicate.invocations[1].image_rows[0] = duplicate.invocations[0].image_rows[0];
+    assert!(WordProgram::new(vec![duplicate], vec![n]).is_err());
     let frames = vec![
         (0..n)
             .map(|i| {
@@ -230,8 +259,8 @@ fn main() -> Outcome<()> {
         fixtures.push((format!("width5_{n}"), key, frames));
     }
     for n in [3, 65] {
-        let (key, frames) = shared_rows(n)?;
-        fixtures.push((format!("shared_{n}"), key, frames));
+        let (key, frames) = reused_sources(n)?;
+        fixtures.push((format!("reused_sources_{n}"), key, frames));
     }
     for (n, m) in [(0, 0), (1, 1), (3, 2), (65, 64)] {
         let (key, frames) = bus(n, m)?;
@@ -254,7 +283,7 @@ fn main() -> Outcome<()> {
         std::fs::write(out.join(format!("{name}.proof")), &proof)?;
         valid += 1;
         rejected += controls(&key, &proof);
-        if name == "width5_3" || name == "addition_receipt_3" || name == "shared_3" {
+        if name == "width5_3" || name == "addition_receipt_3" || name == "reused_sources_3" {
             let mut bad = frames.clone();
             bad[0][0][2] ^= 1;
             let badproof = key.prove(&bad)?;
