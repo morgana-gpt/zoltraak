@@ -1,5 +1,5 @@
 {
-  "forged_scope_epoch_or_missing_initializer_rejected": 3,
+  "forged_scope_epoch_or_missing_cold_provider_rejected": 3,
   "geometry": [
     {
       "arithmetic_images": 166,
@@ -49,7 +49,7 @@
       "undefined_child_opcode": true
     }
   ],
-  "scope": "Assumes a valid externally supplied resolved packet, existing parent snapshots, first-code history and owned allocator/journal endpoints. Proves allocation within that authorized stream, thirteen inline cold writes behind demand113, zero-size RAM/stack anchors, real child STOP/shared fault, return/copy/rollback completion and parent STOP. Does not prove account resolution, root/transaction admission, settlement or cross-run freshness.",
+  "scope": "Assumes a valid externally supplied resolved packet, existing parent snapshots, first-code history and owned allocator/journal endpoints. Proves allocation within that authorized stream, thirteen inline cold writes behind demand 113, zero-size RAM/stack anchors, real child STOP/shared fault, return/copy/rollback completion and parent STOP. Does not prove account resolution, root/transaction admission, settlement or cross-run freshness.",
   "source": "7cc13c3b23b7975853312d52be29016f8c567be1",
   "runtime_source": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
   "runtime_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
