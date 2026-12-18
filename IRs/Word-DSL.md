@@ -2,7 +2,7 @@
 
 This is the schema-v2 language for the experimental word-valued computation layer. It describes a component's local arithmetic and its intended resource/call interfaces. It sits below opcode semantics and above the fixed chiplet protocols. The current executable proof path authenticates local chiplet computations; resource matching, call matching and complete EVM execution are still separate integration work. In particular, successfully proving a local ADD component does not yet prove an EVM execution.
 
-The references below pin the [Lean schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L14-L130) and [Rust frontend](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L40-L195) to the published DSL task commit. The single-primitive addition and mask-based shift adaptation is pending backend integration. Transport references pin the earlier published backend commit `3c16bd07ebfbe6aa67856529522fec0f07ce93a6`; they do not assert that its old registry already implements the selected replacement.
+The references below pin the [Lean schema](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/ZoltraakEVM/ZkEvm/WordDsl.lean#L14-L130) and [Rust frontend](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L40-L195) to the published DSL task commit. The uniform addition and mask-based shift paths now run through complete shared-word proofs. Subsequent scalar operations and implementation-word roles are recorded below. Transport references pin the earlier published backend commit `3c16bd07ebfbe6aa67856529522fec0f07ce93a6`; they do not assert that its old registry already implements the selected replacement.
 
 ## Definitions
 
@@ -16,7 +16,7 @@ A **component** is a reusable source declaration: a name, named inputs, instruct
 
 ### Component frame and register
 
-A **component frame** is the physical word vector for one [visit](#component-and-visit): all declared inputs, followed by each instruction's results and any compiler-owned implementation carry. A **register** is a unique source name for a declared input/result position in that vector. Compiler-owned carries have no source name. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L683-L746).
+A **component frame** is the physical word vector for one [visit](#component-and-visit): all declared inputs, followed by each instruction's results and any compiler-owned implementation words. A **register** is a unique source name for a declared input/result position in that vector. Compiler-owned words have no source name. They hold discarded carries, zero-test inverses or comparison differences, with an explicit auxiliary-kind marker. Each register has a human-readable role. The role documents intent; it supplies no trusted range assumption. Forward references and repeated register declarations are rejected. [Frame allocation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L683-L746).
 
 The component frame is the primary committed data for that visit. The EVM input register named `frame` is instead a resource-owner identifier; it does not denote this vector or allocate an EVM call frame. [Primary packing and commitment](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L285-L302).
 
@@ -43,7 +43,7 @@ A **chiplet invocation** is one statically selected local relation check. Its fa
 | Quantity | Allocates primary committed words? | Example |
 | --- | --- | --- |
 | Input/result register | Yes, one word per declaration | `arithmetic_result_0` |
-| Compiler-owned internal carry | Yes, one unnamed implementation word | Discarded final carry of modular AddChain |
+| Compiler-owned implementation word | Yes, one unnamed word per required auxiliary | Discarded final carry, zero-test inverse or comparison-difference limb |
 | Port image | No additional register | `stack_top_1 XOR stack_lower_1 XOR arithmetic_result_1` |
 | Named output or resource argument | No additional register | An OR result expressed from its inputs and AND overlap |
 | Internal chiplet circuit value | Not a DSL register | A CodeByte mux intermediate |
@@ -58,6 +58,8 @@ In the signatures below, a, b, v and each array entry are [expressions](#express
 | --- | --- |
 | `fieldMul(a,b)` | F64 product a·b; no integer range restriction. |
 | `and64(a,b)` | Bitwise a AND b over all 64 positions. |
+| `isZero64(v)` | Canonical whole-word flag 1 iff v = 0. One unnamed inverse and two FieldMul calls enforce v·inverse = 1 XOR flag and v·flag = 0. |
+| `lessThan(a[],b[])` | Canonical whole-word flag 1 iff A < B; equal nonempty little-endian limb arrays of at most 64 words. Unnamed difference limbs and linked AddCarry constraints certify the borrow; one FieldMul checks the flag is 0 or 1. |
 | `add64(a,b,carryOut)` | Result (a+b) mod 2⁶⁴. `none` discards final carry; `some false` requires a+b < 2⁶⁴; `some true` requires a+b ≥ 2⁶⁴. |
 | `sub64(a,b,borrowOut)` | Result (a−b) mod 2⁶⁴. `none` discards borrow; `some false` requires a ≥ b; `some true` requires a < b. Lowering uses a + bitwise-NOT(b) + 1, whose final carry is the complement of borrow. |
 | `addChain(a[],b[],subtract)` | Equal lengths n, with 1 ≤ n ≤ 64; little-endian limbs. Result is A+B or A−B modulo 2^(64·n). Final overflow/borrow is discarded. There is no per-bit carry vector; the final outgoing bit uses an unnamed implementation word. |
@@ -115,15 +117,19 @@ The semantic `shift64` instruction requires explicitly named result, mask and co
 
 Mask64 checks amount < 64. For right shift p = X^amount. For left shift p = X^(64−amount), with X⁶⁴ = K(0x1b), including amount zero. A scalar shift with two input registers therefore has five primary words and eight port images across Mask64, And64 and FieldMul64. Source authors can also use `mask64` directly and reuse its result in larger constructions. CodeByte keeps its dedicated protocol instead of expanding into this wrapper. [Shift lowering](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L649-L673).
 
+Zero-test inverse and comparison-difference words are excluded from the [source trace](#source-trace), just like discarded carries. Their full values participate in their own relations; the discarded carry's unrestricted upper-bit policy does not apply to them. [Typed auxiliary roles](https://github.com/morgana-gpt/zoltraak/blob/9317f30aeb98bbab37af083721ed0f19e8898622/src/dsl/word.rs#L255-L268), [scalar constraints](https://github.com/morgana-gpt/zoltraak/blob/9317f30aeb98bbab37af083721ed0f19e8898622/src/dsl/word.rs#L668-L695).
+
 ## Outputs, resource ports and calls
 
 Named `outputs` are [expressions](#expression) returned to the host. `sends` and `receives` are nonempty tuples of expressions intended for resource/control matching. `calls` record a callee name, argument expressions and expected result expressions; `returns` describe the current component's callee-result interface. These declarations allocate no registers by themselves. [Source interfaces](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L170-L195).
 
 The current evaluator computes these interfaces as metadata. It does not execute a callee recursively. `compile_library` checks callee existence and argument/result arities. `Compiled::images()` emits only local chiplet invocations: it does not add permutation/resource matching, a call tree, or public-input/output binding for those metadata fields. Consequently the current WordProgram local proof does not establish those global properties. [Library checks](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L862-L891), [metadata evaluation](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L948-L976), [local image emission](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L1017-L1046).
 
+A separately supplied `PermutationPlan` can now be attached with `WordProgram::new_with_permutation`. It binds mandatory typed tuple templates, counts and public boundary tuples before commitment; the product-tree claims use the shared W opening. This API does not automatically translate the source interfaces, implement RAM/journaling rules or establish call termination. [Explicit attachment](https://github.com/morgana-gpt/zoltraak/blob/829fda7e31cf7ec08c0e99d3152fb747b1ce71c3/src/word_chiplets/protocol.rs#L165-L182).
+
 ## Deterministic witness generation
 
-Given input words, `evaluate` executes the fixed instruction list in order, appends named result words and any canonical internal carry, projects the source trace, evaluates output/interface expressions, and checks native chiplet relations. Its `admitted` flag concerns those local relations only. `generate` returns an error when they fail. Diagnostic evaluation can still produce a rejected component frame; such a frame is not an admitted execution. The native checker is an oracle for development, not a cryptographic verifier. [Evaluator and generator](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L925-L1015).
+Given input words, `evaluate` executes the fixed instruction list in order, appends named result words and the required implementation auxiliaries, projects the source trace, evaluates output/interface expressions, and checks native chiplet relations. Its `admitted` flag concerns those local relations only. `generate` returns an error when they fail. Diagnostic evaluation can still produce a rejected component frame; such a frame is not an admitted execution. The native checker is an oracle for development, not a cryptographic verifier. [Evaluator and generator](https://github.com/morgana-gpt/zoltraak/blob/ae3322c96fa1881bb77a3b4fd0c587a776113659/src/dsl/word.rs#L925-L1015).
 
 The executable backend separately commits primary words, proves the registered chiplet relations, and authenticates their port claims through the public matrix and tilings. Arbitrary external storage/call behavior is not established by running the deterministic generator. [Backend proof stages](https://github.com/morgana-gpt/zoltraak/blob/3c16bd07ebfbe6aa67856529522fec0f07ce93a6/src/word_chiplets/protocol.rs#L285-L353).
 
