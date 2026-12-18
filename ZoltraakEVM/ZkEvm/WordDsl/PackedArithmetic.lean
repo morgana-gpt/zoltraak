@@ -33,7 +33,7 @@ def source (subtract : Bool) : Source := Id.run do
     named "code" "Current immutable code resource owner",
     named "clock" "Current opcode timestamp",
     named "pc" "Current byte program counter",
-    named "hot" "Packed gas32 | stack height11<<32 | paid memory21<<43",
+    named "hot" "Packed remaining gas (32 bits), stack height (11 bits), paid memory extent (21 bits)",
     named "code_size" "Code size from the hot execution record"] ++
     limbs "code_word" "Current 32-byte code block" ++
     limbs "stack_top" "Top EVM stack word" ++
