@@ -59,17 +59,19 @@ pub(crate) fn witness(count: u32, salt: usize) -> (Frames, String, f64) {
     (frames, format!("{:016x}", hash.finish()), ms(started))
 }
 
-pub(crate) fn old_key() -> Outcome<(Verifier, Value)> {
-    let started = Instant::now();
+/// Shared exact three-word nonoverflowing u64 addition relation.
+pub(crate) fn old_add_definition() -> rcs::dsl::Definition {
     let mut worker = Builder::new(3);
     worker.assert_add(worker.input(0), worker.input(1), worker.input(2), 64);
+    worker.finish_permutation(&[])
+}
+
+pub(crate) fn old_key() -> Outcome<(Verifier, Value)> {
+    let started = Instant::now();
     let entry = Builder::new(1);
     let source = DslProgram::compile(
         1,
-        vec![
-            worker.finish_permutation(&[]),
-            entry.finish(&[]).word_frame(),
-        ],
+        vec![old_add_definition(), entry.finish(&[]).word_frame()],
     )?
     .source;
     assert_eq!(source.components[0].witness_words, 3);
