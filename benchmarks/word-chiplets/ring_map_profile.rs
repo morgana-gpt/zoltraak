@@ -119,7 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         PathBuf::from(&args[0]),
         serde_json::to_vec_pretty(&json!({
             "scope":"isolated portable serial RingMap and Add claims arithmetic; no proof or transcript cost",
-            "runtime_source":"ca7f61532c73a9b829cf632693a5244de7cb42f1",
+            "unchanged_arithmetic_reference_source":"ca7f61532c73a9b829cf632693a5244de7cb42f1",
             "native_workers":parallel::num_threads(),"rayon_workers":rayon::current_num_threads(),
         "allocator":"system","serial_kernel":true,"synthetic_slices":true,
         "residual_carrier":"A XOR B XOR Sum, low bit zero","samples":observations,
