@@ -4,8 +4,8 @@ import Lean
 Words and results have names and documented roles. Affine terms are genuine
 F64 coefficients in the polynomial basis; integer addition is an explicit
 operation. There is no Boolean-netlist compatibility path in this source.
-Compilation may add unnamed implementation carries for discarded modular
-carry bits. These are not declared source results and cannot be referenced.
+Compilation may add unnamed inverse, comparison or discarded-carry words.
+These are not declared source results and cannot be referenced.
 -/
 set_option autoImplicit false
 namespace ZkEvm.WordDsl
@@ -72,6 +72,11 @@ inductive MaskKind where
 inductive Operation where
   | fieldMul (left right : Expr)
   | and64 (left right : Expr)
+  /-- Canonical whole-word 0/1 flag, with one unnamed inverse witness. -/
+  | isZero64 (value : Expr)
+  /-- Unsigned comparison of equally sized little-endian limb arrays.
+  The canonical 0/1 result is certified using unnamed difference limbs. -/
+  | lessThan (left right : Array Expr)
   | add64 (left right : Expr) (carryOut : Option Bool)
   | sub64 (left right : Expr) (borrowOut : Option Bool)
   | addChain (left right : Array Expr) (subtract : Bool)
