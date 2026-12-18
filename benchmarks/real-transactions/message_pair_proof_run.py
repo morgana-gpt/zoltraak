@@ -13,7 +13,7 @@ from tx0_guarded_replay_run import (
 
 PINS = {
     'source': '7dd86804831ca265f138887c5f2a6eef1f47fa3df113664c7c4bf2f0990a19bd',
-    'boundaries': '28082fd423aaf294276205121f6978097465659fdf46a44a67064bdf6ee4c1d',
+    'boundaries': '28082fd423aaf294276205121f6978097465659f9df46a44a67064bdf6ee4c1d',
     'tx0_witness': '9e7d78e136c478ff7d9ecab6319b527e1e2dbb2573922916cae3acfcc7ef8987',
     'tx2_witness': 'a25c95d042a71d5fbdb1f14eb311cf304c0e603a6ce5a29369d5d7e0d4ad630f',
 }
