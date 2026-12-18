@@ -2,7 +2,7 @@
 //!
 //! This is a private prover representation after Boolean RS64. It changes no
 //! packing, challenge order, full polynomial, verifier or transcript encoding.
-use crate::{Error, ErrorPath, Result};
+use crate::{Error, ErrorPath, ErrorType, Result};
 use primitives::{
     field::{F128, F128Unreduced},
     multilinear::poly_eval,
@@ -13,7 +13,7 @@ pub type Triple = [F128; 3];
 const ZERO: Triple = [F128::ZERO; 3];
 const LOW_BLOCK_BITS: usize = 7;
 fn invalid(message: &'static str) -> Error {
-    Error::must_not_happen(ErrorPath::Statement, message)
+    Error::new(ErrorPath::Statement, ErrorType::MustNotHappen, message)
 }
 
 /// Boolean values of a product of disjoint affine factors, truncated to a
