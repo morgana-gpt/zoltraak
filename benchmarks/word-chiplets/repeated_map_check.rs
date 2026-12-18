@@ -3,9 +3,9 @@
 #[cfg(feature = "prover")]
 use primitives::field::F128;
 use rcs::{
-    E,
     description::FieldAffine,
     word_chiplets::repeated_map::{RepeatedBlock, RepeatedMap},
+    E,
 };
 use serde_json::json;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
@@ -164,7 +164,152 @@ fn paired_k(map: &RepeatedMap) -> RepeatedMap {
         blocks,
     }
 }
+fn segment_boundary_controls() -> Outcome<usize> {
+    let map = RepeatedMap {
+        source_len: 12,
+        target_len: 15,
+        blocks: vec![
+            RepeatedBlock {
+                source_offset: 0,
+                source_visit_stride: 3,
+                source_width: 3,
+                target_offset: 1,
+                target_visit_stride: 1,
+                target_row_stride: 5,
+                visits: 4,
+                rows: vec![
+                    row([0, 0], &[(0, [1, 0])]),
+                    row([1, 0], &[(1, [1 << 63, 0]), (2, [1, 0])]),
+                    row([0, 0], &[]),
+                ],
+            },
+            // Two equal writes cancel at the same address; no de-duplication.
+            RepeatedBlock {
+                source_offset: 2,
+                source_visit_stride: 0,
+                source_width: 1,
+                target_offset: 0,
+                target_visit_stride: 0,
+                target_row_stride: 0,
+                visits: 2,
+                rows: vec![row([7, 0], &[(0, [1, 0])])],
+            },
+            // Dead rows still validate but never look up a one-past-end segment.
+            RepeatedBlock {
+                source_offset: 12,
+                source_visit_stride: 0,
+                source_width: 0,
+                target_offset: 15,
+                target_visit_stride: 0,
+                target_row_stride: 0,
+                visits: 0,
+                rows: vec![row([1, 0], &[])],
+            },
+        ],
+    };
+    let prepared = map.prepare()?;
+    let k = prepared.as_k()?;
+    let (matrix, constants) = dense(&map);
+    let words = (0..12)
+        .map(|i| 0xfedcba9876543211u64.wrapping_mul(i + 1))
+        .collect::<Vec<_>>();
+    let expected = matrix
+        .iter()
+        .zip(&constants)
+        .map(|(row, &c)| {
+            c + row
+                .iter()
+                .zip(&words)
+                .map(|(&m, &w)| m * rcs::K(w))
+                .sum::<E>()
+        })
+        .collect::<Vec<_>>();
+    let cuts = vec![
+        vec![0, 15, 0],
+        vec![1, 4, 0, 5, 5],
+        vec![0, 2, 0, 1, 4, 0, 8],
+        vec![1; 15],
+        vec![15, 0, 0],
+    ];
+    for lengths in &cuts {
+        let mut segments = lengths
+            .iter()
+            .map(|&n| vec![u64::MAX; n])
+            .collect::<Vec<_>>();
+        k.apply_words_into_segments(
+            &words,
+            &mut segments
+                .iter_mut()
+                .map(Vec::as_mut_slice)
+                .collect::<Vec<_>>(),
+        )?;
+        assert_eq!(
+            segments
+                .concat()
+                .into_iter()
+                .map(|w| E::new(w, 0))
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+    // Full-E data with K coefficients exercise unit/base scaling, including
+    // nonzero high limbs. Its transpose is checked against the dense oracle.
+    let source = words
+        .iter()
+        .map(|&w| E::new(w, w.rotate_left(17)))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        prepared.apply(&source)?,
+        matrix
+            .iter()
+            .zip(&constants)
+            .map(|(row, &c)| c + row.iter().zip(&source).map(|(&m, &w)| m * w).sum::<E>())
+            .collect::<Vec<_>>()
+    );
+    let weights = (0..15)
+        .map(|i| E::new(13 * i + 7, 17 * i + 9))
+        .collect::<Vec<_>>();
+    let pulled = prepared.adjoint(&weights)?;
+    assert_eq!(
+        pulled.words,
+        (0..12)
+            .map(|b| matrix
+                .iter()
+                .zip(&weights)
+                .map(|(row, &w)| row[b] * w)
+                .sum::<E>())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        pulled.constant,
+        constants
+            .iter()
+            .zip(&weights)
+            .map(|(&c, &w)| c * w)
+            .sum::<E>()
+    );
+    #[cfg(feature = "prover")]
+    {
+        let native =
+            prepared.adjoint_native(&weights.iter().copied().map(scalar).collect::<Vec<_>>())?;
+        assert_eq!(
+            native.words.into_iter().map(portable).collect::<Vec<_>>(),
+            pulled.words
+        );
+        assert_eq!(portable(native.constant), pulled.constant);
+        assert_eq!(
+            prepared
+                .apply_native(&source.iter().copied().map(scalar).collect::<Vec<_>>())?
+                .into_iter()
+                .map(portable)
+                .collect::<Vec<_>>(),
+            prepared.apply(&source)?
+        );
+    }
+    Ok(cuts.len())
+}
 fn main() -> Outcome<()> {
+    let segment_boundaries = segment_boundary_controls()?;
     let mut seed = 0x7265706561746564u64;
     let map = example();
     let prepared = map.prepare()?;
@@ -385,7 +530,7 @@ fn main() -> Outcome<()> {
         json!({"scope":"Exact compact repeated-map algebra, not a protocol or performance result",
         "dense_apply_and_native_parity":counts[0],"dense_adjoint_and_native_parity":counts[1],"off_cube_MLE_and_native_parity":counts[2],
         "full_E_to_exact_two_K_row_checks":counts[3],"Boolean_coordinate_MLE_checks":counts[4],"sparse_high_address_MLE_checks":1,
-        "invalid_description_rejections":invalid.len(),"full_E_K_cast_rejected":true,"empty_map_checked":true})
+        "segment_boundary_unit_zero_nonunit_cases":segment_boundaries,"invalid_description_rejections":invalid.len(),"full_E_K_cast_rejected":true,"empty_map_checked":true})
     );
     Ok(())
 }
