@@ -198,13 +198,24 @@ def retained_prefix(args, report, selected):
     info = single.pin(args.resume_manifest, args.resume_manifest_sha256)
     single.require(info['bytes'] <= 8 << 20, 'Resume metadata exceeds byte bound')
     prior = json.loads(args.resume_manifest.read_bytes())
+    single.require_fixed_runtime_scope(prior['source']['sha256'],
+        prior['appended_worker']['sha256'], prior['guard_manifest']['sha256'])
+    prior_origin = dict(runtime_manifest=prior['runtime_manifest'], core_source=prior['core_source'])
+    checked_origins = {}
+    def checked_origin(origin):
+        key = (origin['runtime_manifest']['sha256'], origin['core_source'])
+        if key not in checked_origins:
+            checked_origins[key] = single.checked_runtime_origin(origin)
+        else:
+            single.pin(origin['runtime_manifest']['path'], key[0])
+        return checked_origins[key]
+    checked_origin(prior_origin)
     single.require(prior['initial_allocator'] == 1
         and prior['source']['sha256'] == report['source']['sha256']
         and prior['appended_worker']['sha256'] == report['appended_worker']['sha256']
         and prior['guard_manifest']['sha256'] == report['guard_manifest']['sha256']
-        and prior['runtime_manifest']['sha256'] == report['runtime_manifest']['sha256']
         and prior['selected_inputs'] == selected,
-        'Resume checkpoint uses another source, runtime or input inventory')
+        'Resume checkpoint uses another source or input inventory')
     old_rows = prior['completed']
     single.require(isinstance(old_rows, list) and len(old_rows) < 30,
         'Resume checkpoint must be an incomplete contiguous prefix')
@@ -224,10 +235,15 @@ def retained_prefix(args, report, selected):
             'Retained physical witness/counts/claim changed')
         checked['run'] = old['run']
         checked['checkpoint_manifest'] = info
+        checked['producer_runtime'] = checked_origin(old.get('producer_runtime', prior_origin))
+        checked['producer_source_commit'] = old.get('producer_source_commit', prior['driver_source_commit'])
+        checked['producer_executable_sha256'] = old.get('producer_executable_sha256', prior['executable_sha256'])
         rows.append(checked)
         owner = checked['final_owner']
     single.require(owner == prior['next_allocator'], 'Checkpoint final allocator differs')
     report['resume_checkpoint'] = info
+    report['retained_producer_runtimes'] = list(checked_origins.values())
+    report['retained_witnesses_require_actual_program_validation'] = True
     return rows
 
 
@@ -268,7 +284,9 @@ def main():
     report = dict(schema_version=1, scope=__doc__, status='running', completed=[],
         driver_source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=single.ROOT, text=True).strip(),
         source_files=source_files, runtime_manifest=single.pin(args.runtime_manifest),
-        core_source=single.CORE_SOURCE, libraries=runtime['libraries'], source=source,
+        core_source=runtime['compiled_source_commit'],
+        runtime_policy=single.runtime_identity(single.digest(args.runtime_manifest)),
+        libraries=runtime['libraries'], source=source,
         resolver_manifest=single.pin(args.source_manifest, args.source_manifest_sha256),
         guard_manifest=single.pin(args.guard_manifest, single.GUARD_MANIFEST_SHA),
         appended_worker=worker, provider_batch=provider_batch, selected_inputs=selected,
@@ -331,6 +349,10 @@ def main():
             else:
                 completed = validate_output(fragment, item, report['next_allocator'])
                 completed['run'] = report['last_run']
+                completed['producer_runtime'] = dict(runtime_manifest=report['runtime_manifest'],
+                    core_source=report['core_source'])
+                completed['producer_source_commit'] = report['driver_source_commit']
+                completed['producer_executable_sha256'] = report['executable_sha256']
                 updated = [old + count for old, count in zip(aggregate, completed['geometry']['counts'])]
                 single.require(all(count <= 0xffffffff for count in updated), 'Aggregate visit count exceeds u32')
                 aggregate = updated

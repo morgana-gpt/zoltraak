@@ -44,8 +44,19 @@ def main():
     common.require(batch['status'] == 'passed' and batch['all_children_reaped']
         and batch['messages'] == 30 and len(batch['completed']) == 30
         and batch['source']['sha256'] == common.GUARDED_SHA
-        and batch['appended_worker']['sha256'] == common.WORKER_SHA,
+        and batch['appended_worker']['sha256'] == common.WORKER_SHA
+        and batch['guard_manifest']['sha256'] == common.GUARD_MANIFEST_SHA,
         'Require the complete actual guarded898 witness batch before proof production')
+    common.require_fixed_runtime_scope(batch['source']['sha256'],
+        batch['appended_worker']['sha256'], batch['guard_manifest']['sha256'])
+    batch_origin = dict(runtime_manifest=batch['runtime_manifest'], core_source=batch['core_source'])
+    producer_runtimes = {}
+    for origin in [batch_origin, *(item.get('producer_runtime', batch_origin) for item in batch['completed'])]:
+        key = (origin['runtime_manifest']['sha256'], origin['core_source'])
+        if key not in producer_runtimes:
+            producer_runtimes[key] = common.checked_runtime_origin(origin)
+        else:
+            common.pin(origin['runtime_manifest']['path'], key[0])
     witness_inputs = []
     for index, item in enumerate(batch['completed']):
         common.require(item['transaction_index'] == index, 'Actual witness order/index differs')
@@ -68,7 +79,10 @@ def main():
     manifest = dict(schema_version=1, scope=__doc__, completed=False,
         source_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=common.ROOT, text=True).strip(),
         source_files=source_files, inputs=inputs, witness_inputs=witness_inputs,
-        runtime_manifest=common.pin(args.runtime_manifest), core_source=common.CORE_SOURCE,
+        runtime_manifest=common.pin(args.runtime_manifest), core_source=runtime['compiled_source_commit'],
+        runtime_policy=common.runtime_identity(common.digest(args.runtime_manifest)),
+        retained_producer_runtimes=list(producer_runtimes.values()),
+        retained_witnesses_require_actual_program_validation=True,
         libraries=runtime['libraries'], compiler_environment=runtime['compiler_environment'],
         commands=dict(compile_driver=compile_command, validate_pack_prove_verify=produce),
         workers=4, total_address_space_cap_bytes=24 << 30,
