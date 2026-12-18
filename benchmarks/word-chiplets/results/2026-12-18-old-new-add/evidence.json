@@ -1,0 +1,35 @@
+{
+  "retained_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/old-new-add-v1/measured",
+  "files": [
+    {
+      "name": "old_n4096.proof",
+      "bytes": 84721,
+      "sha256": "dadecfacad8372c421ab478d29454c38ccd52903546c963e2601d73d16f1d992"
+    },
+    {
+      "name": "old_n65536.proof",
+      "bytes": 168249,
+      "sha256": "011e6518d70abe444471ddeb9e0105cba13df49c68aba9c43f4311dddcc784ee"
+    },
+    {
+      "name": "report.json",
+      "bytes": 116644,
+      "sha256": "7c72f5faa93d277cb585db84596c0a38aff0a46cbfc0fb104b43dcec5f92ee52"
+    },
+    {
+      "name": "runs.json",
+      "bytes": 12207,
+      "sha256": "af30dfb2f0a081119b693b2070388182ff53a511858afd297085f8fffc45455f"
+    },
+    {
+      "name": "word_n4096.proof",
+      "bytes": 85904,
+      "sha256": "043acadfb59316ead253131494201a9b87701895cfa33dc2f6cad47a6eb22cb1"
+    },
+    {
+      "name": "word_n65536.proof",
+      "bytes": 164464,
+      "sha256": "994121b3fe5d83696b2de4be048a2c5425cd0b4d209c5c4c835a4ed30d1a37c0"
+    }
+  ]
+}
