@@ -11,7 +11,7 @@ The latest matched pair uses the combined packed-primary image evaluator and fac
 | Old Boolean R1CS, Rs64 | No | 211.55 [200.48, 230.32] |
 | Current word direct, both optimizations | Yes | 230.24 [215.37, 271.27] |
 
-[Current matched comparison and exact proof controls](https://github.com/morgana-gpt/zoltraak/blob/afb8dbd0eb881f2b315b46f633c88dd1d5c9562c/benchmarks/word-chiplets/results/2026-12-18-combined-images-cubic/README.md#L3-L21).
+[Current matched comparison and exact proof controls](https://github.com/morgana-gpt/zoltraak/blob/afb8dbd0eb881f2b315b46f633c88dd1d5c9562c/benchmarks/word-chiplets/results/2026-12-18-combined-images-cubic/README.md#L3-L20).
 
 The word median is about 8.8% above old Rs64; ranges overlap. Complete proof streams are unchanged. Fused matrix/secondary data generation takes 4.56 ms; this includes matrix evaluation, allocations and secondary scattering, rather than T2 alone. A row-grain RS64 fold follow-up and finer commitment spans remain pending.
 
