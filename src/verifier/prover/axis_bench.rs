@@ -1,4 +1,5 @@
 //! Feature-gated, isolated kernel experiment. This does not introduce a proof profile.
+pub mod quadratic;
 use super::{
     cubic::{BooleanRow, Cubic, Row, Weight},
     *,
