@@ -43,7 +43,7 @@ fn fixture(count: u32, mode: &str, bus: bool) -> Outcome<(WordProgram, Frames)> 
             image_rows: (0..75).collect(),
         }],
     }];
-    let frames = vec![
+    let frames: Frames = vec![
         (0..count)
             .map(|i| {
                 let raw: [u64; 25] = std::array::from_fn(|lane| {
