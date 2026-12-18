@@ -81,6 +81,17 @@ The helper has 87 physical primary words and 324 arithmetic image words.
 The [validation record](../benchmarks/word-chiplets/transaction-header-validation.json)
 retains the actual commands, source/runtime hashes and complete reports.
 
+The first real parsed-header case uses transaction zero from Ethereum mainnet
+block 18,884,864 in RSP's pinned public RPC fixture. Its 59 data bytes contain
+two zero bytes; its access list contains five addresses and twenty keys.
+The complete public-call proof returns intrinsic gas 71,920, floor 23,300,
+execution budget 126,817 and effective price 54,387,353,197 wei. Four altered
+output proofs reject. The [real-input record](../benchmarks/word-chiplets/transaction-header-real-validation.json)
+binds the raw signed-envelope hash, original block context and derived inputs.
+This is arithmetic on those decoded fields and host-counted lists, not a proof
+of decoding, signature recovery, account openings or Osaka block equivalence.
+The source block retains its original Shanghai fork.
+
 Source and driver publication required ordinary Lean identifier/array/export
 syntax fixes before the accepted gate. The final check uses the corrected
 source and the already accepted combined runtime; it adds no backend change.

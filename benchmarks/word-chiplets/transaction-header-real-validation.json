@@ -1,0 +1,60 @@
+{
+  "scope": "Arithmetic on actual decoded fields and actual host-counted calldata/access-list entries; no proof of RLP decoding, signature, MPT, sender account or Osaka block equivalence.",
+  "source_commit": "e40e16a89eabb8d39863b538d96ccf52a98437eb",
+  "fixture": "benchmarks/word-chiplets/tx-header-replay/mainnet-18884864-tx0.json",
+  "fixture_sha256": "1964171aab9c67b5cffbb11a8dbaf6da2421f15ffe8c8909c65d2eb6fecde464",
+  "original_bundle": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/rsp-first-header-input.json",
+  "original_bundle_sha256": "f3c83282133c2123544a7ed5e1608fe2b8d7ccbb65f452756150b6dc4e514985",
+  "source_export_sha256": "5d008af243ff6eb9f0c2547e435c6efdc07ffd922d8a169fd0bee8e15484a4b8",
+  "driver_sha256": "975ad436ffaa7efa9683fccd64c725080c22f83b940b65f8715cc0873b957556",
+  "command": [
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/check-header",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-arithmetic-v1/header-sources.json",
+    "/home/codex/work/lean-agents/word-tx-header/benchmarks/word-chiplets/tx-header-replay/mainnet-18884864-tx0.json",
+    "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-real-v1/report.json"
+  ],
+  "report": {
+    "arithmetic_image_words": 324,
+    "changed_output_false_proofs_rejected": 4,
+    "complete_proof_bytes": 67456,
+    "local_constraint_false_proofs_rejected": [],
+    "primary_words": 87,
+    "scope": "Parsed-field nonce/gas/normalized-fee arithmetic only; actual envelope/counts/signature/account binding remains required.",
+    "valid_public_calls": [
+      "mainnet_18884864_transaction_0_parsed_header_arithmetic"
+    ]
+  },
+  "runtime_manifest": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/integrated-word-runtime-v1/runtime-manifest.json",
+  "expected_intrinsic": 71920,
+  "expected_floor": 23300,
+  "expected_execution_budget": 126817,
+  "expected_effective_price": 54387353197,
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/transaction-header-real-v1",
+  "report_sha256": "54394283a03fb47622767480ab85d9e2830a05522f10453a5bbc308cf9aca87a",
+  "pinned_corpus_sources": [
+    {
+      "bytes": 2412013,
+      "cap": 4194304,
+      "commit": "18f5bc268ca11988690c7cf59fc4615372ce99f2",
+      "license": "MIT",
+      "path": "eth-types/src/testdata/trace_v1_5224657.json",
+      "repo": "scroll-tech/zkevm-circuits",
+      "sha256": "a3d12469cc91fd0fe740ce5496c23a2ea27777b6295700154fed9d0b8f73c71e"
+    },
+    {
+      "bytes": 37392218,
+      "cap": 41943040,
+      "commit": "506351502d7ad101f8d1406877e2663742a2219f",
+      "license": "No license file found at this pin; archive is not vendored",
+      "path": "data/dump.rdb",
+      "repo": "succinctlabs/rsp-tests",
+      "sha256": "6e053034a6ba1e1e99320c610dec9ff1751aac97e587fd251a978ba95e1b75a6"
+    }
+  ],
+  "source_block_bundle": {
+    "bytes": 5361626,
+    "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/pinned-v1/extracted/rsp-mainnet-18884864.json",
+    "sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad"
+  },
+  "external_proof_status": "Project fixtures and their documented execution/proving input pipelines; no independently verified external cryptographic proof fetched"
+}
