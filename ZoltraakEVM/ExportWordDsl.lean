@@ -17,6 +17,8 @@ import ZkEvm.WordDsl.CopyResources
 import ZkEvm.WordDsl.StorageReads
 import ZkEvm.WordDsl.Journal
 import ZkEvm.WordDsl.FrameExit
+import ZkEvm.WordDsl.CopyOpcodes
+import ZkEvm.WordDsl.StorageWrites
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -40,6 +42,9 @@ def main (arguments : List String) : IO Unit := do
   let frameExitSources ← match ZkEvm.WordDsl.FrameExit.components with
     | .ok sources => pure sources
     | .error message => throw (IO.userError message)
+  let copyOpcodeSources ← match ZkEvm.WordDsl.CopyOpcodes.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
   let sources := ZkEvm.WordDsl.ArithmeticLibrary.components ++
     ZkEvm.WordDsl.Memory.components ++ ZkEvm.WordDsl.Copy.components ++
     ZkEvm.WordDsl.Control.components ++ ZkEvm.WordDsl.Stack.components ++
@@ -48,7 +53,8 @@ def main (arguments : List String) : IO Unit := do
     completedControlFaultSources ++ ZkEvm.WordDsl.IndexedEnvironment.components ++
     sourceFaultSources ++ ZkEvm.WordDsl.Calldata.components ++
     ZkEvm.WordDsl.MemoryOpcodes.components ++ ZkEvm.WordDsl.CopyResources.components ++
-    ZkEvm.WordDsl.StorageReads.components ++ journalSources ++ frameExitSources
+    ZkEvm.WordDsl.StorageReads.components ++ journalSources ++ frameExitSources ++
+    copyOpcodeSources ++ ZkEvm.WordDsl.StorageWrites.components
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text

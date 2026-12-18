@@ -1,0 +1,88 @@
+{
+  "complete_linked_proofs_accepted": 2,
+  "layouts": [
+    {
+      "arithmetic_image_words": 64,
+      "name": "opcode_TLOAD_0x5C_variant_1",
+      "primary_words": 39
+    },
+    {
+      "arithmetic_image_words": 69,
+      "name": "opcode_SLOAD_0x54_warm",
+      "primary_words": 41
+    },
+    {
+      "arithmetic_image_words": 84,
+      "name": "opcode_SLOAD_0x54_cold",
+      "primary_words": 47
+    },
+    {
+      "arithmetic_image_words": 89,
+      "name": "opcode_TSTORE_0x5D_variant_1",
+      "primary_words": 52
+    },
+    {
+      "arithmetic_image_words": 3,
+      "name": "opcode_STOP_0x00_variant_1",
+      "primary_words": 8
+    }
+  ],
+  "native_store_cases": 210,
+  "persistent": {
+    "cold_charge": 2100,
+    "final_gas": 800,
+    "initial_gas": 3000,
+    "journal_records_appended": 1,
+    "proof_bytes": 84928,
+    "underpriced_warm_on_cold_rejected": 1,
+    "warm_charge": 100,
+    "wrong_journal_head_rejected": 1
+  },
+  "scope": "connected storage/journal fragments with explicit external initialization; no state-root or transaction validation",
+  "transient": {
+    "final_gas": 300,
+    "final_stack_height": 1,
+    "initial_gas": 500,
+    "initial_stack_height": 3,
+    "journal_records_appended": 1,
+    "locally_valid_forged_histories_rejected": 3,
+    "proof_bytes": 87008
+  },
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtime_rlib_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "retained_evidence_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/storage-program-v1",
+  "source_sha256": {
+    "ZoltraakEVM/ZkEvm/WordDsl/StorageJournal.lean": "317dcc793eb87745548d9f0eaaf5559237f3dac42eacb06a63be3f3c5c8c8185",
+    "ZoltraakEVM/ZkEvm/WordDsl/StorageWrites.lean": "0c5662859f1e2efeff3e9273df4af7c35a49a0b3a8f694bba01f1b562834b547",
+    "ZoltraakEVM/ZkEvm/WordDsl/StorageReads.lean": "f2021d6cb20f4b65398978cb66b6a507b6bcfc96d9a9b93d2cdb169ba935cf6a",
+    "ZoltraakEVM/ExportWordStorageProgram.lean": "72a4c79f972c69ae683c374bbc6ead2d46b713151909dd33479bae5807963f12",
+    "benchmarks/word-chiplets/storage_program_check.rs": "e7bbec264dc83d0353c02ee8341db4b7a4fbb81944d753b68de2c2162840e24e"
+  },
+  "artifacts": [
+    {
+      "name": "sources.json",
+      "bytes": 66798,
+      "sha256": "5ab9e40370a3a03824c40b95f9d13a412324509e37ab0860a5fbc1785ae487c4"
+    },
+    {
+      "name": "validation.json",
+      "bytes": 1306,
+      "sha256": "5ffb80fd49f79b949b8b044a2c8d12c4545f557baa0c89afa1710727b92bf074"
+    },
+    {
+      "name": "build-command.json",
+      "bytes": 770,
+      "sha256": "c9e956bbf1d4497c87a00ba3c95666290485c90474ee2031bf12eef448ca6ead"
+    },
+    {
+      "name": "build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "storage-program-check",
+      "bytes": 7516184,
+      "sha256": "6143a02c5f8ecfae51a30a5bf1e972b8320ac8e19d8ce953392dc0d1f063560c"
+    }
+  ]
+}

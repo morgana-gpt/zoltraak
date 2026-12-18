@@ -28,6 +28,26 @@ Two complete linked TLOAD/STOP proofs pass for ordinary and static contexts. Eig
 
 These fragments supply the initial context and KV endpoint explicitly as statement data. They do not authenticate an Ethereum state root or initialize a transaction's transient store. Their successful TLOAD body does not provide a completed-next-fault variant; shared source-fault coverage and remaining pessimistic cases are tracked separately in the [migration inventory](Experimental-word-DSL-migration.md).
 
+## TSTORE (0x5D)
+
+The successful body charges 100 gas, consumes the key and new value from the stack, and writes the exact owner/generation/key endpoint in namespace 12. The context's static-call flag must be zero. It appends the previous value to the undo journal using header kind 12. Header, key and previous-value cells consume a literal-zero triple at one actual previous timestamp and are written together at the opcode clock. The owned head is consumed and advanced by one; its frontier cannot be later than the opcode clock. Integer overflow of clock, PC or journal head is forbidden.
+
+The packed gas/height subtraction checks both field-boundary carry taps. Insufficient gas cannot borrow from stack height, and insufficient height cannot borrow from paid memory extent. The component has 52 primary words and 89 arithmetic image words. Old KV payload, new stack payload and journal payloads are shared expressions; the append allocates no duplicate value registers.
+
+## Warm and cold SLOAD (0x54)
+
+Slot warmth uses namespace 13 in the same KV interface, indexed by the same owner/generation/key. A successful warm body receives literal value [1,0,0,0] and charges 100 gas. A successful cold body receives literal zero, charges 2100 gas and writes [1,0,0,0]. It journals the previous zero warmth value using header kind 13, so rollback can restore warmth independently of the persistent value in namespace 11. Both static and ordinary contexts permit this readonly persistent load.
+
+These are two conformations with the same opcode byte. Their literal warmth endpoints determine which can match the actual history. There is no independently guessed or committed warm flag. The warm body has 41 primary / 69 arithmetic image words; the cold body has 47 / 84. Cold journal append uses the same triple/head fragment as TSTORE.
+
+## Connected writer and warmth evidence
+
+One complete fragment runs TSTORE, TLOAD and STOP: gas 500 → 300, stack height 3 → 1, with one undo record appended and the loaded result equal to the written value. A second fragment runs cold SLOAD, warm SLOAD and STOP on the same key: gas 3000 → 800, again with one undo record. In this second fixture the persistent value equals the key, so the first result supplies the repeated key without an extra stack-manipulation opcode.
+
+The two proofs pass; five locally valid forged previous-value, journal-time/frontier/head or underpriced-warm controls reject. Two trailing-data controls reject. The 210 TSTORE native boundary cases include zero/max paid memory extent as well as gas, stack height and static mode. Exact layouts, proof sizes and artifact provenance are in [storage-program-validation.json](../benchmarks/word-chiplets/storage-program-validation.json).
+
+The initial journal zero triples and head remain explicit boundary data in these fragments. Their separately implemented typed declaration provider is being integrated; the general scratch provider does not establish the triple/head contract.
+
 ## Remaining integration
 
-TSTORE, warm/cold SLOAD and SSTORE still need direct bodies and connected journal/pricing evidence. Journal append must consume the literal-zero header/key/previous-value triple at one actual timestamp and write all three together; the shared owned head records its frontier and index. Actual journal initialization and global owner/generation freshness remain provider obligations. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
+SSTORE still needs its direct pricing/refund bodies. Successful TSTORE/SLOAD bodies need their completed-next-fault conformations and all dynamic source-fault coverage. Actual journal initialization and global owner/generation freshness remain provider obligations. Persistent-state authentication, transaction signatures and full execution-block validation remain later integration work.
