@@ -1,0 +1,72 @@
+{
+  "scope": "Correctness and retained-proof boundary gate for compact repeated-block transport; no comparative timing or succinct-verifier claim.",
+  "compiled_source_commit": "2d557e184eabe928587c70f8411b6f1dd08aa0a6",
+  "gate_source_commit": "eab13044470145e7543aa366c832547135fbb80b",
+  "canonical_artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/repeated-block-transport-v1",
+  "runtime_manifest_sha256": "c858fe5d4c09fa4c8b3808873acd030aff8cdf41fd8a6cbb6d105d17ccf30688",
+  "actual_cargo_libraries_hash_checked": 92,
+  "release_build_seconds": 55.34,
+  "repeated": {
+    "cross_mode_rejections": 2,
+    "generated_false_proof_rejections": 14,
+    "idempotent_selector_stream_equal": true,
+    "incompatible_selector_rejections": 5,
+    "malformed_controls": 100,
+    "native_workers": 4,
+    "public_map_count_or_arity_key_rejections": 4,
+    "rayon_workers": 4,
+    "scope": "complete repeated-block transport, exact compact description with enumerating verifier; no timing claim",
+    "valid_full_proofs": 28
+  },
+  "retained": {
+    "short_staged_byte_identical": 20,
+    "large_staged_byte_identical": 4,
+    "legacy_anchors_byte_identical": 2,
+    "fused_valid_false_corrupt_byte_identical": 63,
+    "BE_byte_identical": 18,
+    "LE_and_side17_byte_identical": 12
+  },
+  "verifier_only_consumer": {
+    "passed": true,
+    "features": [
+      "word-chiplets"
+    ],
+    "default_features": false,
+    "seconds": 7.71,
+    "log_sha256": "8765b84b5dfdc45249212789ea0096cbd201d9f6a0031ae7395190ac16efd22d",
+    "scope": "Cargo check only; no portable full-proof execution claimed"
+  },
+  "process_memory": {
+    "repeated_control_driver_peak_rss_kib": 24212,
+    "scope": "One small correctness suite through513Keccak; not a large-workload peak-memory estimate"
+  },
+  "controls_manifest_sha256": "7d4a867ebacf8f98f0739a9b3bebd0ea983d55c0681ccd426dfe37a4fbdb3638",
+  "build_log_sha256": "0b9ea731d80d31891871cde7de234758a57253f41338bf32bacbd734a951d0ad",
+  "BE_retained_proof_sha256": {
+    "be-0-staged.proof": "66e4600ccc4d775521623af1791d7e27a8ac006fca3c950671ce9ebf6a168df6",
+    "be-1-bypass.proof": "c9c0d876a0c2247d04d5bfbd70e596304b4927e1634d15e5385a2d5553cb5028",
+    "be-1-dense.proof": "ff1551d61ec4466490f4e46be888da0b2f8773ef99d5ea6bdb290b37f46cb0a3",
+    "be-1-factored.proof": "04bd48323dcc6f024855fe263f8e138da16506012eef2fe1a653a820b20f0bbc",
+    "be-1-fused.proof": "5183859422af4317c13e110555d3b995b23db2ba6f69af87f7e37cb3d209d9ec",
+    "be-1-staged.proof": "682e09fa8be7202dbe9b3bb1d3eaa75e73379ff144ae1d1e9f8048dfe5ccc02b",
+    "be-3-bypass.proof": "79d1dc0dcda85fa72a8b62b7d0fc120fc010dac1e01cf12db4dc5a6a0611405d",
+    "be-511-staged.proof": "3402002c8395d1072869b89c470727989fbd3392a97b6ede019368480a419b86",
+    "be-512-staged.proof": "45a1de87881d64d7a59f953dbd4703212eb539c2431bd6a82662b20aeb4658db",
+    "be-513-bypass.proof": "7ce586e06cb3f0a18d84bf007b06c607dd40588f681e6fea9d6872ec8f3741a2",
+    "be-513-fused.proof": "e5e1401a162fed81f666e5e17a222ab7d7c6ebc50bb45b12a347fe49749d1acb",
+    "be-513-staged.proof": "a491171c89fb4c9bfe54a3febb5c13070ee6f2dcc33bfb25006667628db82e55",
+    "be-dsl-receipts.proof": "8b708840cb8995943d2825cde11f4968afeea62862d99922361ec1a82c184986",
+    "false-call-receipt.proof": "e7cdcdda821579bafde1ce119769e2ebe52a2ce3bd05528c044f962e7f013ad6",
+    "false-port-0.proof": "8ff55c44692bbf23a90ac371e8b81e28bb4787b4e6743b5c4ddf5a162b2a1074",
+    "false-port-25.proof": "a8b8e3503f70482b160ff80a089ddc3f9a64774da91fd38f16dffc92e140362f",
+    "false-port-50.proof": "1855f8db9508265bbb3a409f6d41c17751ac6db1ff3c9160d32d02e0809326c1",
+    "mixed-le3-be1.proof": "e274a82f1714322ed884e7a774be798b0cb00c3986241da21cb2e9012943169f"
+  },
+  "limitations": [
+    "Verifier enumerates public visits and materializes dense image weights and a dense source adjoint.",
+    "Prover uses temporary flatten/native/portable coefficient vectors plus the existing full-primary closing sumcheck.",
+    "Initial WordProgram constructor retains historic dyadic key admission; repeated prove/verify/profile uses no dyadic layout.",
+    "Old and repeated layouts both store exactly sum(width*visits) live words, plus the existing empty dummy word.",
+    "Legacy profile matrix_and_secondary_tiling_ms denotes the direct repeated map in this mode."
+  ]
+}
