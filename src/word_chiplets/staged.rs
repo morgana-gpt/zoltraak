@@ -23,8 +23,30 @@ pub struct NativeEvaluations<'a> {
     pub target: E,
 }
 
+/// Scratch/time accounting for the separately keyed fused transport only.
+#[derive(Clone, Debug, serde::Serialize, Default)]
+pub struct FusedSecondaryProfile {
+    pub coefficient_plan_ms: f64,
+    pub coefficient_materialization_ms: f64,
+    pub image_materialization_ms: f64,
+    pub sumcheck_ms: f64,
+    pub original_functionals: usize,
+    pub routing_pieces: usize,
+    pub live_image_words: usize,
+    pub initial_weight_capacity_bytes: usize,
+    pub initial_image_capacity_bytes: usize,
+    pub retained_state_bytes: usize,
+    pub visit_rounds: usize,
+    pub row_rounds: usize,
+    pub component_rounds: usize,
+    pub round_degree: usize,
+    pub native_aggregate_batch_challenges: usize,
+    pub extra_grinding_bits: usize,
+}
+
 #[derive(Clone, Debug, serde::Serialize, Default)]
 pub struct StagedProfile {
+    pub fused_secondary: Option<FusedSecondaryProfile>,
     pub plan_compile_ms: f64,
     pub local_frontier_ms: f64,
     pub canonical_gather_ms: f64,
@@ -993,6 +1015,131 @@ mod prover {
         Ok((result, profile))
     }
 
+    pub(super) fn prove_fused_secondary(
+        layout: &WordLayout<'_>,
+        frames: &[Vec<Vec<u64>>],
+        words: Vec<u64>,
+        dense: Vec<DenseChiplet>,
+        terms: &[ImageTerm],
+        target: E,
+        native_claims: NativeEvaluations<'_>,
+        ps: &mut ProverState,
+    ) -> Result<(WordEvaluation, StagedProfile)> {
+        use super::super::fused_prefix::{PrefixRow, SparseQuadratic};
+        validate_native(layout, &native_claims)?;
+        if terms.is_empty() && target != E::ZERO {
+            return Err(invalid("empty fused ring aggregate has nonzero target"));
+        }
+        let mut target = target;
+        let mut terms = terms.to_vec();
+        let mut fused = FusedSecondaryProfile::default();
+        if !native_claims.terms.is_empty() {
+            // Original targets and whole term lists are fixed before mixing.
+            let batch = scalar(ps.sample());
+            target += mul(batch, native_claims.target);
+            terms.extend(native_claims.terms.iter().map(|term| {
+                ImageTerm::Point(Rank1Term {
+                    scale: mul(batch, term.scale),
+                    ..term.clone()
+                })
+            }));
+            fused.native_aggregate_batch_challenges = 1;
+        }
+        let stage = Instant::now();
+        let plan = Plan::compile(layout);
+        let mut profile = StagedProfile {
+            plan_compile_ms: ms(stage),
+            projected_source_words: layout.primary.widths().iter().map(|&x| x as usize).sum(),
+            primary_tiles: layout.primary.tiles().len(),
+            secondary_tiles: layout.shapes.iter().map(|shape| shape.tiles.len()).sum(),
+            matrix_nonzeros: plan
+                .used
+                .iter()
+                .enumerate()
+                .map(|(component, rows)| {
+                    rows.iter()
+                        .map(|&row| layout.components[component].matrix.rows[row].terms.len())
+                        .sum::<usize>()
+                })
+                .sum(),
+            ..Default::default()
+        };
+        let stage = Instant::now();
+        let coefficients = routed_coefficients(&plan, layout, &terms)?;
+        fused.coefficient_plan_ms = ms(stage);
+        fused.original_functionals = coefficients.functions().len();
+        fused.routing_pieces = coefficients.pieces().len();
+        fused.live_image_words = coefficients.live_words()?;
+        profile.canonical_image_words = fused.live_image_words;
+        fused.visit_rounds = plan.visit_bits;
+        fused.row_rounds = plan.row_bits;
+        fused.component_rounds = plan.component_bits;
+        fused.round_degree = 2;
+        let stage = Instant::now();
+        let views = canonical_views(&plan, layout, &dense);
+        if views.len() != coefficients.rows().len()
+            || plan
+                .rows
+                .iter()
+                .zip(coefficients.rows())
+                .any(|(&(c, r), row)| c != row.component as usize || r != row.row as usize)
+        {
+            return Err(invalid(
+                "fused canonical row directory disagrees with image views",
+            ));
+        }
+        let values = parallel::map_collect(views.len(), |index| {
+            let view = &views[index];
+            let mut out = Vec::with_capacity(view.live.next_multiple_of(2));
+            out.extend((0..view.live).map(|visit| F128::from(F64(view.get(visit)))));
+            out
+        });
+        drop(views);
+        drop(dense);
+        fused.image_materialization_ms = ms(stage);
+        profile.canonical_gather_ms = fused.image_materialization_ms;
+        fused.initial_image_capacity_bytes = values.iter().map(|row| row.capacity() * 16).sum();
+        let stage = Instant::now();
+        let weights = coefficients.materialize_native();
+        fused.coefficient_materialization_ms = ms(stage);
+        profile.secondary_coefficients_ms = fused.coefficient_materialization_ms;
+        fused.initial_weight_capacity_bytes = weights.iter().map(|row| row.capacity() * 16).sum();
+        let rows = coefficients
+            .rows()
+            .iter()
+            .zip(weights)
+            .zip(values)
+            .map(|((row, weights), values)| PrefixRow {
+                component: row.component,
+                row: row.row,
+                weights,
+                values,
+            })
+            .collect();
+        let mut state = SparseQuadratic::new(coefficients.dimensions(), rows, native(target))?;
+        fused.retained_state_bytes = state.capacity_bytes();
+        profile.image_prefix_capacity_bytes = fused.retained_state_bytes;
+        let stage = Instant::now();
+        let mut image = Vec::with_capacity(coefficients.dimensions().coordinates());
+        while state.rounds() != 0 {
+            let polynomial = tracing::info_span!("Fused canonical quadratic response")
+                .in_scope(|| state.message())?;
+            ps.add_round_poly(&polynomial, false);
+            let challenge = ps.sample();
+            image.push(scalar(challenge));
+            tracing::info_span!("Fused canonical quadratic bind")
+                .in_scope(|| state.bind(challenge, polynomial))?;
+        }
+        let (_, image_value) = state.terminal()?;
+        ps.add_scalar(image_value);
+        drop(state);
+        fused.sumcheck_ms = ms(stage);
+        profile.secondary_sumcheck_ms = fused.sumcheck_ms;
+        profile.fused_secondary = Some(fused);
+        let result = image_suffix(&plan, layout, frames, words, image, ps, &mut profile)?;
+        Ok((result, profile))
+    }
+
     fn image_suffix(
         plan: &Plan,
         layout: &WordLayout<'_>,
@@ -1083,5 +1230,23 @@ pub fn prove_native_bypass(
         target,
         Some(native),
         transcript,
+    )
+}
+
+/// Prove the keyed fused local-functional/T2 reduction, retaining the same
+/// affine image-to-M-to-T1 and final committed-word opening obligations.
+#[cfg(feature = "prover")]
+pub fn prove_fused_secondary(
+    layout: &WordLayout<'_>,
+    frames: &[Vec<Vec<u64>>],
+    words: Vec<u64>,
+    dense: Vec<DenseChiplet>,
+    terms: &[ImageTerm],
+    target: E,
+    native: NativeEvaluations<'_>,
+    transcript: &mut primitives::transcript::ProverState,
+) -> Result<(WordEvaluation, StagedProfile)> {
+    prover::prove_fused_secondary(
+        layout, frames, words, dense, terms, target, native, transcript,
     )
 }
