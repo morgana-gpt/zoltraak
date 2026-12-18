@@ -1,0 +1,53 @@
+# Sequential historical admitted-message witness controller
+
+Status: source only; no all-message execution or proof is established by this
+controller's publication. It drives the maintained original-component witness
+generator, not an EVM interpreter. Each child must produce a fully validated
+typed MessageClaim before its actual final allocator can feed the next child.
+The namespace starts at 1 and messages are attempted in exact index order 0–29.
+
+The fixed inputs are the corrected `1ed5e679…ba421` resolver export, its reviewed
+guarded overlay `b97ccaaf…b7322`, guard manifest `ed630852…c469f`, and appended
+ECRECOVER worker `c56dc2f6…dce7ff`. The source/export/guard relationship and
+single worker897 are checked; no controller field asserts fixed-key acceptance.
+IDs0–896 remain the original table. The strict, already checked provider batch
+supplies exact per-message trie/code data and pinned host/resource input paths.
+The public warmset is never altered here.
+
+`message_prefix_run.py` accepts optional `--appended-worker` and
+`--appended-worker-sha256`; no worker preserves its original897 route. A guarded
+source additionally requires its explicit source/manifest pins. Both scripts
+keep one attached process group, four native workers and bounded deadlines;
+interruptions/timeouts terminate and reap the process group. The batch reserves
+256MiB for metadata and caps its one child at the remainder of24GiB. The driver
+is compiled once. There is no Cargo/backend build.
+
+The batch does not parse the large diagnostic report into memory. It reads the
+small actual typed claim, matches it against the independent selected admission,
+roots and public outcome, and stream-checks that the witness/plan arrays equal
+the retained frames/steps. It derives counts, widths and words from the physical
+frame table. Typed artifacts are emitted by the pinned Rust driver only after
+`message_witness::validate`; host success/report flags are not an allocator
+authority. A first failing child stops the batch with its logs and partial
+manifest, preserving the last validated allocator and completed-prefix counts.
+
+Example invocation (reviewed manifest hashes must be supplied explicitly):
+
+```sh
+python3 benchmarks/real-transactions/message_witness_batch_run.py \
+  --runtime-manifest /home/codex/work/evm-message-proof-artifacts/block-path/message-runtime-v1/runtime-manifest.json \
+  --source /home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/restricted-shanghai.json \
+  --source-manifest /home/codex/work/evm-message-proof-artifacts/block-path/empty-property-source-v1/manifest.json \
+  --source-manifest-sha256 REVIEWED_EXPORT_MANIFEST_SHA256 \
+  --guard-manifest /home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/guard-manifest.json \
+  --appended-worker /home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v2/ecrecover-worker.json \
+  --provider-batch-report /home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/batch-report.json \
+  --provider-batch-report-sha256 REVIEWED_PROVIDER_BATCH_REPORT_SHA256 \
+  --output /home/codex/work/evm-message-proof-artifacts/block-path/message-witness-batch-v1
+```
+
+This generates conditional admitted-message witnesses only. It does not prove
+transaction admission, signatures, preparation/fee transitions, or full block
+validity. Native receipts remain explicit pending independent recovery checks.
+It neither forecasts performance nor claims Osaka conformance from this
+historical restricted-overlap run.
