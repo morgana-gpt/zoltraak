@@ -3,6 +3,7 @@ use rcs::word_chiplets::{matrix::*, tiling::*, word_opening};
 use rcs::{Digest, E, K};
 use serde_json::json;
 mod arithmetic;
+mod bus;
 mod canonical;
 mod transforms;
 
@@ -326,6 +327,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", chiplet_protocol_cases()?);
     println!("{}", arithmetic::run()?);
     println!("{}", transforms::run()?);
+    println!("{}", bus::run()?);
     if let Some(source_path) = std::env::args().nth(1) {
         println!(
             "{}",

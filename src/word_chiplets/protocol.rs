@@ -7,7 +7,9 @@ use super::{
     add64, and64, code_byte,
     dyadic::{DyadicChipletShape, WordLayout},
     functional::Rank1Term,
-    mask64, narrow21, raw_gkr, rs64_field,
+    mask64, narrow21,
+    permutation::{PermutationLeafClaims, PermutationPlan, Side},
+    raw_gkr, rs64_field,
     tiling::*,
     word_opening::*,
 };
@@ -38,6 +40,7 @@ pub struct WordProgram {
     registry: Registry,
     context: Digest,
     word_count: usize,
+    permutation: Option<PermutationPlan>,
 }
 
 /// Diagnostic wall times and word counts; none of these enter the transcript.
@@ -51,6 +54,8 @@ pub struct ProvingProfile {
     pub pack_ms: f64,
     pub matrix_and_secondary_tiling_ms: f64,
     pub commitment_and_ood_ms: f64,
+    pub permutation_preparation_ms: f64,
+    pub permutation_argument_ms: f64,
     pub families: Vec<FamilyProfile>,
     pub batching_and_transpose_ms: f64,
     pub sumcheck_and_pcs_opening_ms: f64,
@@ -74,6 +79,7 @@ enum FamilyClaim {
     Narrow(narrow21::NarrowWordClaims),
     Mask(ChipletId, mask64::MaskWordClaims),
     Raw(ChipletId, raw_gkr::RawWordClaims),
+    Permutation(PermutationLeafClaims, Side),
 }
 
 impl FamilyClaim {
@@ -86,6 +92,7 @@ impl FamilyClaim {
             Self::Narrow(c) => c.target,
             Self::Mask(_, c) => c.target,
             Self::Raw(_, c) => c.target,
+            Self::Permutation(c, side) => c.target(*side),
         }
     }
 
@@ -105,6 +112,7 @@ impl FamilyClaim {
             Self::Narrow(claim) => bit_terms(NARROW_MUL21, &claim.ports, batch),
             Self::Mask(id, claim) => bit_terms(*id, &claim.ports, batch),
             Self::Raw(id, claim) => bit_terms(*id, &claim.ports, batch),
+            Self::Permutation(claim, side) => claim.terms(*side, batch),
         }
     }
 
@@ -139,6 +147,11 @@ impl FamilyClaim {
             Self::Narrow(claim) => functional_weights(&claim.ports, shape.padded_instances)?,
             Self::Mask(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
             Self::Raw(_, claim) => functional_weights(&claim.ports, shape.padded_instances)?,
+            Self::Permutation(claim, side) => claim
+                .terms(*side, E::ONE)
+                .iter()
+                .map(|term| term.weights_prefix(shape.padded_instances))
+                .collect::<Result<_>>()?,
         };
         for value in ports.iter_mut().flatten() {
             *value = mul(*value, batch);
@@ -152,6 +165,25 @@ impl FamilyClaim {
 
 impl WordProgram {
     pub fn new(components: Vec<ComponentImages>, counts: Vec<u32>) -> Result<Self> {
+        Self::build(components, counts, None)
+    }
+
+    /// Attach mandatory bus matching. The key binds static tuple templates,
+    /// schemas and public boundaries before W and extension-field challenges.
+    pub fn new_with_permutation(
+        components: Vec<ComponentImages>,
+        counts: Vec<u32>,
+        plan: PermutationPlan,
+    ) -> Result<Self> {
+        plan.validate_sources(&components, &counts)?;
+        Self::build(components, counts, Some(plan))
+    }
+
+    fn build(
+        components: Vec<ComponentImages>,
+        counts: Vec<u32>,
+        permutation: Option<PermutationPlan>,
+    ) -> Result<Self> {
         let mut signatures = vec![
             Signature {
                 id: FIELD_MUL,
@@ -184,6 +216,9 @@ impl WordProgram {
                 ports: 6,
             },
         ]);
+        if let Some(plan) = &permutation {
+            signatures.extend(plan.signatures());
+        }
         let registry = Registry::new(signatures)?;
         let layout = WordLayout::compile(&registry, &components, &counts)?;
         if layout
@@ -197,17 +232,26 @@ impl WordProgram {
         if word_count > 1 << 24 {
             return Err(invalid("word-primary layout exceeds experimental limit"));
         }
-        let context = Digest(keccak256::hash(&serde_json::to_vec(&(
+        let static_context = Digest(keccak256::hash(&serde_json::to_vec(&(
             DOMAIN,
             &components,
             &counts,
         ))?));
+        let context = if let Some(plan) = &permutation {
+            let mut context = b"ZoltraaK.word-with-permutation.v1".to_vec();
+            context.extend_from_slice(&static_context.0);
+            context.extend_from_slice(&plan.context_digest().0);
+            Digest(keccak256::hash(&context))
+        } else {
+            static_context
+        };
         Ok(Self {
             components,
             counts,
             registry,
             context,
             word_count,
+            permutation,
         })
     }
 
@@ -238,12 +282,54 @@ impl WordProgram {
         }
         let pack_ms = stage.elapsed().as_secs_f64() * 1000.;
         let stage = Instant::now();
-        let dense = layout.materialize(frames)?;
-        let matrix_and_secondary_tiling_ms = stage.elapsed().as_secs_f64() * 1000.;
-        let stage = Instant::now();
         let mut session =
             WordProverSession::new(Digest(keccak256::hash(DOMAIN)), self.context, &words)?;
         let commitment_and_ood_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        let permutation = self
+            .permutation
+            .as_ref()
+            .map(|plan| plan.begin_prover(&mut session))
+            .transpose()?;
+        let execution_components = permutation
+            .as_ref()
+            .map(|permutation| {
+                let mut components = self.components.clone();
+                permutation.append_to(&mut components)?;
+                Ok::<_, Error>(components)
+            })
+            .transpose()?;
+        let layout = match execution_components.as_deref() {
+            Some(components) => WordLayout::compile(&self.registry, components, &self.counts)?,
+            None => layout,
+        };
+        let permutation_preparation_ms = if permutation.is_some() {
+            stage.elapsed().as_secs_f64() * 1000.
+        } else {
+            0.
+        };
+        let stage = Instant::now();
+        let dense = layout.materialize(frames)?;
+        let matrix_and_secondary_tiling_ms = stage.elapsed().as_secs_f64() * 1000.;
+        let stage = Instant::now();
+        let permutation_claims = match (&permutation, &self.permutation) {
+            (Some(permutation), Some(plan)) => {
+                let signatures = plan.signatures();
+                let table = |side: usize| {
+                    dense
+                        .iter()
+                        .find(|d| d.id == signatures[side].id)
+                        .ok_or_else(|| invalid("missing permutation side table"))
+                };
+                Some(permutation.prove([table(0)?, table(1)?], session.transcript_mut())?)
+            }
+            _ => None,
+        };
+        let permutation_argument_ms = if permutation_claims.is_some() {
+            stage.elapsed().as_secs_f64() * 1000.
+        } else {
+            0.
+        };
         let mut claims = Vec::with_capacity(layout.shapes().len());
         let mut families = Vec::new();
         for (shape, dense) in layout.shapes().iter().zip(&dense) {
@@ -251,6 +337,19 @@ impl WordProgram {
             if shape.live_instances == 0 {
                 claims.push(FamilyClaim::Empty(id));
                 continue;
+            }
+            if let Some(plan) = &self.permutation {
+                if let Some(side) = plan
+                    .signatures()
+                    .iter()
+                    .position(|signature| signature.id == id)
+                {
+                    claims.push(FamilyClaim::Permutation(
+                        permutation_claims.as_ref().unwrap().clone(),
+                        Side::ALL[side],
+                    ));
+                    continue;
+                }
             }
             let stage = Instant::now();
             let three_ports =
@@ -339,6 +438,8 @@ impl WordProgram {
             pack_ms,
             matrix_and_secondary_tiling_ms,
             commitment_and_ood_ms,
+            permutation_preparation_ms,
+            permutation_argument_ms,
             families,
             batching_and_transpose_ms,
             sumcheck_and_pcs_opening_ms,
@@ -360,12 +461,51 @@ impl WordProgram {
             self.word_count,
             proof,
         )?;
+        let permutation = self
+            .permutation
+            .as_ref()
+            .map(|plan| plan.begin_verifier(&mut session))
+            .transpose()
+            .ok()?;
+        let execution_components = permutation
+            .as_ref()
+            .map(|permutation| {
+                let mut components = self.components.clone();
+                permutation.append_to(&mut components)?;
+                Ok::<_, Error>(components)
+            })
+            .transpose()
+            .ok()?;
+        let layout = match execution_components.as_deref() {
+            Some(components) => {
+                WordLayout::compile(&self.registry, components, &self.counts).ok()?
+            }
+            None => layout,
+        };
+        let permutation_claims = permutation
+            .as_ref()
+            .map(|permutation| permutation.read(session.transcript_mut()))
+            .transpose()
+            .ok()?;
         let mut claims = Vec::with_capacity(layout.shapes().len());
         for shape in layout.shapes() {
             let id = shape.signature.id;
             if shape.live_instances == 0 {
                 claims.push(FamilyClaim::Empty(id));
                 continue;
+            }
+            if let Some(plan) = &self.permutation {
+                if let Some(side) = plan
+                    .signatures()
+                    .iter()
+                    .position(|signature| signature.id == id)
+                {
+                    claims.push(FamilyClaim::Permutation(
+                        permutation_claims.as_ref()?.clone(),
+                        Side::ALL[side],
+                    ));
+                    continue;
+                }
             }
             claims.push(if id == FIELD_MUL {
                 FamilyClaim::Field(

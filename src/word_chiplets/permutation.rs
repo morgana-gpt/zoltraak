@@ -255,6 +255,27 @@ impl PermutationPlan {
         &self.counts
     }
 
+    /// Validate widths/counts and exclusive ownership of the side-table IDs
+    /// before allocating or committing the primary word table.
+    pub fn validate_sources(&self, components: &[ComponentImages], counts: &[u32]) -> Result<()> {
+        if counts != self.counts.as_slice() || components.len() != self.components.len() {
+            return Err(invalid("permutation/static source counts disagree"));
+        }
+        for (source, expected) in components.iter().zip(&self.components) {
+            if source.matrix.witness_words != expected.witness_words
+                || source
+                    .invocations
+                    .iter()
+                    .any(|call| self.side_ids.contains(&call.chiplet))
+            {
+                return Err(invalid(
+                    "permutation source width or reserved table ownership mismatch",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub fn live_counts(&self) -> [usize; 2] {
         self.live
     }

@@ -13,6 +13,7 @@ pub mod functional;
 pub mod mask64;
 pub mod matrix;
 pub mod narrow21;
+pub mod permutation;
 pub mod primary;
 pub mod protocol;
 pub mod raw_gkr;

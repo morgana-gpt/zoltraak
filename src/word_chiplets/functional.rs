@@ -23,22 +23,11 @@ impl Rank1Term {
         if self.point.len() >= usize::BITS as usize || prefix > 1usize << self.point.len() {
             return Err(invalid("rank-one prefix outside its cube"));
         }
-        if prefix == 0 {
-            return Ok(vec![]);
-        }
-        let mut weights = Vec::with_capacity(prefix);
-        weights.push(self.scale);
-        for &r in &self.point {
-            let old = weights.len();
-            for i in 0..old {
-                let high = weights[i] * r;
-                weights[i] += high;
-                if old + i < prefix {
-                    weights.push(high);
-                }
-            }
-        }
-        Ok(weights)
+        Ok(super::weight_table::scaled_eq_prefix(
+            &self.point,
+            prefix,
+            self.scale,
+        ))
     }
 }
 
