@@ -12,6 +12,7 @@ pub mod code_byte;
 pub mod dyadic;
 pub mod factored;
 pub mod functional;
+pub mod keccak_state;
 pub mod mask64;
 pub mod matrix;
 pub mod narrow21;
