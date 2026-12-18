@@ -41,6 +41,8 @@ SOURCE_PINS = {
     'tools/rsp-offline-replay/src/bin/check_block_transaction_signatures.rs': 'ea07b9ad57d728b08d482ed79c50837f2b429a5b2f3d59d5e7f5fe2e066ff436',
     'tools/rsp-offline-replay/src/bin/check_native_receipts.rs': 'd22f716ccd4fa6b620a85f97a0f4e6546de178b7a0627221eb0cbdeb0eda486c',
     'benchmarks/real-transactions/outer_public_bytes.py': 'dca5b64d7c5546f965dade4c829dabfd81cf2e3ab500ff4bdda77d595d15e6ef',
+    'benchmarks/real-transactions/fixed_key_overlap_profile.py': '66716c27d0fee63abf68fe5c728b1c5fd06c028695bba7bca4a406dfc68e6d15',
+    'benchmarks/real-transactions/fixed-key-overlap-profile.json': 'bb4d3f0252117e4ef3cbfd7a85f49749139388c323f26658e850042f36457948',
 }
 
 
@@ -80,7 +82,8 @@ def checked_modules():
     import reconstruct_state_root as trie
     import verify_message_batch_run as bounded
     import outer_public_bytes as public_bytes
-    return audit, accounting, encoding, trie, bounded, public_bytes, records
+    import fixed_key_overlap_profile as overlap
+    return audit, accounting, encoding, trie, bounded, public_bytes, overlap, records
 
 
 def uint(value, bits, label):
@@ -245,7 +248,7 @@ def main():
     # No signed-fields file, verification-result file or hash-override flag.
     require(SIGNATURE_EXECUTABLE_SHA is not None,
         'Signature-only helper is not built/pinned yet: outer accounting CLI is UNACCEPTING')
-    audit, accounting, encoding, trie, bounded, public_bytes, sources = checked_modules()
+    audit, accounting, encoding, trie, bounded, public_bytes, overlap, sources = checked_modules()
     total_cap, reserve = 24 << 30, 512 << 20
     resource.setrlimit(resource.RLIMIT_AS, (reserve, total_cap))
     for signum in (signal.SIGINT, signal.SIGTERM):
@@ -301,6 +304,29 @@ def main():
         claims = json.loads(claim_raw)
         require(1 <= len(claims) <= 30 and [c['admission']['run'] for c in claims]
             == [18884864*64+i for i in range(len(claims))], 'verified canonical contiguous prefix order')
+        overlap_check = dict(applied=False,
+            scope='Legacy original897 policy is explicitly outside the guarded fixed-key count domain')
+        if policy['name'] == 'guarded898':
+            # Only the actual final verifier's canonical, digest-bound statement
+            # is authority here. Supplied per-message tables are never inspected.
+            statement_raw = bounded.read(output/'verified/verified-statement.json',
+                16 << 20, proof_result['verified_statement_sha256'])
+            statement = json.loads(statement_raw)
+            require(isinstance(statement, dict), 'verified statement must be an object')
+            fixed_counts = dict(source_sha256=GUARDED_SOURCE_SHA,
+                worker_sha256=GUARDED_WORKER_SHA, program_id=GUARDED_PROGRAM_ID,
+                statement_counts=statement['counts'])
+            overlap.check_statement_counts(**fixed_counts)
+            if len(claims) == 30:
+                overlap.check_full_historical_target(**fixed_counts, claims=claims)
+            overlap_check = dict(applied=True,
+                scope='Additional predicate conjoined with actual guarded final verification; no fork-refinement claim',
+                statement_sha256=proof_result['verified_statement_sha256'],
+                aggregate_count_width=len(statement['counts']),
+                required_zero_components=len(overlap.ZERO_COMPONENTS),
+                full_historical_target_checked=len(claims) == 30,
+                per_message_decomposition_used=False)
+        manifest['fixed_key_overlap'] = overlap_check
         manifest['verified_outputs'] = {path.name: bounded.info(path) for path in (output/'verified').iterdir()}
         signature_output = output/'recovered-transactions.json'
         bounded.run([str(args.signature_checker.resolve()), str(envelopes), str(signature_output)],
@@ -349,6 +375,7 @@ def main():
         bounded.atomic_json(output/'public-byte-completion.json', byte_result)
         result.update(scope='Conditional accounting/public-byte checks of proof-verified historical prefix; NOT block acceptance',
             verifier_policy=policy['name'], verified_program_id=policy['program_id'],
+            fixed_key_overlap=overlap_check,
             verified_claims_sha256=hashlib.sha256(claim_raw).hexdigest(), prefix_length=len(claims),
             verified_public_native_receipts=len(native_rows), receipts_bloom_verified=receipts['full_receipt_header_checked'],
             withdrawals_applied=withdrawals['withdrawals_applied'], final_state_root_checked=withdrawals['final_state_root_checked'],
