@@ -1,0 +1,160 @@
+{
+  "actual_storage_opcode_visits": 6,
+  "all_provider_bodies_exercised": true,
+  "complete_connected_whir_proofs_accepted": 1,
+  "fresh_forged_snapshot_fact_scope_or_missing_authority_proofs_rejected": 6,
+  "journal_rows_closed": 6,
+  "native_admission_rejections": 12,
+  "native_bounds_order_or_warmth_rejections": 22,
+  "persistent_epochs": 2,
+  "proof_bytes": 91608,
+  "provider_sources": 12,
+  "scope": "continuous persistent histories across transactions, original snapshots read actual start-epoch histories, transaction-local state persists across explicit epoch-switch boundary then resets under the next fresh transaction scope; explicit stack/code/context/control/refund and admission boundaries; no CREATE producer or full-block/state-root/transaction-signature authentication claim",
+  "transactions": 2,
+  "schemaVersion": 2,
+  "runtimeSource": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "runtimeRcsSha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "compilerBaseSource": "ebaeaacd19269841be3b13a44404ff0eb52d587e",
+  "compilerSnapshot": "kv_word_current.rs",
+  "productionCatalogue": "ZkEvm.WordDsl.KvDeclarations.components",
+  "admissionApi": "dsl::word::kv::from_admitted",
+  "demandChannel": 111,
+  "cursorChannel": 112,
+  "retainedEvidenceDirectory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/kv-declarations-v1",
+  "nativeWorkers": 4,
+  "rayonWorkers": 4,
+  "primaryWords": {
+    "declare_persistent_kv_anchor": 13,
+    "declare_persistent_kv_1": 32,
+    "declare_persistent_kv_16": 332,
+    "declare_transient_kv_anchor": 13,
+    "declare_transient_kv_1": 28,
+    "declare_transient_kv_16": 268,
+    "declare_slot_warmth_anchor": 13,
+    "declare_slot_warmth_1": 26,
+    "declare_slot_warmth_16": 236,
+    "declare_original_snapshot_anchor": 15,
+    "declare_original_snapshot_1": 31,
+    "declare_original_snapshot_16": 301
+  },
+  "admissionObligations": [
+    "one initializer per kind/owner/persistent epoch or transaction scope across all runs in the combined proof",
+    "exact admitted persistent initial/final values and complete initial access-set membership",
+    "actual owner epoch and clock at transaction start, with ordered transaction intervals",
+    "fresh monotone nonrollback account epochs, including epochs discarded by rollback",
+    "valid KV writers and readonly original clients; no foreign declaration-cursor endpoints",
+    "actual transaction/state/signature authentication remains external"
+  ],
+  "artifacts": [
+    {
+      "name": "ExportWordKvDeclarations.lean",
+      "bytes": 461,
+      "sha256": "fbf8c38d141f8c1ab2f992dde238c4304d7e7a7d9410f6d6966c32c9589d1d5e"
+    },
+    {
+      "name": "KvDeclarations.lean",
+      "bytes": 9573,
+      "sha256": "804c5913803f581e00a22ae916263dc2dea113c874160d95269027596fa6652e"
+    },
+    {
+      "name": "StorageContext.lean",
+      "bytes": 4368,
+      "sha256": "e9d7a2aeadcb68321c5f62463a38c912d9a4167fcd06b9cb41b2506d993d3ce1"
+    },
+    {
+      "name": "check_kv_declarations",
+      "bytes": 7788328,
+      "sha256": "7454cf3da8315782f02b0a689d517cbb094ca8071cb4d5bb0e104f2b94ce86c9"
+    },
+    {
+      "name": "check_kv_declarations.rs",
+      "bytes": 29399,
+      "sha256": "9321d1703907ab9a7f520395d344b2afc205c5af30c79599497a5d47cfb2f7aa"
+    },
+    {
+      "name": "export_kv_program.lean",
+      "bytes": 912,
+      "sha256": "d1779ec2d35a56b2cd4f60d62397a89f11fa6c0875d9fb68cd0fa2b31e01e790"
+    },
+    {
+      "name": "immutable_input.rs",
+      "bytes": 5423,
+      "sha256": "9cdaa81dbb80e2c1ae602da35c68e7972497a06b5efa66225f1ab4ea92a40093"
+    },
+    {
+      "name": "kv-build-command.json",
+      "bytes": 779,
+      "sha256": "4729cdcb3c4a28e9136eb213b5aeabd61c0acb3982a2a8068fa2ec84c4af60a8"
+    },
+    {
+      "name": "kv-build.log",
+      "bytes": 5775,
+      "sha256": "808c3d4be49c28320f0703f809c2881eac5a4dd293fe979f94611155909e788e"
+    },
+    {
+      "name": "kv-check.log",
+      "bytes": 770,
+      "sha256": "8c36a66324ace856a7b386fd4fd51043852ffe0a8a56db3dc7d7dfb08de50cda"
+    },
+    {
+      "name": "kv-connected.proof",
+      "bytes": 91608,
+      "sha256": "543d0297b0f6dfd3ef7bdeffcfab13448088ad81f4b8e2a5ea08a902a054c63c"
+    },
+    {
+      "name": "kv-declaration-layouts.csv",
+      "bytes": 846,
+      "sha256": "459c657360165535dcab1013c646de3c3bcc1325fc3b2b5595a376a3248d2006"
+    },
+    {
+      "name": "kv-export.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "kv-layouts.json",
+      "bytes": 766189,
+      "sha256": "393175cfaf6473319e8eda13f3101cafcdba00cace42e0eb4f78d1cc32c8a929"
+    },
+    {
+      "name": "kv-lean.log",
+      "bytes": 94,
+      "sha256": "06ad1a2e89b1261be0cc68a37b12599c3a165f9b1379e69135e4078774661da3"
+    },
+    {
+      "name": "kv-program-sources.json",
+      "bytes": 660664,
+      "sha256": "e7aae7bfe38eb3733a763038ac82809fe80266717ac3af6350e6d0d086bd89d4"
+    },
+    {
+      "name": "kv-sources.json",
+      "bytes": 390346,
+      "sha256": "af7626f3e558686dcca24a2b4af8dd7390ec6988389924275335d884527125bc"
+    },
+    {
+      "name": "kv-validation.json",
+      "bytes": 818,
+      "sha256": "ec2a4cbc28aa308bc9de864e92dabed7cfd92f89db688bf542e2f4d153c7482b"
+    },
+    {
+      "name": "kv.rs",
+      "bytes": 10274,
+      "sha256": "5b824a5b435d81e2046e2fc5cc5b2c86f4c2064d23f134b7f6d9480c620bce10"
+    },
+    {
+      "name": "kv_word_current.rs",
+      "bytes": 45968,
+      "sha256": "8530b391cd800fdd2b74ee52ff9e6fcd4b1eb938a8d35de323005217ce8b696b"
+    },
+    {
+      "name": "link.rs",
+      "bytes": 8136,
+      "sha256": "632b6f5f8d3a2412a534e486e5adffc63015cb698d3f4451276402143eee732a"
+    },
+    {
+      "name": "run_kv_validation.py",
+      "bytes": 823,
+      "sha256": "41361d48ada0359703e2d75cd5e41286233619f6a04924b0b7554c80b64e5df9"
+    }
+  ]
+}
