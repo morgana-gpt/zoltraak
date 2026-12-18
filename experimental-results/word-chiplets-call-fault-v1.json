@@ -1,0 +1,39 @@
+{
+  "accepted_full_proofs": 1,
+  "connected_fault_cases": 32,
+  "fresh_forged_quote_missing_helper_or_status_controls_rejected": 4,
+  "geometry": [
+    {
+      "arithmetic_images": 47,
+      "primary_words": 19,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_source_fault"
+    },
+    {
+      "arithmetic_images": 56,
+      "primary_words": 32,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_output_memory_fault"
+    },
+    {
+      "arithmetic_images": 76,
+      "primary_words": 48,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_input_memory_fault"
+    }
+  ],
+  "proof_bytes": 95984,
+  "scope": "Actual stack underflow/invalid height and stack-valid failed memory quotes for all four CALL-family bytes. Output failure reads only its range; input failure follows a real successful output quote. No speculative quote on stack failure, no result reservation or account lookup. Root/whole-EVM admission remains external.",
+  "source_guard_rejections": 240,
+  "source_commit": "6ee177a98d101180a9413d97e8137a0fbcbf324b",
+  "runtime_source_commit": "442d7761241e93eb90d8d7f5e613bb7a9f7bec68",
+  "compiled_library": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/dsl-linked/librcs-263a2de857d38033.rlib",
+  "compiled_library_sha256": "91ceb1ea0a5442055e86f9db493e0c6d6d9e6a8ad3a4ac8f40d29b145327e529",
+  "measured_performance": false,
+  "files": {
+    "sources.json": "797d549b3917e4de9f7d4af4793f2df51990632d7b2b18ff04fd8df4df569b4c",
+    "report.json": "b300fd8ff997fae2e28378d1fbed2dd66c978951bdab3e5b5b26d40f52a9b6b4",
+    "fixtures.json": "945506b62af1f9a8c9e7d4f24480f576a830274a7638442a6797b8bff3929e09",
+    "make_fixtures.py": "384f98ec270c4af5968554f8dbf7e9b10391954f5821b2db6dc6a3af192de162",
+    "export.lean": "cc10b42082fc895df84f9a8438153abbe1f5613e3317ab62fc20a03e15ba6a60",
+    "replay.rs": "87bdd2b5acc1ab4bb8231d91b83ba80bf40cf1a263c0da67ebec31877fbd79f2"
+  },
+  "artifact_directory": "/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-fault-v1"
+}
