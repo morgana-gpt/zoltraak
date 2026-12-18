@@ -1,0 +1,32 @@
+[
+  {
+    "transaction_index": 16,
+    "transaction_hash": "0x6d98634c2933fb872d30f24d6e86a3b552218e12009557e8b1df9165c8c84e42",
+    "host_frame_id": 1,
+    "parent_host_frame_id": 0,
+    "code_address": "0x0000000000000000000000000000000000000001",
+    "caller": "0x767c8bb1574bee5d4fe35e27e0003c89d43c5121",
+    "scheme": "StaticCall",
+    "gas_limit": 3000,
+    "input": "0x315b1a0b6a5253e99a71c015ca6b471fe19c073f2fba51515812826e6b677575000000000000000000000000000000000000000000000000000000000000001bef792466df110d77ce2f9d5e41ee2021739f5fd9f3fad01c21d1a953632705be23c6b7aa188854c0ba361a3c9c6ac560d0f8e0d6b37775f142722f22af392397",
+    "output": "0x000000000000000000000000403c92fa3623a5ffbba3054a4a24a55ceec73b13",
+    "result": "Return",
+    "gas_remaining": 0,
+    "output_keccak": "0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc"
+  },
+  {
+    "transaction_index": 22,
+    "transaction_hash": "0xffc6299703a08198a5bb7ccccd2c8c07dadd34232cc504837927fc4a6d16abfe",
+    "host_frame_id": 1,
+    "parent_host_frame_id": 0,
+    "code_address": "0x0000000000000000000000000000000000000001",
+    "caller": "0x767c8bb1574bee5d4fe35e27e0003c89d43c5121",
+    "scheme": "StaticCall",
+    "gas_limit": 3000,
+    "input": "0xa32c5ce34b09b516831fbcf2c63f660e61e20d07998de296b24a1fe4a19de4cc000000000000000000000000000000000000000000000000000000000000001bcec432ad1bb9e617059945942e9be5c2340b654346a484b9577aba4a546d99a51469ba0610716450f777a83fe3b8fc1717f2462c81ad0701beb06ab01f385d39",
+    "output": "0x000000000000000000000000403c92fa3623a5ffbba3054a4a24a55ceec73b13",
+    "result": "Return",
+    "gas_remaining": 0,
+    "output_keccak": "0x55eecdba194cdfedd4007f4e651156bf38ffe72da9cf8cbe97e22266ff42b7dc"
+  }
+]
