@@ -11,7 +11,7 @@ import sys
 root = Path(__file__).resolve().parents[2]
 manifest_path = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2]).resolve()
-out.mkdir(exist_ok=False)
+out.mkdir(parents=True,exist_ok=False)
 manifest = json.loads(manifest_path.read_text())
 libraries = {r['target']:Path(r['frozen']) for r in manifest['libraries']}
 def sha(p):
