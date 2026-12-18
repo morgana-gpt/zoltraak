@@ -12,9 +12,9 @@
   "native_workers": 4,
   "rayon_workers": 4,
   "allocator": "system",
-  "frozen_reference_manifest_sha256": null,
+  "frozen_reference_manifest_sha256": "bd0503a445aa1ae6e3bb88ce303c0ae677f2d33aff9a7d2f6ed11778dcdaaf81",
   "frozen_reference_provenance": "benchmarks/word-chiplets/results/2026-12-18-add-attribution/manifest.json",
-  "driver_source_commit": "e128937",
+  "driver_source_commit": "e128937123fdd8e80d990e8c856b38796c5f8891",
   "commands": [
     {
       "command": [
@@ -99,5 +99,10 @@
     "reference.json": "8785f41b5c79960cb1c5e724129c53b37008d36d6577e22c8678bd1329fd552a",
     "runtime-manifest.json": "fc10c8574af134ea4a3c2ff237502eff5ecec63bb047524987c9719da996d652",
     "summary.json": "eae25ebf6dfa41611901b17ba11dc412a01bbf00450c2abd65c14f82066ecc1a"
+  },
+  "driver_source_sha256": {
+    "benchmarks/word-chiplets/add_attribution.rs": "c3d8e7f2ce14f5712c4891915c114dfd1bffda8b17f6c56bde132ad2171db706",
+    "benchmarks/word-chiplets/old_new_add.rs": "e97aaf20872610578673ff0dab014a7fbba0824b77fd4a90162ea9d2f449328b",
+    "benchmarks/common-layer-profile/support/profile.rs": "bd50c948c52d1e16216134ef341c634b18ed5365ddebb52309b6ae20b6a76571"
   }
 }
