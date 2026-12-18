@@ -1,0 +1,906 @@
+{
+  "source_commit": "4d8d203b93f6bf576067d5ad525e38edb05df262",
+  "workers": 4,
+  "scope": "Full execution/WHIR validation; diagnostic timing fields are single correctness runs, not performance comparisons",
+  "results": [
+    {
+      "accepted": true,
+      "committed_words": 6,
+      "dense_live_invocations": 6,
+      "dense_padded_invocations": 8,
+      "proof_bytes": 56208,
+      "prove_ms": 20.277397,
+      "scope": "complete proof of word-linear transport only; chiplet relations not yet proved",
+      "unvisited_chiplet_zero": true,
+      "verify_ms": 2.804227,
+      "wrong_target_domain_weight_witness_padding_and_trailing_bytes_rejected": true
+    },
+    {
+      "negative_controls_rejected": 130,
+      "scope": "same-transcript complete field/AND chiplet proofs with F64 affine map, public secondary tiling, fresh family batching and WHIR",
+      "verified_cases": [
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 1,
+          "primary_visits": 0,
+          "proof_bytes": 57592,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 3,
+          "primary_visits": 1,
+          "proof_bytes": 56472,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 9,
+          "primary_visits": 3,
+          "proof_bytes": 59952,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 48,
+          "primary_visits": 16,
+          "proof_bytes": 57768,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 189,
+          "primary_visits": 63,
+          "proof_bytes": 59112,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 192,
+          "primary_visits": 64,
+          "proof_bytes": 58432,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 204,
+          "primary_visits": 65,
+          "proof_bytes": 59024,
+          "second_component_visits": 3
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 381,
+          "primary_visits": 127,
+          "proof_bytes": 57424,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 384,
+          "primary_visits": 128,
+          "proof_bytes": 58408,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 387,
+          "primary_visits": 129,
+          "proof_bytes": 58696,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 771,
+          "primary_visits": 257,
+          "proof_bytes": 56920,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 3075,
+          "primary_visits": 1025,
+          "proof_bytes": 63856,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64",
+          "committed_words": 24579,
+          "primary_visits": 8193,
+          "proof_bytes": 99760,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 1,
+          "primary_visits": 0,
+          "proof_bytes": 56984,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 3,
+          "primary_visits": 1,
+          "proof_bytes": 59792,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 9,
+          "primary_visits": 3,
+          "proof_bytes": 58136,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 48,
+          "primary_visits": 16,
+          "proof_bytes": 59968,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 189,
+          "primary_visits": 63,
+          "proof_bytes": 59976,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 192,
+          "primary_visits": 64,
+          "proof_bytes": 59016,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 204,
+          "primary_visits": 65,
+          "proof_bytes": 60096,
+          "second_component_visits": 3
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 381,
+          "primary_visits": 127,
+          "proof_bytes": 60520,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 384,
+          "primary_visits": 128,
+          "proof_bytes": 61008,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 387,
+          "primary_visits": 129,
+          "proof_bytes": 59440,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 771,
+          "primary_visits": 257,
+          "proof_bytes": 59464,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 3075,
+          "primary_visits": 1025,
+          "proof_bytes": 65376,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "and64",
+          "committed_words": 24579,
+          "primary_visits": 8193,
+          "proof_bytes": 101488,
+          "second_component_visits": 0
+        },
+        {
+          "accepted": true,
+          "chiplet": "field_mul64+and64",
+          "committed_words": 516,
+          "primary_visits": 129,
+          "proof_bytes": 61376
+        }
+      ]
+    },
+    {
+      "negative_controls_rejected": 165,
+      "scope": "complete same-transcript arithmetic, matrix/tiling and WHIR integration; correctness run, not a performance comparison",
+      "verified_cases": [
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 58008
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 62472
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 62432
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 63520
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 56264
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 62152
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 60856
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 63840
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 56544
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 61808
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 61784
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": null,
+          "proof_bytes": 63344
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 57168
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 62024
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 62992
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 63072
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 56864
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 61800
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 61392
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 62664
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 55216
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 61968
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 63168
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": false,
+          "proof_bytes": 64472
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 57272
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 63784
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 63168
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Continue",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 62368
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 58064
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 60648
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 61688
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "Modular",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 61640
+        },
+        {
+          "committed_words": 1,
+          "count": 0,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 58048
+        },
+        {
+          "committed_words": 4,
+          "count": 1,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 62376
+        },
+        {
+          "committed_words": 12,
+          "count": 3,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 61944
+        },
+        {
+          "committed_words": 260,
+          "count": 65,
+          "exit": "BindBoolean",
+          "family": "add64",
+          "initial": true,
+          "proof_bytes": 62568
+        },
+        {
+          "committed_words": 780,
+          "count": 65,
+          "family": "add256_affine_carry_links",
+          "proof_bytes": 74496
+        },
+        {
+          "committed_words": 3,
+          "count": 1,
+          "family": "narrow_mul21",
+          "proof_bytes": 82520
+        },
+        {
+          "committed_words": 9,
+          "count": 3,
+          "family": "narrow_mul21",
+          "proof_bytes": 81536
+        },
+        {
+          "committed_words": 189,
+          "count": 63,
+          "family": "narrow_mul21",
+          "proof_bytes": 84216
+        },
+        {
+          "committed_words": 192,
+          "count": 64,
+          "family": "narrow_mul21",
+          "proof_bytes": 82184
+        },
+        {
+          "committed_words": 195,
+          "count": 65,
+          "family": "narrow_mul21",
+          "proof_bytes": 83416
+        },
+        {
+          "committed_words": 387,
+          "count": 129,
+          "family": "narrow_mul21",
+          "proof_bytes": 83528
+        },
+        {
+          "committed_words": 771,
+          "count": 257,
+          "family": "narrow_mul21",
+          "proof_bytes": 84488
+        },
+        {
+          "committed_words": 2,
+          "count": 1,
+          "family": "low_prefix_mask64",
+          "proof_bytes": 60248
+        },
+        {
+          "committed_words": 6,
+          "count": 3,
+          "family": "low_prefix_mask64",
+          "proof_bytes": 60464
+        },
+        {
+          "committed_words": 128,
+          "count": 64,
+          "family": "low_prefix_mask64",
+          "proof_bytes": 60936
+        },
+        {
+          "committed_words": 130,
+          "count": 65,
+          "family": "low_prefix_mask64",
+          "proof_bytes": 60936
+        },
+        {
+          "committed_words": 2,
+          "count": 1,
+          "family": "left_retained_mask64",
+          "proof_bytes": 60120
+        },
+        {
+          "committed_words": 6,
+          "count": 3,
+          "family": "left_retained_mask64",
+          "proof_bytes": 60136
+        },
+        {
+          "committed_words": 128,
+          "count": 64,
+          "family": "left_retained_mask64",
+          "proof_bytes": 60064
+        },
+        {
+          "committed_words": 130,
+          "count": 65,
+          "family": "left_retained_mask64",
+          "proof_bytes": 59304
+        }
+      ]
+    },
+    {
+      "negative_controls_rejected": 21,
+      "scope": "complete committed-word transform executions; timing fields are diagnostic single runs, not a comparative benchmark",
+      "verified_cases": [
+        {
+          "chiplet": 14,
+          "count": 0,
+          "profile": {
+            "batching_and_transpose_ms": 0.00477,
+            "commitment_and_ood_ms": 2.742896,
+            "families": [],
+            "layout_compile_ms": 0.00049,
+            "live_image_words": 0,
+            "matrix_and_secondary_tiling_ms": 0.00392,
+            "pack_ms": 0.00022,
+            "padded_image_words": 61,
+            "primary_words": 1,
+            "sumcheck_and_pcs_opening_ms": 19.463866,
+            "total_ms": 22.237852
+          },
+          "proof_bytes": 56192
+        },
+        {
+          "chiplet": 14,
+          "count": 1,
+          "profile": {
+            "batching_and_transpose_ms": 0.00859,
+            "commitment_and_ood_ms": 0.836342,
+            "families": [
+              {
+                "chiplet": 14,
+                "live_invocations": 1,
+                "prove_ms": 3.254868
+              }
+            ],
+            "layout_compile_ms": 0.0007199999999999999,
+            "live_image_words": 3,
+            "matrix_and_secondary_tiling_ms": 0.0042,
+            "pack_ms": 0.00019,
+            "padded_image_words": 61,
+            "primary_words": 3,
+            "sumcheck_and_pcs_opening_ms": 8.64768,
+            "total_ms": 12.772969999999999
+          },
+          "proof_bytes": 75480
+        },
+        {
+          "chiplet": 14,
+          "count": 3,
+          "profile": {
+            "batching_and_transpose_ms": 0.01155,
+            "commitment_and_ood_ms": 1.699934,
+            "families": [
+              {
+                "chiplet": 14,
+                "live_invocations": 3,
+                "prove_ms": 3.289017
+              }
+            ],
+            "layout_compile_ms": 0.0007800000000000001,
+            "live_image_words": 9,
+            "matrix_and_secondary_tiling_ms": 0.00401,
+            "pack_ms": 0.00027,
+            "padded_image_words": 70,
+            "primary_words": 9,
+            "sumcheck_and_pcs_opening_ms": 18.428573,
+            "total_ms": 23.461255
+          },
+          "proof_bytes": 75496
+        },
+        {
+          "chiplet": 14,
+          "count": 65,
+          "profile": {
+            "batching_and_transpose_ms": 0.07053000000000001,
+            "commitment_and_ood_ms": 0.916383,
+            "families": [
+              {
+                "chiplet": 14,
+                "live_invocations": 65,
+                "prove_ms": 3.236167
+              }
+            ],
+            "layout_compile_ms": 0.0011099999999999999,
+            "live_image_words": 195,
+            "matrix_and_secondary_tiling_ms": 0.004390000000000001,
+            "pack_ms": 0.00073,
+            "padded_image_words": 442,
+            "primary_words": 195,
+            "sumcheck_and_pcs_opening_ms": 42.119409,
+            "total_ms": 46.368959000000004
+          },
+          "proof_bytes": 75168
+        },
+        {
+          "chiplet": 15,
+          "count": 0,
+          "profile": {
+            "batching_and_transpose_ms": 0.005370000000000001,
+            "commitment_and_ood_ms": 1.517213,
+            "families": [],
+            "layout_compile_ms": 0.0005,
+            "live_image_words": 0,
+            "matrix_and_secondary_tiling_ms": 0.0033699999999999997,
+            "pack_ms": 0.00019,
+            "padded_image_words": 61,
+            "primary_words": 1,
+            "sumcheck_and_pcs_opening_ms": 10.236024,
+            "total_ms": 11.783977
+          },
+          "proof_bytes": 56144
+        },
+        {
+          "chiplet": 15,
+          "count": 1,
+          "profile": {
+            "batching_and_transpose_ms": 0.00874,
+            "commitment_and_ood_ms": 1.577043,
+            "families": [
+              {
+                "chiplet": 15,
+                "live_invocations": 1,
+                "prove_ms": 3.0485870000000004
+              }
+            ],
+            "layout_compile_ms": 0.00069,
+            "live_image_words": 3,
+            "matrix_and_secondary_tiling_ms": 0.0039299999999999995,
+            "pack_ms": 0.00019,
+            "padded_image_words": 61,
+            "primary_words": 3,
+            "sumcheck_and_pcs_opening_ms": 8.858952,
+            "total_ms": 13.519062
+          },
+          "proof_bytes": 75808
+        },
+        {
+          "chiplet": 15,
+          "count": 3,
+          "profile": {
+            "batching_and_transpose_ms": 0.012891000000000001,
+            "commitment_and_ood_ms": 1.588004,
+            "families": [
+              {
+                "chiplet": 15,
+                "live_invocations": 3,
+                "prove_ms": 3.218588
+              }
+            ],
+            "layout_compile_ms": 0.0008500000000000001,
+            "live_image_words": 9,
+            "matrix_and_secondary_tiling_ms": 0.00348,
+            "pack_ms": 0.00039999999999999996,
+            "padded_image_words": 70,
+            "primary_words": 9,
+            "sumcheck_and_pcs_opening_ms": 14.122393,
+            "total_ms": 18.967645
+          },
+          "proof_bytes": 74264
+        },
+        {
+          "chiplet": 15,
+          "count": 65,
+          "profile": {
+            "batching_and_transpose_ms": 0.057970999999999995,
+            "commitment_and_ood_ms": 0.807892,
+            "families": [
+              {
+                "chiplet": 15,
+                "live_invocations": 65,
+                "prove_ms": 3.185358
+              }
+            ],
+            "layout_compile_ms": 0.00113,
+            "live_image_words": 195,
+            "matrix_and_secondary_tiling_ms": 0.0043100000000000005,
+            "pack_ms": 0.00076,
+            "padded_image_words": 442,
+            "primary_words": 195,
+            "sumcheck_and_pcs_opening_ms": 21.241409,
+            "total_ms": 25.31917
+          },
+          "proof_bytes": 76192
+        },
+        {
+          "chiplet": 16,
+          "count": 0,
+          "profile": {
+            "batching_and_transpose_ms": 0.00513,
+            "commitment_and_ood_ms": 1.141443,
+            "families": [],
+            "layout_compile_ms": 0.00055,
+            "live_image_words": 0,
+            "matrix_and_secondary_tiling_ms": 0.0027300000000000002,
+            "pack_ms": 0.00022,
+            "padded_image_words": 61,
+            "primary_words": 1,
+            "sumcheck_and_pcs_opening_ms": 8.62221,
+            "total_ms": 9.794723
+          },
+          "proof_bytes": 56536
+        },
+        {
+          "chiplet": 16,
+          "count": 1,
+          "profile": {
+            "batching_and_transpose_ms": 0.00952,
+            "commitment_and_ood_ms": 1.687084,
+            "families": [
+              {
+                "chiplet": 16,
+                "live_invocations": 1,
+                "prove_ms": 2.062265
+              }
+            ],
+            "layout_compile_ms": 0.0006799999999999999,
+            "live_image_words": 6,
+            "matrix_and_secondary_tiling_ms": 0.0024200000000000003,
+            "pack_ms": 0.000209,
+            "padded_image_words": 61,
+            "primary_words": 6,
+            "sumcheck_and_pcs_opening_ms": 5.858964,
+            "total_ms": 9.641543
+          },
+          "proof_bytes": 76072
+        },
+        {
+          "chiplet": 16,
+          "count": 3,
+          "profile": {
+            "batching_and_transpose_ms": 0.015529999999999999,
+            "commitment_and_ood_ms": 0.727732,
+            "families": [
+              {
+                "chiplet": 16,
+                "live_invocations": 3,
+                "prove_ms": 2.0650749999999998
+              }
+            ],
+            "layout_compile_ms": 0.0007999999999999999,
+            "live_image_words": 18,
+            "matrix_and_secondary_tiling_ms": 0.0028,
+            "pack_ms": 0.00033,
+            "padded_image_words": 79,
+            "primary_words": 18,
+            "sumcheck_and_pcs_opening_ms": 15.215416000000001,
+            "total_ms": 18.047532
+          },
+          "proof_bytes": 74800
+        },
+        {
+          "chiplet": 16,
+          "count": 65,
+          "profile": {
+            "batching_and_transpose_ms": 0.11229,
+            "commitment_and_ood_ms": 1.575044,
+            "families": [
+              {
+                "chiplet": 16,
+                "live_invocations": 65,
+                "prove_ms": 1.915524
+              }
+            ],
+            "layout_compile_ms": 0.00081,
+            "live_image_words": 390,
+            "matrix_and_secondary_tiling_ms": 0.00418,
+            "pack_ms": 0.0014500000000000001,
+            "padded_image_words": 823,
+            "primary_words": 390,
+            "sumcheck_and_pcs_opening_ms": 24.900548,
+            "total_ms": 28.529936999999997
+          },
+          "proof_bytes": 75808
+        }
+      ]
+    }
+  ]
+}
