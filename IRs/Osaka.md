@@ -15,10 +15,13 @@ declarations, and replays the complete typed message plan before returning a
 witness. Unsupported domains return an error. The normal Rust library and the
 126-module concrete Lean library compile with this source enabled.
 
-The extracted runner has regenerated one previously proven message with the
-same program key and exact public claim. All opcode and service visit counts
-match; eleven additional scratch declarations remain. Further coverage changes
-are held while the other previously working entry/exit paths are checked.
+The extracted runner has regenerated three previously working messages:
+contract execution, a message containing an ECRECOVER call, and empty-code
+entry. Each has the same program key and exact public claim as before; the
+ECRECOVER receipt also matches exactly. All opcode and service visit counts
+match. Only scratch declaration counts differ in the first two messages;
+the empty-code message has identical component counts. This checks runner
+extraction, not complete Osaka block support.
 
 `tools/evm/` accepts canonical signed-block RLP and an execution witness
 containing state nodes, code and linked ancestor headers. Its native execution
