@@ -2,12 +2,42 @@
 use anyhow::{ensure, Result};
 use std::path::Path;
 use zoltraak_evm::{
+    block_witness,
     execution::{execute_for_witness, ExecutionProfile},
     input,
 };
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|command| command == "witness") {
+        ensure!(matches!(args.len(), 7 | 9),
+            "zoltraak-evm witness mainnet-osaka BLOCK_INPUT_JSON INPUT_SHA256 CIRCUITS_JSON CIRCUITS_SHA256 FRESH_OUT [HISTORY_JSON HISTORY_SHA256]");
+        ensure!(
+            args[1] == "mainnet-osaka",
+            "explicit Osaka profile required"
+        );
+        let block_input: input::BlockInput =
+            serde_json::from_slice(&input::pinned(&args[2], &args[3], 128 << 20)?)?;
+        let block = input::block(&block_input)?;
+        let extra = if args.len() == 9 {
+            Some((args[7].as_str(), args[8].as_str()))
+        } else {
+            None
+        };
+        let history = input::history(&block_input, &block.header, extra)?;
+        let report = block_witness::generate(
+            &block_input,
+            block,
+            history,
+            &args[3],
+            &args[4],
+            &args[5],
+            Path::new(&args[6]),
+            extra,
+        )?;
+        println!("{}", serde_json::to_string(&report)?);
+        return Ok(());
+    }
     ensure!(
         matches!(args.len(), 4 | 6),
         "zoltraak-evm mainnet-osaka BLOCK_INPUT_JSON INPUT_SHA256 FRESH_OUT [HISTORY_JSON HISTORY_SHA256]"
