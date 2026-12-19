@@ -1,6 +1,9 @@
 //! Benchmark completed user-transaction message witnesses without regenerating
 //! advice. This is the original single-tiling Rs64 conditional-message proof,
 //! not transaction/fee/system/header validation or full-block acceptance.
+#[path = "benchmark_timings.rs"]
+mod timings;
+
 use crate::{input, native};
 use anyhow::{ensure, Context, Result};
 use rcs::{
@@ -174,9 +177,20 @@ pub fn run(
     let (header, packed) = pack_frames(key.program(), &prepared.frames, vec![])?;
     let packed_words = packed.len();
     let packing_ms = milliseconds(packing_started);
+    // Release the redundant raw buffers outside both packing and proving timers.
+    let release_started = Instant::now();
+    drop(prepared.frames);
+    let raw_witness_release_ms = milliseconds(release_started);
+    let prover_timings = (std::env::var("ZOLTRAAK_PROVER_TIMINGS").as_deref() == Ok("1"))
+        .then(timings::Collector::new);
     let proving_started = Instant::now();
-    let proof = key.prove_owned(&prepared.statement, &header, packed)?;
+    let proof = if let Some(collector) = &prover_timings {
+        collector.in_scope(|| key.prove_owned(&prepared.statement, &header, packed))?
+    } else {
+        key.prove_owned(&prepared.statement, &header, packed)?
+    };
     let proving_ms = milliseconds(proving_started);
+    let prover_stage_timings = prover_timings.map(|collector| collector.report(proving_ms));
     let verification_started = Instant::now();
     ensure!(
         key.verify(&prepared.statement, &header, &proof),
@@ -226,7 +240,8 @@ pub fn run(
             "source_construction_ms":source_construction_ms,"witness_loading_ms":witness_loading_ms,
             "native_check_ms":native_check_ms,
             "witness_validation_and_bridge_ms":witness_validation_and_bridge_ms,"key_construction_ms":key_construction_ms,
-            "geometry_ms":geometry_ms,"packing_ms":packing_ms,"proving_ms":proving_ms,"verification_ms":verification_ms,
+            "geometry_ms":geometry_ms,"packing_ms":packing_ms,"raw_witness_release_ms":raw_witness_release_ms,
+            "proving_ms":proving_ms,"verification_ms":verification_ms,
             "proof_only_pack_and_prove_ms":packing_ms+proving_ms,"reference_block_gas_used":reference_gas,
             "reference_gas_per_pack_and_prove_second":reference_gas.map(|gas|gas as f64/proof_only_seconds),
             "reference_gas_scope":"optional signed-block header denominator; admission/fees/system validation excluded"
@@ -256,6 +271,9 @@ pub fn run(
                 .context("internal benchmark report shape")?
                 .extend(fields);
         }
+    }
+    if let Some(stages) = prover_stage_timings {
+        report["prover_stage_timings"] = stages;
     }
     write(&out.join("report.json"), &report)?;
     Ok(report)
