@@ -11,6 +11,7 @@ Active code:
 - `src/verifier/`: the main prover and verifier.
 - `src/programs/evm/`: EVM circuits and resource coordinators.
 - `src/programs/evm/witness/`: shared witness-generation machinery.
+- `tools/evm/`: canonical signed-block input and native execution for witness generation.
 - `ZoltraakEVM/ZkEvm/Circuit/`: authored Lean component definitions.
 
 The work order is cleanup, generic Osaka block validation with witness

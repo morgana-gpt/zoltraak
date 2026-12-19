@@ -17,9 +17,11 @@ witness. Unsupported domains return an error. The normal Rust library and the
 
 `tools/evm/` accepts canonical signed-block RLP and an execution witness
 containing state nodes, code and linked ancestor headers. Its native execution
-frontend compiles; complete-block execution and its connection to component
-witness generation are still being completed. Native replay is a separate
-functional gate from component-witness validation and proof verification.
+frontend has executed all 532 transactions of Osaka block 26,235,159 from that
+input, matching gas, receipts, logs, requests and the reconstructed final state
+root to the header. This is a functional execution gate. Connecting its state
+openings to component witness generation remains unfinished; native replay
+alone does not establish a component witness or an RCS block proof.
 
 The main backend is the original single tiling with Rs64. Chiplet, secondary
 tiling and prover-tuning experiments are parked. Old benchmark results are
