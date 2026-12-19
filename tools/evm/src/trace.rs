@@ -39,10 +39,15 @@ fn journal_stage(c:&EthEvmContext<&mut StrictDb>, stage:&str)->Value {
     let access=j.warm_addresses.access_list().iter().map(|(address,keys)|{
         let mut keys=keys.iter().copied().collect::<Vec<_>>();keys.sort();(format!("{address:#x}"),keys)
     }).collect::<BTreeMap<_,_>>();
+    let transient=j.transient_storage.iter().map(|((address,key),value)|
+        ((format!("{address:#x}"),format!("{key:#x}")),format!("{value:#x}")))
+        .collect::<BTreeMap<_,_>>().into_iter().map(|((address,key),current)|
+            json!({"address":address,"key":key,"current":current})).collect::<Vec<_>>();
     json!({"stage":stage,"journal_transaction_id":j.transaction_id,"journal_depth":j.depth,
         "journal_entries":j.journal.len(),"accounts":accounts,"logs":j.logs,
         "preloaded_precompile_addresses":precompiles,"preloaded_coinbase":j.warm_addresses.coinbase(),
-        "preloaded_access_list":access,"journal_commit_projection":crate::execution::delta(&j.state),
+        "preloaded_access_list":access,"transient_storage":transient,
+        "transient_absent_value":"0x0","journal_commit_projection":crate::execution::delta(&j.state),
         "standalone_authenticated_state_root":false,"rcs_authority":false})
 }
 #[derive(Default)]
@@ -82,9 +87,8 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
     fn step(&mut self,i:&mut Interpreter,c:&mut EthEvmContext<&'db mut StrictDb>) {
         if !self.enabled{return;}
         let sequence=self.total;self.total+=1;let op=i.bytecode.opcode();
-        if matches!(op,0x5c|0x5d|0x5e){if let Some(a)=&mut self.advice{a.unsupported("transient/MCOPY resource adapter not implemented");}}
         if let Some(a)=&mut self.advice {a.step(i,&c.journaled_state,sequence,self.frames.last().copied());}
-        if matches!(op,0xf0|0xf5|0xff|0x49|0x4a|0x5c|0x5d|0x5e) {
+        if matches!(op,0xf0|0xf5|0xff|0x49|0x4a) {
             self.frontiers.push(json!({"sequence":sequence,"opcode":format!("0x{op:02x}"),
                 "reason":"current original-RCS frontend coverage requires explicit review"}));
         }

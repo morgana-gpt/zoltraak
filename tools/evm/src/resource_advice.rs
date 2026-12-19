@@ -1,19 +1,23 @@
 //! Bounded read-only resource observations; modern frontend coverage is explicit.
 //! No method receives mutable interpreter, journal or database access.
 use crate::db::StrictDb;
-use alloy_primitives::{Address, Bytes, B256, U256};
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use alloy_primitives::{Address, B256, Bytes, U256};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use revm::{
-    context::{journal::JournalInner, JournalEntry},
+    context::{JournalEntry, journal::JournalInner},
     interpreter::{
-        interpreter_types::Jumps, CallInputs, CallOutcome, Interpreter, InterpreterAction,
+        CallInputs, CallOutcome, Interpreter, InterpreterAction, interpreter_types::Jumps,
     },
 };
 type JournaledState = JournalInner<JournalEntry>;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 const MAX_RANGE_BYTES: usize = 1 << 20;
 const MAX_BLOB_BYTES: usize = 64 << 20;
@@ -62,6 +66,20 @@ struct Storage {
     journal_len: usize,
     host_access_after_operand_checks: bool,
 }
+struct Transient {
+    address: Address,
+    key: U256,
+    new: Option<U256>,
+    before: U256,
+    present_before: bool,
+    transaction_id: usize,
+}
+struct MemoryCopy {
+    source: U256,
+    destination: U256,
+    length: U256,
+    source_before: Result<Vec<u8>, String>,
+}
 struct Pending {
     key: Key,
     gas: u64,
@@ -69,6 +87,8 @@ struct Pending {
     ranges: Vec<Range>,
     sources: Vec<Source>,
     storage: Option<Storage>,
+    transient: Option<Transient>,
+    memory_copy: Option<MemoryCopy>,
     accounts: Vec<(Address, Result<Value, String>)>,
     operand_error: Option<String>,
 }
@@ -95,6 +115,7 @@ pub struct ResourceAdvice {
     last: BTreeMap<u64, Key>,
     calls: BTreeMap<u64, Call>,
     resumes: BTreeMap<u64, Resume>,
+    transient_keys: BTreeSet<(Address, U256)>,
     error: Option<String>,
 }
 fn stack(i: &Interpreter, n: usize) -> Result<U256> {
@@ -176,6 +197,7 @@ impl ResourceAdvice {
             last: BTreeMap::new(),
             calls: BTreeMap::new(),
             resumes: BTreeMap::new(),
+            transient_keys: BTreeSet::new(),
             error: None,
         }
     }
@@ -290,6 +312,25 @@ impl ResourceAdvice {
             }
         }
     }
+    // Read the actual transaction-local map, including keys erased by rollback.
+    // Missing entries mean zero in Revm's tload itself; this is not RCS advice
+    // authority and does not install a namespace12 row or assign a circuit clock.
+    fn transient_snapshot(&self, j: &JournaledState) -> Value {
+        let keys: BTreeSet<_> = self
+            .transient_keys
+            .iter()
+            .copied()
+            .chain(j.transient_storage.keys().copied())
+            .collect();
+        let rows = keys.into_iter().map(|(address, key)| {
+            let current = j.transient_storage.get(&(address, key));
+            json!({"address":address,"key":format!("{key:#x}"),
+                "current":format!("{:#x}",current.copied().unwrap_or_default()),"present":current.is_some()})
+        }).collect::<Vec<_>>();
+        json!({"journal_transaction_id":j.transaction_id,"rcs_namespace":12,
+            "rows":rows,"absent_value":"0x0","source":"revm_transaction_transient_storage",
+            "rcs_authority":false})
+    }
     fn step_inner(
         &mut self,
         i: &Interpreter,
@@ -335,7 +376,7 @@ impl ResourceAdvice {
                 "CREATE/SELFDESTRUCT frontend advice not implemented; actual opcode trace retained"
             );
         }
-        if !matches!(opcode,0x20|0x31|0x37|0x39|0x3b..=0x3f|0x47|0x51..=0x55|0xa0..=0xa4|0xf1..=0xf4|0xfa|0xfd)
+        if !matches!(opcode,0x20|0x31|0x37|0x39|0x3b..=0x3f|0x47|0x51..=0x55|0x5c..=0x5e|0xa0..=0xa4|0xf1..=0xf4|0xfa|0xfd)
         {
             return Ok(());
         }
@@ -346,6 +387,8 @@ impl ResourceAdvice {
             ranges: vec![],
             sources: vec![],
             storage: None,
+            transient: None,
+            memory_copy: None,
             accounts: vec![],
             operand_error: None,
         };
@@ -369,6 +412,20 @@ impl ResourceAdvice {
             match opcode {
                 0x51 | 0x52 => range("word", stack(i, 0)?, U256::from(32)),
                 0x53 => range("byte", stack(i, 0)?, U256::from(1)),
+                0x5e => {
+                    let destination = stack(i, 0)?;
+                    let source = stack(i, 1)?;
+                    let length = stack(i, 2)?;
+                    range("copy_source", source, length);
+                    range("copy_destination", destination, length);
+                    p.memory_copy = Some(MemoryCopy {
+                        source,
+                        destination,
+                        length,
+                        source_before: memory(i, source, length, true)
+                            .map_err(|e| format!("{e:#}")),
+                    });
+                }
                 0x20 | 0xa0..=0xa4 | 0xf3 | 0xfd => range("read", stack(i, 0)?, stack(i, 1)?),
                 0x37 | 0x39 | 0x3e => {
                     let offset = stack(i, 1)?;
@@ -427,6 +484,25 @@ impl ResourceAdvice {
                         journal_len: j.journal.len(),
                         // Fault-path frontier is reported by Trace; no unexecuted access is inferred.
                         host_access_after_operand_checks: false,
+                    });
+                }
+                0x5c | 0x5d => {
+                    let address = i.input.target_address;
+                    let key = stack(i, 0)?;
+                    let new = if opcode == 0x5d {
+                        Some(stack(i, 1)?)
+                    } else {
+                        None
+                    };
+                    let before = j.transient_storage.get(&(address, key));
+                    self.transient_keys.insert((address, key));
+                    p.transient = Some(Transient {
+                        address,
+                        key,
+                        new,
+                        before: before.copied().unwrap_or_default(),
+                        present_before: before.is_some(),
+                        transaction_id: j.transaction_id,
                     });
                 }
                 _ => (),
@@ -491,8 +567,28 @@ impl ResourceAdvice {
                 item["captured_length"] = json!(format!("{n:#x}"));
                 item["capture_is_word_aligned_context"] = json!(true);
                 let before = r.before.map_err(|e| anyhow!(e))?;
+                let after = memory(i, at, n, false)?;
+                if p.memory_copy.is_some() && r.role == "copy_destination" && !r.length.is_zero() {
+                    let within: usize = (r.offset - at)
+                        .try_into()
+                        .map_err(|_| anyhow!("MCOPY destination cover offset"))?;
+                    let length: usize = r
+                        .length
+                        .try_into()
+                        .map_err(|_| anyhow!("MCOPY destination cover length"))?;
+                    let end = within
+                        .checked_add(length)
+                        .context("MCOPY destination cover overflow")?;
+                    ensure!(
+                        end <= before.len()
+                            && end <= after.len()
+                            && before[..within] == after[..within]
+                            && before[end..] == after[end..],
+                        "MCOPY changed aligned destination neighbors"
+                    );
+                }
                 item["before_blob"] = self.blob(Bytes::from(before))?;
-                item["after_immediate_blob"] = self.blob(Bytes::from(memory(i, at, n, false)?))?;
+                item["after_immediate_blob"] = self.blob(Bytes::from(after))?;
                 item["before_zero_extension_is_vm_initialization"] = json!(true);
             } else {
                 item["not_executed"] = json!(true);
@@ -525,6 +621,55 @@ impl ResourceAdvice {
             }
             sources.push(item);
         }
+        let memory_copy = if let Some(copy) = p.memory_copy {
+            let mut item = json!({"source_offset":format!("{:#x}",copy.source),
+                "destination_offset":format!("{:#x}",copy.destination),"length":format!("{:#x}",copy.length),
+                "source_namespace":0,"destination_namespace":0,
+                "same_executing_frame":true,"overlap_semantics":"pre_instruction_source_snapshot"});
+            if executed {
+                let before = copy.source_before.map_err(|e| anyhow!(e))?;
+                ensure!(
+                    memory(i, copy.destination, copy.length, false)? == before,
+                    "MCOPY destination differs from the actual pre-copy source bytes"
+                );
+                item["source_before_blob"] = self.blob(Bytes::from(before))?;
+                item["copy_observed"] = json!(true);
+            } else {
+                item["not_executed"] = json!(true);
+                item["deferred_source_error"] = json!(copy.source_before.err());
+            }
+            item
+        } else {
+            Value::Null
+        };
+        let transient = if let Some(st) = p.transient {
+            ensure!(
+                st.transaction_id == j.transaction_id,
+                "transient instruction crossed transaction identity"
+            );
+            let current = j.transient_storage.get(&(st.address, st.key));
+            let after = current.copied().unwrap_or_default();
+            if executed {
+                if let Some(new) = st.new {
+                    ensure!(
+                        after == new,
+                        "TSTORE current transient value differs from operand"
+                    );
+                } else {
+                    ensure!(
+                        after == st.before && stack(i, 0)? == st.before,
+                        "TLOAD result differs from actual current transient value"
+                    );
+                }
+            }
+            json!({"address":st.address,"key":format!("{:#x}",st.key),"new_operand":st.new.map(|v|format!("{v:#x}")),
+                "before":{"current":format!("{:#x}",st.before),"present":st.present_before},
+                "after":{"current":format!("{after:#x}"),"present":current.is_some()},
+                "journal_transaction_id":st.transaction_id,"rcs_namespace":12,"access_observed":executed,
+                "source":"revm_transaction_transient_storage","rcs_authority":false})
+        } else {
+            Value::Null
+        };
         let storage = if let Some(st) = p.storage {
             let after = self.slot(j, st.address, st.key);
             let cache = j
@@ -567,7 +712,8 @@ impl ResourceAdvice {
         self.push(json!({"event":"resource_step","key":p.key,"gas_before":p.gas,"gas_after_opcode":i.gas.remaining(),
             "memory_bytes_before":p.memory_len,"memory_bytes_after_opcode":i.memory.len(),
             "instruction_result":super::trace::instruction_result(i),"operand_error":p.operand_error,
-            "memory":ranges,"immutable_sources":sources,"storage":storage,"accounts":accounts}))
+            "memory":ranges,"immutable_sources":sources,"memory_copy":memory_copy,
+            "storage":storage,"transient_storage":transient,"accounts":accounts}))
     }
     pub fn step_end(&mut self, i: &Interpreter, j: &JournaledState, frame: Option<u64>) {
         self.checked(|s| s.end_inner(i, j, frame.context("resource step_end lacks frame")?));
@@ -588,7 +734,8 @@ impl ResourceAdvice {
                 "scheme":format!("{:?}",inputs.scheme),"is_static":inputs.is_static,"gas_in":inputs.gas_limit,
                 "value":format!("{:#x}",inputs.call_value()),"calldata_blob":data,
                 "caller_account":s.optional_account(j,inputs.caller),"target_account":s.optional_account(j,inputs.target_address),
-                "return_memory_offset":inputs.return_memory_offset.start,"return_memory_length":inputs.return_memory_offset.len()}))?;
+                "return_memory_offset":inputs.return_memory_offset.start,"return_memory_length":inputs.return_memory_offset.len(),
+                "transient_storage":s.transient_snapshot(j)}))?;
             ensure!(s.calls.insert(frame,Call {parent,origin,input}).is_none(),"host call frame repeated");Ok(())
         });
     }
@@ -607,7 +754,8 @@ impl ResourceAdvice {
                 "result":format!("{:?}",outcome.result.result),"gas_out":outcome.result.gas.remaining(),
                 "refund_counter_before_cap":outcome.result.gas.refunded(),"returndata_blob":output,
                 "caller_account":s.optional_account(j,inputs.caller),"target_account":s.optional_account(j,inputs.target_address),
-                "return_memory_offset":outcome.memory_offset.start,"return_memory_length":outcome.memory_offset.len()}))?;
+                "return_memory_offset":outcome.memory_offset.start,"return_memory_length":outcome.memory_offset.len(),
+                "transient_storage":s.transient_snapshot(j)}))?;
             if let Some(parent)=call.parent {
                 let origin=call.origin.context("child call lacks source opcode key")?;
                 ensure!(s.resumes.insert(parent,Resume {origin,child:frame,offset:outcome.memory_offset.start,
@@ -621,9 +769,6 @@ impl ResourceAdvice {
         self.checked(|_| {
             bail!("CREATE frontend advice not implemented; actual opcode trace retained")
         });
-    }
-    pub fn unsupported(&mut self, reason: &str) {
-        self.error.get_or_insert_with(|| reason.to_owned());
     }
     pub fn write(
         self,
