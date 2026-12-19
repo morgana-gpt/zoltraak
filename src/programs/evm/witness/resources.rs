@@ -60,8 +60,8 @@ pub fn resource_clock(row: &[u64]) -> u64 {
     row[if row.len() == 9 { 4 } else { 10 }]
 }
 // Complete service fragments may contain a chain of same-tag cursors. Only
-// exact send/receive pairs cancel; one external record with multiplicity one
-// must remain on the selected side. This never chooses a row by guessed data.
+// exact send/receive pairs cancel; select the positive residual on this side.
+// The reverse selection and full message closure retain opposite-side checks.
 pub(crate) fn frontier(selected: &[Vec<u64>], opposite: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     let mut counts = BTreeMap::<Vec<u64>, i64>::new();
     for (rows, sign) in [(selected, 1), (opposite, -1)] {
@@ -69,7 +69,7 @@ pub(crate) fn frontier(selected: &[Vec<u64>], opposite: &[Vec<u64>], tag: u64) -
             *counts.entry(row.clone()).or_default() += sign;
         }
     }
-    let mut external = counts.into_iter().filter(|(_, count)| *count != 0);
+    let mut external = counts.into_iter().filter(|(_, count)| *count > 0);
     let (row, count) = external
         .next()
         .ok_or_else(|| invalid(format!("missing external generated tag {tag}")))?;
