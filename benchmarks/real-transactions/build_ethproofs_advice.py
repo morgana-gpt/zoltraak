@@ -148,7 +148,7 @@ def main():
             CARGO_BUILD_JOBS='4', RAYON_NUM_THREADS='4', OMP_NUM_THREADS='4',
             OMP_THREAD_LIMIT='4', OMP_DYNAMIC='FALSE', TMPDIR=str(temporary),
             RUSTFLAGS='', CARGO_ENCODED_RUSTFLAGS='')
-        command = [str(args.cargo.resolve()), 'build', '--release', '--locked', '--jobs', '4',
+        command = [str(args.cargo.resolve()), 'build', '--release', '--locked', '--offline', '--jobs', '4',
             '--manifest-path', str(root / CRATE / 'Cargo.toml'), '--target-dir', str(target)]
         manifest = dict(schema_version=1, scope=__doc__, completed=False,
             source_commit=args.source_commit, sources={name: pin(root / name) for name in files},
