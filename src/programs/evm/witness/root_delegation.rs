@@ -103,7 +103,7 @@ fn read(
     Ok(row)
 }
 
-fn native(address: [u64; 3]) -> bool {
+pub(super) fn native(address: [u64; 3]) -> bool {
     address[1] == 0 && address[2] == 0 && ((1..=17).contains(&address[0]) || address[0] == 256)
 }
 
