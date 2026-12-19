@@ -9,7 +9,7 @@ use alloy_evm::{
     },
     Evm, EvmEnv,
 };
-use alloy_primitives::{keccak256, Bloom, Bytes, Sealable};
+use alloy_primitives::{keccak256, Bloom, Bytes};
 use alloy_rpc_types_debug::ExecutionWitness;
 use anyhow::{ensure, Context, Result};
 use reth_chainspec::{EthChainSpec, MAINNET};
@@ -133,7 +133,7 @@ pub fn execute_for_witness(
             .body
             .withdrawals
             .as_ref()
-            .map(|w| Cow::Borrowed(w.as_ref())),
+            .map(|w| Cow::Borrowed(w.as_slice())),
         extra_data: block.header.extra_data.clone(),
         tx_count_hint: Some(txs.len()),
         slot_number: None,

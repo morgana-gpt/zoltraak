@@ -95,13 +95,16 @@ Exact source/dependency policy:
 
 The Reth locator matches tries' publisher workspace so it resolves to one
 source identity; the resolved lock records the exact commit. The source-only
-metadata gate resolved 416 packages including this local crate, with exactly
+locked graph contains 413 packages including this local crate, with exactly
 one Reth git identity, one Revm38/state11.0.1/bytecode10.0.0 graph and one shared
 Alloy primitives1.6.0. Cargo.lock SHA256 is
-22940e1d2233ead845b89895711fcf341867e73f3b5cef2e3b498fc084402b58.
-Registry checksums and transitive versions are in Cargo.lock. The canonical
-move changes only the local root package name; every dependency record is
-exactly identical to the preceding generic source lock.
+3ea42f2b2befd67e8fac86c33f34dd32b217816c40e985450dc1b69cbd8d4103.
+Registry checksums and transitive versions are in Cargo.lock. The first compilation exposed incompatible RLP0.3.15/derive0.3.17 resolution.
+The derive lock is corrected to publisher-pinned0.3.15; direct dependencies
+are unchanged. The analogous TransactionEnvelope derive mismatch is corrected
+by locking alloy-tx-macros to publisher2.0.0 rather than2.9.0. Reth
+HashBuilder layout requires publisher alloy-trie0.9.5 rather than0.9.9;
+this transitive correction also retains all direct dependency versions.
 As in the publisher graph, the Revm database has alloy-eips1.8.3 while the
 executor uses2.0.0; shared primitives and Revm resolve once.
 No optional balance/gas/base-fee/EIP3607 checks are disabled.
@@ -137,12 +140,18 @@ after the actual upstream update and header comparison.
 RCS/saved-witness/consensus/full-block acceptance flags
 remain false; native execution does not establish those obligations.
 
-This generic refactor is source/dependency-only and uncompiled. No build,
-cargo check, replay, tests or proof was run for it. The library exposes the
-internal host-side
+The canonical tool has passed a locked optimized release build with four
+Cargo jobs and target-cpu=native, using HDD target/tmp paths and an aggregate
+24GiB RSS guard. The first builds exposed transitive macro/trie compatibility
+mismatches; the corrected lock uses publisher alloy-rlp-derive0.3.15,
+alloy-tx-macros2.0.0 and alloy-trie0.9.5. No direct dependency version changed.
+The only local API correction borrows withdrawals as a slice; unused imports
+were removed. No third-party source was patched.
+
+No actual block execution, replay, tests or proof has run for this tool yet.
+The library exposes the internal host-side
 `execute_for_witness(MainnetOsaka, signed_block, ExecutionWitness, LinkedHistory,
-output, provenance)` stage; the sole existing command is a thin data/pin I/O
-boundary. No block/count/input SHA is an execution constant. The returned
-report and output files are native execution/advice results, not a saved RCS
-witness. The next validation is root-coordinated compilation and actual
-execution; no successful execution result is claimed by this source leaf.
+output, provenance)` stage; the sole command is the thin data/pin I/O boundary.
+The returned report and files are native execution/advice results, not a saved
+RCS witness. Actual execution, final-root and RCS proof outcomes remain to be
+validated separately.

@@ -1,5 +1,5 @@
 use alloy_consensus::{Block, Header, TxEnvelope};
-use alloy_primitives::{Bytes, Sealable, B256};
+use alloy_primitives::{Bytes, B256};
 use alloy_rlp::{Decodable, Encodable};
 use anyhow::{ensure, Context, Result};
 use serde::Deserialize;
