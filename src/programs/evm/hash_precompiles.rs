@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 type MemoryKey = (u64, u64, u64);
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct HashPrecompileJob {
     pub run: u64,
