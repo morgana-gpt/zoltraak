@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type NodePreimages = BTreeMap<[u64; 4], Vec<u8>>;
 
 /// Same empty-code digest used by the account codec and code manifest source.
-const EMPTY_CODE_HASH: [u64; 4] = [
+pub(super) const EMPTY_CODE_HASH: [u64; 4] = [
     0x7bfad8045d85a470,
     0xe500b653ca82273b,
     0x927e7db2dcc703c0,
@@ -86,7 +86,9 @@ fn endpoint(value: [u64; 4]) -> AccountFieldEndpoint {
     }
 }
 
-fn manifests(catalogue: &CatalogueState) -> Result<BTreeMap<[u64; 4], ManifestEndpoint>> {
+pub(super) fn manifests(
+    catalogue: &CatalogueState,
+) -> Result<BTreeMap<[u64; 4], ManifestEndpoint>> {
     let mut result = BTreeMap::new();
     let mut handles = BTreeSet::new();
     for (&digest, &handle) in &catalogue.code_handles {
@@ -118,7 +120,7 @@ fn manifests(catalogue: &CatalogueState) -> Result<BTreeMap<[u64; 4], ManifestEn
     }
     Ok(result)
 }
-fn code_identity(
+pub(super) fn code_identity(
     digest: [u64; 4],
     manifests: &BTreeMap<[u64; 4], ManifestEndpoint>,
 ) -> Result<CodeIdentity> {
@@ -131,6 +133,52 @@ fn code_identity(
         handle: manifest.handle,
         size: manifest.size,
     })
+}
+
+pub(super) fn auxiliary_values(
+    input: &ProviderInput,
+) -> Result<BTreeMap<(u64, [u64; 3], [u64; 4]), &AuxiliaryValue>> {
+    let mut auxiliary = BTreeMap::new();
+    for value in &input.auxiliary {
+        require(
+            (12..=14).contains(&value.namespace)
+                && value.owner[2] <= u64::from(u32::MAX)
+                && (value.namespace != 14 || value.key == [0; 4])
+                && (value.namespace == 12 || (value.value[0] <= 1 && value.value[1..] == [0; 3])),
+            "auxiliary namespace/address/key/value shape differs",
+        )?;
+        require(
+            auxiliary
+                .insert((value.namespace, value.owner, value.key), value)
+                .is_none(),
+            "duplicate requested auxiliary state key",
+        )?;
+    }
+    Ok(auxiliary)
+}
+
+pub(super) fn auxiliary_job(
+    catalogue: &CatalogueState,
+    input: &ProviderInput,
+) -> Result<RootAuxiliaryJob> {
+    let auxiliary = auxiliary_values(input)?;
+    let auxiliary = RootAuxiliaryJob {
+        admission: serde_json::from_value(serde_json::to_value(&catalogue.admission)?)?,
+        state: auxiliary
+            .into_values()
+            .map(|value| StateClosingEndpoint {
+                namespace: value.namespace,
+                owner: value.owner,
+                key: value.key,
+                timestamp: 0,
+                value: value.value,
+            })
+            .collect(),
+        input_timestamps: vec![],
+        history_timestamps: vec![],
+        environment_timestamps: [0; 11],
+    };
+    Ok(auxiliary)
 }
 
 /// Build provider jobs for the literal catalogue admission and supplied P/Q cut.
@@ -174,22 +222,7 @@ pub fn build(
         )?;
     }
     let manifests = manifests(catalogue)?;
-    let mut auxiliary = BTreeMap::new();
-    for value in &input.auxiliary {
-        require(
-            (12..=14).contains(&value.namespace)
-                && value.owner[2] <= u64::from(u32::MAX)
-                && (value.namespace != 14 || value.key == [0; 4])
-                && (value.namespace == 12 || (value.value[0] <= 1 && value.value[1..] == [0; 3])),
-            "auxiliary namespace/address/key/value shape differs",
-        )?;
-        require(
-            auxiliary
-                .insert((value.namespace, value.owner, value.key), value)
-                .is_none(),
-            "duplicate requested auxiliary state key",
-        )?;
-    }
+    let auxiliary = auxiliary_values(input)?;
     let mut addresses = BTreeSet::new();
     let mut accounts = Vec::with_capacity(input.accounts.len());
     for account in &input.accounts {
@@ -300,21 +333,6 @@ pub fn build(
         accounts,
         manifests: manifests.into_values().collect(),
     };
-    let auxiliary = RootAuxiliaryJob {
-        admission: serde_json::from_value(serde_json::to_value(&catalogue.admission)?)?,
-        state: auxiliary
-            .into_values()
-            .map(|value| StateClosingEndpoint {
-                namespace: value.namespace,
-                owner: value.owner,
-                key: value.key,
-                timestamp: 0,
-                value: value.value,
-            })
-            .collect(),
-        input_timestamps: vec![],
-        history_timestamps: vec![],
-        environment_timestamps: [0; 11],
-    };
+    let auxiliary = auxiliary_job(catalogue, input)?;
     Ok((trie, auxiliary))
 }
