@@ -159,7 +159,7 @@ pub struct RootCompletion {
     pub initial_kv: Vec<Vec<u64>>,
     /// Surviving post-fragment KV histories after undo, excluding retired keys.
     pub final_kv: Vec<Vec<u64>>,
-    /// The supplied lease72 and head21 are consumed without replacements.
+    /// Actual head21 plus CALL72/constructor92 when supplied, all consumed.
     pub retired_owned: Vec<Vec<u64>>,
     /// Pre-fragment count17 row/key to retire; undo may internally restore count0.
     pub retired_kv: Vec<Vec<u64>>,
@@ -167,15 +167,71 @@ pub struct RootCompletion {
     pub public_outputs: Vec<Vec<u64>>,
 }
 
-/// Inputs must be the actual emitted halt16, retained root lease72 and current
-/// head21. Callbacks expose only already generated current histories. This
-/// helper does not execute STOP, authorize missing providers, choose a root or
-/// allocator endpoint, or certify that supplied boundary rows have producers.
+/// Complete an actual halt16 with its real CALL72 or constructor92 token.
+/// Nonempty constructor deployment is rejected until its genuine runtime
+/// loader/install/provider continuation is implemented.
 pub fn execute(
     program: &Program,
     names: &[String],
     halt: &[u64],
     lease: &[u64],
+    head: &[u64],
+    expected: PublicClaims,
+    lookup_ram: impl FnMut(MemoryKey) -> Result<Option<Vec<u64>>>,
+    lookup_kv: impl FnMut(u64, [u64; 3], u64, [u64; 4]) -> Result<Option<Vec<u64>>>,
+) -> Result<RootCompletion> {
+    execute_inner(
+        program,
+        names,
+        halt,
+        Some(lease),
+        head,
+        expected,
+        lookup_ram,
+        lookup_kv,
+    )
+}
+/// Enumerate only actual undo keys for a direct source-produced root result.
+pub fn required_result_rollback_resources(
+    result: &[u64],
+    head: &[u64],
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<Vec<ResourceKey>> {
+    require(
+        result.len() == 10 && result[0] == 71 && result[3] != 0 && result[4] <= 2 && result[6] == 0,
+        "root rollback preflight requires actual ordinary result71",
+    )?;
+    require(
+        head.len() == 4 && head[..2] == [21, result[1]] && head[2] <= result[3],
+        "root result rollback preflight lacks actual head21",
+    )?;
+    if result[4] == 0 {
+        return Ok(vec![]);
+    }
+    rollback::required_resources(&[9, result[1], result[3], head[3], 0, result[2]], |key| {
+        lookup(key)
+    })
+}
+/// Complete a source-produced result71, such as root creation collision.
+/// No fake halt or CALL token is introduced; the actual71 is the input cut.
+pub fn execute_result(
+    program: &Program,
+    names: &[String],
+    result: &[u64],
+    head: &[u64],
+    expected: PublicClaims,
+    lookup_ram: impl FnMut(MemoryKey) -> Result<Option<Vec<u64>>>,
+    lookup_kv: impl FnMut(u64, [u64; 3], u64, [u64; 4]) -> Result<Option<Vec<u64>>>,
+) -> Result<RootCompletion> {
+    execute_inner(
+        program, names, result, None, head, expected, lookup_ram, lookup_kv,
+    )
+}
+fn execute_inner(
+    program: &Program,
+    names: &[String],
+    packet: &[u64],
+    lease: Option<&[u64]>,
     head: &[u64],
     expected: PublicClaims,
     mut lookup_ram: impl FnMut(MemoryKey) -> Result<Option<Vec<u64>>>,
@@ -184,57 +240,86 @@ pub fn execute(
     require(
         names.len() == program.source.components.len()
             && names.iter().collect::<BTreeSet<_>>().len() == names.len(),
-        "root completion names differ from the fixed Program",
+        "root completion names differ from the actual Program",
+    )?;
+    // A scalar field view, never an emitted/assumed protocol packet.
+    let fields: [u64; 8] = match (packet.first(), lease) {
+        (Some(16), Some(_)) if packet.len() == 9 => packet[1..].try_into().unwrap(),
+        (Some(71), None) if packet.len() == 10 && packet[6] == 0 => [
+            packet[1], packet[2], packet[3], packet[4], packet[5], packet[7], packet[8], packet[9],
+        ],
+        _ => {
+            return Err(missing(
+                "root completion needs actual halt16/token or ordinary result71",
+            ));
+        }
+    };
+    let (run, frame, clock) = (fields[0], fields[1], fields[2]);
+    require(
+        frame != 0 && clock != 0 && fields[3] <= 2 && fields[4] <= u64::from(u32::MAX),
+        "root result identity/status/gas differs",
     )?;
     require(
-        halt.len() == 9
-            && halt[0] == 16
-            && halt[2] != 0
-            && halt[3] != 0
-            && halt[4] <= 2
-            && halt[5] <= u64::from(u32::MAX),
-        "root completion requires an actual ordinary halt16",
-    )?;
-    require(
-        halt[4] != 2 || halt[5..9] == [0; 4],
-        "exceptional root halt must burn gas and have empty output",
-    )?;
-    let (run, frame, clock) = (halt[1], halt[2], halt[3]);
-    require(
-        lease == [72, run, frame],
-        "root halt does not match the retained root lease72",
+        fields[3] != 2 || fields[4..] == [0; 4],
+        "exceptional root result must burn gas and have empty output",
     )?;
     require(
         head.len() == 4 && head[..2] == [21, run] && head[2] <= clock,
-        "root settlement lacks the actual current owned head21",
+        "root settlement lacks actual owned head21",
     )?;
     require(
-        (halt[8] == 0 && halt[6..8] == [0, 0]) || (halt[8] != 0 && halt[6] == frame),
-        "root completion return view is not canonical ordinary frame RAM",
+        (fields[7] == 0 && fields[5..7] == [0, 0]) || (fields[7] != 0 && fields[5] == frame),
+        "root completion output is not its canonical ordinary RAM view",
     )?;
-    let (adapter_frames, adapter_step) =
-        invoke(program, names, "root_halt_adapter", halt[1..].to_vec())?;
-    let adapter_messages = validate::word_messages(&program.source, &adapter_frames)?;
-    let result = one(&adapter_messages.sends, 71)?;
-    require(
-        adapter_messages.receives.len() == 2
-            && adapter_messages.receives.contains(&halt.to_vec())
-            && adapter_messages.receives.contains(&lease.to_vec())
-            && result
-                == [
-                    71, run, frame, clock, halt[4], halt[5], 0, halt[6], halt[7], halt[8],
-                ],
-        "root halt adapter changed the actual result fields/lease",
-    )?;
-    let mut frames = adapter_frames;
-    let mut steps = vec![adapter_step];
+    let (mut frames, mut steps, result) = if let Some(token) = lease {
+        let (name, inputs) = if token == [72, run, frame] {
+            ("root_halt_adapter", fields.to_vec())
+        } else {
+            require(
+                token.len() == 7 && token[..2] == [92, run] && token[3] == frame,
+                "root halt does not match actual CALL72/constructor92",
+            )?;
+            require(
+                fields[3] != 0 || fields[7] == 0,
+                "nonempty root CREATE runtime needs the real loader/install/provider coordinator",
+            )?;
+            let mut inputs = token[1..].to_vec();
+            inputs.extend_from_slice(&fields[2..]);
+            (
+                if fields[3] == 0 {
+                    "root_creation_empty_success"
+                } else {
+                    "root_creation_failure"
+                },
+                inputs,
+            )
+        };
+        let (frames, step) = invoke(program, names, name, inputs)?;
+        let messages = validate::word_messages(&program.source, &frames)?;
+        let result = one(&messages.sends, 71)?;
+        require(
+            messages.receives.len() == 2
+                && messages.receives.contains(&packet.to_vec())
+                && messages.receives.contains(&token.to_vec())
+                && messages.sends.len() == 1
+                && result
+                    == [
+                        71, run, frame, clock, fields[3], fields[4], 0, fields[5], fields[6],
+                        fields[7],
+                    ],
+            "root adapter changed the actual result/token cut",
+        )?;
+        (frames, vec![step], result)
+    } else {
+        (vec![vec![]; names.len()], vec![], packet.to_vec())
+    };
     let mut settle_inputs = result[1..].to_vec();
     let mut initial_memory_undo = BTreeMap::new();
     let mut final_memory_undo = BTreeMap::new();
     let mut initial_kv_map = BTreeMap::new();
     let mut final_kv_map = BTreeMap::new();
     let settled_row;
-    if halt[4] == 0 {
+    if fields[3] == 0 {
         let refund = read_ram(&mut lookup_ram, (4, frame, 0x103))?;
         require(
             refund[4] < clock && refund[6..9] == [0; 3],
@@ -255,11 +340,11 @@ pub fn execute(
                     frame,
                     settled_clock,
                     0,
-                    halt[5],
+                    fields[4],
                     0,
-                    halt[6],
-                    halt[7],
-                    halt[8],
+                    fields[5],
+                    fields[6],
+                    fields[7],
                     refund[5],
                 ],
             "root settlement changed output, gas or raw refund",
@@ -282,7 +367,7 @@ pub fn execute(
                 && cursor == [9, run, clock, head[3], 0, frame]
                 && pending
                     == [
-                        87, run, frame, halt[4], halt[5], 0, halt[6], halt[7], halt[8],
+                        87, run, frame, fields[3], fields[4], 0, fields[5], fields[6], fields[7],
                     ],
             "root failure emitted another rollback scope/result",
         )?;
@@ -330,12 +415,12 @@ pub fn execute(
                         run,
                         frame,
                         reverted.completion[3],
-                        halt[4],
-                        halt[5],
+                        fields[3],
+                        fields[4],
                         0,
-                        halt[6],
-                        halt[7],
-                        halt[8],
+                        fields[5],
+                        fields[6],
+                        fields[7],
                         0,
                     ],
             "root rollback settlement changed output, gas, status or refund",
@@ -374,7 +459,7 @@ pub fn execute(
     )?;
     let log_count = count[11] as u32;
     require(
-        halt[4] == 0 || log_count == 0,
+        fields[3] == 0 || log_count == 0,
         "failed root rollback did not restore the initial empty log prefix",
     )?;
     require(
@@ -384,7 +469,7 @@ pub fn execute(
     let mut metadata = Vec::with_capacity(log_count as usize);
     let mut metadata_before = BTreeMap::new();
     let mut source_keys = BTreeSet::new();
-    add_range(&mut source_keys, halt[6], halt[7], halt[8])?;
+    add_range(&mut source_keys, fields[5], fields[6], fields[7])?;
     for index in 0..log_count {
         let mut cells = Vec::with_capacity(6);
         for cell in 0..6 {
@@ -454,9 +539,9 @@ pub fn execute(
             status: settled_row[4],
             unused_gas: settled_row[5],
             output_namespace: 0,
-            output_owner: halt[6],
-            output_offset: halt[7],
-            output_size: halt[8],
+            output_owner: fields[5],
+            output_offset: fields[6],
+            output_size: fields[7],
             refund_bits: settled_row[10],
         },
         log_count: LogCountEndpoint {
@@ -527,7 +612,7 @@ pub fn execute(
             .ok_or_else(|| missing("root completion lost a final RAM history"))?;
         require(
             new[4] > old[4]
-                && ((halt[4] != 0 && matches!(key.0, 8..=10)) || new[5..9] == old[5..9]),
+                && ((fields[3] != 0 && matches!(key.0, 8..=10)) || new[5..9] == old[5..9]),
             "root completion changed a readonly value or failed to advance its history",
         )?;
     }
@@ -542,18 +627,24 @@ pub fn execute(
             .iter()
             .map(|event| event.to_tuple(run)),
     );
-    let retired_owned = vec![lease.to_vec(), head.to_vec()];
+    let mut retired_owned = vec![head.to_vec()];
+    if let Some(token) = lease {
+        retired_owned.insert(0, token.to_vec());
+    }
     let retired_kv = vec![initial_kv_map[&count_key].clone()];
     let initial_kv = initial_kv_map.into_values().collect::<Vec<_>>();
     let final_kv = final_kv_map.into_values().collect::<Vec<_>>();
-    let mut initial_boundary = vec![halt.to_vec(), lease.to_vec(), head.to_vec()];
+    let mut initial_boundary = vec![packet.to_vec(), head.to_vec()];
+    if let Some(token) = lease {
+        initial_boundary.insert(1, token.to_vec());
+    }
     initial_boundary.extend(initial_kv.iter().cloned());
     initial_boundary.extend(initial_memory.iter().cloned());
     let mut final_boundary = public_outputs.clone();
     final_boundary.extend(final_memory.iter().cloned());
     final_boundary.extend(final_kv.iter().cloned());
     let report = json!({"scope":"conditional ordinary root completion including source-owned rollback; complete MessageClaim still required",
-        "root_halt":halt,"consumed_root_lease":lease,"retired_head":head,"execution_result":result,
+        "root_terminal":packet,"consumed_root_lease":lease,"retired_head":head,"execution_result":result,
         "settled":settled_row,"public":public.report,"retired_kv":retired_kv,
         "initial_memory":initial_memory,"final_memory":final_memory,
         "initial_kv":initial_kv,"final_kv":final_kv,

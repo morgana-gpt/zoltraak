@@ -13,9 +13,14 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 #[path = "root_completion.rs"]
 mod completion;
+#[path = "root_creation.rs"]
+mod creation;
 #[path = "root_delegation.rs"]
 pub(crate) mod delegation;
-pub use completion::{RootCompletion, execute as complete};
+pub use completion::{
+    RootCompletion, execute as complete, execute_result as complete_result,
+    required_result_rollback_resources,
+};
 pub type Frames = Vec<Vec<Vec<u64>>>;
 pub type ProviderJobs = (
     trie_accounts::AccountTraversalJob,
@@ -35,6 +40,11 @@ pub struct RootLimits {
     pub journal_final_clock: u64,
     pub log_words: u64,
 }
+/// CALL's state cut includes its transaction nonce advance. CREATE's old_root
+/// is the actual pre-create state: root_create_sender advances the nonce before
+/// the reversible constructor journal. Admission must include the canonical
+/// predicted creation address in its public warm set; the raw host hook's
+/// journal warmth is not itself an authenticated RCS auxiliary provider.
 pub struct RootEntryJob {
     pub admission: admitted_message::AdmittedMessage,
     pub initial_allocator: [u64; 2],
@@ -59,6 +69,8 @@ pub enum RootStart {
     Running(ExecutionControl),
     EmptyHalt(Vec<u64>),
     Native(Vec<u64>),
+    /// Actual root collision result71, with no constructor92 or CALL72.
+    ExecutionResult(Vec<u64>),
 }
 pub struct RootEntry {
     pub state: CatalogueState,
@@ -79,7 +91,7 @@ impl RootEntry {
         let mut demands = BTreeMap::new();
         let mut journal = None;
         for (row, count) in self.state.balance.iter().filter(|(_, count)| **count > 0) {
-            if matches!(row.first(), Some(21 | 27 | 72)) {
+            if matches!(row.first(), Some(21 | 27 | 72 | 92)) {
                 require(
                     *count == 1 && owned.insert(row[0], row.clone()).is_none(),
                     "root owned packet is not unique",
@@ -100,9 +112,9 @@ impl RootEntry {
         }
         let (control, pending) = match &self.start {
             RootStart::Running(control) => (control.to_tuple()?, None),
-            RootStart::EmptyHalt(packet) | RootStart::Native(packet) => {
-                (vec![], Some(packet.clone()))
-            }
+            RootStart::EmptyHalt(packet)
+            | RootStart::Native(packet)
+            | RootStart::ExecutionResult(packet) => (vec![], Some(packet.clone())),
         };
         let mut ledger = super::resources::Ledger::new(
             self.state.memory.clone(),
@@ -779,9 +791,13 @@ pub fn generate(
                 .len()
                 == names.len()
             && job.initial_allocator[0] == 27
-            && job.initial_allocator[1] != 0
-            && matches!(job.admission.kind, admitted_message::MessageKind::Call),
-        "root entry directory/allocator mismatch or unimplemented CREATE entry",
+            && job.initial_allocator[1] != 0,
+        "root entry directory/allocator mismatch",
+    )?;
+    let creation = matches!(job.admission.kind, admitted_message::MessageKind::Create);
+    require(
+        !creation || job.admission.input.bytes.is_empty(),
+        "nonempty root CREATE initcode requires the real snapshot/scanner and late-manifest coordinator",
     )?;
     let normalized = admitted_message::normalize(&job.admission)?;
     let mut images = BTreeMap::new();
@@ -848,6 +864,16 @@ pub fn generate(
     )?;
     let providers = make_provider_jobs(&builder.prelude)?;
     builder.install_providers(providers, (job.old_root, job.new_root))?;
+    if creation {
+        let (start, target) = builder.create_empty(&pending)?;
+        return Ok(RootEntry {
+            state: builder.prelude,
+            start,
+            execution_code_address: target,
+            execution_code_hash: None,
+            current_resources: builder.current_kv.into_values().collect(),
+        });
+    }
     let recipient = builder.current_account(builder.prelude.admission.target, 2)?;
     let metadata: [u64; 4] = recipient[11..15].try_into().unwrap();
     let pending = builder.resolve_root(&pending, metadata)?;

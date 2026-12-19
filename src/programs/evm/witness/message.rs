@@ -255,21 +255,34 @@ fn completion_resources(
     halt: &[u64],
     head: &[u64],
 ) -> Result<()> {
-    require(halt.len() == 9 && halt[0] == 16, "root halt schema differs")?;
+    let (run, frame, status, owner, offset, size) = match halt.first() {
+        Some(16) if halt.len() == 9 => (halt[1], halt[2], halt[4], halt[6], halt[7], halt[8]),
+        Some(71) if halt.len() == 10 && halt[6] == 0 => {
+            (halt[1], halt[2], halt[4], halt[7], halt[8], halt[9])
+        }
+        _ => {
+            return Err(invalid(
+                "root completion needs actual halt16 or ordinary result71",
+            ));
+        }
+    };
     let mut keys = vec![];
-    ram_range(&mut keys, halt[6], halt[7], halt[8])?;
-    if halt[4] == 0 {
+    ram_range(&mut keys, owner, offset, size)?;
+    if status == 0 {
         keys.push(ResourceKey::Memory {
             namespace: 4,
-            owner: halt[2],
+            owner: frame,
             index: 0x103,
         });
     } else {
         // First supply source-requested journal cells, then decode their actual
         // undo targets. Missing target KV never becomes a declaration default.
         loop {
-            let requested =
-                execute::required_root_rollback_resources(halt, head, |key| ledger.lookup(key))?;
+            let requested = if halt[0] == 16 {
+                execute::required_root_rollback_resources(halt, head, |key| ledger.lookup(key))?
+            } else {
+                root::required_result_rollback_resources(halt, head, |key| ledger.lookup(key))?
+            };
             if !supply(program, names, ledger, steps, requested)? {
                 break;
             }
@@ -277,7 +290,7 @@ fn completion_resources(
     }
     let count_key = ResourceKey::Kv {
         kind: 17,
-        owner: [halt[1], 0, 0],
+        owner: [run, 0, 0],
         scope: 0,
         key: [0; 4],
     };
@@ -290,21 +303,21 @@ fn completion_resources(
     )?;
     // Failed execution rolls back all logs. Its completion engine performs the
     // real rollback; the prefragment count still remains in initial_kv.
-    if halt[4] == 0 {
+    if status == 0 {
         let metadata_words = count[11]
             .checked_mul(6)
             .ok_or_else(|| invalid("log metadata extent overflow"))?;
         keys.extend((0..metadata_words).map(|index| ResourceKey::Memory {
             namespace: 21,
-            owner: halt[1],
+            owner: run,
             index,
         }));
     }
     supply(program, names, ledger, steps, keys)?;
-    if halt[4] == 0 {
+    if status == 0 {
         let mut snapshots = vec![];
         for index in 0..count[11] {
-            let descriptor = ledger.read(21, halt[1], 6 * index + 1)?;
+            let descriptor = ledger.read(21, run, 6 * index + 1)?;
             ram_range(&mut snapshots, descriptor[5], 0, descriptor[6])?;
         }
         supply(program, names, ledger, steps, snapshots)?;
@@ -367,18 +380,33 @@ fn install_completion(ledger: &mut Ledger, completion: &RootCompletion) -> Resul
         initial.len() == final_rows.len() + retired.len(),
         "root completion loses a current resource",
     )?;
+    let mut expected_flags = BTreeSet::from([21]);
+    for flag in [72, 92] {
+        if ledger.owned.contains_key(&flag) {
+            expected_flags.insert(flag);
+        }
+    }
+    require(
+        expected_flags.len() <= 2
+            && (expected_flags.len() != 1
+                || ledger
+                    .pending
+                    .as_ref()
+                    .is_some_and(|packet| packet.first() == Some(&71))),
+        "root completion has ambiguous/missing actual lifecycle ownership",
+    )?;
     let mut retired_flags = BTreeSet::new();
     for row in &completion.retired_owned {
         require(
-            matches!(row.first(), Some(21 | 72))
+            matches!(row.first(), Some(21 | 72 | 92))
                 && ledger.owned.get(&row[0]) == Some(row)
                 && retired_flags.insert(row[0]),
             "root completion retires an unowned packet",
         )?;
     }
     require(
-        retired_flags == BTreeSet::from([21, 72]),
-        "root completion must consume actual21 and72 exactly once",
+        retired_flags == expected_flags,
+        "root completion must consume actual head and CALL/constructor token exactly once",
     )?;
     for (key, row) in final_rows {
         match key {
@@ -405,7 +433,7 @@ fn install_completion(ledger: &mut Ledger, completion: &RootCompletion) -> Resul
     Ok(())
 }
 
-/// Execute supported source conformations until the actual root lease closes,
+/// Execute supported source conformations until the actual root result closes,
 /// then regenerate every provider promise and validate one complete typed plan.
 /// Unsupported opcode/phase/provider domains return an error, never a fragment.
 pub fn generate(
@@ -424,21 +452,58 @@ pub fn generate(
     let (old_root, new_root) = (job.old_root, job.new_root);
     let entry = root::generate(program, names, job, make_provider_jobs)?;
     let mut ledger = entry.ledger()?;
-    let lease = ledger
-        .owned
-        .get(&72)
-        .ok_or_else(|| invalid("root entry emits no actual lease72"))?
-        .clone();
+    let mut tokens = [72, 92]
+        .into_iter()
+        .filter_map(|flag| ledger.owned.get(&flag).cloned());
+    let lease = tokens.next();
     require(
-        lease.len() == 3 && lease[0] == 72 && lease[1] == entry.state.admission.run,
-        "root lease identity differs",
+        tokens.next().is_none(),
+        "root entry emits multiple lifecycle tokens",
     )?;
+    require(
+        match entry.state.admission.kind {
+            crate::programs::evm::admitted_message::MessageKind::Call => {
+                lease.as_ref().is_some_and(|row| row.first() == Some(&72))
+            }
+            crate::programs::evm::admitted_message::MessageKind::Create => {
+                lease.as_ref().is_none_or(|row| row.first() == Some(&92))
+            }
+        },
+        "root lifecycle token differs from admitted message kind",
+    )?;
+    let root_frame = if let Some(token) = &lease {
+        if token.first() == Some(&72) {
+            require(
+                token.len() == 3 && token[1] == entry.state.admission.run,
+                "CALL root token identity differs",
+            )?;
+            token[2]
+        } else {
+            require(
+                token.len() == 7
+                    && token[1] == entry.state.admission.run
+                    && token[2] == entry.state.admission.generation,
+                "constructor root token identity differs",
+            )?;
+            token[3]
+        }
+    } else {
+        let result = ledger
+            .pending
+            .as_ref()
+            .ok_or_else(|| invalid("root has no lifecycle token/result"))?;
+        require(
+            result.len() == 10 && result[0] == 71 && result[1] == entry.state.admission.run,
+            "tokenless root entry must own its actual collision result71",
+        )?;
+        result[2]
+    };
     let mut steps = entry.state.steps;
     let admission = entry.state.admission;
     let mut native_receipts = vec![];
     loop {
         if let Some(packet) = ledger.pending.clone() {
-            if packet.first() == Some(&16) && packet.get(2) == Some(&lease[2]) {
+            if matches!(packet.first(), Some(16 | 71)) && packet.get(2) == Some(&root_frame) {
                 require(
                     ledger.child_leases.is_empty(),
                     "root halt leaves active child leases",
@@ -449,29 +514,51 @@ pub fn generate(
                     .ok_or_else(|| invalid("root halt lacks actual head21"))?
                     .clone();
                 completion_resources(program, names, &mut ledger, &mut steps, &packet, &head)?;
-                let completion = root::complete(
-                    program,
-                    names,
-                    &packet,
-                    &lease,
-                    &head,
-                    expected.clone(),
-                    |key| {
-                        ledger.lookup(&ResourceKey::Memory {
-                            namespace: key.0,
-                            owner: key.1,
-                            index: key.2,
-                        })
-                    },
-                    |kind, owner, scope, key| {
-                        ledger.lookup(&ResourceKey::Kv {
-                            kind,
-                            owner,
-                            scope,
-                            key,
-                        })
-                    },
-                )?;
+                let lookup_ram = |key: (u64, u64, u64)| {
+                    ledger.lookup(&ResourceKey::Memory {
+                        namespace: key.0,
+                        owner: key.1,
+                        index: key.2,
+                    })
+                };
+                let lookup_kv = |kind, owner, scope, key| {
+                    ledger.lookup(&ResourceKey::Kv {
+                        kind,
+                        owner,
+                        scope,
+                        key,
+                    })
+                };
+                let completion = if let Some(token) = &lease {
+                    require(
+                        packet.first() == Some(&16),
+                        "leased root completion requires actual halt16",
+                    )?;
+                    root::complete(
+                        program,
+                        names,
+                        &packet,
+                        token,
+                        &head,
+                        expected.clone(),
+                        lookup_ram,
+                        lookup_kv,
+                    )?
+                } else {
+                    require(
+                        packet.first() == Some(&71),
+                        "tokenless root completion requires actual result71",
+                    )?;
+                    root::complete_result(
+                        program,
+                        names,
+                        &packet,
+                        &head,
+                        expected.clone(),
+                        lookup_ram,
+                        lookup_kv,
+                    )?
+                };
                 validate::local_frames(&program.source, &completion.frames)?;
                 install_completion(&mut ledger, &completion)?;
                 steps.extend(completion.steps);

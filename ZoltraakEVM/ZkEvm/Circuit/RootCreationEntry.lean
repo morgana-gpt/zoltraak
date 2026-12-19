@@ -2,9 +2,11 @@ import ZkEvm.Circuit.RootFrame
 import ZkEvm.Circuit.CreationAddress
 import ZkEvm.Circuit.CodeLoading
 
-/-! Root CREATE consumes the transaction-prelude nonce increment, derives
-its address through41/42, and begins a new journal only for message effects.
-There is no second increment, CALL gas split or synthetic parent frame. -/
+/-! Root CREATE starts at the actual pre-create state. It increments the
+sender nonce before the constructor journal, derives its address from the
+old nonce through41/42, and keeps that increment on collision or rollback.
+CALL admission instead retains its already-incremented transaction cut.
+There is no CALL gas split or synthetic parent frame. -/
 set_option autoImplicit false
 namespace ZkEvm.Circuit
 open Std.Tactic.BVDecide
@@ -21,9 +23,9 @@ def rootCreateSender : Except String NamedCircuit := do
   let nonce := scalarInput 27
   let amount := callResolutionInputWord 12
   let activeBalance := anyBit amount
-  let ordinary := [add64 clock (.const 1),add64 nonce (.const (2^64-1)),zeroExtend activeBalance 63]
+  let ordinary := [add64 clock (.const 1),add64 nonce (.const 1),zeroExtend activeBalance 63]
   let guards := [carry clock,timestampGuard (scalarInput 31) clock,
-    zeroExtend (.un .not (anyBit nonce)) 63,
+    carry nonce,
     gated activeBalance (timestampGuard (scalarInput 36) clock),
     zeroExtend (.bin activeBalance .and (unsignedLess (callResolutionInputWord 32) amount)) 63]
   let ⟨_,expression⟩ := packWords (ordinary ++ guards)
@@ -38,10 +40,11 @@ def rootCreateSender : Except String NamedCircuit := do
     circuit := ← lower (Array.replicate 37 64) expression
     receives := #[incoming,account 2 (inputWord 31) (laneInputs 27 4),
       account 0 (inputWord 36) (laneInputs 32 4)]
-    sends := #[outgoing,account 2 (inputWord 4) (laneInputs 27 4),
+    sends := #[outgoing,account 2 (inputWord 4)
+      #[outputWord 1,inputWord 28,inputWord 29,inputWord 30],
       account 0 (.select 2 (inputWord 4) (inputWord 36)) (laneInputs 32 4),
       #[constantWord 41,inputWord 1,outputWord 0,constantWord 0] ++ laneInputs 6 3 ++
-        #[outputWord 1] ++ Array.replicate 7 (constantWord 0)]
+        #[inputWord 27] ++ Array.replicate 7 (constantWord 0)]
     zeroOutputs := (Array.range (64*guards.length)).map (· + 64*ordinary.length) }
 
 def rootCreateAddressJoin : Except String NamedCircuit := do
