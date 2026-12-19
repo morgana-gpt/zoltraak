@@ -92,10 +92,11 @@ or an unavailable historical hash.
 
 The next implementation steps are:
 
-1. Replay the whole block in a modern offline Ethereum executor, using its
-   mainnet fork and blob schedules, system calls and withdrawals. Check actual
-   execution outputs before generating RCS witnesses. This is a reference CPU
-   execution, separate from an RCS proof or semantic refinement theorem.
+1. Upgrade the native execution/advice stage inside witness generation to
+   support the larger block. The current harness uses Revm to derive opcode
+   traces, resource-access advice and state deltas from signed transactions,
+   block context and authenticated state. A modern adapter must preserve the
+   actual mainnet fork/blob schedules, system calls and withdrawals.
 2. Connect actual message inputs to the RCS frontend, keeping unsupported
    paths explicit. Increasing the transaction count does not extend the old
    Shanghai specialization to Osaka, blobs or authorization transactions.
@@ -103,6 +104,15 @@ The next implementation steps are:
    with the original single tiling and Rs64 at **4 and 24 workers**, serially.
    Report process CPU time, wall time, speedup and weighted component use.
    Keep witness generation and setup separate from the pack/prove interval.
+
+Revm-derived advice is internal witness-generation data, not another trusted
+external input. The RCS stage constructs component witnesses from it and
+checks their relations; the outer consumer separately checks transaction
+accounting and commitments. Revm currently does more than provide an optional
+comparison, but using it is an implementation choice rather than a protocol
+requirement. The reported pack/prove timings exclude all witness generation,
+including this execution stage. These checks do not establish the still
+unproved RCS/EVM semantic refinement theorem.
 
 The [paired measurement runner](../benchmarks/real-transactions/message_aggregate_scaling.md)
 is implemented as source, but has not been built or run. It retains the fixed
