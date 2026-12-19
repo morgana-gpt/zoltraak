@@ -481,7 +481,9 @@ pub fn generate(
             if supply(program, names, &mut ledger, &mut steps, requested)? {
                 continue;
             }
-            let output = if packet.first() == Some(&30) {
+            let output = if packet.first() == Some(&30)
+                && resources::native_control(&packet)?[4..7] == [1, 0, 0]
+            {
                 Some(native_output(&packet, &ledger)?)
             } else {
                 None

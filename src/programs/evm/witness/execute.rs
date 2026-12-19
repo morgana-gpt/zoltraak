@@ -744,10 +744,10 @@ pub fn execute_pending(
                 program,
                 names,
                 &packet,
-                native_output.ok_or_else(|| invalid("native output advice missing"))?,
+                native_output,
                 |k| ledger.lookup(k),
             )?;
-            receipt = Some(e.receipt);
+            receipt = e.receipt;
             (e.frames, e.steps, e.report, 16)
         }
         31 => {

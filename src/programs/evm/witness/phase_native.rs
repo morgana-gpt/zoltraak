@@ -14,6 +14,8 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+#[path = "phase_native_hash.rs"]
+mod concrete_hash;
 
 type Frames = Vec<Vec<Vec<u64>>>;
 
@@ -102,6 +104,9 @@ pub fn required_resources(
     packet: &[u64],
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<Vec<ResourceKey>> {
+    if matches!(packet.get(4), Some(2 | 3)) {
+        return concrete_hash::required_resources(packet, lookup);
+    }
     let raw = native_control(packet)?;
     let source = descriptor(&raw, &mut lookup)?[5];
     Ok(resource_keys(&raw, source))
@@ -119,7 +124,7 @@ pub struct NativeFragment {
     pub steps: Vec<Value>,
     pub frames: Frames,
     pub report: Value,
-    pub receipt: NativeReceiptV1,
+    pub receipt: Option<NativeReceiptV1>,
     pub halt: Vec<u64>,
     pub initial_resources: Vec<Vec<u64>>,
     pub final_resources: Vec<Vec<u64>>,
@@ -129,10 +134,16 @@ pub fn execute(
     program: &Program,
     names: &[String],
     packet: &[u64],
-    candidate_output: [u64; 4],
+    candidate_output: Option<[u64; 4]>,
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<NativeFragment> {
+    if matches!(packet.get(4), Some(2 | 3)) {
+        return concrete_hash::execute(program, names, packet, lookup);
+    }
     let raw = native_control(packet)?;
+    let candidate_output = candidate_output.ok_or_else(|| Error::new(
+        ErrorPath::Witness, ErrorType::ProofRejected, "ECRECOVER output advice missing"
+    ))?;
     require(
         names.len() == program.source.components.len()
             && names
@@ -307,7 +318,7 @@ pub fn execute(
         steps,
         frames: execution.frames,
         report,
-        receipt,
+        receipt: Some(receipt),
         halt,
         initial_resources: before.into_values().collect(),
         final_resources: after.into_values().collect(),
