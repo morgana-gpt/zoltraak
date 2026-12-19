@@ -794,7 +794,7 @@ pub fn execute_pending(
     };
     validate::local_frames(&program.source, &frames)?;
     let messages = validate::word_messages(&program.source, &frames)?;
-    let next = resources::unique(&messages.sends, next_tag)?;
+    let next = resources::frontier(&messages.sends, &messages.receives, next_tag)?;
     ledger.apply(&messages, "owned phase", next_tag)?;
     if let Some(flag) = retire {
         ledger.owned.remove(&flag);

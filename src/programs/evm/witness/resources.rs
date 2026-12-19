@@ -62,7 +62,7 @@ pub fn resource_clock(row: &[u64]) -> u64 {
 // Complete service fragments may contain a chain of same-tag cursors. Only
 // exact send/receive pairs cancel; one external record with multiplicity one
 // must remain on the selected side. This never chooses a row by guessed data.
-fn frontier(selected: &[Vec<u64>], opposite: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
+pub(crate) fn frontier(selected: &[Vec<u64>], opposite: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     let mut counts = BTreeMap::<Vec<u64>, i64>::new();
     for (rows, sign) in [(selected, 1), (opposite, -1)] {
         for row in rows.iter().filter(|row| row.first() == Some(&tag)) {
