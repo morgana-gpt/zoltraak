@@ -153,6 +153,7 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
     fn call(&mut self,c:&mut EthEvmContext<&'db mut StrictDb>,i:&mut CallInputs)->Option<CallOutcome>{
         if !self.enabled{return None;}
         let frame=self.next_frame;self.next_frame+=1;let parent=self.frames.last().copied();
+        let native=Precompiles::new(PrecompileSpecId::from_spec_id(c.cfg.spec)).contains(&i.bytecode_address);
         if parent.is_none(){
             self.record_root_phase(c,
                 "after_pre_execution_and_initial_target_load_before_root_frame_checkpoint_and_value_transfer",true);
@@ -166,7 +167,7 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
                 "parent_host_frame_id":parent,"code_address":i.bytecode_address,
                 "storage_address":i.target_address,"caller":i.caller,
                 "scheme":format!("{:?}",i.scheme),"is_static":i.is_static,"gas_limit":i.gas_limit,
-                "input_bytes":input_bytes,"input_hash":input_hash,
+                "input_bytes":input_bytes,"input_hash":input_hash,"native":native,
                 "apparent_value":format!("{:#x}",i.call_value()),
                 "transfer_value":i.transfer_value().map(|v|format!("{v:#x}"))}));
         }
@@ -181,7 +182,6 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
                 ensure!(data.len()==range.len(),"call input length mismatch");Ok(Bytes::copy_from_slice(&data))
             }
         }})();
-        let native=Precompiles::new(PrecompileSpecId::from_spec_id(c.cfg.spec)).contains(&i.bytecode_address);
         match input {
             Ok(input)=>{
                 self.call_bytes=self.call_bytes.saturating_add(input.len());
