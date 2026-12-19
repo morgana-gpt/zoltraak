@@ -56,7 +56,7 @@ def main():
     out.mkdir()
     (out/'logs').mkdir()
     cap, reserve = 4 << 30, 512 << 20
-    resource.setrlimit(resource.RLIMIT_AS, (reserve, reserve))
+    resource.setrlimit(resource.RLIMIT_AS, (reserve, cap + reserve))
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, bounded.cancel)
     report = copy.deepcopy(base)
