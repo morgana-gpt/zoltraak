@@ -104,8 +104,8 @@ pub(crate) fn validate_boundary(
     }
     for view in views {
         let actual_keys: BTreeSet<_> = raw_latest
-            .iter()
-            .filter(|((owner, _), stamp)| *owner == view.summary[3] && **stamp > 0)
+            .range((view.summary[3], 0)..=(view.summary[3], u64::MAX))
+            .filter(|(_, stamp)| **stamp > 0)
             .map(|((_, index), _)| *index)
             .collect();
         let reported_keys: BTreeSet<_> = view.final_memory.iter().map(|word| word.index).collect();
