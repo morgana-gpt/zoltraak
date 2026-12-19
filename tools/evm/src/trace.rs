@@ -122,6 +122,9 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
         let input=(||->Result<Bytes>{match &i.input{
             CallInput::Bytes(bytes)=>{ensure!(bytes.len()<=1<<20,"call input exceeds capture cap");Ok(bytes.clone())},
             CallInput::SharedBuffer(range)=>{
+                // Revm uses usize::MAX..usize::MAX for empty calldata;
+                // that exact empty range does not require a live buffer slice.
+                if range.start==range.end{return Ok(Bytes::new());}
                 ensure!(range.len()<=1<<20,"call input exceeds capture cap");
                 let data=c.local.shared_memory_buffer_slice(range.clone()).context("call input shared buffer unavailable")?;
                 ensure!(data.len()==range.len(),"call input length mismatch");Ok(Bytes::copy_from_slice(&data))
