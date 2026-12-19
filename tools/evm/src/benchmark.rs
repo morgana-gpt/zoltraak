@@ -140,10 +140,12 @@ pub fn run(
     let witness_loading_ms = milliseconds(load_started);
     drop(declared);
 
-    let validation_started = Instant::now();
+    let native_started = Instant::now();
     for witness in &witnesses {
-        native::check_receipts(&witness.claim.native_receipts)?;
+        native::check_message_receipts(&witness.claim)?;
     }
+    let native_check_ms = milliseconds(native_started);
+    let validation_started = Instant::now();
     // prepare_many calls validate_many, which validates every message's local
     // relations/complete boundary, then the combined boundary and allocator.
     let prepared = message_proof::prepare_many(program, &names, witnesses)?;
@@ -222,6 +224,7 @@ pub fn run(
     for fields in [
         json!({
             "source_construction_ms":source_construction_ms,"witness_loading_ms":witness_loading_ms,
+            "native_check_ms":native_check_ms,
             "witness_validation_and_bridge_ms":witness_validation_and_bridge_ms,"key_construction_ms":key_construction_ms,
             "geometry_ms":geometry_ms,"packing_ms":packing_ms,"proving_ms":proving_ms,"verification_ms":verification_ms,
             "proof_only_pack_and_prove_ms":packing_ms+proving_ms,"reference_block_gas_used":reference_gas,
