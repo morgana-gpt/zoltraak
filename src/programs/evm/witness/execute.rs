@@ -76,6 +76,8 @@ pub struct OpcodeExecution {
     pub frames: Frames,
     pub messages: validate::WordMessages,
     pub next_tag: u64,
+    /// Service recipes that follow the actual opcode kernel, in execution order.
+    pub extra_steps: Vec<Value>,
 }
 pub enum OpcodePreparation {
     Ready(OpcodeExecution),
@@ -116,6 +118,8 @@ fn candidate(circuit: &NamedCircuit, opcode: u64) -> bool {
 /// may install only actual-demand declarations for NeedsResources, then retry.
 /// Constructor conformations not installed here fail explicitly. Fault dispatch
 /// is accepted only from the actual source control and executed by shared_fault.
+/// General EXP completes its resource-free arithmetic/resume before exposing one
+/// paired RAM cut; callers must retain the returned ordered extra_steps.
 pub fn prepare_opcode(
     program: &Program,
     names: &[String],
@@ -177,6 +181,7 @@ pub fn prepare_opcode(
             frames: execution.frames,
             messages,
             next_tag: 16,
+            extra_steps: vec![],
         }));
     }
     require(
@@ -271,12 +276,55 @@ pub fn prepare_opcode(
             next.len() == 1,
             "unimplemented or ambiguous opcode owned phase",
         )?;
+        let mut frames = execution.frames;
+        let mut messages = messages;
+        let mut next_tag = next[0];
+        let mut extra_steps = vec![];
+        if next_tag == 103 {
+            // EXP begin consumes the lower stack endpoint; only resume emits
+            // its replacement. Compose the actual source phases before applying
+            // one strict RAM transition, rather than inventing an interim row.
+            let request = resources::unique(&messages.sends, 103)?;
+            let saved = resources::unique(&messages.sends, 104)?;
+            let completion = phase_exp::execute(program, names, &request, &saved)?;
+            require(
+                frames.len() == completion.frames.len(),
+                "EXP opcode/service component directories differ",
+            )?;
+            for (destination, visits) in frames.iter_mut().zip(completion.frames) {
+                destination.extend(visits);
+            }
+            extra_steps = completion.steps;
+            validate::local_frames(&program.source, &frames)?;
+            messages = validate::word_messages(&program.source, &frames)?;
+            let mut private = BTreeMap::<Vec<u64>, i64>::new();
+            for (rows, sign) in [(&messages.sends, 1), (&messages.receives, -1)] {
+                for row in rows
+                    .iter()
+                    .filter(|row| matches!(row.first(), Some(103 | 104 | 105 | 106)))
+                {
+                    *private.entry(row.clone()).or_default() += sign;
+                }
+            }
+            require(
+                private.values().all(|count| *count == 0),
+                "EXP opcode/job/result/saved packets failed internal closure",
+            )?;
+            require(
+                resources::frontier(&messages.receives, &messages.sends, 2)?
+                    == control.to_tuple()?,
+                "EXP complete fragment consumes another actual hot control",
+            )?;
+            resources::frontier(&messages.sends, &messages.receives, 2)?;
+            next_tag = 2;
+        }
         return Ok(OpcodePreparation::Ready(OpcodeExecution {
             component: circuit.name.clone(),
             inputs: gathered.inputs,
-            frames: execution.frames,
+            frames,
             messages,
-            next_tag: next[0],
+            next_tag,
+            extra_steps,
         }));
     }
     if !missing.is_empty() {
