@@ -2,7 +2,7 @@
 //! Resource coordinators produce the frames; this check admits no private
 //! protocol packet or unfinished memory/KV endpoint as an external assumption.
 use super::admitted_message::{self, AdmittedMessage};
-use super::native_receipt::NativeReceiptV1;
+use super::native_receipt::{NativeReceiptV1, NativeReceiptV2};
 use super::root_public::PublicClaims;
 use crate::description::Relation;
 use crate::dsl::Program;
@@ -23,6 +23,9 @@ pub struct MessageClaim {
     /// Empty keeps existing JSON recipes and their boundary rows unchanged.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub native_receipts: Vec<NativeReceiptV1>,
+    /// Variable native I/O, still conditional on the independent library check.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub native_receipts_v2: Vec<NativeReceiptV2>,
 }
 
 impl MessageClaim {
@@ -48,6 +51,9 @@ impl MessageClaim {
                 .map(|event| event.to_tuple(self.admission.run)),
         );
         boundary.extend(self.native_receipts.iter().map(NativeReceiptV1::to_tuple));
+        for receipt in &self.native_receipts_v2 {
+            boundary.extend(receipt.to_tuples()?);
+        }
         boundary.push(vec![27, self.final_next_owner]);
         Ok(boundary)
     }
@@ -65,6 +71,19 @@ impl MessageClaim {
                 || !identities.insert((receipt.run, receipt.child, receipt.start_clock))
             {
                 return Err(invalid("native receipt run/owner/clock/duplicate identity"));
+            }
+        }
+        for receipt in &self.native_receipts_v2 {
+            receipt.check_shape()?;
+            if receipt.run != self.admission.run
+                || receipt.start_clock < self.admission.initial_clock
+                || receipt.child < self.initial_next_owner
+                || receipt.child >= self.final_next_owner
+                || !identities.insert((receipt.run, receipt.child, receipt.start_clock))
+            {
+                return Err(invalid(
+                    "native V2 receipt run/owner/clock/duplicate identity",
+                ));
             }
         }
         Ok(())
@@ -188,7 +207,11 @@ pub(crate) fn validate_with_messages(
         native_rows: 0,
         keccak_permutations: 0,
         wide_integer_products: 0,
-        pending_native_checks: claim.native_receipts.len(),
+        pending_native_checks: claim
+            .native_receipts
+            .len()
+            .checked_add(claim.native_receipts_v2.len())
+            .ok_or_else(|| invalid("native receipt count overflow"))?,
     };
     for ((name, component), instances) in names.iter().zip(&program.source.components).zip(frames) {
         let visits = instances.len();

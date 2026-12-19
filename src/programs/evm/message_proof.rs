@@ -108,6 +108,18 @@ const NATIVE_SCHEMA: Schema = Schema {
     width: NATIVE_RECEIPT_WORDS,
     constants: native_receipt::FIXED_WORDS,
 };
+const NATIVE_V2_HEADER_SCHEMA: Schema = Schema {
+    direction: 1,
+    name: "native_receipt_v2_header",
+    width: native_receipt::NATIVE_RECEIPT_V2_HEADER_WORDS,
+    constants: native_receipt::V2_HEADER_FIXED_WORDS,
+};
+const NATIVE_V2_WORD_SCHEMA: Schema = Schema {
+    direction: 1,
+    name: "native_receipt_v2_word",
+    width: native_receipt::NATIVE_RECEIPT_V2_WORD_WORDS,
+    constants: native_receipt::V2_WORD_FIXED_WORDS,
+};
 
 fn excludes_constant(word: &WordSource, value: u64) -> bool {
     // One fixed differing bit proves this entire affine word cannot equal value,
@@ -160,6 +172,50 @@ fn native_receipt_source(source: &crate::Program) -> Result<bool> {
                 } else if !excludes_constant(tag, NATIVE_RECEIPT_TAG) {
                     return Err(rejected(format!(
                         "component {id} has a first port word not statically disjoint from the native receipt tag"
+                    )));
+                }
+            }
+        }
+    }
+    Ok(true)
+}
+
+/// V2 uses a separate literal tag. Both fixed outgoing widths are mandatory
+/// public obligations: no private consumer or ambiguous tag may cancel them.
+/// Absent V2 emitters leave the legacy source key/transport table unchanged.
+fn native_receipt_v2_source(source: &crate::Program) -> Result<bool> {
+    let tag = native_receipt::NATIVE_RECEIPT_V2_TAG;
+    let emits = source
+        .components
+        .iter()
+        .flat_map(|component| &component.left)
+        .any(|port| port.first().is_some_and(|word| equals_constant(word, tag)));
+    if !emits {
+        return Ok(false);
+    }
+    for (id, component) in source.components.iter().enumerate() {
+        for (outgoing, ports) in [(true, &component.left), (false, &component.right)] {
+            for port in ports {
+                let Some(word) = port.first() else { continue };
+                if equals_constant(word, tag) {
+                    let schema = [NATIVE_V2_HEADER_SCHEMA, NATIVE_V2_WORD_SCHEMA]
+                        .into_iter()
+                        .find(|schema| schema.width == port.len());
+                    if !outgoing
+                        || schema.is_none_or(|schema| {
+                            schema
+                                .constants
+                                .iter()
+                                .any(|&(at, value)| !equals_constant(&port[at], value))
+                        })
+                    {
+                        return Err(rejected(format!(
+                            "component {id} has a private V2 native consumer or malformed emitter"
+                        )));
+                    }
+                } else if !excludes_constant(word, tag) {
+                    return Err(rejected(format!(
+                        "component {id} has a first port word not statically disjoint from the V2 native tag"
                     )));
                 }
             }
@@ -243,6 +299,9 @@ impl MessageProofBridge {
         let mut schemas = SCHEMAS.to_vec();
         if native_receipt_source(&source)? {
             schemas.push(NATIVE_SCHEMA);
+        }
+        if native_receipt_v2_source(&source)? {
+            schemas.extend([NATIVE_V2_HEADER_SCHEMA, NATIVE_V2_WORD_SCHEMA]);
         }
         let original_components = source.components.len();
         let mut tuple_width = 46;
