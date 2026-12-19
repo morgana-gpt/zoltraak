@@ -2,5 +2,7 @@
 //!
 //! Resource histories and owned packets come from actual component execution.
 //! These primitives do not by themselves implement a complete block generator.
+pub mod execute;
 pub mod inputs;
 pub mod resources;
+pub mod root;

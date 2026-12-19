@@ -8,9 +8,10 @@ checks the block's execution commitments.
 The current implementation does not yet provide that complete interface.
 Concrete opcode/resource circuits, component execution, message-witness
 validation and one-key message aggregation already exist. Reusable resource
-tracking and input gathering are being moved out of fixture harnesses into
-`src/programs/evm/witness/`. Generic authenticated execution input is being
-consolidated under `tools/evm/`.
+tracking, input gathering, root entry and service-phase orchestration now live
+in `src/programs/evm/witness/`; the normal library compiles with those modules
+enabled. Generic authenticated execution input is consolidated under
+`tools/evm/`, whose compilation and execution are the next integration gate.
 
 The main backend is the original single tiling with Rs64. Chiplet, secondary
 tiling and prover-tuning experiments are parked. Old benchmark results are
