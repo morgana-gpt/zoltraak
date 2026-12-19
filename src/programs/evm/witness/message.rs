@@ -662,6 +662,7 @@ fn execute_entry(
                     execute::apply_opcode(&mut ledger, &opcode)?;
                     steps.push(json!({"replacement_key":null,"operation":{
                         "kind":"kernel","component":opcode.component,"inputs":opcode.inputs}}));
+                    steps.extend(opcode.extra_steps);
                 }
             }
         }
