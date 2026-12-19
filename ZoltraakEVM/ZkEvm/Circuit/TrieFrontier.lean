@@ -63,8 +63,28 @@ def trieFrontierLeaf : Except String NamedCircuit := do
     circuit := ← lower (Array.replicate 17 64) expression
     receives := #[trieWorkMessage trieFrontierContext cursor cursor] }
 
+/-- A zero-selected-key pair of identical authenticated extension cursors
+is unchanged, including when its virtual path is exhausted. No assertion
+about the opaque child's shape is needed. The actual parent reference cache
+is still touched0→1, preserving the parser's closing history. Literal kind4,
+requirement0 and one common view/path exclude distinct or branch-required work.
+Inputs0…10 are the zero-key context,11 view,12 remaining length,13…16 path,
+17 reference kind,18 inline size and19…22 reference payload. -/
+def trieFrontierExtensionShared : Except String NamedCircuit := do
+  let length : BVExpr 7 := .extract 0 7 (scalarInput 12)
+  let ⟨_,expression⟩ := packWords [zeroExtend length 57]
+  let cursor := #[constantWord 4,inputWord 11,outputWord 0,constantWord 0] ++
+    laneInputs 13 4
+  let reference := fun stamp =>
+    #[constantWord 78,inputWord 11,constantWord 0,constantWord stamp] ++ laneInputs 17 6
+  return {
+    name := "trie_frontier_extension_shared"
+    circuit := ← lower (Array.replicate 23 64) expression
+    receives := #[trieWorkMessage trieFrontierContext cursor cursor,reference 0]
+    sends := #[reference 1] }
+
 def trieFrontierWorkers : Except String (Array NamedCircuit) := do
   return #[← trieFrontierEmpty,← trieFrontierHash,← trieFrontierInline,
-    ← trieFrontierBranch,← trieFrontierLeaf]
+    ← trieFrontierBranch,← trieFrontierLeaf,← trieFrontierExtensionShared]
 
 end ZkEvm.Circuit

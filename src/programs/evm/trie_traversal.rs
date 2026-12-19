@@ -862,6 +862,19 @@ impl<'a> Engine<'a> {
         {
             return Err(invalid("trie traversal depth/count/progress limit"));
         }
+        // Equality of the full authenticated extension cursors closes an
+        // unchanged zero-key subtree before exhaustion creates a new child
+        // obligation. The actual cached parent reference is still read0→1;
+        // this cannot consume an opaque cursor carrying expected-branch1.
+        if selected.is_empty() && work[21] == 4 && work[24] == 0 && work[21..29] == work[29..37] {
+            let old = &work[21..29];
+            let mut args = work[1..12].to_vec();
+            args.extend([old[1], old[2]]);
+            args.extend(&old[4..8]);
+            args.extend(self.reference(old[1], 0)?);
+            self.invoke("trie_frontier_extension_shared", &args)?;
+            return Ok(());
+        }
         if (work[21] == 4 && work[23] == 0) || (work[29] == 4 && work[31] == 0) {
             let next = self.normalize(work)?;
             return self.traverse(next, selected, transitions + 1, terminal);
