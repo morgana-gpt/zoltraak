@@ -1,0 +1,131 @@
+diff --git a/src/zeth.rs b/src/zeth.rs
+index 1499c15..9691d9c 100644
+--- a/src/zeth.rs
++++ b/src/zeth.rs
+@@ -13,7 +13,7 @@
+ // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+-use alloc::vec::Vec;
++use alloc::{sync::Arc, vec::Vec};
+ use core::{cell::RefCell, marker::PhantomData};
+ 
+ use crate::{StatelessTrie, StatelessTrieError, WitnessDbError};
+@@ -27,6 +27,51 @@ use reth_trie_common::HashedPostState;
+ use revm_bytecode::Bytecode;
+ use zeth_mpt::CachedTrie;
+ 
++/// Immutable preimages whose labels and canonical node encodings were checked
++/// at construction. Root/storage views share this one index without rehashing.
++#[derive(Debug, Clone)]
++pub struct ValidatedNodeIndex {
++    nodes: Arc<B256IndexMap<Bytes>>,
++}
++impl ValidatedNodeIndex {
++    fn insert(nodes: &mut B256IndexMap<Bytes>, hash: B256, raw: Bytes) -> alloy_rlp::Result<()> {
++        let _: TrieNode = alloy_rlp::decode_exact(&raw)?;
++        if let Some(previous) = nodes.get(&hash) {
++            if previous != &raw {
++                return Err(alloy_rlp::Error::Custom("conflicting node preimages"));
++            }
++        } else {
++            nodes.insert(hash, raw);
++        }
++        Ok(())
++    }
++
++    /// Validate untrusted digest labels once. There is no unchecked public
++    /// constructor or mutable access to the resulting shared base map.
++    pub fn from_preimages(nodes: B256IndexMap<Bytes>) -> alloy_rlp::Result<Self> {
++        for (hash, raw) in &nodes {
++            if keccak256(raw) != *hash {
++                return Err(alloy_rlp::Error::Custom("node preimage/hash mismatch"));
++            }
++            let _: TrieNode = alloy_rlp::decode_exact(raw)?;
++        }
++        Ok(Self { nodes: Arc::new(nodes) })
++    }
++
++    /// Legacy raw witnesses still compute/check their own digest index.
++    pub fn from_rlp(nodes: impl IntoIterator<Item = Bytes>) -> alloy_rlp::Result<Self> {
++        let mut indexed = B256IndexMap::default();
++        for raw in nodes {
++            Self::insert(&mut indexed, keccak256(&raw), raw)?;
++        }
++        Ok(Self { nodes: Arc::new(indexed) })
++    }
++
++    pub fn get(&self, hash: &B256) -> Option<&[u8]> {
++        self.nodes.get(hash).map(|raw| raw.as_ref())
++    }
++}
++
+ /// Zero-overhead helper for tries that only contain RLP encoded data.
+ #[derive(Debug, Clone, Default)]
+ #[repr(transparent)]
+@@ -74,10 +119,21 @@ pub struct SparseState {
+     storages: RefCell<B256IndexMap<RlpTrie<U256>>>,
+ 
+     /// all relevant MPT nodes by their Keccak hash
+-    rlp_by_digest: B256IndexMap<Bytes>,
++    rlp_by_digest: ValidatedNodeIndex,
+ }
+ 
+ impl SparseState {
++    /// Create a root view over an already validated immutable index. Only the
++    /// Arc is cloned by callers; the index is not scanned or copied. Upstream
++    /// hydration still opens the nodes reachable from this root by lookup.
++    pub fn from_validated_nodes(
++        root: B256,
++        index: ValidatedNodeIndex,
++    ) -> alloy_rlp::Result<Self> {
++        let state = RlpTrie::from_prehashed(root, index.nodes.as_ref())?;
++        Ok(Self { state, storages: RefCell::new(B256IndexMap::default()), rlp_by_digest: index })
++    }
++
+     /// Export actual node preimages using the existing canonical serializer.
+     /// A wholly unresolved root is serialized as a hash reference, not a node;
+     /// omit that reference rather than inventing a preimage for its digest.
+@@ -131,7 +187,7 @@ impl SparseState {
+                 // build the storage trie matching the storage root of the account
+                 let storage_root =
+                     self.state.get(hashed_address)?.map_or(EMPTY_ROOT_HASH, |a| a.storage_root);
+-                entry.insert(RlpTrie::from_prehashed(storage_root, &self.rlp_by_digest)?)
++                entry.insert(RlpTrie::from_prehashed(storage_root, self.rlp_by_digest.nodes.as_ref())?)
+             }
+         };
+ 
+@@ -145,12 +201,9 @@ impl StatelessTrie for SparseState {
+         witness: &ExecutionWitness,
+         pre_state_root: B256,
+     ) -> Result<(Self, B256IndexMap<Bytecode>), StatelessTrieError> {
+-        // fist, hash all the RLP nodes once
+-        let rlp_by_digest: B256IndexMap<_> =
+-            witness.state.iter().map(|rlp| (keccak256(rlp), rlp.clone())).collect();
+-
+-        // construct the state trie from the witness data and the given state root
+-        let state = RlpTrie::from_prehashed(pre_state_root, &rlp_by_digest)
++        let index = ValidatedNodeIndex::from_rlp(witness.state.iter().cloned())
++            .map_err(|_| StatelessTrieError::WitnessRevealFailed { pre_state_root })?;
++        let state = Self::from_validated_nodes(pre_state_root, index)
+             .map_err(|_| StatelessTrieError::WitnessRevealFailed { pre_state_root })?;
+ 
+         // hash all the supplied bytecode
+@@ -161,7 +214,7 @@ impl StatelessTrie for SparseState {
+             .collect();
+ 
+         Ok((
+-            Self { state, storages: RefCell::new(B256IndexMap::default()), rlp_by_digest },
++            state,
+             bytecode,
+         ))
+     }
+@@ -178,7 +231,7 @@ impl StatelessTrie for SparseState {
+                     Entry::Vacant(entry) => {
+                         entry.insert(RlpTrie::from_prehashed(
+                             account.storage_root,
+-                            &self.rlp_by_digest,
++                            self.rlp_by_digest.nodes.as_ref(),
+                         )?);
+                     }
+                     Entry::Occupied(_) => {}

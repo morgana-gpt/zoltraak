@@ -296,7 +296,7 @@ pub(crate) struct Engine<'a> {
     run: u64,
     pub(crate) next_owner: u64,
     next_ticket: u64,
-    preimages: BTreeMap<[u64; 4], Vec<u8>>,
+    preimages: &'a dyn super::trie_storage::NodePreimageSource,
     views: BTreeMap<u64, View>,
     pub(crate) keys: Vec<RoutedKey>,
 }
@@ -306,7 +306,7 @@ impl<'a> Engine<'a> {
         names: &'a [String],
         run: u64,
         next_owner: u64,
-        preimages: BTreeMap<[u64; 4], Vec<u8>>,
+        preimages: &'a dyn super::trie_storage::NodePreimageSource,
         keys: Vec<RoutedKey>,
     ) -> Self {
         Self {
@@ -352,7 +352,7 @@ impl<'a> Engine<'a> {
                             "missing hashed trie-node preimage: digest=0x{:016x}{:016x}{:016x}{:016x}, run={}, role={}, owner={:?}, generation={}, depth={}, selected={}, cursor={:?}, shared={}, branch_lookahead={}",
                             digest[3], digest[2], digest[1], digest[0], context[0], context[1], &context[2..5], context[5], context[6], selected.len(), cursor, shared, branch_lookahead
                         )))?
-                        .clone(),
+                        .to_vec(),
                     expected_digest: digest,
                 })
             }

@@ -8,15 +8,15 @@ use crate::{db::trie_operation, input::LinkedHistory};
 use alloy_consensus::{transaction::SignerRecoverable, Block, Transaction, TxEnvelope};
 use alloy_eips::Encodable2718;
 use alloy_evm::EvmEnv;
-use alloy_primitives::{keccak256, Address, Bytes, B256, KECCAK256_EMPTY, U256};
+use alloy_primitives::{keccak256, map::B256IndexMap, Address, Bytes, B256, KECCAK256_EMPTY, U256};
 use alloy_rpc_types_debug::ExecutionWitness;
-use alloy_trie::nodes::TrieNode;
 use anyhow::{bail, ensure, Context, Result};
 use rcs::programs::evm::{
     admitted_message::{
         self, AdmittedMessage, BlockHash, ImmutableInput, MessageEnvironment, MessageKind, WarmSlot,
     },
     root_public::{PublicClaims, PublicEvent, PublicSummary},
+    trie_storage::NodePreimageSource,
     witness::{
         provider::{AccountInput, AccountValue, AuxiliaryValue, ProviderInput, SlotValue},
         root::CodeImage,
@@ -27,7 +27,7 @@ use revm::primitives::hardfork::SpecId;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use tries::{zeth::SparseState, StatelessTrie};
+use tries::{zeth::{SparseState, ValidatedNodeIndex}, StatelessTrie};
 
 /// Fresh public identities chosen by the block WG allocator, not by native
 /// frame numbers. No message count, block number or selected address is fixed.
@@ -68,16 +68,20 @@ pub struct ExtractedMessage {
     pub lifecycle_events: Vec<Value>,
 }
 
-/// One canonical pool shared by the whole block. Preparing a phase clones Bytes
-/// references transiently; no per-message node-pool file or scalar fixture is
-/// required. A missing trie node/code remains an error.
+/// One canonical validated pool shared by all root views and component jobs.
+/// A missing trie node/code remains an error; no per-message pool is rebuilt.
 pub struct AdmissionBlock<'a> {
     block: &'a Block<TxEnvelope>,
     input_sha256: String,
-    nodes: BTreeMap<[u64; 4], Vec<u8>>,
+    nodes: ValidatedNodeIndex,
     codes: BTreeMap<B256, Bytes>,
     block_hashes: BTreeMap<u64, B256>,
     blob_base_fee: U256,
+}
+impl NodePreimageSource for AdmissionBlock<'_> {
+    fn get(&self, digest: &[u64; 4]) -> Option<&[u8]> {
+        self.nodes.get(&B256::from(U256::from_limbs(*digest)))
+    }
 }
 
 fn word(value: U256) -> [u64; 4] {
@@ -162,27 +166,23 @@ impl<'a> AdmissionBlock<'a> {
         let original = witness
             .state
             .iter()
-            .map(|raw| (keccak256(raw), raw))
-            .collect::<BTreeMap<_, _>>();
-        let mut nodes = BTreeMap::new();
+            .cloned()
+            .collect::<BTreeSet<_>>();
+        let mut nodes = B256IndexMap::default();
         let mut seen_original = BTreeSet::new();
         for (hash, node) in object(pool, "nodes")? {
             let hash: B256 = hash.parse().context("node hash syntax")?;
             let raw: Bytes = field(node, "rlp")?;
-            ensure!(keccak256(&raw) == hash, "node preimage/hash differ");
-            let _: TrieNode =
-                trie_operation("ADMISSION_POOL_RLP", || alloy_rlp::decode_exact(&raw))?;
-            let is_original = original.get(&hash);
+            let is_original = original.contains(&raw);
             ensure!(
-                field::<bool>(node, "original_input")? == is_original.is_some(),
+                field::<bool>(node, "original_input")? == is_original,
                 "node provenance differs"
             );
-            if let Some(old) = is_original {
-                ensure!(**old == raw, "original node bytes differ");
-                seen_original.insert(hash);
+            if is_original {
+                seen_original.insert(raw.clone());
             }
             ensure!(
-                nodes.insert(digest(hash), raw.to_vec()).is_none(),
+                nodes.insert(hash, raw).is_none(),
                 "duplicate canonical node hash"
             );
         }
@@ -190,6 +190,11 @@ impl<'a> AdmissionBlock<'a> {
             seen_original.len() == original.len(),
             "shared pool omits an original node"
         );
+        // This is the single digest-label/canonical-RLP trust boundary. Every
+        // subsequent P/Q view shares its immutable index without another scan.
+        let nodes = trie_operation("ADMISSION_POOL_INDEX", || {
+            ValidatedNodeIndex::from_preimages(nodes)
+        })?;
         let mut codes = BTreeMap::new();
         for bytes in &witness.codes {
             code(&mut codes, keccak256(bytes), bytes.clone())?;
@@ -220,8 +225,8 @@ impl<'a> AdmissionBlock<'a> {
         })
     }
 
-    pub fn node_preimages(&self) -> &BTreeMap<[u64; 4], Vec<u8>> {
-        &self.nodes
+    pub fn node_preimages(&self) -> &dyn NodePreimageSource {
+        self
     }
 
     /// Extract only an ordinary root CALL. The saved root event supplies exact
@@ -559,11 +564,9 @@ impl<'a> AdmissionBlock<'a> {
     }
 
     fn phase(&self, root: B256) -> Result<SparseState> {
-        let witness = ExecutionWitness {
-            state: self.nodes.values().cloned().map(Bytes::from).collect(),
-            ..Default::default()
-        };
-        Ok(trie_operation("ADMISSION_PHASE_TRIE", || SparseState::new(&witness, root))?.0)
+        trie_operation("ADMISSION_PHASE_TRIE", || {
+            SparseState::from_validated_nodes(root, self.nodes.clone())
+        })
     }
 }
 

@@ -102,7 +102,11 @@ mainnet rules, including timestamp-selected blob parameters, transaction
 signatures, system effects, withdrawals and receipt/header comparisons.
 Account and storage openings reuse the pinned upstream
 [SparseState](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/zeth.rs#L115-L172).
-The local vendor copy adds read-only RLP preimage export. Trie failures are
+The local vendor copy adds read-only RLP preimage export and an immutable
+`ValidatedNodeIndex`. Its public constructors check digest labels and canonical
+node RLP; P/Q views share the same `Arc` index through the existing upstream
+prehashed-trie constructor. They do not rebuild, copy or rehash the node pool.
+The legacy raw-witness constructor still validates its input. Trie failures are
 errors; unresolved hashes never become zero values. Panic-abort builds are
 rejected because they would bypass that upstream error boundary.
 
