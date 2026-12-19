@@ -12,10 +12,10 @@ import subprocess
 
 from tx0_trie_inputs import (PINNED, digest, encoded, canonical_account,
     collect_observations, storage_at, storage_path_nodes, merge_path, uint256)
-from audit_block_input import BUNDLE_SHA256, EMPTY_CODE_HASH, NodeDatabase, require
+from audit_block_input import BUNDLE_SHA256, EMPTY_CODE_HASH, NodeDatabase, decode_rlp, require
 from derive_message_boundaries import (account_at, add_delta, adjust_accounts,
     admission_for, canonical_address, intrinsic_gas, limbs, proof_nodes, public_claims)
-from eth_encoding import hex_bytes, keccak, number, signed_envelope
+from eth_encoding import hex_bytes, keccak, number, rlp, signed_envelope
 from reconstruct_state_root import UpdatableTrie, apply_account_changes
 
 PINS_SHA256 = '295d4fd0caf67ac0645daae27304a51330edc9b69ebf415a4b7e7f843ab6b3bc'
@@ -48,6 +48,49 @@ def prefix_root(bundle, phases, directory, index, database, updater, provenance)
     require(encoded(current) == phases['transactions'][index]['before_root'],
         'selected transaction does not start at the fully checked settled prefix')
     return current, checks
+
+
+def export_generated_nodes(union, database, initial_keys):
+    """Retain canonical hashed siblings created by existing sparse updates.
+
+    A leaf split can create a relocated sibling outside every observed lookup
+    path. Paired P/Q traversal still needs its bytes to close that frontier.
+    No new value is derived here: export only the updater's retained node pool.
+    """
+    selected = len(union)
+    generated = {}
+    for key in sorted(database.nodes.keys() - initial_keys):
+        raw, node = database.nodes[key]
+        require(raw and len(node) in (2, 17) and decode_rlp(raw) == node
+            and rlp(node) == raw and keccak(raw) == key, 'generated canonical node/hash mismatch')
+        generated[key] = raw
+    merge_path(union, generated)
+    require(len(union) <= 100000, 'exported node budget')
+    return dict(policy='selected_paths_plus_updater_generated_hashes_v1',
+        selected_path_preimages=selected, initial_known_hashes=len(initial_keys),
+        generated_hashed_preimages=len(generated), additional_preimages=len(union)-selected,
+        generated_digest_list_sha256=digest(b''.join(key.hex().encode()+b'\n' for key in generated)))
+
+
+def preserve_augmentation_base(result, path, expected):
+    raw = path.read_bytes()
+    require(digest(raw) == expected, 'augmentation base hash mismatch')
+    previous = json.loads(raw)
+    require(set(previous) == set(result)-{'node_export'}, 'augmentation base schema')
+    for key in previous.keys()-{'nodes', 'source_commit', 'helper_sha256', 'provenance'}:
+        require(previous[key] == result[key], 'augmentation changed semantic field ' + key)
+    require(set(previous['provenance']) == set(result['provenance']), 'augmentation provenance labels')
+    for label, before in previous['provenance'].items():
+        after = result['provenance'][label]
+        require((before['sha256'], before['bytes']) == (after['sha256'], after['bytes']),
+            'augmentation changed input bytes ' + label)
+    for key, node in previous['nodes'].items():
+        require(result['nodes'].get(key) == node, 'augmentation removed/changed old node')
+    result['node_export'].update(augmentation_base=dict(path=str(path.resolve()),
+        sha256=expected, bytes=len(raw)), reconstruction_provenance=result['provenance'])
+    # Preserve every original provenance value/path; new reconstruction source
+    # paths are explicit in node_export, not incidental semantic exceptions.
+    result['provenance'] = previous['provenance']
 
 
 def reconstruct(bundle, facts, phases, delta, trace, resources, index, initial, database, updater):
@@ -127,8 +170,12 @@ def main():
     for name in ('bundle', 'facts', 'phases', 'delta', 'resources', 'trace'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--prefix-deltas-dir', type=Path)
+    parser.add_argument('--augment-from', type=Path)
+    parser.add_argument('--augment-from-sha256')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    require((args.augment_from is None) == (args.augment_from_sha256 is None),
+        'augmentation requires both base path and exact hash')
     index, provenance = args.transaction_index, {}
     pins_path = Path(__file__).with_name('message-input-pins.json')
     pins = load(pins_path, PINS_SHA256, provenance, 'pins')
@@ -154,6 +201,7 @@ def main():
             groups.append(proof['accountProof'])
             groups.extend(item['proof'] for item in proof['storageProof'])
     database = NodeDatabase(groups)
+    initial_node_keys = frozenset(database.nodes)
     updater = UpdatableTrie(database)
     initial, prefix_checks = prefix_root(bundle, phases, args.prefix_deltas_dir, index, database, updater, provenance)
     transaction, phase, roots, preparation, settlement = reconstruct(
@@ -204,6 +252,7 @@ def main():
         slots.setdefault(address, {})[key] = dict(key_limbs=limbs(hex_bytes(key, 32)),
             original_value=original['value'], original_value_limbs=original['value_limbs'],
             initial_current=current, final_current=final, observations=records)
+    node_export = export_generated_nodes(union, database, initial_node_keys)
     source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=project, text=True).strip()
     helper_names = ('audit_block_input.py', 'eth_encoding.py', 'derive_message_boundaries.py',
         'reconstruct_state_root.py', 'reconstruct_prefix_roots.py', 'tx0_trie_inputs.py',
@@ -215,6 +264,7 @@ def main():
         candidate_message=phase['candidate_message'], accounts=accounts, storage=slots,
         nodes={encoded(key): dict(rlp=encoded(raw), bytes=len(raw)) for key, raw in sorted(union.items())},
         codes=codes, storage_attempts_without_observed_access=skipped, provenance=provenance,
+        node_export=node_export,
         helper_sha256={name: digest(Path(__file__).with_name(name).read_bytes()) for name in helper_names},
         scope='Candidate witness input data; no accepted private endpoints, circuit handles or standalone proof authority',
         limitations=['No EVM re-execution or execution proof is performed',
@@ -223,16 +273,18 @@ def main():
             'Host observations select/cross-check data but do not authorize resource histories',
             'Zero values require strict MPT nonmembership or authenticated empty trie',
             'Circuit owners, epochs, code handles, clocks and complete resource/IOP closure remain coordinator obligations'])
+    if args.augment_from is not None:
+        preserve_augmentation_base(result, args.augment_from, args.augment_from_sha256)
     output.mkdir(parents=True)
     data = (json.dumps(result, sort_keys=True, separators=(',', ':')) + '\n').encode()
     filename = f'message-trie-inputs-{index:02}.json'
     (output / filename).write_bytes(data)
     manifest = dict(schema_version=2, transaction_index=index, transaction_hash=transaction['hash'],
-        source_commit=source_commit, roots=roots, inputs=provenance, checked_prior_deltas=len(prefix_checks),
+        source_commit=source_commit, roots=roots, inputs=result['provenance'], checked_prior_deltas=len(prefix_checks),
         output_file=filename, output_sha256=digest(data), output_bytes=len(data), accounts=len(accounts),
         storage_slots=sum(len(items) for items in slots.values()), observed_storage_accesses=sum(map(len, observations.values())),
         nonempty_code_images=len(codes), path_preimages=len(union), newly_encoded_hashed_nodes=updater.new_nodes,
-        no_evm_reexecution=True, no_standalone_proof_authority=True)
+        node_export=node_export, no_evm_reexecution=True, no_standalone_proof_authority=True)
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest))
 
