@@ -326,6 +326,9 @@ fn compiled_pure_signature(
                         | "evm_divrem256_bucket_2"
                         | "evm_divrem256_bucket_3"
                         | "evm_divrem256_bucket_4" => Some((8, 5)),
+                        "evm_addmod64" => Some((3, 2)),
+                        "evm_addmod256" => Some((12, 8)),
+                        "evm_mulmod64" => Some((3, 3)),
                         "evm_mulmod256" => Some((12, 12)),
                         _ => None,
                     };
