@@ -431,7 +431,7 @@ impl<'a> AdmissionBlock<'a> {
                     after: word(qv),
                 });
             }
-            for a in [&p, &q].into_iter().flatten() {
+            for a in [&p].into_iter().flatten() {
                 required_codes.insert(B256::from(
                     U256::from_limbs(a.code_hash).to_be_bytes::<32>(),
                 ));
@@ -448,11 +448,9 @@ impl<'a> AdmissionBlock<'a> {
                 slots: values,
             });
         }
-        // Code actually selected through a delegation is distinct from the
-        // designation account's own bytes and must have its own real image.
-        for event in calls.iter().filter(|e| e["event"] == "call") {
-            required_codes.insert(field(event, "known_executed_code_hash")?);
-        }
+        // The initial catalogue contains only P code. Newly created runtime
+        // code is produced by the actual constructor's scanner/hash services;
+        // it must not be preloaded as a duplicate future handle.
         let code_images = required_codes
             .into_iter()
             .filter(|hash| *hash != KECCAK256_EMPTY)

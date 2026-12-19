@@ -9,6 +9,24 @@ use zoltraak_evm::{
 
 fn main() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|command| command == "benchmark") {
+        ensure!(args.len() == 6,
+            "zoltraak-evm benchmark CIRCUITS_JSON CIRCUITS_SHA256 WG_MESSAGES_DIR FRESH_OUT THREADS");
+        #[cfg(feature = "prover")]
+        {
+            let report = zoltraak_evm::benchmark::run(
+                &args[1],
+                &args[2],
+                Path::new(&args[3]),
+                Path::new(&args[4]),
+                args[5].parse()?,
+            )?;
+            println!("{}", serde_json::to_string(&report)?);
+            return Ok(());
+        }
+        #[cfg(not(feature = "prover"))]
+        anyhow::bail!("benchmark requires the prover build feature");
+    }
     if args.first().is_some_and(|command| command == "witness") {
         ensure!(matches!(args.len(), 7 | 9),
             "zoltraak-evm witness mainnet-osaka BLOCK_INPUT_JSON INPUT_SHA256 CIRCUITS_JSON CIRCUITS_SHA256 FRESH_OUT [HISTORY_JSON HISTORY_SHA256]");
