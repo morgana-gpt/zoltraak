@@ -55,15 +55,15 @@ impl NativeReceiptV2 {
             || self.gas_out > self.gas_in
             || self.status > 1
             || self.input_offset_low5 >= 32
-            || self.input_len >= 1 << 26
-            || self.output_len >= 1 << 26
         {
             return Err(invalid("native V2 owner/clock/address/gas/length shape"));
         }
         let input_count = if self.input_len == 0 {
             0
         } else {
-            (self.input_offset_low5 + self.input_len).div_ceil(32)
+            // The descriptor length is full64, including root namespace2.
+            // Its covering sum is65 bits; no CALL-memory cap is inferred here.
+            (u128::from(self.input_offset_low5) + u128::from(self.input_len)).div_ceil(32) as u64
         };
         if self.input_words.len() as u64 != input_count
             || self.output_words.len() as u64 != self.output_len.div_ceil(32)
@@ -141,15 +141,19 @@ impl NativeReceiptV2 {
 
     pub fn input_bytes(&self) -> Result<Vec<u8>> {
         self.check_shape()?;
+        let length = usize::try_from(self.input_len)
+            .map_err(|_| invalid("native V2 input exceeds platform byte length"))?;
         Ok(slice_words(
             &self.input_words,
             self.input_offset_low5 as usize,
-            self.input_len as usize,
+            length,
         ))
     }
     pub fn output_bytes(&self) -> Result<Vec<u8>> {
         self.check_shape()?;
-        Ok(slice_words(&self.output_words, 0, self.output_len as usize))
+        let length = usize::try_from(self.output_len)
+            .map_err(|_| invalid("native V2 output exceeds platform byte length"))?;
+        Ok(slice_words(&self.output_words, 0, length))
     }
 }
 
