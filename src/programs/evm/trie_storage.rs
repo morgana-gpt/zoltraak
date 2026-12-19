@@ -15,6 +15,18 @@ pub struct StorageNodePreimage {
     pub bytes: Vec<u8>,
 }
 
+/// Read-only node advice. Implementations need not be trusted: every opened
+/// hash node is still checked by the actual parser/hash component execution.
+/// The borrowed interface avoids copying unused nodes into traversal jobs.
+pub trait NodePreimageSource {
+    fn get(&self, digest: &[u64; 4]) -> Option<&[u8]>;
+}
+impl NodePreimageSource for BTreeMap<[u64; 4], Vec<u8>> {
+    fn get(&self, digest: &[u64; 4]) -> Option<&[u8]> {
+        BTreeMap::get(self, digest).map(Vec::as_slice)
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StorageSlotEndpoint {
@@ -350,7 +362,7 @@ pub fn execute(
     };
     let final_current = final_records(11);
     let final_original = final_records(15);
-    let mut coordinator = Engine::new(program, names, job.run, job.next_owner, preimages, keys);
+    let mut coordinator = Engine::new(program, names, job.run, job.next_owner, &preimages, keys);
     let selected: Vec<_> = (0..endpoints.len()).collect();
     let mut terminal = StorageTerminal {
         endpoints,

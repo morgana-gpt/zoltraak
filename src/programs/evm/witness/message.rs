@@ -5,7 +5,7 @@
 use super::{
     execute::{self, OpcodePreparation, timing},
     inputs::CompiledPureDirectory,
-    provider::{NodePreimages, ProviderInput},
+    provider::ProviderInput,
     provider_deferred,
     resources::{self, Ledger, ResourceKey},
     root::{self, CatalogueState, ProviderJobs, RootCompletion, RootEntry, RootEntryJob},
@@ -22,6 +22,7 @@ use crate::{
         native_receipt::NativeOutputV2,
         root_auxiliary::{self, RootAuxiliaryJob, StateClosingEndpoint},
         root_public::PublicClaims,
+        trie_storage::NodePreimageSource,
         validate,
     },
 };
@@ -559,7 +560,7 @@ pub fn generate_deferred(
     job: RootEntryJob,
     expected: PublicClaims,
     input: &ProviderInput,
-    nodes: &NodePreimages,
+    nodes: &dyn NodePreimageSource,
     native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
 ) -> Result<message_plan::MessageExecution> {
     Generator::new(program, names, raw_circuits_json)?.generate_deferred(
@@ -602,7 +603,7 @@ impl<'program> Generator<'program> {
         job: RootEntryJob,
         expected: PublicClaims,
         input: &ProviderInput,
-        nodes: &NodePreimages,
+        nodes: &dyn NodePreimageSource,
         native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
     ) -> Result<message_plan::MessageExecution> {
         self.generate_deferred_with_transient(
@@ -619,7 +620,7 @@ impl<'program> Generator<'program> {
         job: RootEntryJob,
         expected: PublicClaims,
         input: &ProviderInput,
-        nodes: &NodePreimages,
+        nodes: &dyn NodePreimageSource,
         mut native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
         transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
     ) -> Result<message_plan::MessageExecution> {

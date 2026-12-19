@@ -515,13 +515,7 @@ impl Terminal for AccountTerminal {
     }
 }
 
-/// One account-root capability and actual VM endpoints are input resources.
-/// Manifest before/after endpoints remain open to their genuine code producers.
-pub fn execute(
-    program: &Program,
-    names: &[String],
-    job: AccountTraversalJob,
-) -> Result<AccountTraversalExecution> {
+fn check_job_bounds(job: &AccountTraversalJob) -> Result<()> {
     if job.scope_owner[2] > u64::from(u32::MAX)
         || job.next_owner == 0
         || job.next_owner == u64::MAX
@@ -529,13 +523,40 @@ pub fn execute(
     {
         return Err(invalid("account traversal scope/count/allocator bounds"));
     }
+    Ok(())
+}
+
+/// One account-root capability and actual VM endpoints are input resources.
+/// Manifest before/after endpoints remain open to their genuine code producers.
+pub fn execute(
+    program: &Program,
+    names: &[String],
+    mut job: AccountTraversalJob,
+) -> Result<AccountTraversalExecution> {
+    check_job_bounds(&job)?;
     let mut preimages = BTreeMap::new();
-    for node in job.nodes {
+    for node in std::mem::take(&mut job.nodes) {
         if let Some(old) = preimages.insert(node.digest, node.bytes.clone()) {
             if old != node.bytes {
                 return Err(invalid("ambiguous trie-node preimage"));
             }
         }
+    }
+    execute_with_node_source(program, names, job, &preimages)
+}
+
+/// Traverse using borrowed node advice. Supplied bytes retain the same actual
+/// opened-node parser/hash checks; this is not an unchecked trusted index API.
+/// Legacy jobs use execute(), which checks their explicit preimage collection.
+pub fn execute_with_node_source(
+    program: &Program,
+    names: &[String],
+    job: AccountTraversalJob,
+    preimages: &dyn super::trie_storage::NodePreimageSource,
+) -> Result<AccountTraversalExecution> {
+    check_job_bounds(&job)?;
+    if !job.nodes.is_empty() {
+        return Err(invalid("borrowed traversal cannot also carry owned node advice"));
     }
     let mut addresses = BTreeSet::new();
     let mut routed = vec![];

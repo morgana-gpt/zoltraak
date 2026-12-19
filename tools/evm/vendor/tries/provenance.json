@@ -31,7 +31,8 @@
   },
   "allowed_changes": [
     "standalone Cargo manifest adapting inherited workspace dependencies to existing locked identities",
-    "src/zeth.rs: read-only SparseState RLP export getter and necessary TrieNode import"
+    "src/zeth.rs: read-only SparseState RLP export getter and necessary TrieNode import",
+    "src/zeth.rs: opaque validated Arc-shared node index and root/storage views using existing CachedTrie.from_prehashed_nodes without pool cloning or rehashing"
   ],
   "patch_sha256": "4035f9962d5c9e943fa5fa666855b6a939ab07e1c3cd235b79ddd3424f68dd6d",
   "upstream_manifests": {
@@ -39,5 +40,9 @@
     "crates/tries/Cargo.toml": "9ba28ad04842f9eea3d912a4286a4e522f2cdcc68197f06d6c31ba38cd62374f"
   },
   "getter_rationale": "Use existing CachedTrie.rlp_nodes; omit typed unresolved-root RLP digest references, retain real canonical TrieNode encodings, and emit canonical empty-node RLP only when an actually Null trie was serialized. No traversal/update/hash algorithm changed.",
-  "adapted_manifest_sha256": "81198bf4df81651a8377c8e10ff2f20b4eb17577b9bc4441ef00064b8f0d9288"
+  "adapted_manifest_sha256": "81198bf4df81651a8377c8e10ff2f20b4eb17577b9bc4441ef00064b8f0d9288",
+  "shared_index_patch_sha256": "155863f385e7d52d7203a1b9d26fbfc24fafa89ebf6a019c6c2b95f2e2da69f6",
+  "shared_index_base_commit": "c855522bc818a929eb58522c54fee4ac7ee3f966",
+  "shared_index_rationale": "Private immutable Arc index; public raw/labeled constructors validate Keccak labels and canonical TrieNode RLP. Root/storage views clone only the Arc and reuse upstream hydration/lookup/update code. The legacy raw constructor remains validating. No trie/hash algorithm or dependency changed.",
+  "shared_index_base_zeth_sha256": "41857db7357de74222a7f1b4e5037c4b1e44753b12c45798d94b7b1e7f0f5d32"
 }
