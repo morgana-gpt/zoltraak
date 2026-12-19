@@ -41,10 +41,15 @@ encountering an unchanged extension frontier whose child preimage was not
 needed for the selected keys. The corrected frontier closes that original
 transaction 17 through the complete message generator. Complete-message gates
 also pass for CREATE2 with constructor SELFDESTRUCT, preexisting-contract
-SELFDESTRUCT, unaligned ECRECOVER and point evaluation. An identity-containing
-message fails a RAM-history check whose exact phase is being diagnosed. The
-full 532-message run remains pending; independently allocated gate outputs are
-never used as a block witness.
+SELFDESTRUCT, unaligned ECRECOVER and point evaluation. A resource-boundary
+audit found and repaired an EXP extraction error: entry, arithmetic and resume
+must form one complete RAM transition. The audit also repaired the existing
+Keccak fault continuation and removed debug-capture prerequisites from root
+admission. Transient keys requested during execution now extend the existing
+declaration group through an explicit final-state lookup. These generator
+changes preserve the circuit library. The complete 532-message run is in
+progress; independently allocated gate outputs are never used as a block
+witness. Circuit-to-Osaka semantic equivalence remains unproved.
 
 The main backend is the original single tiling with Rs64. Chiplet, secondary
 tiling and prover-tuning experiments are parked. Old benchmark results are

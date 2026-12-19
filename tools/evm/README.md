@@ -55,7 +55,7 @@ runs. Rare unused paths may remain unfinished only when explicitly listed.
 | Internal CREATE/CREATE2, constructor return and runtime installation | Scheduler integrated; CREATE2 with constructor SELFDESTRUCT passed a complete-message gate; other creation paths await the block run |
 | SELFDESTRUCT lifecycle closure | Constructor and preexisting-contract complete-message gates passed |
 | Unaligned ECRECOVER input | Complete-message gate passed with five covering input words and the canonical native check |
-| SHA256, RIPEMD160, identity, MODEXP native scheduling | Engines and scheduler compiled; an identity-containing message fails a RAM-history check whose exact phase is being diagnosed; SHA256/MODEXP gates pending, RIPEMD160 unused |
+| SHA256, RIPEMD160, identity, MODEXP native scheduling | Engines and scheduler compiled; complete-block witness run pending, RIPEMD160 unused |
 | BN254 and point-evaluation native I/O | Point-evaluation complete-message gate and native check passed; BN254 gate pending |
 | Root CREATE entry | Unfinished; the logical nonce-paid entry differs from the raw callback |
 | BLAKE2f, BLS and P256 native dispatch | Unfinished; unused by the current benchmark input |
@@ -63,6 +63,16 @@ runs. Rare unused paths may remain unfinished only when explicitly listed.
 The native-receipt boundary binds call bytes, gas and result to an independent
 established-library check. These checks are separate from the RCS proof timing;
 Keccak and wide multiplication retain their existing backend subprotocols.
+
+The witness generator groups EXP entry, arithmetic and resume before checking
+the complete RAM transition. It retains every physical component and ordered
+typed recipe. The existing Keccak fault continuation likewise uses its exact
+cancelling histories. Compact root metadata is independent of capped debug
+records; signed input and the complete transaction result bind its byte
+lengths and hashes. A missing transient key in the current generation invokes
+the explicit final-state lookup and extends the existing auxiliary declaration
+group using a genuinely emitted initial row. Other missing KV/warmth data
+remains an error. Complete typed replay and global closure are still required.
 
 ## Block input
 
