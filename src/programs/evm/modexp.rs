@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 type Key = (u64, u64, u64);
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AdmissionJob {
     pub run: u64,
