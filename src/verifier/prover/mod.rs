@@ -24,7 +24,6 @@ use primitives::{
     transcript::ProverState,
 };
 use tables::Part;
-pub(crate) use cubic::local_round_part;
 pub(super) use tables::PreparedMaps;
 fn query(ps: &mut ProverState, n: usize) -> Vec<F128> {
     ps.grind(grinding_bits(n as u128));
