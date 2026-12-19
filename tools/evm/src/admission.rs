@@ -564,9 +564,9 @@ impl<'a> AdmissionBlock<'a> {
     }
 
     fn phase(&self, root: B256) -> Result<SparseState> {
-        trie_operation("ADMISSION_PHASE_TRIE", || {
+        Ok(trie_operation("ADMISSION_PHASE_TRIE", || {
             SparseState::from_validated_nodes(root, self.nodes.clone())
-        })
+        })?)
     }
 }
 
