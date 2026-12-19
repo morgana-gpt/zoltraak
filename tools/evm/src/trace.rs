@@ -1,9 +1,9 @@
 //! Observational hooks only: never overwrite a call/result/interpreter value.
-use crate::{db::StrictDb, resource_advice::ResourceAdvice};
+use crate::{db::StrictDb, phase::PhasePool, resource_advice::ResourceAdvice};
 use alloy_evm::eth::EthEvmContext;
 use alloy_primitives::{Bytes, B256};
 use anyhow::{ensure, Context, Result};
-use revm::{context_interface::LocalContextTr, Inspector,
+use revm::{context_interface::{ContextTr, LocalContextTr}, Inspector,
     interpreter::{CallInput, CallInputs, CallOutcome, CreateInputs, CreateOutcome,
         Interpreter, InterpreterAction, interpreter_types::Jumps},
     precompile::{PrecompileSpecId, Precompiles}};
@@ -57,15 +57,46 @@ pub struct Trace {
     frontiers: Vec<Value>, error: Option<String>, advice: Option<ResourceAdvice>,
     root_refund: Option<i64>, root_unused: Option<u64>, call_bytes: usize,
     root_stages:Vec<Value>,
+    phase_pool:Option<PhasePool>, phase_error:Option<String>,
+    phase_before:bool, phase_after:bool, root_creation:bool,
 }
 impl Trace {
-    pub fn begin(&mut self, advice: ResourceAdvice) { *self = Self {enabled:true,advice:Some(advice),..Self::default()}; }
+    pub(crate) fn with_phase_pool(pool:PhasePool)->Self {
+        Self {phase_pool:Some(pool),..Self::default()}
+    }
+    pub(crate) fn take_phase_pool(&mut self)->Result<PhasePool> {
+        self.phase_pool.take().context("missing canonical phase node pool")
+    }
+    pub fn begin(&mut self, advice: ResourceAdvice) {
+        let phase_pool=self.phase_pool.take();
+        *self = Self {enabled:true,advice:Some(advice),phase_pool,..Self::default()};
+    }
+    fn record_root_phase(&mut self,c:&EthEvmContext<&mut StrictDb>,stage:&str,before:bool) {
+        let mut value=journal_stage(c,stage);
+        value["message_state_role"]=json!(if before{"before_value_transfer"}else{"after_message_before_fees"});
+        let result=(||->Result<Value>{
+            ensure!(!(if before{self.phase_before}else{self.phase_after}),"duplicate root phase");
+            self.phase_pool.as_mut().context("missing canonical phase node pool")?
+                .observe(c.db(),&c.journaled_state.state)
+        })();
+        match result {
+            Ok(authenticated)=>{
+                value["authenticated_state"]=authenticated;
+                value["standalone_authenticated_state_root"]=json!(true);
+                if before{self.phase_before=true;}else{self.phase_after=true;}
+            }
+            Err(error)=>{self.phase_error.get_or_insert_with(||format!("{error:#}"));
+                value["phase_error"]=json!(format!("{error:#}"));}
+        }
+        self.root_stages.push(value);
+    }
     fn record_call(&mut self, value: Value) {
         if self.calls.len() < MAX_CALLS { self.calls.push(value); }
         else { self.error.get_or_insert_with(||"call trace cap reached; partial trace".into()); }
     }
     pub fn finish(&mut self, path:&Path,index:usize,hash:B256,input_sha256:&str) -> Result<Value> {
         self.enabled=false;
+        ensure!(self.phase_error.is_none(),"authenticated phase capture failed: {:?}",self.phase_error);
         let complete=self.error.is_none() && self.frames.is_empty() && self.steps.len() as u64==self.total;
         let resource_complete=if let Some(a)=self.advice.take(){a.write(path,index,hash,input_sha256)?}else{false};
         let report=json!({"schema_version":1,"transaction_index":index,"transaction_hash":hash,
@@ -74,6 +105,8 @@ impl Trace {
             "steps":self.steps,"calls":self.calls,"known_unsupported_frontiers":self.frontiers,
             "raw_refund_before_cap":self.root_refund,"unused_execution_gas":self.root_unused,
             "root_stages":self.root_stages,
+            "root_phase_state_complete":self.phase_before&&self.phase_after,
+            "root_creation":self.root_creation,
             "saved_rcs_witness_complete":false});
         Ok(report)
     }
@@ -117,8 +150,8 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
     fn call(&mut self,c:&mut EthEvmContext<&'db mut StrictDb>,i:&mut CallInputs)->Option<CallOutcome>{
         if !self.enabled{return None;}
         let frame=self.next_frame;self.next_frame+=1;let parent=self.frames.last().copied();
-        if parent.is_none(){self.root_stages.push(journal_stage(c,
-            "after_pre_execution_and_initial_target_load_before_root_frame_checkpoint_and_value_transfer"));}
+        if parent.is_none(){self.record_root_phase(c,
+            "after_pre_execution_and_initial_target_load_before_root_frame_checkpoint_and_value_transfer",true);}
         let input=(||->Result<Bytes>{match &i.input{
             CallInput::Bytes(bytes)=>{ensure!(bytes.len()<=1<<20,"call input exceeds capture cap");Ok(bytes.clone())},
             CallInput::SharedBuffer(range)=>{
@@ -159,7 +192,7 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
             "result":format!("{:?}",outcome.result.result),"reason":"non-success frontend path requires explicit RCS coverage"}));}
         if let Some(a)=&mut self.advice{a.call_end(frame,i,outcome,&c.journaled_state);}
         if self.frames.is_empty(){self.root_refund=Some(outcome.result.gas.refunded());self.root_unused=Some(outcome.result.gas.remaining());
-            self.root_stages.push(journal_stage(c,"after_root_frame_commit_or_revert_before_last_frame_and_transaction_post_execution"));}
+            self.record_root_phase(c,"after_root_frame_commit_or_revert_before_last_frame_and_transaction_post_execution",false);}
         self.call_bytes=self.call_bytes.saturating_add(outcome.result.output.len());
         let within_cap=outcome.result.output.len()<=1<<20&&self.call_bytes<=64<<20;
         if !within_cap{self.error.get_or_insert_with(||"call output exceeds capture cap".into());}
@@ -168,9 +201,11 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
             "output":within_cap.then_some(&outcome.result.output),"output_bytes":outcome.result.output.len(),
             "output_capture_complete":within_cap}));
     }
-    fn create(&mut self,_:&mut EthEvmContext<&'db mut StrictDb>,i:&mut CreateInputs)->Option<CreateOutcome>{
+    fn create(&mut self,c:&mut EthEvmContext<&'db mut StrictDb>,i:&mut CreateInputs)->Option<CreateOutcome>{
         if !self.enabled{return None;}
         let frame=self.next_frame;self.next_frame+=1;let parent=self.frames.last().copied();self.frames.push(frame);
+        if parent.is_none(){self.root_creation=true;
+            self.record_root_phase(c,"after_pre_execution_before_root_create_nonce_checkpoint_and_value_transfer",true);}
         if let Some(a)=&mut self.advice{a.forbidden_create();}
         self.frontiers.push(json!({"host_frame_id":frame,"reason":"CREATE frontend adapter not implemented"}));
         let within_cap=i.init_code().len()<=1<<20;
@@ -180,8 +215,10 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
             "value":i.value(),"init_code":within_cap.then_some(i.init_code()),"init_code_bytes":i.init_code().len(),
             "capture_complete":within_cap}));None
     }
-    fn create_end(&mut self,_:&mut EthEvmContext<&'db mut StrictDb>,_:&CreateInputs,outcome:&mut CreateOutcome){
+    fn create_end(&mut self,c:&mut EthEvmContext<&'db mut StrictDb>,_:&CreateInputs,outcome:&mut CreateOutcome){
         if !self.enabled{return;}let frame=self.frames.pop();
+        if self.frames.is_empty(){
+            self.record_root_phase(c,"after_root_create_commit_or_revert_before_last_frame_and_transaction_post_execution",false);}
         self.record_call(json!({"event":"create_end","host_frame_id":frame,"address":outcome.address,
             "result":format!("{:?}",outcome.result.result),"gas_remaining":outcome.result.gas.remaining(),
             "output_bytes":outcome.result.output.len(),"output_hash":alloy_primitives::keccak256(&outcome.result.output)}));

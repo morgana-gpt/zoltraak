@@ -1,0 +1,45 @@
+--- a/src/zeth.rs
++++ b/src/zeth.rs
+@@ -22,7 +22,7 @@
+     map::{B256IndexMap, indexmap::map::Entry},
+ };
+ use alloy_rpc_types_debug::ExecutionWitness;
+-use alloy_trie::{EMPTY_ROOT_HASH, TrieAccount};
++use alloy_trie::{EMPTY_ROOT_HASH, TrieAccount, nodes::TrieNode};
+ use reth_trie_common::HashedPostState;
+ use revm_bytecode::Bytecode;
+ use zeth_mpt::CachedTrie;
+@@ -78,6 +78,33 @@
+ }
+ 
+ impl SparseState {
++    /// Export actual node preimages using the existing canonical serializer.
++    /// A wholly unresolved root is serialized as a hash reference, not a node;
++    /// omit that reference rather than inventing a preimage for its digest.
++    pub fn rlp_nodes(&self) -> alloy_rlp::Result<Vec<Bytes>> {
++        let mut nodes = self.state.inner.rlp_nodes();
++        let mut saw_empty = nodes.is_empty();
++        for storage in self.storages.borrow().values() {
++            let storage_nodes = storage.inner.rlp_nodes();
++            saw_empty |= storage_nodes.is_empty();
++            nodes.extend(storage_nodes);
++        }
++        let mut preimages = Vec::new();
++        for raw in nodes {
++            if alloy_rlp::decode_exact::<B256>(&raw).is_ok() {
++                continue;
++            }
++            let _: TrieNode = alloy_rlp::decode_exact(&raw)?;
++            preimages.push(raw);
++        }
++        // Null tries serialize to no nodes. This is the actual canonical empty
++        // node encoding; it is never used for an unresolved digest.
++        if saw_empty {
++            preimages.push(Bytes::from_static(&[0x80]));
++        }
++        Ok(preimages)
++    }
++
+     /// Removes an account from the state.
+     fn remove_account(&mut self, hashed_address: &B256) {
+         self.state.remove(hashed_address);

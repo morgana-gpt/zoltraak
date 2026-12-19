@@ -6,7 +6,7 @@ use reth_trie_common::{HashedPostState, HashedStorage};
 use revm::{
     database_interface::DBErrorMarker,
     primitives::AddressMap,
-    state::{Account, AccountInfo, Bytecode},
+    state::{Account, AccountInfo, Bytecode, EvmState},
     Database, DatabaseCommit,
 };
 use serde_json::{json, Value};
@@ -33,7 +33,7 @@ impl DBErrorMarker for Missing {}
 /// The pinned trie distinguishes a proved exclusion (Ok(None)/zero) from an
 /// unresolved Digest (panic). Preserve that distinction as an ordinary error.
 /// An operation that mutates the trie must never be retried after this error.
-fn trie_operation<T, E: fmt::Display>(
+pub(crate) fn trie_operation<T, E: fmt::Display>(
     label: &str,
     f: impl FnOnce() -> std::result::Result<T, E>,
 ) -> std::result::Result<T, Missing> {
@@ -113,7 +113,7 @@ impl Snapshot {
             .ok_or_else(|| Missing(format!("MISSING_CODE {hash}")))
     }
 }
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct StrictDb {
     base: Arc<SparseState>,
     pub accounts: BTreeMap<Address, Option<KnownAccount>>,
@@ -185,9 +185,7 @@ impl StrictDb {
     pub fn check(&self) -> std::result::Result<(), Missing> {
         self.commit_error.clone().map_or(Ok(()), Err)
     }
-    /// Apply only committed changes to the authenticated parent trie. This is a
-    /// terminal operation: all transaction-start snapshots must already be gone.
-    pub fn reconstruct_state_root(&mut self) -> Result<B256> {
+    fn committed_post_state(&self) -> Result<HashedPostState> {
         self.check()?;
         let mut state = HashedPostState::with_capacity(self.dirty.len());
         for address in &self.dirty {
@@ -214,6 +212,28 @@ impl StrictDb {
                 state.storages.insert(hashed_address, storage);
             }
         }
+        Ok(state)
+    }
+    /// Observe the actual current journal over the committed transaction-start
+    /// state. Commit rules are reused on a disposable overlay, never the live DB.
+    pub(crate) fn phase_state(&self, journal: &EvmState) -> Result<(SparseState, B256)> {
+        self.check()?;
+        let mut overlay = self.clone();
+        overlay.commit(journal.clone());
+        let state = overlay.committed_post_state()?;
+        let mut trie = (*self.base).clone();
+        let root = trie_operation("MPT_PHASE_ROOT", || trie.calculate_state_root(state))?;
+        Ok((trie, root))
+    }
+    pub(crate) fn state_nodes(&self) -> Result<Vec<Bytes>> {
+        Ok(trie_operation("MPT_EXPORT_NODES", || {
+            self.base.rlp_nodes()
+        })?)
+    }
+    /// Apply only committed changes to the authenticated parent trie. This is a
+    /// terminal operation: all transaction-start snapshots must already be gone.
+    pub fn reconstruct_state_root(&mut self) -> Result<B256> {
+        let state = self.committed_post_state()?;
         let base = Arc::get_mut(&mut self.base).ok_or_else(|| {
             anyhow!("transaction-start snapshot still alive at final root reconstruction")
         })?;

@@ -1,0 +1,22 @@
+[package]
+name = "tries"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+homepage = "https://github.com/paradigmxyz/stateless"
+repository = "https://github.com/paradigmxyz/stateless"
+publish = false
+
+[dependencies]
+alloy-primitives = { version = "=1.6.0", default-features = false, features = ["map-foldhash", "map-indexmap"] }
+alloy-rlp = { version = "=0.3.15", default-features = false }
+alloy-rpc-types-debug = { version = "=2.0.0", default-features = false }
+alloy-trie = { version = "=0.9.5", default-features = false }
+itertools = { version = "=0.14.0", default-features = false }
+reth-trie-common = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
+reth-trie-sparse = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0", default-features = false }
+revm-bytecode = { version = "=10.0.0", default-features = false }
+revm-database-interface = { version = "=11.0.1", default-features = false }
+thiserror = { version = "=2.0.21", default-features = false }
+zeth-mpt = { git = "https://github.com/paradigmxyz/stateless", rev = "e5480e71a8031641ff471cad9dc482a7a14b32d5" }

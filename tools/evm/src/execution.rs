@@ -1,5 +1,5 @@
 //! Internal WG advice emitter; native execution never replaces RCS validation.
-use crate::{db::StrictDb, input::LinkedHistory, resource_advice, trace};
+use crate::{db::StrictDb, input::LinkedHistory, phase::PhasePool, resource_advice, trace};
 use alloy_consensus::{proofs, transaction::SignerRecoverable, Block, Transaction, TxEnvelope};
 use alloy_eips::{Decodable2718, Encodable2718};
 use alloy_evm::{
@@ -125,6 +125,7 @@ pub fn execute_for_witness(
         .as_ref()
         .map(|b| b.blob_gasprice);
     let mut db = StrictDb::new(witness, parent.state_root, hashes)?;
+    let phase_pool = PhasePool::new(&witness.state)?;
     let ctx = EthBlockExecutionCtx {
         parent_hash: block.header.parent_hash,
         parent_beacon_block_root: block.header.parent_beacon_block_root,
@@ -139,7 +140,7 @@ pub fn execute_for_witness(
         slot_number: None,
     };
     let evm = EthEvmBuilder::new(&mut db, env)
-        .activate_inspector(trace::Trace::default())
+        .activate_inspector(trace::Trace::with_phase_pool(phase_pool))
         .build();
     let mut executor =
         EthBlockExecutor::new(evm, ctx, chain.as_ref(), AlloyReceiptBuilder::default());
@@ -254,8 +255,9 @@ pub fn execute_for_witness(
             txs.len()
         );
     }
-    let (evm, result) = executor.finish()?;
+    let (mut evm, result) = executor.finish()?;
     evm.db().check()?;
+    let mut phase_pool = evm.inspector_mut().take_phase_pool()?;
     drop(evm);
     let receipt_root = proofs::calculate_receipt_root(&result.receipts);
     let bloom = result
@@ -277,6 +279,8 @@ pub fn execute_for_witness(
         final_state_root == block.header.state_root,
         "committed execution state root/header mismatch"
     );
+    phase_pool.add_final(&db)?;
+    let phase_node_pool = phase_pool.write(out, input_sha256)?;
     write(
         out.join("post-execution-effects.json"),
         &json!({"schema_version":1,
@@ -301,6 +305,7 @@ pub fn execute_for_witness(
     let report = json!({"schema_version":1,"scope":"internal WG advice emitter and separate native reference comparisons; no RCS proof",
         "block_input_sha256":input_sha256,"parent_state_root":parent.state_root,"mpt_witness_root_checked_by_upstream":true,
         "state_trie_implementation":"pinned-tries-zeth",
+        "phase_node_pool":phase_node_pool,
         "supplemental_history":extra.map(|(path,sha)|json!({"path":path,"sha256":sha})),
         "block_number":block.header.number,"block_hash":actual_block_hash,"transaction_count":txs.len(),
         "spec":"OSAKA","reth_revision":"d58c6e3d0723a28f655e89da83c3738e47dcc364",
