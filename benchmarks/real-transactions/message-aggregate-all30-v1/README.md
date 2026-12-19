@@ -137,3 +137,8 @@ historical scope. Separate outer verification is outside this benchmark leaf.
 It makes no full-block, Osaka, semantic-refinement or full-validation gas/s
 claim. The source/frame/retention measurements are actual admitted-message
 workload evidence rather than an every-component-once or synthetic estimate.
+
+The [separate completed outer gate](../outer-all30-v1/README.md) now verifies
+the same proof, discharges those native obligations and checks all historical
+transaction/state/receipt/withdrawal links. Its checks remain outside these
+producer timings and do not change the immutable producer report.

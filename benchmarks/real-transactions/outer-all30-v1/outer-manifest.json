@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "completed": true,
+  "scope": "Forward accounting of a proof-verified contiguous historical message prefix.\n\nNo host trace/delta/phase input exists. This is NOT a complete block verifier.\nBoth verifier policies and the crypto executables have reviewed literal pins;\nthere is no executable/source/key hash override supplied by a proof producer.\n",
+  "source_pins": {
+    "benchmarks/real-transactions/audit_block_input.py": "0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd",
+    "benchmarks/real-transactions/derive_message_boundaries.py": "6a9be244f48d446187f5df5bcd700d1a9b62eaa947e97e8d3fbb284b8ca30c47",
+    "benchmarks/real-transactions/reconstruct_state_root.py": "c67ce7455922e6b9f87d16d65a22f67eb0ba0725e93a675c01d68344d7f4f68c",
+    "benchmarks/real-transactions/reconstruct_prefix_roots.py": "1bf2b8046396dfdae9264a7b43414130b317b927e400f168c6fc5c8993205f6e",
+    "benchmarks/real-transactions/eth_encoding.py": "4063f0b818d6bb61ff6f491e45ddc55c5f51a9cb281d5b25e8c89196d3760166",
+    "benchmarks/real-transactions/verify_message_batch_run.py": "4897ec89880f890c255b124c12b090f9ab09ecb40b96e4657ba4f5f22dee99c1",
+    "benchmarks/word-chiplets/sha3-replay/make-fixtures.py": "3fa91198adf39e2711447c9638ae0e761da32b4144b5d8abbac9b32aa646e00c",
+    "tools/rsp-offline-replay/Cargo.toml": "a701169b0c830192565646c98e720f8b4fca4007a45cbe957ca5c7d5f09a0bd4",
+    "tools/rsp-offline-replay/Cargo.lock": "1ae16b1e5501549a341d4e773f1ea7dcc647775d24d83a75bbf0dbf3cabd09b6",
+    "tools/rsp-offline-replay/src/bin/check_block_transaction_signatures.rs": "ea07b9ad57d728b08d482ed79c50837f2b429a5b2f3d59d5e7f5fe2e066ff436",
+    "tools/rsp-offline-replay/src/bin/check_native_receipts.rs": "d22f716ccd4fa6b620a85f97a0f4e6546de178b7a0627221eb0cbdeb0eda486c",
+    "benchmarks/real-transactions/outer_public_bytes.py": "dca5b64d7c5546f965dade4c829dabfd81cf2e3ab500ff4bdda77d595d15e6ef",
+    "benchmarks/real-transactions/fixed_key_overlap_profile.py": "66716c27d0fee63abf68fe5c728b1c5fd06c028695bba7bca4a406dfc68e6d15",
+    "benchmarks/real-transactions/fixed-key-overlap-profile.json": "bb4d3f0252117e4ef3cbfd7a85f49749139388c323f26658e850042f36457948"
+  },
+  "controller_source": {
+    "path": "/home/codex/work/lean-agents/block-message-accounting/benchmarks/real-transactions/outer_forward_accounting.py",
+    "sha256": "b41edc10b462a46140d02498b890f55db5ebf04385a9c5e7b9e8f60883b0dfb6",
+    "bytes": 27087
+  },
+  "verifier_policy": {
+    "name": "guarded898",
+    "source": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/restricted-shanghai.json",
+      "sha256": "b97ccaaf7919986f81a8808a50f5c40df53d86291fb5ca93d2bd71ecb70b7322",
+      "bytes": 441684009
+    },
+    "worker": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v2/ecrecover-worker.json",
+      "sha256": "c56dc2f691db74c406133ccf0dc8a92bf71b1d5b081e48cc0e3e53a625dce7ff",
+      "bytes": 433477
+    },
+    "executable": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-prefix-guarded-verifier-only-v1/verify-guarded-message-batch",
+      "sha256": "b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a",
+      "bytes": 6735952
+    },
+    "program_id": "Digest([177, 114, 169, 47, 4, 205, 143, 182, 68, 234, 231, 107, 82, 72, 192, 123, 186, 43, 219, 75, 99, 88, 108, 40, 206, 187, 13, 151, 27, 199, 217, 245])"
+  },
+  "executable_pins": {
+    "verifier": "b540a0f0d6fed0c1466d3af6d19d2a3f17c151b2d142ffa2c477a50ca0daf93a",
+    "signatures": "d6e3f31157e6e61ffee71bfb7d9c8aefec2c5894a93837def915fef04807e93f",
+    "native": "dfa8006a3f9c49321039bd47b10b44f1deaf954a1170d449bdeaa3cf7a3a6f93"
+  },
+  "bundle_sha256": "93884c0fdcdf9b0e113e88a51309ccd0fb531c193944b95e9b32d37cc32f70ad",
+  "byte_preimages_sha256": "ce53f16a91fc35bf315b8466255b9dc6b94445624974079524f97ad4d11a1505",
+  "input_sha256": {
+    "claims": "be00ccfe12cc1a701ddf65938345041111f06349a96ffbca99be056bb49b6b68",
+    "counts": "119a5ca202cded4d2ff8c5795871f0b3cc857c381cd2828630bb362d8dae370f",
+    "header": "7e577bc058b683ef15f6d07358e9a74dd499562a7b14d3119eea2960785d6b30",
+    "proof": "5d0a07546b562ee76a70efe2e203f55383c40611262a59a509d34e0d6b9a30ab"
+  },
+  "runs": [
+    {
+      "phase": "actual_final_proof_verification",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/message-prefix-guarded-verifier-only-v1/verify-guarded-message-batch",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/corrected-guarded-source-v2/restricted-shanghai.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/ecrecover-source-gate-v2/ecrecover-worker.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/claims.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/counts.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/header.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/proof.bin",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified"
+      ],
+      "pid": 1215169,
+      "returncode": 0,
+      "peak_rss_kib": 2871592,
+      "elapsed_seconds": 25.92329405504279,
+      "reaped": true
+    },
+    {
+      "phase": "actual_transaction_signature_recovery",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/signature-decoder-build-v1/check-block-transaction-signatures",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/signed-envelopes.json",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/recovered-transactions.json"
+      ],
+      "pid": 1215209,
+      "returncode": 0,
+      "peak_rss_kib": 31516,
+      "elapsed_seconds": 0.10802557610440999,
+      "reaped": true
+    },
+    {
+      "phase": "actual_public_native_crypto",
+      "command": [
+        "/home/codex/work/evm-message-proof-artifacts/block-path/native-receipt-decoder-build-v1/check-native-receipts",
+        "--input",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/public-native-receipts.json",
+        "--expected-count",
+        "2",
+        "--output",
+        "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/native-crypto.json",
+        "--run",
+        "1208631312",
+        "--run",
+        "1208631318"
+      ],
+      "pid": 1215214,
+      "returncode": 0,
+      "peak_rss_kib": 31584,
+      "elapsed_seconds": 0.10782195394858718,
+      "reaped": true
+    }
+  ],
+  "fixed_key_overlap": {
+    "applied": true,
+    "scope": "Additional predicate conjoined with actual guarded final verification; no fork-refinement claim",
+    "statement_sha256": "0ceb5704439370acabd46c5e6f7969ac731132a5b66957d9735b824563889b80",
+    "aggregate_count_width": 912,
+    "required_zero_components": 123,
+    "full_historical_target_checked": true,
+    "per_message_decomposition_used": false
+  },
+  "verified_outputs": {
+    "canonical-counts.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified/canonical-counts.json",
+      "sha256": "94c9347137728080948a19536f80ace80028943f6e7458a0052a87701e615c4d",
+      "bytes": 59089
+    },
+    "verified-statement.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified/verified-statement.json",
+      "sha256": "0ceb5704439370acabd46c5e6f7969ac731132a5b66957d9735b824563889b80",
+      "bytes": 267673
+    },
+    "verification.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified/verification.json",
+      "sha256": "b74f5b88f89bf9b5f5bcb3ceb1482a7f6479a19d21c80aa1ab96a6a112997fbe",
+      "bytes": 4168
+    },
+    "pending-native-receipts.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified/pending-native-receipts.json",
+      "sha256": "72738c8cff7d590546fcfe4f3a1d4e183e4fb1256c5ff4350ef62502ffc39697",
+      "bytes": 869
+    },
+    "verified-claims.json": {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/verified/verified-claims.json",
+      "sha256": "4039ba2c36165af15e6e4cc9c3b02d7a7b39252c916d4aa346734c4f127976e7",
+      "bytes": 141993
+    }
+  },
+  "signature_output": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/recovered-transactions.json",
+    "sha256": "a57bfbc3e18e72e255b9b9d53fce1e9f507eef7d847677c25e8c0adaaefea98d",
+    "bytes": 91734
+  },
+  "native_crypto_output": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/block-path/outer-all30-accounting-v1/native-crypto.json",
+    "sha256": "5a7f9a3cd25de8199e3aceb7f9dbd3e054ad6e158c1a7fded8208a12719c6228",
+    "bytes": 1035
+  },
+  "providers": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-00/message-trie-inputs-00.json",
+      "sha256": "77b2e1a319b15d343d3f4156fe3081bac7b9fb73f59a9ddc56524827d11efe32"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-01/message-trie-inputs-01.json",
+      "sha256": "5b9bd7207258a001f7e9705d0ad3bb9099a87b63227348b5179e6b9ca511e997"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-02/message-trie-inputs-02.json",
+      "sha256": "e9c38e9be5894398a7451842287288257e0d8d9ab2f2feba110e7636f9375da5"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-03/message-trie-inputs-03.json",
+      "sha256": "ee3ec9fd1da770195c7beb7f050770a01d9b2f2e04fce018da54258c413d6866"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-04/message-trie-inputs-04.json",
+      "sha256": "83f281243d663530cc5f8f99da6ea07c3da19c96aff9f7eec42c8044eb8a6fd6"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-05/message-trie-inputs-05.json",
+      "sha256": "20e8cc92cdd3f4ab98e7d7c7eebce93f1e7735b449e1b157878e6863f08ec9e1"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-06/message-trie-inputs-06.json",
+      "sha256": "48aea379177957a2544c246fe28d4bb43c483361b10f973e2311a61448842fa9"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-07/message-trie-inputs-07.json",
+      "sha256": "c91b4a7bc7be6d533af9f6decbed0b244fc52818d965f916f838421604ec72a1"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-08/message-trie-inputs-08.json",
+      "sha256": "a09679d5921ed48ceafa87c371d2e91a16079b180de86065400d93c72a482d08"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-09/message-trie-inputs-09.json",
+      "sha256": "f2693f04a3e20cbc6afd968543a801f0788f42db2b5a1c2c278bbb24b39004dd"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-10/message-trie-inputs-10.json",
+      "sha256": "30922493a3fe0433df099d2f09687514a81abae4a414ac74c3caf9d39adde5c6"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-11/message-trie-inputs-11.json",
+      "sha256": "1c21c77c9c7b268d04d72419a15dc2bf454dce5fb3e5e2ec317121554d944413"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-12/message-trie-inputs-12.json",
+      "sha256": "646657bf64066bc45c4a044520810957fdcd76e3587e6ec0e1f609a0658b12de"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-13/message-trie-inputs-13.json",
+      "sha256": "d9216a31a32a95f85fe69c67fc97f3246aa12cb75d4d35b6555cf6453618e1f7"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-14/message-trie-inputs-14.json",
+      "sha256": "2629bdf409c36dd5ea8b2cec10a3f6dc7a660cb42c313fc32bd65f04a1a4e1ab"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-15/message-trie-inputs-15.json",
+      "sha256": "3f21eb54e6a1c73b27ae51affe81d435f0f7f85428171288869fc1b4031d33ab"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-16/message-trie-inputs-16.json",
+      "sha256": "69b91470b156f7a3f69846a55c476f64b9e9a72e7cf021993627c9b5ef6267ff"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-17/message-trie-inputs-17.json",
+      "sha256": "db561c6a8424e854388c04c835dba15b1ffa6cbc167c6ad2583e6926b8bc707e"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-18/message-trie-inputs-18.json",
+      "sha256": "f2a7a71dea08b899bef9b472a5124f83a2836d2180ce0cd3782394ed19bde938"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-19/message-trie-inputs-19.json",
+      "sha256": "b85286afa6e4458ba39dd351b8a9409184f04f5348d865b11117efef135280b4"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-20/message-trie-inputs-20.json",
+      "sha256": "3952b137d751b60ee0b11ca5f64b2885fbe7700982ccf3c7456d39100b0196c9"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-21/message-trie-inputs-21.json",
+      "sha256": "3f7f9ddc81f9f9e786e5c6c7968134027fc527a9d190eff455d26dab84213259"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-22/message-trie-inputs-22.json",
+      "sha256": "82e701e31cc02a8766ded69077aadade74b1fa027414b06dde6b2023f0c6cbc2"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-23/message-trie-inputs-23.json",
+      "sha256": "24fae059e7adb970a9d8d8b8a41a7c40ca90cbe857532c8542304d92b7303e6d"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-batch-v1/transaction-24/message-trie-inputs-24.json",
+      "sha256": "22dedcbc2b356480e172eba29e9c2fc600520bf3b5d6c0dbb0f68511543f98f2"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-generated-suffix-v2/transaction-25/message-trie-inputs-25.json",
+      "sha256": "0c514a4a6efc29e87c9069e8f81043b5af5cfb09e5708e3c070b9846ecfc82fe"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-generated-suffix-v2/transaction-26/message-trie-inputs-26.json",
+      "sha256": "6e054e274f83c8fe8f8e53847e9ede6498bbc3cae9824f47ad08eafaf0276db0"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-generated-suffix-v2/transaction-27/message-trie-inputs-27.json",
+      "sha256": "a285c13ae2eae643e0953692f8fc64c46cfefe5dfa2e2ab348a25104c8077c37"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-generated-suffix-v2/transaction-28/message-trie-inputs-28.json",
+      "sha256": "556e0031870dfc97b02e99addce4f52cda1ba15398bef57b6fbe68c4ce66fc5e"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/block-path/message-provider-generated-suffix-v2/transaction-29/message-trie-inputs-29.json",
+      "sha256": "323582bae768a25b55b6d5ddd5ba92e9a8c5dac82266f789b001d02028cc2917"
+    }
+  ],
+  "result_sha256": "c0ec1915e582c1705ddb7575672197a032c6c440c815158092a721730ea95267",
+  "public_bytes_sha256": "23f0efba89862e11c57fa5c8135f398c38f7bd8e52ecee49051403cb8bbe3257",
+  "all_started_children_reaped": true
+}

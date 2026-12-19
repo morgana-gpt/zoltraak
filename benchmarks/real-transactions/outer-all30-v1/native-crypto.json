@@ -1,0 +1,31 @@
+{
+  "checked_count": 2,
+  "expected_runs": [
+    1208631312,
+    1208631318
+  ],
+  "high_s_count": 0,
+  "input_sha256": "72738c8cff7d590546fcfe4f3a1d4e183e4fb1256c5ff4350ef62502ffc39697",
+  "mode": "public_native_receipt_v1",
+  "receipts": [
+    {
+      "child": 3998,
+      "end_clock": 1511,
+      "high_s": false,
+      "input_keccak": "0x361f9ddf6daef67347d60bf135b4f328a15306b190557c910a5d12208b97e72f",
+      "output": "0x000000000000000000000000403c92fa3623a5ffbba3054a4a24a55ceec73b13",
+      "run": 1208631312,
+      "start_clock": 1510
+    },
+    {
+      "child": 5231,
+      "end_clock": 1606,
+      "high_s": false,
+      "input_keccak": "0x96c5c862c05a7897a9e42183d2bc7bdb9cdf4850617637b5a5b801d3646bb683",
+      "output": "0x000000000000000000000000403c92fa3623a5ffbba3054a4a24a55ceec73b13",
+      "run": 1208631318,
+      "start_clock": 1605
+    }
+  ],
+  "scope": "Deterministic bounded ECRECOVER check only. Caller must verify the fixed-key message proof binding these exact public rows and invocation completeness."
+}

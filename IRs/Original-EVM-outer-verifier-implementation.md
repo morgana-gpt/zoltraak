@@ -1,17 +1,21 @@
 # Minimal deterministic outer verifier for the actual message batch
 
-This is a source-only implementation contract, not an implemented verifier or
-a new acceptance result. It refines the existing
+This records the original implementation contract. Its bounded historical
+domain now has an implemented, passing
+[all-30 accounting gate](../benchmarks/real-transactions/outer-all30-v1/README.md).
+The [current overview](Full-block-next-steps.md) states completed coverage and
+remaining general-fork obligations. The contract refines the existing
 [composition specification](https://github.com/morgana-gpt/zoltraak/blob/28680e3d873248259af5afe355ee7ed680462a89/IRs/Original-EVM-block-composition.md#L81-L143)
-against the interfaces now present in Git. No execution, extraction, build or
-proof was run for this report.
+against the interfaces present when the contract was written; the subsequent
+runtime results are recorded separately rather than inferred from this plan.
 
 The immediate data set is historical mainnet Shanghai block 18,884,864: 30
 transactions and 16 withdrawals. The original RCS development target remains
 Osaka. This plan does not change either fixture or fork. A fixed source profile
 valid for this historical execution is an acceptance prerequisite, not a flag
-the prover can set. The accepted two-message experiment proves cuts 0 and 2;
-transaction 1 is omitted and their intervening state transition is not checked.
+the prover can set. The original two-message experiment proved cuts 0 and 2
+and omitted transaction 1. The current ordered 30-message aggregate and
+forward-accounting gate supersede that experiment's coverage boundary.
 [Explicit pair scope and actual proof verification](https://github.com/morgana-gpt/zoltraak/blob/e2ce09ec6a26f5b85aef2115ece31e4301e2b82a/benchmarks/real-transactions/message_pair_proof.rs#L227-L272).
 
 ## Acceptance inputs and fixed authority

@@ -16,7 +16,7 @@ key uses a cached 855-definition Lean export plus 42 Rust definitions and the
 appended ECRECOVER worker. That cache predates the later MODEXP append: MODEXP
 code exists in the checkout but is not linked into that key. Its native routes
 are the bounded ECRECOVER worker, SHA256, RIPEMD160, identity and BLAKE2.
-[Exact fixed-key inventory and proposed historical domain](Original-EVM-fixed-key-historical-overlap.md).
+[Exact fixed-key inventory and checked historical domain](Original-EVM-fixed-key-historical-overlap.md).
 
 | Area | Actual source and scope |
 | --- | --- |
@@ -42,7 +42,12 @@ discovered use of an operation unavailable in Osaka.
 
 The old message circuit starts from an admitted message, rather than a raw
 signed transaction. Public-input normalization explicitly does not validate
-the transaction. The newer word DSL has the inclusive 2²⁴ transaction gas
+the transaction. A separate bounded historical wrapper now passes all 30
+signed type-0/1/2 transactions, forward fees/state, complete receipts/bloom,
+withdrawals and the final state root for the pinned block.
+[Actual historical gate](../benchmarks/real-transactions/outer-all30-v1/README.md).
+That result does not complete general Osaka admission. The newer word DSL
+has the inclusive 2²⁴ transaction gas
 cap and calldata-floor admission arithmetic, but that does not install a
 complete signed-transaction/authorization/fee/block wrapper around the old
 message proof. A 32-bit internal execution-gas field does not replace the

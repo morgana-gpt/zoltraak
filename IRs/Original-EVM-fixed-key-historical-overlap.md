@@ -3,8 +3,10 @@
 The known Shanghai/Osaka differences below can be conservatively excluded
 without changing the current guarded key. The outer consumer now conjoins an
 extra predicate on the **aggregate counts of the actual verified statement**
-after final proof verification. The integration still awaits its actual
-runtime gate. This is a bounded historical execution domain, not
+after final proof verification. The actual all-30 aggregate and outer runtime
+gate now pass, including both independent native recovery checks.
+[Recorded gate](../benchmarks/real-transactions/outer-all30-v1/README.md).
+This is a bounded historical execution domain, not
 a Lean/EVM semantic-refinement proof or Osaka block-validation claim.
 
 ## Exact linked population
@@ -135,8 +137,11 @@ BLOCKHASH, REVERT, creation, deletion, blob, transient-storage or MCOPY
 execution. This is retention evidence only. At this audit's metadata snapshot,
 real guarded WG aggregates for transactions 0–14 also had all 123 proposed
 counts zero; the remaining transactions and final verified aggregate were
-not yet checked by this audit. A later nonzero count must reject or prompt a
-reviewed domain change, never an automatic policy relaxation.
+not yet checked by that metadata snapshot. The later actual all-30 outer gate
+checks all 123 zero counts on the final verifier's digest-bound statement,
+not on host counts or a per-message decomposition. Any later nonzero count
+must reject or prompt a reviewed domain change, never an automatic policy
+relaxation.
 [Actual host observations](https://github.com/morgana-gpt/zoltraak/blob/c66ff15847c2e234604fbd402608cffe8ac2b282/benchmarks/real-transactions/rsp-host-replay-v1/summary.json#L34-L64),
 [frozen partial-WG observation](https://github.com/morgana-gpt/zoltraak/blob/43f33cf7486892cae760132f17f83bb34076906e/benchmarks/real-transactions/fixed-key-overlap-profile.json#L1043-L1066).
 
@@ -152,5 +157,8 @@ fork-semantic-refinement obligation.
 
 The original audit changed only metadata and the predicate module. The later
 outer integration adds the guarded count policy without changing the source
-key, RCS guards, witnesses or runtime. Neither source pass ran native
-compilation, execution or a proof; actual all-30 verification remains pending.
+key, RCS guards, witnesses or runtime. Neither original source pass ran native
+compilation, execution or a proof. The subsequent
+[all-30 proof](../benchmarks/real-transactions/message-aggregate-all30-v1/README.md)
+and [outer gate](../benchmarks/real-transactions/outer-all30-v1/README.md)
+record the completed runtime verification separately.
