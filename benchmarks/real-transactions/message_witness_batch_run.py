@@ -186,6 +186,52 @@ def validate_output(fragment, item, initial_owner):
         runtime_full_message_validation='pinned Rust driver completed before typed artifact emission')
 
 
+def checked_resume_inputs(prior, selected):
+    """Retain exact completed inputs; only append suffix node preimages."""
+    old_rows = prior['completed']
+    single.require(isinstance(old_rows, list) and len(old_rows) < 30
+        and all(row['transaction_index'] == index for index, row in enumerate(old_rows)),
+        'Resume checkpoint must be an incomplete contiguous prefix')
+    previous = prior['selected_inputs']
+    single.require(isinstance(previous, list) and isinstance(selected, list)
+        and len(previous) == len(selected) == 30
+        and all(old['index'] == new['index'] == index
+            for index, (old, new) in enumerate(zip(previous, selected))),
+        'Resume selected inventories must both cover ordered0..29')
+    count = len(old_rows)
+    single.require(previous[:count] == selected[:count], 'Completed message inputs changed')
+    changes = []
+    for index, (old, new) in enumerate(zip(previous, selected)):
+        single.require(set(old) == set(new) == {'index', 'transaction_hash', 'inputs', 'trie_inputs', 'input_manifest'}
+            and old['transaction_hash'] == new['transaction_hash'] and old['inputs'] == new['inputs'],
+            'Resume transaction or bundle/facts/phases/trace/resource pins changed')
+        if old == new:
+            continue
+        single.require(index >= count, 'Cannot replace a completed provider input')
+        for info in (old['trie_inputs'], old['input_manifest'], new['trie_inputs'], new['input_manifest']):
+            single.pin(info['path'], info['sha256'])
+        before = json.loads(Path(old['trie_inputs']['path']).read_bytes())
+        after = json.loads(Path(new['trie_inputs']['path']).read_bytes())
+        metadata = {'nodes', 'source_commit', 'helper_sha256', 'node_export'}
+        single.require({key: value for key, value in before.items() if key not in metadata}
+            == {key: value for key, value in after.items() if key not in metadata},
+            'Suffix provider changed P/Q, accounts, storage, code, admission/outcome or original provenance')
+        old_nodes, new_nodes = before['nodes'], after['nodes']
+        single.require(isinstance(old_nodes, dict) and isinstance(new_nodes, dict)
+            and all(new_nodes.get(key) == value for key, value in old_nodes.items())
+            and isinstance(after.get('node_export'), dict),
+            'Suffix provider must preserve all old preimages and record explicit node_export provenance')
+        changes.append(dict(transaction_index=index,
+            previous={key: old[key] for key in ('trie_inputs', 'input_manifest')},
+            current={key: new[key] for key in ('trie_inputs', 'input_manifest')},
+            old_node_count=len(old_nodes), new_node_count=len(new_nodes),
+            added_node_digests=sorted(set(new_nodes) - set(old_nodes)),
+            producer_source_commits=dict(previous=before['source_commit'], current=after['source_commit']),
+            producer_helper_sha256=dict(previous=before['helper_sha256'], current=after['helper_sha256']),
+            node_export=after['node_export']))
+    return old_rows, changes
+
+
 def retained_prefix(args, report, selected):
     """Reuse exact saved witnesses of the SAME fixed RCS; never repair frames.
 
@@ -198,6 +244,7 @@ def retained_prefix(args, report, selected):
     info = single.pin(args.resume_manifest, args.resume_manifest_sha256)
     single.require(info['bytes'] <= 8 << 20, 'Resume metadata exceeds byte bound')
     prior = json.loads(args.resume_manifest.read_bytes())
+    old_rows, changes = checked_resume_inputs(prior, selected)
     single.require_fixed_runtime_scope(prior['source']['sha256'],
         prior['appended_worker']['sha256'], prior['guard_manifest']['sha256'])
     prior_origin = dict(runtime_manifest=prior['runtime_manifest'], core_source=prior['core_source'])
@@ -213,12 +260,8 @@ def retained_prefix(args, report, selected):
     single.require(prior['initial_allocator'] == 1
         and prior['source']['sha256'] == report['source']['sha256']
         and prior['appended_worker']['sha256'] == report['appended_worker']['sha256']
-        and prior['guard_manifest']['sha256'] == report['guard_manifest']['sha256']
-        and prior['selected_inputs'] == selected,
-        'Resume checkpoint uses another source or input inventory')
-    old_rows = prior['completed']
-    single.require(isinstance(old_rows, list) and len(old_rows) < 30,
-        'Resume checkpoint must be an incomplete contiguous prefix')
+        and prior['guard_manifest']['sha256'] == report['guard_manifest']['sha256'],
+        'Resume checkpoint uses another fixed source/worker/guard')
     rows, owner = [], 1
     for index, old in enumerate(old_rows):
         single.require(old['transaction_index'] == index and old['initial_owner'] == owner,
@@ -242,6 +285,7 @@ def retained_prefix(args, report, selected):
         owner = checked['final_owner']
     single.require(owner == prior['next_allocator'], 'Checkpoint final allocator differs')
     report['resume_checkpoint'] = info
+    report['resume_provider_input_changes'] = changes
     report['retained_producer_runtimes'] = list(checked_origins.values())
     report['retained_witnesses_require_actual_program_validation'] = True
     return rows
