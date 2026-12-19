@@ -80,3 +80,16 @@ physical frame, typed claim, count and allocator checks, records each witness's
 original runtime/source/executable hashes, and requires later validation under
 the aggregate producer's actual fixed Program. Runtime equivalence never
 substitutes for that validation or for a proof.
+
+A stop caused by an omitted trie preimage can resume with a reviewed augmented
+provider export for unstarted messages only. Both inventories must still cover
+ordered indices0–29. Every completed selected-input record remains exact; all30
+transaction hashes and bundle/facts/phases/trace/resource pins remain exact.
+Only the unstarted suffix's trie-data and extraction-manifest files may change.
+The checker compares their entire semantic contents, permits only added node
+preimages plus source/helper/`node_export` provenance metadata, and preserves
+every original node record. P/Q roots, claims, accounts, slots, code and original
+provenance cannot change. The new report records both artifact identities and
+the added digests. Failed/open outputs are never retained. This supplements
+bytes available to the existing hash-checking trie components; it grants no
+state or endpoint authority and requires the same actual Program validation.
