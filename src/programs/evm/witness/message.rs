@@ -455,35 +455,77 @@ pub fn generate_deferred(
     nodes: &NodePreimages,
     native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
 ) -> Result<message_plan::MessageExecution> {
-    expected.check()?;
-    require(
-        job.old_root == input.old_root && job.new_root == input.new_root,
-        "deferred provider roots differ from literal message job",
-    )?;
-    let directories = directories(program, names, raw_circuits_json)?;
-    let compiled = CompiledPureDirectory::new(program, names, &directories.pure_roots)?;
-    let initial_allocator = job.initial_allocator;
-    let (old_root, new_root) = (job.old_root, job.new_root);
-    let provider_deferred::DeferredEntry { entry, tentative } =
-        root::generate_deferred(program, names, job, input)?;
-    execute_entry(
-        program,
-        names,
-        &directories,
-        &compiled,
-        entry,
-        initial_allocator,
-        old_root,
-        new_root,
+    Generator::new(program, names, raw_circuits_json)?.generate_deferred(
+        job,
         expected,
+        input,
+        nodes,
         native_output,
-        |ledger, steps| {
-            steps.extend(provider_deferred::finish(
-                program, names, ledger, input, nodes, &tentative,
-            )?);
-            Ok(())
-        },
     )
+}
+
+/// Immutable program preparation shared by all messages. Resource state and
+/// provider facts remain per-message; parsed circuits and pure-call checks do
+/// not need to be reconstructed for each transaction.
+pub struct Generator<'program> {
+    program: &'program Program,
+    names: &'program [String],
+    directories: Directories,
+    compiled: CompiledPureDirectory<'program>,
+}
+impl<'program> Generator<'program> {
+    pub fn new(
+        program: &'program Program,
+        names: &'program [String],
+        raw_circuits_json: &str,
+    ) -> Result<Self> {
+        let directories = directories(program, names, raw_circuits_json)?;
+        let compiled = CompiledPureDirectory::new(program, names, &directories.pure_roots)?;
+        Ok(Self {
+            program,
+            names,
+            directories,
+            compiled,
+        })
+    }
+
+    pub fn generate_deferred(
+        &self,
+        job: RootEntryJob,
+        expected: PublicClaims,
+        input: &ProviderInput,
+        nodes: &NodePreimages,
+        native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    ) -> Result<message_plan::MessageExecution> {
+        let (program, names) = (self.program, self.names);
+        expected.check()?;
+        require(
+            job.old_root == input.old_root && job.new_root == input.new_root,
+            "deferred provider roots differ from literal message job",
+        )?;
+        let initial_allocator = job.initial_allocator;
+        let (old_root, new_root) = (job.old_root, job.new_root);
+        let provider_deferred::DeferredEntry { entry, tentative } =
+            root::generate_deferred(program, names, job, input)?;
+        execute_entry(
+            program,
+            names,
+            &self.directories,
+            &self.compiled,
+            entry,
+            initial_allocator,
+            old_root,
+            new_root,
+            expected,
+            native_output,
+            |ledger, steps| {
+                steps.extend(provider_deferred::finish(
+                    program, names, ledger, input, nodes, &tentative,
+                )?);
+                Ok(())
+            },
+        )
+    }
 }
 
 fn execute_entry(

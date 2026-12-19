@@ -25,12 +25,44 @@ when local equations, resource histories and the full typed plan close.
 Unsupported paths return errors. There is no saved message plan, external
 trace or selected-account file among its inputs.
 
+After witness generation finishes, the execution benchmark command is:
+
+```text
+zoltraak-evm benchmark CIRCUITS_JSON CIRCUITS_SHA256 WG_MESSAGES_DIR FRESH_OUT THREADS
+```
+
+`THREADS` is 4 or 24. The command selects the actual backend worker pool,
+checks every message and native receipt, packs the aggregate witness, proves,
+and verifies the resulting proof. Source/key preparation, witness validation,
+packing, proving and verification are reported separately from generation.
+
 The component path currently supports ordinary root CALL messages. Creation,
 deletions and other lifecycle/native paths are being connected to their
 existing component bodies. Transaction admission/settlement and ordered
 system-message proof binding are still incomplete. Neither command currently
 returns a complete verified RCS block proof. Native replay is advice, not
 component proof authority.
+
+## Unfinished witness-generation paths
+
+Witness generation is generic: block numbers, transaction indices, account
+addresses and source component counts do not select implementation branches.
+Every path exercised by the benchmark input must close before the benchmark
+runs. Rare unused paths may remain unfinished only when explicitly listed.
+
+| Path | Current state |
+|---|---|
+| Internal CREATE/CREATE2, constructor return and runtime installation | Existing-kernel scheduler and deferred provider integrated and compiled; functional gate pending |
+| SELFDESTRUCT lifecycle closure | Existing opcode kernel and deferred provider; functional gate pending |
+| Unaligned ECRECOVER input | Used by this input; generic native I/O binding in progress |
+| SHA256, RIPEMD160, identity, MODEXP native scheduling | Existing engines and authored scheduling helpers; shared dispatch/replay gate pending |
+| BN254 and point-evaluation native I/O | Used by this input; checked external-native binding in progress |
+| Root CREATE entry | Unfinished; the logical nonce-paid entry differs from the raw callback |
+| BLAKE2f, BLS and P256 native dispatch | Unfinished; unused by the current benchmark input |
+
+The native-receipt boundary binds call bytes, gas and result to an independent
+established-library check. These checks are separate from the RCS proof timing;
+Keccak and wide multiplication retain their existing backend subprotocols.
 
 ## Block input
 

@@ -13,7 +13,7 @@ use anyhow::{ensure, Context, Result};
 use rcs::programs::evm::{
     circuit, message_batch,
     witness::{
-        message, provider,
+        message,
         root::{RootEntryJob, RootLimits},
     },
 };
@@ -125,6 +125,8 @@ pub fn generate_from_advice(
     )?;
     let source = String::from_utf8(input::pinned(source_path, source_sha256, 2 << 30)?)?;
     let (program, names) = circuit::compile(&source, 0)?;
+    let generator = message::Generator::new(&program, &names, &source)?;
+    drop(source);
     fs::create_dir(out)?;
     let mut next_owner = u64::try_from(block.body.transactions.len())?
         .checked_add(1)
@@ -175,19 +177,11 @@ pub fn generate_from_advice(
                 log_words: (1 << 35) - 1,
             },
         };
-        let result = message::generate(
-            &program,
-            &names,
-            &source,
+        let result = generator.generate_deferred(
             job,
             prepared.expected,
-            |catalogue| {
-                provider::build(
-                    catalogue,
-                    &prepared.provider_input,
-                    admissions.node_preimages(),
-                )
-            },
+            &prepared.provider_input,
+            admissions.node_preimages(),
             native::output,
         );
         let execution = match result {
@@ -229,6 +223,9 @@ pub fn generate_from_advice(
     write(&out.join("claims.json"), &claims)?;
     let report = json!({"schema_version":1,"block_input_sha256":input_sha256,
         "component_source_sha256":source_sha256,"transactions":claims.len(),
+        "reference_block_gas_used":block.header.gas_used,
+        "reference_block_number":block.header.number,
+        "reference_block_hash":format!("{:#x}",block.header.hash_slow()),
         "all_user_message_witnesses_complete":true,"component_visits":total_visits,
         "backend":"single-tiling-rs64","rcs_block_witness_complete":false,
         "remaining":"transaction admission/settlement and ordered system-message proof binding",

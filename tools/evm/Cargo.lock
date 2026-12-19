@@ -4963,6 +4963,7 @@ dependencies = [
  "alloy-rpc-types-debug",
  "alloy-trie",
  "anyhow",
+ "experimental_parallel",
  "hex",
  "rcs",
  "reth-chainspec",
