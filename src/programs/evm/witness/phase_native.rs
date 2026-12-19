@@ -1,4 +1,5 @@
-//! Thin owned address-1 success adapter, reusing the existing coordinator.
+//! Owned native dispatch: existing checked finite engines and mandatory
+//! external-receipt transports. The aligned address1 V1 conformation is retained.
 //! Actual native30/descriptor/current RAM determine every identity and clock.
 //! Candidate output is advice; actual public receipt recovery remains mandatory
 //! outside this fragment. The caller owns child25 and the real return/copy join.
@@ -8,7 +9,7 @@ use crate::{
     dsl::Program,
     programs::evm::{
         ecrecover,
-        native_receipt::{NATIVE_RECEIPT_TAG, NativeReceiptV1},
+        native_receipt::{NATIVE_RECEIPT_TAG, NativeOutputV2, NativeReceiptV1, NativeReceiptV2},
         validate,
     },
 };
@@ -101,17 +102,6 @@ fn descriptor(
     Ok(row)
 }
 
-/// The actual entry-emitted descriptor must already exist. Missing child output
-/// word0 must be declared only under its actual scratch demand; no zero default.
-pub fn required_resources(
-    packet: &[u64],
-    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
-) -> Result<Vec<ResourceKey>> {
-    let raw = native_control(packet)?;
-    let source = descriptor(&raw, &mut lookup)?;
-    Ok(resource_keys(&raw, source[5], source[6]))
-}
-
 fn resource_keys(raw: &[u64; 11], source: u64, offset: u64) -> Vec<ResourceKey> {
     let mut keys = BTreeSet::from([ram(raw[2], 0x100, 4), ram(raw[2], 0, 0)]);
     for index in 0..4 {
@@ -124,13 +114,14 @@ pub struct NativeFragment {
     pub steps: Vec<Value>,
     pub frames: Frames,
     pub report: Value,
-    pub receipt: NativeReceiptV1,
+    pub receipt: Option<NativeReceiptV1>,
+    pub native_receipt_v2: Option<NativeReceiptV2>,
     pub halt: Vec<u64>,
     pub initial_resources: Vec<Vec<u64>>,
     pub final_resources: Vec<Vec<u64>>,
 }
 
-pub fn execute(
+fn execute_aligned(
     program: &Program,
     names: &[String],
     packet: &[u64],
@@ -313,9 +304,117 @@ pub fn execute(
         steps,
         frames: execution.frames,
         report,
-        receipt,
+        receipt: Some(receipt),
+        native_receipt_v2: None,
         halt,
         initial_resources: before.into_values().collect(),
         final_resources: after.into_values().collect(),
     })
+}
+
+/// Whether this native uses a mandatory external result receipt rather than an
+/// existing checked finite engine. Request identity remains source-owned.
+pub fn needs_output(packet: &[u64]) -> Result<bool> {
+    let raw = super::super::resources::native_control(packet)?;
+    require(
+        raw[5..7] == [0; 2],
+        "native address high limbs outside installed services",
+    )?;
+    match raw[4] {
+        1 | 6 | 7 | 8 | 10 => Ok(true),
+        2..=5 => Ok(false),
+        _ => Err(crate::Error::new(
+            crate::ErrorPath::Witness,
+            crate::ErrorType::ProofRejected,
+            "native service has no installed coordinator",
+        )),
+    }
+}
+
+pub fn required_resources(
+    packet: &[u64],
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<Vec<ResourceKey>> {
+    let raw = super::super::resources::native_control(packet)?;
+    require(
+        raw[5..7] == [0; 2],
+        "native address high limbs outside installed services",
+    )?;
+    match raw[4] {
+        2 | 3 => super::phase_native_hash::required_resources(packet, lookup),
+        4 => super::phase_native_identity::required_resources(packet, lookup),
+        5 => super::phase_native_modexp::required_resources(packet, lookup),
+        _ => super::phase_native_external::required_resources(packet, lookup),
+    }
+}
+
+pub fn input(
+    packet: &[u64],
+    lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<([u64; 3], u64, Vec<u8>)> {
+    super::phase_native_external::input(packet, lookup)
+}
+pub fn required_output_resources(
+    packet: &[u64],
+    output: &NativeOutputV2,
+) -> Result<Vec<ResourceKey>> {
+    super::phase_native_external::required_output_resources(packet, output)
+}
+
+/// Keep the existing aligned128 successful ECRECOVER worker as an optimized
+/// conformation. Every other installed external-native I/O shape uses V2.
+pub fn execute(
+    program: &Program,
+    names: &[String],
+    packet: &[u64],
+    output: Option<NativeOutputV2>,
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<NativeFragment> {
+    let raw = super::super::resources::native_control(packet)?;
+    require(
+        raw[5..7] == [0; 2],
+        "native address high limbs outside installed services",
+    )?;
+    match raw[4] {
+        2 | 3 => return super::phase_native_hash::execute(program, names, packet, lookup),
+        4 => return super::phase_native_identity::execute(program, names, packet, lookup),
+        5 => return super::phase_native_modexp::execute(program, names, packet, lookup),
+        _ => {}
+    }
+    let output = output.ok_or_else(|| {
+        crate::Error::new(
+            crate::ErrorPath::Witness,
+            crate::ErrorType::ProofRejected,
+            "external native result advice missing",
+        )
+    })?;
+    let descriptor = read(&ram(raw[2], 0x100, 4), &mut lookup)?;
+    let aligned = raw[4] == 1
+        && raw[7] >= 3000
+        && output.status == 1
+        && output.output.len() == 32
+        && output.gas_out == raw[7] - 3000
+        && descriptor[5] != 0
+        && descriptor[5] != raw[2]
+        && descriptor[6] % 32 == 0
+        && descriptor[6]
+            .checked_add(128)
+            .is_some_and(|end| end < 1 << 26)
+        && descriptor[7..9] == [128, 0]
+        && names
+            .iter()
+            .filter(|n| n.as_str() == ecrecover::SUCCESS_COMPONENT)
+            .count()
+            == 1;
+    if aligned {
+        let words = std::array::from_fn(|limb| {
+            u64::from_be_bytes(
+                output.output[8 * (3 - limb)..8 * (4 - limb)]
+                    .try_into()
+                    .unwrap(),
+            )
+        });
+        return execute_aligned(program, names, packet, words, lookup);
+    }
+    super::phase_native_external::execute(program, names, packet, output, lookup)
 }

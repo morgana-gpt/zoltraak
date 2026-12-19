@@ -10,7 +10,7 @@ use crate::programs::evm::{
     circuit::{NamedCircuit, PortWord},
     control::ExecutionControl,
     integers,
-    native_receipt::NativeReceiptV1,
+    native_receipt::{NativeOutputV2, NativeReceiptV1, NativeReceiptV2},
     validate,
 };
 use crate::{Error, ErrorPath, ErrorType, Result, dsl::Program};
@@ -34,6 +34,14 @@ mod phase_journal;
 mod phase_lifecycle;
 #[path = "phase_native.rs"]
 mod phase_native;
+#[path = "phase_native_external.rs"]
+mod phase_native_external;
+#[path = "phase_native_hash.rs"]
+mod phase_native_hash;
+#[path = "phase_native_identity.rs"]
+mod phase_native_identity;
+#[path = "phase_native_modexp.rs"]
+mod phase_native_modexp;
 #[path = "phase_return.rs"]
 mod phase_return;
 #[path = "phase_rollback.rs"]
@@ -60,6 +68,7 @@ pub struct Fragment {
     pub report: Value,
     pub next: Vec<u64>,
     pub native_receipt: Option<NativeReceiptV1>,
+    pub native_receipt_v2: Option<NativeReceiptV2>,
 }
 pub struct OpcodeExecution {
     pub component: String,
@@ -374,6 +383,7 @@ pub fn declare_scratch(
         report: json!({"demand":execution.report.demand,"closing_promises_pending":true}),
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
 
@@ -423,6 +433,7 @@ pub fn declare_journal(
         report: json!({"demand":demand,"closing_promises_pending":true}),
         next: ledger.pending.as_ref().unwrap_or(&ledger.control).clone(),
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
 
@@ -702,7 +713,7 @@ pub fn execute_pending(
     program: &Program,
     names: &[String],
     ledger: &mut Ledger,
-    native_output: Option<[u64; 4]>,
+    native_output: Option<NativeOutputV2>,
 ) -> Result<Fragment> {
     directory(program, names)?;
     let packet = ledger
@@ -710,6 +721,7 @@ pub fn execute_pending(
         .clone()
         .ok_or_else(|| invalid("no owned phase is pending"))?;
     let mut receipt = None;
+    let mut receipt_v2 = None;
     let mut retire = None;
     let mut retire_child = None;
     let (frames, steps, report, next_tag) = match packet[0] {
@@ -753,14 +765,11 @@ pub fn execute_pending(
             (e.frames, e.steps, e.report, 2)
         }
         30 => {
-            let e = phase_native::execute(
-                program,
-                names,
-                &packet,
-                native_output.ok_or_else(|| invalid("native output advice missing"))?,
-                |k| ledger.lookup(k),
-            )?;
-            receipt = Some(e.receipt);
+            let e = phase_native::execute(program, names, &packet, native_output, |k| {
+                ledger.lookup(k)
+            })?;
+            receipt = e.receipt;
+            receipt_v2 = e.native_receipt_v2;
             (e.frames, e.steps, e.report, 16)
         }
         31 => {
@@ -830,5 +839,18 @@ pub fn execute_pending(
         report,
         next,
         native_receipt: receipt,
+        native_receipt_v2: receipt_v2,
     })
+}
+
+/// External native advice is requested only after genuine descriptor/input
+/// preflight. Existing finite engines2–5 never invoke an output oracle.
+pub fn needs_native_output(packet: &[u64]) -> Result<bool> {
+    Ok(packet.first() == Some(&30) && phase_native::needs_output(packet)?)
+}
+pub fn native_input(packet: &[u64], ledger: &Ledger) -> Result<([u64; 3], u64, Vec<u8>)> {
+    phase_native::input(packet, |key| ledger.lookup(key))
+}
+pub fn required_native_output(packet: &[u64], output: &NativeOutputV2) -> Result<Vec<ResourceKey>> {
+    phase_native::required_output_resources(packet, output)
 }

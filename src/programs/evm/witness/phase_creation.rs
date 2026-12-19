@@ -220,6 +220,7 @@ pub(super) fn execute(program: &Program, names: &[String], l: &mut Ledger) -> Re
                 report: json!({"phase":name}),
                 next: next_packet,
                 native_receipt: None,
+                native_receipt_v2: None,
             })
         }
         45 => load_address(program, names, l),
@@ -378,5 +379,6 @@ fn load_address(program: &Program, names: &[String], l: &mut Ledger) -> Result<F
         report: json!({"phase":"creation_code_address","target":target}),
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }

@@ -270,6 +270,7 @@ pub(super) fn enter_target(
         report: json!({"phase":name,"target":o,"constructor_entered":!failed&&!empty}),
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
 
@@ -458,6 +459,7 @@ fn finish(
         report,
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
 fn fail_return(

@@ -43,6 +43,7 @@ import ZkEvm.Circuit.TrieSharedBranch
 import ZkEvm.Circuit.TrieTraversal
 import ZkEvm.Circuit.ModexpEngine
 import ZkEvm.Circuit.EcrecoverPrecompile
+import ZkEvm.Circuit.NativeReceipt
 
 /-! Link the concrete finite component libraries without duplicating their
 shared definitions. Named pure calls are resolved by the Rust compiler. -/
@@ -78,6 +79,7 @@ def concreteComponentLibrary : Except String (Array NamedCircuit) := do
     (← modularOpcodeWorkers) ++ (← exponentiationWorkers) ++
     (← modexpAdmissionComponents) ++ (← wideProductComponents) ++
     (← wideRectProductComponents) ++ (← wideRemainderComponents) ++
-    (← modexpEngineComponents) ++ (← ecrecoverPrecompileWorkers)
+    (← modexpEngineComponents) ++ (← ecrecoverPrecompileWorkers) ++
+    (← nativeReceiptWorkers)
 
 end ZkEvm.Circuit
