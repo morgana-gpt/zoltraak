@@ -242,12 +242,21 @@ pub fn generate_message(
             log_words: (1 << 35) - 1,
         },
     };
-    let execution = generator.generate_deferred(
+    let execution = generator.generate_deferred_with_transient(
         job,
         prepared.expected,
         &prepared.provider_input,
         admissions.node_preimages(),
         native::output_v2,
+        |owner, key| {
+            prepared.final_auxiliary.lookup(12, owner, key)
+                .map(|value| value.value)
+                .map_err(|error| rcs::Error::new(
+                    rcs::ErrorPath::Witness,
+                    rcs::ErrorType::ProofRejected,
+                    format!("final transient advice failed: {error:#}"),
+                ))
+        },
     )?;
     native::check_message_receipts(&execution.witness.claim)?;
     Ok(execution)
