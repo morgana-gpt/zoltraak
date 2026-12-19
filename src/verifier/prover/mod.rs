@@ -9,6 +9,8 @@ pub mod axis_bench;
 mod fold;
 mod layer;
 mod open;
+#[cfg(feature = "word-chiplets")]
+mod raw_single;
 mod pack;
 pub use pack::pack_frames;
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};

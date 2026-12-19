@@ -200,6 +200,10 @@ pub(super) struct Reduction<F = E> {
     pub y: Vec<F>,
     pub z0: Vec<F>,
     pub value: F,
+    /// Independently fixed by the already-read native/packet terminals.
+    pub native_value: F,
+    /// Independently fixed by the already-read Boolean normalization.
+    pub boolean_value: F,
     pub endpoints: Option<[super::keccak::Opening<F>; 2]>,
 }
 #[cfg_attr(
@@ -332,10 +336,11 @@ pub(super) fn reduce<T: Transcript>(
     for w in &mut scales[..3] {
         *w = t.sample();
     }
-    let mut value = T::F::dot(&scales[..3], &native);
+    let mut native_value = T::F::dot(&scales[..3], &native);
+    let boolean_value;
     if let Some(merged) = bit_value {
         let alpha = t.sample();
-        value += alpha * merged;
+        boolean_value = alpha * merged;
         for (s, w) in scales[3..6].iter_mut().zip(bit_scale) {
             *s = alpha * w;
         }
@@ -343,11 +348,11 @@ pub(super) fn reduce<T: Transcript>(
         for w in &mut scales[3..6] {
             *w = t.sample();
         }
-        value += T::F::dot(&scales[3..6], &bit);
+        boolean_value = T::F::dot(&scales[3..6], &bit);
     }
     for i in 0..2 {
         scales[6 + i] = t.sample();
-        value += scales[6 + i]
+        native_value += scales[6 + i]
             * (lr[i] + T::F::ONE + (T::F::ONE + f.beta) * s.active_slots(&slot, &y, &z, i));
     }
     Continue(Reduction {
@@ -360,7 +365,9 @@ pub(super) fn reduce<T: Transcript>(
         },
         y,
         z0: z,
-        value,
+        value: native_value + boolean_value,
+        native_value,
+        boolean_value,
         endpoints,
     })
 }
