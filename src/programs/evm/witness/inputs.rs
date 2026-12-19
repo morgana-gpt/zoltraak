@@ -542,43 +542,113 @@ fn input_liveness(circuit: &NamedCircuit) -> Result<Vec<bool>> {
     Ok(live)
 }
 
-fn evaluate(circuit: &NamedCircuit, known: &[Option<bool>]) -> Result<Vec<Expr>> {
-    let _timing = timing::span("gather_dynamic_evaluate_nested");
-    timing::add("dynamic_evaluate_gate_slots", circuit.circuit.gates.len());
-    let mut wires: Vec<_> = known
-        .iter()
-        .enumerate()
-        .map(|(bit, value)| value.map_or_else(|| Expr::atom(bit), Expr::constant))
-        .collect();
-    for (index, gate) in circuit.circuit.gates.iter().enumerate() {
-        let read = |at: usize| {
-            wires
-                .get(at)
-                .ok_or_else(|| invalid("forward netlist reference"))
-        };
-        let value = match gate {
-            Gate::Constant { value } => Expr::constant(*value),
-            Gate::Xor { left, right } => read(*left)?.xor(read(*right)?),
-            Gate::And { left, right } => read(*left)?.and(read(*right)?, known.len() + index),
-        };
-        wires.push(value);
+/// One round's immutable raw-input snapshot. Expressions are computed only on
+/// demand, and nothing is retained when propagation starts the next round.
+/// Static graph/port checks still run through input_liveness before this cache.
+struct RoundExpressions<'a> {
+    circuit: &'a NamedCircuit,
+    known: Vec<Option<bool>>,
+    cache: Vec<Option<Expr>>,
+    pending: Vec<usize>,
+    computed_gates: usize,
+    lazy_fills: usize,
+}
+impl RoundExpressions<'_> {
+    fn len(&self) -> usize {
+        self.cache.len()
     }
-    Ok(wires)
+
+    fn get(&mut self, at: usize) -> Result<Option<&Expr>> {
+        if at >= self.cache.len() {
+            return Ok(None);
+        }
+        if self.cache[at].is_none() {
+            // A fill is one iterative dependency walk, not a gather round.
+            // Count only gates actually computed, never nominal cache slots.
+            let _timing = timing::span("gather_dynamic_evaluate_nested");
+            self.lazy_fills += 1;
+            self.pending.push(at);
+            while let Some(&wire) = self.pending.last() {
+                if self.cache[wire].is_some() {
+                    self.pending.pop();
+                    continue;
+                }
+                let value = if wire < self.known.len() {
+                    self.known[wire].map_or_else(|| Expr::atom(wire), Expr::constant)
+                } else {
+                    let gate = &self.circuit.circuit.gates[wire - self.known.len()];
+                    let value = match gate {
+                        Gate::Constant { value } => Expr::constant(*value),
+                        Gate::Xor { left, right } | Gate::And { left, right } => {
+                            if *left >= wire || *right >= wire {
+                                return Err(invalid("forward netlist reference"));
+                            }
+                            if self.cache[*left].is_none() {
+                                self.pending.push(*left);
+                                continue;
+                            }
+                            if self.cache[*right].is_none() {
+                                self.pending.push(*right);
+                                continue;
+                            }
+                            let left = self.cache[*left].as_ref()
+                                .ok_or_else(|| invalid("missing evaluated left dependency"))?;
+                            let right = self.cache[*right].as_ref()
+                                .ok_or_else(|| invalid("missing evaluated right dependency"))?;
+                            if matches!(gate, Gate::Xor { .. }) {
+                                left.xor(right)
+                            } else {
+                                // Keep the original global opaque-AND wire ID.
+                                left.and(right, wire)
+                            }
+                        }
+                    };
+                    self.computed_gates += 1;
+                    value
+                };
+                self.cache[wire] = Some(value);
+                self.pending.pop();
+            }
+        }
+        Ok(self.cache[at].as_ref())
+    }
+}
+impl Drop for RoundExpressions<'_> {
+    fn drop(&mut self) {
+        // Aggregate counters once per round, without a timing-map update on
+        // every requested wire. Fill spans may nest inside partial liveness.
+        timing::add("dynamic_evaluate_gate_slots", self.computed_gates);
+        timing::add("dynamic_evaluate_lazy_fills", self.lazy_fills);
+    }
+}
+
+fn evaluate<'a>(circuit: &'a NamedCircuit, known: &[Option<bool>]) -> Result<RoundExpressions<'a>> {
+    let _timing = timing::span("gather_dynamic_evaluate_setup_nested");
+    let total = known.len().checked_add(circuit.circuit.gates.len())
+        .ok_or_else(|| invalid("wire count overflow"))?;
+    Ok(RoundExpressions {
+        circuit,
+        known: known.to_vec(),
+        cache: vec![None; total],
+        pending: vec![],
+        computed_gates: 0,
+        lazy_fills: 0,
+    })
 }
 
 fn port_bit(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     port: &PortWord,
     bit: usize,
 ) -> Result<Option<Expr>> {
     Ok(match port {
         PortWord::Constant { word } => Some(Expr::constant(word >> bit & 1 != 0)),
-        PortWord::Input { word } => wires.get(64 * word + bit).cloned(),
-        PortWord::Output { word } => wires.get(output_wire(circuit, *word, bit)?).cloned(),
+        PortWord::Input { word } => wires.get(64 * word + bit)?.cloned(),
+        PortWord::Output { word } => wires.get(output_wire(circuit, *word, bit)?)?.cloned(),
         PortWord::Select { selector, yes, no } => {
             let flag = wires
-                .get(output_wire(circuit, *selector, 0)?)
+                .get(output_wire(circuit, *selector, 0)?)?
                 .and_then(Expr::known);
             match flag {
                 Some(true) => port_bit(circuit, wires, yes, bit)?,
@@ -593,7 +663,11 @@ fn port_bit(
     })
 }
 
-fn known_word(circuit: &NamedCircuit, wires: &[Expr], port: &PortWord) -> Result<Option<u64>> {
+fn known_word(
+    circuit: &NamedCircuit,
+    wires: &mut RoundExpressions<'_>,
+    port: &PortWord,
+) -> Result<Option<u64>> {
     let mut word = 0;
     for bit in 0..64 {
         let Some(value) = port_bit(circuit, wires, port, bit)?.and_then(|value| value.known())
@@ -610,7 +684,7 @@ fn known_word(circuit: &NamedCircuit, wires: &[Expr], port: &PortWord) -> Result
 /// Select. Its whole-word Boolean check is retained separately below.
 fn same_port_word(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     left: &PortWord,
     right: &PortWord,
 ) -> Result<bool> {
@@ -631,7 +705,7 @@ fn same_port_word(
 
 fn cancel_resource_pairs(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     pairs: &mut BTreeMap<usize, usize>,
     used_sends: &mut [bool],
 ) -> Result<()> {
@@ -679,7 +753,7 @@ fn mark_expression(expression: &Expr, needed: &mut [bool]) -> Result<()> {
 
 fn mark_partial_value(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     port: &PortWord,
     bit: usize,
     needed: &mut [bool],
@@ -698,7 +772,7 @@ fn mark_partial_value(
 
 fn mark_selector_checks(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     port: &PortWord,
     needed: &mut [bool],
 ) -> Result<()> {
@@ -706,7 +780,7 @@ fn mark_selector_checks(
         for bit in 0..64 {
             let wire = output_wire(circuit, *selector, bit)?;
             let expression = wires
-                .get(wire)
+                .get(wire)?
                 .ok_or_else(|| invalid("selector dependency wire"))?;
             mark_expression(expression, needed)?;
         }
@@ -724,7 +798,7 @@ fn mark_selector_checks(
 /// holding every already-known binding fixed.
 fn partial_input_liveness(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     pairs: &BTreeMap<usize, usize>,
     used_sends: &[bool],
 ) -> Result<Vec<bool>> {
@@ -748,7 +822,7 @@ fn partial_input_liveness(
     {
         mark_expression(
             wires
-                .get(wire)
+                .get(wire)?
                 .ok_or_else(|| invalid("partial output dependency wire"))?,
             &mut needed,
         )?;
@@ -799,15 +873,21 @@ fn partial_input_liveness(
         if !needed[at] {
             continue;
         }
-        // evaluate() introduces opaque atoms only for unsimplified ANDs.
+        // Only unsimplified ANDs introduce opaque dependency atoms.
         let Gate::And { left, right } = gate else {
             return Err(invalid("non-AND opaque dependency atom"));
         };
         if *left >= at || *right >= at {
             return Err(invalid("forward partial dependency"));
         }
-        mark_expression(&wires[*left], &mut needed)?;
-        mark_expression(&wires[*right], &mut needed)?;
+        mark_expression(
+            wires.get(*left)?.ok_or_else(|| invalid("partial left dependency wire"))?,
+            &mut needed,
+        )?;
+        mark_expression(
+            wires.get(*right)?.ok_or_else(|| invalid("partial right dependency wire"))?,
+            &mut needed,
+        )?;
     }
     needed.truncate(net.input_bits);
     Ok(needed)
@@ -846,7 +926,7 @@ fn choice_report(
 
 fn bind_tuple(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     port: &[PortWord],
     values: &[u64],
     equations: &mut Vec<Expr>,
@@ -935,7 +1015,7 @@ fn propagate(equations: Vec<Expr>, known: &mut [Option<bool>]) -> Result<bool> {
 
 fn resource_key(
     circuit: &NamedCircuit,
-    wires: &[Expr],
+    wires: &mut RoundExpressions<'_>,
     port: &[PortWord],
 ) -> Result<Option<ResourceKey>> {
     if !matches!(port.len(), 9 | 15) {
@@ -1257,8 +1337,8 @@ fn gather_prepared_impl(
     let call_checks = &template.call_checks;
     loop {
         timing::add("gather_rounds", 1);
-        let wires = evaluate(circuit, &known)?;
-        cancel_resource_pairs(circuit, &wires, &mut pairs, &mut used_sends)?;
+        let mut wires = evaluate(circuit, &known)?;
+        cancel_resource_pairs(circuit, &mut wires, &mut pairs, &mut used_sends)?;
         matched.retain(|receive, _| !pairs.contains_key(receive));
         let mut equations = Vec::new();
         let mut blocked = Vec::new();
@@ -1269,9 +1349,9 @@ fn gather_prepared_impl(
             if pairs.contains_key(&index) {
                 continue;
             }
-            if port.len() == 11 && known_word(circuit, &wires, &port[0])? == Some(2) {
+            if port.len() == 11 && known_word(circuit, &mut wires, &port[0])? == Some(2) {
                 controls += 1;
-                if !bind_tuple(circuit, &wires, port, &raw_control, &mut equations)? {
+                if !bind_tuple(circuit, &mut wires, port, &raw_control, &mut equations)? {
                     blocked.push(BlockedReceive {
                         receive_index: index,
                         key: None,
@@ -1282,7 +1362,7 @@ fn gather_prepared_impl(
                 continue;
             }
             let owned_flag = if matches!(port.len(), 2 | 4) {
-                known_word(circuit, &wires, &port[0])?
+                known_word(circuit, &mut wires, &port[0])?
             } else {
                 None
             };
@@ -1316,7 +1396,7 @@ fn gather_prepared_impl(
                     ));
                 }
                 owned_cache.insert(flag, tuple.clone());
-                if bind_tuple(circuit, &wires, port, &tuple, &mut equations)? {
+                if bind_tuple(circuit, &mut wires, port, &tuple, &mut equations)? {
                     matched_owned.insert(
                         index,
                         MatchedOwnedRead {
@@ -1336,7 +1416,7 @@ fn gather_prepared_impl(
                 }
                 continue;
             }
-            let Some(key) = resource_key(circuit, &wires, port)? else {
+            let Some(key) = resource_key(circuit, &mut wires, port)? else {
                 blocked.push(BlockedReceive {
                     receive_index: index,
                     key: None,
@@ -1362,7 +1442,7 @@ fn gather_prepared_impl(
                 return Err(invalid("resource callback returned a different key/schema"));
             }
             cache.insert(key.clone(), tuple.clone());
-            if bind_tuple(circuit, &wires, port, &tuple, &mut equations)? {
+            if bind_tuple(circuit, &mut wires, port, &tuple, &mut equations)? {
                 matched.insert(
                     index,
                     MatchedRead {
@@ -1393,7 +1473,7 @@ fn gather_prepared_impl(
             let mut arguments = Vec::with_capacity(call.arguments.len());
             let mut missing_arguments = Vec::new();
             for (word, port) in call.arguments.iter().enumerate() {
-                if let Some(value) = known_word(circuit, &wires, port)? {
+                if let Some(value) = known_word(circuit, &mut wires, port)? {
                     arguments.push(value);
                 } else {
                     missing_arguments.push(word);
@@ -1427,12 +1507,12 @@ fn gather_prepared_impl(
             for (word, (port, value)) in call.results.iter().zip(reply).enumerate() {
                 let affine = bind_tuple(
                     circuit,
-                    &wires,
+                    &mut wires,
                     std::slice::from_ref(port),
                     std::slice::from_ref(value),
                     &mut equations,
                 )?;
-                if !affine || known_word(circuit, &wires, port)?.is_none() {
+                if !affine || known_word(circuit, &mut wires, port)?.is_none() {
                     missing_results.push(word);
                 }
             }
@@ -1448,7 +1528,7 @@ fn gather_prepared_impl(
         // Bindings from real control/resources/pure calls have priority.
         // Only after they stop changing may independent unknown bits receive
         // a canonical value. Fixed known bits are never overwritten.
-        let partial_live = partial_input_liveness(circuit, &wires, &pairs, &used_sends)?;
+        let partial_live = partial_input_liveness(circuit, &mut wires, &pairs, &used_sends)?;
         let mut chose_zero = false;
         for (bit, value) in known.iter_mut().enumerate() {
             if value.is_none() && !partial_live[bit] {
