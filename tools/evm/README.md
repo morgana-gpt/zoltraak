@@ -196,7 +196,7 @@ The returned report and files are native execution/advice results, not a saved
 RCS witness. Core component witness generation and RCS proof validation remain separate
 work after this native validation gate.
 
-Authenticated message phase export (source only)
+Authenticated callback phase export
 
 The vendored tries snapshot preserves all four original modules and both
 licenses. provenance.json records every original file hash; export-rlp.patch
@@ -213,9 +213,12 @@ existing DB overlay applies the actual typed journal through the SAME commit
 rules and HashedPostState projection used by the final-root gate. A cloned
 upstream trie yields the before-value P and after-commit/revert pre-fee Q roots,
 with authenticated account/storage values. CALL P includes the pre-execution
-nonce increment. CREATE P is the actual pre-create nonce n; the corresponding
-root_create_sender correction is owned separately. There is no invented
-post-bump state. Existing transaction-original/current journal fields remain.
+nonce increment. CREATE P contains the actual pre-create nonce n. The existing
+CREATE component contract instead starts after the logical transaction-prelude
+increment, at n+1. These boundaries are distinct: an exported callback root is
+not automatically a message-claim root. This export changes no opcode or CREATE
+kernel; binding the logical entry boundary remains block witness work.
+Existing transaction-original/current journal fields remain.
 Phase failure aborts advice generation; no missing state is substituted.
 These facts remain native advice until actual component/resource closure.
 
@@ -229,6 +232,9 @@ by a streaming serializer. Final updated state nodes are included only after
 the mandatory final-root/header equality check. External BlockInput and CLI
 are unchanged; no per-block converter/schema or owner/clock endpoints are added.
 
-This phase-export source has not been built or replayed. The earlier successful
-native gate above used the unextended pinned reader; it is not evidence that
-these new phase snapshots or component witnesses have passed.
+The phase export compiled and passed the same 532-transaction native execution
+gate, preserving outcomes, traces, state changes and final-header commitments.
+All 1,064 callback roots, 3,304 account values and 5,254 storage values passed
+an independent check against the shared canonical node pool. No root CREATE
+transaction exercised the CREATE callback contract in that input. These gates
+do not establish a complete component block witness or an RCS block proof.

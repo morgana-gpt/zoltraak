@@ -15,6 +15,11 @@ declarations, and replays the complete typed message plan before returning a
 witness. Unsupported domains return an error. The normal Rust library and the
 126-module concrete Lean library compile with this source enabled.
 
+The extracted runner has regenerated one previously proven message with the
+same program key and exact public claim. All opcode and service visit counts
+match; eleven additional scratch declarations remain. Further coverage changes
+are held while the other previously working entry/exit paths are checked.
+
 `tools/evm/` accepts canonical signed-block RLP and an execution witness
 containing state nodes, code and linked ancestor headers. Its native execution
 frontend has executed all 532 transactions of Osaka block 26,235,159 from that
