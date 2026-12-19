@@ -1,7 +1,7 @@
 //! Observational hooks only: never overwrite a call/result/interpreter value.
 use crate::{db::StrictDb, phase::PhasePool, resource_advice::ResourceAdvice};
 use alloy_evm::eth::EthEvmContext;
-use alloy_primitives::{Bytes, B256};
+use alloy_primitives::{keccak256, Bytes, B256};
 use anyhow::{ensure, Context, Result};
 use revm::{context_interface::{ContextTr, LocalContextTr}, Inspector,
     interpreter::{CallInput, CallInputs, CallOutcome, CreateInputs, CreateOutcome,
@@ -56,6 +56,8 @@ pub struct Trace {
     steps: Vec<Value>, calls: Vec<Value>, pending: Option<usize>,
     frontiers: Vec<Value>, error: Option<String>, advice: Option<ResourceAdvice>,
     root_refund: Option<i64>, root_unused: Option<u64>, call_bytes: usize,
+    // Compact root facts remain available when debug call/byte budgets fill.
+    root_call_start:Option<Value>, root_call_end:Option<Value>,
     root_stages:Vec<Value>,
     phase_pool:Option<PhasePool>, phase_error:Option<String>,
     phase_before:bool, phase_after:bool, root_creation:bool,
@@ -104,6 +106,7 @@ impl Trace {
             "resource_capture_complete":resource_complete,"error":self.error,"steps_total":self.total,
             "steps":self.steps,"calls":self.calls,"known_unsupported_frontiers":self.frontiers,
             "raw_refund_before_cap":self.root_refund,"unused_execution_gas":self.root_unused,
+            "root_call_start":self.root_call_start,"root_call_end":self.root_call_end,
             "root_stages":self.root_stages,
             "root_phase_state_complete":self.phase_before&&self.phase_after,
             "root_creation":self.root_creation,
@@ -150,8 +153,23 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
     fn call(&mut self,c:&mut EthEvmContext<&'db mut StrictDb>,i:&mut CallInputs)->Option<CallOutcome>{
         if !self.enabled{return None;}
         let frame=self.next_frame;self.next_frame+=1;let parent=self.frames.last().copied();
-        if parent.is_none(){self.record_root_phase(c,
-            "after_pre_execution_and_initial_target_load_before_root_frame_checkpoint_and_value_transfer",true);}
+        if parent.is_none(){
+            self.record_root_phase(c,
+                "after_pre_execution_and_initial_target_load_before_root_frame_checkpoint_and_value_transfer",true);
+            let (input_bytes,input_hash)=match &i.input {
+                CallInput::Bytes(bytes)=>(bytes.len(),Some(keccak256(bytes))),
+                CallInput::SharedBuffer(range) if range.is_empty()=>(0,Some(keccak256([]))),
+                CallInput::SharedBuffer(range)=>(range.len(),c.local.shared_memory_buffer_slice(range.clone())
+                    .map(|bytes|keccak256(&*bytes))),
+            };
+            self.root_call_start=Some(json!({"schema_version":1,"event":"call","host_frame_id":frame,
+                "parent_host_frame_id":parent,"code_address":i.bytecode_address,
+                "storage_address":i.target_address,"caller":i.caller,
+                "scheme":format!("{:?}",i.scheme),"is_static":i.is_static,"gas_limit":i.gas_limit,
+                "input_bytes":input_bytes,"input_hash":input_hash,
+                "apparent_value":format!("{:#x}",i.call_value()),
+                "transfer_value":i.transfer_value().map(|v|format!("{v:#x}"))}));
+        }
         let input=(||->Result<Bytes>{match &i.input{
             CallInput::Bytes(bytes)=>{ensure!(bytes.len()<=1<<20,"call input exceeds capture cap");Ok(bytes.clone())},
             CallInput::SharedBuffer(range)=>{
@@ -192,7 +210,12 @@ impl<'db> Inspector<EthEvmContext<&'db mut StrictDb>> for Trace {
             "result":format!("{:?}",outcome.result.result),"reason":"non-success frontend path requires explicit RCS coverage"}));}
         if let Some(a)=&mut self.advice{a.call_end(frame,i,outcome,&c.journaled_state);}
         if self.frames.is_empty(){self.root_refund=Some(outcome.result.gas.refunded());self.root_unused=Some(outcome.result.gas.remaining());
-            self.record_root_phase(c,"after_root_frame_commit_or_revert_before_last_frame_and_transaction_post_execution",false);}
+            self.record_root_phase(c,"after_root_frame_commit_or_revert_before_last_frame_and_transaction_post_execution",false);
+            self.root_call_end=Some(json!({"schema_version":1,"event":"call_end","host_frame_id":frame,
+                "result":format!("{:?}",outcome.result.result),"gas_remaining":outcome.result.gas.remaining(),
+                "refund_counter_before_cap":outcome.result.gas.refunded(),
+                "output_bytes":outcome.result.output.len(),"output_hash":keccak256(&outcome.result.output)}));
+        }
         self.call_bytes=self.call_bytes.saturating_add(outcome.result.output.len());
         let within_cap=outcome.result.output.len()<=1<<20&&self.call_bytes<=64<<20;
         if !within_cap{self.error.get_or_insert_with(||"call output exceeds capture cap".into());}
