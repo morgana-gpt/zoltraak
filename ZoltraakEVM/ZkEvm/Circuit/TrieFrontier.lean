@@ -83,8 +83,36 @@ def trieFrontierExtensionShared : Except String NamedCircuit := do
     receives := #[trieWorkMessage trieFrontierContext cursor cursor,reference 0]
     sends := #[reference 1] }
 
+/-- With no selected keys, an exhausted old extension denotes its cached child.
+The new ordinary reference must equal that child. Reading the actual old
+reference history preserves authentication without opening the unchanged child.
+This rule accepts no expected-branch requirement and no new extension cursor.
+Inputs 0–10 are context, 11 old view, then hash payload 12–15 or inline size 12
+and payload 13–16. Both the exhausted old path and new requirement are zero. -/
+def trieFrontierOldExtension (hashed : Bool) : Except String NamedCircuit := do
+  let inlineSize : BVExpr 5 := .extract 0 5 (scalarInput 12)
+  let ⟨_,sizeExpression⟩ := packWords [zeroExtend inlineSize 59]
+  let referenceKind := constantWord (if hashed then 1 else 2)
+  let referenceSize := if hashed then constantWord 0 else outputWord 0
+  let payload := laneInputs (if hashed then 12 else 13) 4
+  let oldCursor := #[constantWord 4,inputWord 11,constantWord 0,constantWord 0] ++
+    Array.replicate 4 (constantWord 0)
+  let newCursor := trieWorkReferenceCursor referenceKind referenceSize payload
+  let reference := fun stamp =>
+    #[constantWord 78,inputWord 11,constantWord 0,constantWord stamp,
+      referenceKind,referenceSize] ++ payload
+  return {
+    name := if hashed then "trie_frontier_old_extension_hash"
+      else "trie_frontier_old_extension_inline"
+    circuit := ← if hashed then
+      lower (Array.replicate 16 64) (.const (0 : BitVec 0))
+      else lower (Array.replicate 17 64) sizeExpression
+    receives := #[trieWorkMessage trieFrontierContext oldCursor newCursor,reference 0]
+    sends := #[reference 1] }
+
 def trieFrontierWorkers : Except String (Array NamedCircuit) := do
   return #[← trieFrontierEmpty,← trieFrontierHash,← trieFrontierInline,
-    ← trieFrontierBranch,← trieFrontierLeaf,← trieFrontierExtensionShared]
+    ← trieFrontierBranch,← trieFrontierLeaf,← trieFrontierExtensionShared,
+    ← trieFrontierOldExtension true,← trieFrontierOldExtension false]
 
 end ZkEvm.Circuit

@@ -875,6 +875,42 @@ impl<'a> Engine<'a> {
             self.invoke("trie_frontier_extension_shared", &args)?;
             return Ok(());
         }
+        // A new branch can preserve the child of an old extension whose last
+        // nibble was just consumed. Close that unchanged, unselected child
+        // before normalizing the OLD extension introduces an opening debt.
+        // The NEW cursor is an ordinary reference to the exact cached child;
+        // expected-branch cursors and new extensions retain their checks.
+        let old = &work[21..29];
+        let new = &work[29..37];
+        if selected.is_empty()
+            && old[0] == 4
+            && old[2..4] == [0, 0]
+            && old[4..8] == [0; 4]
+            && matches!(new[0], 1 | 2)
+            && new[1] == 0
+            && new[3] == 0
+        {
+            let reference = self.reference(old[1], 0)?;
+            let mut expected = vec![new[0], new[2]];
+            expected.extend(&new[4..8]);
+            if reference == expected {
+                let mut args = work[1..12].to_vec();
+                args.push(old[1]);
+                if new[0] == 2 {
+                    args.push(new[2]);
+                }
+                args.extend(&new[4..8]);
+                self.invoke(
+                    if new[0] == 1 {
+                        "trie_frontier_old_extension_hash"
+                    } else {
+                        "trie_frontier_old_extension_inline"
+                    },
+                    &args,
+                )?;
+                return Ok(());
+            }
+        }
         if (work[21] == 4 && work[23] == 0) || (work[29] == 4 && work[31] == 0) {
             let next = self.normalize(work)?;
             return self.traverse(next, selected, transitions + 1, terminal);
