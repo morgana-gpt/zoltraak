@@ -5,7 +5,7 @@ use crate::verifier::raw_single::{CopyPiece, RawWordProgram, RawWordProof};
 use pcs::stack_open::{RingSwitchOpen, ScaledPointWeight, StackClaim};
 
 fn failed(message: &str) -> crate::Error {
-    crate::Error::must_not_happen(crate::ErrorPath::Proving, message)
+    crate::Error::must_not_happen(crate::ErrorPath::Proving, message.to_owned())
 }
 fn piece(piece: CopyPiece) -> tiles::Piece {
     tiles::Piece {
@@ -55,8 +55,6 @@ impl RawWordProgram {
         if endpoints.is_some() {
             return Err(failed("raw-word accelerator ABI is not implemented"));
         }
-        let y = native_point(&y);
-        let z0 = native_point(&z0);
         let eqy = eq_table(&y);
         let map = tables::InstanceProjection::new(&y);
         let mut native_columns = Vec::with_capacity(parts.len());
