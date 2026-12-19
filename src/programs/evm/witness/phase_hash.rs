@@ -2,7 +2,11 @@
 //! The caller must declare every missing source word under its frame demand,
 //! then apply the returned fragment against its current resource ledger.
 use crate::dsl::Program;
-use crate::programs::evm::{copy::MemoryWord, hash_slices, validate};
+use crate::programs::evm::{
+    control::{ExecutionControl, HEIGHT_BITS, MEMORY_BITS},
+    copy::MemoryWord,
+    hash_slices, validate,
+};
 use crate::{Error, ErrorPath, ErrorType, Result};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -53,16 +57,34 @@ pub fn execute(
     pending: &[u64],
     mut lookup: impl FnMut(MemoryKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<HashFragment> {
-    let keys = required_hash_words(request)?;
     require(
-        pending.len() == 12
+        request.len() == 8
+            && request[0] == 32
+            && request[4] == 0
+            && pending.len() == 12
             && pending[0] == 35
             && pending[1..3] == request[1..3]
             && pending[3] == request[5]
-            && pending[11] == 1
+            && pending[11] <= 1
+            && pending[6] <= u64::from(u32::MAX)
+            && pending[7] < 1 << HEIGHT_BITS
+            && pending[9] < 1 << MEMORY_BITS
             && pending[2].checked_add(1) == Some(request[3]),
-        "hash request and successful pending control disagree",
+        "hash request and saved control disagree",
     )?;
+    let performed = pending[11] == 1;
+    require(
+        if performed {
+            (1..1024).contains(&pending[7])
+        } else {
+            // A failed source entry launches the canonical empty service and
+            // resumes shared fault. Its stack pair cancels inside resume, even
+            // at height zero; it must not request a fabricated RAM provider.
+            request[6..8] == [0, 0] && pending[6] == 0 && pending[10] == 65536
+        },
+        "hash performed flag disagrees with its successful/fault continuation",
+    )?;
+    let keys = required_hash_words(request)?;
     let mut memory = vec![];
     let mut initial = BTreeMap::new();
     for (namespace, owner, index) in keys {
@@ -135,8 +157,51 @@ pub fn execute(
             "hash resume did not consume its exact owned packets",
         )?;
     }
+    let clock = completion[3].checked_add(1).ok_or_else(|| {
+        Error::new(
+            ErrorPath::Witness,
+            ErrorType::ProofRejected,
+            "hash resume clock overflow",
+        )
+    })?;
+    let hot = ExecutionControl {
+        dispatch: pending[10],
+        run: pending[1],
+        clock,
+        frame: pending[3],
+        code: pending[4],
+        pc: pending[5],
+        gas: pending[6] as u32,
+        height: pending[7] as u16,
+        code_size: pending[8],
+        memory_words: pending[9] as u32,
+    }
+    .to_tuple()?;
+    // The source uses scalar64 subtraction here. At failed height zero this
+    // wraps to u64::MAX, but the identical receive/send cancel without a read.
+    let mut before = vec![1, 3, pending[3], pending[7].wrapping_sub(1), pending[2]];
+    before.extend([0; 4]);
+    let mut after = before.clone();
+    if performed {
+        after[4] = completion[3];
+        after[5..9].copy_from_slice(&completion[4..8]);
+    }
+    require(
+        messages.receives.len() == 3
+            && messages
+                .receives
+                .iter()
+                .filter(|row| **row == before)
+                .count()
+                == 1
+            && messages.sends.len() == 2
+            && messages.sends.contains(&hot)
+            && messages.sends.contains(&after),
+        "hash resume changed its exact hot/reserved-stack or cancelling fault cut",
+    )?;
     let report = json!({"request":request,"pending":pending,"hash":hash.report,
-        "resume_component":component,"resume_inputs":inputs,
+        "resume_component":component,"resume_inputs":inputs,"performed":performed,
+        "resume_control":hot,
         "scope":"actual hash and resume frames; caller must verify current resource histories and hot successor"});
     let mut frames = hash.frames;
     require(
