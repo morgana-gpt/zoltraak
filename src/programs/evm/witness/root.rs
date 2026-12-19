@@ -295,25 +295,33 @@ impl Builder<'_> {
         )
         .map_err(|error| invalid(format!("root prelude {component}: {error}")))
     }
-    fn account_endpoint(&self, owner: &[u64; 3], key: u64) -> Result<Vec<u64>> {
+    fn owned_packet(&self, tag: u64, width: usize) -> Result<Vec<u64>> {
         let rows: Vec<_> = self
             .prelude
             .balance
             .iter()
-            .filter(|(row, count)| {
-                **count > 0
-                    && row.len() == 15
-                    && row[..2] == [1, 16]
-                    && row[2..5] == *owner
-                    && row[5] == self.prelude.admission.generation
-                    && row[6..10] == [key, 0, 0, 0]
-            })
+            .filter(|(row, count)| **count > 0 && row.first() == Some(&tag))
             .collect();
         require(
-            rows.len() == 1 && *rows[0].1 == 1,
-            "account endpoint is not uniquely generated",
+            rows.len() == 1 && *rows[0].1 == 1 && rows[0].0.len() == width,
+            "root prefix has no unique actual owned packet",
         )?;
         Ok(rows[0].0.clone())
+    }
+    fn fresh_lifecycle(&self, owner: [u64; 3], key: u64) -> Result<()> {
+        let row = self
+            .current_kv
+            .get(&account_key(
+                22,
+                owner,
+                self.prelude.admission.generation,
+                key,
+            ))
+            .ok_or_else(|| invalid("root effect lacks a genuine lifecycle provider"))?;
+        require(
+            row[10] == 0 && row[11..15] == [0; 4],
+            "root lifecycle effect requires the actual fresh initial history",
+        )
     }
     fn seed_current(&mut self, row: Vec<u64>) -> Result<()> {
         let key = kv_key(&row)?;
@@ -465,7 +473,12 @@ impl Builder<'_> {
         )?;
         let mut inputs = pending[1..].to_vec();
         inputs.extend(expected_metadata);
+        require(
+            expected_metadata[3] <= 1 && (expected_metadata[3] != 0 || expected_metadata == [0; 4]),
+            "root recipient has noncanonical existence/absent metadata",
+        )?;
         let balance_active = self.prelude.admission.value == [0; 4]
+            && expected_metadata[3] == 1
             && expected_metadata[0] == 0
             && expected_metadata[2] == 0;
         let balance_stamp = if balance_active {
@@ -480,7 +493,7 @@ impl Builder<'_> {
             inputs.extend([0; 4]);
             0
         };
-        let property_stamp = if expected_metadata[2] == 23 {
+        let property_stamp = if !delegation::native(owner) && expected_metadata[2] == 23 {
             let property = self
                 .prelude
                 .memory
@@ -524,6 +537,146 @@ impl Builder<'_> {
             next == fragment.packet,
             "recorded delegation output differs from checked helper",
         )?;
+        Ok(next)
+    }
+    /// Select an existing source conformation from the actual resolver packet
+    /// and current authenticated account histories. The integer computations
+    /// below propose a conformation; its real kernel and full ledger closure
+    /// remain the acceptance authority.
+    fn root_effects(&mut self, pending: &[u64]) -> Result<Vec<u64>> {
+        require(
+            pending.len() == 28
+                && pending[..2] == [91, 2]
+                && pending[2] == self.prelude.admission.run
+                && pending[6] == 0
+                && pending[27] <= 1,
+            "root effects require the actual resolved CALL packet",
+        )?;
+        require(
+            self.owned_packet(91, 28)? == pending,
+            "root effects did not receive the actual owned resolver output",
+        )?;
+        let run = self.prelude.admission.run;
+        let target = self.prelude.admission.target;
+        let caller = self.prelude.admission.caller;
+        let amount = self.prelude.admission.value;
+        let clock = pending[5];
+        let head = self.owned_packet(21, 4)?;
+        require(
+            head[1] == run && head[3] == 0 && head[2] <= clock,
+            "root effects require their actual fresh journal head",
+        )?;
+        let mut inputs = pending[1..].to_vec();
+        let (component, journal_top) = if amount == [0; 4] {
+            if pending[27] == 0 {
+                ("root_call_zero_plain", 0)
+            } else {
+                let metadata = self.current_account(target, 2)?;
+                require(
+                    metadata[14] <= 1 && metadata[10] < clock,
+                    "root empty touch lacks current metadata",
+                )?;
+                self.fresh_lifecycle(target, 2)?;
+                self.fresh_lifecycle(target, 3)?;
+                inputs.extend_from_slice(&metadata[11..15]);
+                inputs.extend([metadata[10], head[2]]);
+                ("root_call_zero_touch", 1 + u64::from(metadata[14] == 0))
+            }
+        } else if target == caller {
+            let balance = self.current_account(caller, 0)?;
+            require(
+                balance[10] < clock,
+                "root self transfer lacks current funding history",
+            )?;
+            inputs.extend_from_slice(&balance[11..15]);
+            inputs.push(balance[10]);
+            ("root_call_value_self", 0)
+        } else {
+            let sender = self.current_account(caller, 0)?;
+            let balance = self.current_account(target, 0)?;
+            let metadata = self.current_account(target, 2)?;
+            require(
+                sender[10] < clock
+                    && balance[10] < clock
+                    && metadata[10] < clock
+                    && metadata[14] <= 1,
+                "root value transfer lacks current account histories",
+            )?;
+            // The authored rare conformation covers modular AddBalance landing
+            // on zero with nonce/code empty; no GF arithmetic or host admission
+            // bit decides this path. Both alternatives recheck the whole sum.
+            let mut carry = 0u128;
+            let mut after = [0u64; 4];
+            for i in 0..4 {
+                let sum = u128::from(balance[11 + i]) + u128::from(amount[i]) + carry;
+                after[i] = sum as u64;
+                carry = sum >> 64;
+            }
+            let wrap_touch = after == [0; 4] && metadata[11] == 0 && metadata[13] == 0;
+            if wrap_touch {
+                self.fresh_lifecycle(target, 2)?;
+            }
+            inputs.extend_from_slice(&sender[11..15]);
+            inputs.extend_from_slice(&balance[11..15]);
+            inputs.extend_from_slice(&metadata[11..15]);
+            inputs.extend([sender[10], balance[10], metadata[10], head[2]]);
+            if wrap_touch {
+                ("root_call_value_wrap_touch", 3)
+            } else {
+                ("root_call_value_distinct", 2 + u64::from(metadata[14] == 0))
+            }
+        };
+        let messages = self.kernel(component, inputs, None)?;
+        require(
+            unique(&messages.receives, 91)? == pending,
+            "root effect kernel consumed another resolver packet",
+        )?;
+        let next = unique(&messages.sends, 91)?;
+        let mut expected = pending.to_vec();
+        expected[1] = 7;
+        expected[27] = 0;
+        if component != "root_call_zero_plain" {
+            expected[5] = clock
+                .checked_add(1)
+                .ok_or_else(|| invalid("root effect clock overflow"))?;
+        }
+        require(
+            next == expected,
+            "root effect changed the bound CALL or selected code",
+        )?;
+        let after_head = self.owned_packet(21, 4)?;
+        if journal_top == 0 {
+            require(
+                after_head == head,
+                "nonjournaled root effect changed its owned head",
+            )?;
+        } else {
+            require(
+                after_head == [21, run, expected[5], journal_top],
+                "root effect emitted another journal frontier",
+            )?;
+            // Every active append is an actual source output. Its zero-clock
+            // input remains an owned declaration obligation, closed by the
+            // generic message coordinator's one joint journal recipe.
+            let demand = self.owned_packet(24, 4)?;
+            require(
+                demand[1] == run && journal_top <= demand[2] && clock <= demand[3],
+                "root effect journal exceeds its actual declaration demand",
+            )?;
+            for index in 0..journal_top {
+                for namespace in 8..=10 {
+                    let row = self
+                        .prelude
+                        .memory
+                        .get(&(namespace, run, index))
+                        .ok_or_else(|| invalid("root effect lost a produced journal cell"))?;
+                    require(
+                        row[4] == clock,
+                        "root effect journal triple has another stamp",
+                    )?;
+                }
+            }
+        }
         Ok(next)
     }
     fn load_code(&mut self, request: Vec<u64>, code: &[u8], digest: [u64; 4]) -> Result<Vec<u64>> {
@@ -696,15 +849,11 @@ pub fn generate(
     let providers = make_provider_jobs(&builder.prelude)?;
     builder.install_providers(providers, (job.old_root, job.new_root))?;
     let recipient = builder.current_account(builder.prelude.admission.target, 2)?;
-    require(
-        recipient[14] == 1,
-        "root entry for absent recipient requires unimplemented creation/touch orchestration",
-    )?;
     let metadata: [u64; 4] = recipient[11..15].try_into().unwrap();
     let pending = builder.resolve_root(&pending, metadata)?;
     require(
-        pending[1] == 2 && pending[27] == 0,
-        "root empty-touch effect requires unimplemented owned touch orchestration",
+        pending[1] == 2,
+        "root resolver did not reach the existing CALL effects stage",
     )?;
     let execution_code_address = pending[21..24].try_into().unwrap();
     let selected: Vec<_> = builder
@@ -731,34 +880,10 @@ pub fn generate(
         )?;
         Some(selected[0])
     };
-    let target = builder.prelude.admission.target;
-    let caller = builder.prelude.admission.caller;
-    let messages = if builder.prelude.admission.value == [0; 4] {
-        builder.kernel("root_call_zero_plain", pending[1..].to_vec(), None)?
-    } else if target == caller {
-        let balance = builder.current_account(caller, 0)?;
-        let mut inputs = pending[1..].to_vec();
-        inputs.extend_from_slice(&balance[11..15]);
-        inputs.push(balance[10]);
-        builder.kernel("root_call_value_self", inputs, None)?
-    } else {
-        let sender_balance = builder.current_account(caller, 0)?;
-        let target_balance = builder.current_account(target, 0)?;
-        let metadata = builder.current_account(target, 2)?;
-        let mut inputs = pending[1..].to_vec();
-        inputs.extend_from_slice(&sender_balance[11..15]);
-        inputs.extend_from_slice(&target_balance[11..15]);
-        inputs.extend_from_slice(&metadata[11..15]);
-        inputs.extend([sender_balance[10], target_balance[10], metadata[10], 0]);
-        builder.kernel("root_call_value_distinct", inputs, None)?
-    };
+    let pending = builder.root_effects(&pending)?;
     let pending = unique(
         &builder
-            .kernel(
-                "root_frame_call",
-                unique(&messages.sends, 91)?[1..].to_vec(),
-                None,
-            )?
+            .kernel("root_frame_call", pending[1..].to_vec(), None)?
             .sends,
         91,
     )?;
