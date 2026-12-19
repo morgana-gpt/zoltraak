@@ -540,7 +540,7 @@ pub fn generate(
             })
         },
         |_, _| Err(invalid("missing explicitly provided transient history")),
-        |_, _| Ok(()),
+        |_, _| Ok(None),
     );
     if result.is_ok() {
         message_timing.complete();
@@ -552,7 +552,7 @@ pub fn generate(
 /// tentative WG advice, not component emissions or extra boundaries. The real
 /// trie producer executes after all runtime/root rollback work, checks those
 /// rows exactly, and uses actual final handles, histories and allocator. No
-/// MessageWitness is returned before complete typed replay/global closure.
+/// MessageWitness is returned before complete typed assembly/global closure.
 pub fn generate_deferred(
     program: &Program,
     names: &[String],
@@ -653,10 +653,11 @@ impl<'program> Generator<'program> {
             },
             transient_final,
             |ledger, steps| {
-                steps.extend(provider_deferred::finish(
+                let finished = provider_deferred::finish(
                     program, names, ledger, input, nodes, &tentative,
-                )?);
-                Ok(())
+                )?;
+                steps.extend(finished.steps);
+                Ok(Some(finished.retained))
             },
         );
         if result.is_ok() {
@@ -666,8 +667,8 @@ impl<'program> Generator<'program> {
     }
 }
 
-fn execute_entry(
-    program: &Program,
+fn execute_entry<'program>(
+    program: &'program Program,
     names: &[String],
     directories: &Directories,
     compiled: &CompiledPureDirectory<'_>,
@@ -678,7 +679,10 @@ fn execute_entry(
     expected: PublicClaims,
     mut native_output: impl FnMut(&[u64], &Ledger) -> Result<NativeOutputV2>,
     mut transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
-    finish_provider: impl FnOnce(&mut Ledger, &mut Vec<Value>) -> Result<()>,
+    finish_provider: impl FnOnce(
+        &mut Ledger,
+        &mut Vec<Value>,
+    ) -> Result<Option<provider_deferred::RetainedTrieFrames<'program>>>,
 ) -> Result<message_plan::MessageExecution> {
     let _timing = timing::span("message_execute_entry_inclusive");
     timing::generated_words("root_entry_generated_frame_words", &entry.state.frames);
@@ -824,10 +828,10 @@ fn execute_entry(
             && ledger.control.is_empty(),
         "message completion retains a private owned frontier",
     )?;
-    {
+    let retained_provider = {
         let _timing = timing::span("deferred_provider_finish_inclusive");
-        finish_provider(&mut ledger, &mut steps)?;
-    }
+        finish_provider(&mut ledger, &mut steps)?
+    };
     require(
         ledger.owned.len() == 1
             && ledger.owned.contains_key(&27)
@@ -848,6 +852,9 @@ fn execute_entry(
     execute::replace_journal_recipe(&mut steps, journal.steps);
     execute::finalize_declarations(&mut steps, &ledger)?;
     drop(refresh_timing);
+    if let Some(retained) = &retained_provider {
+        retained.check_final_resources(&ledger)?;
+    }
     let final_allocator = ledger
         .owned
         .get(&27)
@@ -873,5 +880,5 @@ fn execute_entry(
             .map(serde_json::from_value)
             .collect::<std::result::Result<_, _>>()?,
     };
-    message_plan::execute(program, names, plan)
+    message_plan::execute_with_retained_provider(program, names, plan, retained_provider)
 }

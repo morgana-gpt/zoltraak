@@ -3,9 +3,9 @@
 //! Tentative rows are NOT component emissions or extra permissible boundaries.
 //! They only let the witness generator run before the trie producer. The real
 //! P/Q traversal must later reproduce every initial row exactly, consume actual
-//! closing histories, chain the actual allocator, and pass complete replay.
+//! closing histories, chain the actual allocator, and pass complete validation.
 use super::{
-    provider::{self, NodePreimages, ProviderInput},
+    provider::{self, ProviderInput},
     resources::{self, Ledger, ResourceKey},
     root::{CatalogueState, RootEntry},
 };
@@ -17,7 +17,7 @@ use crate::programs::evm::{
         self, AccountEndpoint, AccountFieldEndpoint, AccountFields, AccountTraversalJob,
         CodeIdentity, LifecycleEndpoint, ManifestEndpoint,
     },
-    trie_storage::{StorageNodePreimage, StorageSlotEndpoint},
+    trie_storage::{NodePreimageSource, StorageSlotEndpoint},
     validate,
 };
 use crate::{Error, ErrorPath, ErrorType, Result};
@@ -34,6 +34,88 @@ pub struct TentativeState {
 pub struct DeferredEntry {
     pub entry: RootEntry,
     pub(crate) tentative: TentativeState,
+}
+/// First-pass frames stay private and borrow the exact immutable Program that
+/// produced them. No serialized plan can construct a retained provider piece.
+pub(crate) struct RetainedTrieFrames<'program> {
+    program: &'program Program,
+    selector_inputs: Vec<u64>,
+    root_boundary: Vec<u64>,
+    work: Vec<u64>,
+    allocator_after: Vec<u64>,
+    closing: BTreeMap<ResourceKey, Vec<u64>>,
+    frames: Vec<Vec<Vec<u64>>>,
+}
+pub(crate) struct DeferredFinish<'program> {
+    pub(crate) steps: Vec<Value>,
+    pub(crate) retained: RetainedTrieFrames<'program>,
+}
+impl RetainedTrieFrames<'_> {
+    pub(crate) fn follows(&self, step: &crate::programs::evm::message_plan::PlannedStep) -> bool {
+        step.replacement_key.is_none()
+            && matches!(
+                &step.operation,
+                crate::programs::evm::message_plan::Operation::Kernel { component, inputs }
+                    if component == "root_state_selected" && inputs == &self.selector_inputs
+            )
+    }
+
+    pub(crate) fn check_binding(
+        &self,
+        program: &Program,
+        claim: &crate::programs::evm::message_witness::MessageClaim,
+    ) -> Result<()> {
+        require(
+            std::ptr::eq(self.program, program),
+            "retained trie frames belong to another Program",
+        )?;
+        let mut roots = vec![100, claim.admission.run, claim.admission.generation];
+        roots.extend(claim.old_root);
+        roots.extend(claim.new_root);
+        require(
+            self.root_boundary == roots
+                && self.work.len() == 37
+                && self.work[0..3] == [81, claim.admission.run, 1]
+                && self.work[6] == claim.admission.generation
+                && self.allocator_after == [27, claim.final_next_owner],
+            "retained trie public/allocator boundary differs from the message",
+        )?;
+        let mut selector = vec![claim.admission.run, claim.admission.generation];
+        selector.extend(claim.old_root);
+        selector.extend(claim.new_root);
+        selector.extend_from_slice(&self.work[12..21]);
+        require(
+            self.selector_inputs == selector,
+            "retained trie work differs from its exact selector operation",
+        )
+    }
+
+    pub(crate) fn into_frames(
+        self,
+        program: &Program,
+        claim: &crate::programs::evm::message_witness::MessageClaim,
+    ) -> Result<Vec<Vec<Vec<u64>>>> {
+        self.check_binding(program, claim)?;
+        Ok(self.frames)
+    }
+
+    /// Final refresh only seeds absent RAM rows; seed_initial never replaces
+    /// existing rows, no KV/allocator write follows, and recipe finalization
+    /// borrows Ledger immutably. These closing endpoints therefore stay exact,
+    /// including current manifest rows. No timestamps are rewritten here.
+    pub(crate) fn check_final_resources(&self, ledger: &Ledger) -> Result<()> {
+        require(
+            ledger.owned.get(&27) == Some(&self.allocator_after),
+            "retained trie allocator changed after the provider ran",
+        )?;
+        for (key, expected) in &self.closing {
+            require(
+                ledger.lookup(key)?.as_ref() == Some(expected),
+                "retained trie closing resource changed after the provider ran",
+            )?;
+        }
+        Ok(())
+    }
 }
 pub(crate) struct Initial {
     pub(crate) tentative: TentativeState,
@@ -240,16 +322,6 @@ fn endpoint(row: &[u64]) -> AccountFieldEndpoint {
         value: row[11..15].try_into().unwrap(),
     }
 }
-fn trie_json(job: &AccountTraversalJob) -> Value {
-    let nodes: Vec<_> = job
-        .nodes
-        .iter()
-        .map(|n| json!({"digest":n.digest,"bytes":n.bytes}))
-        .collect();
-    json!({"run":job.run,"scope_owner":job.scope_owner,"generation":job.generation,
-        "next_owner":job.next_owner,"old_root":job.old_root,"new_root":job.new_root,
-        "nodes":nodes,"accounts":job.accounts,"manifests":job.manifests})
-}
 fn root_cursor(account: &Option<provider::AccountValue>) -> Vec<u64> {
     match account {
         Some(v) => {
@@ -263,17 +335,18 @@ fn root_cursor(account: &Option<provider::AccountValue>) -> Vec<u64> {
 
 /// Execute the genuine P/Q provider AFTER root completion/rollback. Nothing is
 /// accepted from tentative state: all initial rows must match actual emissions,
-/// every final row must match current RCS histories, and full replay is still
-/// mandatory. Valid Q absence retains private cached metadata/storage/lifecycle
-/// until the source terminal decides deletion; it never substitutes Q zeros.
-pub(crate) fn finish(
-    program: &Program,
+/// every final row must match current RCS histories, and final whole-message
+/// checks remain mandatory on the retained actual frames. Valid Q absence
+/// retains private cached metadata/storage/lifecycle until the source terminal
+/// decides deletion; it never substitutes Q zeros.
+pub(crate) fn finish<'program>(
+    program: &'program Program,
     names: &[String],
     ledger: &mut Ledger,
     input: &ProviderInput,
-    nodes: &NodePreimages,
+    nodes: &dyn NodePreimageSource,
     tentative: &TentativeState,
-) -> Result<Vec<Value>> {
+) -> Result<DeferredFinish<'program>> {
     require(
         ledger.pending.is_none()
             && ledger.control.is_empty()
@@ -404,18 +477,11 @@ pub(crate) fn finish(
         next_owner: allocator[1],
         old_root: input.old_root,
         new_root: input.new_root,
-        nodes: nodes
-            .iter()
-            .map(|(&digest, bytes)| StorageNodePreimage {
-                digest,
-                bytes: bytes.clone(),
-            })
-            .collect(),
+        nodes: vec![],
         accounts,
         manifests: manifests.into_values().collect(),
     };
-    let encoded = trie_json(&job);
-    let trie = trie_accounts::execute(program, names, job)?;
+    let trie = trie_accounts::execute_with_node_source(program, names, job, nodes)?;
     trie.validate(program)?;
     let emitted = trie
         .report
@@ -447,8 +513,9 @@ pub(crate) fn finish(
                 .chain(&trie.report.final_original)
                 .map(|r| r.to_tuple()),
         );
+    let mut closing = rows_by_key(closing)?;
     require(
-        rows_by_key(final_rows)? == rows_by_key(closing)?,
+        rows_by_key(final_rows)? == closing,
         "trie closing rows differ from actual RCS histories",
     )?;
     for work in &trie.report.delegated_storage {
@@ -498,21 +565,36 @@ pub(crate) fn finish(
     roots.extend(input.old_root);
     roots.extend(input.new_root);
     require(
-        messages.sends == vec![trie.report.work.clone()] && messages.receives == vec![roots],
+        messages.sends.as_slice() == std::slice::from_ref(&trie.report.work)
+            && messages.receives.as_slice() == std::slice::from_ref(&roots),
         "root selector does not bind the actual deferred trie work",
     )?;
     // Provider direction is final histories IN, initial histories OUT: retain
     // actual Q bookkeeping, and advance only genuinely emitted readonly/27 rows.
     for after in &trie.report.manifest_after {
+        let row = after.to_tuple();
+        require(
+            closing.insert(resources::resource_key(&row)?, row.clone()).is_none(),
+            "deferred trie repeats a closing manifest resource",
+        )?;
         ledger
             .memory
-            .insert((7, after.handle, after.size), after.to_tuple());
+            .insert((7, after.handle, after.size), row);
     }
     ledger.owned.insert(27, trie.report.allocator_after.clone());
     ledger.audits.push(json!({"component":"deferred trie provider","tentative_initial_rows_checked":true,
         "allocator_before":trie.report.allocator_before,"allocator_after":trie.report.allocator_after}));
-    Ok(vec![
-        json!({"replacement_key":null,"operation":{"kind":"kernel","component":"root_state_selected","inputs":inputs}}),
-        json!({"replacement_key":"trie-provider","operation":{"kind":"trie_accounts","job":encoded}}),
-    ])
+    let retained = RetainedTrieFrames {
+        program,
+        selector_inputs: inputs.clone(),
+        root_boundary: roots,
+        work: trie.report.work.clone(),
+        allocator_after: trie.report.allocator_after.clone(),
+        closing,
+        frames: trie.frames,
+    };
+    Ok(DeferredFinish {
+        steps: vec![json!({"replacement_key":null,"operation":{"kind":"kernel","component":"root_state_selected","inputs":inputs}})],
+        retained,
+    })
 }
