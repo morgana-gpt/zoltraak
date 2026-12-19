@@ -88,5 +88,8 @@ natively: gas 57,734,946, receipts, bloom, requests and reconstructed final stat
 root match the header. All 1,064 captured callback roots were independently
 checked against the shared node pool. The final state root is
 `1cc12b9a4b5234cda8d1ac7a50656853df647a1deff1bc7dd7c2e5b4e0734d01`.
-These are native functional results. Component block witness generation and
-proof verification remain required before benchmarking the complete path.
+These are native functional results. The current run finishes component
+witnesses for the block's user transactions and benchmarks their aggregated
+Rs64 execution proof at four and 24 threads. Witness-generation time is
+reported separately. Independent fee/header/system proof binding and complete
+block acceptance remain outside that benchmark.

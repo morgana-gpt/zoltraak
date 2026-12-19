@@ -1,6 +1,6 @@
 //! Native cryptographic advice and the matching independent receipt check.
 //! Input bytes come from current component RAM, never native trace identities.
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use rcs::programs::evm::{native_receipt::NativeReceiptV1, witness::resources::Ledger};
 
 fn rejected(reason: &'static str) -> rcs::Error {
@@ -30,14 +30,20 @@ pub(crate) fn output(packet: &[u64], ledger: &Ledger) -> rcs::Result<[u64; 4]> {
         ));
     }
     let descriptor = ledger.read(4, packet[2], 0x100)?;
-    if descriptor[5] == 0 || descriptor[6..9] != [0, 128, 0] {
+    if descriptor[5] == 0
+        || descriptor[6] % 32 != 0
+        || descriptor[6]
+            .checked_add(128)
+            .is_none_or(|end| end >= 1 << 26)
+        || descriptor[7..9] != [128, 0]
+    {
         return Err(rejected(
             "native advice requires the actual aligned 128-byte descriptor",
         ));
     }
     let mut input = [0u8; 128];
     for (index, bytes) in input.chunks_exact_mut(32).enumerate() {
-        let row = ledger.read(0, descriptor[5], index as u64)?;
+        let row = ledger.read(0, descriptor[5], descriptor[6] / 32 + index as u64)?;
         decode_word(&row[5..9], bytes);
     }
     let result = revm::precompile::secp256k1::ec_recover_run(&input, packet[7]).map_err(|_| {
