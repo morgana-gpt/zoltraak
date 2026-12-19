@@ -1,6 +1,7 @@
 //! Conservative witness-input gathering from the original public circuit data.
 //! This is not an interpreter or proof authority. Run the actual kernel and
 //! validate its local relations and complete resource closure after Ready.
+use super::execute::timing;
 use crate::programs::evm::{
     circuit::{Gate, NamedCircuit, PortWord},
     control::ExecutionControl,
@@ -159,6 +160,8 @@ impl<'a, 'p> GatherTemplate<'a, 'p> {
         pure_callees: Option<&'a BTreeMap<String, NamedCircuit>>,
         compiled: Option<&'a CompiledPureDirectory<'p>>,
     ) -> Self {
+        let _timing = timing::span("gather_template_construction_nested");
+        timing::add("gather_template_builds", 1);
         // input_liveness truncates a gate-sized Vec: boxing releases the spare
         // capacity, so retained liveness space is only the raw input bit count.
         let live = input_liveness(circuit).map(Vec::into_boxed_slice);
@@ -469,6 +472,8 @@ fn mark_port(circuit: &NamedCircuit, port: &PortWord, live: &mut [bool]) -> Resu
 }
 
 fn input_liveness(circuit: &NamedCircuit) -> Result<Vec<bool>> {
+    let _timing = timing::span("gather_static_liveness_nested");
+    timing::add("static_liveness_gate_slots", circuit.circuit.gates.len());
     let net = &circuit.circuit;
     if net.input_bits == 0 || net.input_bits % 64 != 0 || net.outputs.len() % 64 != 0 {
         return Err(invalid("raw input/output word shape"));
@@ -538,6 +543,8 @@ fn input_liveness(circuit: &NamedCircuit) -> Result<Vec<bool>> {
 }
 
 fn evaluate(circuit: &NamedCircuit, known: &[Option<bool>]) -> Result<Vec<Expr>> {
+    let _timing = timing::span("gather_dynamic_evaluate_nested");
+    timing::add("dynamic_evaluate_gate_slots", circuit.circuit.gates.len());
     let mut wires: Vec<_> = known
         .iter()
         .enumerate()
@@ -721,6 +728,8 @@ fn partial_input_liveness(
     pairs: &BTreeMap<usize, usize>,
     used_sends: &[bool],
 ) -> Result<Vec<bool>> {
+    let _timing = timing::span("gather_dynamic_liveness_nested");
+    timing::add("dynamic_liveness_gate_slots", circuit.circuit.gates.len());
     let net = &circuit.circuit;
     let mut needed = vec![false; wires.len()];
     let pure = circuit.sends.is_empty() && circuit.receives.is_empty();
@@ -868,6 +877,8 @@ fn bind_tuple(
 /// Exact GF(2) elimination of received affine equations, never opaque ANDs or
 /// zeroOutputs predicates. Only uniquely determined raw bits are assigned.
 fn propagate(equations: Vec<Expr>, known: &mut [Option<bool>]) -> Result<bool> {
+    let _timing = timing::span("gather_dynamic_propagate_nested");
+    timing::add("propagation_equations", equations.len());
     let mut basis = BTreeMap::<usize, Expr>::new();
     for mut row in equations {
         for &bit in &row.terms.clone() {
@@ -1190,6 +1201,8 @@ fn gather_prepared_impl(
     mut lookup_owned: impl FnMut(u64) -> Result<Option<Vec<u64>>>,
     mut evaluate_pure: impl FnMut(&str, &[u64]) -> Result<Vec<u64>>,
 ) -> Result<GatherOutcome> {
+    let _timing = timing::span("gather_dynamic_inclusive_nested");
+    timing::add("gather_calls", 1);
     control.to_tuple()?;
     let circuit = template.circuit;
     let pure_callees = template.pure_callees;
@@ -1243,6 +1256,7 @@ fn gather_prepared_impl(
     let mut pure_cache = BTreeMap::<(String, Vec<u64>), Vec<u64>>::new();
     let call_checks = &template.call_checks;
     loop {
+        timing::add("gather_rounds", 1);
         let wires = evaluate(circuit, &known)?;
         cancel_resource_pairs(circuit, &wires, &mut pairs, &mut used_sends)?;
         matched.retain(|receive, _| !pairs.contains_key(receive));

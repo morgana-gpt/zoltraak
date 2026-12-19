@@ -3,7 +3,7 @@
 //! equations and final typed MessagePlan replay decide acceptance; native
 //! receipts retain their independent external verification obligations.
 use super::{
-    execute::{self, OpcodePreparation},
+    execute::{self, OpcodePreparation, timing},
     inputs::CompiledPureDirectory,
     provider::{NodePreimages, ProviderInput},
     provider_deferred,
@@ -41,6 +41,7 @@ struct Directories {
     pure_roots: Vec<u32>,
 }
 fn directories(program: &Program, names: &[String], raw: &str) -> Result<Directories> {
+    let _timing = timing::span("source_directory_prepare_inclusive");
     require(
         names.len() == program.source.components.len(),
         "message component names differ from actual Program",
@@ -176,6 +177,8 @@ fn supply(
     steps: &mut Vec<Value>,
     requested: Vec<ResourceKey>,
 ) -> Result<bool> {
+    let _timing = timing::span("declaration_supply_inclusive");
+    timing::add("declaration_supply_calls", 1);
     let mut scratch = BTreeMap::<(u64, u64), BTreeSet<u64>>::new();
     let mut journal = BTreeSet::new();
     for key in requested {
@@ -244,6 +247,7 @@ fn declare_transient(
     key: [u64; 4],
     final_value: [u64; 4],
 ) -> Result<()> {
+    let _timing = timing::span("auxiliary_regeneration_inclusive");
     let requested = ResourceKey::Kv {
         kind: 12,
         owner,
@@ -279,6 +283,11 @@ fn declare_transient(
     });
     encoded["state"] = serde_json::to_value(&job.state)?;
     let generated = root_auxiliary::execute(program, names, job)?;
+    timing::generated_words("auxiliary_generated_frame_words", &generated.frames);
+    timing::add(
+        "auxiliary_generated_initial_rows",
+        generated.report.histories_before.len(),
+    );
     generated.validate(program)?;
     let mut emitted = vec![];
     for row in &generated.report.histories_before {
@@ -488,13 +497,17 @@ pub fn generate(
     make_provider_jobs: impl FnOnce(&CatalogueState) -> Result<ProviderJobs>,
     mut native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
 ) -> Result<message_plan::MessageExecution> {
+    let mut message_timing = timing::message(job.admission.run);
     expected.check()?;
     let directories = directories(program, names, raw_circuits_json)?;
     let compiled = CompiledPureDirectory::new(program, names, &directories.pure_roots)?;
     let initial_allocator = job.initial_allocator;
     let (old_root, new_root) = (job.old_root, job.new_root);
-    let entry = root::generate(program, names, job, make_provider_jobs)?;
-    execute_entry(
+    let entry = {
+        let _timing = timing::span("root_entry_inclusive");
+        root::generate(program, names, job, make_provider_jobs)?
+    };
+    let result = execute_entry(
         program,
         names,
         &directories,
@@ -527,7 +540,11 @@ pub fn generate(
         },
         |_, _| Err(invalid("missing explicitly provided transient history")),
         |_, _| Ok(()),
-    )
+    );
+    if result.is_ok() {
+        message_timing.complete();
+    }
+    result
 }
 
 /// Canonical candidate with deferred P/Q authentication. Initial P KV rows are
@@ -569,6 +586,7 @@ impl<'program> Generator<'program> {
         names: &'program [String],
         raw_circuits_json: &str,
     ) -> Result<Self> {
+        let _timing = timing::shared_span("generator_source_preparation_inclusive");
         let directories = directories(program, names, raw_circuits_json)?;
         let compiled = CompiledPureDirectory::new(program, names, &directories.pure_roots)?;
         Ok(Self {
@@ -605,6 +623,7 @@ impl<'program> Generator<'program> {
         mut native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
         transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
     ) -> Result<message_plan::MessageExecution> {
+        let mut message_timing = timing::message(job.admission.run);
         let (program, names) = (self.program, self.names);
         expected.check()?;
         require(
@@ -613,9 +632,11 @@ impl<'program> Generator<'program> {
         )?;
         let initial_allocator = job.initial_allocator;
         let (old_root, new_root) = (job.old_root, job.new_root);
-        let provider_deferred::DeferredEntry { entry, tentative } =
-            root::generate_deferred(program, names, job, input)?;
-        execute_entry(
+        let provider_deferred::DeferredEntry { entry, tentative } = {
+            let _timing = timing::span("root_entry_inclusive");
+            root::generate_deferred(program, names, job, input)?
+        };
+        let result = execute_entry(
             program,
             names,
             &self.directories,
@@ -636,7 +657,11 @@ impl<'program> Generator<'program> {
                 )?);
                 Ok(())
             },
-        )
+        );
+        if result.is_ok() {
+            message_timing.complete();
+        }
+        result
     }
 }
 
@@ -654,6 +679,8 @@ fn execute_entry(
     mut transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
     finish_provider: impl FnOnce(&mut Ledger, &mut Vec<Value>) -> Result<()>,
 ) -> Result<message_plan::MessageExecution> {
+    let _timing = timing::span("message_execute_entry_inclusive");
+    timing::generated_words("root_entry_generated_frame_words", &entry.state.frames);
     let mut ledger = entry.ledger()?;
     let lease = ledger
         .owned
@@ -693,6 +720,7 @@ fn execute_entry(
     loop {
         if let Some(packet) = ledger.pending.clone() {
             if packet.first() == Some(&16) && packet.get(2) == Some(&lease[2]) {
+                let _timing = timing::span("root_completion_inclusive");
                 require(
                     ledger.child_leases.is_empty(),
                     "root halt leaves active child leases",
@@ -795,7 +823,10 @@ fn execute_entry(
             && ledger.control.is_empty(),
         "message completion retains a private owned frontier",
     )?;
-    finish_provider(&mut ledger, &mut steps)?;
+    {
+        let _timing = timing::span("deferred_provider_finish_inclusive");
+        finish_provider(&mut ledger, &mut steps)?;
+    }
     require(
         ledger.owned.len() == 1
             && ledger.owned.contains_key(&27)
@@ -806,6 +837,7 @@ fn execute_entry(
     )?;
     // Even untouched demands need their real zero-word anchor. Refresh every
     // scratch group after public hashing has advanced its actual source rows.
+    let refresh_timing = timing::span("final_declaration_refresh_inclusive");
     for (namespace, owner) in ledger.demands.keys().copied().collect::<Vec<_>>() {
         let job = scratch_job(&ledger, namespace, owner, &BTreeSet::new())?;
         let fragment = execute::declare_scratch(program, names, &mut ledger, job)?;
@@ -814,6 +846,7 @@ fn execute_entry(
     let journal = execute::declare_journal(program, names, &mut ledger, &[])?;
     execute::replace_journal_recipe(&mut steps, journal.steps);
     execute::finalize_declarations(&mut steps, &ledger)?;
+    drop(refresh_timing);
     let final_allocator = ledger
         .owned
         .get(&27)

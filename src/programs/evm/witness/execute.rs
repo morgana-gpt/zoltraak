@@ -46,6 +46,8 @@ mod phase_native_modexp;
 mod phase_return;
 #[path = "phase_rollback.rs"]
 pub(crate) mod rollback;
+#[path = "timing.rs"]
+pub(crate) mod timing;
 pub type Frames = Vec<Vec<Vec<u64>>>;
 fn invalid(reason: impl Into<String>) -> Error {
     Error::new(ErrorPath::Witness, ErrorType::ProofRejected, reason.into())
@@ -128,6 +130,7 @@ pub fn prepare_opcode(
     compiled: &CompiledPureDirectory<'_>,
     ledger: &Ledger,
 ) -> Result<OpcodePreparation> {
+    let _timing = timing::span("opcode_prepare_inclusive");
     directory(program, names)?;
     require(
         names.len() == program.source.components.len() && std::ptr::eq(compiled.program(), program),
@@ -154,10 +157,18 @@ pub fn prepare_opcode(
             control.code_size,
             u64::from(control.memory_words),
         ];
-        let execution = program.run(id as u32, &inputs, |_, _, _, _| {
-            Err(invalid("unexpected shared_fault advice"))
-        })?;
-        validate::local_frames(&program.source, &execution.frames)?;
+        timing::add("shared_fault_attempts", 1);
+        let execution = {
+            let _timing = timing::span("opcode_program_run");
+            program.run(id as u32, &inputs, |_, _, _, _| {
+                Err(invalid("unexpected shared_fault advice"))
+            })?
+        };
+        {
+            let _timing = timing::span("opcode_candidate_local_check");
+            validate::local_frames(&program.source, &execution.frames)?;
+        }
+        let messages_timing = timing::span("opcode_messages_and_read_audit");
         let messages = validate::word_messages(&program.source, &execution.frames)?;
         require(
             messages.receives == vec![control.to_tuple()?]
@@ -175,6 +186,7 @@ pub fn prepare_opcode(
                     ]],
             "shared_fault changed its actual owned cut",
         )?;
+        drop(messages_timing);
         return Ok(OpcodePreparation::Ready(OpcodeExecution {
             component: names[id].clone(),
             inputs,
@@ -198,10 +210,12 @@ pub fn prepare_opcode(
     // authority for exceptional execution, never an external failure flag.
     candidates.sort_by_key(|(id, circuit)| (circuit.name.contains("pessimistic"), **id));
     for (&id, circuit) in candidates {
+        timing::add("opcode_candidate_attempts", 1);
         require(
             names.get(id) == Some(&circuit.name),
             "raw circuit index/name differs from actual program",
         )?;
+        let gather_timing = timing::span("opcode_gather_inclusive");
         let proposal = if circuit.name == phase_exp_power_two::COMPONENT {
             phase_exp_power_two::propose(&control, |key| ledger.lookup(key))?
         } else {
@@ -222,20 +236,27 @@ pub fn prepare_opcode(
                         compiled.entry(name).is_some_and(|e| e.component == target),
                         "uncertified pure callee",
                     )?;
-                    let evaluated =
+                    let evaluated = {
+                        let _timing = timing::span("gather_pure_program_run_nested");
                         compiled
                             .program()
                             .run(target, args, |_, site, context, count| {
                                 integers::witness_advice(site, context, count)
-                            })?;
-                    validate::local_frames(&program.source, &evaluated.frames)?;
+                            })?
+                    };
+                    {
+                        let _timing = timing::span("gather_pure_local_check_nested");
+                        validate::local_frames(&program.source, &evaluated.frames)?;
+                    }
                     Ok(evaluated.outputs)
                 },
             )
         };
+        drop(gather_timing);
         let gathered = match gathered {
             Ok(GatherOutcome::Ready(g)) => g,
             Ok(GatherOutcome::Unresolved(u)) => {
+                timing::add("opcode_gather_unresolved", 1);
                 for blocked in u.blocked {
                     if let Some(key) = blocked.key {
                         missing.insert(key);
@@ -244,30 +265,45 @@ pub fn prepare_opcode(
                 continue;
             }
             Err(error) => {
+                timing::add("opcode_gather_errors", 1);
                 errors.push(error.to_string());
                 continue;
             }
         };
-        let execution = match program.run(id as u32, &gathered.inputs, |_, site, context, count| {
-            integers::witness_advice(site, context, count)
-        }) {
+        let evaluated = {
+            let _timing = timing::span("opcode_program_run");
+            program.run(id as u32, &gathered.inputs, |_, site, context, count| {
+                integers::witness_advice(site, context, count)
+            })
+        };
+        let execution = match evaluated {
             Ok(e) => e,
             Err(error) => {
+                timing::add("opcode_program_run_errors", 1);
                 errors.push(error.to_string());
                 continue;
             }
         };
-        if let Err(error) = validate::local_frames(&program.source, &execution.frames) {
+        let checked = {
+            let _timing = timing::span("opcode_candidate_local_check");
+            validate::local_frames(&program.source, &execution.frames)
+        };
+        if let Err(error) = checked {
+            timing::add("opcode_candidate_local_rejections", 1);
             errors.push(error.to_string());
             continue;
         }
-        let messages = validate::word_messages(&program.source, &execution.frames)?;
-        resources::audit_gathered(&gathered, &messages)?;
-        let received = resources::unique(&messages.receives, 2)?;
-        require(
-            ExecutionControl::from_tuple(&received)?.to_tuple()? == control.to_tuple()?,
-            "opcode did not consume actual hot control",
-        )?;
+        let messages = {
+            let _timing = timing::span("opcode_messages_and_read_audit");
+            let messages = validate::word_messages(&program.source, &execution.frames)?;
+            resources::audit_gathered(&gathered, &messages)?;
+            let received = resources::unique(&messages.receives, 2)?;
+            require(
+                ExecutionControl::from_tuple(&received)?.to_tuple()? == control.to_tuple()?,
+                "opcode did not consume actual hot control",
+            )?;
+            messages
+        };
         let next: Vec<_> = [2, 16, 17, 28, 32, 43, 103]
             .into_iter()
             .filter(|tag| messages.sends.iter().any(|row| row.first() == Some(tag)))
@@ -281,6 +317,7 @@ pub fn prepare_opcode(
         let mut next_tag = next[0];
         let mut extra_steps = vec![];
         if next_tag == 103 {
+            let _timing = timing::span("opcode_exp_completion_inclusive");
             // EXP begin consumes the lower stack endpoint; only resume emits
             // its replacement. Compose the actual source phases before applying
             // one strict RAM transition, rather than inventing an interim row.
@@ -318,6 +355,7 @@ pub fn prepare_opcode(
             resources::frontier(&messages.sends, &messages.receives, 2)?;
             next_tag = 2;
         }
+        timing::add("opcode_candidates_accepted", 1);
         return Ok(OpcodePreparation::Ready(OpcodeExecution {
             component: circuit.name.clone(),
             inputs: gathered.inputs,
@@ -372,6 +410,7 @@ fn register_outputs(ledger: &mut Ledger, messages: &validate::WordMessages) -> R
     Ok(())
 }
 pub fn apply_opcode(ledger: &mut Ledger, opcode: &OpcodeExecution) -> Result<()> {
+    let _timing = timing::span("opcode_ledger_apply");
     ledger.apply(&opcode.messages, &opcode.component, opcode.next_tag)?;
     register_outputs(ledger, &opcode.messages)
 }
@@ -385,6 +424,8 @@ pub fn declare_scratch(
     ledger: &mut Ledger,
     job: crate::programs::evm::declarations::ScratchDeclarationJob,
 ) -> Result<Fragment> {
+    let _timing = timing::span("scratch_declaration_inclusive");
+    timing::add("scratch_requested_words", job.words.len());
     directory(program, names)?;
     let demand = ledger
         .demands
@@ -414,6 +455,11 @@ pub fn declare_scratch(
     let encoded = json!({"run":job.run,"namespace":job.namespace,"owner":job.owner,
         "limit":job.limit,"final_clock":job.final_clock,"words":job.words});
     let execution = crate::programs::evm::declarations::execute(program, names, &job)?;
+    timing::generated_words("scratch_generated_frame_words", &execution.frames);
+    timing::add(
+        "scratch_generated_initial_words",
+        execution.report.initial_memory.len(),
+    );
     require(
         execution.report.demand == *demand,
         "scratch engine consumed different demand",
@@ -443,6 +489,8 @@ pub fn declare_journal(
     ledger: &mut Ledger,
     new_indices: &[u64],
 ) -> Result<Fragment> {
+    let _timing = timing::span("journal_declaration_inclusive");
+    timing::add("journal_requested_new_indices", new_indices.len());
     directory(program, names)?;
     let demand = ledger.journal_demand.clone();
     require(
@@ -468,6 +516,8 @@ pub fn declare_journal(
         }
     }
     let execution = phase_journal::execute(program, names, &demand, &endpoints)?;
+    timing::generated_words("journal_generated_frame_words", &execution.frames);
+    timing::add("journal_generated_initial_words", execution.initial_memory.len());
     for row in &execution.initial_memory {
         resources::seed_initial(ledger, row.clone())?;
     }
@@ -506,6 +556,7 @@ fn number(value: &Value) -> Result<u64> {
 /// The result must be replayed by message_plan and fully validated; this does
 /// not bless a mismatching final state or add private public endpoints.
 pub fn finalize_declarations(steps: &mut [Value], ledger: &Ledger) -> Result<()> {
+    let _timing = timing::span("declaration_finalize_inclusive");
     for step in steps {
         let Some(key) = step["replacement_key"].as_str().map(str::to_owned) else {
             continue;
@@ -763,6 +814,8 @@ pub fn execute_pending(
     ledger: &mut Ledger,
     native_output: Option<NativeOutputV2>,
 ) -> Result<Fragment> {
+    let _timing = timing::span("owned_service_inclusive");
+    timing::add("owned_service_calls", 1);
     directory(program, names)?;
     let packet = ledger
         .pending
