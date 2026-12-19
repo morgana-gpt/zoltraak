@@ -85,8 +85,10 @@ authenticated the supplied account/storage paths against the parent state
 root, reproduced the canonical header hash, and matched transaction and
 withdrawal commitments. This establishes the selected input data, rather than
 its execution. Two witnessed accounts have unavailable initial code images;
-all direct transaction targets have their required initial code. Only one
-ancestor header is supplied. A replay must fail if it requests missing code
+all direct transaction targets have their required initial code. The original
+files supply one ancestor header. A separate public acquisition now supplies
+all 256 ancestor headers, with canonical hashes and parent links checked back
+from the pinned target. A replay must still fail if it requests missing code
 or an unavailable historical hash.
 [Pinned input files, completed checks and remaining data limits](../benchmarks/real-transactions/ethproofs-public-inputs-v1/README.md).
 

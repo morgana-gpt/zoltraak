@@ -75,6 +75,16 @@ A later offline executor must still error on any unavailable requested code
 or historical hash. Both files contain only one parent header, even though
 the generator's documented default can request more ancestors.
 
+A separate public acquisition subsequently supplied all **256 ancestor
+headers**, for blocks 26,234,903 through 26,235,158. Each canonical header hash
+and parent link was checked back from the selected target's parent hash. The
+supplemental file is 394,143 bytes, SHA256
+`2db1115fbfa9f6045acb3ebf93b0092187648326355380de3ff5de323ad6b79a`.
+The [acquisition source](../fetch_ancestor_headers.py) preserves bounded raw
+RPC responses; `ancestor-header-report.json` records the actual file size,
+source hashes and completed process. The original publisher inputs remain
+unchanged. This is header data authentication, not consensus or execution.
+
 This is an actual usable, pinned larger-block input route, with scoped input
 checks. It is **not** a block execution, signature check, local/foreign proof
 verification, fork-semantic refinement, occupancy measurement or throughput
