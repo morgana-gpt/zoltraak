@@ -13,15 +13,27 @@ pub enum BooleanBackend {
     Rmfe16,
     /// Packs of 64 instances in a Reed-Solomon code over GF(2^8).
     Rs64,
+    /// Packs of 64 local Boolean constraint rows, independently per instance.
+    /// The six packed row coordinates are normalized after the common layer.
+    Rs64Component,
+    /// Component-row packing with whole-word Boolean source columns. Within
+    /// each source word the low six coordinates select local component bits.
+    Rs64ComponentWords,
 }
 impl BooleanBackend {
     /// Low instance coordinates bound after all the others.
     pub fn low(self) -> usize {
         match self {
-            Self::Ordinary => 0,
+            Self::Ordinary | Self::Rs64Component | Self::Rs64ComponentWords => 0,
             Self::Rmfe16 => 4,
             Self::Rs64 => super::rs64::LOW,
         }
+    }
+    pub fn component_rows(self) -> bool {
+        matches!(self, Self::Rs64Component | Self::Rs64ComponentWords)
+    }
+    pub fn word_native(self) -> bool {
+        self == Self::Rs64ComponentWords
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -201,6 +213,10 @@ impl ProgramShape {
                 && self.output_bits <= p.x_max
                 && self.z() <= usize::from(p.z_max),
             "tiled profile widths",
+        )?;
+        require_or_reject_statement(
+            !p.boolean.component_rows() || self.output_bits >= 6,
+            "component RS64 requires six row coordinates",
         )?;
         require_or_reject_statement(
             (self.entry as usize) < self.components.len() && self.tuple_words >= 2,
@@ -401,6 +417,12 @@ impl<'a> Shape<'a> {
             "tiled component counts",
         )?;
         require_or_reject_statement(
+            !program.profile.boolean.word_native()
+                || program.components.iter().zip(&st.counts)
+                    .all(|(component, &n)| n == 0 || !(component.keccak || component.mul256)),
+            "native component words do not support live Keccak or Mul256",
+        )?;
+        require_or_reject_statement(
             st.initial_ram.len() == h.final_times.len()
                 && (st.final_ram.is_empty()
                     || st.initial_ram.len() == st.final_ram.len()
@@ -431,6 +453,14 @@ impl<'a> Shape<'a> {
             let last = tile.local.offset + ((1u64 << tile.local.free_bits) - 1);
             let view = component.view_at(tile.local.offset);
             require_or_reject_statement(component.view_at(last) == view, "tiled source view")?;
+            require_or_reject_statement(
+                !program.profile.boolean.word_native()
+                    || view != View::Bit
+                    || (tile.local.free_bits >= 6
+                        && tile.local.offset.is_multiple_of(64)
+                        && tile.source_offset.is_multiple_of(64)),
+                "native component Boolean source word alignment",
+            )?;
             let b = usize::from(tile.instance_bits);
             require_or_reject_statement(
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,

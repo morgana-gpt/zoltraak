@@ -18,6 +18,144 @@ fn weights(widths: [usize; 4]) -> Vec<Weight> {
         .collect()
 }
 
+#[test]
+fn bounded_instance_jobs_match_full_ragged_messages_and_binds() {
+    let widths = [14, 3, 4, 0];
+    let rows = || {
+        let mut seed = 71;
+        [0usize, 1, 2, 3, 2047, 2048, 2049, 4097, 8193]
+            .into_iter().enumerate().map(|(index, length)| Row {
+                index: index * 11,
+                values: (0..length).map(|_| std::array::from_fn(|_| field(&mut seed))).collect(),
+            }).collect()
+    };
+    let kappa = F128::new(79, 83);
+    let mut reference = Cubic::new(widths, rows(), weights(widths), kappa);
+    let mut bounded = Cubic::new(widths, rows(), weights(widths), kappa).with_bounded_instance_jobs();
+    let mut seed = 89;
+    for _ in 0..widths[0] {
+        let expected = reference.dense_message(None);
+        assert_eq!(bounded.dense_message_blocked(), expected);
+        assert_eq!(bounded.message(), expected);
+        let challenge = field(&mut seed);
+        reference.bind(challenge);
+        bounded.bind(challenge);
+        for (actual, expected) in bounded.rows.iter().zip(&reference.rows) {
+            assert_eq!(actual.index, expected.index);
+            assert_eq!(actual.values, expected.values);
+        }
+    }
+}
+
+fn tensor_values(factors: &[[F128; 2]]) -> Vec<F128> {
+    let mut values = vec![F128::ONE];
+    for &[a, b] in factors {
+        let old = values.len();
+        values.resize(2 * old, F128::ZERO);
+        for index in 0..old {
+            let value = values[index];
+            values[index] = a * value;
+            values[index + old] = b * value;
+        }
+    }
+    values
+}
+
+#[test]
+fn gruen_tensor_factors_preserve_actual_nonzero_claims_and_every_coefficient() {
+    let widths = [14, 7, 4, 0];
+    for variant in 0..4 {
+        let mut seed = 991;
+        let mut factors: [Vec<[F128; 2]>; 4] = widths.map(|width| (0..width).map(|_| {
+            let r = field(&mut seed);
+            [F128::ONE + r, r]
+        }).collect());
+        for bit in 0..7 {
+            factors[0][bit] = [F128::ONE, native(crate::verifier::rs64::inner()[1 << bit])];
+        }
+        if variant == 2 {
+            factors[0][3] = [F128::ONE, F128::ZERO];
+            factors[1][1] = [F128::ZERO, F128::ONE];
+            factors[2][2] = [F128::new(13, 17); 2];
+        }
+        if variant == 3 { factors[2][1] = [F128::ZERO; 2]; }
+        let rows = || {
+            let mut seed = 997;
+            let mut result = vec![];
+            let mut job = 0;
+            let components = if variant == 1 { [0, 70, 127] } else { [0, 1, 2] };
+            let lengths = [0usize, 1, 3, 2047, 2048, 2049, 4097, 8193, 129];
+            for component in components {
+                for row in [0, 4, 15] {
+                    let length = lengths[job];
+                    job += 1;
+                    if length == 0 { continue; }
+                    result.push(Row {
+                        index: row << widths[1] | component,
+                        values: (0..length).map(|_| std::array::from_fn(|_| field(&mut seed))).collect(),
+                    });
+                }
+            }
+            result
+        };
+        let weight = || vec![Weight {
+            scale: F128::new(1009, 1013),
+            axes: std::array::from_fn(|axis| tensor_values(&factors[axis])),
+        }];
+        let kappa = if variant == 1 { F128::new(1019, 1021) } else { F128::ONE };
+        let mut reference = Cubic::new(widths, rows(), weight(), kappa);
+        let mut actual = Cubic::new(widths, rows(), weight(), kappa).with_factored_axes(factors);
+        assert!(actual.factored.is_some());
+        let mut seed = 1031;
+        let mut round = 0;
+        for width in widths {
+            for _ in 0..width {
+                let expected = direct_message(&reference);
+                if round == 0 && variant < 2 {
+                    assert_ne!(expected[1] + expected[2] + expected[3], F128::ZERO);
+                }
+                // Also cover bind without an earlier message request.
+                if round != 0 || variant != 1 {
+                    assert_eq!(actual.message(), expected);
+                    assert_eq!(actual.message(), expected);
+                }
+                let challenge = if variant >= 2 && round % 3 < 2 {
+                    if round % 3 == 0 { F128::ZERO } else { F128::ONE }
+                } else { field(&mut seed) };
+                actual.bind(challenge);
+                reference_bind(&mut reference, challenge);
+                assert_state(&actual, &reference);
+                let cached = actual.factored.as_ref().unwrap();
+                assert!(cached.polynomial.get().is_none());
+                assert_eq!(cached.claim, Some(primitives::multilinear::poly_eval(&expected, challenge)));
+                round += 1;
+            }
+            assert_eq!(actual.message(), direct_message(&reference));
+            actual.next();
+            reference.next();
+            assert_state(&actual, &reference);
+        }
+        assert_eq!(actual.value(), reference.value());
+    }
+}
+
+#[test]
+fn gruen_opt_in_keeps_generic_multiweight_and_short_axis_fallbacks() {
+    let widths = [3, 1, 1, 0];
+    let factors = || widths.map(|width| vec![[F128::ONE, F128::new(7, 11)]; width]);
+    let multi = Cubic::new(widths, vec![], weights(widths), F128::ONE).with_factored_axes(factors());
+    assert!(multi.factored.is_none());
+    let mut short = Weight { scale: F128::ONE, axes: widths.map(|width| vec![F128::ONE; 1 << width]) };
+    short.axes[0].pop();
+    let short = Cubic::new(widths, vec![], vec![short], F128::ONE).with_factored_axes(factors());
+    assert!(short.factored.is_none());
+    let mut arbitrary = weights(widths);
+    arbitrary.truncate(1);
+    let generic = Cubic::new(widths, vec![], arbitrary, F128::ONE);
+    assert!(generic.factored.is_none());
+    assert_eq!(generic.message(), direct_message(&generic));
+}
+
 fn rows_per_component() -> usize {
     parallel::num_threads()
         .saturating_mul(64)

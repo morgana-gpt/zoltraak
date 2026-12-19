@@ -1,0 +1,14 @@
+{
+  "baseline_old": {
+    "returncode": 0,
+    "peak_rss_kib": 187976
+  },
+  "candidate_old": {
+    "returncode": 0,
+    "peak_rss_kib": 174144
+  },
+  "component": {
+    "returncode": 0,
+    "peak_rss_kib": 183788
+  }
+}

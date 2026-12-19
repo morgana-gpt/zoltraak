@@ -123,6 +123,29 @@ impl Shape<'_> {
             Suffix::new(&r.z, self.chunk()),
             Suffix::new(s, self.chunk()),
         );
+        if self.program.profile.boolean.word_native() {
+            return self.header.tiles.iter().filter_map(|tile| {
+                let component = tile.component as usize;
+                let (a, b) = (usize::from(tile.local.free_bits), usize::from(tile.instance_bits));
+                let (shift, prefix) = if self.tile_is_bit(tile) {
+                    // Native word columns: the six in-word local bits precede
+                    // instances; the remaining local word bits follow them.
+                    (0, F::eq_eval(&r.a[..6], &s[..6])
+                        * F::eq_eval(&r.y[..b], &s[6..6 + b])
+                        * F::eq_eval(&r.a[6..a], &s[6 + b..a + b]))
+                } else {
+                    if bits_only { return None; }
+                    (6, word_basis(&s[..6])
+                        * F::eq_eval(&r.y[..b], &s[6..6 + b])
+                        * F::eq_eval(&r.a[..a], &s[6 + b..6 + b + a]))
+                };
+                Some(z.fixed(u64::from(tile.component), 0)
+                    * x.fixed(tile.local.offset, a)
+                    * y.fixed(offset(u64::from(self.statement.counts[component]), b), b)
+                    * src.fixed(tile.source_offset, shift + a + b)
+                    * prefix)
+            }).sum();
+        }
         let ey = matched(&r.y, s);
         let packed = (!bits_only).then(|| (word_basis(&s[..6]), matched(&r.y, &s[6..])));
         let max_shift = if bits_only { 0 } else { 6 };
@@ -182,6 +205,61 @@ mod tests {
                 word_basis(&r),
                 crate::transcript::dot(&crate::transcript::eq_kernel(&r), &coefficients)
             );
+        }
+    }
+    #[cfg(feature = "prover")]
+    #[test]
+    fn source_selectors_match_independent_native_and_instance_bit_addresses() {
+        use crate::{Statement, Verifier};
+        use crate::verifier::{BooleanBackend, Component, Profile, SparseProgram, View, pack_frames};
+        let frames: Vec<Vec<Vec<u64>>> = [1usize, 3, 65].into_iter().map(|count| {
+            (0..count).map(|instance| (0..13).map(|word| {
+                (instance as u64 * 19 + word * 7 + 1).wrapping_mul(0x9e3779b97f4a7c15)
+            }).collect()).collect()
+        }).collect();
+        for backend in [BooleanBackend::Rs64Component, BooleanBackend::Rs64ComponentWords] {
+            let program = SparseProgram {
+                profile: Profile { boolean: backend, ..Default::default() },
+                entry: 0, input_bits: 10, output_bits: 6, tuple_words: 2,
+                components: [(View::Bit, None), (View::Bit, Some(2)), (View::Word, None)]
+                    .map(|(view, boolean_words)| Component {
+                        view, boolean_words, keccak: false, mul256: false, slots: [0, 0],
+                    }).to_vec(),
+                subcircuits: vec![], tensor: vec![],
+            }.compile().unwrap();
+            let key = Verifier::new(program);
+            let (header, _) = pack_frames(key.program(), &frames, vec![]).unwrap();
+            let statement = Statement { counts: vec![1, 3, 65], public_input: vec![],
+                initial_ram: vec![], final_ram: vec![], read_once: vec![], log_inv_rate: 1 };
+            let std::ops::ControlFlow::Continue(shape) = Shape::new(&key, &statement, &header) else { panic!("source shape") };
+            let r = LocalPoint { a: point(shape.x(), 7), y: point(shape.y(), 11), z: point(shape.z(), 13) };
+            let source = point(header.word_bits as usize + 6, 17);
+            let [ea, ey, ez, es] = [&r.a, &r.y, &r.z, &source]
+                .map(|point| crate::transcript::eq_kernel(point));
+            let mut expected = [E::ZERO; 2];
+            for tile in &header.tiles {
+                let component = tile.component as usize;
+                let instances = 1usize << tile.instance_bits;
+                let start = offset(statement.counts[component] as u64, tile.instance_bits as usize) as usize;
+                for local in 0..1usize << tile.local.free_bits {
+                    for instance in 0..instances {
+                        let weight = ea[tile.local.offset as usize + local] * ey[start + instance] * ez[component];
+                        if shape.tile_is_bit(tile) {
+                            let address = tile.source_offset as usize + if backend.word_native() {
+                                local % 64 + 64 * (instance + instances * (local / 64))
+                            } else { instance + instances * local };
+                            expected[0] += weight * es[address];
+                        } else {
+                            let word = tile.source_offset as usize / 64 + instance + instances * local;
+                            for bit in 0..64 {
+                                expected[1] += weight * E::new(1u64 << bit, 0) * es[64 * word + bit];
+                            }
+                        }
+                    }
+                }
+            }
+            assert_eq!(shape.initial(&r, &source, true), expected[0]);
+            assert_eq!(shape.initial(&r, &source, false), expected[0] + expected[1]);
         }
     }
     #[test]

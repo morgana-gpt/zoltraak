@@ -1,0 +1,43 @@
+{
+  "runtime_manifest": "/tmp/component-packing/candidate-v4/runtime-manifest.json",
+  "compile_command": [
+    "rustc",
+    "--test",
+    "--edition=2024",
+    "-C",
+    "target-cpu=native",
+    "-C",
+    "opt-level=3",
+    "/tmp/component-packing/source-layout-v4/check.rs",
+    "-L",
+    "dependency=/tmp/component-packing/candidate-v4/runtime",
+    "-o",
+    "/tmp/component-packing/source-layout-v4/check",
+    "--extern",
+    "rcs=/tmp/component-packing/candidate-v4/runtime/librcs-65a2fcda8b240055.rlib",
+    "--extern",
+    "primitives=/tmp/component-packing/candidate-v4/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+    "--extern",
+    "serde_json=/tmp/component-packing/candidate-v4/runtime/libserde_json-b82b5f58e6e842d8.rlib"
+  ],
+  "compile_exit": 0,
+  "compile_stdout": "",
+  "compile_stderr": "warning: trait `checks::Scalar` is more private than the item `word_basis`\n  --> /tmp/component-packing/source-layout-v4/check.rs:24:1\n   |\n24 | pub(crate) fn word_basis<F: Scalar>(low: &[F]) -> F {\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `word_basis` is reachable at visibility `pub(crate)`\n   |\nnote: but trait `checks::Scalar` is only usable at visibility `pub(self)`\n  --> /tmp/component-packing/source-layout-v4/check.rs:6:1\n   |\n 6 | trait Scalar:Copy+Add<Output=Self>+Mul<Output=Self>+MulAssign+Sum<Self>{const ONE:Self;const ZERO:Self;fn constant(v:E)->Self;fn eq_...\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   = note: `#[warn(private_bounds)]` on by default\n\nwarning: trait `checks::Scalar` is more private than the item `Suffix<F>`\n  --> /tmp/component-packing/source-layout-v4/check.rs:35:1\n   |\n35 | impl<F: Scalar> Suffix<F> {\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^ implementation `Suffix<F>` is reachable at visibility `pub(crate)`\n   |\nnote: but trait `checks::Scalar` is only usable at visibility `pub(self)`\n  --> /tmp/component-packing/source-layout-v4/check.rs:6:1\n   |\n 6 | trait Scalar:Copy+Add<Output=Self>+Mul<Output=Self>+MulAssign+Sum<Self>{const ONE:Self;const ZERO:Self;fn constant(v:E)->Self;fn eq_...\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nwarning: associated constant `ZERO` is never used\n --> /tmp/component-packing/source-layout-v4/check.rs:6:94\n  |\n6 | trait Scalar:Copy+Add<Output=Self>+Mul<Output=Self>+MulAssign+Sum<Self>{const ONE:Self;const ZERO:Self;fn constant(v:E)->Self;fn eq_e...\n  |       ------ associated constant in this trait                                               ^^^^\n  |\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 3 warnings emitted\n\n",
+  "wrapper": "/tmp/component-packing/source-layout-v4/check.rs",
+  "wrapper_sha256": "eb18b1e295b9b5e9c56770b51752559c6f658300f1e66d5c2491c056b1efce7a",
+  "source_sha256": {
+    "src/verifier/tiling.rs": "105f2de693e1cac0f6c8168dca42ff8e85622f326f8bd66b643d97ecae1d6a40",
+    "src/verifier/prover/tiles.rs": "c1664a115980f98856343a728341dbf4bddedb4b75e62e28596bf01bc58a064f",
+    "src/verifier/prover/pack.rs": "011d29e462db9e0c2da8b348169779821bef66cceb8fe6b2ca709fefa4369644"
+  },
+  "envelope": "actual source Scalar initial/Suffix/word basis/pieces; E-only Scalar and public-key metadata Shape envelope; pack test uses actual frozen public pack_frames, compact layout only",
+  "binary_sha256": "2b11fd970ce8709e39f16c346794222e68403968020aacfd9d57a34d88700381",
+  "run_command": [
+    "/tmp/component-packing/source-layout-v4/check",
+    "--test-threads=1",
+    "--nocapture"
+  ],
+  "run_exit": 0,
+  "stdout": "\nrunning 3 tests\ntest checks::component_word_sources_copy_native_columns_without_bit_transposition ... ok\ntest checks::runtime_tile_points_evaluate_native_frames_in_both_source_orders ... ok\ntest checks::source_selectors_match_independent_native_and_instance_bit_addresses ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n",
+  "stderr": ""
+}

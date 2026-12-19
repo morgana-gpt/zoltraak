@@ -1,0 +1,68 @@
+Historical v3 converted-input layout audit
+
+This file records the v3 comparison, where both proof profiles started from
+identical physical inputs. It is retained to explain those measurements.
+The later Rs64ComponentWords experiment uses a separate, key-bound native
+encoding: whole Boolean witness words are stored across invocations, without
+the across-invocation bit-plane conversion. Its affine evaluator compiles
+64 output rows into whole-word XOR, shift, mask and selector-broadcast plans.
+The benchmark for that experiment starts with each profile's native witness
+already available. Use its retained runtime and benchmark manifests for the
+final timing contract; the v3 timing description below includes frame packing.
+
+The synthetic producer already returns ordinary word frames in invocation
+order. A four-stage fixed-shift frame contains 13 words; the checked variable
+barrel-shift frame contains 37. Each frame holds its intermediate sums and
+shift results beside its inputs. There is no across-invocation bit transpose
+inside `Fixture::frames`.
+
+The complete-proof comparison deliberately feeds identical frames to both
+profiles. `pack_frames` converts them into the existing tiled commitment
+layout: for Boolean components, an input-bit column runs across invocations.
+Both profiles commit the same packed words and use the same tiling and WHIR
+path. Changing the Boolean IOP packing therefore does not, by itself, remove
+the producer-to-commitment conversion.
+
+`tables::scatter` copies the committed tile contributions into `Part.input`.
+Its Boolean columns remain packed across invocations. They are also consumed
+by universal contraction, so the new local Boolean packing does not remove
+this input representation. It does remove the full across-invocation **ABC
+operand tables**: the component profile evaluates the affine maps directly
+into its final row-packed words.
+
+The original direct implementation visits a 64-row by 64-invocation tile at a
+time. Every tile walks each row's affine-map column list again. The batched
+implementation handles up to 4,096 invocations for one 64-row group. Each
+affine term becomes a contiguous XOR over up to 64 source words. A temporary
+table occupies at most 32 KiB and is reused for each operand; its individual
+64-by-64 bit tiles are then transposed locally into the final output. No full
+across-invocation ABC table is built. Components below 1,024 visits retain
+64-visit tiles, and tails of at most 64 visits use the original helper.
+
+The tracing breakdown separates:
+
+- `Tiled input column scatter`: input-column allocation and tile copies/XORs.
+- `Tiled affine channel maps`: ordinary materialized channel maps; the
+  component profile excludes its Boolean ABC channels from this phase.
+- `Component Boolean packed allocation`: final row-packed output allocation.
+- `Component Boolean affine XOR and local transpose`: batched affine-map
+  evaluation and local transposes, with job count and scratch bound recorded.
+- `Component Boolean zero pack filter`: removal of all-zero output groups.
+
+These are outer spans around the existing execution; there is no tracing per
+tile. The parent `Tiled scatter and linear maps` span also includes remaining
+setup and job-list work.
+
+The benchmark's `prove_ms` starts after frame generation and the independent
+semantic check. It includes source-frame packing and `prove_owned`, including
+scatter, commitment, quadratic IOP, universal contraction, tiling and WHIR.
+Witness generation, independent validation, proof verification, hashes and
+the second packing used to check output equality are outside that timer.
+Optional producer diagnostics can measure generation and collection
+separately. Existing results do not establish a witness-generation speedup for
+either profile.
+
+A future producer-direct API could exploit the existing word-frame layout for
+word-aligned affine maps. That would require an explicit design for the
+commitment and universal-contraction inputs; the present experiment retains
+their established layout and does not measure that possible benefit.

@@ -1,0 +1,52 @@
+{
+  "runtime_manifest": "/tmp/component-packing/candidate-v2/runtime-manifest.json",
+  "command": [
+    "rustc",
+    "--test",
+    "--edition=2024",
+    "-C",
+    "target-cpu=native",
+    "-C",
+    "opt-level=3",
+    "/tmp/component-packing/gruen-full-module/check.rs",
+    "-L",
+    "dependency=/tmp/component-packing/candidate-v2/runtime",
+    "-o",
+    "/tmp/component-packing/gruen-full-module/check",
+    "--extern",
+    "rcs=/tmp/component-packing/candidate-v2/runtime/librcs-65a2fcda8b240055.rlib",
+    "--extern",
+    "primitives=/tmp/component-packing/candidate-v2/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+    "--extern",
+    "parallel=/tmp/component-packing/candidate-v2/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "tracing=/tmp/component-packing/candidate-v2/runtime/libtracing-c043eecb5da63947.rlib"
+  ],
+  "compile_exit": 0,
+  "compile_stdout": "",
+  "compile_stderr": "",
+  "wrapper": "/tmp/component-packing/gruen-full-module/check.rs",
+  "wrapper_sha256": "0bc3938ab6069d2ff677b28a1eaf0f77339858e21e0c26565e13b6221bf79919",
+  "source_substitutions": [
+    "poly::fold uses an independent scalar adjacent-fold wrapper",
+    "current cubic.rs copied with only module paths made absolute; scheduling_tests.rs/ranges.rs unchanged",
+    "actual source power/root/bytes/inner functions included unchanged"
+  ],
+  "cubic_sha256": "0f54be53a978f404a01d0408466ada3746fca89a6bbc115afeb80fd40ad005e7",
+  "run_command": [
+    "/tmp/component-packing/gruen-full-module/check",
+    "gruen_",
+    "--test-threads=1",
+    "--nocapture"
+  ],
+  "stdout": "\nrunning 2 tests\ntest prover::cubic::scheduling_tests::gruen_opt_in_keeps_generic_multiweight_and_short_axis_fallbacks ... ok\ntest prover::cubic::scheduling_tests::gruen_tensor_factors_preserve_actual_nonzero_claims_and_every_coefficient ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s\n\n",
+  "stderr": "",
+  "run_exit": 0,
+  "all_tests_command": [
+    "/tmp/component-packing/gruen-full-module/check",
+    "--test-threads=1"
+  ],
+  "all_tests_stdout": "\nrunning 13 tests\ntest prover::cubic::boolean_tests::delayed_boolean_coefficients_and_terminals_match_dense ... ok\ntest prover::cubic::boolean_tests::delayed_boolean_short_axes_and_empty_rows_match_dense ... ok\ntest prover::cubic::boolean_tests::first_boolean_message_falls_back_outside_original_state ... ok\ntest prover::cubic::boolean_tests::first_boolean_message_masks_dirty_words_and_keeps_odd_weight ... ok\ntest prover::cubic::boolean_tests::first_boolean_message_matches_all_bit_pairs_with_arbitrary_weights ... ok\ntest prover::cubic::ranges::tests::fast_path_and_safe_mutable_ranges_preserve_every_position ... ok\ntest prover::cubic::ranges::tests::partitions_cover_order_and_bound_indivisible_work ... ok\ntest prover::cubic::scheduling_tests::bounded_instance_jobs_match_full_ragged_messages_and_binds ... ok\ntest prover::cubic::scheduling_tests::empty_and_short_weight_domains_never_scan_row_costs ... ok\ntest prover::cubic::scheduling_tests::empty_and_zero_length_dense_rows_match_reference_without_padding_growth ... ok\ntest prover::cubic::scheduling_tests::gruen_opt_in_keeps_generic_multiweight_and_short_axis_fallbacks ... ok\ntest prover::cubic::scheduling_tests::gruen_tensor_factors_preserve_actual_nonzero_claims_and_every_coefficient ... ok\ntest prover::cubic::scheduling_tests::ordered_ranges_preserve_arbitrary_field_coefficients_and_all_axis_states ... ok\n\ntest result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s\n\n",
+  "all_tests_stderr": "",
+  "all_tests_exit": 0
+}

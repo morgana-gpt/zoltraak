@@ -245,6 +245,18 @@ fn packed_boolean(
         mu,
     )
 }
+fn rs64_factors(high: &[E], z: &[E], a: &[E]) -> [Vec<[F128; 2]>; 4] {
+    let fixed = crate::verifier::rs64::INNER.min(high.len());
+    let equality = |point: &[E]| point.iter().map(|&r| {
+        let r = native(r);
+        [ONE + r, r]
+    }).collect::<Vec<_>>();
+    let mut packs: Vec<_> = (0..fixed).map(|bit| {
+        [ONE, native(crate::verifier::rs64::inner()[1 << bit])]
+    }).collect();
+    packs.extend(equality(&high[fixed..]));
+    [packs, equality(z), equality(a), vec![]]
+}
 fn packed_rs64(
     ps: &mut ProverState,
     s: &Shape,
@@ -297,9 +309,134 @@ fn packed_rs64(
         axes: [packs, zz, aa, vec![ONE]],
     };
     (
-        Cubic::new([s.y() - LOW, s.z(), s.a(), 0], rows, vec![weight], ONE),
+        Cubic::new([s.y() - LOW, s.z(), s.a(), 0], rows, vec![weight], ONE)
+            .with_factored_axes(rs64_factors(&q.y[LOW..], &q.z, &q.a)),
         mu,
     )
+}
+
+/// Legacy-layout oracle used only by the packing regression test.
+#[cfg(test)]
+struct ComponentPack {
+    component: usize,
+    row: usize,
+    words: [Vec<u64>; 3],
+}
+
+#[cfg(test)]
+fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
+    let mut rows: Vec<_> = parts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.n != 0)
+        .flat_map(|(component, p)| {
+            let width = p.channels[3..6].iter().map(Vec::len).max().unwrap();
+            (0..width.div_ceil(64)).map(move |row| ComponentPack {
+                component,
+                row,
+                words: std::array::from_fn(|_| vec![0; p.n]),
+            })
+        })
+        .collect();
+    // Dispatch across both row groups and instance blocks. A single hot
+    // component must not reduce this conversion to one task per row group.
+    let mut jobs = Vec::new();
+    for row in &mut rows {
+        let source = &parts[row.component].channels[3..6];
+        let first_row = row.row * 64;
+        let [a, b, c] = &mut row.words;
+        for (block, ((a, b), c)) in a
+            .chunks_mut(64)
+            .zip(b.chunks_mut(64))
+            .zip(c.chunks_mut(64))
+            .enumerate()
+        {
+            jobs.push((source, first_row, block, [a, b, c]));
+        }
+    }
+    parallel::chunks_mut(&mut jobs, 1, |_, job| {
+        let (source, first_row, block, dst) = &mut job[0];
+        for operand in 0..3 {
+            let mut bits = [0u64; 64];
+            for (local, word) in bits.iter_mut().enumerate() {
+                *word = source[operand]
+                    .get(*first_row + local)
+                    .and_then(|row| row.bits().get(*block))
+                    .copied()
+                    .unwrap_or(0);
+            }
+            basis::transpose64(&mut bits);
+            let live = dst[operand].len();
+            dst[operand].copy_from_slice(&bits[..live]);
+        }
+    });
+    drop(jobs);
+    // Match the instance-packed path: an identically zero ABC group has no
+    // contribution to either the product polynomial or its normalization.
+    // Keep original group indices, including gaps, for the public row weights.
+    rows.retain(|row| row.words.iter().any(|words| words.iter().any(|&word| word != 0)));
+    rows
+}
+
+fn packed_component_rs64(
+    ps: &mut ProverState,
+    s: &Shape,
+    parts: &[Part],
+    q: &LocalPoint,
+) -> (Cubic, Vec<F128>) {
+    use crate::verifier::rs64::{INNER, PRODUCT_DEGREE, weights};
+    let rows: Vec<_> = parts.iter().enumerate().flat_map(|(component, part)| {
+        part.component_packs.as_deref().unwrap_or_default().iter().map(move |row| rs64::Operands {
+            component,
+            row: row.row,
+            words: row.words.each_ref().map(Vec::as_slice),
+        })
+    }).collect();
+    // The first seven *instance* bits now enumerate packs instead of lanes.
+    // The same fixed independent weights and arithmetic kernels apply.
+    let (packs, _) = rs64::pack_weights(&native_point(&q.y));
+    let zz = eq_table(&native_point(&q.z));
+    let aa = eq_table(&native_point(&q.a[6..]));
+    let sent = tracing::info_span!("RS64 message").in_scope(|| {
+        // A hot component can have very few row groups. Split long instance
+        // vectors at a power-of-two boundary above the seven fixed pack bits
+        // so all workers still use exactly the existing message kernel.
+        let chunk_bits = s.y().min(12);
+        let chunk = 1usize << chunk_bits;
+        let rest = eq_table(&native_point(&q.y[INNER.min(chunk_bits)..chunk_bits]));
+        let high = eq_table(&native_point(&q.y[chunk_bits..]));
+        let mut segments = Vec::new();
+        let mut scales = Vec::new();
+        for row in &rows {
+            for first in (0..row.words[0].len()).step_by(chunk) {
+                let end = (first + chunk).min(row.words[0].len());
+                scales.push(zz[row.component] * aa[row.row] * high[first / chunk]);
+                segments.push(rs64::Operands {
+                    component: row.component,
+                    row: segments.len(),
+                    words: row.words.map(|words| &words[first..end]),
+                });
+            }
+        }
+        rs64::message(&segments, &rest, |r| scales[r.row])
+    });
+    ps.add_scalars(&sent);
+    ps.grind(grinding_bits(PRODUCT_DEGREE));
+    let mu: Vec<_> = weights(scalar(ps.sample())).into_iter().map(native).collect();
+    let folded = tracing::info_span!("RS64 fold")
+        .in_scope(|| rs64::fold_blocked(&rows, &mu, 4096));
+    let rows = rows.iter().zip(folded).map(|(r, values)| Row {
+        index: r.row << s.z() | r.component,
+        values,
+    }).collect();
+    let bit = Cubic::new(
+        [s.y(), s.z(), s.a() - 6, 0],
+        rows,
+        vec![Weight { scale: ONE, axes: [packs, zz, aa, vec![ONE]] }],
+        ONE,
+    ).with_bounded_instance_jobs()
+        .with_factored_axes(rs64_factors(&q.y, &q.z, &q.a[6..]));
+    (bit, mu)
 }
 struct Bus {
     sides: [Cubic; 2],
@@ -613,6 +750,10 @@ pub(super) fn prove(
         BooleanBackend::Rs64 => {
             tracing::info_span!("Common RS64 skip").in_scope(|| packed_rs64(ps, s, parts, &q))
         }
+        BooleanBackend::Rs64Component | BooleanBackend::Rs64ComponentWords => {
+            tracing::info_span!("Common component RS64 skip")
+                .in_scope(|| packed_component_rs64(ps, s, parts, &q))
+        }
         BooleanBackend::Ordinary => (
             ordinary_boolean(
                 parts,
@@ -664,13 +805,39 @@ pub(super) fn prove(
     } = common;
     let [shared_coords, z, rows] = schedule.points;
     let an = &rows[..s.a()];
+    let component = backend.component_rows();
+    let mut ab = if component { rows[..s.a() - 6].to_vec() } else { an.to_vec() };
     let mut slot = rows[..s.slot_bits.saturating_sub(1)].to_vec();
     ps.add_scalars(&bit.value());
     nat.next();
     bus.next();
     let mut scales = [ZERO; 8];
     let mut lo = vec![];
-    if low != 0 {
+    if component {
+        let _span = tracing::info_span!("Common RS64 component normalization").entered();
+        let bs: [F128; 3] = std::array::from_fn(|_| ps.sample());
+        let (aa, zz) = (eq_table(&ab), eq_table(&z));
+        let rows: Vec<_> = parts.iter().enumerate().flat_map(|(component, part)| {
+            let (aa, zz, bs) = (&aa, &zz, &bs);
+            part.component_packs.as_deref().unwrap_or_default().iter().flat_map(move |row| {
+                (0..3).map(move |j| (aa[row.row] * zz[component] * bs[j], row.words[j].as_slice()))
+            })
+        }).collect();
+        let mut norm = rs64::normalize(&rows, &eq_table(&shared_coords));
+        let mut weights = mu;
+        let mut point = Vec::with_capacity(6);
+        for _ in 0..6 {
+            let prod = crate::kernels::sumcheck::product_round(&weights, &norm);
+            let r = shared(ps, &[&prod]);
+            point.push(r);
+            poly::fold(&mut norm, r);
+            poly::fold(&mut weights, r);
+        }
+        ps.add_scalar(norm[0]);
+        point.extend(ab);
+        ab = point;
+        scales[3..6].copy_from_slice(&bs);
+    } else if low != 0 {
         let bs = std::array::from_fn(|_| ps.sample());
         let mut norm = if backend == BooleanBackend::Rs64 {
             tracing::info_span!("Common RS64 normalization").in_scope(|| {
@@ -716,7 +883,7 @@ pub(super) fn prove(
     for w in &mut scales[..3] {
         *w = ps.sample();
     }
-    if low != 0 {
+    if low != 0 || component {
         let a = ps.sample();
         for w in &mut scales[3..6] {
             *w *= a;
@@ -733,7 +900,7 @@ pub(super) fn prove(
     (
         tensor::Operands {
             native: scalars(an),
-            boolean: scalars(an),
+            boolean: scalars(&ab),
             slot: scalars(&slot),
             gamma: scalars(&bus.gamma),
             scales: scales.map(scalar),
@@ -747,12 +914,81 @@ pub(super) fn prove(
 #[cfg(test)]
 mod boolean_capture_tests {
     use super::*;
+
+    #[test]
+    fn component_pack_transpose_preserves_ragged_rows_and_instances() {
+        let parts: Vec<_> = [0usize, 1, 3, 63, 64, 65, 129]
+            .into_iter()
+            .enumerate()
+            .map(|(component, n)| Part {
+                n,
+                input: vec![],
+                word_input: None, component_packs: None,
+                channels: std::array::from_fn(|channel| {
+                    if channel < 3 { return vec![]; }
+                    let width = [65, 130, 129][channel - 3];
+                    (0..width).map(|row| {
+                        let mut words = vec![u64::MAX; n.div_ceil(64)];
+                        for instance in 0..n {
+                            let bit = (component * 7 + channel * 11 + row * 3 + instance) % 5 < 2;
+                            let mask = 1u64 << (instance % 64);
+                            words[instance / 64] = (words[instance / 64] & !mask)
+                                | (u64::from(bit) << (instance % 64));
+                        }
+                        tables::Values::Bits(words)
+                    }).collect()
+                }),
+            }).collect();
+        let packed = component_packs(&parts);
+        assert_eq!(packed.len(), 6 * 3);
+        for row in &packed {
+            let p = &parts[row.component];
+            for operand in 0..3 {
+                assert_eq!(row.words[operand].len(), p.n);
+                for instance in 0..p.n {
+                    for lane in 0..64 {
+                        let source = p.channels[3 + operand].get(64 * row.row + lane)
+                            .map_or(0, |v| (v.bits()[instance / 64] >> (instance % 64)) & 1);
+                        assert_eq!((row.words[operand][instance] >> lane) & 1, source);
+                    }
+                }
+            }
+        }
+        // The normalization reconstructs ordinary low-row coordinates rather
+        // than the former low-instance coordinates, including the ragged tail.
+        let y = eq_table(&[F128::new(3, 5); 8]);
+        let high_a = eq_table(&[F128::new(7, 11); 2]);
+        let z = eq_table(&[F128::new(13, 17); 3]);
+        let bs = [F128::new(19, 23), F128::new(29, 31), F128::new(37, 41)];
+        let rows: Vec<_> = packed.iter().flat_map(|r| {
+            let (high_a, z, bs) = (&high_a, &z, &bs);
+            (0..3).map(move |j| (high_a[r.row] * z[r.component] * bs[j], r.words[j].as_slice()))
+        }).collect();
+        let normalized = rs64::normalize(&rows, &y);
+        for (lane, &actual) in normalized.iter().enumerate() {
+            let mut expected = ZERO;
+            for (c, p) in parts.iter().enumerate() {
+                for (j, &scale) in bs.iter().enumerate() {
+                    for (a, row) in p.channels[3 + j].iter().enumerate().filter(|(a, _)| a % 64 == lane) {
+                        for (instance, &weight) in y.iter().enumerate().take(p.n) {
+                            if row.bits()[instance / 64] >> (instance % 64) & 1 == 1 {
+                                expected += high_a[a / 64] * z[c] * scale * weight;
+                            }
+                        }
+                    }
+                }
+            }
+            assert_eq!(actual, expected);
+        }
+    }
+
     #[test]
     fn capture_precedes_dense_allocation_only_when_public_savings_qualify() {
         for count in [7usize, 1 << 20] {
             let mut parts = vec![Part {
                 n: count,
                 input: vec![],
+                word_input: None, component_packs: None,
                 channels: std::array::from_fn(|channel| {
                     if channel >= 3 {
                         vec![tables::Values::Bits(vec![0; count.div_ceil(64)]); 2]

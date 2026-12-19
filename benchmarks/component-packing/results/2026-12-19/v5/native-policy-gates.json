@@ -1,0 +1,44 @@
+{
+  "inherited_from": "v4",
+  "source_report_sha256": "db79502ce353b0894115844d3b1b82923ebfae9b8c7370adaaa77301188334b5",
+  "runtime_manifest": "/tmp/component-packing/candidate-v4/runtime-manifest.json",
+  "runtime_manifest_sha256": "7d35b10b5f5b31fbd332f39327bb7ebfb12256ae7447888c6cbe8cd8822d94fd",
+  "scope": "Actual frozen-v4 public reader/prover guard and profile-binding tests; reader, layout and key sources are unchanged in v5.",
+  "native_guards": {
+    "source": "/tmp/component-packing/core-v4/native_guards.rs",
+    "source_sha256": "8544a60413afd4cb4c59cd8f0e8d419cb5631a6a5c681395046edf3095474af7",
+    "compile_command": [
+      "rustc",
+      "--test",
+      "--edition=2024",
+      "--cfg",
+      "feature=\"prover\"",
+      "-C",
+      "target-cpu=native",
+      "-C",
+      "opt-level=3",
+      "/tmp/component-packing/core-v4/native_guards.rs",
+      "-L",
+      "dependency=/tmp/component-packing/candidate-v4/runtime",
+      "-o",
+      "/tmp/component-packing/core-v4/native_guards",
+      "--extern",
+      "rcs=/tmp/component-packing/candidate-v4/runtime/librcs-65a2fcda8b240055.rlib",
+      "--extern",
+      "keccak256=/tmp/component-packing/candidate-v4/runtime/libkeccak256-e5582fb0e55b3a9e.rlib"
+    ],
+    "compile_stdout": "",
+    "compile_stderr": "",
+    "compile_exit": 0,
+    "binary_sha256": "b20b573c99f89751897f36bf93cfb65317654b87c2db6f884ae6efafce0102e0",
+    "run_command": [
+      "/tmp/component-packing/core-v4/native_guards",
+      "native_",
+      "--test-threads=1",
+      "--nocapture"
+    ],
+    "stdout": "\nrunning 3 tests\ntest native_live_keccak_and_mul256_explicitly_rejected ... ok\ntest native_unaligned_boolean_tile_rejected_by_prover_and_reader ... ok\ntest native_word_layout_and_profile_binding_at_one_instance ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.08s\n\n",
+    "stderr": "",
+    "run_exit": 0
+  }
+}

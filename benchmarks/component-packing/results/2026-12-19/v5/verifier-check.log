@@ -1,0 +1,136 @@
+warning: patch `experimental_keccak_gkr v0.1.0 (https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#202fbd13)` was not used in the crate graph
+warning: patch `experimental_pcs v0.1.0 (https://github.com/morgana-gpt/leanVM?rev=202fbd13a6e521e406ddf449320ca935b72e2cd5#202fbd13)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Checking rcs v0.1.0 (/home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing)
+warning: unused import: `DenseChiplet`
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/permutation.rs:21:42
+   |
+21 |     tiling::{ChipletId, ComponentImages, DenseChiplet, Invocation, Signature},
+   |                                          ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `super::and64`
+ --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/raw_gkr.rs:6:5
+  |
+6 | use super::and64;
+  |     ^^^^^^^^^^^^
+
+warning: unused import: `PackedBits`
+ --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/raw_gkr.rs:8:49
+  |
+8 | use super::boolean_gkr::{self, NormalizedClaim, PackedBits, QuadraticLayer};
+  |                                                 ^^^^^^^^^^
+
+warning: unused import: `DenseChiplet`
+ --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/staged.rs:8:25
+  |
+8 |     tiling::{ChipletId, DenseChiplet},
+  |                         ^^^^^^^^^^^^
+
+warning: method `at` is never used
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/boolean_gkr.rs:48:8
+   |
+17 | impl LinearBits {
+   | --------------- method in this implementation
+...
+48 |     fn at(&self, words: &[Vec<u64>], pack: usize) -> u64 {
+   |        ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `row_pieces` is never read
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/fused_coefficients.rs:70:5
+   |
+64 | pub struct RoutedCoefficients {
+   |            ------------------ field in this struct
+...
+70 |     row_pieces: Vec<Vec<usize>>,
+   |     ^^^^^^^^^^
+   |
+   = note: `RoutedCoefficients` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `arithmetic_words` is never used
+   --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/mask64.rs:138:4
+    |
+138 | fn arithmetic_words(amount: u64, mask: u64, mode: MaskMode) -> [u64; 3] {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/protocol.rs:92:11
+   |
+92 |     Empty(ChipletId),
+   |     ----- ^^^^^^^^^
+   |     |
+   |     field in this variant
+   |
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+92 -     Empty(ChipletId),
+92 +     Empty(()),
+   |
+
+warning: method `dense` is never used
+   --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/protocol.rs:175:8
+    |
+104 | impl FamilyClaim {
+    | ---------------- method in this implementation
+...
+175 |     fn dense(&self, shape: &DyadicChipletShape, batch: E) -> Result<DenseWeights> {
+    |        ^^^^^
+
+warning: function `functional_weights` is never used
+    --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/protocol.rs:1054:4
+     |
+1054 | fn functional_weights(
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: methods `pack_primary` and `pullback_to_primary` are never used
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/repeated_transport.rs:45:12
+   |
+16 | impl<'a> TransportLayout<'a> {
+   | ---------------------------- methods in this implementation
+...
+45 |     pub fn pack_primary(&self, frames: &[Vec<Vec<u64>>]) -> Result<Vec<u64>> {
+   |            ^^^^^^^^^^^^
+...
+58 |     pub fn pullback_to_primary(&self, weights: Vec<DenseWeights>) -> Result<MatrixPullback> {
+   |            ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `widths` and `counts` are never read
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/repeated_transport.rs:83:5
+   |
+82 | pub(super) struct RepeatedLayout {
+   |                   -------------- fields in this struct
+83 |     widths: Vec<u32>,
+   |     ^^^^^^
+84 |     counts: Vec<u32>,
+   |     ^^^^^^
+
+warning: methods `pack` and `pullback` are never used
+   --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/repeated_transport.rs:210:8
+    |
+ 90 | impl RepeatedLayout {
+    | ------------------- methods in this implementation
+...
+210 |     fn pack(&self, frames: &[Vec<Vec<u64>>]) -> Result<Vec<u64>> {
+    |        ^^^^
+...
+247 |     fn pullback(&self, weights: Vec<DenseWeights>) -> Result<MatrixPullback> {
+    |        ^^^^^^^^
+
+warning: field `index` is never read
+  --> /home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/src/word_chiplets/staged.rs:80:5
+   |
+78 | struct Plan {
+   |        ---- field in this struct
+79 |     rows: Vec<(usize, usize)>,
+80 |     index: BTreeMap<(usize, usize), usize>,
+   |     ^^^^^
+
+warning: `rcs` (lib) generated 14 warnings (run `cargo fix --lib -p rcs` to apply 4 suggestions)
+    Checking component-packing-verifier-check v0.0.0 (/tmp/component-packing/verifier-only)
+    Finished `release` profile [optimized] target(s) in 5.35s

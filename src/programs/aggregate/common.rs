@@ -166,6 +166,7 @@ fn init(l: Layout, boolean: BooleanBackend) -> Definition {
     publish(&mut b, &w[0], 1, &q, true);
     let (mu, bit) = match boolean {
         BooleanBackend::Rs64 => rs64::read(&mut b, &mut cur),
+        BooleanBackend::Rs64Component | BooleanBackend::Rs64ComponentWords => unreachable!("component packing is not an aggregation backend"),
         BooleanBackend::Rmfe16 => {
             let co = (0..PRODUCT_BITS)
                 .map(|_| cur.read(&mut b))

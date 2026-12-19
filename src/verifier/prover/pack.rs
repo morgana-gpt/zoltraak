@@ -126,6 +126,10 @@ fn pack(
                 && (!c.keccak || words == 50),
             "tiled frame shape",
         )?;
+        require_or_fail_packing(
+            !program.profile.boolean.word_native() || !(c.keccak || c.mul256),
+            "native component words do not support live Keccak or Mul256",
+        )?;
         ymax = ymax.max(log(n as u64));
         let ranges = if c.keccak {
             // The caller supplies the normal output/input frame. The private
@@ -246,6 +250,17 @@ fn pack(
                     *d = row[x + j];
                 }
             }
+        } else if program.profile.boolean.word_native() {
+            // Native Boolean source columns contain whole words. The source
+            // bit order is local bit (6), instance, then local word, so the
+            // input word is copied without an across-instance bit transpose.
+            let lane = x / 64 + *first;
+            let live = (dst.len() / n).min(rows[0].len().saturating_sub(lane));
+            for (j, column) in dst.chunks_exact_mut(n).take(live).enumerate() {
+                for (destination, row) in column.iter_mut().zip(&rows[y..y + n]) {
+                    *destination = row[lane + j];
+                }
+            }
         } else if component.keccak && x & !((1 << 11) - 1) == keccak::MIDDLE {
             let lane = (x - keccak::MIDDLE) / 64 + *first;
             pack_bits(dst, n, |i, j| {
@@ -325,6 +340,56 @@ fn pack_full<const GROUPS: usize>(dst: &mut [u64], n: usize, read: impl Fn(usize
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn component_word_sources_copy_native_columns_without_bit_transposition() {
+        let program = SparseProgram {
+            profile: Profile { boolean: BooleanBackend::Rs64ComponentWords, ..Default::default() },
+            entry: 0, input_bits: 10, output_bits: 6, tuple_words: 2,
+            components: [(View::Bit, None), (View::Bit, Some(2)), (View::Word, None)]
+                .map(|(view, boolean_words)| Component {
+                    view, boolean_words, keccak: false, mul256: false, slots: [0, 0],
+                }).to_vec(),
+            subcircuits: vec![], tensor: vec![],
+        }.compile().unwrap();
+        let frames: Vec<Vec<Vec<u64>>> = [1usize, 3, 65].into_iter().enumerate().map(|(component, count)| {
+            (0..count).map(|instance| (0..13).map(|word| {
+                (1 + component as u64 * 103 + instance as u64 * 19 + word * 7)
+                    .wrapping_mul(0xc36b778c792abd23)
+            }).collect()).collect()
+        }).collect();
+        for recursive in [false, true] {
+            let (header, words) = if recursive {
+                pack_recursive_frames(&program, &frames, vec![], None)
+            } else { pack_frames(&program, &frames, vec![]) }.unwrap();
+            for tile in &header.tiles {
+                let component = tile.component as usize;
+                let layout = &program.components[component];
+                let view = layout.view_at(tile.local.offset);
+                let instances = 1usize << tile.instance_bits;
+                let start = offset(frames[component].len() as u64, tile.instance_bits as usize) as usize;
+                let (first, columns) = if view == View::Bit {
+                    assert!(tile.local.free_bits >= 6);
+                    (tile.local.offset as usize / 64, 1usize << (tile.local.free_bits - 6))
+                } else {
+                    (tile.local.offset as usize - 63 * layout.boolean_words.unwrap_or(0) as usize,
+                        1usize << tile.local.free_bits)
+                };
+                for column in 0..columns {
+                    for instance in 0..instances {
+                        let expected = frames[component][start + instance].get(first + column).copied().unwrap_or(0);
+                        assert_eq!(words[tile.source_offset as usize / 64 + column * instances + instance], expected);
+                    }
+                }
+            }
+        }
+        let mut old = program.clone();
+        old.shape.profile.boolean = BooleanBackend::Rs64Component;
+        let (old_header, old_words) = pack_frames(&old, &frames, vec![]).unwrap();
+        let (header, words) = pack_frames(&program, &frames, vec![]).unwrap();
+        assert_eq!(serde_json::to_vec(&header).unwrap(), serde_json::to_vec(&old_header).unwrap());
+        assert_ne!(words, old_words);
+    }
 
     #[test]
     fn coalescing_preserves_mixed_frames_and_stays_in_the_compact_domain() {

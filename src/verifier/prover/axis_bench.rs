@@ -198,6 +198,7 @@ fn part(abc: &AbcBits, n: usize) -> Part {
         n,
         input: vec![],
         channels,
+        word_input: None, component_packs: None,
     }
 }
 fn original_x(abc: &AbcBits, row_high: &[F128], y: &[F128], scales: &[F128; 3]) -> Vec<F128> {

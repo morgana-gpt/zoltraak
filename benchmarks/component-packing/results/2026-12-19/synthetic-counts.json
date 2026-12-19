@@ -1,0 +1,11 @@
+{
+  "cases": 13,
+  "accepted": 78,
+  "false_rejected": 234,
+  "trailing_rejected": 78,
+  "malformed_rejected": 273,
+  "legacy_exact_stream_pairs": 104,
+  "packed_word_equal_triples": 104,
+  "cross_profile_rejections": 26,
+  "cross_runtime_acceptances": 26
+}

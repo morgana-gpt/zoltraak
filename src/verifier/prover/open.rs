@@ -18,7 +18,7 @@ pub(super) fn universal(
     let maps = tables::InstanceProjection::new(y);
     let columns: Vec<_> = parts
         .iter()
-        .map(|p| if p.n == 0 { vec![] } else { p.projections(&eqy, &maps, p.input.len()) })
+        .map(|p| if p.n == 0 { vec![] } else { p.projections(&eqy, &maps, p.input_width()) })
         .collect();
     drop(projection_span);
     let row_span = tracing::info_span!("Contraction row weights").entered();

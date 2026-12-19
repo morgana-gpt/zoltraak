@@ -1,0 +1,13 @@
+{
+  "cases": 17,
+  "measured": 408,
+  "warmup": 51,
+  "accepted": 558,
+  "false_rejected": 0,
+  "trailing_rejected": 558,
+  "trace_replays": 99,
+  "legacy_stream_pairs": 186,
+  "packed_word_equal_triples": 186,
+  "cross_profile_rejections": 34,
+  "cross_runtime_acceptances": 34
+}

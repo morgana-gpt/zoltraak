@@ -1,0 +1,177 @@
+{
+  "runtime_manifest": "/tmp/component-packing/candidate-v5/runtime-manifest.json",
+  "runtime_manifest_sha256": "1c78e9153261e9d645b6a63f7f8df41fb0cf339337317e87b7dc62115c6ca3f9",
+  "reference_gate_report": "/tmp/component-packing/core-gates-v4.json",
+  "gates": {
+    "native_weighted": {
+      "source": "/tmp/component-packing/core-v5/native_weighted_source.rs",
+      "source_sha256": "9223d9b1b02b52a912026468993142e99ca2f5e621946c7d0d13b5ee298b683e",
+      "v4_source_hash_identical": true,
+      "compile_command": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "target-cpu=native",
+        "-C",
+        "opt-level=3",
+        "/tmp/component-packing/core-v5/native_weighted_source.rs",
+        "-L",
+        "dependency=/tmp/component-packing/candidate-v5/runtime",
+        "--extern",
+        "rcs=/tmp/component-packing/candidate-v5/runtime/librcs-65a2fcda8b240055.rlib",
+        "-o",
+        "/tmp/component-packing/core-v5/native_weighted"
+      ],
+      "compile_stdout": "",
+      "compile_stderr": "",
+      "compile_exit": 0,
+      "binary_sha256": "8aea34f014699b68ad5685041ee30b31ebb4b62aa419f07dcafe624e509a64a7",
+      "run_command": [
+        "/tmp/component-packing/core-v5/native_weighted"
+      ],
+      "stdout": "mixed arbitrary two-block coefficients: 60 complete proof checks passed\n",
+      "stderr": "",
+      "run_exit": 0
+    },
+    "mixed_words": {
+      "source": "/tmp/component-packing/core-v5/mixed_words_source.rs",
+      "source_sha256": "9b7d73a9456fab44b4bd5cc82f7fbe240e1157b3401a0f9968e8f0a1cc4748df",
+      "v4_source_hash_identical": true,
+      "compile_command": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "target-cpu=native",
+        "-C",
+        "opt-level=3",
+        "/tmp/component-packing/core-v5/mixed_words_source.rs",
+        "-L",
+        "dependency=/tmp/component-packing/candidate-v5/runtime",
+        "--extern",
+        "rcs=/tmp/component-packing/candidate-v5/runtime/librcs-65a2fcda8b240055.rlib",
+        "-o",
+        "/tmp/component-packing/core-v5/mixed_words"
+      ],
+      "compile_stdout": "",
+      "compile_stderr": "",
+      "compile_exit": 0,
+      "binary_sha256": "93bf53567a0aac19c98a4c4fd4e5da370406cdb008c879ebfb6077b5c92144ff",
+      "run_command": [
+        "/tmp/component-packing/core-v5/mixed_words"
+      ],
+      "stdout": "mixed native/Boolean/bus full-proof checks passed: 24\n",
+      "stderr": "",
+      "run_exit": 0
+    },
+    "original_rs64": {
+      "source": "/tmp/component-packing/core-v5/original_rs64_source.rs",
+      "source_sha256": "1143ed8355346e5cff9e6de8a55439c3eca6741ecc285880e37cb0e8d85b6703",
+      "v4_source_hash_identical": true,
+      "compile_command": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "target-cpu=native",
+        "-C",
+        "opt-level=3",
+        "--test",
+        "--cfg",
+        "feature=\"prover\"",
+        "/tmp/component-packing/core-v5/original_rs64_source.rs",
+        "-L",
+        "dependency=/tmp/component-packing/candidate-v5/runtime",
+        "--extern",
+        "rcs=/tmp/component-packing/candidate-v5/runtime/librcs-65a2fcda8b240055.rlib",
+        "-o",
+        "/tmp/component-packing/core-v5/original_rs64",
+        "--extern",
+        "keccak256=/tmp/component-packing/candidate-v5/runtime/libkeccak256-e5582fb0e55b3a9e.rlib"
+      ],
+      "compile_stdout": "",
+      "compile_stderr": "",
+      "compile_exit": 0,
+      "binary_sha256": "2ca52dc451a4e621c638c666c22f6b3c874f776c74a7487624d8fb9a80a2a917",
+      "run_command": [
+        "/tmp/component-packing/core-v5/original_rs64",
+        "--test-threads=1"
+      ],
+      "stdout": "\nrunning 7 tests\ntest a_changed_public_cell_is_rejected ... ok\ntest a_single_broken_gate_is_rejected ... ok\ntest broken_gates_at_small_sizes_are_rejected ... ok\ntest compensating_errors_in_one_block_are_rejected ... ok\ntest errors_under_equal_fixed_weights_are_rejected ... ok\ntest keccak_packs_join_rs64_at_the_first_shared_instance_bit ... ok\ntest valid_executions_at_ragged_sizes ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s\n\n",
+      "stderr": "",
+      "run_exit": 0
+    },
+    "legacy_component_rs64": {
+      "source": "/tmp/component-packing/core-v5/legacy_component_rs64_source.rs",
+      "source_sha256": "d854fd7114dd9910f7499e40fb1e241554e57d67ff0a1216e7fa5c3e435647d6",
+      "v4_source_hash_identical": true,
+      "compile_command": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "target-cpu=native",
+        "-C",
+        "opt-level=3",
+        "--test",
+        "--cfg",
+        "feature=\"prover\"",
+        "/tmp/component-packing/core-v5/legacy_component_rs64_source.rs",
+        "-L",
+        "dependency=/tmp/component-packing/candidate-v5/runtime",
+        "--extern",
+        "rcs=/tmp/component-packing/candidate-v5/runtime/librcs-65a2fcda8b240055.rlib",
+        "-o",
+        "/tmp/component-packing/core-v5/legacy_component_rs64",
+        "--extern",
+        "keccak256=/tmp/component-packing/candidate-v5/runtime/libkeccak256-e5582fb0e55b3a9e.rlib"
+      ],
+      "compile_stdout": "",
+      "compile_stderr": "",
+      "compile_exit": 0,
+      "binary_sha256": "fb7187ad9eee343ba0781208aa2aaa119025da9fd8717dd55fdab898720b6642",
+      "run_command": [
+        "/tmp/component-packing/core-v5/legacy_component_rs64",
+        "--test-threads=1"
+      ],
+      "stdout": "\nrunning 7 tests\ntest a_changed_public_cell_is_rejected ... ok\ntest a_single_broken_gate_is_rejected ... ok\ntest broken_gates_at_small_sizes_are_rejected ... ok\ntest compensating_errors_in_one_block_are_rejected ... ok\ntest errors_under_equal_fixed_weights_are_rejected ... ok\ntest keccak_packs_join_rs64_at_the_first_shared_instance_bit ... ok\ntest valid_executions_at_ragged_sizes ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.78s\n\n",
+      "stderr": "",
+      "run_exit": 0
+    },
+    "native_rs64": {
+      "source": "/tmp/component-packing/core-v5/native_rs64_source.rs",
+      "source_sha256": "939dab7dc5dc5542d631404cc6678979a0350b5e753faa413b751b44d3367792",
+      "v4_source_hash_identical": true,
+      "compile_command": [
+        "rustc",
+        "--edition=2024",
+        "-C",
+        "target-cpu=native",
+        "-C",
+        "opt-level=3",
+        "--test",
+        "--cfg",
+        "feature=\"prover\"",
+        "/tmp/component-packing/core-v5/native_rs64_source.rs",
+        "-L",
+        "dependency=/tmp/component-packing/candidate-v5/runtime",
+        "--extern",
+        "rcs=/tmp/component-packing/candidate-v5/runtime/librcs-65a2fcda8b240055.rlib",
+        "-o",
+        "/tmp/component-packing/core-v5/native_rs64",
+        "--extern",
+        "keccak256=/tmp/component-packing/candidate-v5/runtime/libkeccak256-e5582fb0e55b3a9e.rlib"
+      ],
+      "compile_stdout": "",
+      "compile_stderr": "",
+      "compile_exit": 0,
+      "binary_sha256": "24fb735a2cfa6d25c2354a9fa542747d77d10e00128fd94dc141c92f79e06c3e",
+      "run_command": [
+        "/tmp/component-packing/core-v5/native_rs64",
+        "--test-threads=1",
+        "--skip",
+        "keccak_packs_join_rs64_at_the_first_shared_instance_bit"
+      ],
+      "stdout": "\nrunning 6 tests\ntest a_changed_public_cell_is_rejected ... ok\ntest a_single_broken_gate_is_rejected ... ok\ntest broken_gates_at_small_sizes_are_rejected ... ok\ntest compensating_errors_in_one_block_are_rejected ... ok\ntest errors_under_equal_fixed_weights_are_rejected ... ok\ntest valid_executions_at_ragged_sizes ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.07s\n\n",
+      "stderr": "",
+      "run_exit": 0
+    }
+  }
+}

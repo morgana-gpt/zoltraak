@@ -2,8 +2,10 @@
 //! axis after the previous one has collapsed, so different component widths
 //! and call counts do not multiply one another.
 use super::*;
+use primitives::field::F128Unreduced;
 use std::collections::BTreeMap;
 use std::ops::Range;
+use std::sync::OnceLock;
 mod ranges;
 #[cfg(test)]
 mod scheduling_tests;
@@ -79,6 +81,14 @@ struct ComponentScratch {
     pairs: Vec<usize>,
     table: Vec<[F128; 4]>,
 }
+struct FactoredWeight {
+    /// Normalized leaves: the nonzero odd leaf is one. If it is zero,
+    /// the even leaf is one instead; the dense axis retains its scalar.
+    axes: [Vec<[F128; 2]>; 4],
+    rounds: [usize; 4],
+    claim: Option<F128>,
+    polynomial: OnceLock<[F128; 4]>,
+}
 pub(super) struct Cubic {
     widths: [usize; 4],
     axis: usize,
@@ -87,6 +97,8 @@ pub(super) struct Cubic {
     components: Option<Vec<ComponentRow>>,
     weights: Vec<Weight>,
     kappa: F128,
+    bounded_instance_jobs: bool,
+    factored: Option<FactoredWeight>,
 }
 impl Cubic {
     pub fn new(widths: [usize; 4], rows: Vec<Row>, weights: Vec<Weight>, kappa: F128) -> Self {
@@ -98,7 +110,39 @@ impl Cubic {
             components: None,
             weights,
             kappa,
+            bounded_instance_jobs: false,
+            factored: None,
         }
+    }
+    /// Opt in when the one weight is a tensor product of these exact leaf
+    /// pairs. The RS64 caller supplies its fixed-basis and equality factors.
+    /// Other weights and malformed dimensions retain the generic reducer.
+    pub fn with_factored_axes(mut self, axes: [Vec<[F128; 2]>; 4]) -> Self {
+        if self.weights.len() != 1
+            || axes.iter().zip(self.widths).any(|(axis, width)| axis.len() != width)
+            || self.weights[0].axes.iter().zip(self.widths)
+                .any(|(axis, width)| axis.len() != 1usize << width)
+        {
+            return self;
+        }
+        let axes = axes.map(|axis| axis.into_iter().map(|[a, b]| {
+            if b != F128::ZERO { [a * b.inv(), F128::ONE] }
+            else if a != F128::ZERO { [F128::ONE, F128::ZERO] }
+            else { [F128::ZERO; 2] }
+        }).collect());
+        self.factored = Some(FactoredWeight {
+            axes,
+            rounds: [0; 4],
+            claim: None,
+            polynomial: OnceLock::new(),
+        });
+        self
+    }
+    /// Bound long instance messages and give each row its own bind job.
+    /// Existing backends retain their original scheduling unless they opt in.
+    pub fn with_bounded_instance_jobs(mut self) -> Self {
+        self.bounded_instance_jobs = true;
+        self
     }
     pub fn from_boolean_rows(
         widths: [usize; 4],
@@ -138,14 +182,126 @@ impl Cubic {
         ranges::plan(rows, parallel::num_threads(), weight)
     }
     pub fn message(&self) -> [F128; 4] {
+        if let Some(weight) = &self.factored {
+            return *weight.polynomial.get_or_init(|| self.compute_message());
+        }
+        self.compute_message()
+    }
+    fn compute_message(&self) -> [F128; 4] {
         if let Some(rows) = &self.boolean {
             return self.boolean_message(rows);
         }
         if let Some(rows) = &self.components {
             return self.component_message(rows);
         }
+        if let Some(weight) = &self.factored {
+            if let Some(&leaves) = weight.axes[self.axis].get(weight.rounds[self.axis]) {
+                return self.factored_message(leaves, weight.claim);
+            }
+        }
+        if self.bounded_instance_jobs
+            && self.axis == 0
+            && self.rows.iter().any(|row| row.values.len() > 2048)
+        {
+            return self.dense_message_blocked();
+        }
         let ranges = self.instance_plan(self.rows.len(), |i| self.rows[i].values.len());
         self.dense_message(ranges.as_deref())
+    }
+    /// The established equality-factor optimization, also valid for RS64's
+    /// seven fixed tensor factors. The first message computes its actual
+    /// linear moment rather than assuming the incoming claim is satisfied.
+    fn factored_message(&self, [leaf0, leaf1]: [F128; 2], claim: Option<F128>) -> [F128; 4] {
+        if leaf0 == F128::ZERO && leaf1 == F128::ZERO { return [F128::ZERO; 4]; }
+        let mut h = if claim.is_none() || leaf1 == F128::ZERO {
+            self.factored_moments::<true>(leaf1 != F128::ZERO)
+        } else {
+            self.factored_moments::<false>(true)
+        };
+        let slope = leaf0 + leaf1;
+        if let Some(claim) = claim {
+            if leaf1 != F128::ZERO {
+                // leaf1 is normalized to one; no division in the hot path.
+                h[1] = claim + slope * h[0] + h[2];
+            }
+        }
+        [
+            leaf0 * h[0],
+            leaf0 * h[1] + slope * h[0],
+            leaf0 * h[2] + slope * h[1],
+            slope * h[2],
+        ]
+    }
+    fn factored_moments<const LINEAR: bool>(&self, odd: bool) -> [F128; 3] {
+        const BLOCK: usize = 2048;
+        let weight = &self.weights[0];
+        let jobs: Vec<_> = self.rows.iter().enumerate().flat_map(|(row, values)| {
+            (0..values.values.len()).step_by(BLOCK).map(move |first| (row, first))
+        }).collect();
+        parallel::map_reduce(
+            jobs.len(),
+            || [F128::ZERO; 3],
+            |job| {
+                let (index, first) = jobs[job];
+                let row = &self.rows[index];
+                let scale = self.tail(weight, row.index);
+                if scale == F128::ZERO { return [F128::ZERO; 3]; }
+                let end = row.values.len().min(first + BLOCK);
+                let mut out = [F128Unreduced::ZERO; 3];
+                for position in (first..end).step_by(2) {
+                    let coefficient = weight.axes[self.axis].get(position + usize::from(odd))
+                        .copied().unwrap_or(F128::ZERO);
+                    if coefficient == F128::ZERO { continue; }
+                    let a = row.values[position];
+                    let b = row.values.get(position + 1).copied().unwrap_or(EMPTY);
+                    let c0 = if self.kappa == F128::ONE { a[2] } else { self.kappa * a[2] };
+                    out[0] ^= coefficient.mul_unreduced(a[0] * a[1] + c0);
+                    out[2] ^= coefficient.mul_unreduced((a[0] + b[0]) * (a[1] + b[1]));
+                    if LINEAR {
+                        let c1 = if self.kappa == F128::ONE { a[2] + b[2] }
+                            else { self.kappa * (a[2] + b[2]) };
+                        out[1] ^= coefficient.mul_unreduced(a[0] * b[1] + b[0] * a[1] + c1);
+                    }
+                }
+                out.map(|value| scale * value.reduce())
+            },
+            |a, b| std::array::from_fn(|j| a[j] + b[j]),
+        )
+    }
+    /// A round is the sum of its adjacent-pair contributions. Even segment
+    /// boundaries retain those pairs and use the original instance weights.
+    fn dense_message_blocked(&self) -> [F128; 4] {
+        debug_assert_eq!(self.axis, 0);
+        const BLOCK: usize = 2048;
+        let jobs: Vec<_> = self.rows.iter().enumerate().flat_map(|(row, values)| {
+            (0..values.values.len()).step_by(BLOCK).map(move |first| (row, first))
+        }).collect();
+        parallel::map_reduce_with_state(
+            jobs.len(),
+            Vec::new,
+            || [F128::ZERO; 4],
+            |buffer: &mut Vec<[F128; 4]>, out, i| {
+                let (index, first) = jobs[i];
+                let row = &self.rows[index];
+                let live = (row.values.len() - first).min(BLOCK);
+                buffer.resize(live.next_multiple_of(2), [F128::ZERO; 4]);
+                for (offset, entry) in buffer.iter_mut().enumerate() {
+                    *entry = [F128::ZERO; 4];
+                    entry[1..].copy_from_slice(row.values.get(first + offset).unwrap_or(&EMPTY));
+                }
+                for weight in &self.weights {
+                    let scale = self.tail(weight, row.index);
+                    if scale == F128::ZERO { continue; }
+                    let axis = weight.axes[0].get(first..).unwrap_or_default();
+                    for (entry, &value) in buffer.iter_mut().zip(axis) {
+                        entry[0] += scale * value;
+                    }
+                }
+                let message = local_round_part(buffer, self.kappa);
+                for j in 0..4 { out[j] += message[j]; }
+            },
+            |a, b| std::array::from_fn(|j| a[j] + b[j]),
+        )
     }
     fn dense_message(&self, ranges: Option<&[Range<usize>]>) -> [F128; 4] {
         parallel::map_reduce_with_state(
@@ -341,6 +497,9 @@ impl Cubic {
         )
     }
     pub fn bind(&mut self, r: F128) {
+        // Callers may bind without requesting a message. Obtain the exact
+        // current polynomial once, including its nonzero actual claim.
+        let polynomial = self.factored.as_ref().map(|_| self.message());
         if let Some(rows) = &mut self.boolean {
             debug_assert_eq!(self.axis, 0);
             rows.bind(r);
@@ -386,14 +545,28 @@ impl Cubic {
             if let Some(ranges) = ranges {
                 ranges::for_each_mut(&mut self.rows, &ranges, bind_rows);
             } else {
-                parallel::chunks_mut(&mut self.rows, 16, |_, rows| bind_rows(rows));
+                let grain = if self.bounded_instance_jobs
+                    && self.axis == 0
+                    && self.rows.iter().any(|row| row.values.len() > 256)
+                {
+                    1
+                } else {
+                    16
+                };
+                parallel::chunks_mut(&mut self.rows, grain, |_, rows| bind_rows(rows));
             }
         }
         for w in &mut self.weights {
             poly::fold(&mut w.axes[self.axis], r);
         }
+        if let Some(weight) = &mut self.factored {
+            weight.claim = polynomial.map(|p| primitives::multilinear::poly_eval(&p, r));
+            weight.rounds[self.axis] += 1;
+            weight.polynomial.take();
+        }
     }
     pub fn next(&mut self) {
+        if let Some(weight) = &mut self.factored { weight.polynomial.take(); }
         self.materialize_boolean();
         for w in &mut self.weights {
             w.scale *= w.axes[self.axis][0];

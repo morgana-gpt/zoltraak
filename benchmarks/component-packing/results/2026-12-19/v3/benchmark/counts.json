@@ -1,0 +1,15 @@
+{
+  "cases": 17,
+  "measured": 408,
+  "warmup": 51,
+  "accepted": 663,
+  "false_rejected": 0,
+  "trailing_rejected": 663,
+  "trace_replays": 204,
+  "legacy_stream_pairs": 221,
+  "packed_word_equal_triples": 221,
+  "cross_profile_rejections": 34,
+  "cross_runtime_acceptances": 34,
+  "producer_diagnostics": 204,
+  "v2_primary_and_trace_anchors": 663
+}

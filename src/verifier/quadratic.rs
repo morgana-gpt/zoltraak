@@ -74,7 +74,7 @@ pub(super) struct Schedule<F> {
     pub points: [Vec<F>; 3],
     widths: [usize; 3],
     private_keccak_bits: usize,
-    gate: usize,
+    gates: [usize; 2],
     slot: usize,
 }
 impl<F> Schedule<F> {
@@ -87,7 +87,10 @@ impl<F> Schedule<F> {
             // 4 and 5 to its own normalization, so Keccak consumes Pack(1)
             // and Pack(2) independently before sharing bit 6 and above.
             private_keccak_bits: 1 + low.saturating_sub(BooleanBackend::Rmfe16.low()),
-            gate: s.a(),
+            gates: [
+                s.a(),
+                s.a() - 6 * usize::from(s.program.profile.boolean.component_rows()),
+            ],
             slot,
         }
     }
@@ -102,7 +105,8 @@ impl<F> Schedule<F> {
     pub fn active(&self) -> [bool; 3] {
         match self.axis() {
             0 | 1 => [true; 3],
-            2 => [self.gate, self.gate, self.slot].map(|width| self.points[2].len() < width),
+            2 => [self.gates[0], self.gates[1], self.slot]
+                .map(|width| self.points[2].len() < width),
             _ => [false; 3],
         }
     }
@@ -234,7 +238,7 @@ pub(super) fn reduce<T: Transcript>(
                 next.into_iter().sum::<T::F>(),
             )
         }
-        BooleanBackend::Rs64 => {
+        BooleanBackend::Rs64 | BooleanBackend::Rs64Component | BooleanBackend::Rs64ComponentWords => {
             // The product polynomial is zero on S by construction.
             let values = t.next_scalars(rs64::MESSAGE)?;
             t.grind_check(grinding_bits(rs64::PRODUCT_DEGREE))?;
@@ -275,7 +279,7 @@ pub(super) fn reduce<T: Transcript>(
     let an = &rows[..s.a()];
     let mut slot = rows[..s.slot_bits.saturating_sub(1)].to_vec();
     let [nvalue, bvalue, pvalue] = common.claims;
-    let packs = if backend == BooleanBackend::Rs64 {
+    let packs = if backend == BooleanBackend::Rs64 || backend.component_rows() {
         // Fixed weights on the first pack coordinates, random ones above.
         let m = rs64::INNER.min(high.len());
         T::F::multilinear_eval(
@@ -289,10 +293,34 @@ pub(super) fn reduce<T: Transcript>(
     } else {
         T::F::eq_eval(&q.y[low..], &high)
     };
-    let b_eq = T::F::eq_eval(&q.a, an) * packs * T::F::eq_eval(&q.z, &z);
+    let component = backend.component_rows();
+    let ab = if component { &rows[..s.a() - 6] } else { an };
+    let qa = if component { &q.a[6..] } else { &q.a };
+    let b_eq = T::F::eq_eval(qa, ab) * packs * T::F::eq_eval(&q.z, &z);
     let bit = abc(t, bvalue, b_eq, kappa)?;
     let mut bit_scale = [T::F::ONE; 3];
-    let (y, nvalue, pvalue, bit_value) = if low != 0 {
+    let mut boolean_rows = ab.to_vec();
+    let (y, nvalue, pvalue, bit_value) = if component {
+        bit_scale = std::array::from_fn(|_| t.sample());
+        let mut pending = T::F::dot(&bit_scale, &bit);
+        let mut lowpoint = Vec::with_capacity(6);
+        for _ in 0..6 {
+            let poly = polynomial(t, pending, 2)?;
+            t.grind_check(grinding_bits(2))?;
+            let r = t.sample();
+            lowpoint.push(r);
+            pending = T::F::poly_eval(&poly, r);
+        }
+        let merged = t.next_scalar()?;
+        t.check_equal(
+            pending,
+            T::F::multilinear_eval(&mu, &lowpoint) * merged,
+            "tiled component-packed Boolean ordinary-point normalization",
+        )?;
+        lowpoint.extend(boolean_rows);
+        boolean_rows = lowpoint;
+        (high, nvalue, pvalue, Some(merged))
+    } else if low != 0 {
         bit_scale = std::array::from_fn(|_| t.sample());
         let mut pending = [nvalue, T::F::dot(&bit_scale, &bit), pvalue];
         let lowpoint = shared(t, low, &mut pending, [3, 2, 3])?;
@@ -353,7 +381,7 @@ pub(super) fn reduce<T: Transcript>(
     Continue(Reduction {
         operands: Operands {
             native: an.to_vec(),
-            boolean: an.to_vec(),
+            boolean: boolean_rows,
             slot,
             gamma: f.gamma,
             scales,

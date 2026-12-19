@@ -44,7 +44,11 @@ fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
             if weight != F128::ZERO {
                 out.push(Piece {
                     base: t.source_offset as usize,
-                    point: [&basis[..], &y[..b], &x[..a]].concat(),
+                    point: if v == View::Bit && s.program.profile.boolean.word_native() {
+                        [&x[..6], &y[..b], &x[6..a]].concat()
+                    } else {
+                        [&basis[..], &y[..b], &x[..a]].concat()
+                    },
                     scale: if v == View::Word {
                         weight.mul_base(F64(u64::MAX))
                     } else {
@@ -192,6 +196,62 @@ pub(super) fn claims(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runtime_tile_points_evaluate_native_frames_in_both_source_orders() {
+        let frames: Vec<Vec<Vec<u64>>> = [1usize, 3, 65].into_iter().map(|count| {
+            (0..count).map(|instance| (0..13).map(|word| {
+                (instance as u64 * 19 + word * 7 + 1).wrapping_mul(0x9e3779b97f4a7c15)
+            }).collect()).collect()
+        }).collect();
+        for backend in [BooleanBackend::Rs64, BooleanBackend::Rs64Component, BooleanBackend::Rs64ComponentWords] {
+            let program = SparseProgram {
+                profile: Profile { boolean: backend, ..Default::default() },
+                entry: 0, input_bits: 10, output_bits: 6, tuple_words: 2,
+                components: [(View::Bit, None), (View::Bit, Some(2)), (View::Word, None)]
+                    .map(|(view, boolean_words)| Component {
+                        view, boolean_words, keccak: false, mul256: false, slots: [0, 0],
+                    }).to_vec(),
+                subcircuits: vec![], tensor: vec![],
+            }.compile().unwrap();
+            let key = Verifier::new(program);
+            let (header, words) = pack_frames(key.program(), &frames, vec![]).unwrap();
+            let statement = Statement { counts: vec![1, 3, 65], public_input: vec![],
+                initial_ram: vec![], final_ram: vec![], read_once: vec![], log_inv_rate: 1 };
+            let std::ops::ControlFlow::Continue(shape) = Shape::new(&key, &statement, &header) else { panic!("tile shape") };
+            let point = |bits, seed| (0..bits).map(|bit| E::new(seed + bit as u64 * 13, seed * 7 + bit as u64)).collect();
+            let r = LocalPoint { a: point(shape.x(), 11), y: point(shape.y(), 13), z: point(shape.z(), 17) };
+            let [ea, ey, ez] = [&r.a, &r.y, &r.z].map(|point| eq_table(&native_point(point)));
+            let mut expected = [F128::ZERO; 2];
+            // Independent logical-frame evaluation: no tile source offsets,
+            // source-axis concatenation, or runtime selector helper occurs.
+            for (component, instances) in frames.iter().enumerate() {
+                let layout = &key.program().components[component];
+                for (instance, frame) in instances.iter().enumerate() {
+                    for (word, &value) in frame.iter().enumerate() {
+                        if layout.view == View::Bit && layout.boolean_words.is_none_or(|n| word < n as usize) {
+                            for bit in 0..64 {
+                                if value >> bit & 1 == 1 { expected[0] += ez[component] * ey[instance] * ea[64 * word + bit]; }
+                            }
+                        } else {
+                            let local = word + 63 * layout.boolean_words.unwrap_or(0) as usize;
+                            expected[1] += (ez[component] * ey[instance] * ea[local]).mul_base(F64(value));
+                        }
+                    }
+                }
+            }
+            for (view, expected) in [View::Bit, View::Word].into_iter().zip(expected) {
+                let actual: F128 = pieces(&shape, view, &[(&r, F128::ONE)]).iter().map(|piece| {
+                    let value: F128 = eq_table(&piece.point).into_iter().enumerate().filter_map(|(offset, weight)| {
+                        let bit = piece.base + offset;
+                        (words[bit / 64] >> (bit % 64) & 1 == 1).then_some(weight)
+                    }).sum();
+                    piece.scale * value
+                }).sum();
+                assert_eq!(actual, expected, "{backend:?} {view:?}");
+            }
+        }
+    }
 
     // The full bit-domain product is an independent reference for every
     // message, including fixed addresses whose siblings lie outside the tile.

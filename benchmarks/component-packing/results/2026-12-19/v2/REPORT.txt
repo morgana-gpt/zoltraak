@@ -1,0 +1,46 @@
+The v2 data show a large cold-workload gain from component-row packing. Hot fixed-shift whole medians are similar in the eight untraced measurements (four component wins), while its common IOP diagnostic is slower. The large variable-shift workload regresses overall. These are results of the frozen v2 implementation; the pending Gruen, fold and producer fixes have no measurements here.
+
+Each cell below is legacy instance packing → component-row packing, in milliseconds. Both profiles use the same frozen candidate runtime. Eight untraced samples determine primary medians. Larger cases have diagnostic salts 1–3; boundary cases have one diagnostic salt. Inclusive root phases are disjoint within one invocation. Independent phase medians must not be summed.
+
+| Case | Traces/profile | Primary whole | Source packing | Scatter/maps | Commitment | Common IOP | Contraction | Initial tiling | PCS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| n1 | 1 | 29.499 → 8.702 | 0.024 → 0.031 | 0.131 → 0.175 | 0.645 → 1.597 | 0.650 → 0.451 | 0.342 → 0.579 | 0.062 → 0.106 | 27.879 → 8.747 |
+| n2 | 1 | 21.291 → 22.256 | 0.021 → 0.022 | 0.124 → 0.082 | 0.534 → 0.565 | 0.568 → 0.290 | 0.322 → 0.500 | 0.058 → 0.067 | 20.263 → 13.707 |
+| n8 | 1 | 18.578 → 21.872 | 0.026 → 0.024 | 0.210 → 0.110 | 0.566 → 0.751 | 0.607 → 0.413 | 0.315 → 0.402 | 0.073 → 0.092 | 16.839 → 18.911 |
+| n63 | 1 | 20.369 → 19.893 | 0.038 → 0.036 | 0.141 → 0.091 | 0.604 → 0.581 | 0.875 → 0.410 | 0.486 → 0.365 | 0.303 → 0.246 | 20.114 → 29.836 |
+| n64 | 1 | 20.482 → 19.145 | 0.028 → 0.024 | 0.155 → 0.088 | 1.450 → 0.582 | 1.007 → 0.373 | 0.603 → 0.310 | 0.247 → 0.157 | 21.574 → 7.778 |
+| n65 | 1 | 24.130 → 22.640 | 0.034 → 0.039 | 0.170 → 0.117 | 0.756 → 1.442 | 0.601 → 0.545 | 0.317 → 0.559 | 0.174 → 0.225 | 12.948 → 20.151 |
+| hot128 | 1 | 24.381 → 19.434 | 0.031 → 0.034 | 0.153 → 0.126 | 0.632 → 0.714 | 0.761 → 0.507 | 0.561 → 0.452 | 0.366 → 0.283 | 37.939 → 21.218 |
+| cold1 | 3 | 57.754 → 38.258 | 0.207 → 0.215 | 10.036 → 3.367 | 0.578 → 0.658 | 19.838 → 0.726 | 6.974 → 5.702 | 0.777 → 0.636 | 21.559 → 27.401 |
+| hot384 | 1 | 18.290 → 18.227 | 0.053 → 0.053 | 0.149 → 0.133 | 1.188 → 0.676 | 1.131 → 0.631 | 0.671 → 0.413 | 0.329 → 0.298 | 16.183 → 29.537 |
+| cold3 | 3 | 58.414 → 30.841 | 0.255 → 0.278 | 8.589 → 3.353 | 0.593 → 0.604 | 18.869 → 0.713 | 5.500 → 5.689 | 1.239 → 1.106 | 13.346 → 14.341 |
+| hot1024 | 1 | 25.345 → 17.173 | 0.071 → 0.091 | 0.164 → 0.180 | 1.053 → 1.032 | 1.073 → 0.880 | 0.479 → 0.396 | 0.333 → 0.337 | 26.745 → 21.950 |
+| cold8 | 3 | 66.464 → 31.887 | 0.208 → 0.223 | 9.433 → 3.388 | 0.918 → 0.845 | 17.083 → 0.875 | 5.119 → 5.061 | 0.883 → 0.754 | 21.045 → 20.799 |
+| mixed | 3 | 31.308 → 22.610 | 0.154 → 0.181 | 2.164 → 0.939 | 0.791 → 1.049 | 5.209 → 0.864 | 1.423 → 1.659 | 0.737 → 0.724 | 22.992 → 17.763 |
+| hot | 3 | 81.915 → 80.184 | 2.793 → 2.874 | 1.119 → 5.706 | 9.247 → 12.279 | 9.888 → 14.027 | 1.155 → 1.280 | 3.524 → 3.768 | 37.693 → 43.925 |
+| variable-hot1024 | 3 | 22.359 → 18.466 | 0.214 → 0.190 | 0.382 → 0.346 | 1.332 → 1.102 | 3.851 → 1.388 | 0.435 → 0.410 | 0.453 → 0.393 | 17.274 → 11.595 |
+| variable-cold8 | 3 | 237.572 → 57.350 | 0.378 → 0.375 | 37.029 → 11.175 | 1.229 → 1.078 | 151.383 → 2.927 | 13.078 → 14.426 | 1.272 → 1.118 | 25.441 → 19.056 |
+| variable-hot | 3 | 183.237 → 201.868 | 7.070 → 7.438 | 4.871 → 16.871 | 29.403 → 30.810 | 72.399 → 77.238 | 2.613 → 2.403 | 8.744 → 9.586 | 59.175 → 66.987 |
+
+Hot retained packed-word volumes are nearly equal: fixed hot 258,048 → 262,144; variable hot 1,830,912 → 1,835,008. Their slower phases cannot be explained by cold padding alone. The next diagnostics show median [minimum, maximum] across the three actual traces.
+
+| Phase | Fixed hot old | Fixed hot component | Variable hot old | Variable hot component |
+|---|---:|---:|---:|---:|
+| common/rs64_message | 3.032 [2.569, 4.254] | 3.571 [2.618, 4.307] | 25.488 [24.143, 26.369] | 22.446 [21.288, 23.061] |
+| common/rs64_fold | 0.742 [0.704, 0.798] | 2.003 [1.592, 2.783] | 5.466 [5.413, 6.019] | 12.212 [10.506, 12.250] |
+| common/cubic_boolean_messages | 2.778 [2.494, 3.416] | 3.458 [2.759, 4.391] | 22.959 [22.179, 24.583] | 21.290 [19.325, 22.914] |
+| common/cubic_boolean_binds | 0.822 [0.586, 0.915] | 0.811 [0.709, 1.439] | 8.099 [6.639, 8.880] | 7.828 [7.818, 8.169] |
+| common/rs64_normalization | 1.337 [1.147, 1.546] | 1.211 [0.980, 1.768] | 7.081 [6.959, 7.107] | 6.004 [5.893, 8.711] |
+| common/axis_transitions | 0.136 [0.121, 0.142] | 0.014 [0.011, 0.018] | 1.019 [0.917, 1.257] | 2.894 [2.718, 3.612] |
+| common/product_preparation | 0.252 [0.248, 0.318] | 1.247 [1.011, 1.299] | 0.330 [0.326, 0.477] | 1.355 [1.242, 1.913] |
+| common/native_binds | 0.016 [0.015, 0.017] | 0.141 [0.139, 0.212] | 0.027 [0.025, 0.035] | 0.197 [0.188, 0.553] |
+| common/bus_binds | 0.017 [0.015, 0.019] | 0.239 [0.212, 0.380] | 0.026 [0.025, 0.044] | 0.365 [0.282, 0.376] |
+| maps/component_boolean_maps | unentered | 5.284 [4.218, 5.672] | unentered | 15.698 [13.846, 16.088] |
+
+The initial fixed-degree RS64 message and fold are separate from subsequent cubic Boolean messages and binds. V2 uses the unfactored cubic message implementation. The pending Gruen change must apply to both profiles before treating the comparison as an optimized-kernel result. Fixed hot shows a fold increase and a Boolean-message increase. Variable hot shows a larger fold increase, while its initial message, Boolean messages, binds and normalization are faster. Component Boolean maps add another hot cost outside the common IOP. Empty native/bus bind and product-preparation work also remains measurable in these Boolean fixtures. These observations identify implementation work; timings alone do not establish a source-level cause.
+
+Every exclusive path budget closes to its traced outer time, and every common-layer sub-budget closes to its inclusive root. Full paths, calls and spreads for all roles appear in path_breakdown.csv. The additive table and individual trace budgets appear in phase_breakdown.csv and disjoint_per_trace.json.
+
+Primary and diagnostic times are different invocations. PCS and commitment include transcript-dependent work and noisy kernels; diagnostic roles used a fixed order. Three traces provide observed attribution and spread, not isolated causal estimates. Boundary n=1 cells have no empirical spread. The physical committed word table is identical across profiles. Cold component packing permits a smaller logical instance cube, which can affect generic native/bus and contraction work. Physical frame creation, validation and hashes are excluded from both prove timers; pack_frames is included in both. No witness-generation advantage is demonstrated.
+
+`common/rs64_fold` is the initial packed-bit-to-field conversion/fold under RS64 weights. `common/cubic_boolean_binds` folds the resulting F128 row tables at later nonlinear sumcheck challenges. These are different operations. `Tiled PCS opening / Fold round` is a third, separate WHIR operation and remains under the PCS phase.

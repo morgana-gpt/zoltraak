@@ -1,0 +1,9 @@
+Final v5 validation evidence
+
+All 228 current production/build inputs match the frozen v5 manifest, including the three untracked native-word modules. Exact module snapshots, the tracked patch, and original v4/v5 manifests are in `runtime/`.
+
+Core validation: 60 arbitrary-coefficient mixed proof checks, 24 mixed DSL checks, and original/legacy/native integration suites (7/7/6 tests). Full-proof validation: 13 cases, 78 valid proofs, 234 false-relation rejections, and 312 byte-identical streams against v4. Final kernel oracles are in `unit-gates.json`.
+
+Inherited v4 layout/policy and verifier-only evidence remains applicable to unchanged reader/layout/key sources. The Gruen module report checks the exact current Cubic source. Scope and provenance are explicit in `runtime-source-binding.json`.
+
+Compressed full-proof reports contain metadata, proof hashes and original path references. No binaries, library objects or raw proof files are copied. `evidence-closure.json` binds the archive and the completed benchmark audit to frozen v4 control/v5 candidate runtimes.

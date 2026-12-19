@@ -180,6 +180,10 @@ impl AggregateProgram {
         entry: u32,
         boolean: BooleanBackend,
     ) -> Result<(Self, Program)> {
+        if boolean.component_rows() {
+            return Err(Error::new(crate::ErrorPath::Aggregation, crate::ErrorType::Unmodeled,
+                "component-packed recursive verification is not implemented"));
+        }
         if entry != ENTRY {
             return Err(Error::must_not_happen(crate::ErrorPath::Aggregation, "expected the recursive partition entry"));
         }

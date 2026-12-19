@@ -1,0 +1,71 @@
+{
+  "runtime_manifest": "/tmp/component-packing/candidate-v3/runtime-manifest.json",
+  "runtime_manifest_sha256": "53f64096d192f383bf2c97e51e174f864a839abfd4dcec870a91f4bcf7c41b04",
+  "mixed": {
+    "compile_command": [
+      "rustc",
+      "--edition=2024",
+      "-C",
+      "target-cpu=native",
+      "-C",
+      "opt-level=3",
+      "/home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/benchmarks/component-packing/mixed_check.rs",
+      "--extern",
+      "rcs=/tmp/component-packing/candidate-v3/runtime/librcs-65a2fcda8b240055.rlib",
+      "-L",
+      "dependency=/tmp/component-packing/candidate-v3/runtime",
+      "-o",
+      "/tmp/component-packing/core-v3/mixed_check"
+    ],
+    "compile_stdout": "",
+    "compile_stderr": "",
+    "run_command": [
+      "/tmp/component-packing/core-v3/mixed_check"
+    ],
+    "source_sha256": "ca84497e833e38e34bafb71cd7610212051e3062cc436bc21c079a7061161a72",
+    "binary_sha256": "207a11f947f697490d91292fce30c130554988d1ea66eb85537f7448884e4421",
+    "stdout": "mixed native/Boolean/bus full-proof checks passed: 24\n",
+    "stderr": "",
+    "exit_code": 0
+  },
+  "candidate_rs64": {
+    "source_base": "tests/rs64.rs",
+    "source_base_sha256": "e2a1c07d0d2f33f825a9b7e4763d0694aad78206db8243fca1c750e3113343c0",
+    "transforms": [
+      "absolute boolean support module path",
+      "BooleanBackend::Rs64 to BooleanBackend::Rs64Component"
+    ],
+    "transformed_source": "/tmp/component-packing/core-v3/candidate_rs64_checks.rs",
+    "transformed_source_sha256": "d854fd7114dd9910f7499e40fb1e241554e57d67ff0a1216e7fa5c3e435647d6",
+    "compile_command": [
+      "rustc",
+      "--test",
+      "--edition=2024",
+      "--cfg",
+      "feature=\"prover\"",
+      "-C",
+      "target-cpu=native",
+      "-C",
+      "opt-level=3",
+      "/tmp/component-packing/core-v3/candidate_rs64_checks.rs",
+      "-L",
+      "dependency=/tmp/component-packing/candidate-v3/runtime",
+      "-o",
+      "/tmp/component-packing/core-v3/candidate_rs64_checks",
+      "--extern",
+      "rcs=/tmp/component-packing/candidate-v3/runtime/librcs-65a2fcda8b240055.rlib",
+      "--extern",
+      "keccak256=/tmp/component-packing/candidate-v3/runtime/libkeccak256-e5582fb0e55b3a9e.rlib"
+    ],
+    "compile_stdout": "",
+    "compile_stderr": "",
+    "binary_sha256": "bc0a5e8371deca2235cef8e97aa48db449873783ea4b06f5c77b8a8ea1f1a868",
+    "run_command": [
+      "/tmp/component-packing/core-v3/candidate_rs64_checks",
+      "--test-threads=1"
+    ],
+    "stdout": "\nrunning 7 tests\ntest a_changed_public_cell_is_rejected ... ok\ntest a_single_broken_gate_is_rejected ... ok\ntest broken_gates_at_small_sizes_are_rejected ... ok\ntest compensating_errors_in_one_block_are_rejected ... ok\ntest errors_under_equal_fixed_weights_are_rejected ... ok\ntest keccak_packs_join_rs64_at_the_first_shared_instance_bit ... ok\ntest valid_executions_at_ragged_sizes ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s\n\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+}

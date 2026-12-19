@@ -1,0 +1,20 @@
+{
+  "cases": 17,
+  "measured": 408,
+  "warmup": 51,
+  "accepted": 663,
+  "false_rejected": 0,
+  "trailing_rejected": 663,
+  "trace_replays": 204,
+  "legacy_stream_pairs": 221,
+  "packed_word_equal_triples": 26,
+  "logical_witness_equal_triples": 221,
+  "cross_profile_rejections": 34,
+  "cross_runtime_acceptances": 34,
+  "producer_diagnostics": 204,
+  "prior_primary_and_trace_checks": 663,
+  "exact_prior_stream_anchors": 442,
+  "changed_layout_logical_anchors": 221,
+  "native_decoded_inputs": 663,
+  "off_cube_native_source_points": 204
+}

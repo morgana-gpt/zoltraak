@@ -1,0 +1,35 @@
+{
+  "run": "/tmp/component-packing/benchmark-v2",
+  "manifest_sha256": "c81731de7daba4817531617f613800d1e207aea6fb5eafa4be953e7933b0ed80",
+  "complete": true,
+  "helper_sha256": "2a7c5f8e98e2a0e40806b031047628022a4129fbb74b9274766e80dd15cfd8e8",
+  "source_sha256": {
+    "benchmarks/component-packing/compare.rs": "66d281e453ec35dcd47c645ef5f9a673a8665d4042b4c2cf7b17d3dc7e783ca1",
+    "benchmarks/component-packing/compare_run.py": "1c1dd6e7c513f495fad71f5655b4931c66d5af3e1a8e2a0b321e75e6ec10f256",
+    "benchmarks/component-packing/synthetic.rs": "2861f848b5d6c068917612806fa7084f65cd86ccb80fec49388d5a63527c7144",
+    "benchmarks/common-layer-profile/support/profile.rs": "332e09995ae0150393d51633d8874176c6607af9c8cb7f5d87d074ffa6dc72f2"
+  },
+  "child_usage": {
+    "baseline_old": {
+      "returncode": 0,
+      "peak_rss_kib": 504880
+    },
+    "candidate_old": {
+      "returncode": 0,
+      "peak_rss_kib": 510396
+    },
+    "component": {
+      "returncode": 0,
+      "peak_rss_kib": 489664
+    }
+  },
+  "artifacts": {
+    "raw-reports.json.gz": "d7942622d3923aec03289ece5027c5d1639aceb460b0138f355de978cf53175e",
+    "manifest.json.gz": "746c043a8b60ef94bf1a58ddf874ffe84c710fc7c85f609e8197755c656ffa7d",
+    "medians.csv": "23ece182c093265980f961ef0f7f7258b0bb576b7f555bb8f614ecf4a7063fb6",
+    "paired-speedups.json": "a2834f46b51d14ebf1d59d5f131ee024a0d6092e328d6a1ee2cd6f5dddc99663",
+    "summary.json": "e64dee4cb0b1cf6f6566f2b076df3218cb3f762244b973c835dcc138e545dc0d",
+    "counts.json": "66381689dc1da3214d48d60418d391d2a20f322e81f346d601056981d832dd22"
+  },
+  "boundaries": "Primary values exclude traced diagnostics; IOP cut uses the same invocation outer time minus commitment and PCS; child RSS spans all cases and controls."
+}

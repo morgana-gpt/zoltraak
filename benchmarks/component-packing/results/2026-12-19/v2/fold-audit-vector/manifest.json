@@ -1,0 +1,30 @@
+{
+  "scope": "Isolated exact current-source kernels; allocation included and drop excluded. Not complete-prover timing.",
+  "runtime_manifest_sha256": "87c1237cb5c0e41739ec1aae320059390fdf481ac0eb6574eecdfbe95828fd6a",
+  "kernel_source_sha256": "598fbf56679b04360f7565aabd876a1824acdafa87061cad9bba57f338a1fcb8",
+  "extract_sha256": "507b9b808796138094897ba0f14eb0d052f36ceae69f4c13dff0b05c65faa3d4",
+  "harness_sha256": "6026a3badaceef10ca76ef61318369ca043f84b5d414c59d78b7815ed3ade258",
+  "compile": [
+    "rustc",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "target-cpu=native",
+    "/home/user/Programming/zoltraak-gpt/.local/worktrees/component-word-packing/benchmarks/component-packing/fold_audit.rs",
+    "-L",
+    "dependency=/tmp/component-packing/candidate-v2/runtime",
+    "--extern",
+    "primitives=/tmp/component-packing/candidate-v2/runtime/libexperimental_primitives-877e548500bcb045.rlib",
+    "--extern",
+    "parallel=/tmp/component-packing/candidate-v2/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "serde_json=/tmp/component-packing/candidate-v2/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+    "-o",
+    "/tmp/component-packing/fold-audit-vector/audit"
+  ],
+  "environment": {
+    "COMPONENT_FOLD_SOURCE": "/tmp/component-packing/fold-audit-vector/extract.rs",
+    "RAYON_NUM_THREADS": "4"
+  }
+}

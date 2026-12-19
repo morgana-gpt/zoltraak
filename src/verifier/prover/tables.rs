@@ -4,6 +4,10 @@ use super::*;
 use crate::verifier::shape::offset;
 use primitives::bit_fold::{BLOCK, BitFold};
 use primitives::field::{F64x8, F128x8, Prod8};
+mod word_input;
+mod native_words;
+use word_input::WordInput;
+mod word_affine;
 #[derive(Clone, Debug)]
 pub(super) enum Column {
     Bits(Vec<u64>),
@@ -48,7 +52,15 @@ impl Values {
 pub(super) struct Part {
     pub n: usize,
     pub input: Vec<Column>,
+    pub word_input: Option<WordInput>,
     pub channels: [Vec<Values>; 6],
+    /// Component-local Boolean ABC words. Present only for Rs64Component;
+    /// that profile never allocates the instance-packed Boolean channels.
+    pub component_packs: Option<Vec<ComponentPack>>,
+}
+pub(super) struct ComponentPack {
+    pub row: usize,
+    pub words: [Vec<u64>; 3],
 }
 enum Map {
     Mixed(Box<Map>, Box<Map>),
@@ -137,7 +149,73 @@ impl Map {
             .collect();
         Self::Tuple { constant, blocks }
     }
+    fn apply_words(&self, input: &WordInput, first: usize, n: usize) -> Values {
+        match self {
+            Self::Constant(value) => Values::Constant(*value),
+            Self::Mixed(a, b) => {
+                let a = a.apply_words(input, first, n);
+                let b = b.apply_words(input, first, n);
+                Values::Fields((0..n).map(|i| a.field(i) + b.field(i)).collect())
+            }
+            Self::Native { constant, terms } => {
+                let mut out = vec![*constant; n];
+                for &(column, weight) in terms {
+                    for (value, &word) in out.iter_mut().zip(input.native_column(column).iter().skip(first)) {
+                        *value += weight.mul_base(F64(word));
+                    }
+                }
+                Values::Fields(out)
+            }
+            Self::Tuple { constant, blocks } => {
+                let mut out = vec![*constant; n];
+                for block in blocks {
+                    match block {
+                        BitTerms::Small(terms) => {
+                            for &(column, weight) in terms {
+                                for (i, value) in out.iter_mut().enumerate() {
+                                    if input.bit(column, first + i) { *value += weight; }
+                                }
+                            }
+                        }
+                        BitTerms::Word(columns) => {
+                            let consecutive = columns.first().copied().filter(|&start| {
+                                start % 64 + columns.len() <= 64
+                                    && columns.iter().enumerate().all(|(i, &column)| column == start + i)
+                            });
+                            if let Some(start) = consecutive {
+                                let mask = if columns.len() == 64 { u64::MAX } else { (1u64 << columns.len()) - 1 };
+                                for (i, value) in out.iter_mut().enumerate() {
+                                    let word = input.word(start / 64, first + i) >> (start % 64);
+                                    *value += F128::from(F64(word & mask));
+                                }
+                            } else {
+                                for (i, value) in out.iter_mut().enumerate() {
+                                    let word = columns.iter().enumerate().fold(0, |word, (bit, &column)| {
+                                        word | (u64::from(input.bit(column, first + i)) << bit)
+                                    });
+                                    *value += F128::from(F64(word));
+                                }
+                            }
+                        }
+                        BitTerms::Weighted(columns, fold) => {
+                            // Recover the immutable linear map on an identity
+                            // block; no witness bit-column table is constructed.
+                            let weights = fold.fold(&std::array::from_fn(|i| 1u64 << i));
+                            for (&column, weight) in columns.iter().zip(weights) {
+                                for (i, value) in out.iter_mut().enumerate() {
+                                    if input.bit(column, first + i) { *value += weight; }
+                                }
+                            }
+                        }
+                    }
+                }
+                Values::Fields(out)
+            }
+            Self::Boolean { .. } => unreachable!("native Boolean maps use word plans"),
+        }
+    }
     fn apply(&self, p: &Part, first: usize, n: usize) -> Values {
+        if let Some(input) = &p.word_input { return self.apply_words(input, first, n); }
         // Work chunks start on packed-word boundaries. Only the last can
         // include a partial word. An absent source column is identically zero.
         let bits = |x| {
@@ -229,9 +307,25 @@ pub(in crate::verifier) struct PreparedMaps {
 }
 pub(super) struct ComponentMaps {
     channels: [Vec<Map>; 8],
+    word_boolean: Option<Vec<[word_affine::WordAffine; 3]>>,
 }
 impl ComponentMaps {
-    fn compile(component: &super::super::Component, entries: &[super::super::Entry]) -> Self {
+    fn from_channels(channels: [Vec<Map>; 8], word_native: bool) -> Self {
+        let word_boolean = word_native.then(|| {
+            let rows = channels[3..6].iter().map(Vec::len).max().unwrap();
+            (0..rows.div_ceil(64)).map(|group| {
+                std::array::from_fn(|operand| word_affine::WordAffine::compile(
+                    (0..64).map(|lane| match channels[3 + operand].get(group * 64 + lane) {
+                        Some(Map::Boolean { constant, columns }) => Some((*constant, columns.as_slice())),
+                        _ => None,
+                    }),
+                ))
+            }).collect()
+        });
+        Self { channels, word_boolean }
+    }
+
+    fn compile(component: &super::super::Component, entries: &[super::super::Entry], word_native: bool) -> Self {
         type Terms = (F128, Vec<(usize, F128)>);
         let mut rows: [Vec<Terms>; 8] = std::array::from_fn(|_| vec![]);
         for entry in entries {
@@ -247,7 +341,7 @@ impl ComponentMaps {
         let mut rows = rows.into_iter();
         let channels = std::array::from_fn(|channel| rows.next().unwrap().into_iter()
             .map(|(constant, terms)| Map::for_component(component, channel, constant, terms)).collect());
-        Self { channels }
+        Self::from_channels(channels, word_native)
     }
 }
 impl PreparedMaps {
@@ -258,7 +352,8 @@ impl PreparedMaps {
         self.components[component].get_or_init(|| {
             let _setup = tracing::info_span!("Component static map preparation", component).entered();
             // No dispatch or witness/challenge values occur in map compilation.
-            ComponentMaps::compile(&key.program.components[component], key.prover_support().component(component))
+            ComponentMaps::compile(&key.program.components[component], key.prover_support().component(component),
+                key.program.profile.boolean.word_native())
         })
     }
     #[cfg(test)]
@@ -299,10 +394,151 @@ impl PreparedMaps {
                 })
             })
             .collect();
-        Self { components: components.into_iter().map(|channels| std::sync::OnceLock::from(ComponentMaps { channels })).collect() }
+        Self { components: components.into_iter().map(|channels| std::sync::OnceLock::from(
+            ComponentMaps::from_channels(channels, key.program.profile.boolean.word_native())
+        )).collect() }
     }
 }
 impl ComponentMaps {
+    /// Construct the final row-packed ABC words directly from raw native
+    /// witness words. `read` selects a whole source word for one invocation.
+    pub(super) fn word_boolean_pack(
+        &self,
+        first_row: usize,
+        first_instance: usize,
+        destination: &mut [&mut [u64]; 3],
+        read: impl Fn(usize, usize) -> u64,
+    ) {
+        debug_assert!(first_row.is_multiple_of(64));
+        let Some(plans) = self.word_boolean.as_ref().and_then(|rows| rows.get(first_row / 64)) else {
+            for words in destination { words.fill(0); }
+            return;
+        };
+        for instance in 0..destination[0].len() {
+            for operand in 0..3 {
+                destination[operand][instance] = plans[operand]
+                    .evaluate(|word| read(word, first_instance + instance));
+            }
+        }
+    }
+
+    pub(super) fn word_boolean_pack_columns<'a>(
+        &self,
+        first_row: usize,
+        first_instance: usize,
+        destination: &mut [&mut [u64]; 3],
+        read: impl Fn(usize) -> &'a [u64],
+    ) {
+        debug_assert!(first_row.is_multiple_of(64));
+        let Some(plans) = self.word_boolean.as_ref().and_then(|rows| rows.get(first_row / 64)) else {
+            for words in destination { words.fill(0); }
+            return;
+        };
+        for operand in 0..3 {
+            plans[operand].evaluate_column(destination[operand], first_instance, &read);
+        }
+    }
+
+    pub(super) fn word_boolean_statistics(&self) -> (usize, usize, usize) {
+        self.word_boolean.iter().flatten().flatten().fold((0, 0, 0), |sum, plan| {
+            let statistics = plan.statistics();
+            (sum.0 + statistics.source_words, sum.1 + statistics.shift_masks,
+                sum.2 + statistics.broadcasts)
+        })
+    }
+
+    /// Evaluate 64 local Boolean rows directly into up to 64 instance words.
+    /// Only this cache-local scratch matrix changes orientation; there is no
+    /// materialized instance-packed ABC table or later conversion pass.
+    fn boolean_pack(
+        &self,
+        input: &[Column],
+        first_row: usize,
+        first_instance: usize,
+        destination: &mut [&mut [u64]; 3],
+    ) {
+        let live = destination[0].len();
+        let mask = if live == 64 { u64::MAX } else { (1u64 << live) - 1 };
+        for operand in 0..3 {
+            let mut bits = [0u64; 64];
+            for (local, word) in bits.iter_mut().enumerate() {
+                let Some(Map::Boolean { constant, columns }) =
+                    self.channels[3 + operand].get(first_row + local)
+                else { continue; };
+                let mut value = if *constant { mask } else { 0 };
+                for &column in columns {
+                    match input.get(column) {
+                        Some(Column::Bits(words)) => {
+                            value ^= words.get(first_instance / 64).copied().unwrap_or(0);
+                        }
+                        None => {}
+                        _ => unreachable!("Boolean affine map on native input"),
+                    }
+                }
+                *word = value & mask;
+            }
+            // Zero residual groups, including valid linear shifts, require
+            // no transpose or output writes. Destinations start at zero.
+            if bits.iter().all(|&word| word == 0) { continue; }
+            donor::__generic::transpose64(&mut bits);
+            destination[operand].copy_from_slice(&bits[..live]);
+        }
+    }
+
+    /// Contiguous affine XORs in at most 64 rows by 64 packed source words:
+    /// 4,096 visits and 32 KiB of scratch, transposed in local 64-by-64 tiles.
+    fn boolean_pack_batched(
+        &self,
+        input: &[Column],
+        first_row: usize,
+        first_instance: usize,
+        destination: &mut [&mut [u64]; 3],
+        scratch: &mut Vec<u64>,
+    ) {
+        let live = destination[0].len();
+        debug_assert!(live <= 4096 && first_instance.is_multiple_of(64));
+        debug_assert!(destination.iter().all(|operand| operand.len() == live));
+        if live <= 64 {
+            self.boolean_pack(input, first_row, first_instance, destination);
+            return;
+        }
+        let blocks = live.div_ceil(64);
+        let first_block = first_instance / 64;
+        scratch.resize(64 * blocks, 0);
+        for operand in 0..3 {
+            for (local, values) in scratch.chunks_exact_mut(blocks).enumerate() {
+                let Some(Map::Boolean { constant, columns }) =
+                    self.channels[3 + operand].get(first_row + local)
+                else {
+                    values.fill(0);
+                    continue;
+                };
+                values.fill(if *constant { u64::MAX } else { 0 });
+                for &column in columns {
+                    match input.get(column) {
+                        Some(Column::Bits(words)) => {
+                            let source = words.get(first_block..).unwrap_or_default();
+                            for (value, &word) in values.iter_mut().zip(source) { *value ^= word; }
+                        }
+                        None => {}
+                        _ => unreachable!("Boolean affine map on native input"),
+                    }
+                }
+                if !live.is_multiple_of(64) {
+                    values[blocks - 1] &= (1u64 << (live % 64)) - 1;
+                }
+            }
+            for block in 0..blocks {
+                let mut bits = std::array::from_fn(|row| scratch[row * blocks + block]);
+                if bits.iter().all(|&word| word == 0) { continue; }
+                donor::__generic::transpose64(&mut bits);
+                let first = block * 64;
+                let end = (first + 64).min(live);
+                destination[operand][first..end].copy_from_slice(&bits[..end - first]);
+            }
+        }
+    }
+
     pub(super) fn fingerprints(
         &self,
         channel: usize,
@@ -314,6 +550,14 @@ impl ComponentMaps {
         out: &mut [F128],
     ) {
         let rows = self.channels[channel].get(row..).unwrap_or_default();
+        if let Some(input) = &p.word_input {
+            out.fill(beta);
+            for (map, &weight) in rows.iter().zip(gamma) {
+                let values = map.apply_words(input, first, out.len());
+                for (i, value) in out.iter_mut().enumerate() { *value += weight * values.field(i); }
+            }
+            return;
+        }
         let mut constant = beta;
         let mut words = Vec::new();
         let mut native = Vec::new();
@@ -411,7 +655,9 @@ impl ComponentMaps {
     }
 }
 pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
+    if s.program.profile.boolean.word_native() { return native_words::scatter(s, source); }
     let maps = s.key.maps.get_or_init(|| PreparedMaps::new(s.key));
+    let component_packing = s.program.profile.boolean.component_rows();
     let mut width = vec![0; s.program.components.len()];
     for tile in &s.header.tiles {
         let x = tile.local.offset as usize + (1 << tile.local.free_bits);
@@ -431,7 +677,7 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
                     .map(|x| Column::new(c.view_at(x as u64), 0))
                     .collect(),
                 channels: std::array::from_fn(|j| {
-                    (0..if n == 0 {
+                    (0..if n == 0 || component_packing && j >= 3 {
                         0
                     } else {
                         maps.component(s.key, i).channels[j].len()
@@ -439,11 +685,14 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
                         .map(|_| Values::zero((3..6).contains(&j), 0))
                         .collect()
                 }),
+                word_input: None,
+                component_packs: component_packing.then(Vec::new),
             }
         })
         .collect::<Vec<_>>();
     // Group by destination columns so allocation and writes happen on the same
     // worker. Tiles with the same instance exponent may overlap and add by XOR.
+    let input_scatter = tracing::info_span!("Tiled input column scatter").entered();
     const COLUMNS: usize = 32;
     let mut groups: Vec<_> = width
         .iter()
@@ -510,12 +759,15 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
             }
         }
     });
+    drop(input_scatter);
+    let native_maps = tracing::info_span!("Tiled affine channel maps",
+        materialize_boolean = !component_packing).entered();
     let jobs =
         parts.iter()
             .enumerate()
             .filter(|(_, part)| part.n != 0)
             .flat_map(|(c, _)| {
-                maps.component(s.key, c).channels[..6].iter().enumerate().flat_map(move |(j, rows)| {
+                maps.component(s.key, c).channels[..if component_packing { 3 } else { 6 }].iter().enumerate().flat_map(move |(j, rows)| {
                     rows.iter().enumerate().map(move |(r, f)| (c, j, r, f))
                 })
             })
@@ -526,6 +778,59 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
     });
     for ((c, j, r, _), v) in jobs.into_iter().zip(values) {
         parts[c].channels[j][r] = v;
+    }
+    drop(native_maps);
+    if component_packing {
+        tracing::info_span!("Component Boolean maps").in_scope(|| {
+            let allocation = tracing::info_span!("Component Boolean packed allocation").entered();
+            for (component, part) in parts.iter_mut().enumerate().filter(|(_, part)| part.n != 0) {
+                let width = maps.component(s.key, component).channels[3..6]
+                    .iter().map(Vec::len).max().unwrap();
+                *part.component_packs.as_mut().unwrap() = (0..width.div_ceil(64)).map(|row| ComponentPack {
+                    row,
+                    words: std::array::from_fn(|_| vec![0; part.n]),
+                }).collect();
+            }
+            drop(allocation);
+            let mut jobs = Vec::new();
+            for (component, part) in parts.iter_mut().enumerate().filter(|(_, part)| part.n != 0) {
+                let component_maps = maps.component(s.key, component);
+                let input = part.input.as_slice();
+                for pack in part.component_packs.as_mut().unwrap() {
+                    let first_row = pack.row * 64;
+                    let [a, b, c] = &mut pack.words;
+                    // Keep cold components on the original cache-local path.
+                    // Long components amortize affine-map traversal across up
+                    // to 64 consecutive packed source words.
+                    let batch = if part.n >= 1024 { 4096 } else { 64 };
+                    for (block, ((a, b), c)) in a.chunks_mut(batch)
+                        .zip(b.chunks_mut(batch)).zip(c.chunks_mut(batch)).enumerate()
+                    {
+                        jobs.push((component_maps, input, first_row, block * batch, [a, b, c]));
+                    }
+                }
+            }
+            let affine = tracing::info_span!("Component Boolean affine XOR and local transpose",
+                jobs = jobs.len() as u64, max_batch_instances = 4096u64,
+                max_scratch_bytes_per_job = 32768u64).entered();
+            let grain = if jobs.len() >= parallel::num_threads().saturating_mul(16) { 4 } else { 1 };
+            parallel::chunks_mut(&mut jobs, grain, |_, jobs| {
+                let mut scratch = Vec::new();
+                for job in jobs {
+                    let (maps, input, row, instance, destination) = job;
+                    maps.boolean_pack_batched(input, *row, *instance, destination, &mut scratch);
+                }
+            });
+            drop(affine);
+            drop(jobs);
+            let filter = tracing::info_span!("Component Boolean zero pack filter").entered();
+            for part in &mut parts {
+                part.component_packs.as_mut().unwrap().retain(|pack| {
+                    pack.words.iter().any(|words| words.iter().any(|&word| word != 0))
+                });
+            }
+            drop(filter);
+        });
     }
     parts
 }
@@ -602,6 +907,9 @@ impl InstanceProjection {
     }
 }
 impl Part {
+    pub fn input_width(&self) -> usize {
+        self.word_input.as_ref().map_or(self.input.len(), |input| input.source_columns)
+    }
     fn bits(&self, x: usize) -> &[u64] {
         match self.input.get(x) {
             Some(Column::Bits(v)) => v,
@@ -620,6 +928,7 @@ impl Part {
         map.columns(&cols[..cols.len().min(width)], self.n)
     }
     pub fn projections(&self, eq: &[F128], map: &InstanceProjection, limit: usize) -> Vec<F128> {
+        if let Some(input) = &self.word_input { return input.projections(eq, limit); }
         let columns = &self.input[..self.input.len().min(limit)];
         let split = columns.partition_point(|c| matches!(c, Column::Bits(_)));
         let mut out = map.columns(&columns[..split], self.n);
@@ -777,7 +1086,7 @@ mod tests {
         parallel::map_collect(16, |job| { let c = job % 4;
             let maps = cold.component(&key, c);
             assert_same_component(maps, eager.component(&eager_key, c));
-            let part = Part { n: 1, input: vec![], channels: Default::default() };
+            let part = Part { n: 1, input: vec![], channels: Default::default(), word_input: None, component_packs: None };
             for channel in [6, 7] {
                 let gamma = [F128::new(7, 13); 4]; let beta = F128::new(19, 23);
                 let mut actual = [F128::ZERO]; let mut expected = actual;
@@ -794,7 +1103,7 @@ mod tests {
             let c = job % 4;
             let maps = loaded.component(&reloaded, c);
             assert_same_component(maps, eager.component(&eager_key, c));
-            let part = Part { n: 1, input: vec![], channels: Default::default() };
+            let part = Part { n: 1, input: vec![], channels: Default::default(), word_input: None, component_packs: None };
             for channel in [6, 7] {
                 let gamma = [F128::new(31, 37); 4]; let beta = F128::new(41, 43);
                 let mut actual = [F128::ZERO]; let mut expected = actual;
@@ -864,7 +1173,7 @@ mod tests {
                         vec![]
                     }
                 });
-                let maps = ComponentMaps { channels: component };
+                let maps = ComponentMaps::from_channels(component, false);
                 // Some referenced columns lie beyond the written local prefix.
                 let input = (0..80)
                     .map(|x| match view {
@@ -883,6 +1192,7 @@ mod tests {
                     n,
                     input,
                     channels: Default::default(),
+                    word_input: None, component_packs: None,
                 };
                 let mut values = vec![F128::ZERO; n];
                 for (i, dst) in values.chunks_mut(512).enumerate() {

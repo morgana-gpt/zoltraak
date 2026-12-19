@@ -1,0 +1,86 @@
+{
+  "cold1": {
+    "candidate_old": {
+      "common_ms": 19.837958999999998,
+      "maps_common_ms": 30.480089,
+      "iop_excluding_commitment_and_pcs_ms": 45.46430500000001
+    },
+    "component": {
+      "common_ms": 0.726314,
+      "maps_common_ms": 4.093352,
+      "iop_excluding_commitment_and_pcs_ms": 13.752361000000004
+    }
+  },
+  "cold3": {
+    "candidate_old": {
+      "common_ms": 18.868792,
+      "maps_common_ms": 27.621446000000002,
+      "iop_excluding_commitment_and_pcs_ms": 41.530815000000004
+    },
+    "component": {
+      "common_ms": 0.7125630000000001,
+      "maps_common_ms": 4.022961,
+      "iop_excluding_commitment_and_pcs_ms": 14.056083999999998
+    }
+  },
+  "cold8": {
+    "candidate_old": {
+      "common_ms": 17.082556,
+      "maps_common_ms": 25.84142,
+      "iop_excluding_commitment_and_pcs_ms": 39.146244
+    },
+    "component": {
+      "common_ms": 0.875369,
+      "maps_common_ms": 4.245996,
+      "iop_excluding_commitment_and_pcs_ms": 12.731819999999999
+    }
+  },
+  "mixed": {
+    "candidate_old": {
+      "common_ms": 5.208954,
+      "maps_common_ms": 7.372747,
+      "iop_excluding_commitment_and_pcs_ms": 13.106778999999996
+    },
+    "component": {
+      "common_ms": 0.863599,
+      "maps_common_ms": 1.802581,
+      "iop_excluding_commitment_and_pcs_ms": 6.086071999999998
+    }
+  },
+  "hot": {
+    "candidate_old": {
+      "common_ms": 9.888430999999999,
+      "maps_common_ms": 11.007192,
+      "iop_excluding_commitment_and_pcs_ms": 20.801544
+    },
+    "component": {
+      "common_ms": 14.026942,
+      "maps_common_ms": 19.733199,
+      "iop_excluding_commitment_and_pcs_ms": 28.51091800000001
+    }
+  },
+  "variable-cold8": {
+    "candidate_old": {
+      "common_ms": 151.38328,
+      "maps_common_ms": 188.412776,
+      "iop_excluding_commitment_and_pcs_ms": 226.507736
+    },
+    "component": {
+      "common_ms": 2.926864,
+      "maps_common_ms": 14.102314,
+      "iop_excluding_commitment_and_pcs_ms": 37.009798
+    }
+  },
+  "variable-hot": {
+    "candidate_old": {
+      "common_ms": 72.399394,
+      "maps_common_ms": 78.05841900000001,
+      "iop_excluding_commitment_and_pcs_ms": 98.40514299999998
+    },
+    "component": {
+      "common_ms": 77.238382,
+      "maps_common_ms": 92.141142,
+      "iop_excluding_commitment_and_pcs_ms": 112.676659
+    }
+  }
+}
