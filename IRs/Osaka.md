@@ -36,9 +36,17 @@ root to the header. Authenticated state openings are connected to the
 component generator through deferred trie providers. Native replay alone
 does not establish a component witness or an RCS block proof.
 
-The preceding continuous witness run closed the first 17 messages before
-encountering an unchanged extension frontier whose child preimage was not
-needed for the selected keys. The corrected frontier closes that original
+The latest continuous witness run closed the first 174 messages before a
+storage-trie insertion exposed another unchanged-child frontier. An old
+extension with remaining path empty and the same ordinary child reference on
+the new side denote the same subtree. With no selected keys, the corrected
+rule closes that work and advances the actual old reference cache from
+timestamp 0 to 1. It does not open the unchanged child. Expected-branch
+requirements and new-extension normalization retain their existing checks.
+The original transaction 174 now passes complete message validation; the
+two new frontier variants add no Boolean rows or A/B/C nonzero entries.
+
+An earlier shared-extension frontier correction closes the original
 transaction 17 through the complete message generator. Complete-message gates
 also pass for CREATE2 with constructor SELFDESTRUCT, preexisting-contract
 SELFDESTRUCT, unaligned ECRECOVER and point evaluation. A resource-boundary
@@ -46,16 +54,17 @@ audit found and repaired an EXP extraction error: entry, arithmetic and resume
 must form one complete RAM transition. The audit also repaired the existing
 Keccak fault continuation and removed debug-capture prerequisites from root
 admission. Transient keys requested during execution now extend the existing
-declaration group through an explicit final-state lookup. These generator
-changes preserve the circuit library. The complete 532-message run is in
-progress; independently allocated gate outputs are never used as a block
-witness. Circuit-to-Osaka semantic equivalence remains unproved.
+declaration group through an explicit final-state lookup. Those host generator
+changes preserve the circuit library. The complete 532-message run must now
+use the updated frontier library; independently allocated gate outputs are
+never used as a block witness. Circuit-to-Osaka semantic equivalence remains
+unproved.
 
 The main backend is the original single tiling with Rs64. Chiplet, secondary
 tiling and prover-tuning experiments are parked. Old benchmark results are
 historical evidence and do not establish generic Osaka coverage.
 
-The current standard compiled library has 996 component definitions, or 1,012
+The current standard compiled library has 998 component definitions, or 1,014
 with the fixed public-boundary transport. Counting each source definition once,
 it contains 1,003,602 Boolean R1CS rows and 5,777,563 nonzero A/B/C entries:
 5,238,809 variable entries and 538,754 constant-column entries. There are no
@@ -63,7 +72,7 @@ native-field R1CS rows. The component count includes one distinguished Keccak
 and one Mul256 component; their internal circuits are not expanded into these
 Boolean totals. These are static program totals, before visits or lane padding.
 The raw standard export SHA256 is
-`a7e4e11737ccbbbc4efa7d9a2e4642b7f2acf4bc446d11c66511cbecc8b0ff73`.
+`9a8d8bb673c90d5a56426c61679cca14aac5f3aef182ba9faca06b96ac7b3c95`.
 
 The full block-validation interface requires the following work. The present
 run covers witness generation and its execution benchmark only.
