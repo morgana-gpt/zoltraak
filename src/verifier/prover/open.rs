@@ -90,28 +90,72 @@ pub(super) fn universal(
         })
         .collect::<Vec<_>>();
     let mut u = vec![];
+    // Bound each indivisible task while sharing both dispatches across all
+    // active components. The even, SIMD-aligned input width keeps every
+    // adjacent pair wholly inside one job, including each component's tail.
+    const SOURCE_CHUNK: usize = 4096;
     for _ in 0..1 + s.x() {
-        let mut msg = [F128::ZERO; 3];
         for (m, f) in pairs.iter_mut().flatten() {
             if m.len() % 2 != 0 {
                 m.push(F128::ZERO);
                 f.push(F128::ZERO);
             }
-            let v = crate::kernels::sumcheck::product_round(m, f);
+        }
+        let messages = {
+            let jobs = pairs
+                .iter()
+                .flatten()
+                .flat_map(|(m, f)| m.chunks(SOURCE_CHUNK).zip(f.chunks(SOURCE_CHUNK)))
+                .collect::<Vec<_>>();
+            // These kernel entrypoints are sequential (unlike the donor's
+            // parallel sumcheck wrappers), so no pool dispatch is nested.
+            parallel::map_collect(jobs.len(), |i| {
+                let (m, f) = jobs[i];
+                crate::kernels::sumcheck::product_round(m, f)
+            })
+        };
+        let mut msg = [F128::ZERO; 3];
+        // Collect in component/chunk order. F128 addition is exact, so reducing
+        // the same adjacent-pair products per chunk preserves both coefficients.
+        for v in messages {
             msg[0] += v[0];
             msg[2] += v[2];
         }
         ps.add_round_poly(&msg, false);
         let r = ps.sample();
         u.push(r);
-        for (m, f) in pairs.iter_mut().flatten() {
-            for v in [m, f] {
-                let n = v.len().div_ceil(2);
-                let mut dst = vec![F128::ZERO; n];
-                crate::kernels::sumcheck::fold_adjacent(&mut dst, v, r);
-                *v = dst;
+        let mut folded = pairs
+            .iter()
+            .map(|pair| {
+                pair.as_ref()
+                    .map(|(m, f)| (vec![F128::ZERO; m.len() / 2], vec![F128::ZERO; f.len() / 2]))
+            })
+            .collect::<Vec<_>>();
+        {
+            let mut jobs: Vec<(&[F128], &mut [F128])> = vec![];
+            for (source, destination) in pairs.iter().zip(&mut folded) {
+                if let (Some((m, f)), Some((dm, df))) = (source, destination) {
+                    for (src, dst) in [
+                        (m.as_slice(), dm.as_mut_slice()),
+                        (f.as_slice(), df.as_mut_slice()),
+                    ] {
+                        jobs.extend(
+                            src.chunks(SOURCE_CHUNK)
+                                .zip(dst.chunks_mut(SOURCE_CHUNK / 2)),
+                        );
+                    }
+                }
             }
+            // Safe slice partitioning makes every destination disjoint. Each
+            // source has already received exactly the old odd-length zero pad.
+            parallel::chunks_mut(&mut jobs, 1, |_, job| {
+                let (source, destination) = &mut job[0];
+                crate::kernels::sumcheck::fold_adjacent(destination, source, r);
+            });
         }
+        // Keep source borrows alive until the global fold finishes, then move
+        // the new vectors without changing component order or inactive entries.
+        pairs = folded;
     }
     drop(fold_span);
     let (mut m, mut f): (Vec<_>, Vec<_>) = pairs.iter().map(|pair| {
