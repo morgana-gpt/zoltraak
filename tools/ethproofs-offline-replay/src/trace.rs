@@ -1,5 +1,5 @@
 //! Observational hooks only: never overwrite a call/result/interpreter value.
-use crate::{resource_advice::ResourceAdvice, StrictDb};
+use crate::{db::StrictDb, resource_advice::ResourceAdvice};
 use alloy_evm::eth::EthEvmContext;
 use alloy_primitives::{Bytes, B256};
 use anyhow::{ensure, Context, Result};
@@ -42,7 +42,7 @@ fn journal_stage(c:&EthEvmContext<&mut StrictDb>, stage:&str)->Value {
     json!({"stage":stage,"journal_transaction_id":j.transaction_id,"journal_depth":j.depth,
         "journal_entries":j.journal.len(),"accounts":accounts,"logs":j.logs,
         "preloaded_precompile_addresses":precompiles,"preloaded_coinbase":j.warm_addresses.coinbase(),
-        "preloaded_access_list":access,"candidate_commit_projection":super::delta(&j.state),
+        "preloaded_access_list":access,"candidate_commit_projection":crate::execution::delta(&j.state),
         "standalone_authenticated_state_root":false,"rcs_authority":false})
 }
 #[derive(Default)]

@@ -1,136 +1,290 @@
-//! Strict supplied-state database; missing records never acquire zero authority.
-use alloy_primitives::{keccak256, Address, Bytes, B256, U256, KECCAK256_EMPTY};
-use anyhow::{ensure, Result};
-use revm::{database_interface::DBErrorMarker, primitives::AddressMap,
-    state::{Account, AccountInfo, Bytecode}, Database, DatabaseCommit};
-use serde::Deserialize;
+//! Authenticated lazy witness reads plus a separate mutable execution overlay.
+use alloy_primitives::{b256, keccak256, Address, Bytes, B256, KECCAK256_EMPTY, U256};
+use alloy_rpc_types_debug::ExecutionWitness;
+use anyhow::{anyhow, Result};
+use reth_trie_common::{HashedPostState, HashedStorage};
+use revm::{
+    database_interface::DBErrorMarker,
+    primitives::AddressMap,
+    state::{Account, AccountInfo, Bytecode},
+    Database, DatabaseCommit,
+};
 use serde_json::{json, Value};
-use std::{collections::{BTreeMap, BTreeSet}, fmt};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    sync::Arc,
+};
+use tries::default::StatelessSparseTrie;
 
 #[derive(Debug, Clone)]
 pub struct Missing(pub String);
 impl fmt::Display for Missing {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
 }
 impl std::error::Error for Missing {}
 impl DBErrorMarker for Missing {}
-#[derive(Deserialize)]
-struct StorageRow { slot: U256, value: U256, exists: bool }
-#[derive(Deserialize)]
-struct AccountRow {
-    address: Address, exists: bool, nonce: u64, balance: U256,
-    code_hash: B256, storage_root: B256, storage: Vec<StorageRow>,
-}
-#[derive(Deserialize)]
-pub struct Prestate {
-    pub schema_version: u32, pub parent_state_root: B256,
-    pub source_reth_candidate_sha256: String,
-    accounts: Vec<AccountRow>, code_images: BTreeMap<B256, Bytes>,
-}
 #[derive(Clone, Debug)]
 pub struct KnownAccount {
-    pub info: AccountInfo, pub slots: BTreeMap<U256, U256>, pub complete_empty_base: bool,
+    pub info: AccountInfo,
+    pub slots: BTreeMap<U256, U256>,
+    pub complete_empty_base: bool,
+}
+fn base_account(
+    base: &StatelessSparseTrie,
+    address: Address,
+) -> std::result::Result<Option<KnownAccount>, Missing> {
+    base.account(address)
+        .map(|a| {
+            a.map(|a| KnownAccount {
+                info: AccountInfo {
+                    nonce: a.nonce,
+                    balance: a.balance,
+                    code_hash: a.code_hash,
+                    account_id: None,
+                    code: None,
+                },
+                slots: BTreeMap::new(),
+                complete_empty_base: a.storage_root
+                    == b256!("56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"),
+            })
+        })
+        .map_err(|e| Missing(format!("MPT_ACCOUNT {address}: {e}")))
+}
+/// Immutable transaction-start view. Unknown cache entries still require an
+/// authenticated trie lookup; absence in this map is never absence in state.
+#[derive(Clone, Debug)]
+pub struct Snapshot {
+    base: Arc<StatelessSparseTrie>,
+    accounts: BTreeMap<Address, Option<KnownAccount>>,
+    codes: BTreeMap<B256, Bytecode>,
+}
+impl Snapshot {
+    pub fn account(&self, address: Address) -> std::result::Result<Option<KnownAccount>, Missing> {
+        if let Some(a) = self.accounts.get(&address) {
+            return Ok(a.clone());
+        }
+        base_account(&self.base, address)
+    }
+    pub fn storage(&self, address: Address, key: U256) -> std::result::Result<U256, Missing> {
+        let Some(a) = self.account(address)? else {
+            return Ok(U256::ZERO);
+        };
+        if let Some(value) = a.slots.get(&key) {
+            return Ok(*value);
+        }
+        if a.complete_empty_base {
+            return Ok(U256::ZERO);
+        }
+        self.base
+            .storage(address, key)
+            .map_err(|e| Missing(format!("MPT_STORAGE {address} {key:#x}: {e}")))
+    }
+    pub fn code(&self, hash: B256) -> std::result::Result<Bytes, Missing> {
+        self.codes
+            .get(&hash)
+            .map(Bytecode::original_bytes)
+            .ok_or_else(|| Missing(format!("MISSING_CODE {hash}")))
+    }
 }
 #[derive(Debug)]
 pub struct StrictDb {
+    base: Arc<StatelessSparseTrie>,
     pub accounts: BTreeMap<Address, Option<KnownAccount>>,
-    pub codes: BTreeMap<B256, Bytecode>, pub block_hashes: BTreeMap<u64, B256>,
-    pub reads: [u64; 4], dirty: BTreeSet<Address>, storage_reset: BTreeSet<Address>,
-    writes: BTreeMap<Address, BTreeMap<U256, U256>>, commit_error: Option<Missing>,
+    pub codes: BTreeMap<B256, Bytecode>,
+    pub block_hashes: BTreeMap<u64, B256>,
+    pub reads: [u64; 4],
+    dirty: BTreeSet<Address>,
+    storage_reset: BTreeSet<Address>,
+    writes: BTreeMap<Address, BTreeMap<U256, U256>>,
+    commit_error: Option<Missing>,
 }
 impl StrictDb {
-    pub fn new(prestate: Prestate, block_hashes: BTreeMap<u64, B256>) -> Result<Self> {
-        let empty_root: B256 = "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421".parse()?;
-        let mut codes = BTreeMap::new();
-        for (hash, raw) in prestate.code_images {
-            ensure!(keccak256(&raw) == hash, "supplied code hash mismatch");
-            codes.insert(hash, Bytecode::new_raw_checked(raw)?);
+    pub fn new(
+        witness: &ExecutionWitness,
+        parent_root: B256,
+        block_hashes: BTreeMap<u64, B256>,
+    ) -> Result<Self> {
+        // Return an ordinary error before upstream's infallible code constructor
+        // can encounter malformed code. Neither path synthesizes missing code.
+        for raw in &witness.codes {
+            Bytecode::new_raw_checked(raw.clone())?;
         }
+        let (base, codes) =
+            StatelessSparseTrie::new(witness, parent_root).map_err(|e| anyhow!("{e}"))?;
+        let mut codes = codes.into_iter().collect::<BTreeMap<_, _>>();
         codes.entry(KECCAK256_EMPTY).or_default();
-        let mut accounts = BTreeMap::new();
-        for row in prestate.accounts {
-            let mut slots = BTreeMap::new();
-            for slot in row.storage {
-                ensure!(slot.exists == !slot.value.is_zero(), "slot membership/value mismatch");
-                ensure!(slots.insert(slot.slot, slot.value).is_none(), "duplicate authenticated slot");
-            }
-            let account = if row.exists {
-                Some(KnownAccount { info: AccountInfo { nonce: row.nonce, balance: row.balance,
-                    code_hash: row.code_hash, account_id: None, code: None },
-                    slots, complete_empty_base: row.storage_root == empty_root })
-            } else {
-                ensure!(row.nonce == 0 && row.balance.is_zero() && row.code_hash == KECCAK256_EMPTY
-                    && row.storage_root == empty_root && slots.values().all(|v| v.is_zero()),
-                    "inconsistent authenticated absence"); None
-            };
-            ensure!(accounts.insert(row.address, account).is_none(), "duplicate authenticated account");
+        Ok(Self {
+            base: Arc::new(base),
+            accounts: BTreeMap::new(),
+            codes,
+            block_hashes,
+            reads: [0; 4],
+            dirty: BTreeSet::new(),
+            storage_reset: BTreeSet::new(),
+            writes: BTreeMap::new(),
+            commit_error: None,
+        })
+    }
+    pub fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            base: self.base.clone(),
+            accounts: self.accounts.clone(),
+            codes: self.codes.clone(),
         }
-        Ok(Self { accounts, codes, block_hashes, reads: [0; 4], dirty: BTreeSet::new(),
-            storage_reset: BTreeSet::new(), writes: BTreeMap::new(), commit_error: None })
+    }
+    fn ensure_account(&mut self, address: Address) -> std::result::Result<(), Missing> {
+        if !self.accounts.contains_key(&address) {
+            let account = base_account(&self.base, address)?;
+            self.accounts.insert(address, account);
+        }
+        Ok(())
     }
     pub fn check(&self) -> std::result::Result<(), Missing> {
         self.commit_error.clone().map_or(Ok(()), Err)
     }
-    pub fn final_changes(&self) -> BTreeMap<String,Value> {
-        self.dirty.iter().map(|address| {
-            let a = self.accounts.get(address).expect("checked changed record");
-            let info = a.as_ref().map(|a| a.info.clone()).unwrap_or_default();
+    /// Apply only committed changes to the authenticated parent trie. This is a
+    /// terminal operation: all transaction-start snapshots must already be gone.
+    pub fn reconstruct_state_root(&mut self) -> Result<B256> {
+        self.check()?;
+        let mut state = HashedPostState::with_capacity(self.dirty.len());
+        for address in &self.dirty {
+            let account = self
+                .accounts
+                .get(address)
+                .ok_or_else(|| anyhow!("missing committed account {address}"))?;
+            let hashed_address = keccak256(address);
+            state.accounts.insert(
+                hashed_address,
+                account
+                    .as_ref()
+                    .map(|a| reth_primitives_traits::Account::from(&a.info)),
+            );
+            let storage = HashedStorage::from_iter(
+                self.storage_reset.contains(address),
+                self.writes
+                    .get(address)
+                    .into_iter()
+                    .flat_map(|slots| slots.iter())
+                    .map(|(slot, value)| (keccak256(B256::from(*slot)), *value)),
+            );
+            if !storage.is_empty() {
+                state.storages.insert(hashed_address, storage);
+            }
+        }
+        let base = Arc::get_mut(&mut self.base).ok_or_else(|| {
+            anyhow!("transaction-start snapshot still alive at final root reconstruction")
+        })?;
+        base.calculate_state_root(state)
+            .map_err(|e| anyhow!("final state root update: {e}"))
+    }
+    pub fn final_changes(&self) -> BTreeMap<String, Value> {
+        self.dirty.iter().map(|address|{
+            let a=self.accounts.get(address).expect("checked changed record");
+            let info=a.as_ref().map(|a|a.info.clone()).unwrap_or_default();
             (format!("{address:#x}"),json!({"exists":a.is_some(),"nonce":info.nonce,"balance":info.balance,
                 "code_hash":info.code_hash,"storage_reset":self.storage_reset.contains(address),
                 "storage_changes":self.writes.get(address).into_iter().flat_map(|s|s.iter())
-                    .map(|(slot,value)|(format!("0x{slot:064x}"),format!("{value:#x}"))).collect::<BTreeMap<_,_>>()}) )
+                    .map(|(slot,value)|(format!("0x{slot:064x}"),format!("{value:#x}"))).collect::<BTreeMap<_,_>>()}))
         }).collect()
     }
 }
 impl Database for StrictDb {
     type Error = Missing;
     fn basic(&mut self, address: Address) -> std::result::Result<Option<AccountInfo>, Missing> {
-        self.check()?; self.reads[0] += 1;
-        self.accounts.get(&address).map(|a|a.as_ref().map(|a|a.info.clone()))
-            .ok_or_else(||Missing(format!("MISSING_ACCOUNT {address}")))
+        self.check()?;
+        self.reads[0] += 1;
+        self.ensure_account(address)?;
+        Ok(self.accounts[&address].as_ref().map(|a| a.info.clone()))
     }
     fn code_by_hash(&mut self, hash: B256) -> std::result::Result<Bytecode, Missing> {
-        self.check()?; self.reads[1] += 1;
-        self.codes.get(&hash).cloned().ok_or_else(||Missing(format!("MISSING_CODE {hash}")))
+        self.check()?;
+        self.reads[1] += 1;
+        self.codes
+            .get(&hash)
+            .cloned()
+            .ok_or_else(|| Missing(format!("MISSING_CODE {hash}")))
     }
     fn storage(&mut self, address: Address, key: U256) -> std::result::Result<U256, Missing> {
-        self.check()?; self.reads[2] += 1;
-        let a = self.accounts.get(&address).ok_or_else(||Missing(format!("MISSING_ACCOUNT {address}")))?;
-        let Some(a) = a else { return Ok(U256::ZERO); };
-        a.slots.get(&key).copied().or_else(||a.complete_empty_base.then_some(U256::ZERO))
-            .ok_or_else(||Missing(format!("MISSING_STORAGE {address} {key:#x}")))
+        self.check()?;
+        self.reads[2] += 1;
+        self.ensure_account(address)?;
+        let Some(a) = self.accounts[&address].as_ref() else {
+            return Ok(U256::ZERO);
+        };
+        if let Some(value) = a.slots.get(&key) {
+            return Ok(*value);
+        }
+        if a.complete_empty_base {
+            return Ok(U256::ZERO);
+        }
+        let value = self
+            .base
+            .storage(address, key)
+            .map_err(|e| Missing(format!("MPT_STORAGE {address} {key:#x}: {e}")))?;
+        self.accounts
+            .get_mut(&address)
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .slots
+            .insert(key, value);
+        Ok(value)
     }
     fn block_hash(&mut self, number: u64) -> std::result::Result<B256, Missing> {
-        self.check()?; self.reads[3] += 1;
-        self.block_hashes.get(&number).copied().ok_or_else(||Missing(format!("MISSING_BLOCK_HASH {number}")))
+        self.check()?;
+        self.reads[3] += 1;
+        self.block_hashes
+            .get(&number)
+            .copied()
+            .ok_or_else(|| Missing(format!("MISSING_BLOCK_HASH {number}")))
     }
 }
 impl DatabaseCommit for StrictDb {
     fn commit(&mut self, changes: AddressMap<Account>) {
-        if self.commit_error.is_some() { return; }
+        if self.commit_error.is_some() {
+            return;
+        }
         for (address, mut account) in changes {
-            if !account.is_touched() { continue; }
+            if !account.is_touched() {
+                continue;
+            }
             let Some(stored) = self.accounts.get_mut(&address) else {
-                self.commit_error = Some(Missing(format!("COMMIT_UNKNOWN_ACCOUNT {address}"))); return;
+                self.commit_error = Some(Missing(format!("COMMIT_UNKNOWN_ACCOUNT {address}")));
+                return;
             };
             self.dirty.insert(address);
             if account.is_selfdestructed() || account.is_empty() {
-                *stored = None; self.storage_reset.insert(address); self.writes.remove(&address); continue;
+                *stored = None;
+                self.storage_reset.insert(address);
+                self.writes.remove(&address);
+                continue;
             }
             if account.is_created() || stored.is_none() {
-                *stored = Some(KnownAccount {info:AccountInfo::default(),slots:BTreeMap::new(),complete_empty_base:true});
-                self.storage_reset.insert(address); self.writes.remove(&address);
+                *stored = Some(KnownAccount {
+                    info: AccountInfo::default(),
+                    slots: BTreeMap::new(),
+                    complete_empty_base: true,
+                });
+                self.storage_reset.insert(address);
+                self.writes.remove(&address);
             }
             let stored = stored.as_mut().expect("live execution account");
             if let Some(code) = account.info.code.take() {
                 if code.hash_slow() != account.info.code_hash {
-                    self.commit_error = Some(Missing(format!("COMMIT_CODE_HASH {address}"))); return;
+                    self.commit_error = Some(Missing(format!("COMMIT_CODE_HASH {address}")));
+                    return;
                 }
                 self.codes.insert(account.info.code_hash, code);
             }
             for (slot, value) in account.changed_storage_slots() {
                 stored.slots.insert(*slot, value.present_value());
-                self.writes.entry(address).or_default().insert(*slot, value.present_value());
+                self.writes
+                    .entry(address)
+                    .or_default()
+                    .insert(*slot, value.present_value());
             }
             stored.info = account.info;
         }

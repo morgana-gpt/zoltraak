@@ -1,131 +1,143 @@
-This isolated crate prepares internal witness-generation advice for the real
-Ethproofs mainnet block 26,235,159 (532 transactions, 57,734,946 gas). It is
-source-only and uncompiled at this checkpoint. It does not change the old
-Shanghai tool, any original RCS source/key, or the proof backend. Native replay
-time is outside the requested proof-only padding/scaling measurements.
+This crate is the generic internal EVM execution/advice stage of witness
+generation. A block is data, not an adapter or a source-code specialization.
+The canonical integration location is tools/evm: one generic EVM entrypoint,
+with execution as an internal library. The root will transplant/rename this
+isolated source during cleanup; this branch does not move shared paths or add
+another public adapter. Native advice is not RCS proof authority. The original
+single-tiling/Rs64 backend is unchanged.
 
-The required inputs are the exact signed-block candidate and independently
-authenticated parent-state fact file. Their byte pins are respectively
-`744a9b4ab4c6967e366fc72e8105ec77ff5382890e91b48578d00a144b68e276` and
-`264a499765dbd75b05d4cec0f5e9e60734413d077a2e2d8d26c3287ee6661ffb`.
-The candidate's opaque trailing publisher metadata and supplied signer hints
-are not execution authority. Original signed envelopes are decoded, matched
-to the canonical block body, and recovered with checked upstream recovery.
+The CLI is:
 
-The optional final two CLI arguments supply a supplemental ancestor JSON and
-its explicit SHA256. The actual recorded 256-header input is
-`/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-ancestor-headers-v1/ancestor-headers.json`,
-SHA256 `2db1115fbfa9f6045acb3ebf93b0092187648326355380de3ff5de323ad6b79a`.
-Every header is canonically decoded and hashed; labels, the valid BLOCKHASH
-window, and the complete supplied chain back from the actual target parent
-are checked. This authenticates linked header bytes, not consensus.
+```text
+mainnet-osaka INPUT_JSON INPUT_SHA256 FRESH_OUTPUT [HISTORY_JSON HISTORY_SHA256]
+```
 
-The source route reuses upstream `EthBlockExecutor`: pre-execution 2935/4788
-calls, normal transaction execution, post-execution deposit/withdrawal/
-consolidation requests, and withdrawals. The actual mainnet fork and BPO blob
-schedule come from Reth `MAINNET`, not `BlobParams::osaka()` guessed in the
-adapter. Reth header/parent/pre-execution validators and Alloy receipt/request
-commitment calculations are reference comparisons, not RCS acceptance.
+`INPUT_SHA256` and the optional independent history byte pin are reproducibility
+inputs, not hardcoded execution policy. The input object has schema_version1,
+raw_block_rlp, and the standard ExecutionWitness object containing state node
+preimages, code bytes and ancestor headers. Witness keys are not an account
+inventory or a source of default values. Optional redundant block_hash,
+raw_header_rlp and raw_signed_transactions fields are checked against the signed
+block; they are not required to execute it. No block number, transaction count,
+block hash or selected input SHA is fixed in the execution logic. No scalar
+Prestate fact JSON or prepopulated per-block account list is required.
 
-Version and feature provenance:
+The parent header must be present and hash-link to the actual block parent.
+The optional history JSON supplies additional raw ancestor headers with its
+own target identity and byte pin. Every header is canonically decoded and
+hashed; the opaque LinkedHistory can only be constructed by this check and is
+bound to the exact target header. Duplicate headers must agree, every supplied
+number must be inside the BLOCKHASH window, and the supplied chain must link
+from the actual parent.
+Missing requested history is an error. Header linkage is not a consensus claim.
 
-| Package | Exact source | Explicit features |
+State lookups reuse the publisher-pinned public
+[StatelessSparseTrie](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/default.rs#L25-L104)
+from paradigmxyz/stateless at e5480e71a8031641ff471cad9dc482a7a14b32d5.
+Construction reveals/authenticates the supplied sparse node forest against the
+actual parent stateRoot. Account/storage queries distinguish proved absence
+from an incomplete witness. This crate introduces no new trie traversal or
+proof algorithm. The upstream WitnessDatabase wrapper is crate-private; the
+existing local StrictDb therefore wraps the public reader with its own runtime
+commit overlay and code/history maps.
+
+The initial account cache is empty. `basic` and `storage` lazily query the
+anchored trie, then retain runtime values independently of the immutable base.
+Missing nodes/code/history remain errors. Zero is available only from proved
+absence, authenticated empty storage, or execution that actually cleared or
+created storage. Committed writes, literal zero writes, resets/deletions and
+new code remain in the overlay. After pre-execution, all user transactions,
+post-execution systems and withdrawals have committed, the terminal update
+projects only dirty accounts and actual writes to upstream HashedPostState.
+HashedStorage.wiped preserves resets/deletions/recreation, and explicit zero
+writes remain deletions of storage leaves. Upstream
+[calculate_state_root](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/default.rs#L279-L342)
+applies those changes to the same authenticated sparse trie. It must equal the
+header stateRoot before execution returns success. The expected root is never
+an update input. Missing update paths and outstanding transaction snapshots
+are errors; no unopened subtree is replaced by an inferred zero.
+
+Each transaction-start Snapshot contains the immutable authenticated base plus
+a copy of the current overlay/code map. Resource observers use that snapshot
+for lazy original/current account and storage reads. They never interpret
+absence from a cache as absence in state and never mutate journal warmth by
+fetching advice. In-journal account/slot transaction IDs and preloaded access
+sets determine actual warmth; no historical precompile1..9 assumption is used.
+
+The executor is upstream Alloy EthBlockExecutor, with pre-execution2935/4788,
+normal signed transactions, post-execution deposit/withdrawal/consolidation
+requests, and withdrawals. The explicit mainnet-osaka profile uses upstream
+Reth MAINNET fork and timestamp-selected BPO blob parameters; it rejects a
+runtime fork outside that reviewed profile. It does not reinterpret older
+Revm's EOF-based Osaka label. Header comparisons use upstream validators and
+commitment routines, separately from RCS validation.
+
+Exact source/dependency policy:
+
+| Package | Version/source | Features |
 |---|---|---|
 | revm | 38.0.0 | std, portable, secp256k1, c-kzg, blst, serde; defaults disabled |
 | alloy-evm | 0.33.3 | default std |
 | alloy-consensus | 2.0.0 | default std, k256, serde |
 | alloy-eips | 2.0.0 | default std, serde, sha2 |
-| alloy-primitives | 1.6.0 | default features, serde |
+| alloy-primitives | 1.6.0 | defaults, serde |
 | alloy-hardforks | 0.4.7 | defaults |
 | alloy-rlp | 0.3.15 | defaults |
-| reth-chainspec, reth-consensus, reth-ethereum-consensus | v2.1.0, lock revision d58c6e3d0723a28f655e89da83c3738e47dcc364 | defaults |
+| alloy-rpc-types-debug | 2.0.0 | defaults |
+| reth-chainspec/consensus/ethereum-consensus/trie-common | v2.1.0, locked d58c6e3d0723a28f655e89da83c3738e47dcc364 | defaults |
 | reth-primitives-traits | 0.3.2 | std; defaults disabled |
+| tries | git e5480e71a8031641ff471cad9dc482a7a14b32d5 | upstream defaults |
 
-These versions are from the publisher's actual `zisk-eth-client-Cargo.lock`
-under `ethproofs-input-discovery-v1`. The new lock is independently resolved
-for this crate; it records registry checksums and the exact Reth commit. The
-primary downloaded tarball SHA256 values match that publisher lock:
+The Reth locator matches tries' publisher workspace so it resolves to one
+source identity; the resolved lock records the exact commit. The source-only
+metadata gate resolved 416 packages including this local crate, with exactly
+one Reth git identity, one Revm38/state11.0.1/bytecode10.0.0 graph and one shared
+Alloy primitives1.6.0. Cargo.lock SHA256 is
+34be9857c07c581fc91dcfd744e1300208794aef08171e5b9e444020195054a2.
+Registry checksums and transitive versions are in Cargo.lock. No previously
+locked registry package/version/checksum was removed by this resolution.
+As in the publisher graph, the Revm database has alloy-eips1.8.3 while the
+executor uses2.0.0; shared primitives and Revm resolve once.
+No optional balance/gas/base-fee/EIP3607 checks
+are disabled by this adapter.
 
-- revm38: `91202d39dbe8e8d10e9e8f2b76c30da68ecd1d25be69ba6d853ad0d03a3a398a`
-- alloy-evm0.33.3: `7f092eb6af80456e4ab41c9722e777d791335bc9c00b11bc3db7bf29a432dfd0`
-- alloy-consensus2: `8dbe4e5e9107bf6854e7550b666ca654ff2027eabf8153913e2e31ac4b089779`
-- alloy-eips2: `afb4919fa34b268842f434bfafa9c09136ab7b1a87ce0dd40a61befa35b5408c`
-- alloy-hardforks0.4.7: `83ba208044232d14d4adbfa77e57d6329f51bc1acc21f5667bb7db72d88a0831`
+Outputs retain per-transaction opcode/call traces, bounded resource ranges and
+blobs, flat logs, full address-keyed transaction deltas and source-labelled
+system state effects. Decoded envelope gas/fee/input/access/authorization/blob
+fields accompany the original signed bytes. Actual ResultGas floor/refund
+components are separate from root uncapped refund/remaining gas. No Shanghai
+fee inversion fabricates modern P/Q cuts. `source_candidate_sha256` is an input
+byte identity, not an RPC bundle hash; canonical RPC-view identity remains
+unassigned until an actual common data view is produced. Raw proof nodes remain
+in the original input's execution_witness.state.
 
-Relevant source was checked byte-for-byte against the registry packages:
-[Alloy inspector activation](https://github.com/alloy-rs/alloy-evm/blob/f37823b018b5aff09a5c3a3cd7930534e84359ea/crates/evm/src/eth/mod.rs#L60-L85),
-[block execution/commit](https://github.com/alloy-rs/alloy-evm/blob/f37823b018b5aff09a5c3a3cd7930534e84359ea/crates/evm/src/eth/block.rs#L203-L265),
-[state hook sources](https://github.com/alloy-rs/alloy-evm/blob/f37823b018b5aff09a5c3a3cd7930534e84359ea/crates/evm/src/block/state_hook.rs#L1-L63),
-[Revm inspector](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/inspector.rs#L18-L143),
-[mainnet BPO schedule](https://github.com/paradigmxyz/reth/blob/d58c6e3d0723a28f655e89da83c3738e47dcc364/crates/chainspec/src/spec.rs#L105-L134).
+Root journal stages are neutral candidate facts with complete loaded code,
+account/storage records and real warmth. Exact upstream source ordering:
+[pre-execution then inspected execution then fees](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/handler.rs#L58-L74),
+[root target/delegation load](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/execution.rs#L12-L47),
+[call hook before frame init](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/traits.rs#L99-L139),
+[value transfer inside frame init](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/frame.rs#L176-L193),
+[commit/revert before call-end](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/frame.rs#L409-L429).
+Original context/code address remains distinct from actual loaded executing
+code hash/bytes, including delegation. No P/Q root is accepted from a report.
 
-Outputs are streamed per transaction: opcode/call trace, bounded resource
-observations and blobs, full transaction delta, and source-labelled state
-hooks. Separate files retain pre/post-system effects and final changes for a
-later trie-root reconstruction. Root-call remaining gas and uncapped refund
-are recorded separately from upstream `ResultGas` (which includes Osaka's
-floor accounting). No post-prelude P/Q claims are invented from those fields.
-Per-transaction initial resource snapshots are refreshed from the actual
-strict DB after preceding execution, including pre-block changes.
+Hooks are observational: they never replace outcomes or modify interpreter,
+journal, warmth or gas. Shared-buffer calldata requires a checked live snapshot
+at call start. Capture caps/errors and unsupported frontend paths are explicit;
+full trace/resource flags are distinct from saved RCS witness completeness.
+CREATE/SELFDESTRUCT/new-native activity is retained as an actual frontend
+frontier, never silently skipped. System state effects are retained; system
+opcode traces are not claimed. The final-root result is reported true only
+after the actual upstream update and header comparison.
+RCS/saved-witness/consensus/full-block acceptance flags
+remain false; native execution does not establish those obligations.
 
-All hooks are observational: they never return a replacement call outcome or
-modify interpreter, journal, warmth, gas or execution results. Shared-buffer
-calldata is copied at call start only after checking availability and length.
-Account/slot warmth and storage original values account for Revm's transaction
-IDs. Missing account, storage, code or requested BLOCKHASH remains an error;
-zero is allowed only for authenticated absence/empty storage or actual freshly
-cleared state. The supplied two missing initial code blobs are not replaced.
-
-`trace_complete` and `resource_capture_complete` distinguish bounded complete
-capture from a retained partial trace. CREATE/SELFDESTRUCT and newer opcode/
-native activity are explicit frontend frontiers, not silently skipped. Current
-resource advice deliberately remains incomplete after an unsupported family.
-System-call state effects are retained; this initial adapter does not claim
-system-call opcode traces. Successful native replay or header comparisons do
-not establish saved RCS witness completeness, final state-root reconstruction,
-RCS proof verification, consensus attestation or full-block acceptance.
-
-No build, cargo check, replay, test or proof was run for this source checkpoint.
-The next authorized gate must first compile this isolated crate and then run
-the exact actual input under the root-coordinated resource limit. Any API or
-missing-provider failure must be reported as a frontier rather than filled in.
-
-Dependency metadata resolution alone completed successfully (attached session
-31946, exited0/reaped): 404 dependencies (405 entries including this crate), lock SHA256
-`af83475fdb3042e1e8a61c0bb7b47dbf3a0429bb25bd18a484752b313485dcd1`.
-The publisher lock SHA256 is
-`7c5af082b25121dfa181601be4302cbe0031bbbb0471b15ce6359b934d90724c`.
-As in the publisher graph, `alloy-eips1.8.3` occurs under Revm's database
-dependency and `alloy-eips2.0.0` serves this executor; consensus/primitives/revm
-each have one selected version. No dependency compilation was performed.
-
-The delta schema retains the historical address-keyed `accounts` object and
-slot32-keyed `storage_changes` object, including zero writes and reset/delete
-flags. Logs are explicitly flattened to `{address,topics,data}`. Envelope
-outputs retain raw signed bytes plus gas, fee caps, actual effective price,
-input, access list, authorization list and versioned blob hashes. The actual
-block-env blob base fee is recorded. `ResultGas` components, calldata floor,
-and root uncapped refund/unused gas are separate; no old Shanghai fee inversion
-is used to fabricate modern cuts.
-
-`source_candidate_sha256` names the Reth candidate bytes, not an RPC bundle.
-`canonical_rpc_view_sha256` is explicitly unassigned. The original pinned
-candidate's `execution_witness.state` remains the node-preimage source; the
-scalar authenticated-prestate file alone is not a trie-proof bundle.
-
-Root journal stages are neutral-labelled candidate facts with full loaded
-account/code/storage records and actual transaction-ID-aware warmth, preloaded
-precompile/access-list/coinbase sets. Their ordering was checked against the
-exact upstream sources:
-[pre-execution before inspected execution; fees afterward](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/handler.rs#L58-L74),
-[root target/delegation loading](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/execution.rs#L12-L47),
-[call hook before frame initialization](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/traits.rs#L99-L139),
-[value transfer inside frame initialization](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/frame.rs#L176-L193),
-[commit/revert before call-end hook](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/frame.rs#L409-L429).
-Thus the pre-call stage includes nonce/prepayment/authorization and target
-loading before root value transfer; the post-result stage sees checkpoint
-commit/revert before last-frame gas processing and transaction fee settlement.
-The initialized-root stage separately retains the first-opcode facts. No P/Q
-root is asserted without later candidate trie reconstruction and actual RCS
-validation. Original context/code address remains distinct from the loaded
-executing-code hash/bytes, including EIP-7702 delegation.
+This generic refactor is source/dependency-only and uncompiled. No build,
+cargo check, replay, tests or proof was run for it. The library exposes the
+internal host-side
+`execute_for_witness(MainnetOsaka, signed_block, ExecutionWitness, LinkedHistory,
+output, provenance)` stage; the sole existing command is a thin data/pin I/O
+boundary. No block/count/input SHA is an execution constant. The returned
+report and output files are native execution/advice results, not a saved RCS
+witness. The next validation is root-coordinated compilation and actual
+execution; no successful execution result is claimed by this source leaf.
