@@ -1,0 +1,66 @@
+{
+  "scope": "public published input data decoded; no execution, signatures, MPT authentication or proof verification",
+  "input": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/mainnet_26235159_532_57_zec_reth.bin",
+    "bytes": 12295120,
+    "sha256": "8469643b31ccd59bb5d85583561344410dd92d1d79d7028b1de195c424679602"
+  },
+  "block_number": 26235159,
+  "block_hash": "0xef2d2364841157023002e46411735a80b93c21c68aaf3f5f45118d4aa6ce3ef3",
+  "gas_used": 57734946,
+  "gas_limit": 59941408,
+  "transaction_count": 532,
+  "transaction_types": {
+    "2": 463,
+    "legacy": 60,
+    "3": 6,
+    "4": 3
+  },
+  "withdrawal_count": 16,
+  "target_state_root": "0x1cc12b9a4b5234cda8d1ac7a50656853df647a1deff1bc7dd7c2e5b4e0734d01",
+  "parent_state_root": "0x728a416cd9cef68e5a4cc57575d3df9f6185f90f12874da671371e60cb4b4276",
+  "header_fields": 21,
+  "raw_block_rlp_bytes": 346777,
+  "public_frame_bytes": 382151,
+  "opaque_chain_config_and_keys_bytes": 35369,
+  "witness_frame_bytes": 11912945,
+  "witness": {
+    "state": {
+      "count": 20658,
+      "payload_bytes": 7053856
+    },
+    "codes": {
+      "count": 516,
+      "payload_bytes": 4702151
+    },
+    "keys": {
+      "count": 3705,
+      "payload_bytes": 105072
+    },
+    "headers": {
+      "count": 1,
+      "payload_bytes": 646
+    }
+  },
+  "plaintext_key_lengths": {
+    "20": 1124,
+    "32": 2581
+  },
+  "ancestor_header_numbers": [
+    26235158
+  ],
+  "helper_files": {
+    "/home/codex/work/lean-agents/word-log-opcodes/benchmarks/real-transactions/audit_block_input.py": "0646d210cc9a1b217117bb4da6d3cb7972d7456168fa75ebdae8352674410ffd",
+    "/home/codex/work/lean-agents/word-log-opcodes/benchmarks/real-transactions/eth_encoding.py": "4063f0b818d6bb61ff6f491e45ddc55c5f51a9cb281d5b25e8c89196d3760166"
+  },
+  "sha256": {
+    "raw_block_rlp": "93e99505bb0f46976ecced2da2149bf120f334021dc8d1443158456ea1d1b242",
+    "target_header_rlp": "e8ed4fa5171c194aac12afde61522fb22a70dadf7114482da3d7557887bf7f7a",
+    "parent_header_rlp": "e25fa9dfe7f406a216d9e2aa958cb08ccf089378001ffb133a1df96ee1495922"
+  },
+  "candidate_json": {
+    "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/reth-26235159-candidate.json",
+    "bytes": 25305501,
+    "sha256": "744a9b4ab4c6967e366fc72e8105ec77ff5382890e91b48578d00a144b68e276"
+  }
+}
