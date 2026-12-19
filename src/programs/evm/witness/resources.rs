@@ -228,10 +228,22 @@ impl Ledger {
             };
             require(old.is_none(), "multiple active RAM records for a key")?;
         }
-        require(
-            incoming.len() == outputs.len(),
-            "unpaired generated RAM history",
-        )?;
+        if incoming.len() != outputs.len() {
+            let without_output: Vec<_> = incoming
+                .iter()
+                .filter(|(key, _)| !outputs.contains_key(*key))
+                .map(|(key, row)| (key, resource_clock(row)))
+                .collect();
+            let without_input: Vec<_> = outputs
+                .iter()
+                .filter(|(key, _)| !incoming.contains_key(*key))
+                .map(|(key, row)| (key, resource_clock(row)))
+                .collect();
+            return Err(invalid(format!(
+                "unpaired generated RAM history in {label}; control={:?}; incoming_without_output={without_output:?}; output_without_input={without_input:?}",
+                self.pending.as_ref().unwrap_or(&self.control),
+            )));
+        }
         let mut changes = vec![];
         for (key, old) in incoming {
             let actual = self
