@@ -45,6 +45,7 @@ import ZkEvm.WordDsl.SpongeBE
 import ZkEvm.WordDsl.Sha3
 import ZkEvm.WordDsl.CallEmptyTouch
 import ZkEvm.WordDsl.TransactionHeaderLibrary
+import ZkEvm.WordDsl.LogOpcodes
 
 def main (arguments : List String) : IO Unit := do
   let getterSources ← match ZkEvm.WordDsl.HotGetters.components with
@@ -110,6 +111,9 @@ def main (arguments : List String) : IO Unit := do
   let callEmptyTouchSources ← match ZkEvm.WordDsl.CallEmptyTouch.components with
     | .ok sources => pure sources
     | .error message => throw (IO.userError message)
+  let logSources ← match ZkEvm.WordDsl.LogOpcodes.components with
+    | .ok sources => pure sources
+    | .error message => throw (IO.userError message)
   let sources := ZkEvm.WordDsl.ArithmeticLibrary.components ++
     ZkEvm.WordDsl.Memory.components ++ ZkEvm.WordDsl.Copy.components ++
     ZkEvm.WordDsl.Control.components ++ ZkEvm.WordDsl.Stack.components ++
@@ -130,7 +134,7 @@ def main (arguments : List String) : IO Unit := do
     callEmptyCodeSources ++ ZkEvm.WordDsl.ExternalCodeCopy.components ++
     ZkEvm.WordDsl.CallDelegationZero.components ++
     ZkEvm.WordDsl.SpongeBE.components ++ ZkEvm.WordDsl.Sha3.components ++
-    callEmptyTouchSources ++ ZkEvm.WordDsl.TransactionHeaderLibrary.components
+    callEmptyTouchSources ++ ZkEvm.WordDsl.TransactionHeaderLibrary.components ++ logSources
   let text := (Lean.toJson sources).compress ++ "\n"
   match arguments with
   | [] => IO.print text
