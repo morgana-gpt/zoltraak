@@ -14,6 +14,7 @@ pub struct BlockInput {
 }
 /// Canonically decoded ancestor chain bound to one target header. Private
 /// fields prevent a caller from using unchecked BLOCKHASH map entries.
+#[derive(Clone)]
 pub struct LinkedHistory {
     target: B256,
     parent: Header,

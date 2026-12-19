@@ -14,7 +14,12 @@ path = "src/main.rs"
 
 [workspace]
 
+[features]
+default = ["prover"]
+prover = ["rcs/prover"]
+
 [dependencies]
+rcs = { path = "../..", default-features = false, features = ["bitz"] }
 anyhow = "=1.0.102"
 alloy-consensus = { version = "=2.0.0", features = ["k256", "serde"] }
 alloy-eips = { version = "=2.0.0", features = ["serde", "sha2"] }
@@ -38,3 +43,8 @@ tries = { git = "https://github.com/paradigmxyz/stateless", rev = "e5480e71a8031
 
 [patch."https://github.com/paradigmxyz/stateless"]
 tries = { path = "vendor/tries" }
+
+[patch."https://github.com/morgana-proofs/leanVM"]
+experimental_keccak_gkr = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
+verifier = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
+experimental_pcs = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
