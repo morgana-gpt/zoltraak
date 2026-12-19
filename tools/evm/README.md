@@ -36,14 +36,14 @@ checks every message and native receipt, packs the aggregate witness, proves,
 and verifies the resulting proof. Source/key preparation, witness validation,
 packing, proving and verification are reported separately from generation.
 
-The component path currently supports ordinary root CALL messages. Creation,
-deletions and other lifecycle/native paths are being connected to their
-existing component bodies. Transaction admission/settlement and ordered
+The component path starts with ordinary root CALL messages. Internal creation,
+deletions and native scheduling are connected to their existing component
+bodies; complete-message functional gates are in progress. Transaction admission/settlement and ordered
 system-message proof binding are still incomplete. Neither command currently
 returns a complete verified RCS block proof. Native replay is advice, not
 component proof authority.
 
-## Unfinished witness-generation paths
+## Witness-generation coverage and unfinished paths
 
 Witness generation is generic: block numbers, transaction indices, account
 addresses and source component counts do not select implementation branches.
@@ -52,11 +52,11 @@ runs. Rare unused paths may remain unfinished only when explicitly listed.
 
 | Path | Current state |
 |---|---|
-| Internal CREATE/CREATE2, constructor return and runtime installation | Existing-kernel scheduler and deferred provider integrated and compiled; functional gate pending |
-| SELFDESTRUCT lifecycle closure | Existing opcode kernel and deferred provider; functional gate pending |
-| Unaligned ECRECOVER input | Used by this input; generic native I/O binding in progress |
-| SHA256, RIPEMD160, identity, MODEXP native scheduling | Existing engines and authored scheduling helpers; shared dispatch/replay gate pending |
-| BN254 and point-evaluation native I/O | Used by this input; checked external-native binding in progress |
+| Internal CREATE/CREATE2, constructor return and runtime installation | Scheduler integrated; CREATE2 with constructor SELFDESTRUCT passed a complete-message gate; other creation paths await the block run |
+| SELFDESTRUCT lifecycle closure | Constructor and preexisting-contract complete-message gates passed |
+| Unaligned ECRECOVER input | Complete-message gate passed with five covering input words and the canonical native check |
+| SHA256, RIPEMD160, identity, MODEXP native scheduling | Engines and scheduler compiled; an identity-containing message fails a RAM-history check whose exact phase is being diagnosed; SHA256/MODEXP gates pending, RIPEMD160 unused |
+| BN254 and point-evaluation native I/O | Point-evaluation complete-message gate and native check passed; BN254 gate pending |
 | Root CREATE entry | Unfinished; the logical nonce-paid entry differs from the raw callback |
 | BLAKE2f, BLS and P256 native dispatch | Unfinished; unused by the current benchmark input |
 

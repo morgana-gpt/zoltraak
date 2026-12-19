@@ -14,11 +14,11 @@ The current implementation does not yet provide that complete interface.
 Concrete opcode/resource circuits, component execution, message-witness
 validation and one-key message aggregation already exist. Reusable resource
 tracking, input gathering, root entry and service-phase orchestration now live
-in `src/programs/evm/witness/`. Its `message::generate` entrypoint runs supported
+in `src/programs/evm/witness/`. Its canonical `Generator::generate_deferred` entrypoint runs supported
 opcode and service conformations, handles ordinary rollback and failure, closes
 declarations, and replays the complete typed message plan before returning a
 witness. Unsupported domains return an error. The normal Rust library and the
-126-module concrete Lean library compile with this source enabled.
+127-module concrete Lean library compile with this source enabled.
 
 The extracted runner has regenerated three previously working messages:
 contract execution, a message containing an ECRECOVER call, and empty-code
@@ -32,30 +32,36 @@ extraction, not complete Osaka block support.
 containing state nodes, code and linked ancestor headers. Its native execution
 frontend has executed all 532 transactions of Osaka block 26,235,159 from that
 input, matching gas, receipts, logs, requests and the reconstructed final state
-root to the header. This is a functional execution gate. Connecting its state
-openings to component witness generation remains unfinished; native replay
-alone does not establish a component witness or an RCS block proof.
+root to the header. Authenticated state openings are connected to the
+component generator through deferred trie providers. Native replay alone
+does not establish a component witness or an RCS block proof.
 
-The integrated block-input command has closed component witnesses for the
-first two transactions of that actual Osaka input using the current full
-standard library. Remaining transactions are being processed and unsupported
-service/scheduling paths are being repaired as encountered.
+The preceding continuous witness run closed the first 17 messages before
+encountering an unchanged extension frontier whose child preimage was not
+needed for the selected keys. The corrected frontier closes that original
+transaction 17 through the complete message generator. Complete-message gates
+also pass for CREATE2 with constructor SELFDESTRUCT, preexisting-contract
+SELFDESTRUCT, unaligned ECRECOVER and point evaluation. An identity-containing
+message fails a RAM-history check whose exact phase is being diagnosed. The
+full 532-message run remains pending; independently allocated gate outputs are
+never used as a block witness.
 
 The main backend is the original single tiling with Rs64. Chiplet, secondary
 tiling and prover-tuning experiments are parked. Old benchmark results are
 historical evidence and do not establish generic Osaka coverage.
 
-The current standard compiled library has 986 component definitions, or 1,000
+The current standard compiled library has 996 component definitions, or 1,012
 with the fixed public-boundary transport. Counting each source definition once,
-it contains 996,030 Boolean R1CS rows and 5,747,365 nonzero A/B/C entries:
-5,213,543 variable entries and 533,822 constant-column entries. There are no
+it contains 1,003,602 Boolean R1CS rows and 5,777,563 nonzero A/B/C entries:
+5,238,809 variable entries and 538,754 constant-column entries. There are no
 native-field R1CS rows. The component count includes one distinguished Keccak
 and one Mul256 component; their internal circuits are not expanded into these
 Boolean totals. These are static program totals, before visits or lane padding.
 The raw standard export SHA256 is
-`d0c19901e47697a2e63772116b761bc4af38fff1395943deb3e1a341eee16654`.
+`a7e4e11737ccbbbc4efa7d9a2e4642b7f2acf4bc446d11c66511cbecc8b0ff73`.
 
-Completion requires:
+The full block-validation interface requires the following work. The present
+run covers witness generation and its execution benchmark only.
 
 1. Canonical signed transactions and block context, authenticated state/code
    and ancestors, and a generic witness-generation entrypoint.
