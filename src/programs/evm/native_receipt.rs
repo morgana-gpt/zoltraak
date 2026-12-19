@@ -4,6 +4,14 @@
 use crate::{Error, ErrorPath, ErrorType, Result};
 use serde::{Deserialize, Serialize};
 
+#[path = "native_receipt_v2.rs"]
+mod v2;
+pub use v2::{
+    NATIVE_RECEIPT_V2_HEADER_WORDS, NATIVE_RECEIPT_V2_TAG, NATIVE_RECEIPT_V2_WORD_WORDS,
+    NativeOutputV2, NativeReceiptV2,
+};
+pub(crate) use v2::{V2_HEADER_FIXED_WORDS, V2_WORD_FIXED_WORDS};
+
 /// Resource-packet domain, distinct from arithmetic specialization identifiers.
 pub const NATIVE_RECEIPT_TAG: u64 = 0x4e41_5449_5645_3031;
 pub const NATIVE_RECEIPT_WORDS: usize = 32;
