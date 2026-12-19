@@ -90,8 +90,13 @@ fn descriptor(
 ) -> Result<Vec<u64>> {
     let row = read(&ram(raw[2], 0x100, 4), lookup)?;
     require(
-        row[4] < raw[3] && row[5] != 0 && row[5] != raw[2] && row[6..9] == [0, 128, 0],
-        "native success requires actual suspended-parent RAM view [owner,0,128,0]",
+        row[4] < raw[3]
+            && row[5] != 0
+            && row[5] != raw[2]
+            && row[6] % 32 == 0
+            && row[6].checked_add(128).is_some_and(|end| end < 1 << 26)
+            && row[7..9] == [128, 0],
+        "native success requires an actual aligned suspended-parent 128-byte RAM view",
     )?;
     Ok(row)
 }
@@ -103,14 +108,14 @@ pub fn required_resources(
     mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<Vec<ResourceKey>> {
     let raw = native_control(packet)?;
-    let source = descriptor(&raw, &mut lookup)?[5];
-    Ok(resource_keys(&raw, source))
+    let source = descriptor(&raw, &mut lookup)?;
+    Ok(resource_keys(&raw, source[5], source[6]))
 }
 
-fn resource_keys(raw: &[u64; 11], source: u64) -> Vec<ResourceKey> {
+fn resource_keys(raw: &[u64; 11], source: u64, offset: u64) -> Vec<ResourceKey> {
     let mut keys = BTreeSet::from([ram(raw[2], 0x100, 4), ram(raw[2], 0, 0)]);
     for index in 0..4 {
-        keys.insert(ram(source, index, 0));
+        keys.insert(ram(source, offset / 32 + index, 0));
     }
     keys.into_iter().collect()
 }
@@ -143,7 +148,7 @@ pub fn execute(
         "native success worker is missing or ambiguous in the actual program",
     )?;
     let initial_descriptor = descriptor(&raw, &mut lookup)?;
-    let keys = resource_keys(&raw, initial_descriptor[5]);
+    let keys = resource_keys(&raw, initial_descriptor[5], initial_descriptor[6]);
     let mut before = BTreeMap::new();
     for key in keys {
         let row = read(&key, &mut lookup)?;
@@ -161,14 +166,15 @@ pub fn execute(
         "native descriptor/output history changed or is uncleared",
     )?;
     let source = descriptor[5];
+    let source_base = descriptor[6] / 32;
     require(
-        (0..4).all(|index| before.contains_key(&ram(source, index, 0))),
+        (0..4).all(|index| before.contains_key(&ram(source, source_base + index, 0))),
         "native descriptor source changed during current-history lookup",
     )?;
     let mut input_words = [0; 16];
     let mut input_previous_clocks = [0; 4];
     for index in 0..4 {
-        let row = &before[&ram(source, index as u64, 0)];
+        let row = &before[&ram(source, source_base + index as u64, 0)];
         input_words[4 * index..4 * index + 4].copy_from_slice(&row[5..9]);
         input_previous_clocks[index] = row[4];
     }
@@ -178,7 +184,7 @@ pub fn execute(
         start_clock: raw[3],
         gas_in: raw[7],
         source_owner: source,
-        source_offset: 0,
+        source_offset: descriptor[6],
         descriptor_previous_clock: descriptor[4],
         output_previous_clock: before[&ram(raw[2], 0, 0)][4],
         input_words,
