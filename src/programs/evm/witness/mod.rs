@@ -4,5 +4,6 @@
 //! These primitives do not by themselves implement a complete block generator.
 pub mod execute;
 pub mod inputs;
+pub mod message;
 pub mod resources;
 pub mod root;
