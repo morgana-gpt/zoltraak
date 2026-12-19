@@ -6,8 +6,11 @@ use super::{copy::MemoryWord, trie_leaf, trie_nodes, validate};
 use crate::dsl::{Execution, Program, Request};
 use crate::{Error, ErrorPath, Result};
 use serde::Serialize;
-use std::collections::{BTreeMap, BTreeSet};
-pub(crate) fn invalid(message: &'static str) -> Error {
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
+pub(crate) fn invalid(message: impl Into<Cow<'static, str>>) -> Error {
     Error::must_not_happen(ErrorPath::Witness, message)
 }
 #[derive(Serialize)]
@@ -330,7 +333,14 @@ impl<'a> Engine<'a> {
     pub(crate) fn invoke(&mut self, name: &str, args: &[u64]) -> Result<validate::WordMessages> {
         run(self.program, self.names, &mut self.frames, name, args)
     }
-    fn source(&self, cursor: &[u64]) -> Result<trie_nodes::NodeParseSource> {
+    fn source(
+        &self,
+        cursor: &[u64],
+        context: &[u64],
+        selected: &[usize],
+        shared: bool,
+        branch_lookahead: bool,
+    ) -> Result<trie_nodes::NodeParseSource> {
         match cursor[0] {
             1 => {
                 let digest: [u64; 4] = cursor[4..8].try_into().unwrap();
@@ -338,7 +348,10 @@ impl<'a> Engine<'a> {
                     bytes: self
                         .preimages
                         .get(&digest)
-                        .ok_or_else(|| invalid("missing hashed storage-node preimage"))?
+                        .ok_or_else(|| invalid(format!(
+                            "missing hashed trie-node preimage: digest=0x{:016x}{:016x}{:016x}{:016x}, run={}, role={}, owner={:?}, generation={}, depth={}, selected={}, cursor={:?}, shared={}, branch_lookahead={}",
+                            digest[3], digest[2], digest[1], digest[0], context[0], context[1], &context[2..5], context[5], context[6], selected.len(), cursor, shared, branch_lookahead
+                        )))?
                         .clone(),
                     expected_digest: digest,
                 })
@@ -367,7 +380,7 @@ impl<'a> Engine<'a> {
         shared: bool,
         branch_lookahead: bool,
     ) -> Result<Vec<u64>> {
-        let source = self.source(cursor)?;
+        let source = self.source(cursor, context, selected, shared, branch_lookahead)?;
         let bytes = match &source {
             trie_nodes::NodeParseSource::Hash { bytes, .. }
             | trie_nodes::NodeParseSource::Inline { bytes } => bytes,
