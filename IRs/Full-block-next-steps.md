@@ -131,6 +131,13 @@ historical source/key checks. It therefore cannot substitute for the missing
 execution/frontend work or authorize a new execution domain. There are no
 larger-block execution, proof, utilization or throughput results yet.
 
+The [original-RCS readiness audit](../benchmarks/real-transactions/ethproofs-public-inputs-v1/rcs-readiness.md)
+locates the existing bodies and missing frontend paths. The historical key
+explicitly excludes modern families; the larger block therefore needs a
+separately reviewed source/key. A scoped admitted-message proof benchmark
+can precede a complete outer block validator, but every actual component
+witness must still close under its selected key.
+
 ## Further implementation work
 
 Keep the original backend while collecting additional real blocks with
