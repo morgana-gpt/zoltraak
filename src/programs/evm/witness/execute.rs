@@ -20,8 +20,6 @@ use std::collections::{BTreeMap, BTreeSet};
 mod phase_call;
 #[path = "phase_copy.rs"]
 mod phase_copy;
-#[path = "phase_empty_transfer.rs"]
-mod phase_empty_transfer;
 #[path = "phase_exp.rs"]
 mod phase_exp;
 #[path = "phase_exp_power_two.rs"]
