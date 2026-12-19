@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "status": "public input data acquired and bounded offline input checks passed; no execution/proof/signature validation",
+  "selected_block": {
+    "block_number": 26235159,
+    "hash": "0xef2d2364841157023002e46411735a80b93c21c68aaf3f5f45118d4aa6ce3ef3",
+    "gas_used": 57734946,
+    "transaction_count": 532,
+    "timestamp": "2026-10-20 17:02:11+00"
+  },
+  "public_reported_proofs": [
+    {
+      "proof_id": 26569043,
+      "proof_status": "proved",
+      "team": "Axiom",
+      "cluster": "Axiom 16x5090",
+      "zkvm_version": "2.1.0-preview"
+    },
+    {
+      "proof_id": 26569033,
+      "proof_status": "proved",
+      "team": "MatterLabs",
+      "cluster": "Airbender v3 4x5090",
+      "zkvm_version": "0.1.0"
+    },
+    {
+      "proof_id": 26569034,
+      "proof_status": "proved",
+      "team": "ZKM",
+      "cluster": "Ziren 4X5090",
+      "zkvm_version": "1.2.0"
+    },
+    {
+      "proof_id": 26569031,
+      "proof_status": "proved",
+      "team": "MatterLabs",
+      "cluster": "Zilkworm Airbender v3 2x5090 on-prem",
+      "zkvm_version": "0.1.0"
+    },
+    {
+      "proof_id": 26569032,
+      "proof_status": "proved",
+      "team": "ZisK",
+      "cluster": "Zisk 4x5090",
+      "zkvm_version": "1.3.1-alpha"
+    },
+    {
+      "proof_id": 26569037,
+      "proof_status": "proved",
+      "team": "MatterLabs",
+      "cluster": "Airbender v3 1x5090",
+      "zkvm_version": "0.1.0"
+    },
+    {
+      "proof_id": 26569035,
+      "proof_status": "proved",
+      "team": "AntChain OpenLabs",
+      "cluster": "zkDTVM 1x5090",
+      "zkvm_version": "0.8.0"
+    }
+  ],
+  "ethproofs_public_response": {
+    "url": "https://ethproofs.org/api/blocks/26235159",
+    "sha256": "65b080952d569f1456c7e2f6a85a44085f3fd852f3fc4271c4f41651fc8ee6e3",
+    "bytes": 17123
+  },
+  "source_repository": "0xPolygonHermez/zisk-eth-client",
+  "source_commit": "dfa27ff2e3544fb3c7467499415830d20de2218d",
+  "format_submodule_commit": "fdb6cbbd88cb24c688c7602e5a01e64e18736c68",
+  "license": "MIT OR Apache-2.0 (repository root license files fetched and hashed)",
+  "input_files": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/mainnet_26235159_532_57_zec_reth.bin",
+      "repository_path": "bin/guests/stateless-validator-reth/inputs/mainnet_26235159_532_57_zec_reth.bin",
+      "git_blob_sha1": "f9ccf2eb3e2e5012be6aacad898d40591144605e",
+      "bytes": 12295120,
+      "sha256": "8469643b31ccd59bb5d85583561344410dd92d1d79d7028b1de195c424679602",
+      "url": "https://raw.githubusercontent.com/0xPolygonHermez/zisk-eth-client/dfa27ff2e3544fb3c7467499415830d20de2218d/bin/guests/stateless-validator-reth/inputs/mainnet_26235159_532_57_zec_reth.bin"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/mainnet_26235159_532_57_zec_ziskethone.bin",
+      "repository_path": "bin/guests/stateless-validator-ziskethone/inputs/mainnet_26235159_532_57_zec_ziskethone.bin",
+      "git_blob_sha1": "916b21be6dd6bffba33814b1fe1739bb9e777dc7",
+      "bytes": 11819384,
+      "sha256": "fdcd80387312861ae17997f8852f46c7e26217a28ba3d0c4aaf3044510a9f09c",
+      "url": "https://raw.githubusercontent.com/0xPolygonHermez/zisk-eth-client/dfa27ff2e3544fb3c7467499415830d20de2218d/bin/guests/stateless-validator-ziskethone/inputs/mainnet_26235159_532_57_zec_ziskethone.bin"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/reth-26235159-candidate.json",
+      "bytes": 25305501,
+      "sha256": "744a9b4ab4c6967e366fc72e8105ec77ff5382890e91b48578d00a144b68e276"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/zeg-26235159-account-slot-candidates-v2.json",
+      "bytes": 1418610,
+      "sha256": "ded3aa923b08e3dbb07092dd3eaacd6248505fe0225684dac688d167762b57ea"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/authenticated-prestate-26235159-v2.json",
+      "bytes": 10225092,
+      "sha256": "264a499765dbd75b05d4cec0f5e9e60734413d077a2e2d8d26c3287ee6661ffb"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/reth-26235159-inventory.json",
+      "bytes": 2388,
+      "sha256": "6a3dbb826e08db327c80d6624353333b2c48c043c5c8b5879065a37a097ad726"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/zeg-26235159-inventory-v2.json",
+      "bytes": 1498,
+      "sha256": "a8d34b5a9ca9cad7074dc328387a5e66b4293636c69bac728707689020c736e5"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/prestate-authentication-report-v2.json",
+      "bytes": 1515,
+      "sha256": "56c574b5c46f5c7d87eb27838386c991f5d422c19fc987930b89ffbd7d05215f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/zeg-v1-failure.json",
+      "bytes": 75005,
+      "sha256": "12030c610027d16559d5c0bff6ed4dd098cdc741c97c0909b4b4ef7ddff58be4"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/prestate-authentication-report.json",
+      "bytes": 443,
+      "sha256": "1a0025c6ffa1b16518b80c291dc3df6e0d0ff80fce47799a82f6d63327139369"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/missing-code-route-check.json",
+      "bytes": 395,
+      "sha256": "0fa76e7308290f7295cbf5453b8a82726f7ac08aa101795d517884bd86bcf764"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/source-downloads.json",
+      "bytes": 6996,
+      "sha256": "37a8de9842dcea697de3b4bfbb8b0f5224aa6520fb59cf420326959b3e4368bd"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/exact-format-downloads.json",
+      "bytes": 4532,
+      "sha256": "e6242dd66301b020c8215ebe1cd197a07f8296dded4d96c27e17a4473265df61"
+    }
+  ],
+  "executed_sources": [
+    {
+      "executed_staging_source": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/inspect_reth_bundle.py",
+      "executed_source_sha256": "029e0a7ae47f3fd7bcc40c4765563656d9c26229779688b0f32f9dc67bfc2347",
+      "published_source": "decode_reth.py",
+      "published_source_sha256": "38a98509cb10314292ac85eeb22abeb16509f2da2993710c601b2ac05996846e",
+      "only_changes": "CLI artifact path selection and repository-relative stable helper path; canonical same-account-list path replaces preserved diagnostic path in authentication"
+    },
+    {
+      "executed_staging_source": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/inspect_zeg_bundle_v2.py",
+      "executed_source_sha256": "bcf357620cee864da0b1729c67bb26b16471eda1614d508be6cd43c70fa5fea9",
+      "published_source": "decode_zeg.py",
+      "published_source_sha256": "206b53d5054da7979a7050c5d3fe323b91d48dbb50caad075ddea5962e5e2fa7",
+      "only_changes": "CLI artifact path selection and repository-relative stable helper path; canonical same-account-list path replaces preserved diagnostic path in authentication"
+    },
+    {
+      "executed_staging_source": "/home/codex/work/evm-message-proof-artifacts/real-transactions/ethproofs-input-discovery-v1/authenticate_prestate_v2.py",
+      "executed_source_sha256": "0d4d1eab51e81804e1d3a460f0cf6927188cc9daf4009bf4101bfa08ce11357b",
+      "published_source": "authenticate_prestate.py",
+      "published_source_sha256": "488186e5da950dbc7a0f0129c2a6ba60d71d24485d1c6e33b42e83f105bd9a94",
+      "only_changes": "CLI artifact path selection and repository-relative stable helper path; canonical same-account-list path replaces preserved diagnostic path in authentication"
+    }
+  ],
+  "availability_scope": {
+    "recent_26660947_and_26660958": "no matching committed input found in four inspected complete repository trees; not a global nonavailability claim",
+    "rsp_latest": "local/RPC witness generation documented; no public matching dataset/release input asset found in inspected current tree/releases",
+    "pico": "fetcher input dump/load is local; no matching public input object found in inspected tree",
+    "ethproofs_api_v0_proofs": "HTTP401, no retry/auth attempt; intended public frontend block metadata used instead",
+    "additional_code_reads": "two eth_getCode parent-block requests to documented publicnode endpoint returned403; no auth/header retries"
+  },
+  "source_only_publication": "published decoder copies have only the path-selection differences itemized in executed_sources; the original executed staging scripts are retained on HDD by exact SHA",
+  "witness_schema": {
+    "crate": "alloy-rpc-types-debug",
+    "version": "2.0.0",
+    "crate_sha256": "301249e3c9e43661cfd7ebbb4746a00af6ce1ef58b5c968451882cd60438417d",
+    "source_commit": "92906e3f12454cba2a2edf0a9698aefbb9e09cd2",
+    "source_file": "crates/rpc-types-debug/src/execution_witness.rs",
+    "source_file_sha256": "ee6e0d33891ee8a64c000db7739aaac37b473bc21a8805d264faa7fcfe883b4a",
+    "zisk_Cargo_lock_sha256": "7c5af082b25121dfa181601be4302cbe0031bbbb0471b15ce6359b934d90724c"
+  },
+  "existing_helper_base_commit": "81e072a7e9abe54914db83d5b2630ebab5dba04e",
+  "source_checks": [
+    "Python AST parse only for published path-parameterized copies",
+    "git diff --check"
+  ],
+  "native_builds_replays_proofs": 0
+}
