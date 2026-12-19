@@ -1,0 +1,707 @@
+//! Generic opcode and owned service-phase witness execution.
+//! Advice selects attempts, never permissions. Actual kernels/local equations,
+//! read audits and Ledger cuts decide transitions. A block coordinator still
+//! provides genuine declarations and closes the complete typed witness.
+use super::{
+    inputs::{self, CompiledPureDirectory, GatherOutcome},
+    resources::{self, Ledger, ResourceKey},
+};
+use crate::programs::evm::{
+    circuit::{NamedCircuit, PortWord},
+    control::ExecutionControl,
+    integers,
+    native_receipt::NativeReceiptV1,
+    validate,
+};
+use crate::{Error, ErrorPath, ErrorType, Result, dsl::Program};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+#[path = "phase_call.rs"]
+mod phase_call;
+#[path = "phase_copy.rs"]
+mod phase_copy;
+#[path = "phase_empty_transfer.rs"]
+mod phase_empty_transfer;
+#[path = "phase_exp.rs"]
+mod phase_exp;
+#[path = "phase_exp_power_two.rs"]
+mod phase_exp_power_two;
+#[path = "phase_hash.rs"]
+mod phase_hash;
+#[path = "phase_journal.rs"]
+mod phase_journal;
+#[path = "phase_native.rs"]
+mod phase_native;
+#[path = "phase_return.rs"]
+mod phase_return;
+pub type Frames = Vec<Vec<Vec<u64>>>;
+fn invalid(reason: impl Into<String>) -> Error {
+    Error::new(ErrorPath::Witness, ErrorType::ProofRejected, reason.into())
+}
+fn require(ok: bool, reason: impl Into<String>) -> Result<()> {
+    if ok { Ok(()) } else { Err(invalid(reason)) }
+}
+fn directory(program: &Program, names: &[String]) -> Result<()> {
+    require(
+        names.len() == program.source.components.len()
+            && names.iter().all(|name| !name.is_empty())
+            && names.iter().collect::<BTreeSet<_>>().len() == names.len(),
+        "witness component directory differs from actual program",
+    )
+}
+
+pub struct Fragment {
+    pub frames: Frames,
+    pub steps: Vec<Value>,
+    pub report: Value,
+    pub next: Vec<u64>,
+    pub native_receipt: Option<NativeReceiptV1>,
+}
+pub struct OpcodeExecution {
+    pub component: String,
+    pub inputs: Vec<u64>,
+    pub frames: Frames,
+    pub messages: validate::WordMessages,
+    pub next_tag: u64,
+}
+pub enum OpcodePreparation {
+    Ready(OpcodeExecution),
+    NeedsResources(Vec<ResourceKey>),
+}
+
+fn candidate(circuit: &NamedCircuit, opcode: u64) -> bool {
+    if !circuit.name.starts_with("opcode_") || circuit.name.contains("pessimistic") {
+        return false;
+    }
+    let Some(control) = circuit.receives.iter().find(|port| {
+        port.len() == 11 && matches!(port.first(), Some(PortWord::Constant { word: 2 }))
+    }) else {
+        return false;
+    };
+    if let PortWord::Constant { word } = control[1] {
+        return word == opcode;
+    }
+    // Names only enumerate attempts. Actual control and local guards bind it.
+    let bytes: Vec<u64> = circuit
+        .name
+        .match_indices("0x")
+        .filter_map(|(at, _)| {
+            circuit
+                .name
+                .get(at + 2..at + 4)
+                .and_then(|s| u64::from_str_radix(s, 16).ok())
+        })
+        .collect();
+    if circuit.name.contains("_to_") && bytes.len() == 2 {
+        bytes[0] <= opcode && opcode <= bytes[1]
+    } else {
+        bytes.contains(&opcode)
+    }
+}
+
+/// Gather and run one source opcode without changing the ledger. The caller
+/// may install only actual-demand declarations for NeedsResources, then retry.
+/// Exceptional/constructor conformations not installed here fail explicitly.
+pub fn prepare_opcode(
+    program: &Program,
+    names: &[String],
+    circuits: &BTreeMap<usize, NamedCircuit>,
+    pure_callees: &BTreeMap<String, NamedCircuit>,
+    compiled: &CompiledPureDirectory<'_>,
+    ledger: &Ledger,
+) -> Result<OpcodePreparation> {
+    directory(program, names)?;
+    require(
+        names.len() == program.source.components.len() && std::ptr::eq(compiled.program(), program),
+        "opcode directories do not refer to the exact program",
+    )?;
+    require(
+        ledger.pending.is_none(),
+        "opcode attempted while an owned phase is pending",
+    )?;
+    let control = ExecutionControl::from_tuple(&ledger.control)?;
+    require(
+        control.dispatch <= 255,
+        "exceptional/fault dispatcher is not implemented",
+    )?;
+    let mut missing = BTreeSet::new();
+    let mut errors = vec![];
+    for (&id, circuit) in circuits
+        .iter()
+        .filter(|(_, c)| candidate(c, control.dispatch))
+    {
+        require(
+            names.get(id) == Some(&circuit.name),
+            "raw circuit index/name differs from actual program",
+        )?;
+        let proposal = if circuit.name == phase_exp_power_two::COMPONENT {
+            phase_exp_power_two::propose(&control, |key| ledger.lookup(key))?
+        } else {
+            None
+        };
+        let gathered = if let Some(proposal) = proposal {
+            Ok(GatherOutcome::Ready(proposal))
+        } else {
+            inputs::GatherTemplate::new(circuit, pure_callees, compiled).gather_with_owned(
+                &control,
+                |key| ledger.lookup(key),
+                |flag| Ok(ledger.owned.get(&flag).cloned()),
+                |target, args| {
+                    let name = names
+                        .get(target as usize)
+                        .ok_or_else(|| invalid("pure callee outside actual program"))?;
+                    require(
+                        compiled.entry(name).is_some_and(|e| e.component == target),
+                        "uncertified pure callee",
+                    )?;
+                    let evaluated =
+                        compiled
+                            .program()
+                            .run(target, args, |_, site, context, count| {
+                                integers::witness_advice(site, context, count)
+                            })?;
+                    validate::local_frames(&program.source, &evaluated.frames)?;
+                    Ok(evaluated.outputs)
+                },
+            )
+        };
+        let gathered = match gathered {
+            Ok(GatherOutcome::Ready(g)) => g,
+            Ok(GatherOutcome::Unresolved(u)) => {
+                for blocked in u.blocked {
+                    if let Some(key) = blocked.key {
+                        missing.insert(key);
+                    }
+                }
+                continue;
+            }
+            Err(error) => {
+                errors.push(error.to_string());
+                continue;
+            }
+        };
+        let execution = match program.run(id as u32, &gathered.inputs, |_, site, context, count| {
+            integers::witness_advice(site, context, count)
+        }) {
+            Ok(e) => e,
+            Err(error) => {
+                errors.push(error.to_string());
+                continue;
+            }
+        };
+        if let Err(error) = validate::local_frames(&program.source, &execution.frames) {
+            errors.push(error.to_string());
+            continue;
+        }
+        let messages = validate::word_messages(&program.source, &execution.frames)?;
+        resources::audit_gathered(&gathered, &messages)?;
+        let received = resources::unique(&messages.receives, 2)?;
+        require(
+            ExecutionControl::from_tuple(&received)?.to_tuple()? == control.to_tuple()?,
+            "opcode did not consume actual hot control",
+        )?;
+        let next: Vec<_> = [2, 16, 17, 28, 32, 103]
+            .into_iter()
+            .filter(|tag| messages.sends.iter().any(|row| row.first() == Some(tag)))
+            .collect();
+        require(
+            next.len() == 1,
+            "unimplemented or ambiguous opcode owned phase",
+        )?;
+        return Ok(OpcodePreparation::Ready(OpcodeExecution {
+            component: circuit.name.clone(),
+            inputs: gathered.inputs,
+            frames: execution.frames,
+            messages,
+            next_tag: next[0],
+        }));
+    }
+    if !missing.is_empty() {
+        return Ok(OpcodePreparation::NeedsResources(
+            missing.into_iter().collect(),
+        ));
+    }
+    Err(invalid(format!(
+        "no implemented valid opcode conformation; errors={errors:?}"
+    )))
+}
+
+fn register_outputs(ledger: &mut Ledger, messages: &validate::WordMessages) -> Result<()> {
+    for row in &messages.sends {
+        if row.len() == 6 && row[0] == 5 {
+            let key = (row[1], row[3]);
+            require(
+                ledger.demands.get(&key).is_none_or(|old| old == row),
+                "declaration demand identity changed",
+            )?;
+            ledger.demands.insert(key, row.clone());
+        }
+        if matches!(row.first(), Some(7 | 35 | 104)) {
+            require(
+                ledger.owned.get(&row[0]).is_none(),
+                "saved continuation already pending",
+            )?;
+            ledger.owned.insert(row[0], row.clone());
+        }
+    }
+    Ok(())
+}
+pub fn apply_opcode(ledger: &mut Ledger, opcode: &OpcodeExecution) -> Result<()> {
+    ledger.apply(&opcode.messages, &opcode.component, opcode.next_tag)?;
+    register_outputs(ledger, &opcode.messages)
+}
+
+/// Execute the real declaration protocol, matching its actual demand5.
+/// Existing current histories are preserved; only emitted initial rows seed
+/// previously absent keys. Keep this replacement recipe and refresh it later.
+pub fn declare_scratch(
+    program: &Program,
+    names: &[String],
+    ledger: &mut Ledger,
+    job: crate::programs::evm::declarations::ScratchDeclarationJob,
+) -> Result<Fragment> {
+    directory(program, names)?;
+    let demand = ledger
+        .demands
+        .get(&(job.namespace, job.owner))
+        .ok_or_else(|| invalid("scratch declaration has no actual source demand"))?;
+    require(
+        *demand
+            == [
+                5,
+                job.namespace,
+                job.run,
+                job.owner,
+                job.limit,
+                job.final_clock,
+            ],
+        "scratch job differs from actual demand",
+    )?;
+    let indices: BTreeSet<_> = job.words.iter().map(|word| word.index).collect();
+    require(
+        ledger
+            .memory
+            .keys()
+            .filter(|key| key.0 == job.namespace && key.1 == job.owner)
+            .all(|key| indices.contains(&key.2)),
+        "scratch replacement omits a current history",
+    )?;
+    let encoded = json!({"run":job.run,"namespace":job.namespace,"owner":job.owner,
+        "limit":job.limit,"final_clock":job.final_clock,"words":job.words});
+    let execution = crate::programs::evm::declarations::execute(program, names, &job)?;
+    require(
+        execution.report.demand == *demand,
+        "scratch engine consumed different demand",
+    )?;
+    for row in &execution.report.initial_memory {
+        resources::seed_initial(ledger, row.clone())?;
+    }
+    let next = ledger.pending.as_ref().unwrap_or(&ledger.control).clone();
+    Ok(Fragment {
+        frames: execution.frames,
+        steps: vec![
+            json!({"replacement_key":format!("scratch:{}:{}",job.namespace,job.owner),
+            "operation":{"kind":"scratch_declarations","job":encoded}}),
+        ],
+        report: json!({"demand":execution.report.demand,"closing_promises_pending":true}),
+        next,
+        native_receipt: None,
+    })
+}
+
+/// Jointly regenerate the single journal provider using its actual24. A new
+/// index is zero-initialized by source declaration frames, never a free row.
+pub fn declare_journal(
+    program: &Program,
+    names: &[String],
+    ledger: &mut Ledger,
+    new_indices: &[u64],
+) -> Result<Fragment> {
+    directory(program, names)?;
+    let demand = ledger.journal_demand.clone();
+    require(
+        demand.len() == 4 && demand[0] == 24,
+        "journal has no actual demand24",
+    )?;
+    let mut endpoints: Vec<_> = ledger
+        .memory
+        .iter()
+        .filter(|(key, _)| (8..=10).contains(&key.0) && key.1 == demand[1])
+        .map(|(_, row)| row.clone())
+        .collect();
+    let mut seen = BTreeSet::new();
+    for &index in new_indices {
+        require(
+            seen.insert(index)
+                && index < demand[2]
+                && (8..=10).all(|ns| !ledger.memory.contains_key(&(ns, demand[1], index))),
+            "journal requested index is repeated, partially present or out of demand",
+        )?;
+        for ns in 8..=10 {
+            endpoints.push(vec![1, ns, demand[1], index, 0, 0, 0, 0, 0]);
+        }
+    }
+    let execution = phase_journal::execute(program, names, &demand, &endpoints)?;
+    for row in &execution.initial_memory {
+        resources::seed_initial(ledger, row.clone())?;
+    }
+    let mut steps = execution.steps;
+    for (index, step) in steps.iter_mut().enumerate() {
+        step["replacement_key"] = json!(format!("journal:{index}"));
+    }
+    Ok(Fragment {
+        frames: execution.frames,
+        steps,
+        report: json!({"demand":demand,"closing_promises_pending":true}),
+        next: ledger.pending.as_ref().unwrap_or(&ledger.control).clone(),
+        native_receipt: None,
+    })
+}
+
+/// Replace the complete journal recipe as a group; individual triple/anchor
+/// replacement is not valid. All retained actual recipe keys are local to one
+/// message and independent of a block/transaction index.
+pub fn replace_journal_recipe(steps: &mut Vec<Value>, fresh: Vec<Value>) {
+    steps.retain(|step| {
+        !step["replacement_key"]
+            .as_str()
+            .is_some_and(|key| key.starts_with("journal:"))
+    });
+    steps.extend(fresh);
+}
+
+fn number(value: &Value) -> Result<u64> {
+    value
+        .as_u64()
+        .ok_or_else(|| invalid("generated recipe word is not u64"))
+}
+/// Refresh only generated declaration promises from actual current histories.
+/// The result must be replayed by message_plan and fully validated; this does
+/// not bless a mismatching final state or add private public endpoints.
+pub fn finalize_declarations(steps: &mut [Value], ledger: &Ledger) -> Result<()> {
+    for step in steps {
+        let Some(key) = step["replacement_key"].as_str().map(str::to_owned) else {
+            continue;
+        };
+        let operation = &mut step["operation"];
+        if key.starts_with("code-scan:") {
+            let args = operation["inputs"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("scanner recipe ABI"))?;
+            require(args.len() == 16, "scanner recipe ABI width")?;
+            let owner = number(&args[3])?;
+            let index = number(&args[5])?;
+            args[12] = json!(ledger.read(5, owner, index)?[4]);
+            args[13] = json!(ledger.read(1, owner, index)?[4]);
+            if index == 0 {
+                args[14] = json!(ledger.read(7, owner, 0)?[4]);
+            }
+        } else if key.starts_with("code-tail:") {
+            let args = operation["inputs"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("tail recipe ABI"))?;
+            require(args.len() == 11, "tail recipe ABI width")?;
+            let owner = number(&args[3])?;
+            let size = number(&args[4])?;
+            if size % 32 == 0 {
+                args[9] = json!(ledger.read(5, owner, size / 32)?[4]);
+            }
+            args[10] = json!(ledger.read(5, owner, size / 32 + 1)?[4]);
+        } else if key.starts_with("code-manifest:") {
+            let args = operation["inputs"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("manifest recipe ABI"))?;
+            require(args.len() == 11, "manifest recipe ABI width")?;
+            args[10] = json!(ledger.read(7, number(&args[2])?, number(&args[3])?)?[4]);
+        } else if key.starts_with("scratch:") {
+            let ns = number(&operation["job"]["namespace"])?;
+            let owner = number(&operation["job"]["owner"])?;
+            operation["job"]["words"] = json!(
+                ledger
+                    .memory
+                    .iter()
+                    .filter(|(key, _)| key.0 == ns && key.1 == owner)
+                    .map(|(key, row)| json!({"index":key.2,"timestamp":row[4],"value":&row[5..9]}))
+                    .collect::<Vec<_>>()
+            );
+        } else if key == "root-auxiliary" {
+            let job = &mut operation["job"];
+            job["state"]=json!(ledger.kv.values().filter(|row|matches!(row[1],12|13|14))
+                .map(|row|json!({"namespace":row[1],"owner":&row[2..5],"key":&row[6..10],"timestamp":row[10],"value":&row[11..15]})).collect::<Vec<_>>());
+            let run = number(&job["admission"]["run"])?;
+            let input_owner = number(&job["admission"]["input"]["owner"])?;
+            job["input_timestamps"] = json!(
+                ledger
+                    .memory
+                    .values()
+                    .filter(|row| row[1] == 2 && row[2] == input_owner)
+                    .map(|row| json!({"index":row[3],"timestamp":row[4]}))
+                    .collect::<Vec<_>>()
+            );
+            job["history_timestamps"] = json!(
+                ledger
+                    .kv
+                    .values()
+                    .filter(|row| matches!(row[1], 18 | 19))
+                    .map(|row| json!({"namespace":row[1],"index":&row[6..10],"timestamp":row[10]}))
+                    .collect::<Vec<_>>()
+            );
+            job["environment_timestamps"] = json!(
+                [
+                    0x32, 0x3a, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x4a, 0x49
+                ]
+                .into_iter()
+                .map(|key| Ok(ledger.read(6, run, key)?[4]))
+                .collect::<Result<Vec<_>>>()?
+            );
+        } else if key == "trie-provider" {
+            let generation = number(&operation["job"]["generation"])?;
+            for account in operation["job"]["accounts"]
+                .as_array_mut()
+                .ok_or_else(|| invalid("trie recipe accounts"))?
+            {
+                let owner: [u64; 3] = serde_json::from_value(account["address"].clone())?;
+                for (field, name) in [(0, "balance"), (1, "code_hash"), (2, "metadata")] {
+                    if account["fields"][name].is_null() {
+                        continue;
+                    }
+                    let row = ledger
+                        .lookup(&ResourceKey::Kv {
+                            kind: 16,
+                            owner,
+                            scope: generation,
+                            key: [field, 0, 0, 0],
+                        })?
+                        .ok_or_else(|| invalid("trie closing account has no actual history"))?;
+                    require(
+                        account["fields"][name]["value"] == json!(&row[11..15]),
+                        "actual account differs from requested closing trie state",
+                    )?;
+                    account["fields"][name]["timestamp"] = json!(row[10]);
+                }
+                for (field, endpoint) in account["lifecycle"]
+                    .as_array_mut()
+                    .ok_or_else(|| invalid("trie lifecycle recipe"))?
+                    .iter_mut()
+                    .enumerate()
+                {
+                    let row = ledger
+                        .lookup(&ResourceKey::Kv {
+                            kind: 22,
+                            owner,
+                            scope: generation,
+                            key: [field as u64, 0, 0, 0],
+                        })?
+                        .ok_or_else(|| invalid("trie lifecycle closing history missing"))?;
+                    require(
+                        row[11] == number(&endpoint["value"])? && row[12..15] == [0; 3],
+                        "actual lifecycle differs from closing trie state",
+                    )?;
+                    endpoint["timestamp"] = json!(row[10]);
+                }
+                for slot in account["slots"]
+                    .as_array_mut()
+                    .ok_or_else(|| invalid("trie storage recipe"))?
+                {
+                    let key: [u64; 4] = serde_json::from_value(slot["slot"].clone())?;
+                    for (kind, value, time) in [
+                        (11, "current_value", "current_timestamp"),
+                        (15, "original_value", "original_timestamp"),
+                    ] {
+                        let row = ledger
+                            .lookup(&ResourceKey::Kv {
+                                kind,
+                                owner,
+                                scope: generation,
+                                key,
+                            })?
+                            .ok_or_else(|| invalid("trie storage closing history missing"))?;
+                        require(
+                            slot[value] == json!(&row[11..15]),
+                            "actual slot differs from closing trie state",
+                        )?;
+                        slot[time] = json!(row[10]);
+                    }
+                }
+            }
+            // Manifest job timestamps are the genuine BEFORE histories checked
+            // when the provider ran. Only the code declaration's final promise
+            // advances; replacing trie BEFORE stamps with current AFTER would
+            // break the source history chain.
+        } else if key.starts_with("journal:") {
+            require(
+                operation["kind"] == "kernel"
+                    && operation["component"]
+                        .as_str()
+                        .is_some_and(|name| name.starts_with("declare_journal_")),
+                "journal group recipe differs",
+            )?;
+        } else {
+            return Err(invalid("unknown generated declaration replacement key"));
+        }
+    }
+    Ok(())
+}
+
+pub fn required_pending(ledger: &Ledger) -> Result<Vec<ResourceKey>> {
+    let packet = ledger
+        .pending
+        .as_ref()
+        .ok_or_else(|| invalid("no owned phase is pending"))?;
+    let memory = |keys: Vec<(u64, u64, u64)>| {
+        keys.into_iter()
+            .map(|(namespace, owner, index)| ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            })
+            .collect()
+    };
+    match packet[0] {
+        17 => Ok(memory(phase_copy::required_copy_words(packet)?)),
+        32 => Ok(memory(phase_hash::required_hash_words(packet)?)),
+        103 => Ok(vec![]),
+        30 => phase_native::required_resources(packet, |key| ledger.lookup(key)),
+        31 => super::root::delegation::required_child_resources(
+            packet,
+            ledger
+                .owned
+                .get(&21)
+                .ok_or_else(|| invalid("missing actual journal head"))?,
+            |key| ledger.lookup(key),
+        ),
+        28 => phase_call::required_resolve(ledger),
+        29 => phase_call::required_entry(ledger),
+        16 => Ok(memory(phase_return::required_return_words(
+            packet,
+            |key| {
+                ledger.lookup(&ResourceKey::Memory {
+                    namespace: key.0,
+                    owner: key.1,
+                    index: key.2,
+                })
+            },
+        )?)),
+        _ => Err(invalid("owned phase has no installed coordinator")),
+    }
+}
+
+/// Execute an actual pending phase after all required resources were supplied by
+/// genuine declarations. Native output is advice bound into an actual receipt;
+/// recovery remains a mandatory independent verifier obligation.
+pub fn execute_pending(
+    program: &Program,
+    names: &[String],
+    ledger: &mut Ledger,
+    native_output: Option<[u64; 4]>,
+) -> Result<Fragment> {
+    directory(program, names)?;
+    let packet = ledger
+        .pending
+        .clone()
+        .ok_or_else(|| invalid("no owned phase is pending"))?;
+    let mut receipt = None;
+    let mut retire = None;
+    let mut retire_child = None;
+    let (frames, steps, report, next_tag) = match packet[0] {
+        17 => {
+            let saved = ledger
+                .owned
+                .get(&7)
+                .ok_or_else(|| invalid("copy has no actual saved7"))?;
+            let e = phase_copy::execute(program, names, &packet, saved, |k| {
+                ledger.lookup(&ResourceKey::Memory {
+                    namespace: k.0,
+                    owner: k.1,
+                    index: k.2,
+                })
+            })?;
+            retire = Some(7);
+            (e.frames, e.steps, e.report, 2)
+        }
+        32 => {
+            let saved = ledger
+                .owned
+                .get(&35)
+                .ok_or_else(|| invalid("hash has no actual saved35"))?;
+            let e = phase_hash::execute(program, names, &packet, saved, |k| {
+                ledger.lookup(&ResourceKey::Memory {
+                    namespace: k.0,
+                    owner: k.1,
+                    index: k.2,
+                })
+            })?;
+            retire = Some(35);
+            (e.frames, e.steps, e.report, 2)
+        }
+        103 => {
+            let saved = ledger
+                .owned
+                .get(&104)
+                .ok_or_else(|| invalid("EXP has no actual saved104"))?;
+            let e = phase_exp::execute(program, names, &packet, saved)?;
+            retire = Some(104);
+            (e.frames, e.steps, e.report, 2)
+        }
+        30 => {
+            let e = phase_native::execute(
+                program,
+                names,
+                &packet,
+                native_output.ok_or_else(|| invalid("native output advice missing"))?,
+                |k| ledger.lookup(k),
+            )?;
+            receipt = Some(e.receipt);
+            (e.frames, e.steps, e.report, 16)
+        }
+        31 => {
+            let head = ledger
+                .owned
+                .get(&21)
+                .ok_or_else(|| invalid("delegation has no actual journal head"))?;
+            let e = super::root::delegation::execute_child(program, names, &packet, head, |k| {
+                ledger.lookup(k)
+            })?;
+            (e.frames, e.steps, e.report, 29)
+        }
+        28 => return phase_call::resolve(program, names, ledger),
+        29 => return phase_call::enter(program, names, ledger),
+        16 => {
+            let lease = ledger
+                .child_leases
+                .get(&packet[2])
+                .ok_or_else(|| {
+                    invalid("halt has no actual child25; root settlement uses root::complete")
+                })?
+                .clone();
+            let e = phase_return::execute(program, names, &packet, &lease, |k| {
+                ledger.lookup(&ResourceKey::Memory {
+                    namespace: k.0,
+                    owner: k.1,
+                    index: k.2,
+                })
+            })?;
+            retire_child = Some(packet[2]);
+            (e.frames, e.steps, e.report, 2)
+        }
+        _ => return Err(invalid("unimplemented owned phase coordinator")),
+    };
+    validate::local_frames(&program.source, &frames)?;
+    let messages = validate::word_messages(&program.source, &frames)?;
+    let next = resources::unique(&messages.sends, next_tag)?;
+    ledger.apply(&messages, "owned phase", next_tag)?;
+    if let Some(flag) = retire {
+        ledger.owned.remove(&flag);
+    }
+    if let Some(child) = retire_child {
+        ledger.child_leases.remove(&child);
+    }
+    register_outputs(ledger, &messages)?;
+    Ok(Fragment {
+        frames,
+        steps,
+        report,
+        next,
+        native_receipt: receipt,
+    })
+}
