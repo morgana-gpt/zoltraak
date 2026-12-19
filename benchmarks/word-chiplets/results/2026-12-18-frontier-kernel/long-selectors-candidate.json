@@ -1,9 +1,0 @@
-{
-  "distinct_query_suffixes": true,
-  "false_claim_and_trailing_rejections": 24,
-  "high_selector_factors_inside_Phi": true,
-  "native_and_Phi_terms_on_same_port": true,
-  "scope": "complete transport-only proofs with original Phi points wider than live counts; no opcode semantics",
-  "shared_suffix_different_first_coordinates": true,
-  "valid": 8
-}

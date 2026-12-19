@@ -1,3 +1,0 @@
-pattern,old_median_ms,repeated_median_ms,ratio_of_full_producer_medians
-zero_ordinary,941.391253,109.250322,8.61682817740345
-deterministic_dense_ordinary,1205.081319,110.616445,10.89423294158477

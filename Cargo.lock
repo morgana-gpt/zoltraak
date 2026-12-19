@@ -3,34 +3,6 @@
 version = 4
 
 [[package]]
-name = "aggregation"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "claims",
- "fiat_shamir_prover",
- "isa",
- "keccak256",
- "lean_da",
- "lean_sphincs",
- "lean_xmss",
- "stable_lean_vm_core",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
- "zkdsl_compiler",
-]
-
-[[package]]
-name = "allocator"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "tikv-jemallocator",
-]
-
-[[package]]
 name = "ark-ff"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -188,15 +160,6 @@ dependencies = [
  "poly",
  "rayon",
  "thiserror",
-]
-
-[[package]]
-name = "claims"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "lean_sphincs",
- "lean_xmss",
 ]
 
 [[package]]
@@ -435,20 +398,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "experimental_lean_vm_core"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "experimental_keccak_gkr",
- "experimental_parallel",
- "experimental_pcs",
- "experimental_primitives",
- "isa",
- "tracing",
- "verifier",
-]
-
-[[package]]
 name = "experimental_parallel"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
@@ -548,14 +497,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "isa"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "verifier",
-]
-
-[[package]]
 name = "itertools"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -593,26 +534,6 @@ dependencies = [
 name = "keccak256"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-
-[[package]]
-name = "lean_da"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "lean_sphincs"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
-]
 
 [[package]]
 name = "lean_xmss"
@@ -984,10 +905,7 @@ dependencies = [
 name = "rcs"
 version = "0.1.0"
 dependencies = [
- "aggregation",
- "allocator",
  "experimental_keccak_gkr",
- "experimental_lean_vm_core",
  "experimental_parallel",
  "experimental_pcs",
  "experimental_primitives",
@@ -1001,7 +919,6 @@ dependencies = [
  "verifier",
  "zoltraak-bitz",
  "zoltraak-dsl-macros",
- "zoltraak-witness",
  "zoltraak-witness-runtime",
 ]
 
@@ -1140,61 +1057,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "stable_keccak_gkr"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "stable_parallel",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_lean_vm_core"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "isa",
- "stable_keccak_gkr",
- "stable_parallel",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_parallel"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-
-[[package]]
-name = "stable_pcs"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "stable_parallel",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_primitives"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "keccak256",
- "stable_parallel",
- "verifier",
-]
-
-[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1234,26 +1096,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "tikv-jemalloc-sys"
-version = "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a2825c78386b4ae0314074867860ba9577875de945f05992c38815cbec327f0"
-dependencies = [
- "cc",
- "libc",
-]
-
-[[package]]
-name = "tikv-jemallocator"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd"
-dependencies = [
- "libc",
- "tikv-jemalloc-sys",
 ]
 
 [[package]]
@@ -1368,16 +1210,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkdsl_compiler"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "isa",
- "keccak256",
- "verifier",
-]
-
-[[package]]
 name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1409,18 +1241,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "zoltraak-witness"
-version = "0.1.0"
-dependencies = [
- "zoltraak-witness-runtime",
-]
-
-[[package]]
 name = "zoltraak-witness-runtime"
 version = "0.1.0"
 dependencies = [
  "experimental_primitives",
  "keccak256",
  "tracing",
- "verifier",
 ]

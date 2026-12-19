@@ -3,8 +3,7 @@
 pub(super) mod address;
 #[cfg(feature = "prover")]
 mod lookup;
-#[cfg(all(test, feature = "prover"))]
-mod tests;
+
 mod tile;
 mod tree;
 #[cfg(feature = "prover")]

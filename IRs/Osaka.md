@@ -1,0 +1,35 @@
+# Osaka EVM implementation
+
+The required interface is one signed block plus its state witness, rooted at
+its parent header. A new block must require new input data, not source edits.
+The result must be a complete component witness and a proof whose verification
+checks the block's execution commitments.
+
+The current implementation does not yet provide that complete interface.
+Concrete opcode/resource circuits, component execution, message-witness
+validation and one-key message aggregation already exist. Reusable resource
+tracking and input gathering are being moved out of fixture harnesses into
+`src/programs/evm/witness/`. Generic authenticated execution input is being
+consolidated under `tools/evm/`.
+
+The main backend is the original single tiling with Rs64. Chiplet, secondary
+tiling and prover-tuning experiments are parked. Old benchmark results are
+historical evidence and do not establish generic Osaka coverage.
+
+Completion requires:
+
+1. Canonical signed transactions and block context, authenticated state/code
+   and ancestors, and a generic witness-generation entrypoint.
+2. Complete call, return, failure, rollback, creation and lifecycle scheduling;
+   concrete histories and owned resources must close without guessed defaults.
+3. All Osaka opcode and native-service paths, including their gas and failure
+   behavior. A registry entry or authored body alone is not completed support.
+4. Transaction admission/authorization, gas and fee settlement, ordered system
+   calls, requests and withdrawals, and matching receipt/state/header roots.
+5. Actual complete block-witness generation and proof verification. Benchmark
+   that path only after it works; keep witness generation separate from proof
+   timings when measuring prover performance.
+
+Revm is an internal execution/advice frontend for witness generation. It adds
+no external input requirement. Its derived advice must satisfy the component
+constraints; native replay alone is not an RCS block proof.

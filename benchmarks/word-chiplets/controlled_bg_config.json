@@ -1,6 +1,0 @@
-{
-  "components": 256,
-  "q_bits": [1024, 2048, 4096],
-  "rows": [2048, 4096, 8192],
-  "measured_repetitions": 4
-}

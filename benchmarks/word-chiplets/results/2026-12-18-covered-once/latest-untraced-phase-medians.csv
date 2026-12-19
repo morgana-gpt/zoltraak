@@ -1,3 +1,0 @@
-pattern,layout_compile_ms,pack_ms,commitment_and_ood_ms,permutation_preparation_ms,matrix_and_secondary_tiling_ms,permutation_argument_ms,batching_and_transpose_ms,sumcheck_and_pcs_opening_ms,family_provers_median_ms
-zero_ordinary,2.9889365,0.020275,2.2930954999999997,10.564218499999999,1.6085189999999998,0.1613,55.852872000000005,17.871665,13.229114
-deterministic_dense_ordinary,2.8042865,0.0173995,2.8727910000000003,10.559854,1.6109935,0.165555,55.8457365,18.0562305,13.542600499999999

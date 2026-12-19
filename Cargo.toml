@@ -9,20 +9,14 @@ description = "Recursive constraint systems over Boolean component circuits"
 [features]
 default = ["prover", "bitz"]
 bitz = ["dep:zoltraak-bitz"]
-prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing", "dep:lean_xmss", "zoltraak-witness/fast-field"]
-bench = ["prover", "dep:allocator"]
-leanvm-comparison = ["bench", "dep:leanvm_aggregation", "dep:leanvm_experimental_core"]
+prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing", "dep:lean_xmss", "zoltraak-witness-runtime/fast-field"]
 profile-verifier = ["dep:tracing"]
-axis-bench = ["prover"]
-word-chiplets = []
-word-chiplets-baseline = ["word-chiplets"]
 
 [dependencies]
 num-bigint = "=0.4.8"
 zoltraak-bitz = { path = "bitz", optional = true }
 zoltraak-dsl-macros = { path = "dsl-macros" }
 zoltraak-witness-runtime = { path = "witness-runtime", features = ["keccak"] }
-allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 leanvm_verifier = { package = "verifier", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 keccak256 = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 primitives = { package = "experimental_primitives", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
@@ -31,39 +25,16 @@ parallel = { package = "experimental_parallel", git = "https://github.com/morgan
 donor = { package = "experimental_keccak_gkr", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 tracing = { version = "0.1", optional = true }
 lean_xmss = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", default-features = false, optional = true }
-leanvm_aggregation = { package = "aggregation", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-leanvm_experimental_core = { package = "experimental_lean_vm_core", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 
 [dev-dependencies]
-zoltraak-witness = { path = ".local/witness" }
 fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 
 [patch."https://github.com/morgana-proofs/leanVM"]
 experimental_keccak_gkr = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
 verifier = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
 experimental_pcs = { git = "https://github.com/morgana-gpt/leanVM", rev = "202fbd13a6e521e406ddf449320ca935b72e2cd5" }
-
-[[example]]
-name = "boolean"
-required-features = ["prover"]
-
-[[example]]
-name = "xmss"
-required-features = ["prover"]
-
-[[example]]
-name = "verify_xmss"
-required-features = ["bench", "profile-verifier"]
-
-[[example]]
-name = "xmss_witness"
-required-features = ["bench"]
-
-[[example]]
-name = "aggregate_scale"
-required-features = ["bench"]
 
 [profile.release]
 lto = "thin"

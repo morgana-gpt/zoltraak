@@ -296,6 +296,3 @@ mod prove;
 pub use field::{RecursiveHost, RecursiveKernel};
 #[cfg(feature = "prover")]
 pub use prove::{PreparedChildren, Segment};
-
-#[cfg(all(test, feature = "prover"))]
-mod tests;

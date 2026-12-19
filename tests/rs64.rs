@@ -1,6 +1,6 @@
 #![cfg(feature = "prover")]
 //! The Reed-Solomon Boolean profile against the ordinary one.
-#[path = "../examples/support/boolean.rs"]
+#[path = "fixtures/boolean.rs"]
 mod boolean;
 use rcs::verifier::{BooleanBackend, Profile, pack_frames};
 use rcs::{Program, Statement, Verifier};

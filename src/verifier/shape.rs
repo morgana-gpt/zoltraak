@@ -39,7 +39,7 @@ impl Default for Profile {
             y_max: 24,
             z_max: 16,
             chunk_bits: 8,
-            boolean: BooleanBackend::Ordinary,
+            boolean: BooleanBackend::Rs64,
         }
     }
 }

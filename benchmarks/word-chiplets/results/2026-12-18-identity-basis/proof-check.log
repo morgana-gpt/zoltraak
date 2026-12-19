@@ -1,5 +1,0 @@
-{"byte_identical":true,"fixture":"n4096_equal_few_big","outer_ms":37.066333}
-{"byte_identical":true,"fixture":"n4096_equal_many_tiny","outer_ms":66.77793}
-{"byte_identical":true,"fixture":"n65536_equal_few_big","outer_ms":90.33184299999999}
-{"byte_identical":true,"fixture":"n65536_equal_many_tiny","outer_ms":205.503452}
-{"byte_identical":true,"fixture":"n65536_field_dominant_many_tiny","outer_ms":273.879345}

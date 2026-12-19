@@ -7,10 +7,9 @@ per extension-field element.
 
 Put reusable components and bundles under [`src/programs`](../programs).
 An executable selects its registry and entrypoint and binds the compiled
-witness kernels. The XMSS example keeps those choices in
-[`program.rs`](../../examples/xmss/program.rs), with fixtures and timings in
-[`harness.rs`](../../examples/xmss/harness.rs) and the wiring in
-[`main.rs`](../../examples/xmss/main.rs).
+witness kernels. The concrete EVM coordinators live under
+[`src/programs/evm`](../programs/evm). Historical application demonstrations
+are preserved in the pre-cleanup archive.
 
 ## Build and execute a component
 
@@ -211,34 +210,6 @@ require the compiled witness code.
 
 ## Generate and run
 
-For the shipped programs, regenerate `.local/witness/` with the
-[codegen command in the root README](../../README.md#regenerate-the-witness-generators).
-For a new program, add its registry and target to the codegen driver
-[`examples/program_domain.rs`](../../examples/program_domain.rs), or emit a
-contiguous kernel group with `rust_witness` as in the first example. Generated
-functions carry comments pointing to the source that lowered the component.
-
-The XMSS executable attaches both compiled entrypoints to the definition from
-the registry example above.
-
-```rust
-pub fn program() -> rcs::Result<XmssProgram> {
-    Ok(definition()?.with_witness(
-        |host, args| zoltraak_witness::xmss_1_layer::witness_verify_signature(host, args),
-        |id, host, args| zoltraak_witness::xmss_batch::run(id, host, args),
-    ))
-}
-```
-
-The harness calls `solve` to produce the statement, commitment header, and
-packed witness words. It passes those to the verifier key's `prove_owned`
-method and checks the resulting proof with `verify`.
-
-Run the shipped single-layer XMSS harness from the repository root.
-
-```sh
-cargo run --locked --release --example xmss -- --known-answers --repeats 1
-```
-
-Add `--solve-only` to execute the witness generator and pack its frames.
-The regular run also proves and verifies the result.
+Application-generated witness code links `zoltraak-witness-runtime` directly.
+The core library does not require an ignored generated fixture crate. The
+former generated XMSS demonstrations are retained in the pre-cleanup archive.

@@ -27,7 +27,6 @@ pub mod modexp;
 pub mod modexp_engine;
 pub mod node_hash;
 pub mod ripemd;
-pub mod restricted_shanghai;
 pub mod root_auxiliary;
 pub mod root_public;
 pub mod trie_branch_pair;
@@ -43,6 +42,4 @@ pub mod visit_geometry;
 pub mod wide_products;
 pub mod wide_remainder;
 pub mod wide_rect_products;
-// Historical schema-v1 import/matcher tooling is not the canonical runtime.
-#[cfg(feature = "word-chiplets-baseline")]
-pub mod word_circuit;
+pub mod witness;

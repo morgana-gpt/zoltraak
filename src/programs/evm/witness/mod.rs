@@ -1,0 +1,6 @@
+//! Shared machinery for constructing EVM component witnesses.
+//!
+//! Resource histories and owned packets come from actual component execution.
+//! These primitives do not by themselves implement a complete block generator.
+pub mod inputs;
+pub mod resources;

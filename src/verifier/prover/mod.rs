@@ -4,8 +4,6 @@ use crate::Result;
 mod bitz_open;
 mod chi;
 mod cubic;
-#[cfg(feature = "axis-bench")]
-pub mod axis_bench;
 mod fold;
 mod layer;
 mod open;
