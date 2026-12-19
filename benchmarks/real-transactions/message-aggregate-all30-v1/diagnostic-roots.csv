@@ -1,0 +1,10 @@
+root,inclusive_ms,calls
+Initial tiling,235.827764,1
+Mul256 reduction,188.923019,1
+OOD,6.080706,1
+Tiled PCS opening,585.3117370000001,1
+Tiled commitment,391.332264,1
+Tiled common quadratic layer,1185.498133,1
+Tiled paired Keccak rounds 11 through 1,176.383717,1
+Tiled scatter and linear maps,75.929891,1
+Tiled universal contraction,167.22743200000002,1

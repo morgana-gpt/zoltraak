@@ -1,0 +1,86 @@
+{
+  "cold_tail_thresholds": [
+    {
+      "visits_at_most": 1,
+      "weighted": {
+        "components": 14,
+        "nonzero_abc_packs": 7646,
+        "retained_boolean_packs": 7646,
+        "retained_live_lanes": 7646,
+        "retained_padding_lanes": 481698,
+        "share_of_nonzero_abc_packs": 0.0008786936218519129,
+        "share_of_retained_boolean_packs": 0.0008636515971172606,
+        "share_of_retained_padding_lanes": 0.05366759422005298,
+        "visits": 14
+      }
+    },
+    {
+      "visits_at_most": 4,
+      "weighted": {
+        "components": 31,
+        "nonzero_abc_packs": 21326,
+        "retained_boolean_packs": 21326,
+        "retained_live_lanes": 48398,
+        "retained_padding_lanes": 1316466,
+        "share_of_nonzero_abc_packs": 0.002450826599478668,
+        "share_of_retained_boolean_packs": 0.0024088718231915643,
+        "share_of_retained_padding_lanes": 0.14667190458024792,
+        "visits": 61
+      }
+    },
+    {
+      "visits_at_most": 16,
+      "weighted": {
+        "components": 61,
+        "nonzero_abc_packs": 48474,
+        "retained_boolean_packs": 48474,
+        "retained_live_lanes": 294153,
+        "retained_padding_lanes": 2808183,
+        "share_of_nonzero_abc_packs": 0.005570729090459014,
+        "share_of_retained_boolean_packs": 0.005475365880023815,
+        "share_of_retained_padding_lanes": 0.3128691124722358,
+        "visits": 347
+      }
+    },
+    {
+      "visits_at_most": 64,
+      "weighted": {
+        "components": 124,
+        "nonzero_abc_packs": 84856,
+        "retained_boolean_packs": 84856,
+        "retained_live_lanes": 1584124,
+        "retained_padding_lanes": 3846660,
+        "share_of_nonzero_abc_packs": 0.009751821341337421,
+        "share_of_retained_boolean_packs": 0.00958488358945622,
+        "share_of_retained_padding_lanes": 0.4285693276337228,
+        "visits": 2412
+      }
+    }
+  ],
+  "component_count_is_not_weighting": true,
+  "implicit_keccak_receipt_entry_invocations": 93594039,
+  "matrix_entry_invocations_M": 7642073879,
+  "matrix_scope": "precanonical source matrix terms including constants and port projections; dedicated Keccak receipt support listed separately",
+  "no_frame_copies": true,
+  "nonzero_abc_lanes": 412637757,
+  "nonzero_abc_packs": 8701554,
+  "retained_boolean_packs": 8853107,
+  "retained_lane_utilization": 0.9841588382474085,
+  "retained_live_lanes": 557623264,
+  "retained_pack_definition": "sum of retained whole Boolean rows times ceil(component visits/64); zero packs inside retained rows remain work",
+  "retained_padding_lanes": 8975584,
+  "scan_outside_proving_timers": true,
+  "scope": "actual final prepared bridge (912 components); helpers, providers, entry and public transports included",
+  "source_bits_B": 1679185856,
+  "strictly_fewer_than64_visits": {
+    "components": 123,
+    "nonzero_abc_packs": 84074,
+    "retained_boolean_packs": 84074,
+    "retained_live_lanes": 1534076,
+    "retained_padding_lanes": 3846660,
+    "share_of_nonzero_abc_packs": 0.00966195233632981,
+    "share_of_retained_boolean_packs": 0.009496553018053435,
+    "share_of_retained_padding_lanes": 0.4285693276337228,
+    "visits": 2348
+  }
+}
