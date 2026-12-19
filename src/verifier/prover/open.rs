@@ -14,13 +14,35 @@ pub(super) fn universal(
 ) -> LocalPoint {
     let projection_span = tracing::info_span!("Contraction active projections").entered();
     let eqy = eq_table(y);
-    let eqz = eq_table(z0);
     let maps = tables::InstanceProjection::new(y);
     let columns: Vec<_> = parts
         .iter()
-        .map(|p| if p.n == 0 { vec![] } else { p.projections(&eqy, &maps, p.input.len()) })
+        .map(|p| {
+            if p.n == 0 {
+                vec![]
+            } else {
+                p.projections(&eqy, &maps, p.input.len())
+            }
+        })
         .collect();
     drop(projection_span);
+    let counts: Vec<_> = parts.iter().map(|part| part.n).collect();
+    universal_projected(ps, s, &columns, &counts, ops, y, z0, &eqy)
+}
+
+/// Same contraction with caller-projected source columns. The raw-word mode
+/// supplies distinct native-word and Boolean-prefix views of one commitment.
+pub(super) fn universal_projected(
+    ps: &mut ProverState,
+    s: &Shape,
+    columns: &[Vec<F128>],
+    counts: &[usize],
+    ops: &tensor::Operands,
+    y: &[F128],
+    z0: &[F128],
+    eqy: &[F128],
+) -> LocalPoint {
+    let eqz = eq_table(z0);
     let row_span = tracing::info_span!("Contraction row weights").entered();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();
@@ -44,8 +66,8 @@ pub(super) fn universal(
     let support = s.key.prover_support();
     drop(range_span);
     let matrix_span = tracing::info_span!("Contraction active matrices").entered();
-    let matrices = parallel::map_collect(parts.len(), |c| {
-        if parts[c].n == 0 {
+    let matrices = parallel::map_collect(counts.len(), |c| {
+        if counts[c] == 0 {
             return vec![];
         }
         let mut m = vec![];
@@ -70,10 +92,10 @@ pub(super) fn universal(
     let fold_span = tracing::info_span!("Contraction source folds").entered();
     let mut pairs = matrices
         .into_iter()
-        .zip(&columns)
-        .zip(parts)
-        .map(|((mut m, col), p)| {
-            if p.n == 0 {
+        .zip(columns)
+        .zip(counts)
+        .map(|((mut m, col), &count)| {
+            if count == 0 {
                 // The projected source, including its affine coordinate,
                 // is identically zero when the authenticated count is zero.
                 return None;
@@ -82,7 +104,7 @@ pub(super) fn universal(
             for (dst, &x) in f.iter_mut().step_by(2).zip(col) {
                 *dst = x;
             }
-            f[1] = eqy[..p.n].iter().sum();
+            f[1] = eqy[..count].iter().sum();
             let n = m.len().max(f.len());
             m.resize(n, F128::ZERO);
             f.resize(n, F128::ZERO);
@@ -114,19 +136,26 @@ pub(super) fn universal(
         }
     }
     drop(fold_span);
-    let (mut m, mut f): (Vec<_>, Vec<_>) = pairs.iter().map(|pair| {
-        pair.as_ref().map_or((F128::ZERO, F128::ZERO), |(m, f)| (m[0], f[0]))
-    }).unzip();
-    let inactive: Vec<_> = parts.iter().map(|part| part.n == 0).collect();
+    let (mut m, mut f): (Vec<_>, Vec<_>) = pairs
+        .iter()
+        .map(|pair| {
+            pair.as_ref()
+                .map_or((F128::ZERO, F128::ZERO), |(m, f)| (m[0], f[0]))
+        })
+        .unzip();
+    let inactive: Vec<_> = counts.iter().map(|&count| count == 0).collect();
     if inactive.iter().any(|&selected| selected) {
         let _inactive_span = tracing::info_span!("Contraction inactive matrices").entered();
         // Keep every matrix value for the component-axis product. Inactive
         // matrices can pair with active sources after interpolation off-cube.
-        let values = s.key.program.matrices.source_contractions(
-            s.program, ops, &scalars(&u), &inactive,
-        ).unwrap_or_else(|error| {
-            crate::error::must_not_happen(crate::ErrorPath::Proving, error)
-        });
+        let values = s
+            .key
+            .program
+            .matrices
+            .source_contractions(s.program, ops, &scalars(&u), &inactive)
+            .unwrap_or_else(|error| {
+                crate::error::must_not_happen(crate::ErrorPath::Proving, error)
+            });
         for (component, value) in values.into_iter().enumerate() {
             if inactive[component] {
                 m[component] = native(value) * eqz[component];
@@ -135,8 +164,8 @@ pub(super) fn universal(
     }
     m.resize(1 << s.z(), F128::ZERO);
     f.resize(m.len(), F128::ZERO);
-    let (z, m, _) = tracing::info_span!("Contraction component product")
-        .in_scope(|| poly::product(ps, m, f));
+    let (z, m, _) =
+        tracing::info_span!("Contraction component product").in_scope(|| poly::product(ps, m, f));
     ps.add_scalar(m);
     let ex = eq_table(&u[1..]);
     let ez = eq_table(&z);

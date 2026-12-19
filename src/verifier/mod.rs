@@ -16,6 +16,8 @@ pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 pub mod component;
 mod execution;
+#[cfg(feature = "word-chiplets")]
+pub(crate) mod raw_single;
 mod extract;
 pub use extract::ExtractedVerifier;
 #[cfg(feature = "bitz")]

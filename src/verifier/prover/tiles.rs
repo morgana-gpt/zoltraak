@@ -59,7 +59,7 @@ fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
 /// Integrate the high coordinates of each tile first. The first rounds can
 /// then run on small tables in cache. Once their challenges are known, the
 /// donor bit-fold kernel binds a whole group of source words in one pass.
-fn bits<const LANES: usize, const BYTES: usize>(
+pub(super) fn bits<const LANES: usize, const BYTES: usize>(
     ps: &mut ProverState,
     stack: &[F64],
     width: usize,
