@@ -54,17 +54,6 @@ pub struct LifecycleFacts {
     pub before_journal: Option<JournalFlags>,
     pub after_journal: Option<JournalFlags>,
 }
-#[derive(Clone, Debug, Serialize)]
-pub struct NativeCall {
-    /// Diagnostic native-advice identity, never a circuit owner or receipt ID.
-    pub host_frame: u64,
-    pub address: [u64; 3],
-    pub gas_in: u64,
-    pub gas_out: u64,
-    pub input: Vec<u8>,
-    pub output: Vec<u8>,
-    pub result: String,
-}
 pub struct ExtractedMessage {
     pub admission: AdmittedMessage,
     pub expected: PublicClaims,
@@ -77,7 +66,6 @@ pub struct ExtractedMessage {
     /// Exact saved events for the lifecycle coordinator, not replacement
     /// component visits or authoritative native receipts.
     pub lifecycle_events: Vec<Value>,
-    pub native_calls: Vec<NativeCall>,
 }
 
 /// One canonical pool shared by the whole block. Preparing a phase clones Bytes
@@ -281,19 +269,22 @@ impl<'a> AdmissionBlock<'a> {
             "ordinary root phase pair missing"
         );
         let calls = array(trace, "calls")?;
-        let start = one(
-            calls
-                .iter()
-                .filter(|e| e["event"] == "call" && e["parent_host_frame_id"].is_null()),
-            "root call",
-        )?;
+        // These compact facts are recorded independently of debug call/byte
+        // budgets. A missing pair requires fresh internal execution advice.
+        let start = trace
+            .get("root_call_start")
+            .context("missing compact root call start")?;
+        let end = trace
+            .get("root_call_end")
+            .context("missing compact root call end")?;
         let frame: u64 = field(start, "host_frame_id")?;
-        let end = one(
-            calls
-                .iter()
-                .filter(|e| e["event"] == "call_end" && e["host_frame_id"].as_u64() == Some(frame)),
-            "root call end",
-        )?;
+        ensure!(
+            start["schema_version"] == 1 && end["schema_version"] == 1
+                && start["event"] == "call"
+                && start.get("parent_host_frame_id") == Some(&Value::Null)
+                && end["event"] == "call_end" && field::<u64>(end, "host_frame_id")? == frame,
+            "root call record identity differs"
+        );
         ensure!(
             field::<Address>(start, "caller")? == caller
                 && field::<Address>(start, "storage_address")? == target
@@ -305,10 +296,15 @@ impl<'a> AdmissionBlock<'a> {
             "root call kind differs"
         );
         ensure!(
-            field::<Bytes>(start, "input")?.as_ref() == signed.input().as_ref()
+            field::<Bytes>(transaction, "input")?.as_ref() == signed.input().as_ref()
+                && field::<u64>(start, "input_bytes")? == u64::try_from(signed.input().len())?
                 && uint(&start["apparent_value"])? == signed.value()
                 && uint(&start["transfer_value"])? == signed.value(),
             "root input/value differs from signed transaction"
+        );
+        ensure!(
+            field::<B256>(start, "input_hash")? == keccak256(signed.input()),
+            "root input hash differs"
         );
         let gas: u64 = field(start, "gas_limit")?;
         ensure!(
@@ -543,7 +539,6 @@ impl<'a> AdmissionBlock<'a> {
             .filter(|e| e["event"] == "create" || e["event"] == "create_end")
             .cloned()
             .collect();
-        let native_calls = native_calls(calls)?;
         let provider_input = ProviderInput {
             old_root: digest(old_root),
             new_root: digest(new_root),
@@ -560,7 +555,6 @@ impl<'a> AdmissionBlock<'a> {
             output,
             log_data,
             lifecycle_events,
-            native_calls,
         })
     }
 
@@ -805,42 +799,6 @@ impl FinalAuxiliary {
     }
 }
 
-fn native_calls(calls: &[Value]) -> Result<Vec<NativeCall>> {
-    calls
-        .iter()
-        .filter(|event| event["event"] == "call" && event["native"] == true)
-        .map(|event| {
-            let host_frame: u64 = field(event, "host_frame_id")?;
-            let end = one(
-                calls.iter().filter(|e| {
-                    e["event"] == "call_end" && e["host_frame_id"].as_u64() == Some(host_frame)
-                }),
-                "native call end",
-            )?;
-            ensure!(
-                end["output_capture_complete"] == true,
-                "native output bytes unavailable"
-            );
-            let input: Bytes = field(event, "input")?;
-            let output: Bytes = field(end, "output")?;
-            ensure!(
-                field::<u64>(event, "input_bytes")? == u64::try_from(input.len())?
-                    && field::<u64>(end, "output_bytes")? == u64::try_from(output.len())?,
-                "native candidate byte lengths differ"
-            );
-            Ok(NativeCall {
-                host_frame,
-                address: address(field(event, "code_address")?),
-                gas_in: field(event, "gas_limit")?,
-                gas_out: field(end, "gas_remaining")?,
-                input: input.to_vec(),
-                output: output.to_vec(),
-                result: field(end, "result")?,
-            })
-        })
-        .collect()
-}
-
 fn public_result(
     transaction: &Value,
     end: &Value,
@@ -862,19 +820,18 @@ fn public_result(
             && transaction["raw_refund_before_cap"].as_i64() == Some(refund),
         "root result gas/refund differ"
     );
-    ensure!(
-        end["output_capture_complete"] == true,
-        "root output bytes unavailable"
-    );
-    let output: Bytes = field(end, "output")?;
-    if transaction["output"].is_null() {
-        ensure!(halt && output.is_empty(), "missing non-halt result output");
+    // The transaction result carries the full upstream output independently of
+    // debug call capture. Its byte hash must match the compact root record.
+    let output: Bytes = if transaction["output"].is_null() {
+        ensure!(halt, "missing non-halt result output");
+        Bytes::new()
     } else {
-        ensure!(
-            field::<Bytes>(transaction, "output")? == output,
-            "root output differs"
-        );
-    }
+        field(transaction, "output")?
+    };
+    ensure!(
+        field::<B256>(end, "output_hash")? == keccak256(&output),
+        "root output hash differs"
+    );
     ensure!(
         field::<u64>(end, "output_bytes")? == u64::try_from(output.len())?,
         "root output size differs"
