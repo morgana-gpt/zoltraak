@@ -72,7 +72,45 @@ and native work have their own costs. Zero packs inside retained whole rows
 also remain work. This one block supplies little evidence for prioritizing a
 new tiling method over coverage and measured hot stages.
 
-## Next implementation work
+## Larger block selected for the next measurement
+
+The next payload is actual Ethproofs block **26,235,159**: **532 transactions**,
+**57,734,946 gas used** and a gas limit of **59,941,408**. It fills **96.32%**
+of its gas limit, compared with the smaller historical pilot above. The public
+input inventory contains 60 legacy, 463 type-2, six type-3 and three type-4
+transactions, plus 16 withdrawals.
+
+The downloaded inputs preserve every signed envelope. The input audit has
+authenticated the supplied account/storage paths against the parent state
+root, reproduced the canonical header hash, and matched transaction and
+withdrawal commitments. This establishes the selected input data, rather than
+its execution. Two witnessed accounts have unavailable initial code images;
+all direct transaction targets have their required initial code. Only one
+ancestor header is supplied. A replay must fail if it requests missing code
+or an unavailable historical hash.
+[Pinned input files, completed checks and remaining data limits](../benchmarks/real-transactions/ethproofs-public-inputs-v1/README.md).
+
+The next implementation steps are:
+
+1. Replay the whole block in a modern offline Ethereum executor, using its
+   mainnet fork and blob schedules, system calls and withdrawals. Check actual
+   execution outputs before generating RCS witnesses. This is a reference CPU
+   execution, separate from an RCS proof or semantic refinement theorem.
+2. Connect actual message inputs to the RCS frontend, keeping unsupported
+   paths explicit. Increasing the transaction count does not extend the old
+   Shanghai specialization to Osaka, blobs or authorization transactions.
+3. Generate one complete witness inventory, then measure that same inventory
+   with the original single tiling and Rs64 at **4 and 24 workers**, serially.
+   Report process CPU time, wall time, speedup and weighted component use.
+   Keep witness generation and setup separate from the pack/prove interval.
+
+The [paired measurement runner](../benchmarks/real-transactions/message_aggregate_scaling.md)
+is implemented as source, but has not been built or run. It retains the fixed
+historical source/key checks. It therefore cannot substitute for the missing
+execution/frontend work or authorize a new execution domain. There are no
+larger-block execution, proof, utilization or throughput results yet.
+
+## Further implementation work
 
 Keep the original backend while collecting additional real blocks with
 different storage, call and opcode distributions. Measure the same weighted
