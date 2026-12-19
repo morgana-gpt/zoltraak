@@ -16,10 +16,11 @@ path = "src/main.rs"
 
 [features]
 default = ["prover"]
-prover = ["rcs/prover"]
+prover = ["rcs/prover", "dep:parallel"]
 
 [dependencies]
 rcs = { path = "../..", default-features = false, features = ["bitz"] }
+parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 anyhow = "=1.0.102"
 alloy-consensus = { version = "=2.0.0", features = ["k256", "serde"] }
 alloy-eips = { version = "=2.0.0", features = ["serde", "sha2"] }

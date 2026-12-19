@@ -5,8 +5,10 @@
 use super::{
     execute::{self, OpcodePreparation},
     inputs::CompiledPureDirectory,
+    provider::{NodePreimages, ProviderInput},
+    provider_deferred,
     resources::{self, Ledger, ResourceKey},
-    root::{self, CatalogueState, ProviderJobs, RootCompletion, RootEntryJob},
+    root::{self, CatalogueState, ProviderJobs, RootCompletion, RootEntry, RootEntryJob},
 };
 use crate::{
     Error, ErrorPath, ErrorType, Result,
@@ -415,7 +417,7 @@ pub fn generate(
     job: RootEntryJob,
     expected: PublicClaims,
     make_provider_jobs: impl FnOnce(&CatalogueState) -> Result<ProviderJobs>,
-    mut native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
 ) -> Result<message_plan::MessageExecution> {
     expected.check()?;
     let directories = directories(program, names, raw_circuits_json)?;
@@ -423,6 +425,122 @@ pub fn generate(
     let initial_allocator = job.initial_allocator;
     let (old_root, new_root) = (job.old_root, job.new_root);
     let entry = root::generate(program, names, job, make_provider_jobs)?;
+    execute_entry(
+        program,
+        names,
+        &directories,
+        &compiled,
+        entry,
+        initial_allocator,
+        old_root,
+        new_root,
+        expected,
+        native_output,
+        |_, _| Ok(()),
+    )
+}
+
+/// Canonical candidate with deferred P/Q authentication. Initial P KV rows are
+/// tentative WG advice, not component emissions or extra boundaries. The real
+/// trie producer executes after all runtime/root rollback work, checks those
+/// rows exactly, and uses actual final handles, histories and allocator. No
+/// MessageWitness is returned before complete typed replay/global closure.
+pub fn generate_deferred(
+    program: &Program,
+    names: &[String],
+    raw_circuits_json: &str,
+    job: RootEntryJob,
+    expected: PublicClaims,
+    input: &ProviderInput,
+    nodes: &NodePreimages,
+    native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+) -> Result<message_plan::MessageExecution> {
+    Generator::new(program, names, raw_circuits_json)?.generate_deferred(
+        job,
+        expected,
+        input,
+        nodes,
+        native_output,
+    )
+}
+
+/// Immutable program preparation shared by all messages. Resource state and
+/// provider facts remain per-message; parsed circuits and pure-call checks do
+/// not need to be reconstructed for each transaction.
+pub struct Generator<'program> {
+    program: &'program Program,
+    names: &'program [String],
+    directories: Directories,
+    compiled: CompiledPureDirectory<'program>,
+}
+impl<'program> Generator<'program> {
+    pub fn new(
+        program: &'program Program,
+        names: &'program [String],
+        raw_circuits_json: &str,
+    ) -> Result<Self> {
+        let directories = directories(program, names, raw_circuits_json)?;
+        let compiled = CompiledPureDirectory::new(program, names, &directories.pure_roots)?;
+        Ok(Self {
+            program,
+            names,
+            directories,
+            compiled,
+        })
+    }
+
+    pub fn generate_deferred(
+        &self,
+        job: RootEntryJob,
+        expected: PublicClaims,
+        input: &ProviderInput,
+        nodes: &NodePreimages,
+        native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    ) -> Result<message_plan::MessageExecution> {
+        let (program, names) = (self.program, self.names);
+        expected.check()?;
+        require(
+            job.old_root == input.old_root && job.new_root == input.new_root,
+            "deferred provider roots differ from literal message job",
+        )?;
+        let initial_allocator = job.initial_allocator;
+        let (old_root, new_root) = (job.old_root, job.new_root);
+        let provider_deferred::DeferredEntry { entry, tentative } =
+            root::generate_deferred(program, names, job, input)?;
+        execute_entry(
+            program,
+            names,
+            &self.directories,
+            &self.compiled,
+            entry,
+            initial_allocator,
+            old_root,
+            new_root,
+            expected,
+            native_output,
+            |ledger, steps| {
+                steps.extend(provider_deferred::finish(
+                    program, names, ledger, input, nodes, &tentative,
+                )?);
+                Ok(())
+            },
+        )
+    }
+}
+
+fn execute_entry(
+    program: &Program,
+    names: &[String],
+    directories: &Directories,
+    compiled: &CompiledPureDirectory<'_>,
+    entry: RootEntry,
+    initial_allocator: [u64; 2],
+    old_root: [u64; 4],
+    new_root: [u64; 4],
+    expected: PublicClaims,
+    mut native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    finish_provider: impl FnOnce(&mut Ledger, &mut Vec<Value>) -> Result<()>,
+) -> Result<message_plan::MessageExecution> {
     let mut ledger = entry.ledger()?;
     let lease = ledger
         .owned
@@ -497,7 +615,7 @@ pub fn generate(
                 names,
                 &directories.resources,
                 &directories.pure,
-                &compiled,
+                compiled,
                 &ledger,
             )? {
                 OpcodePreparation::NeedsResources(requested) => {
@@ -521,6 +639,15 @@ pub fn generate(
             && ledger.pending.is_none()
             && ledger.control.is_empty(),
         "message completion retains a private owned frontier",
+    )?;
+    finish_provider(&mut ledger, &mut steps)?;
+    require(
+        ledger.owned.len() == 1
+            && ledger.owned.contains_key(&27)
+            && ledger.pending.is_none()
+            && ledger.control.is_empty()
+            && ledger.child_leases.is_empty(),
+        "provider finish retained a private owned frontier",
     )?;
     // Even untouched demands need their real zero-word anchor. Refresh every
     // scratch group after public hashing has advanced its actual source rows.
