@@ -1,26 +1,31 @@
 This crate is the generic internal EVM execution/advice stage of witness
 generation. A block is data, not an adapter or a source-code specialization.
-The canonical integration location is tools/evm: one generic EVM entrypoint,
-with execution as an internal library. The root will transplant/rename this
-isolated source during cleanup; this branch does not move shared paths or add
-another public adapter. Native advice is not RCS proof authority. The original
-single-tiling/Rs64 backend is unchanged.
-
-The CLI is:
+The active package/binary is zoltraak-evm in tools/evm; its Rust library is
+zoltraak_evm. Execution is an internal library stage, and the only command is:
 
 ```text
-mainnet-osaka INPUT_JSON INPUT_SHA256 FRESH_OUTPUT [HISTORY_JSON HISTORY_SHA256]
+zoltraak-evm mainnet-osaka BLOCK_INPUT_JSON INPUT_SHA256 FRESH_OUTPUT [HISTORY_JSON HISTORY_SHA256]
 ```
 
-`INPUT_SHA256` and the optional independent history byte pin are reproducibility
-inputs, not hardcoded execution policy. The input object has schema_version1,
-raw_block_rlp, and the standard ExecutionWitness object containing state node
-preimages, code bytes and ancestor headers. Witness keys are not an account
-inventory or a source of default values. Optional redundant block_hash,
-raw_header_rlp and raw_signed_transactions fields are checked against the signed
-block; they are not required to execute it. No block number, transaction count,
-block hash or selected input SHA is fixed in the execution logic. No scalar
-Prestate fact JSON or prepopulated per-block account list is required.
+The standard BlockInput JSON has exactly these top-level fields:
+
+| Field | Value |
+|---|---|
+| schema_version | integer 1 |
+| raw_block_rlp | 0x-prefixed canonical signed-block RLP, including its header and body |
+| execution_witness | upstream ExecutionWitness with state, codes, keys and headers arrays of 0x-prefixed bytes |
+
+Unknown top-level fields are rejected. The signed block supplies its own
+number, transaction count, hash commitments and fork context. All transaction
+bytes come from that block. There are no alternate field names or redundant
+header/transaction/hash inputs. An older downloaded manifest can be normalized
+once as data to these three fields; execution has no source branch for it.
+INPUT_SHA256 and the optional independent history byte pin are reproducibility
+inputs, not execution constants. No scalar Prestate JSON, selected account list,
+RPC view, external trace or expected state-delta file is an execution input.
+Witness keys are not an account inventory or a source of default values.
+Native advice is not a complete RCS witness or proof; the original single-tiling
+Rs64 backend is unchanged.
 
 The parent header must be present and hash-link to the actual block parent.
 The optional history JSON supplies additional raw ancestor headers with its
@@ -93,25 +98,25 @@ source identity; the resolved lock records the exact commit. The source-only
 metadata gate resolved 416 packages including this local crate, with exactly
 one Reth git identity, one Revm38/state11.0.1/bytecode10.0.0 graph and one shared
 Alloy primitives1.6.0. Cargo.lock SHA256 is
-34be9857c07c581fc91dcfd744e1300208794aef08171e5b9e444020195054a2.
-Registry checksums and transitive versions are in Cargo.lock. No previously
-locked registry package/version/checksum was removed by this resolution.
+22940e1d2233ead845b89895711fcf341867e73f3b5cef2e3b498fc084402b58.
+Registry checksums and transitive versions are in Cargo.lock. The canonical
+move changes only the local root package name; every dependency record is
+exactly identical to the preceding generic source lock.
 As in the publisher graph, the Revm database has alloy-eips1.8.3 while the
 executor uses2.0.0; shared primitives and Revm resolve once.
-No optional balance/gas/base-fee/EIP3607 checks
-are disabled by this adapter.
+No optional balance/gas/base-fee/EIP3607 checks are disabled.
 
 Outputs retain per-transaction opcode/call traces, bounded resource ranges and
 blobs, flat logs, full address-keyed transaction deltas and source-labelled
 system state effects. Decoded envelope gas/fee/input/access/authorization/blob
 fields accompany the original signed bytes. Actual ResultGas floor/refund
 components are separate from root uncapped refund/remaining gas. No Shanghai
-fee inversion fabricates modern P/Q cuts. `source_candidate_sha256` is an input
-byte identity, not an RPC bundle hash; canonical RPC-view identity remains
-unassigned until an actual common data view is produced. Raw proof nodes remain
-in the original input's execution_witness.state.
+fee inversion fabricates modern P/Q cuts. `block_input_sha256` consistently
+identifies the supplied standard input bytes in reports, deltas, root stages
+and resource advice. Raw proof nodes remain in execution_witness.state; there
+is no RPC-view identity or future-wrapper placeholder.
 
-Root journal stages are neutral candidate facts with complete loaded code,
+Root journal stages are neutral native observations with complete loaded code,
 account/storage records and real warmth. Exact upstream source ordering:
 [pre-execution then inspected execution then fees](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/inspector/src/handler.rs#L58-L74),
 [root target/delegation load](https://github.com/bluealloy/revm/blob/d62933180e442319a93991fe4070dbeb466ef222/crates/handler/src/execution.rs#L12-L47),

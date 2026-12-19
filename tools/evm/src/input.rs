@@ -6,15 +6,10 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io::Read};
 #[derive(Deserialize)]
-pub struct Candidate {
+#[serde(deny_unknown_fields)]
+pub struct BlockInput {
     pub schema_version: u32,
     pub raw_block_rlp: Bytes,
-    #[serde(default)]
-    pub block_hash: Option<B256>,
-    #[serde(default)]
-    pub raw_header_rlp: Option<Bytes>,
-    #[serde(default)]
-    pub raw_signed_transactions: Option<Vec<Bytes>>,
     pub execution_witness: alloy_rpc_types_debug::ExecutionWitness,
 }
 /// Canonically decoded ancestor chain bound to one target header. Private
@@ -60,34 +55,9 @@ pub fn decode_exact<T: Decodable + Encodable>(raw: &[u8]) -> Result<T> {
     );
     Ok(value)
 }
-pub fn block(candidate: &Candidate) -> Result<Block<TxEnvelope>> {
-    let block: Block<TxEnvelope> = decode_exact(&candidate.raw_block_rlp)?;
-    ensure!(candidate.schema_version == 1, "input schema version");
-    if let Some(expected) = candidate.block_hash {
-        ensure!(
-            block.header.hash_slow() == expected,
-            "block hash label mismatch"
-        );
-    }
-    if let Some(raw) = &candidate.raw_header_rlp {
-        ensure!(
-            alloy_rlp::encode(&block.header) == raw.as_ref(),
-            "header bytes mismatch"
-        );
-    }
-    if let Some(raw) = &candidate.raw_signed_transactions {
-        use alloy_eips::Encodable2718;
-        ensure!(
-            raw.len() == block.body.transactions.len(),
-            "redundant signed-envelope count mismatch"
-        );
-        for (tx, bytes) in block.body.transactions.iter().zip(raw) {
-            ensure!(
-                tx.encoded_2718() == bytes.as_ref(),
-                "redundant signed envelope mismatch"
-            );
-        }
-    }
+pub fn block(block_input: &BlockInput) -> Result<Block<TxEnvelope>> {
+    let block: Block<TxEnvelope> = decode_exact(&block_input.raw_block_rlp)?;
+    ensure!(block_input.schema_version == 1, "input schema version");
     ensure!(
         block.header.block_access_list_hash.is_none() && block.header.slot_number.is_none(),
         "later fork header unsupported"
@@ -96,11 +66,11 @@ pub fn block(candidate: &Candidate) -> Result<Block<TxEnvelope>> {
 }
 
 pub fn history(
-    candidate: &Candidate,
+    block_input: &BlockInput,
     header: &Header,
     extra: Option<(&str, &str)>,
 ) -> Result<LinkedHistory> {
-    let mut raw = candidate.execution_witness.headers.clone();
+    let mut raw = block_input.execution_witness.headers.clone();
     ensure!(
         !raw.is_empty() && raw.len() <= 256,
         "bounded original history required"

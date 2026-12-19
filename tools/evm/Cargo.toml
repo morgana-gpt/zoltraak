@@ -1,8 +1,16 @@
 [package]
-name = "ethproofs-offline-replay"
+name = "zoltraak-evm"
 version = "0.1.0"
 edition = "2021"
 publish = false
+
+[lib]
+name = "zoltraak_evm"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zoltraak-evm"
+path = "src/main.rs"
 
 [workspace]
 

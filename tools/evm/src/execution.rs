@@ -65,7 +65,7 @@ pub fn execute_for_witness(
     witness: &ExecutionWitness,
     history: LinkedHistory,
     out: &Path,
-    candidate_sha: &str,
+    input_sha256: &str,
     extra: Option<(&str, &str)>,
 ) -> Result<Value> {
     match profile {
@@ -160,7 +160,7 @@ pub fn execute_for_witness(
     write(
         out.join("pre-execution-effects.json"),
         &json!({"schema_version":1,
-        "scope":"candidate upstream system-state effects; no RCS authority","changes":std::mem::take(&mut *hooks.lock().unwrap())}),
+        "scope":"upstream system-state effects; no RCS authority","changes":std::mem::take(&mut *hooks.lock().unwrap())}),
     )?;
     let mut summaries = Vec::new();
     let mut cumulative = 0u64;
@@ -176,7 +176,7 @@ pub fn execute_for_witness(
                     executor
                         .evm_mut()
                         .inspector_mut()
-                        .finish(out, index, hash, candidate_sha)?;
+                        .finish(out, index, hash, input_sha256)?;
                 write(
                     out.join("failed-transaction.json"),
                     &json!({"index":index,"hash":hash,
@@ -208,7 +208,7 @@ pub fn execute_for_witness(
             "calldata_floor_gas":result.gas().floor_gas(),
             "output":result.output(),"logs":result.logs().iter().map(|log|json!({
                 "address":log.address,"topics":log.data.topics(),"data":log.data.data})).collect::<Vec<_>>(),
-            "scope":"actual upstream user transaction; candidate WG inputs, not RCS validation"});
+            "scope":"actual upstream user transaction; internal WG advice, not RCS validation"});
         let gas = executor.commit_transaction(executed)?;
         executor.evm().db().check()?;
         cumulative = cumulative
@@ -216,18 +216,17 @@ pub fn execute_for_witness(
             .context("gas sum overflow")?;
         row["cumulative_charged_gas"] = json!(cumulative);
         row["host_execution_ms"] = json!(tx_started.elapsed().as_secs_f64() * 1000.0);
-        let observed =
-            executor
-                .evm_mut()
-                .inspector_mut()
-                .finish(out, index, hash, candidate_sha)?;
+        let observed = executor
+            .evm_mut()
+            .inspector_mut()
+            .finish(out, index, hash, input_sha256)?;
         row["raw_refund_before_cap"] = observed["raw_refund_before_cap"].clone();
         row["unused_execution_gas"] = observed["unused_execution_gas"].clone();
         write(
             out.join(format!("root-stages-{index:02}.json")),
             &json!({"schema_version":1,
-            "transaction_index":index,"transaction_hash":hash,"source_candidate_sha256":candidate_sha,
-            "scope":"readonly native journal stages; candidate advice, no RCS authority",
+            "transaction_index":index,"transaction_hash":hash,"block_input_sha256":input_sha256,
+            "scope":"readonly native journal stages; native advice, no RCS authority",
             "stages":observed["root_stages"]}),
         )?;
         let complete =
@@ -240,13 +239,13 @@ pub fn execute_for_witness(
         write(
             out.join(format!("state-delta-{index:02}.json")),
             &json!({"schema_version":1,
-            "source_candidate_sha256":candidate_sha,"transaction_index":index,"transaction_hash":hash,
+            "block_input_sha256":input_sha256,"transaction_index":index,"transaction_hash":hash,
             "accounts":changes,"scope":"actual full upstream transaction delta including fees; before post-block system calls/withdrawals"}),
         )?;
         write(
             out.join(format!("state-hooks-{index:02}.json")),
             &json!({"schema_version":1,
-            "changes":std::mem::take(&mut *hooks.lock().unwrap()),"candidate_advice_only":true}),
+            "changes":std::mem::take(&mut *hooks.lock().unwrap()),"native_advice_only":true}),
         )?;
         summaries.push(json!({"index":index,"hash":hash,"capture_complete":complete,
             "known_frontiers":frontier_count,"charged_gas":gas.tx_gas_used(),"saved_rcs_witness_complete":false}));
@@ -281,7 +280,7 @@ pub fn execute_for_witness(
     write(
         out.join("post-execution-effects.json"),
         &json!({"schema_version":1,
-        "changes":std::mem::take(&mut *hooks.lock().unwrap()),"candidate_advice_only":true}),
+        "changes":std::mem::take(&mut *hooks.lock().unwrap()),"native_advice_only":true}),
     )?;
     write(
         out.join("final-account-changes.json"),
@@ -300,7 +299,7 @@ pub fn execute_for_witness(
     )?;
     let complete = summaries.iter().all(|r| r["capture_complete"] == true);
     let report = json!({"schema_version":1,"scope":"internal WG advice emitter and separate native reference comparisons; no RCS proof",
-        "candidate_sha256":candidate_sha,"parent_state_root":parent.state_root,"mpt_witness_root_checked_by_upstream":true,
+        "block_input_sha256":input_sha256,"parent_state_root":parent.state_root,"mpt_witness_root_checked_by_upstream":true,
         "supplemental_history":extra.map(|(path,sha)|json!({"path":path,"sha256":sha})),
         "block_number":block.header.number,"block_hash":actual_block_hash,"transaction_count":txs.len(),
         "spec":"OSAKA","reth_revision":"d58c6e3d0723a28f655e89da83c3738e47dcc364",
@@ -309,8 +308,8 @@ pub fn execute_for_witness(
             "max_blobs_per_tx":params.max_blobs_per_tx,"blob_base_cost":params.blob_base_cost},
         "gas_used":result.gas_used,"blob_gas_used":result.blob_gas_used,"receipt_root":receipt_root,
         "actual_block_blob_base_fee":actual_blob_price.map(|v|v.to_string()),
-        "canonical_rpc_view_sha256":Value::Null,
-        "proof_node_source":{"candidate_sha256":candidate_sha,"json_path":"execution_witness.state"},
+
+        "proof_node_source":{"block_input_sha256":input_sha256,"json_path":"execution_witness.state"},
         "logs_bloom":bloom,"requests_hash":requests_hash,"strict_db_reads":db.reads,
         "transactions":summaries,"all_user_capture_complete":complete,
         "pre_post_system_effects_recorded":true,"system_opcode_traces_recorded":false,

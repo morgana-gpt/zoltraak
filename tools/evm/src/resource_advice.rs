@@ -625,7 +625,13 @@ impl ResourceAdvice {
     pub fn unsupported(&mut self, reason: &str) {
         self.error.get_or_insert_with(|| reason.to_owned());
     }
-    pub fn write(self, path: &Path, index: usize, tx_hash: B256, bundle: &str) -> Result<bool> {
+    pub fn write(
+        self,
+        path: &Path,
+        index: usize,
+        tx_hash: B256,
+        input_sha256: &str,
+    ) -> Result<bool> {
         let complete = self.error.is_none()
             && self.pending.is_empty()
             && self.calls.is_empty()
@@ -648,7 +654,7 @@ impl ResourceAdvice {
         fs::write(
             path.join(format!("resource-advice-{index:02}.json")),
             serde_json::to_vec_pretty(&json!({
-            "schema_version":1,"source_candidate_sha256":bundle,"canonical_rpc_view_sha256":Value::Null,
+            "schema_version":1,"block_input_sha256":input_sha256,
             "transaction_index":index,"transaction_hash":tx_hash,
             "scope":"read-only host resource advice; no RCS clocks, component visits or authenticated witness claim",
             "complete":complete,"error":self.error,"pending_steps":self.pending.len(),"pending_calls":self.calls.len(),

@@ -42,7 +42,7 @@ fn journal_stage(c:&EthEvmContext<&mut StrictDb>, stage:&str)->Value {
     json!({"stage":stage,"journal_transaction_id":j.transaction_id,"journal_depth":j.depth,
         "journal_entries":j.journal.len(),"accounts":accounts,"logs":j.logs,
         "preloaded_precompile_addresses":precompiles,"preloaded_coinbase":j.warm_addresses.coinbase(),
-        "preloaded_access_list":access,"candidate_commit_projection":crate::execution::delta(&j.state),
+        "preloaded_access_list":access,"journal_commit_projection":crate::execution::delta(&j.state),
         "standalone_authenticated_state_root":false,"rcs_authority":false})
 }
 #[derive(Default)]
@@ -59,12 +59,12 @@ impl Trace {
         if self.calls.len() < MAX_CALLS { self.calls.push(value); }
         else { self.error.get_or_insert_with(||"call trace cap reached; partial trace".into()); }
     }
-    pub fn finish(&mut self, path:&Path,index:usize,hash:B256,bundle:&str) -> Result<Value> {
+    pub fn finish(&mut self, path:&Path,index:usize,hash:B256,input_sha256:&str) -> Result<Value> {
         self.enabled=false;
         let complete=self.error.is_none() && self.frames.is_empty() && self.steps.len() as u64==self.total;
-        let resource_complete=if let Some(a)=self.advice.take(){a.write(path,index,hash,bundle)?}else{false};
+        let resource_complete=if let Some(a)=self.advice.take(){a.write(path,index,hash,input_sha256)?}else{false};
         let report=json!({"schema_version":1,"transaction_index":index,"transaction_hash":hash,
-            "scope":"candidate internal WG advice, not RCS proof authority","trace_complete":complete,
+            "scope":"internal WG advice, not RCS proof authority","trace_complete":complete,
             "resource_capture_complete":resource_complete,"error":self.error,"steps_total":self.total,
             "steps":self.steps,"calls":self.calls,"known_unsupported_frontiers":self.frontiers,
             "raw_refund_before_cap":self.root_refund,"unused_execution_gas":self.root_unused,
