@@ -1,7 +1,7 @@
 //! Authenticated lazy witness reads plus a separate mutable execution overlay.
 use alloy_primitives::{b256, keccak256, Address, Bytes, B256, KECCAK256_EMPTY, U256};
 use alloy_rpc_types_debug::ExecutionWitness;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, ensure, Result};
 use reth_trie_common::{HashedPostState, HashedStorage};
 use revm::{
     database_interface::DBErrorMarker,
@@ -13,9 +13,13 @@ use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
+    panic::{catch_unwind, AssertUnwindSafe},
     sync::Arc,
 };
-use tries::default::StatelessSparseTrie;
+use tries::{zeth::SparseState, StatelessTrie};
+
+#[cfg(panic = "abort")]
+compile_error!("witness trie errors require panic=unwind for the upstream missing-node boundary");
 
 #[derive(Debug, Clone)]
 pub struct Missing(pub String);
@@ -26,6 +30,28 @@ impl fmt::Display for Missing {
 }
 impl std::error::Error for Missing {}
 impl DBErrorMarker for Missing {}
+/// The pinned trie distinguishes a proved exclusion (Ok(None)/zero) from an
+/// unresolved Digest (panic). Preserve that distinction as an ordinary error.
+/// An operation that mutates the trie must never be retried after this error.
+fn trie_operation<T, E: fmt::Display>(
+    label: &str,
+    f: impl FnOnce() -> std::result::Result<T, E>,
+) -> std::result::Result<T, Missing> {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(Ok(value)) => Ok(value),
+        Ok(Err(error)) => Err(Missing(format!("{label}: {error}"))),
+        Err(payload) => {
+            let detail = payload
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
+                .unwrap_or("non-string upstream panic");
+            Err(Missing(format!(
+                "{label}: upstream witness failure: {detail}"
+            )))
+        }
+    }
+}
 #[derive(Clone, Debug)]
 pub struct KnownAccount {
     pub info: AccountInfo,
@@ -33,31 +59,29 @@ pub struct KnownAccount {
     pub complete_empty_base: bool,
 }
 fn base_account(
-    base: &StatelessSparseTrie,
+    base: &SparseState,
     address: Address,
 ) -> std::result::Result<Option<KnownAccount>, Missing> {
-    base.account(address)
-        .map(|a| {
-            a.map(|a| KnownAccount {
-                info: AccountInfo {
-                    nonce: a.nonce,
-                    balance: a.balance,
-                    code_hash: a.code_hash,
-                    account_id: None,
-                    code: None,
-                },
-                slots: BTreeMap::new(),
-                complete_empty_base: a.storage_root
-                    == b256!("56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"),
-            })
+    trie_operation(&format!("MPT_ACCOUNT {address}"), || base.account(address)).map(|a| {
+        a.map(|a| KnownAccount {
+            info: AccountInfo {
+                nonce: a.nonce,
+                balance: a.balance,
+                code_hash: a.code_hash,
+                account_id: None,
+                code: None,
+            },
+            slots: BTreeMap::new(),
+            complete_empty_base: a.storage_root
+                == b256!("56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"),
         })
-        .map_err(|e| Missing(format!("MPT_ACCOUNT {address}: {e}")))
+    })
 }
 /// Immutable transaction-start view. Unknown cache entries still require an
 /// authenticated trie lookup; absence in this map is never absence in state.
 #[derive(Clone, Debug)]
 pub struct Snapshot {
-    base: Arc<StatelessSparseTrie>,
+    base: Arc<SparseState>,
     accounts: BTreeMap<Address, Option<KnownAccount>>,
     codes: BTreeMap<B256, Bytecode>,
 }
@@ -78,9 +102,9 @@ impl Snapshot {
         if a.complete_empty_base {
             return Ok(U256::ZERO);
         }
-        self.base
-            .storage(address, key)
-            .map_err(|e| Missing(format!("MPT_STORAGE {address} {key:#x}: {e}")))
+        trie_operation(&format!("MPT_STORAGE {address} {key:#x}"), || {
+            self.base.storage(address, key)
+        })
     }
     pub fn code(&self, hash: B256) -> std::result::Result<Bytes, Missing> {
         self.codes
@@ -91,7 +115,7 @@ impl Snapshot {
 }
 #[derive(Debug)]
 pub struct StrictDb {
-    base: Arc<StatelessSparseTrie>,
+    base: Arc<SparseState>,
     pub accounts: BTreeMap<Address, Option<KnownAccount>>,
     pub codes: BTreeMap<B256, Bytecode>,
     pub block_hashes: BTreeMap<u64, B256>,
@@ -110,10 +134,26 @@ impl StrictDb {
         // Return an ordinary error before upstream's infallible code constructor
         // can encounter malformed code. Neither path synthesizes missing code.
         for raw in &witness.codes {
-            Bytecode::new_raw_checked(raw.clone())?;
+            trie_operation("MPT_CODE", || Bytecode::new_raw_checked(raw.clone()))?;
         }
-        let (base, codes) =
-            StatelessSparseTrie::new(witness, parent_root).map_err(|e| anyhow!("{e}"))?;
+        ensure!(
+            parent_root
+                == b256!("56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421")
+                || witness
+                    .state
+                    .iter()
+                    .any(|raw| keccak256(raw) == parent_root),
+            "parent state root preimage missing"
+        );
+        let (mut base, codes) =
+            trie_operation("MPT_WITNESS", || SparseState::new(witness, parent_root))?;
+        let initial_root = trie_operation("MPT_PARENT_ROOT", || {
+            base.calculate_state_root(HashedPostState::default())
+        })?;
+        ensure!(
+            initial_root == parent_root,
+            "authenticated parent state root mismatch"
+        );
         let mut codes = codes.into_iter().collect::<BTreeMap<_, _>>();
         codes.entry(KECCAK256_EMPTY).or_default();
         Ok(Self {
@@ -177,8 +217,13 @@ impl StrictDb {
         let base = Arc::get_mut(&mut self.base).ok_or_else(|| {
             anyhow!("transaction-start snapshot still alive at final root reconstruction")
         })?;
-        base.calculate_state_root(state)
-            .map_err(|e| anyhow!("final state root update: {e}"))
+        let result = trie_operation("MPT_FINAL_ROOT", || base.calculate_state_root(state));
+        if let Err(error) = &result {
+            // The upstream update may already have applied some changes. Never
+            // permit another database operation after a failed terminal update.
+            self.commit_error = Some(error.clone());
+        }
+        result.map_err(Into::into)
     }
     pub fn final_changes(&self) -> BTreeMap<String, Value> {
         self.dirty.iter().map(|address|{
@@ -220,10 +265,9 @@ impl Database for StrictDb {
         if a.complete_empty_base {
             return Ok(U256::ZERO);
         }
-        let value = self
-            .base
-            .storage(address, key)
-            .map_err(|e| Missing(format!("MPT_STORAGE {address} {key:#x}: {e}")))?;
+        let value = trie_operation(&format!("MPT_STORAGE {address} {key:#x}"), || {
+            self.base.storage(address, key)
+        })?;
         self.accounts
             .get_mut(&address)
             .unwrap()

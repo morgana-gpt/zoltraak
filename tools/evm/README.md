@@ -37,14 +37,24 @@ from the actual parent.
 Missing requested history is an error. Header linkage is not a consensus claim.
 
 State lookups reuse the publisher-pinned public
-[StatelessSparseTrie](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/default.rs#L25-L104)
+[SparseState](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/zeth.rs#L115-L172)
 from paradigmxyz/stateless at e5480e71a8031641ff471cad9dc482a7a14b32d5.
-Construction reveals/authenticates the supplied sparse node forest against the
-actual parent stateRoot. Account/storage queries distinguish proved absence
-from an incomplete witness. This crate introduces no new trie traversal or
-proof algorithm. The upstream WitnessDatabase wrapper is crate-private; the
-existing local StrictDb therefore wraps the public reader with its own runtime
-commit overlay and code/history maps.
+This is the existing Zeth implementation in the same pinned tries package,
+not a new trie algorithm, dependency, vendor fork or input format. The default
+Reth V2 converter drops a standalone divergent extension when its child branch
+is not supplied, although that node already proves exclusion. Zeth retains the
+literal extension and unresolved child digest: a path divergence yields proved
+absence, whereas descending into an unresolved digest panics upstream.
+
+StrictDb catches constructor/account/storage/final-update panics and converts
+them to explicit errors. It never substitutes zero for an unknown digest.
+Building with panic=abort is rejected so that this error boundary cannot be
+silently disabled. The nonempty parent root must have an actual supplied
+preimage, and the constructed root is compared to the parent header. All node
+and code preimages are hash-indexed by the upstream constructor. The execution
+overlay and immutable transaction-start snapshots remain separate from the
+anchored parent trie. A failed final update latches a terminal database error;
+execution returns immediately and no partially updated trie is reused.
 
 The initial account cache is empty. `basic` and `storage` lazily query the
 anchored trie, then retain runtime values independently of the immutable base.
@@ -56,7 +66,7 @@ post-execution systems and withdrawals have committed, the terminal update
 projects only dirty accounts and actual writes to upstream HashedPostState.
 HashedStorage.wiped preserves resets/deletions/recreation, and explicit zero
 writes remain deletions of storage leaves. Upstream
-[calculate_state_root](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/default.rs#L279-L342)
+[calculate_state_root](https://github.com/paradigmxyz/stateless/blob/e5480e71a8031641ff471cad9dc482a7a14b32d5/crates/tries/src/zeth.rs#L174-L226)
 applies those changes to the same authenticated sparse trie. It must equal the
 header stateRoot before execution returns success. The expected root is never
 an update input. Missing update paths and outstanding transaction snapshots
@@ -148,7 +158,10 @@ alloy-tx-macros2.0.0 and alloy-trie0.9.5. No direct dependency version changed.
 The only local API correction borrows withdrawals as a slice; unused imports
 were removed. No third-party source was patched.
 
-No actual block execution, replay, tests or proof has run for this tool yet.
+The first actual default-reader execution stopped at a supplied divergent-
+extension exclusion proof. The Zeth-reader substitution described above is
+source-only and awaits its own coordinated build and same-input execution.
+No completed-block execution or RCS proof is claimed.
 The library exposes the internal host-side
 `execute_for_witness(MainnetOsaka, signed_block, ExecutionWitness, LinkedHistory,
 output, provenance)` stage; the sole command is the thin data/pin I/O boundary.
