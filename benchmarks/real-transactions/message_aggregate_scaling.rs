@@ -209,10 +209,14 @@ fn root(value: &Value) -> Outcome<[u64; 4]> {
 }
 
 fn main() -> Outcome<()> {
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mut args = std::env::args().skip(1).collect::<Vec<_>>();
+    let root_process_cpu = args.first().is_some_and(|arg| arg == "--root-process-cpu");
+    if root_process_cpu {
+        args.remove(0);
+    }
     require(
         args.len() == 4,
-        "WORKERS(4|24) REQUEST REQUEST_SHA256 FRESH_OUTPUT",
+        "[--root-process-cpu] WORKERS(4|24) REQUEST REQUEST_SHA256 FRESH_OUTPUT",
     )?;
     let workers: usize = args[0].parse()?;
     require(
@@ -554,7 +558,11 @@ fn main() -> Outcome<()> {
         let pack = Clock::start()?;
         let (traced_header, words) = pack_frames(key.program(), &prepared.frames, vec![])?;
         let packing = pack.stop()?;
-        let trace = trace_profile::Profile::default();
+        let trace = if root_process_cpu {
+            trace_profile::Profile::with_root_process_cpu()?
+        } else {
+            trace_profile::Profile::default()
+        };
         let prove = Clock::start()?;
         let traced_proof = tracing::subscriber::with_default(trace.clone(), || {
             key.prove_owned(&prepared.statement, &traced_header, words)
@@ -573,12 +581,27 @@ fn main() -> Outcome<()> {
         )?;
         let verifying = verify.stop()?;
         let budget = message_batch_metrics::root_budget(trace.tree_report(), proving.wall_ms)?;
-        json!({"excluded_from_primary":true,"pack_ms":packing.wall_ms,
+        let mut diagnostic = json!({"excluded_from_primary":true,"pack_ms":packing.wall_ms,
             "pack_process_cpu_ms":packing.cpu_ms,"prove_after_pack_ms":proving.wall_ms,
             "prove_process_cpu_ms":proving.cpu_ms,"complete_producer_ms":complete.wall_ms,
             "producer_process_cpu_ms":complete.cpu_ms,"verify_ms":verifying.wall_ms,
             "verify_process_cpu_ms":verifying.cpu_ms,"proof_bytes_exact":true,"header_exact":true,"accepted":true,
-            "budget":budget,"spans":trace.report(),"span_paths":trace.tree_report(),"span_fields":trace.field_report()})
+            "budget":budget,"spans":trace.report(),"span_paths":trace.tree_report(),"span_fields":trace.field_report()});
+        if root_process_cpu {
+            let mut cpu = trace.root_process_cpu_report()?;
+            let sum = cpu["root_process_cpu_sum_ms"]
+                .as_f64()
+                .ok_or("root CPU total missing")?;
+            let residual = proving.cpu_ms - sum;
+            require(
+                residual >= -1e-6,
+                "root process CPU exceeds whole traced prove interval",
+            )?;
+            cpu["whole_traced_prove_process_cpu_ms"] = json!(proving.cpu_ms);
+            cpu["unspanned_process_cpu_ms"] = json!(residual);
+            diagnostic["root_process_cpu"] = cpu;
+        }
+        diagnostic
     };
     let measured = &samples[1..];
     let med = |field: &str| {

@@ -86,7 +86,7 @@ def run_bounded(command, log, timeout, workers, started):
                     signal.signal(sig, handler)
 
 
-def check_report(report, workers, messages):
+def check_report(report, workers, messages, root_process_cpu=False):
     common.require(report['accepted'] is True and report['messages'] == messages
         and report['workers'] == workers and report['source_components'] == 898
         and report['bridge_components'] == 912 and report['one_entry_count'] == 1
@@ -115,6 +115,21 @@ def check_report(report, workers, messages):
     common.require(report['changed_last_public_summary_rejected'] is True
         and report['changed_native_output_rejected'] is (True if report['native_receipts'] else None),
         'Actual public statement rejection control differs')
+
+    if root_process_cpu:
+        cpu = diagnostic['root_process_cpu']
+        common.require(cpu['nonoverlapping_roots_only'] is True and cpu['nested_cpu_summed'] is False
+            and cpu['root_process_cpu_sum_ms'] >= 0 and cpu['unspanned_process_cpu_ms'] >= -1e-6,
+            'Invalid root process CPU accounting')
+        wall_roots = {tuple(row['path']): row for row in diagnostic['budget']['all_nonoverlapping_roots']}
+        common.require({tuple(row['path']) for row in cpu['roots']} == set(wall_roots),
+            'Root CPU/wall inventories differ')
+        for row in cpu['roots']:
+            wall = wall_roots[tuple(row['path'])]
+            common.require(len(row['path']) == 1 and row['calls'] == wall['calls']
+                and row['inclusive_wall_ms'] == wall['inclusive_ms']
+                and row['process_cpu_ms'] >= 0 and row['average_busy_cores'] >= 0,
+                'Root process CPU/wall stage identity differs')
 
 
 def comparison(reports):
@@ -148,6 +163,8 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     for name in ('target-sha256', 'phases-sha256', 'witness-batch-manifest-sha256'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--root-process-cpu', action='store_true',
+        help='Opt in only for the separate diagnostic: nonoverlapping root process CPU+wall')
     parser.add_argument('--compile-timeout-seconds', type=int, default=900)
     parser.add_argument('--proof-timeout-seconds', type=int, default=7200)
     args = parser.parse_args()
@@ -231,9 +248,12 @@ def main():
         command += ['--extern', f'{alias}={libraries[target_name]}']
     for alias, info in extras.items():
         command += ['--extern', f"{alias}={info['path']}"]
+    if args.root_process_cpu:
+        command += ['--cfg', 'feature="root-process-cpu"']
     commands = [('compile_driver', command, args.compile_timeout_seconds, 4)]
     for workers in WORKER_MODES:
-        commands.append((f'workers_{workers}', [str(executable), str(workers),
+        commands.append((f'workers_{workers}', [str(executable),
+            *(['--root-process-cpu'] if args.root_process_cpu else []), str(workers),
             request_pin['path'], request_pin['sha256'], str(output / f'workers-{workers}')],
             args.proof_timeout_seconds, workers))
     manifest = dict(schema_version=1, scope=__doc__, completed=False, all_children_reaped=False,
@@ -257,6 +277,9 @@ def main():
         preparation_and_fee_transitions_proved=False, full_block_validity=False,
         execution_fork_compatibility_established=False, independent_native_crypto_checked=False,
         runs=[])
+    if args.root_process_cpu:
+        manifest['root_process_cpu'] = dict(enabled=True, diagnostic_only=True, nested_cpu_summed=False,
+            scope='Process CPU includes spinning/all pools; not useful-work utilization')
     save(output / 'manifest.json', manifest)
     resource.setrlimit(resource.RLIMIT_AS, (PARENT_CAP, TOTAL_CAP))
     reports = {}
@@ -285,7 +308,7 @@ def main():
             if phase.startswith('workers_'):
                 mode = output / f'workers-{workers}'
                 report = json.loads((mode / 'report.json').read_bytes())
-                check_report(report, workers, messages)
+                check_report(report, workers, messages, args.root_process_cpu)
                 common.pin(mode / 'proof.bin', report['proof_sha256'])
                 reports[workers] = report
                 if workers == 24:
@@ -294,7 +317,11 @@ def main():
                             'aggregate-validation.json'):
                         common.require(common.digest(output / 'workers-4' / name) == common.digest(mode / name),
                             f'Worker modes changed exact {name}')
-        save(output / 'comparison.json', comparison(reports))
+        compared = comparison(reports)
+        if args.root_process_cpu:
+            compared['diagnostic_root_process_cpu'] = dict(excluded_from_primary=True,
+                modes={str(workers): reports[workers]['diagnostic']['root_process_cpu'] for workers in WORKER_MODES})
+        save(output / 'comparison.json', compared)
         manifest['outputs'] = {str(path.relative_to(output)): common.pin(path)
             for workers in WORKER_MODES for path in (output / f'workers-{workers}').iterdir() if path.is_file()}
         manifest['outputs']['comparison.json'] = common.pin(output / 'comparison.json')
