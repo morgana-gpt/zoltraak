@@ -18,6 +18,7 @@ use crate::{
         declarations::{ScratchDeclarationJob, ScratchWord},
         message_plan::{self, MessagePlan},
         message_witness::MessageClaim,
+        native_receipt::NativeOutputV2,
         root_public::PublicClaims,
         validate,
     },
@@ -417,7 +418,7 @@ pub fn generate(
     job: RootEntryJob,
     expected: PublicClaims,
     make_provider_jobs: impl FnOnce(&CatalogueState) -> Result<ProviderJobs>,
-    native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    mut native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
 ) -> Result<message_plan::MessageExecution> {
     expected.check()?;
     let directories = directories(program, names, raw_circuits_json)?;
@@ -435,7 +436,27 @@ pub fn generate(
         old_root,
         new_root,
         expected,
-        native_output,
+        |packet, ledger| {
+            let raw = resources::native_control(packet)?;
+            let descriptor = ledger.read(4, raw[2], 0x100)?;
+            require(
+                raw[4..7] == [1, 0, 0]
+                    && raw[7] >= 3000
+                    && descriptor[6] % 32 == 0
+                    && descriptor[7..9] == [128, 0],
+                "legacy native callback supports aligned ECRECOVER success only",
+            )?;
+            let words = native_output(packet, ledger)?;
+            Ok(NativeOutputV2 {
+                status: 1,
+                gas_out: raw[7] - 3000,
+                output: words
+                    .iter()
+                    .rev()
+                    .flat_map(|word| word.to_be_bytes())
+                    .collect(),
+            })
+        },
         |_, _| Ok(()),
     )
 }
@@ -453,7 +474,7 @@ pub fn generate_deferred(
     expected: PublicClaims,
     input: &ProviderInput,
     nodes: &NodePreimages,
-    native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
 ) -> Result<message_plan::MessageExecution> {
     Generator::new(program, names, raw_circuits_json)?.generate_deferred(
         job,
@@ -495,7 +516,7 @@ impl<'program> Generator<'program> {
         expected: PublicClaims,
         input: &ProviderInput,
         nodes: &NodePreimages,
-        native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+        mut native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
     ) -> Result<message_plan::MessageExecution> {
         let (program, names) = (self.program, self.names);
         expected.check()?;
@@ -517,7 +538,10 @@ impl<'program> Generator<'program> {
             old_root,
             new_root,
             expected,
-            native_output,
+            |packet, ledger| {
+                let (address, gas, input) = execute::native_input(packet, ledger)?;
+                native_output(address, gas, &input)
+            },
             |ledger, steps| {
                 steps.extend(provider_deferred::finish(
                     program, names, ledger, input, nodes, &tentative,
@@ -538,7 +562,7 @@ fn execute_entry(
     old_root: [u64; 4],
     new_root: [u64; 4],
     expected: PublicClaims,
-    mut native_output: impl FnMut(&[u64], &Ledger) -> Result<[u64; 4]>,
+    mut native_output: impl FnMut(&[u64], &Ledger) -> Result<NativeOutputV2>,
     finish_provider: impl FnOnce(&mut Ledger, &mut Vec<Value>) -> Result<()>,
 ) -> Result<message_plan::MessageExecution> {
     let mut ledger = entry.ledger()?;
@@ -554,6 +578,7 @@ fn execute_entry(
     let mut steps = entry.state.steps;
     let admission = entry.state.admission;
     let mut native_receipts = vec![];
+    let mut native_receipts_v2 = vec![];
     loop {
         if let Some(packet) = ledger.pending.clone() {
             if packet.first() == Some(&16) && packet.get(2) == Some(&lease[2]) {
@@ -599,14 +624,23 @@ fn execute_entry(
             if supply(program, names, &mut ledger, &mut steps, requested)? {
                 continue;
             }
-            let output = if packet.first() == Some(&30) {
-                Some(native_output(&packet, &ledger)?)
+            let output = if execute::needs_native_output(&packet)? {
+                // Candidate output advice cannot create its own RAM authority.
+                // Materialize only requested keys under genuine child demands,
+                // then let the actual workers bind bytes/gas/status to receipts.
+                let output = native_output(&packet, &ledger)?;
+                let requested = execute::required_native_output(&packet, &output)?;
+                supply(program, names, &mut ledger, &mut steps, requested)?;
+                Some(output)
             } else {
                 None
             };
             let fragment = execute::execute_pending(program, names, &mut ledger, output)?;
             if let Some(receipt) = fragment.native_receipt {
                 native_receipts.push(receipt);
+            }
+            if let Some(receipt) = fragment.native_receipt_v2 {
+                native_receipts_v2.push(receipt);
             }
             steps.extend(fragment.steps);
         } else {
@@ -675,6 +709,7 @@ fn execute_entry(
         final_next_owner: final_allocator[1],
         expected,
         native_receipts,
+        native_receipts_v2,
     };
     let plan = MessagePlan {
         claim,

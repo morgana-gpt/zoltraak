@@ -261,6 +261,7 @@ pub fn execute(
         frames: execution.frames,
         report,
         receipt: None,
+        native_receipt_v2: None,
         halt,
         initial_resources: before.into_values().collect(),
         final_resources: after.into_values().collect(),

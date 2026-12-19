@@ -307,6 +307,7 @@ pub fn execute(
         frames: e.frames,
         report: json!({"phase":"native_modexp","native_control":p,"engine":e.report,"all_initial_histories_matched":true}),
         receipt: None,
+        native_receipt_v2: None,
         halt,
         initial_resources: before.into_values().collect(),
         final_resources: after.into_values().collect(),

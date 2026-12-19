@@ -243,6 +243,7 @@ pub fn resolve(program: &Program, names: &[String], l: &mut Ledger) -> Result<Fr
         report: json!({"phase":"call_resolve","next":next}),
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
 fn poor(balance: &[u64], p: &[u64]) -> bool {
@@ -368,6 +369,7 @@ pub fn enter(program: &Program, names: &[String], l: &mut Ledger) -> Result<Frag
             report: json!({"phase":"call_abort"}),
             next,
             native_receipt: None,
+            native_receipt_v2: None,
         });
     }
     let depth = depth(l, &p)?;
@@ -397,6 +399,7 @@ pub fn enter(program: &Program, names: &[String], l: &mut Ledger) -> Result<Frag
             report: json!({"phase":"call_soft_failure"}),
             next,
             native_receipt: None,
+            native_receipt_v2: None,
         });
     }
     let empty = empty(&p);
@@ -505,6 +508,7 @@ pub fn enter(program: &Program, names: &[String], l: &mut Ledger) -> Result<Frag
             report: json!({"phase":"call_empty","component":prefix,"no_child_allocated":true}),
             next,
             native_receipt: None,
+            native_receipt_v2: None,
         });
     }
     if p[4] == 0xf4 {
@@ -608,5 +612,6 @@ pub fn enter(program: &Program, names: &[String], l: &mut Ledger) -> Result<Frag
         report: json!({"phase":"call_enter","child":child,"closing_declarations_pending":true}),
         next,
         native_receipt: None,
+        native_receipt_v2: None,
     })
 }
