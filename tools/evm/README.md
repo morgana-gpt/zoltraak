@@ -158,13 +158,40 @@ alloy-tx-macros2.0.0 and alloy-trie0.9.5. No direct dependency version changed.
 The only local API correction borrows withdrawals as a slice; unused imports
 were removed. No third-party source was patched.
 
-The first actual default-reader execution stopped at a supplied divergent-
-extension exclusion proof. The Zeth-reader substitution described above is
-source-only and awaits its own coordinated build and same-input execution.
-No completed-block execution or RCS proof is claimed.
+The first default-reader execution stopped at a supplied divergent-extension
+exclusion proof. The Zeth substitution is published at
+[6632c0719d4436ebbc251cc9e0c961f19f3489b8](https://github.com/morgana-gpt/zoltraak/blob/6632c0719d4436ebbc251cc9e0c961f19f3489b8/tools/evm/src/db.rs#L19-L54).
+Its locked release build passed, then the same unchanged canonical input
+executed all 532 transactions of actual Osaka block26235159. Gas57,734,946,
+blob gas1,966,080, receipt root, bloom, requests hash and the reconstructed final
+state root matched the signed header. Final state root was
+1cc12b9a4b5234cda8d1ac7a50656853df647a1deff1bc7dd7c2e5b4e0734d01.
+
+This is one native execution/advice functional gate, not an RCS proof or a
+benchmark. 413 resource captures were complete and 119 explicitly incomplete;
+all_user_capture_complete, saved_rcs_witness_complete, rcs_proof_verified and
+full_block_accepted remained false. Unsupported frontend records were retained.
+Every build/execution child was waited/reaped, with no background process.
+
+The source/binary/input and result pins are:
+
+| Material | SHA256 |
+|---|---|
+| canonical input bytes | 00444b9326cb597146e99e9871f24db2319d327b9389d10996f6ddc1a372d7c7 |
+| frozen executable | c1ecbc9b3cce284c5800c97eaf84013683b2af4a9996c3da932b98f41b1280cf |
+| frozen runtime manifest | 0b665509e56d9b299912f5f905c86a193fdb15c56ae94a0fc3a823b0e4d7e064 |
+| terminal functional manifest | 16d4fa6125a25afc2a2d15531d289dfd215ec78725f3848422332eca058fa184 |
+| native report | 54850545691f74a8bc1be9cd3ad0ccc75cab8b0ef1b425a1181cae355e0bc61e |
+| independent header-comparison summary | 2ccc54556fcffc10821fa3b791bfe3e3237c4789b3ebbedeef98db121d1af348 |
+
+These identify retained data, not execution constants. Artifacts are under
+/home/codex/work/evm-message-proof-artifacts/osaka-native/canonical-build-v6
+and functional-block-26235159-v2. No witness/code/node blobs or binary are
+copied into source control.
+
 The library exposes the internal host-side
 `execute_for_witness(MainnetOsaka, signed_block, ExecutionWitness, LinkedHistory,
 output, provenance)` stage; the sole command is the thin data/pin I/O boundary.
 The returned report and files are native execution/advice results, not a saved
-RCS witness. Actual execution, final-root and RCS proof outcomes remain to be
-validated separately.
+RCS witness. Core component witness generation and RCS proof validation remain separate
+work after this native validation gate.
