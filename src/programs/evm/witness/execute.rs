@@ -20,6 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod phase_call;
 #[path = "phase_copy.rs"]
 mod phase_copy;
+#[path = "phase_creation.rs"]
+mod phase_creation;
 #[path = "phase_exp.rs"]
 mod phase_exp;
 #[path = "phase_exp_power_two.rs"]
@@ -28,6 +30,8 @@ mod phase_exp_power_two;
 mod phase_hash;
 #[path = "phase_journal.rs"]
 mod phase_journal;
+#[path = "phase_lifecycle.rs"]
+mod phase_lifecycle;
 #[path = "phase_native.rs"]
 mod phase_native;
 #[path = "phase_return.rs"]
@@ -250,7 +254,7 @@ pub fn prepare_opcode(
             ExecutionControl::from_tuple(&received)?.to_tuple()? == control.to_tuple()?,
             "opcode did not consume actual hot control",
         )?;
-        let next: Vec<_> = [2, 16, 17, 28, 32, 103]
+        let next: Vec<_> = [2, 16, 17, 28, 32, 43, 103]
             .into_iter()
             .filter(|tag| messages.sends.iter().any(|row| row.first() == Some(tag)))
             .collect();
@@ -452,7 +456,7 @@ pub fn finalize_declarations(steps: &mut [Value], ledger: &Ledger) -> Result<()>
             let args = operation["inputs"]
                 .as_array_mut()
                 .ok_or_else(|| invalid("scanner recipe ABI"))?;
-            require(args.len() == 16, "scanner recipe ABI width")?;
+            require(matches!(args.len(), 16 | 17), "scanner recipe ABI width")?;
             let owner = number(&args[3])?;
             let index = number(&args[5])?;
             args[12] = json!(ledger.read(5, owner, index)?[4]);
@@ -464,13 +468,14 @@ pub fn finalize_declarations(steps: &mut [Value], ledger: &Ledger) -> Result<()>
             let args = operation["inputs"]
                 .as_array_mut()
                 .ok_or_else(|| invalid("tail recipe ABI"))?;
-            require(args.len() == 11, "tail recipe ABI width")?;
+            require(matches!(args.len(), 10 | 11), "tail recipe ABI width")?;
+            let first = if args.len() == 10 { 8 } else { 9 };
             let owner = number(&args[3])?;
             let size = number(&args[4])?;
             if size % 32 == 0 {
-                args[9] = json!(ledger.read(5, owner, size / 32)?[4]);
+                args[first] = json!(ledger.read(5, owner, size / 32)?[4]);
             }
-            args[10] = json!(ledger.read(5, owner, size / 32 + 1)?[4]);
+            args[first + 1] = json!(ledger.read(5, owner, size / 32 + 1)?[4]);
         } else if key.starts_with("code-manifest:") {
             let args = operation["inputs"]
                 .as_array_mut()
@@ -658,8 +663,16 @@ pub fn required_pending(ledger: &Ledger) -> Result<Vec<ResourceKey>> {
                 .ok_or_else(|| invalid("missing actual journal head"))?,
             |key| ledger.lookup(key),
         ),
+        43 | 45 | 49 => phase_creation::required(ledger),
         28 => phase_call::required_resolve(ledger),
         29 => phase_call::required_entry(ledger),
+        16 if ledger
+            .child_leases
+            .get(&packet[2])
+            .is_some_and(|l| l.as_slice() == [25, packet[1], packet[2], 1]) =>
+        {
+            phase_lifecycle::required_return(ledger)
+        }
         16 if packet.get(4) == Some(&0) => Ok(memory(phase_return::required_return_words(
             packet,
             |key| {
@@ -760,8 +773,16 @@ pub fn execute_pending(
             })?;
             (e.frames, e.steps, e.report, 29)
         }
+        43 | 45 | 49 => return phase_creation::execute(program, names, ledger),
         28 => return phase_call::resolve(program, names, ledger),
         29 => return phase_call::enter(program, names, ledger),
+        16 if ledger
+            .child_leases
+            .get(&packet[2])
+            .is_some_and(|l| l.as_slice() == [25, packet[1], packet[2], 1]) =>
+        {
+            return phase_lifecycle::return_constructor(program, names, ledger);
+        }
         16 => {
             let lease = ledger
                 .child_leases
