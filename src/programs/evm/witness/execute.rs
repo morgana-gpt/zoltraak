@@ -425,7 +425,7 @@ pub fn declare_scratch(
     job: crate::programs::evm::declarations::ScratchDeclarationJob,
 ) -> Result<Fragment> {
     let _timing = timing::span("scratch_declaration_inclusive");
-    timing::add("scratch_requested_words", job.words.len());
+    timing::add("scratch_requested_cells", job.words.len());
     directory(program, names)?;
     let demand = ledger
         .demands
@@ -457,7 +457,7 @@ pub fn declare_scratch(
     let execution = crate::programs::evm::declarations::execute(program, names, &job)?;
     timing::generated_words("scratch_generated_frame_words", &execution.frames);
     timing::add(
-        "scratch_generated_initial_words",
+        "scratch_generated_initial_ram_rows",
         execution.report.initial_memory.len(),
     );
     require(
@@ -517,7 +517,7 @@ pub fn declare_journal(
     }
     let execution = phase_journal::execute(program, names, &demand, &endpoints)?;
     timing::generated_words("journal_generated_frame_words", &execution.frames);
-    timing::add("journal_generated_initial_words", execution.initial_memory.len());
+    timing::add("journal_generated_initial_ram_rows", execution.initial_memory.len());
     for row in &execution.initial_memory {
         resources::seed_initial(ledger, row.clone())?;
     }

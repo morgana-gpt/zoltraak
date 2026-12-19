@@ -129,6 +129,7 @@ impl Drop for MessageScope {
                 "shared_setup_outside_message_total":context.shared_setup,
                 "accounting":"all spans inclusive; nested entries must not be summed with parents",
                 "gate_counts":"scheduled raw-gate loop visits; not cryptographic operations",
+                "word_counts":"frame_words are regenerated witness u64s including repeated work; rows/cells are resource records",
                 "scope":"optional caller-thread WG diagnostic; not a benchmark or validation authority"
             });
             let _ = writeln!(std::io::stderr().lock(), "WG_TIMINGS {summary}");
