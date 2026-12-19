@@ -5,5 +5,6 @@
 pub mod execute;
 pub mod inputs;
 pub mod message;
+pub mod provider;
 pub mod resources;
 pub mod root;
