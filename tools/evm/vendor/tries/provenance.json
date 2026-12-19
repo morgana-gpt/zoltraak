@@ -1,0 +1,43 @@
+{
+  "upstream_repository": "https://github.com/paradigmxyz/stateless",
+  "upstream_commit": "e5480e71a8031641ff471cad9dc482a7a14b32d5",
+  "upstream_package": "crates/tries",
+  "upstream_license": "MIT OR Apache-2.0; zeth.rs retains its Apache-2.0 notice",
+  "original_files": {
+    "src/default.rs": {
+      "sha256": "576226a1423323fe02b3e31638c19a7f212a9cc42435b4b6391f0b405f2dc299",
+      "upstream_path": "crates/tries/src/default.rs"
+    },
+    "src/error.rs": {
+      "sha256": "3fd54e4f0aea665b3cbfc3e04f3bc08c814a88f9b927424b0080e15d9ab973db",
+      "upstream_path": "crates/tries/src/error.rs"
+    },
+    "src/lib.rs": {
+      "sha256": "54902ed635ad62bf4ed92cea86da884218d92b2b247a0473b09e9db74fd33152",
+      "upstream_path": "crates/tries/src/lib.rs"
+    },
+    "src/zeth.rs": {
+      "sha256": "7602b61ca883d83e764e71cd432af54ec2ebf135989fd7c2858e7e664f74d4af",
+      "upstream_path": "crates/tries/src/zeth.rs"
+    },
+    "LICENSE-MIT": {
+      "sha256": "8f71659370c5268d9a1dc962a46232540e8fca63462586d8efaa95aab492a208",
+      "upstream_path": "LICENSE-MIT"
+    },
+    "LICENSE-APACHE": {
+      "sha256": "73464ede3d1c16e830e2ecdd27af57845d98ffa64f648380716529e8c5e1512b",
+      "upstream_path": "LICENSE-APACHE"
+    }
+  },
+  "allowed_changes": [
+    "standalone Cargo manifest adapting inherited workspace dependencies to existing locked identities",
+    "src/zeth.rs: read-only SparseState RLP export getter and necessary TrieNode import"
+  ],
+  "patch_sha256": "4035f9962d5c9e943fa5fa666855b6a939ab07e1c3cd235b79ddd3424f68dd6d",
+  "upstream_manifests": {
+    "Cargo.toml": "37bef1797371c1c812db01f26d282b6b101c157b8b1417badeed39139789579b",
+    "crates/tries/Cargo.toml": "9ba28ad04842f9eea3d912a4286a4e522f2cdcc68197f06d6c31ba38cd62374f"
+  },
+  "getter_rationale": "Use existing CachedTrie.rlp_nodes; omit typed unresolved-root RLP digest references, retain real canonical TrieNode encodings, and emit canonical empty-node RLP only when an actually Null trie was serialized. No traversal/update/hash algorithm changed.",
+  "adapted_manifest_sha256": "81198bf4df81651a8377c8e10ff2f20b4eb17577b9bc4441ef00064b8f0d9288"
+}

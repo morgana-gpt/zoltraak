@@ -23,6 +23,7 @@ alloy-hardforks = "=0.4.7"
 alloy-primitives = { version = "=1.6.0", features = ["serde"] }
 alloy-rlp = "=0.3.15"
 alloy-rpc-types-debug = "=2.0.0"
+alloy-trie = { version = "=0.9.5", default-features = false }
 hex = "=0.4.3"
 revm = { version = "=38.0.0", default-features = false, features = ["std", "portable", "secp256k1", "c-kzg", "blst", "serde"] }
 reth-chainspec = { git = "https://github.com/paradigmxyz/reth", tag = "v2.1.0" }
@@ -34,3 +35,6 @@ serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.150"
 sha2 = "=0.10.9"
 tries = { git = "https://github.com/paradigmxyz/stateless", rev = "e5480e71a8031641ff471cad9dc482a7a14b32d5" }
+
+[patch."https://github.com/paradigmxyz/stateless"]
+tries = { path = "vendor/tries" }

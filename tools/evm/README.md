@@ -101,14 +101,14 @@ Exact source/dependency policy:
 | alloy-rpc-types-debug | 2.0.0 | defaults |
 | reth-chainspec/consensus/ethereum-consensus/trie-common | v2.1.0, locked d58c6e3d0723a28f655e89da83c3738e47dcc364 | defaults |
 | reth-primitives-traits | 0.3.2 | std; defaults disabled |
-| tries | git e5480e71a8031641ff471cad9dc482a7a14b32d5 | upstream defaults |
+| tries | vendor snapshot of e5480e71a8031641ff471cad9dc482a7a14b32d5, read-only RLP export extension | unchanged upstream modules |
 
 The Reth locator matches tries' publisher workspace so it resolves to one
 source identity; the resolved lock records the exact commit. The source-only
 locked graph contains 413 packages including this local crate, with exactly
 one Reth git identity, one Revm38/state11.0.1/bytecode10.0.0 graph and one shared
 Alloy primitives1.6.0. Cargo.lock SHA256 is
-3ea42f2b2befd67e8fac86c33f34dd32b217816c40e985450dc1b69cbd8d4103.
+29f32b430aca9c4d0e8486960e2c40fc3f3f7d05e0e1622d614f8d1cce95088d.
 Registry checksums and transitive versions are in Cargo.lock. The first compilation exposed incompatible RLP0.3.15/derive0.3.17 resolution.
 The derive lock is corrected to publisher-pinned0.3.15; direct dependencies
 are unchanged. The analogous TransactionEnvelope derive mismatch is corrected
@@ -195,3 +195,40 @@ output, provenance)` stage; the sole command is the thin data/pin I/O boundary.
 The returned report and files are native execution/advice results, not a saved
 RCS witness. Core component witness generation and RCS proof validation remain separate
 work after this native validation gate.
+
+Authenticated message phase export (source only)
+
+The vendored tries snapshot preserves all four original modules and both
+licenses. provenance.json records every original file hash; export-rlp.patch
+contains the exact read-only getter change. Only the standalone manifest
+adapts workspace inheritance. The getter delegates serialization to existing
+CachedTrie.rlp_nodes, rejects malformed node encodings, omits encoded bare
+Digest references, and handles actual Null/empty tries explicitly. Every other
+registry/git dependency record stays locked unchanged. Alloy trie0.9.5 becomes
+a direct dependency solely for canonical node decoding; no new package is
+introduced.
+
+At actual root CALL/CREATE entry and completion hooks, a disposable copy of the
+existing DB overlay applies the actual typed journal through the SAME commit
+rules and HashedPostState projection used by the final-root gate. A cloned
+upstream trie yields the before-value P and after-commit/revert pre-fee Q roots,
+with authenticated account/storage values. CALL P includes the pre-execution
+nonce increment. CREATE P is the actual pre-create nonce n; the corresponding
+root_create_sender correction is owned separately. There is no invented
+post-bump state. Existing transaction-original/current journal fields remain.
+Phase failure aborts advice generation; no missing state is substituted.
+These facts remain native advice until actual component/resource closure.
+
+There is ONE shared state-node-preimages.json pool for the whole block, seeded
+from the original input and extended with hash-checked generated node RLP.
+Same-hash conflicting bytes reject. Each node retains original-input provenance;
+stages carry roots/typed values and a pool reference, never the original pool
+again. The pool has explicit1GiB raw-byte/2million-node/3GiB file bounds and
+reports actual raw bytes, serialized bytes, counts and file SHA256. It is written
+by a streaming serializer. Final updated state nodes are included only after
+the mandatory final-root/header equality check. External BlockInput and CLI
+are unchanged; no per-block converter/schema or owner/clock endpoints are added.
+
+This phase-export source has not been built or replayed. The earlier successful
+native gate above used the unextended pinned reader; it is not evidence that
+these new phase snapshots or component witnesses have passed.
