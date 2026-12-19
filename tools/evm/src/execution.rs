@@ -300,6 +300,7 @@ pub fn execute_for_witness(
     let complete = summaries.iter().all(|r| r["capture_complete"] == true);
     let report = json!({"schema_version":1,"scope":"internal WG advice emitter and separate native reference comparisons; no RCS proof",
         "block_input_sha256":input_sha256,"parent_state_root":parent.state_root,"mpt_witness_root_checked_by_upstream":true,
+        "state_trie_implementation":"pinned-tries-zeth",
         "supplemental_history":extra.map(|(path,sha)|json!({"path":path,"sha256":sha})),
         "block_number":block.header.number,"block_hash":actual_block_hash,"transaction_count":txs.len(),
         "spec":"OSAKA","reth_revision":"d58c6e3d0723a28f655e89da83c3738e47dcc364",
