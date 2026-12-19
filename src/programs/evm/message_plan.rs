@@ -1,6 +1,7 @@
 //! Execute an explicit witness recipe against the compiled EVM component table.
 //! A plan chooses conformations and supplies advice; it is not an EVM interpreter.
 //! Acceptance comes from the actual local relations and the complete typed claim.
+use super::witness::execute::timing;
 use super::{
     copy, declarations, exponentiation, hash_precompiles, hash_slices, integers,
     message_witness::{self, MessageClaim, MessageWitness, MessageWitnessReport},
@@ -78,9 +79,12 @@ fn invalid(reason: impl Into<String>) -> Error {
 /// Regenerate physical frames rather than importing frames from another key or
 /// layout. Only the last recipe for an explicitly named replacement key is retained.
 pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result<MessageExecution> {
+    let _timing = timing::span("final_typed_replay_inclusive");
     let mut piece_by_key = BTreeMap::<String, usize>::new();
     let mut pieces = Vec::new();
     for (index, step) in plan.steps.into_iter().enumerate() {
+        timing::add("replay_steps", 1);
+        let operation_timing = timing::span("replay_operation_regeneration_inclusive_nested");
         let frames = (|| {
             Ok(match step.operation {
                 Operation::Kernel { component, inputs } => {
@@ -96,7 +100,9 @@ pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result
                 }
                 Operation::Copy { job } => copy::execute(program, names, job)?.frames,
                 Operation::ScratchDeclarations { job } => {
-                    declarations::execute(program, names, &job)?.frames
+                    let frames = declarations::execute(program, names, &job)?.frames;
+                    timing::generated_words("replay_scratch_generated_frame_words", &frames);
+                    frames
                 }
                 Operation::Hash { job } => hash_slices::execute(program, names, job)?.frames,
                 Operation::HashPrecompile { job } => {
@@ -113,13 +119,19 @@ pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result
                     trie_accounts::execute(program, names, job)?.frames
                 }
                 Operation::RootAuxiliary { job } => {
-                    root_auxiliary::execute(program, names, job)?.frames
+                    let frames = root_auxiliary::execute(program, names, job)?.frames;
+                    timing::generated_words("replay_auxiliary_generated_frame_words", &frames);
+                    frames
                 }
             })
         })()
         .map_err(|error: Error| invalid(format!("message recipe step {index}: {error}")))?;
+        drop(operation_timing);
         // Check even superseded pieces: a failed kernel is not a valid recipe.
-        super::validate::local_frames(&program.source, &frames)?;
+        {
+            let _timing = timing::span("replay_piece_local_check_nested");
+            super::validate::local_frames(&program.source, &frames)?;
+        }
         if let Some(key) = step.replacement_key {
             if let Some(&position) = piece_by_key.get(&key) {
                 pieces[position] = frames;
@@ -129,13 +141,20 @@ pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result
         }
         pieces.push(frames);
     }
-    let mut frames = vec![vec![]; program.source.components.len()];
-    for piece in pieces {
-        for (destination, mut source) in frames.iter_mut().zip(piece) {
-            destination.append(&mut source);
+    let frames = {
+        let _timing = timing::span("replay_frame_merge_nested");
+        let mut frames = vec![vec![]; program.source.components.len()];
+        for piece in pieces {
+            for (destination, mut source) in frames.iter_mut().zip(piece) {
+                destination.append(&mut source);
+            }
         }
-    }
-    let report = message_witness::validate(program, names, &plan.claim, &frames)?;
+        frames
+    };
+    let report = {
+        let _timing = timing::span("final_message_validation_inclusive_nested");
+        message_witness::validate(program, names, &plan.claim, &frames)?
+    };
     Ok(MessageExecution {
         witness: MessageWitness {
             claim: plan.claim,
