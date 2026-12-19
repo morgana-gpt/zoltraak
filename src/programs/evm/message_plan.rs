@@ -1,7 +1,7 @@
 //! Execute an explicit witness recipe against the compiled EVM component table.
 //! A plan chooses conformations and supplies advice; it is not an EVM interpreter.
 //! Acceptance comes from the actual local relations and the complete typed claim.
-use super::witness::execute::timing;
+use super::witness::{execute::timing, provider_deferred::RetainedTrieFrames};
 use super::{
     copy, declarations, exponentiation, hash_precompiles, hash_slices, integers,
     message_witness::{self, MessageClaim, MessageWitness, MessageWitnessReport},
@@ -79,10 +79,35 @@ fn invalid(reason: impl Into<String>) -> Error {
 /// Regenerate physical frames rather than importing frames from another key or
 /// layout. Only the last recipe for an explicitly named replacement key is retained.
 pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result<MessageExecution> {
+    execute_with_retained_provider(program, names, plan, None)
+}
+
+/// Only the canonical deferred producer can construct this private, same-
+/// Program piece. Public plans still regenerate every untrusted operation.
+/// The actual retained frames receive the same local and final global checks.
+pub(crate) fn execute_with_retained_provider(
+    program: &Program,
+    names: &[String],
+    plan: MessagePlan,
+    mut retained_provider: Option<RetainedTrieFrames<'_>>,
+) -> Result<MessageExecution> {
     let _timing = timing::span("final_typed_replay_inclusive");
+    if let Some(retained) = &retained_provider {
+        retained.check_binding(program, &plan.claim)?;
+        if plan.steps.iter().filter(|step| retained.follows(step)).count() != 1
+            || plan.steps.iter().any(|step| {
+                step.replacement_key.as_deref() == Some("trie-provider")
+            })
+        {
+            return Err(invalid("retained trie needs one exact selector and no replayed provider"));
+        }
+    }
     let mut piece_by_key = BTreeMap::<String, usize>::new();
     let mut pieces = Vec::new();
     for (index, step) in plan.steps.into_iter().enumerate() {
+        let insert_provider = retained_provider
+            .as_ref()
+            .is_some_and(|piece| piece.follows(&step));
         timing::add("replay_steps", 1);
         let operation_timing = timing::span("replay_operation_regeneration_inclusive_nested");
         let frames = (|| {
@@ -140,6 +165,24 @@ pub fn execute(program: &Program, names: &[String], plan: MessagePlan) -> Result
             piece_by_key.insert(key, pieces.len());
         }
         pieces.push(frames);
+        if insert_provider {
+            // This is the original selector -> trie order, before any later
+            // declarations. Moving the Vecs does not replay or clone the pool.
+            let frames = retained_provider
+                .take()
+                .ok_or_else(|| invalid("retained trie piece was consumed twice"))?
+                .into_frames(program, &plan.claim)?;
+            {
+                let _timing = timing::span("replay_piece_local_check_nested");
+                super::validate::local_frames(&program.source, &frames)?;
+            }
+            timing::add("retained_trie_pieces", 1);
+            timing::generated_words("retained_trie_frame_words", &frames);
+            pieces.push(frames);
+        }
+    }
+    if retained_provider.is_some() {
+        return Err(invalid("retained trie selector was not consumed"));
     }
     let frames = {
         let _timing = timing::span("replay_frame_merge_nested");
