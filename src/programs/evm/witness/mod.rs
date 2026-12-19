@@ -6,5 +6,6 @@ pub mod execute;
 pub mod inputs;
 pub mod message;
 pub mod provider;
+pub mod provider_deferred;
 pub mod resources;
 pub mod root;

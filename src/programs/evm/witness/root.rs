@@ -68,8 +68,9 @@ pub struct RootEntry {
     pub current_resources: Vec<Vec<u64>>,
 }
 impl RootEntry {
-    /// Bookkeeping starts only from actual emitted histories and positive
-    /// generated owned packets. No initial resource is inferred from a value.
+    /// Bookkeeping is not witness authority. Ordinary entry uses actual emitted
+    /// histories; deferred entry carries explicit tentative P KV advice that
+    /// the final trie producer must verify before full message acceptance.
     pub fn ledger(&self) -> Result<super::resources::Ledger> {
         let mut kv = BTreeMap::new();
         for row in &self.current_resources {
@@ -386,10 +387,6 @@ impl Builder<'_> {
             "generation":trie_job.generation,"next_owner":trie_job.next_owner,
             "old_root":trie_job.old_root,"new_root":trie_job.new_root,"nodes":nodes,
             "accounts":trie_job.accounts,"manifests":trie_job.manifests});
-        let aux_json = json!({"admission":auxiliary_job.admission,"state":auxiliary_job.state,
-            "input_timestamps":auxiliary_job.input_timestamps,
-            "history_timestamps":auxiliary_job.history_timestamps,
-            "environment_timestamps":auxiliary_job.environment_timestamps});
         let trie = trie_accounts::execute(self.program, self.names, trie_job)?;
         trie.validate(self.program)?;
         self.record(
@@ -439,6 +436,18 @@ impl Builder<'_> {
         selector.extend(roots.1);
         selector.extend_from_slice(&trie.report.work[12..21]);
         self.kernel("root_state_selected", selector, None)?;
+        self.install_auxiliary(auxiliary_job)
+    }
+    fn install_auxiliary(&mut self, auxiliary_job: root_auxiliary::RootAuxiliaryJob) -> Result<()> {
+        require(
+            serde_json::to_value(&auxiliary_job.admission)?
+                == serde_json::to_value(&self.prelude.admission)?,
+            "root auxiliary differs from literal admission",
+        )?;
+        let aux_json = json!({"admission":auxiliary_job.admission,"state":auxiliary_job.state,
+            "input_timestamps":auxiliary_job.input_timestamps,
+            "history_timestamps":auxiliary_job.history_timestamps,
+            "environment_timestamps":auxiliary_job.environment_timestamps});
         let auxiliary = root_auxiliary::execute(self.program, self.names, auxiliary_job)?;
         auxiliary.validate(self.program)?;
         self.record(
@@ -771,6 +780,53 @@ pub fn generate(
     job: RootEntryJob,
     make_provider_jobs: impl FnOnce(&CatalogueState) -> Result<ProviderJobs>,
 ) -> Result<RootEntry> {
+    generate_with(program, names, job, |builder, roots| {
+        let jobs = make_provider_jobs(&builder.prelude)?;
+        builder.install_providers(jobs, roots)
+    })
+}
+
+/// Construct entry with explicit tentative P KV advice. Only the auxiliary,
+/// input/environment and P code catalogue have real producers at this stage.
+/// The returned tentative state MUST be verified by deferred provider finish;
+/// this entry alone is not a MessageWitness or an authenticated private cut.
+pub fn generate_deferred(
+    program: &Program,
+    names: &[String],
+    job: RootEntryJob,
+    input: &super::provider::ProviderInput,
+) -> Result<super::provider_deferred::DeferredEntry> {
+    let mut tentative = None;
+    let entry = generate_with(program, names, job, |builder, roots| {
+        require(
+            (input.old_root, input.new_root) == roots,
+            "deferred provider roots differ from literal job",
+        )?;
+        let initial = super::provider_deferred::initial(&builder.prelude, input)?;
+        for row in &initial.tentative.rows {
+            // Explicitly tentative: no component emission is asserted here.
+            let key = kv_key(row)?;
+            require(
+                row[10] == 0 && builder.current_kv.insert(key, row.clone()).is_none(),
+                "tentative initial KV conflicts with existing entry state",
+            )?;
+        }
+        builder.install_auxiliary(initial.auxiliary)?;
+        tentative = Some(initial.tentative);
+        Ok(())
+    })?;
+    Ok(super::provider_deferred::DeferredEntry {
+        entry,
+        tentative: tentative.ok_or_else(|| invalid("deferred initial state was not prepared"))?,
+    })
+}
+
+fn generate_with<'a>(
+    program: &'a Program,
+    names: &'a [String],
+    job: RootEntryJob,
+    install: impl FnOnce(&mut Builder<'a>, ([u64; 4], [u64; 4])) -> Result<()>,
+) -> Result<RootEntry> {
     require(
         names.len() == program.source.components.len()
             && names
@@ -846,8 +902,7 @@ pub fn generate(
         &builder.kernel("root_catalogue_finish", inputs, None)?.sends,
         91,
     )?;
-    let providers = make_provider_jobs(&builder.prelude)?;
-    builder.install_providers(providers, (job.old_root, job.new_root))?;
+    install(&mut builder, (job.old_root, job.new_root))?;
     let recipient = builder.current_account(builder.prelude.admission.target, 2)?;
     let metadata: [u64; 4] = recipient[11..15].try_into().unwrap();
     let pending = builder.resolve_root(&pending, metadata)?;
