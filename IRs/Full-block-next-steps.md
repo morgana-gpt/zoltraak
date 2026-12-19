@@ -2,8 +2,10 @@
 
 The current performance baseline is **the original single tiling with Rs64**.
 The complete 30-message historical pilot and its separate outer-accounting
-gate now pass. Secondary tiling work remains paused while broader real
-workloads and execution coverage are assessed.
+gate now pass. Chiplets and secondary tiling are parked. The immediate task
+is proof-only measurement on saved genuine witnesses: assess weighted padding
+and component use, and compare 4 versus 24 workers. Witness generation stays
+outside those timings; optimizing it is not part of this experiment.
 
 The base execution RCS targets Osaka. This pilot is Ethereum Shanghai block
 18,884,864: 30 transactions, 4,266,500 charged gas and 16 withdrawals. It uses
@@ -58,6 +60,13 @@ are excluded from primary producer timings; setup remains recorded separately.
 The five named IOP protocol roots alone total 1.954 s; the inclusive 2.090 s
 figure also includes scatter/maps, OOD and unspanned work. These are
 measurements of this pilot, not general Osaka or end-to-end gas/s guarantees.
+
+The subsequent [paired thread control](../benchmarks/real-transactions/message-thread-control-v1/README.md)
+uses those same saved witnesses at 4 and 24 workers. Its pack/prove medians
+are **3.277 s** and **1.633 s**, respectively: **2.01×** speedup. The separate
+traced inclusive IOP intervals are **2.205 s** and **1.149 s**. Both modes
+produce the exact original proof bytes and identical utilization data. This
+is a thread-scaling result on the historical pilot, not a larger-block result.
 
 The final bridge retains 8,853,107 Boolean row packs with 557,623,264 live
 lanes and 8,975,584 padding lanes: **98.416% utilization**. The 31 components

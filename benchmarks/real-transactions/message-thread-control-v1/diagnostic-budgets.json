@@ -1,0 +1,194 @@
+{
+  "24": {
+    "accounting_identity_error_ms": 0.0,
+    "all_nonoverlapping_roots": [
+      {
+        "calls": 1,
+        "exclusive_ms": 183.25043,
+        "inclusive_ms": 183.25043,
+        "path": [
+          "Initial tiling"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 14.857480999999979,
+        "inclusive_ms": 149.539705,
+        "path": [
+          "Mul256 reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.074216,
+        "inclusive_ms": 3.074216,
+        "path": [
+          "OOD"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 27.122393999999986,
+        "inclusive_ms": 286.567814,
+        "path": [
+          "Tiled PCS opening"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.2631510000000077,
+        "inclusive_ms": 98.60272400000001,
+        "path": [
+          "Tiled commitment"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02034099999997352,
+        "inclusive_ms": 494.548593,
+        "path": [
+          "Tiled common quadratic layer"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 6.5538290000000075,
+        "inclusive_ms": 70.093407,
+        "path": [
+          "Tiled paired Keccak rounds 11 through 1"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 68.037414,
+        "inclusive_ms": 68.037414,
+        "path": [
+          "Tiled scatter and linear maps"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.4020170000000007,
+        "inclusive_ms": 129.402674,
+        "path": [
+          "Tiled universal contraction"
+        ]
+      }
+    ],
+    "all_other_roots_and_ood_counted_once": true,
+    "all_root_sum_ms": 1483.116977,
+    "commitment_ms": 98.60272400000001,
+    "inclusive_prove_minus_commitment_and_pcs_ms": 1148.85928,
+    "no_mixed_traced_untraced_subtraction": true,
+    "noncommit_nonpcs_root_sum_ms": 1097.9464389999998,
+    "pcs_opening_ms": 286.567814,
+    "scatter_and_maps_ms": 68.037414,
+    "scope": "root-only wall spans; nested stages are not added again; residual includes unspanned stack conversion/drop/OOD work",
+    "selected_iop_root_names": [
+      "Mul256 reduction",
+      "Tiled paired Keccak rounds 11 through 1",
+      "Tiled common quadratic layer",
+      "Tiled universal contraction",
+      "Initial tiling"
+    ],
+    "selected_iop_root_sum_ms": 1026.834809,
+    "unspanned_producer_residual_ms": 50.91284100000007,
+    "whole_traced_prove_after_pack_ms": 1534.029818
+  },
+  "4": {
+    "accounting_identity_error_ms": 0.0,
+    "all_nonoverlapping_roots": [
+      {
+        "calls": 1,
+        "exclusive_ms": 289.54902999999996,
+        "inclusive_ms": 289.54902999999996,
+        "path": [
+          "Initial tiling"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 20.185858999999994,
+        "inclusive_ms": 216.254065,
+        "path": [
+          "Mul256 reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 5.940772000000001,
+        "inclusive_ms": 5.940772000000001,
+        "path": [
+          "OOD"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 51.816592999999784,
+        "inclusive_ms": 596.5858929999999,
+        "path": [
+          "Tiled PCS opening"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.24592100000000983,
+        "inclusive_ms": 392.809443,
+        "path": [
+          "Tiled commitment"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.020997999999963213,
+        "inclusive_ms": 1213.441147,
+        "path": [
+          "Tiled common quadratic layer"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 17.69721500000003,
+        "inclusive_ms": 181.341587,
+        "path": [
+          "Tiled paired Keccak rounds 11 through 1"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 77.01878199999999,
+        "inclusive_ms": 77.01878199999999,
+        "path": [
+          "Tiled scatter and linear maps"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.381056000000001,
+        "inclusive_ms": 165.415175,
+        "path": [
+          "Tiled universal contraction"
+        ]
+      }
+    ],
+    "all_other_roots_and_ood_counted_once": true,
+    "all_root_sum_ms": 3138.355894,
+    "commitment_ms": 392.809443,
+    "inclusive_prove_minus_commitment_and_pcs_ms": 2204.9025070000002,
+    "no_mixed_traced_untraced_subtraction": true,
+    "noncommit_nonpcs_root_sum_ms": 2148.9605579999998,
+    "pcs_opening_ms": 596.5858929999999,
+    "scatter_and_maps_ms": 77.01878199999999,
+    "scope": "root-only wall spans; nested stages are not added again; residual includes unspanned stack conversion/drop/OOD work",
+    "selected_iop_root_names": [
+      "Mul256 reduction",
+      "Tiled paired Keccak rounds 11 through 1",
+      "Tiled common quadratic layer",
+      "Tiled universal contraction",
+      "Initial tiling"
+    ],
+    "selected_iop_root_sum_ms": 2066.001004,
+    "unspanned_producer_residual_ms": 55.94194900000048,
+    "whole_traced_prove_after_pack_ms": 3194.2978430000003
+  }
+}

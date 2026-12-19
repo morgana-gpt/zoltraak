@@ -1,0 +1,81 @@
+{
+  "diagnostic_excluded": true,
+  "full_block_forecast": false,
+  "independent_medians_are_not_additive": true,
+  "sample_order": [
+    4,
+    24
+  ],
+  "scope": "Descriptive same-witness proof scaling only; fixed order/cache/host effects are not randomized",
+  "setup_or_witness_generation_included": false,
+  "stages": {
+    "complete_producer": {
+      "modes": {
+        "24": {
+          "observed_average_cores": 11.52245793289896,
+          "process_cpu_ms": 18500.501594,
+          "wall_ms": 1633.3480630000001
+        },
+        "4": {
+          "observed_average_cores": 3.286750020983684,
+          "process_cpu_ms": 10769.147388,
+          "wall_ms": 3276.533755
+        }
+      },
+      "process_cpu_ratio_24_over_4": 1.7179170204890135,
+      "relative_efficiency": 0.33433716397450225,
+      "wall_speedup_4_over_24": 2.0060229838470134
+    },
+    "pack": {
+      "modes": {
+        "24": {
+          "observed_average_cores": 11.547554829399198,
+          "process_cpu_ms": 585.104484,
+          "wall_ms": 48.634766000000006
+        },
+        "4": {
+          "observed_average_cores": 3.514688747963209,
+          "process_cpu_ms": 319.051062,
+          "wall_ms": 91.080159
+        }
+      },
+      "process_cpu_ratio_24_over_4": 1.8338897865821866,
+      "relative_efficiency": 0.3121229471937831,
+      "wall_speedup_4_over_24": 1.8727376831626985
+    },
+    "prove_after_pack": {
+      "modes": {
+        "24": {
+          "observed_average_cores": 11.52168863923063,
+          "process_cpu_ms": 17875.39392,
+          "wall_ms": 1577.968534
+        },
+        "4": {
+          "observed_average_cores": 3.280233175873578,
+          "process_cpu_ms": 10449.016428,
+          "wall_ms": 3185.449286
+        }
+      },
+      "process_cpu_ratio_24_over_4": 1.7107250278695798,
+      "relative_efficiency": 0.33645044428581317,
+      "wall_speedup_4_over_24": 2.018702665714879
+    },
+    "verify": {
+      "modes": {
+        "24": {
+          "observed_average_cores": 1.015649202341784,
+          "process_cpu_ms": 208.693982,
+          "wall_ms": 205.472633
+        },
+        "4": {
+          "observed_average_cores": 1.0160881123708638,
+          "process_cpu_ms": 203.508973,
+          "wall_ms": 199.969333
+        }
+      },
+      "process_cpu_ratio_24_over_4": 1.0254780362927782,
+      "relative_efficiency": 0.16220273074841393,
+      "wall_speedup_4_over_24": 0.9732163844904835
+    }
+  }
+}
