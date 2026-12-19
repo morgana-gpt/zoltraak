@@ -4,12 +4,12 @@
 //! separate completion requirement, never inferred from a successful replay.
 use crate::{
     admission::{AdmissionBlock, MessageIdentity},
-    execution::{execute_for_witness, ExecutionProfile},
+    execution::{ExecutionProfile, execute_for_witness},
     input::{self, BlockInput, LinkedHistory},
     native,
 };
 use alloy_consensus::{Block, TxEnvelope};
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use rcs::programs::evm::{
     circuit, message_batch,
     witness::{
@@ -18,7 +18,7 @@ use rcs::programs::evm::{
     },
 };
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
@@ -134,9 +134,6 @@ pub fn generate_from_advice(
     let mut claims = Vec::new();
     let mut total_visits = BTreeMap::<String, u64>::new();
     for index in 0..block.body.transactions.len() {
-        let id = u64::try_from(index)?
-            .checked_add(1)
-            .context("message identity overflow")?;
         let row: Value = serde_json::from_slice(&fs::read(
             advice.join(format!("transaction-{index:02}.json")),
         )?)?;
@@ -146,43 +143,13 @@ pub fn generate_from_advice(
         } else {
             None
         };
-        let prepared = admissions.extract(
+        let result = generate_message(
+            &generator,
+            &admissions,
             index,
+            next_owner,
             &row,
             resource.as_ref(),
-            MessageIdentity {
-                run: id,
-                generation: id,
-                initial_clock: 1,
-                input_owner: id,
-                input_offset: 0,
-            },
-        )?;
-        let old_root = prepared.provider_input.old_root;
-        let new_root = prepared.provider_input.new_root;
-        let job = RootEntryJob {
-            admission: prepared.admission,
-            initial_allocator: [27, next_owner],
-            old_root,
-            new_root,
-            code_images: prepared.code_images,
-            // Sparse declarations materialize only demanded cells. These are
-            // the existing source widths, not speculative native trace sizes.
-            limits: RootLimits {
-                ram_words: (1 << 21) - 1,
-                stack_words: 1024,
-                frame_final_clock: u64::MAX - 1,
-                journal_entries: (1 << 33) - 1,
-                journal_final_clock: u64::MAX - 1,
-                log_words: (1 << 35) - 1,
-            },
-        };
-        let result = generator.generate_deferred(
-            job,
-            prepared.expected,
-            &prepared.provider_input,
-            admissions.node_preimages(),
-            native::output,
         );
         let execution = match result {
             Ok(execution) => execution,
@@ -198,7 +165,6 @@ pub fn generate_from_advice(
                 return Err(error.into());
             }
         };
-        native::check_receipts(&execution.witness.claim.native_receipts)?;
         next_owner = execution.witness.claim.final_next_owner;
         for (name, count) in &execution.report.component_visits {
             let total = total_visits.entry(name.clone()).or_default();
@@ -232,4 +198,57 @@ pub fn generate_from_advice(
         "rcs_proof_verified":false,"full_block_accepted":false});
     write(&out.join("report.json"), &report)?;
     Ok(report)
+}
+
+/// Generate one complete message with the same path used by the block loop.
+/// The index selects input data; allocator continuity across a batch remains
+/// the caller's responsibility and is checked by the aggregate boundary.
+pub fn generate_message(
+    generator: &message::Generator<'_>,
+    admissions: &AdmissionBlock<'_>,
+    index: usize,
+    initial_next_owner: u64,
+    transaction: &Value,
+    resources: Option<&Value>,
+) -> Result<rcs::programs::evm::message_plan::MessageExecution> {
+    let id = u64::try_from(index)?
+        .checked_add(1)
+        .context("message identity overflow")?;
+    let prepared = admissions.extract(
+        index,
+        transaction,
+        resources,
+        MessageIdentity {
+            run: id,
+            generation: id,
+            initial_clock: 1,
+            input_owner: id,
+            input_offset: 0,
+        },
+    )?;
+    let job = RootEntryJob {
+        admission: prepared.admission,
+        initial_allocator: [27, initial_next_owner],
+        old_root: prepared.provider_input.old_root,
+        new_root: prepared.provider_input.new_root,
+        code_images: prepared.code_images,
+        // These are existing source bounds; only demanded cells are materialized.
+        limits: RootLimits {
+            ram_words: (1 << 21) - 1,
+            stack_words: 1024,
+            frame_final_clock: u64::MAX - 1,
+            journal_entries: (1 << 33) - 1,
+            journal_final_clock: u64::MAX - 1,
+            log_words: (1 << 35) - 1,
+        },
+    };
+    let execution = generator.generate_deferred(
+        job,
+        prepared.expected,
+        &prepared.provider_input,
+        admissions.node_preimages(),
+        native::output_v2,
+    )?;
+    native::check_message_receipts(&execution.witness.claim)?;
+    Ok(execution)
 }
