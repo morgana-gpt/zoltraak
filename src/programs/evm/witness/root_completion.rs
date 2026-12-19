@@ -1,6 +1,10 @@
-//! Complete an ACTUAL ordinary successful root halt through existing workers.
+//! Complete an actual ordinary root halt, including owned failure rollback.
 //! Missing histories are errors, never zero advice. Public95/96 remain outputs
 //! until the caller checks the complete MessageClaim under the fixed source.
+use super::super::{
+    execute::rollback,
+    resources::{ResourceKey, resource_key},
+};
 use crate::dsl::Program;
 use crate::programs::evm::{
     copy::MemoryWord,
@@ -151,9 +155,13 @@ pub struct RootCompletion {
     /// Caller must match the initial rows, then install these final histories.
     pub initial_memory: Vec<Vec<u64>>,
     pub final_memory: Vec<Vec<u64>>,
+    /// Actual pre-fragment KV rows, including the count eventually consumed.
+    pub initial_kv: Vec<Vec<u64>>,
+    /// Surviving post-fragment KV histories after undo, excluding retired keys.
+    pub final_kv: Vec<Vec<u64>>,
     /// The supplied lease72 and head21 are consumed without replacements.
     pub retired_owned: Vec<Vec<u64>>,
-    /// The actual final count17 is consumed without a replacement.
+    /// Pre-fragment count17 row/key to retire; undo may internally restore count0.
     pub retired_kv: Vec<Vec<u64>>,
     /// Independently fixed95/96, checked against the actual produced messages.
     pub public_outputs: Vec<Vec<u64>>,
@@ -183,9 +191,13 @@ pub fn execute(
             && halt[0] == 16
             && halt[2] != 0
             && halt[3] != 0
-            && halt[4] == 0
+            && halt[4] <= 2
             && halt[5] <= u64::from(u32::MAX),
-        "root completion requires an actual ordinary successful halt16",
+        "root completion requires an actual ordinary halt16",
+    )?;
+    require(
+        halt[4] != 2 || halt[5..9] == [0; 4],
+        "exceptional root halt must burn gas and have empty output",
     )?;
     let (run, frame, clock) = (halt[1], halt[2], halt[3]);
     require(
@@ -200,54 +212,158 @@ pub fn execute(
         (halt[8] == 0 && halt[6..8] == [0, 0]) || (halt[8] != 0 && halt[6] == frame),
         "root completion return view is not canonical ordinary frame RAM",
     )?;
-    let settled_clock = clock
-        .checked_add(1)
-        .ok_or_else(|| missing("root settlement clock overflow"))?;
-
-    let refund = read_ram(&mut lookup_ram, (4, frame, 0x103))?;
-    require(
-        refund[4] < clock && refund[6..9] == [0; 3],
-        "root refund must be an actual scalar history strictly before settlement",
-    )?;
     let (adapter_frames, adapter_step) =
         invoke(program, names, "root_halt_adapter", halt[1..].to_vec())?;
     let adapter_messages = validate::word_messages(&program.source, &adapter_frames)?;
     let result = one(&adapter_messages.sends, 71)?;
     require(
-        result
-            == [
-                71, run, frame, clock, 0, halt[5], 0, halt[6], halt[7], halt[8],
-            ],
-        "root halt adapter changed the actual result fields",
+        adapter_messages.receives.len() == 2
+            && adapter_messages.receives.contains(&halt.to_vec())
+            && adapter_messages.receives.contains(&lease.to_vec())
+            && result
+                == [
+                    71, run, frame, clock, halt[4], halt[5], 0, halt[6], halt[7], halt[8],
+                ],
+        "root halt adapter changed the actual result fields/lease",
     )?;
+    let mut frames = adapter_frames;
+    let mut steps = vec![adapter_step];
     let mut settle_inputs = result[1..].to_vec();
-    settle_inputs.extend([refund[5], refund[4], head[3], head[2]]);
-    let (settle_frames, settle_step) =
-        invoke(program, names, "root_settle_success", settle_inputs)?;
-    let settle_messages = validate::word_messages(&program.source, &settle_frames)?;
-    let settled_row = one(&settle_messages.sends, 88)?;
-    require(
-        settled_row
-            == [
-                88,
-                run,
-                frame,
-                settled_clock,
-                0,
-                halt[5],
-                0,
-                halt[6],
-                halt[7],
-                halt[8],
-                refund[5],
-            ],
-        "root settlement changed the output, gas or raw refund",
-    )?;
-    let mut final_refund = refund.clone();
-    final_refund[4] = clock;
-
-    let count = lookup_kv(17, [run, 0, 0], 0, [0; 4])?
-        .ok_or_else(|| missing("root completion lacks actual final KV17 log count"))?;
+    let mut initial_memory_undo = BTreeMap::new();
+    let mut final_memory_undo = BTreeMap::new();
+    let mut initial_kv_map = BTreeMap::new();
+    let mut final_kv_map = BTreeMap::new();
+    let settled_row;
+    if halt[4] == 0 {
+        let refund = read_ram(&mut lookup_ram, (4, frame, 0x103))?;
+        require(
+            refund[4] < clock && refund[6..9] == [0; 3],
+            "root refund must be an actual scalar history strictly before settlement",
+        )?;
+        settle_inputs.extend([refund[5], refund[4], head[3], head[2]]);
+        let (settle_frames, step) = invoke(program, names, "root_settle_success", settle_inputs)?;
+        let messages = validate::word_messages(&program.source, &settle_frames)?;
+        settled_row = one(&messages.sends, 88)?;
+        let settled_clock = clock
+            .checked_add(1)
+            .ok_or_else(|| missing("root settlement clock overflow"))?;
+        require(
+            settled_row
+                == [
+                    88,
+                    run,
+                    frame,
+                    settled_clock,
+                    0,
+                    halt[5],
+                    0,
+                    halt[6],
+                    halt[7],
+                    halt[8],
+                    refund[5],
+                ],
+            "root settlement changed output, gas or raw refund",
+        )?;
+        let mut final_refund = refund.clone();
+        final_refund[4] = clock;
+        add_memory(&mut initial_memory_undo, refund)?;
+        add_memory(&mut final_memory_undo, final_refund)?;
+        append(&mut frames, settle_frames)?;
+        steps.push(step);
+    } else {
+        settle_inputs.extend([head[3], head[2]]);
+        let (settle_frames, step) = invoke(program, names, "root_settle_failure", settle_inputs)?;
+        let messages = validate::word_messages(&program.source, &settle_frames)?;
+        let cursor = one(&messages.sends, 9)?;
+        let pending = one(&messages.sends, 87)?;
+        require(
+            messages.receives == vec![result.clone(), head.to_vec()]
+                && messages.sends.len() == 2
+                && cursor == [9, run, clock, head[3], 0, frame]
+                && pending
+                    == [
+                        87, run, frame, halt[4], halt[5], 0, halt[6], halt[7], halt[8],
+                    ],
+            "root failure emitted another rollback scope/result",
+        )?;
+        let reverted = rollback::execute(program, names, &cursor, |key| match key {
+            ResourceKey::Memory {
+                namespace,
+                owner,
+                index,
+            } => lookup_ram((*namespace, *owner, *index)),
+            ResourceKey::Kv {
+                kind,
+                owner,
+                scope,
+                key,
+            } => lookup_kv(*kind, *owner, *scope, *key),
+        })?;
+        for row in reverted.initial_resources {
+            match resource_key(&row)? {
+                ResourceKey::Memory { .. } => add_memory(&mut initial_memory_undo, row)?,
+                key @ ResourceKey::Kv { .. } => {
+                    initial_kv_map.insert(key, row);
+                }
+            }
+        }
+        for row in reverted.final_resources {
+            match resource_key(&row)? {
+                ResourceKey::Memory { .. } => add_memory(&mut final_memory_undo, row)?,
+                key @ ResourceKey::Kv { .. } => {
+                    final_kv_map.insert(key, row);
+                }
+            }
+        }
+        let mut joined_inputs = pending[1..].to_vec();
+        joined_inputs.push(reverted.completion[3]);
+        let (join_frames, join_step) =
+            invoke(program, names, "root_settle_after_rollback", joined_inputs)?;
+        let joined = validate::word_messages(&program.source, &join_frames)?;
+        settled_row = one(&joined.sends, 88)?;
+        require(
+            joined.receives == vec![pending, reverted.completion.clone()]
+                && joined.sends.len() == 1
+                && settled_row
+                    == [
+                        88,
+                        run,
+                        frame,
+                        reverted.completion[3],
+                        halt[4],
+                        halt[5],
+                        0,
+                        halt[6],
+                        halt[7],
+                        halt[8],
+                        0,
+                    ],
+            "root rollback settlement changed output, gas, status or refund",
+        )?;
+        append(&mut frames, settle_frames)?;
+        append(&mut frames, reverted.frames)?;
+        append(&mut frames, join_frames)?;
+        steps.push(step);
+        steps.extend(reverted.steps);
+        steps.push(join_step);
+    }
+    let settled_clock = settled_row[3];
+    let count_key = ResourceKey::Kv {
+        kind: 17,
+        owner: [run, 0, 0],
+        scope: 0,
+        key: [0; 4],
+    };
+    let count = if let Some(row) = final_kv_map.get(&count_key) {
+        row.clone()
+    } else {
+        lookup_kv(17, [run, 0, 0], 0, [0; 4])?
+            .ok_or_else(|| missing("root completion lacks actual final KV17 log count"))?
+    };
+    initial_kv_map
+        .entry(count_key.clone())
+        .or_insert_with(|| count.clone());
+    final_kv_map.remove(&count_key);
     require(
         count.len() == 15
             && count[..10] == [1, 17, run, 0, 0, 0, 0, 0, 0, 0]
@@ -257,6 +373,10 @@ pub fn execute(
         "root completion KV17 key, scalar or timestamp differs",
     )?;
     let log_count = count[11] as u32;
+    require(
+        halt[4] == 0 || log_count == 0,
+        "failed root rollback did not restore the initial empty log prefix",
+    )?;
     require(
         expected.summary.log_count == log_count && expected.events.len() == log_count as usize,
         "actual committed count differs from the independently fixed public claims",
@@ -331,13 +451,13 @@ pub fn execute(
             run,
             frame,
             clock: settled_clock,
-            status: 0,
-            unused_gas: halt[5],
+            status: settled_row[4],
+            unused_gas: settled_row[5],
             output_namespace: 0,
             output_owner: halt[6],
             output_offset: halt[7],
             output_size: halt[8],
-            refund_bits: refund[5],
+            refund_bits: settled_row[10],
         },
         log_count: LogCountEndpoint {
             timestamp: count[10],
@@ -381,13 +501,14 @@ pub fn execute(
         "root-public metadata coverage differs",
     )?;
 
-    let mut initial_memory = metadata_before;
+    let mut initial_memory = initial_memory_undo;
+    for row in metadata_before.into_values() {
+        add_memory(&mut initial_memory, row)?;
+    }
     for row in sources_before.into_values() {
         add_memory(&mut initial_memory, row)?;
     }
-    add_memory(&mut initial_memory, refund)?;
-    let mut final_memory = BTreeMap::new();
-    add_memory(&mut final_memory, final_refund)?;
+    let mut final_memory = final_memory_undo;
     for word in public
         .report
         .final_metadata
@@ -405,7 +526,8 @@ pub fn execute(
             .get(key)
             .ok_or_else(|| missing("root completion lost a final RAM history"))?;
         require(
-            new[5..9] == old[5..9] && new[4] > old[4],
+            new[4] > old[4]
+                && ((halt[4] != 0 && matches!(key.0, 8..=10)) || new[5..9] == old[5..9]),
             "root completion changed a readonly value or failed to advance its history",
         )?;
     }
@@ -421,21 +543,25 @@ pub fn execute(
             .map(|event| event.to_tuple(run)),
     );
     let retired_owned = vec![lease.to_vec(), head.to_vec()];
-    let retired_kv = vec![count.clone()];
-    let mut initial_boundary = vec![halt.to_vec(), lease.to_vec(), head.to_vec(), count];
+    let retired_kv = vec![initial_kv_map[&count_key].clone()];
+    let initial_kv = initial_kv_map.into_values().collect::<Vec<_>>();
+    let final_kv = final_kv_map.into_values().collect::<Vec<_>>();
+    let mut initial_boundary = vec![halt.to_vec(), lease.to_vec(), head.to_vec()];
+    initial_boundary.extend(initial_kv.iter().cloned());
     initial_boundary.extend(initial_memory.iter().cloned());
     let mut final_boundary = public_outputs.clone();
     final_boundary.extend(final_memory.iter().cloned());
-    let report = json!({"scope":"conditional ordinary successful root completion; complete MessageClaim still required",
+    final_boundary.extend(final_kv.iter().cloned());
+    let report = json!({"scope":"conditional ordinary root completion including source-owned rollback; complete MessageClaim still required",
         "root_halt":halt,"consumed_root_lease":lease,"retired_head":head,"execution_result":result,
         "settled":settled_row,"public":public.report,"retired_kv":retired_kv,
         "initial_memory":initial_memory,"final_memory":final_memory,
+        "initial_kv":initial_kv,"final_kv":final_kv,
         "snapshot_preflight_complete":true,"all_returned_initial_histories_matched":true,
         "stop_executed_here":false,"allocator_or_trie_roots_selected_here":false,
         "private_endpoints_used_as_claim_authority":false,"closed_message":false});
-    let mut frames = adapter_frames;
-    append(&mut frames, settle_frames)?;
     append(&mut frames, public.frames)?;
+    steps.push(public_step);
     validate::local_frames(&program.source, &frames)?;
     let messages = validate::word_messages(&program.source, &frames)?;
     let mut balance = BTreeMap::new();
@@ -452,13 +578,15 @@ pub fn execute(
         "root completion actual fragment boundary does not close",
     )?;
     Ok(RootCompletion {
-        steps: vec![adapter_step, settle_step, public_step],
+        steps,
         frames,
         report,
         initial_boundary,
         final_boundary,
         initial_memory,
         final_memory,
+        initial_kv,
+        final_kv,
         retired_owned,
         retired_kv,
         public_outputs,

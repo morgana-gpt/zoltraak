@@ -34,6 +34,8 @@ mod phase_journal;
 mod phase_native;
 #[path = "phase_return.rs"]
 mod phase_return;
+#[path = "phase_rollback.rs"]
+pub(crate) mod rollback;
 pub type Frames = Vec<Vec<Vec<u64>>>;
 fn invalid(reason: impl Into<String>) -> Error {
     Error::new(ErrorPath::Witness, ErrorType::ProofRejected, reason.into())
@@ -70,7 +72,7 @@ pub enum OpcodePreparation {
 }
 
 fn candidate(circuit: &NamedCircuit, opcode: u64) -> bool {
-    if !circuit.name.starts_with("opcode_") || circuit.name.contains("pessimistic") {
+    if !circuit.name.starts_with("opcode_") {
         return false;
     }
     let Some(control) = circuit.receives.iter().find(|port| {
@@ -101,7 +103,8 @@ fn candidate(circuit: &NamedCircuit, opcode: u64) -> bool {
 
 /// Gather and run one source opcode without changing the ledger. The caller
 /// may install only actual-demand declarations for NeedsResources, then retry.
-/// Exceptional/constructor conformations not installed here fail explicitly.
+/// Constructor conformations not installed here fail explicitly. Fault dispatch
+/// is accepted only from the actual source control and executed by shared_fault.
 pub fn prepare_opcode(
     program: &Program,
     names: &[String],
@@ -120,16 +123,65 @@ pub fn prepare_opcode(
         "opcode attempted while an owned phase is pending",
     )?;
     let control = ExecutionControl::from_tuple(&ledger.control)?;
+    if control.dispatch == 65536 {
+        let id = names
+            .iter()
+            .position(|name| name == "shared_fault")
+            .ok_or_else(|| invalid("actual program has no shared_fault kernel"))?;
+        let inputs = vec![
+            control.run,
+            control.frame,
+            control.code,
+            control.clock,
+            control.pc,
+            u64::from(control.gas),
+            u64::from(control.height),
+            control.code_size,
+            u64::from(control.memory_words),
+        ];
+        let execution = program.run(id as u32, &inputs, |_, _, _, _| {
+            Err(invalid("unexpected shared_fault advice"))
+        })?;
+        validate::local_frames(&program.source, &execution.frames)?;
+        let messages = validate::word_messages(&program.source, &execution.frames)?;
+        require(
+            messages.receives == vec![control.to_tuple()?]
+                && messages.sends
+                    == vec![vec![
+                        16,
+                        control.run,
+                        control.frame,
+                        control.clock,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0,
+                    ]],
+            "shared_fault changed its actual owned cut",
+        )?;
+        return Ok(OpcodePreparation::Ready(OpcodeExecution {
+            component: names[id].clone(),
+            inputs,
+            frames: execution.frames,
+            messages,
+            next_tag: 16,
+        }));
+    }
     require(
         control.dispatch <= 255,
-        "exceptional/fault dispatcher is not implemented",
+        "unsupported source dispatch conformation",
     )?;
     let mut missing = BTreeSet::new();
     let mut errors = vec![];
-    for (&id, circuit) in circuits
+    let mut candidates = circuits
         .iter()
         .filter(|(_, c)| candidate(c, control.dispatch))
-    {
+        .collect::<Vec<_>>();
+    // Try ordinary conformations first; pessimistic source guards remain the
+    // authority for exceptional execution, never an external failure flag.
+    candidates.sort_by_key(|(id, circuit)| (circuit.name.contains("pessimistic"), **id));
+    for (&id, circuit) in candidates {
         require(
             names.get(id) == Some(&circuit.name),
             "raw circuit index/name differs from actual program",
@@ -236,12 +288,26 @@ fn register_outputs(ledger: &mut Ledger, messages: &validate::WordMessages) -> R
             )?;
             ledger.demands.insert(key, row.clone());
         }
-        if matches!(row.first(), Some(7 | 35 | 104)) {
+    }
+    // A complete return/rollback/copy phase may produce and consume its own
+    // continuation internally. Register only the actual surviving owned cut.
+    let mut saved = BTreeMap::<Vec<u64>, i64>::new();
+    for (rows, sign) in [(&messages.sends, 1), (&messages.receives, -1)] {
+        for row in rows
+            .iter()
+            .filter(|row| matches!(row.first(), Some(7 | 35 | 104)))
+        {
+            *saved.entry(row.clone()).or_default() += sign;
+        }
+    }
+    for (row, count) in saved {
+        require((-1..=1).contains(&count), "duplicate saved continuation")?;
+        if count == 1 {
             require(
                 ledger.owned.get(&row[0]).is_none(),
                 "saved continuation already pending",
             )?;
-            ledger.owned.insert(row[0], row.clone());
+            ledger.owned.insert(row[0], row);
         }
     }
     Ok(())
@@ -543,6 +609,30 @@ pub fn finalize_declarations(steps: &mut [Value], ledger: &Ledger) -> Result<()>
     Ok(())
 }
 
+/// Actual root failure preflight. Missing journal triples are returned as
+/// keys, then their genuine headers reveal the required undo KV keys on retry.
+/// This grants no declaration or zero-value authority.
+pub fn required_root_rollback_resources(
+    halt: &[u64],
+    head: &[u64],
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<Vec<ResourceKey>> {
+    require(
+        halt.len() == 9 && halt[0] == 16 && halt[4] <= 2 && halt[3] != 0,
+        "root rollback preflight requires actual ordinary halt",
+    )?;
+    require(
+        head.len() == 4 && head[..2] == [21, halt[1]] && head[2] <= halt[3],
+        "root rollback preflight requires actual owned head",
+    )?;
+    if halt[4] == 0 {
+        return Ok(vec![]);
+    }
+    rollback::required_resources(&[9, halt[1], halt[3], head[3], 0, halt[2]], |key| {
+        lookup(key)
+    })
+}
+
 pub fn required_pending(ledger: &Ledger) -> Result<Vec<ResourceKey>> {
     let packet = ledger
         .pending
@@ -572,7 +662,7 @@ pub fn required_pending(ledger: &Ledger) -> Result<Vec<ResourceKey>> {
         ),
         28 => phase_call::required_resolve(ledger),
         29 => phase_call::required_entry(ledger),
-        16 => Ok(memory(phase_return::required_return_words(
+        16 if packet.get(4) == Some(&0) => Ok(memory(phase_return::required_return_words(
             packet,
             |key| {
                 ledger.lookup(&ResourceKey::Memory {
@@ -582,6 +672,14 @@ pub fn required_pending(ledger: &Ledger) -> Result<Vec<ResourceKey>> {
                 })
             },
         )?)),
+        16 => phase_return::required_failure_resources(
+            packet,
+            ledger
+                .owned
+                .get(&21)
+                .ok_or_else(|| invalid("failed return has no actual journal head"))?,
+            |key| ledger.lookup(key),
+        ),
         _ => Err(invalid("owned phase has no installed coordinator")),
     }
 }
@@ -674,13 +772,23 @@ pub fn execute_pending(
                     invalid("halt has no actual child25; root settlement uses root::complete")
                 })?
                 .clone();
-            let e = phase_return::execute(program, names, &packet, &lease, |k| {
-                ledger.lookup(&ResourceKey::Memory {
-                    namespace: k.0,
-                    owner: k.1,
-                    index: k.2,
-                })
-            })?;
+            let e = if packet.get(4) == Some(&0) {
+                phase_return::execute(program, names, &packet, &lease, |k| {
+                    ledger.lookup(&ResourceKey::Memory {
+                        namespace: k.0,
+                        owner: k.1,
+                        index: k.2,
+                    })
+                })?
+            } else {
+                let head = ledger
+                    .owned
+                    .get(&21)
+                    .ok_or_else(|| invalid("failed return has no actual journal head"))?;
+                phase_return::execute_failure(program, names, &packet, &lease, head, |key| {
+                    ledger.lookup(key)
+                })?
+            };
             retire_child = Some(packet[2]);
             (e.frames, e.steps, e.report, 2)
         }

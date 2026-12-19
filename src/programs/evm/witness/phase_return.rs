@@ -1,8 +1,9 @@
-//! Ordinary successful child halt -> genuine saved-parent join -> copy/resume.
+//! Ordinary child halt -> genuine saved-parent join -> optional rollback -> copy.
 //! The driver owns the actual halt16/child25 emissions and frame map. It must
-//! include the real RETURN body and apply all returned histories as one phase.
-//! No missing resource, failed return, rollback or native result is invented.
-use super::phase_copy;
+//! include the real halt body and apply all returned histories as one phase.
+//! Missing resources and failed/native outcomes are never invented.
+use super::super::resources::ResourceKey;
+use super::{phase_copy, rollback};
 use crate::dsl::Program;
 use crate::programs::evm::validate;
 use crate::{Error, ErrorPath, ErrorType, Result};
@@ -26,8 +27,12 @@ fn require(condition: bool, reason: &'static str) -> Result<()> {
 
 fn check_halt(halt: &[u64]) -> Result<()> {
     require(
-        halt.len() == 9 && halt[0] == 16 && halt[4] == 0,
-        "ordinary successful child halt schema/status",
+        halt.len() == 9 && halt[0] == 16 && halt[4] <= 2,
+        "ordinary child halt schema/status",
+    )?;
+    require(
+        halt[4] != 2 || halt[5..9] == [0; 4],
+        "exceptional halt must burn gas and have empty output",
     )?;
     require(
         halt[5] <= u64::from(u32::MAX) && halt[7] < 1 << 26 && halt[8] < 1 << 26,
@@ -90,9 +95,10 @@ pub fn required_return_words(
         (3, parent, height - 1),
         (4, parent, 0x101),
         (4, parent, 0x3d),
-        (4, child, 0x103),
-        (4, parent, 0x103),
     ]);
+    if halt[4] == 0 {
+        keys.extend([(4, child, 0x103), (4, parent, 0x103)]);
+    }
     let next_clock = halt[3].checked_add(1);
     require(next_clock.is_some(), "return join clock overflow")?;
     let count = halt[8].min(saved2[6]);
@@ -140,6 +146,10 @@ pub fn execute(
     mut lookup: impl FnMut(MemoryKey) -> Result<Option<Vec<u64>>>,
 ) -> Result<ReturnFragment> {
     check_halt(halt)?;
+    require(
+        halt[4] == 0,
+        "failed child uses the rollback completion path",
+    )?;
     require(
         lease == [25, halt[1], halt[2]],
         "return consumes a different child lease",
@@ -262,5 +272,226 @@ pub fn execute(
         steps,
         frames,
         report,
+    })
+}
+
+pub fn required_failure_resources(
+    halt: &[u64],
+    head: &[u64],
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<Vec<ResourceKey>> {
+    check_halt(halt)?;
+    require(
+        halt[4] != 0 && head.len() == 4 && head[..2] == [21, halt[1]] && head[2] <= halt[3],
+        "failed return lacks actual journal head",
+    )?;
+    let mut keys: BTreeSet<_> = required_return_words(halt, |k| {
+        lookup(&ResourceKey::Memory {
+            namespace: k.0,
+            owner: k.1,
+            index: k.2,
+        })
+    })?
+    .into_iter()
+    .map(|k| ResourceKey::Memory {
+        namespace: k.0,
+        owner: k.1,
+        index: k.2,
+    })
+    .collect();
+    let saved = read_row((4, halt[2], 0x112), &mut |k| {
+        lookup(&ResourceKey::Memory {
+            namespace: k.0,
+            owner: k.1,
+            index: k.2,
+        })
+    })?;
+    let clock = halt[3].checked_add(1).ok_or_else(|| {
+        Error::new(
+            ErrorPath::Witness,
+            ErrorType::ProofRejected,
+            "return rollback clock overflow",
+        )
+    })?;
+    keys.extend(rollback::required_resources(
+        &[9, halt[1], clock, head[3], saved[7], halt[2]],
+        |key| lookup(key),
+    )?);
+    Ok(keys.into_iter().collect())
+}
+
+/// Actual failed/reverted child -> actual undo loop -> existing copy/resume.
+/// Refund fields are deliberately absent: a failed child's refund is not merged.
+pub fn execute_failure(
+    program: &Program,
+    names: &[String],
+    halt: &[u64],
+    lease: &[u64],
+    head: &[u64],
+    mut lookup: impl FnMut(&ResourceKey) -> Result<Option<Vec<u64>>>,
+) -> Result<ReturnFragment> {
+    check_halt(halt)?;
+    require(
+        halt[4] != 0
+            && lease == [25, halt[1], halt[2]]
+            && head.len() == 4
+            && head[..2] == [21, halt[1]]
+            && head[2] <= halt[3],
+        "failure return requires actual halt/child lease/current head",
+    )?;
+    let mut rows = BTreeMap::new();
+    let keys = required_return_words(halt, |k| {
+        lookup(&ResourceKey::Memory {
+            namespace: k.0,
+            owner: k.1,
+            index: k.2,
+        })
+    })?;
+    for key in keys.into_iter().filter(|key| key.0 != 0) {
+        rows.insert(
+            key,
+            read_row(key, &mut |k| {
+                lookup(&ResourceKey::Memory {
+                    namespace: k.0,
+                    owner: k.1,
+                    index: k.2,
+                })
+            })?,
+        );
+    }
+    let saved0 = &rows[&(4, halt[2], 0x110)];
+    let saved1 = &rows[&(4, halt[2], 0x111)];
+    let saved2 = &rows[&(4, halt[2], 0x112)];
+    let parent = saved0[5];
+    let result = &rows[&(3, parent, saved1[6] - 1)];
+    let descriptor = &rows[&(4, parent, 0x101)];
+    let size = &rows[&(4, parent, 0x3d)];
+    let mut inputs = halt[1..].to_vec();
+    inputs.extend_from_slice(&saved0[5..9]);
+    inputs.extend_from_slice(&saved1[5..9]);
+    inputs.extend_from_slice(&saved2[5..8]);
+    inputs.extend([result[4], descriptor[4], size[4], saved0[4]]);
+    inputs.extend([0; 4]);
+    inputs.push(head[3]);
+    inputs.extend_from_slice(&result[5..9]);
+    inputs.extend_from_slice(&descriptor[5..9]);
+    inputs.extend_from_slice(&size[5..9]);
+    inputs.push(head[2]);
+    require(inputs.len() == 41, "failure return raw ABI differs")?;
+    let invoke = |name: &str,
+                  inputs: &[u64]|
+     -> Result<(Frames, crate::programs::evm::validate::WordMessages)> {
+        let ids: Vec<_> = names
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| n.as_str() == name)
+            .map(|(id, _)| id)
+            .collect();
+        require(
+            names.len() == program.source.components.len() && ids.len() == 1,
+            "failure return kernel missing/ambiguous",
+        )?;
+        let e = program.run(ids[0] as u32, inputs, |_, _, _, _| {
+            Err(Error::new(
+                ErrorPath::Witness,
+                ErrorType::ProofRejected,
+                "unexpected failure-return advice",
+            ))
+        })?;
+        validate::local_frames(&program.source, &e.frames)?;
+        let messages = validate::word_messages(&program.source, &e.frames)?;
+        Ok((e.frames, messages))
+    };
+    let (mut frames, messages) = invoke("frame_call_return_failure", &inputs)?;
+    require(
+        messages.receives.len() == 9
+            && messages.sends.len() == 8
+            && messages.receives.contains(&halt.to_vec())
+            && messages.receives.contains(&lease.to_vec())
+            && messages.receives.contains(&head.to_vec()),
+        "failure join owned cut differs",
+    )?;
+    for (key, before) in &rows {
+        require(
+            messages.receives.iter().filter(|r| *r == before).count() == 1 && before[4] < halt[3],
+            "failure join did not consume actual current RAM",
+        )?;
+        let after: Vec<_> = messages
+            .sends
+            .iter()
+            .filter(|r| r.len() == 9 && r[..4] == [1, key.0, key.1, key.2])
+            .collect();
+        require(
+            after.len() == 1 && after[0][4] == halt[3],
+            "failure join output RAM key/clock differs",
+        )?;
+        let wanted = if key == &(3, parent, saved1[6] - 1) {
+            vec![0; 4]
+        } else if key == &(4, parent, 0x101) {
+            vec![halt[6], halt[7], halt[8], 0]
+        } else if key == &(4, parent, 0x3d) {
+            vec![halt[8], 0, 0, 0]
+        } else {
+            before[5..9].to_vec()
+        };
+        require(
+            after[0][5..9] == wanted,
+            "failure join changed an unexpected RAM payload",
+        )?;
+    }
+    let cursor = packet(&messages.sends, 9, 6)?;
+    let pending = packet(&messages.sends, 26, 17)?;
+    require(
+        cursor == [9, halt[1], halt[3] + 1, head[3], saved2[7], halt[2]],
+        "failure join emitted another rollback scope",
+    )?;
+    let reverted = rollback::execute(program, names, &cursor, |key| lookup(key))?;
+    let mut joined_inputs = pending[1..].to_vec();
+    joined_inputs.push(reverted.completion[3]);
+    let (joined_frames, joined) = invoke("frame_call_return_after_rollback", &joined_inputs)?;
+    require(
+        joined.receives == vec![pending.clone(), reverted.completion.clone()]
+            && packet(&joined.sends, 21, 4)? == [21, halt[1], reverted.completion[3], saved2[7]],
+        "rollback join did not restore exact head/continuation",
+    )?;
+    let request = packet(&joined.sends, 17, 12)?;
+    let saved = packet(&joined.sends, 7, 11)?;
+    require(
+        request[1] == halt[1]
+            && request[2] == halt[3]
+            && request[3] == reverted.completion[3]
+            && request[4..9] == [0, halt[6], halt[7], parent, saved2[5]]
+            && request[9] == halt[8].min(saved2[6])
+            && request[10] == request[9]
+            && request[11] == 0,
+        "postrollback return copy fields differ",
+    )?;
+    let copied = phase_copy::execute(program, names, &request, &saved, |k| {
+        lookup(&ResourceKey::Memory {
+            namespace: k.0,
+            owner: k.1,
+            index: k.2,
+        })
+    })?;
+    for part in [reverted.frames, joined_frames, copied.frames] {
+        require(
+            part.len() == frames.len(),
+            "failed return frame directory differs",
+        )?;
+        for (to, visits) in frames.iter_mut().zip(part) {
+            to.extend(visits);
+        }
+    }
+    let mut steps = vec![
+        json!({"replacement_key":null,"operation":{"kind":"kernel","component":"frame_call_return_failure","inputs":inputs}}),
+    ];
+    steps.extend(reverted.steps);
+    steps.push(json!({"replacement_key":null,"operation":{"kind":"kernel","component":"frame_call_return_after_rollback","inputs":joined_inputs}}));
+    steps.extend(copied.steps);
+    Ok(ReturnFragment {
+        steps,
+        frames,
+        report: json!({"halt":halt,"lease":lease,"head_before":head,"completion":reverted.completion,
+        "copy":copied.report,"scope":"actual failed child rollback/copy/resume; complete message closure required","refund_merged":false}),
     })
 }
