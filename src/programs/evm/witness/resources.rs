@@ -59,6 +59,27 @@ pub fn resource_key(row: &[u64]) -> Result<ResourceKey> {
 pub fn resource_clock(row: &[u64]) -> u64 {
     row[if row.len() == 9 { 4 } else { 10 }]
 }
+// Complete service fragments may contain a chain of same-tag cursors. Only
+// exact send/receive pairs cancel; one external record with multiplicity one
+// must remain on the selected side. This never chooses a row by guessed data.
+fn frontier(selected: &[Vec<u64>], opposite: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
+    let mut counts = BTreeMap::<Vec<u64>, i64>::new();
+    for (rows, sign) in [(selected, 1), (opposite, -1)] {
+        for row in rows.iter().filter(|row| row.first() == Some(&tag)) {
+            *counts.entry(row.clone()).or_default() += sign;
+        }
+    }
+    let mut external = counts.into_iter().filter(|(_, count)| *count != 0);
+    let (row, count) = external
+        .next()
+        .ok_or_else(|| invalid(format!("missing external generated tag {tag}")))?;
+    require(
+        count == 1 && external.next().is_none(),
+        format!("nonunique external generated tag {tag}"),
+    )?;
+    Ok(row)
+}
+
 pub fn unique(rows: &[Vec<u64>], tag: u64) -> Result<Vec<u64>> {
     let mut selected = rows.iter().filter(|r| r.first() == Some(&tag));
     let result = selected
@@ -173,7 +194,7 @@ impl Ledger {
         next_tag: u64,
     ) -> Result<()> {
         let incoming = self.pending.as_ref().unwrap_or(&self.control);
-        let received = unique(&messages.receives, incoming[0])?;
+        let received = frontier(&messages.receives, &messages.sends, incoming[0])?;
         require(
             if incoming[0] == 30 {
                 native_control(&received)? == native_control(incoming)?
@@ -182,7 +203,7 @@ impl Ledger {
             },
             "kernel consumes a different owned control/phase record",
         )?;
-        let outgoing = unique(&messages.sends, next_tag)?;
+        let outgoing = frontier(&messages.sends, &messages.receives, next_tag)?;
         let mut delta = BTreeMap::<Vec<u64>, i64>::new();
         for (rows, sign) in [(&messages.receives, 1), (&messages.sends, -1)] {
             for row in rows
