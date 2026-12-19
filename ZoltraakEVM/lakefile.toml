@@ -7,11 +7,3 @@ name = "ZkEvm"
 [[lean_exe]]
 name = "export-evm-circuits"
 root = "ExportCircuits"
-
-[[lean_exe]]
-name = "export-word-dsl"
-root = "ExportWordDsl"
-
-[[lean_exe]]
-name = "export-word-declarations"
-root = "ExportWordDeclarations"
