@@ -14,11 +14,13 @@ use crate::{
     Error, ErrorPath, ErrorType, Result,
     dsl::Program,
     programs::evm::{
+        admitted_message::AdmittedMessage,
         circuit::NamedCircuit,
         declarations::{ScratchDeclarationJob, ScratchWord},
         message_plan::{self, MessagePlan},
         message_witness::MessageClaim,
         native_receipt::NativeOutputV2,
+        root_auxiliary::{self, RootAuxiliaryJob, StateClosingEndpoint},
         root_public::PublicClaims,
         validate,
     },
@@ -230,6 +232,73 @@ fn supply(
     Ok(changed)
 }
 
+/// Extend the existing auxiliary group, not a second declaration stream. Only
+/// the new key's genuinely emitted initial row may enter the current ledger.
+fn declare_transient(
+    program: &Program,
+    names: &[String],
+    ledger: &mut Ledger,
+    steps: &mut [Value],
+    admission: &AdmittedMessage,
+    owner: [u64; 3],
+    key: [u64; 4],
+    final_value: [u64; 4],
+) -> Result<()> {
+    let requested = ResourceKey::Kv {
+        kind: 12,
+        owner,
+        scope: admission.generation,
+        key,
+    };
+    require(
+        owner[2] <= u64::from(u32::MAX) && ledger.lookup(&requested)?.is_none(),
+        "transient declaration owner is wide or history already exists",
+    )?;
+    let mut groups = steps.iter().enumerate()
+        .filter(|(_, step)| step["replacement_key"].as_str() == Some("root-auxiliary"));
+    let index = groups.next()
+        .ok_or_else(|| invalid("missing root auxiliary recipe"))?.0;
+    require(groups.next().is_none(), "repeated root auxiliary recipe")?;
+    require(
+        steps[index]["operation"]["kind"] == "root_auxiliary",
+        "root auxiliary recipe kind differs",
+    )?;
+    let mut encoded = steps[index]["operation"]["job"].clone();
+    let mut job: RootAuxiliaryJob = serde_json::from_value(encoded.clone())?;
+    require(
+        serde_json::to_value(&job.admission)? == serde_json::to_value(admission)?
+            && !job.state.iter().any(|row| row.namespace == 12 && row.owner == owner && row.key == key),
+        "transient declaration admission differs or key is already declared",
+    )?;
+    job.state.push(StateClosingEndpoint {
+        namespace: 12,
+        owner,
+        key,
+        timestamp: 0,
+        value: final_value,
+    });
+    encoded["state"] = serde_json::to_value(&job.state)?;
+    let generated = root_auxiliary::execute(program, names, job)?;
+    generated.validate(program)?;
+    let mut emitted = vec![];
+    for row in &generated.report.histories_before {
+        if resources::resource_key(row)? == requested {
+            emitted.push(row);
+        }
+    }
+    require(emitted.len() == 1, "transient declaration does not emit one initial row")?;
+    let initial = emitted[0];
+    let messages = validate::word_messages(&program.source, &generated.frames)?;
+    require(
+        initial.len() == 15 && initial[10] == 0 && initial[11..15] == [0; 4]
+            && messages.sends.iter().any(|row| row == initial),
+        "transient initial history is not an actual emitted zero-clock zero row",
+    )?;
+    ledger.kv.insert(requested, initial.clone());
+    steps[index]["operation"]["job"] = encoded;
+    Ok(())
+}
+
 fn ram_range(keys: &mut Vec<ResourceKey>, owner: u64, offset: u64, length: u64) -> Result<()> {
     if length == 0 {
         return Ok(());
@@ -251,12 +320,11 @@ fn ram_range(keys: &mut Vec<ResourceKey>, owner: u64, offset: u64, length: u64) 
     Ok(())
 }
 fn completion_resources(
-    program: &Program,
-    names: &[String],
     ledger: &mut Ledger,
     steps: &mut Vec<Value>,
     halt: &[u64],
     head: &[u64],
+    mut supply_resources: impl FnMut(&mut Ledger, &mut Vec<Value>, Vec<ResourceKey>) -> Result<bool>,
 ) -> Result<()> {
     require(halt.len() == 9 && halt[0] == 16, "root halt schema differs")?;
     let mut keys = vec![];
@@ -273,7 +341,7 @@ fn completion_resources(
         loop {
             let requested =
                 execute::required_root_rollback_resources(halt, head, |key| ledger.lookup(key))?;
-            if !supply(program, names, ledger, steps, requested)? {
+            if !supply_resources(ledger, steps, requested)? {
                 break;
             }
         }
@@ -303,14 +371,14 @@ fn completion_resources(
             index,
         }));
     }
-    supply(program, names, ledger, steps, keys)?;
+    supply_resources(ledger, steps, keys)?;
     if halt[4] == 0 {
         let mut snapshots = vec![];
         for index in 0..count[11] {
             let descriptor = ledger.read(21, halt[1], 6 * index + 1)?;
             ram_range(&mut snapshots, descriptor[5], 0, descriptor[6])?;
         }
-        supply(program, names, ledger, steps, snapshots)?;
+        supply_resources(ledger, steps, snapshots)?;
     }
     Ok(())
 }
@@ -457,6 +525,7 @@ pub fn generate(
                     .collect(),
             })
         },
+        |_, _| Err(invalid("missing explicitly provided transient history")),
         |_, _| Ok(()),
     )
 }
@@ -516,7 +585,25 @@ impl<'program> Generator<'program> {
         expected: PublicClaims,
         input: &ProviderInput,
         nodes: &NodePreimages,
+        native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
+    ) -> Result<message_plan::MessageExecution> {
+        self.generate_deferred_with_transient(
+            job, expected, input, nodes, native_output,
+            |_, _| Err(invalid("missing explicitly provided transient history")),
+        )
+    }
+
+    /// Extend only actually requested transient12 keys in the current message
+    /// generation. The callback supplies a final Q value, never an initial row;
+    /// existing declaration kernels and complete typed replay remain mandatory.
+    pub fn generate_deferred_with_transient(
+        &self,
+        job: RootEntryJob,
+        expected: PublicClaims,
+        input: &ProviderInput,
+        nodes: &NodePreimages,
         mut native_output: impl FnMut([u64; 3], u64, &[u8]) -> Result<NativeOutputV2>,
+        transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
     ) -> Result<message_plan::MessageExecution> {
         let (program, names) = (self.program, self.names);
         expected.check()?;
@@ -542,6 +629,7 @@ impl<'program> Generator<'program> {
                 let (address, gas, input) = execute::native_input(packet, ledger)?;
                 native_output(address, gas, &input)
             },
+            transient_final,
             |ledger, steps| {
                 steps.extend(provider_deferred::finish(
                     program, names, ledger, input, nodes, &tentative,
@@ -563,6 +651,7 @@ fn execute_entry(
     new_root: [u64; 4],
     expected: PublicClaims,
     mut native_output: impl FnMut(&[u64], &Ledger) -> Result<NativeOutputV2>,
+    mut transient_final: impl FnMut([u64; 3], [u64; 4]) -> Result<[u64; 4]>,
     finish_provider: impl FnOnce(&mut Ledger, &mut Vec<Value>) -> Result<()>,
 ) -> Result<message_plan::MessageExecution> {
     let mut ledger = entry.ledger()?;
@@ -577,6 +666,28 @@ fn execute_entry(
     )?;
     let mut steps = entry.state.steps;
     let admission = entry.state.admission;
+    let mut transient_finals = BTreeMap::new();
+    let mut supply_resources = |ledger: &mut Ledger, steps: &mut Vec<Value>, requested: Vec<ResourceKey>| -> Result<bool> {
+        let mut remaining = vec![];
+        let mut changed = false;
+        for resource in requested {
+            if let ResourceKey::Kv { kind: 12, owner, scope, key } = &resource {
+                if ledger.lookup(&resource)?.is_none() {
+                    require(
+                        *scope == admission.generation && owner[2] <= u64::from(u32::MAX),
+                        "transient request is outside current generation/address domain",
+                    )?;
+                    let value = transient_final(*owner, *key)?;
+                    declare_transient(program, names, ledger, steps, &admission, *owner, *key, value)?;
+                    require(transient_finals.insert(resource, value).is_none(), "transient final value repeated")?;
+                    changed = true;
+                    continue;
+                }
+            }
+            remaining.push(resource);
+        }
+        Ok(supply(program, names, ledger, steps, remaining)? || changed)
+    };
     let mut native_receipts = vec![];
     let mut native_receipts_v2 = vec![];
     loop {
@@ -591,7 +702,7 @@ fn execute_entry(
                     .get(&21)
                     .ok_or_else(|| invalid("root halt lacks actual head21"))?
                     .clone();
-                completion_resources(program, names, &mut ledger, &mut steps, &packet, &head)?;
+                completion_resources(&mut ledger, &mut steps, &packet, &head, &mut supply_resources)?;
                 let completion = root::complete(
                     program,
                     names,
@@ -621,7 +732,7 @@ fn execute_entry(
                 break;
             }
             let requested = execute::required_pending(&ledger)?;
-            if supply(program, names, &mut ledger, &mut steps, requested)? {
+            if supply_resources(&mut ledger, &mut steps, requested)? {
                 continue;
             }
             let output = if execute::needs_native_output(&packet)? {
@@ -630,7 +741,7 @@ fn execute_entry(
                 // then let the actual workers bind bytes/gas/status to receipts.
                 let output = native_output(&packet, &ledger)?;
                 let requested = execute::required_native_output(&packet, &output)?;
-                supply(program, names, &mut ledger, &mut steps, requested)?;
+                supply_resources(&mut ledger, &mut steps, requested)?;
                 Some(output)
             } else {
                 None
@@ -654,7 +765,7 @@ fn execute_entry(
             )? {
                 OpcodePreparation::NeedsResources(requested) => {
                     require(
-                        supply(program, names, &mut ledger, &mut steps, requested)?,
+                        supply_resources(&mut ledger, &mut steps, requested)?,
                         "opcode unresolved despite all requested resources being present",
                     )?;
                 }
@@ -666,6 +777,15 @@ fn execute_entry(
                 }
             }
         }
+    }
+    drop(supply_resources);
+    for (key, expected_value) in transient_finals {
+        let row = ledger.lookup(&key)?
+            .ok_or_else(|| invalid("extended transient closing history is missing"))?;
+        require(
+            row.len() == 15 && resources::resource_key(&row)? == key && row[11..15] == expected_value,
+            "actual transient final value differs from Q advice",
+        )?;
     }
     require(
         ledger.owned.len() == 1
