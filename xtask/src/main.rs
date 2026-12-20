@@ -9,7 +9,7 @@ use std::{
 
 // Program selection is compiled independently of the generated artifact.
 #[allow(dead_code)]
-#[path = "../../tests/fixtures/wg1/program.rs"]
+#[path = "../../examples/wg1/src/program.rs"]
 mod program;
 
 const WG1_MANIFEST: &str = r#"[package]
@@ -21,7 +21,7 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
-wg1 = { path = "../../tests/fixtures/wg1" }
+wg1 = { path = "../../examples/wg1/components" }
 "#;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

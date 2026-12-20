@@ -1,0 +1,10 @@
+[package]
+name = "wg1-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rcs = { path = "../..", default-features = false }
+wg1 = { path = "components" }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/wg1-witness" }

@@ -2,17 +2,17 @@
 
 ## Standalone WG1 in `dsl::build`
 
-From the repository root, generate the discovery crate and run the fixture.
+From the repository root, generate the discovery crate and run the example.
 
 ```sh
 cargo xtask codegen
-cargo run --locked --manifest-path tests/fixtures/wg1/runner/Cargo.toml
+cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
-The [component library](../../tests/fixtures/wg1/library.rs) exports advice
+The [component library](../../examples/wg1/components/library.rs) exports advice
 functions with generic state bounds such as `T: Log` and `T: Spawn`.
-The [program](../../tests/fixtures/wg1/program.rs) selects the registry and
-owns the state. The [runner](../../tests/fixtures/wg1/check.rs) imports
+The [program](../../examples/wg1/src/program.rs) selects the registry and
+owns the state. The [runner](../../examples/wg1/src/main.rs) imports
 `.local/wg1-witness` as a Cargo dependency named `witness`, implements
 `Spawn` with `witness::impl_spawn!(ProgramState)`, and calls
 `witness::wg1(&mut state, inputs, outputs)` to obtain the instance records.

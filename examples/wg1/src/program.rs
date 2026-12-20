@@ -30,3 +30,13 @@ pub fn build() -> Program {
         .build(Config::default())
         .unwrap()
 }
+
+// Resolve the target from the registry even if the components are reordered.
+pub fn run(
+    discover: impl FnOnce(&mut ProgramState, &[u64], &mut [u64]) -> Vec<Instance>,
+) -> (Vec<Instance>, Vec<u64>) {
+    let target = rcs::literal_id!(branch) as u64;
+    let mut outputs = vec![0; 3];
+    let instances = discover(&mut ProgramState::default(), &[target, 5], &mut outputs);
+    (instances, outputs)
+}

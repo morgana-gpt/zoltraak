@@ -7,4 +7,4 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 rcs = { path = "..", default-features = false }
-wg1 = { path = "../tests/fixtures/wg1" }
+wg1 = { path = "../examples/wg1/components" }

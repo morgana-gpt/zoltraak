@@ -1,11 +1,17 @@
+#[path = "../src/program.rs"]
 mod program;
 use program::ProgramState;
+use rcs::dsl::build::{Builder, Config};
 use rcs::dsl::build::{HasScheduler, Instance, Spawn};
-use wg1::Log;
+use wg1::{Log, append, double};
 
 witness::impl_spawn!(ProgramState);
 
-fn main() {
+#[test]
+fn nested_calls_and_state_reuse() {
+    let (records, outputs) = program::run(witness::wg1);
+    assert_eq!(outputs, [3, 3, 3]);
+    assert_eq!(records.len(), 4);
     let mut out = [0; 3];
     // A second application can share the generated crate with different storage.
     #[derive(Default)]
@@ -77,4 +83,19 @@ fn main() {
     let records = state.scheduler().take_records();
     assert_eq!(records[0].advice, &result[..3]);
     assert_eq!(state.log, [1, 77]);
+}
+#[test]
+#[should_panic(expected = "advice argument width")]
+fn reject_width_mismatch_at_build_time() {
+    let mut b = Builder::new(Config::default(), &[4]);
+    let x = b.input(0);
+    double::apply(&mut b, [x]);
+}
+
+#[test]
+#[should_panic(expected = "foreign component handle")]
+fn reject_foreign_input_at_build_time() {
+    let mut b = Builder::new(Config::default(), &[]);
+    let x = Builder::new(Config::default(), &[6]).input(0);
+    append::apply(&mut b, [x]);
 }

@@ -1,9 +1,4 @@
 //! Compile and execute the actual generated WG1 in a downstream binary.
-#![allow(dead_code)]
-#[path = "fixtures/wg1/library.rs"]
-mod library;
-use library::{append, double};
-use rcs::dsl::build::{Builder, Config};
 
 #[test]
 fn discovery() {
@@ -19,7 +14,8 @@ fn discovery() {
             .unwrap();
         assert!(
             output.status.success(),
-            "{args:?}: {}",
+            "{args:?}: {} {}",
+            String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
     };
@@ -29,26 +25,10 @@ fn discovery() {
     assert!(!generated.contains("ProgramState"));
     assert_eq!(generated.matches("::double(").count(), 1);
     run(&[
-        "run",
+        "test",
         "--locked",
         "--quiet",
         "--manifest-path",
-        "tests/fixtures/wg1/runner/Cargo.toml",
+        "examples/wg1/Cargo.toml",
     ]);
-}
-
-#[test]
-#[should_panic(expected = "advice argument width")]
-fn reject_width_mismatch_at_build_time() {
-    let mut b = Builder::new(Config::default(), &[4]);
-    let x = b.input(0);
-    double::apply(&mut b, [x]);
-}
-
-#[test]
-#[should_panic(expected = "foreign component handle")]
-fn reject_foreign_input_at_build_time() {
-    let mut b = Builder::new(Config::default(), &[]);
-    let x = Builder::new(Config::default(), &[6]).input(0);
-    append::apply(&mut b, [x]);
 }

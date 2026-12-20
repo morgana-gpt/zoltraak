@@ -176,7 +176,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wg1-check"
+name = "wg1-example"
 version = "0.1.0"
 dependencies = [
  "rcs",
