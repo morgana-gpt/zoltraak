@@ -111,7 +111,7 @@ fn lowers_and_executes_a_mixed_component_call() {
     assert!(emitted.contains("h.advice(1, \"low bit\""));
 }
 
-use zoltraak_witness::{NativeError, NativeHost};
+use zoltraak_witness_runtime::{NativeError, NativeHost};
 
 #[path = "fixtures/dsl2_static_witness.rs"]
 mod dsl2_static_witness;

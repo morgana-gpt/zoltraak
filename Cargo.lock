@@ -3,53 +3,6 @@
 version = 4
 
 [[package]]
-name = "aggregation"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "claims",
- "fiat_shamir_prover",
- "isa",
- "keccak256",
- "lean_da",
- "lean_sphincs",
- "lean_xmss",
- "stable_lean_vm_core",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
- "zkdsl_compiler",
-]
-
-[[package]]
-name = "allocator"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "tikv-jemallocator",
-]
-
-[[package]]
-name = "cc"
-version = "1.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ff2a8126fff0f8c839080d619675a585e61720bb12d2baceae45769fd66f155"
-dependencies = [
- "find-msvc-tools",
- "shlex",
-]
-
-[[package]]
-name = "claims"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "lean_sphincs",
- "lean_xmss",
-]
-
-[[package]]
 name = "experimental_keccak_gkr"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
@@ -58,20 +11,6 @@ dependencies = [
  "experimental_pcs",
  "experimental_primitives",
  "fiat_shamir_prover",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "experimental_lean_vm_core"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "experimental_keccak_gkr",
- "experimental_parallel",
- "experimental_pcs",
- "experimental_primitives",
- "isa",
  "tracing",
  "verifier",
 ]
@@ -116,20 +55,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "find-msvc-tools"
-version = "0.1.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
-
-[[package]]
-name = "isa"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "verifier",
-]
-
-[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -139,34 +64,6 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 name = "keccak256"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-
-[[package]]
-name = "lean_da"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "lean_sphincs"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
-]
-
-[[package]]
-name = "lean_xmss"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
-]
 
 [[package]]
 name = "libc"
@@ -214,22 +111,17 @@ dependencies = [
 name = "rcs"
 version = "0.1.0"
 dependencies = [
- "aggregation",
- "allocator",
  "experimental_keccak_gkr",
- "experimental_lean_vm_core",
  "experimental_parallel",
  "experimental_pcs",
  "experimental_primitives",
  "fiat_shamir_prover",
  "keccak256",
- "lean_xmss",
  "serde",
  "serde_json",
  "tracing",
  "verifier",
  "zoltraak-dsl-macros",
- "zoltraak-witness",
  "zoltraak-witness-runtime",
 ]
 
@@ -277,67 +169,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "shlex"
-version = "2.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
-
-[[package]]
-name = "stable_keccak_gkr"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "stable_parallel",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_lean_vm_core"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "isa",
- "stable_keccak_gkr",
- "stable_parallel",
- "stable_pcs",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_parallel"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-
-[[package]]
-name = "stable_pcs"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "stable_parallel",
- "stable_primitives",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "stable_primitives"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "fiat_shamir_prover",
- "keccak256",
- "stable_parallel",
- "verifier",
-]
-
-[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -357,26 +188,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "tikv-jemalloc-sys"
-version = "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a2825c78386b4ae0314074867860ba9577875de945f05992c38815cbec327f0"
-dependencies = [
- "cc",
- "libc",
-]
-
-[[package]]
-name = "tikv-jemallocator"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd"
-dependencies = [
- "libc",
- "tikv-jemalloc-sys",
 ]
 
 [[package]]
@@ -422,16 +233,6 @@ version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
 
 [[package]]
-name = "zkdsl_compiler"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "isa",
- "keccak256",
- "verifier",
-]
-
-[[package]]
 name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -446,18 +247,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "zoltraak-witness"
-version = "0.1.0"
-dependencies = [
- "zoltraak-witness-runtime",
-]
-
-[[package]]
 name = "zoltraak-witness-runtime"
 version = "0.1.0"
 dependencies = [
- "experimental_primitives",
  "keccak256",
  "tracing",
- "verifier",
 ]

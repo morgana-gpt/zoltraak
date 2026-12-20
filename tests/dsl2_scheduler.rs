@@ -100,86 +100,6 @@ fn handles_fanout_duplicate_dependencies_and_late_registration() {
 }
 
 #[test]
-fn xmss_signature_graph_registers_with_the_scheduler() {
-    use rcs::dsl::{InputKind, WitnessOutput};
-    use rcs::programs::xmss_1_layer::XmssProgram;
-
-    let model = XmssProgram::new().unwrap();
-    let signature = (0..model.program.source.components.len() as u32)
-        .filter_map(|id| model.program.kernel(id).ok())
-        .map(|kernel| kernel.witness_graph())
-        .find(|graph| {
-            graph.steps.iter().any(|step| {
-                matches!(step.output, WitnessOutput::Advice { site: "leaf index", .. })
-            })
-        })
-        .expect("XMSS signature kernel");
-    let mut scheduler = Scheduler::default();
-    let inputs: Vec<_> = signature.inputs.iter().map(|_| scheduler.hint()).collect();
-    for step in &signature.steps {
-        let preimage: Vec<_> = step
-            .preimage
-            .iter()
-            .map(|id| inputs[id.0].dependency())
-            .collect();
-        scheduler.schedule(&preimage, vec![step.id]).unwrap();
-    }
-
-    for input in &signature.inputs {
-        if input.kind == InputKind::Arguments {
-            scheduler.publish(&inputs[input.id.0], ()).unwrap();
-        }
-    }
-
-    let mut seen = vec![false; signature.steps.len()];
-    while let Some(id) = scheduler.pop_ready() {
-        let step = &signature.steps[id];
-        assert!(step.preimage.iter().all(|id| inputs[id.0].value().is_some()));
-        match step.output {
-            WitnessOutput::Advice { reply, .. } | WitnessOutput::Call { reply, .. } => {
-                scheduler.publish(&inputs[reply.0], ()).unwrap();
-            }
-            WitnessOutput::Return { .. } | WitnessOutput::CommittedFrame { .. } => {}
-        }
-        assert!(!std::mem::replace(&mut seen[id], true));
-    }
-    assert_eq!(scheduler.pending_groups(), 0);
-    assert!(seen.into_iter().all(|step| step));
-
-    let mut whole_kernel = Scheduler::default();
-    let address = whole_kernel.hint();
-    let groups = signature.groups.iter().filter(|group| group.completes_frame());
-    for group in groups {
-        assert_eq!(group.preimage, [signature.inputs[0].id]);
-        whole_kernel.schedule(&[address.dependency()], vec![group]).unwrap();
-    }
-    assert_eq!(whole_kernel.pending_groups(), 1);
-    assert!(whole_kernel.pop_ready().is_none());
-    whole_kernel.publish(&address, 0u64).unwrap();
-    assert!(whole_kernel.pop_ready().unwrap().completes_frame());
-    assert!(whole_kernel.pop_ready().is_none());
-}
-
-#[test]
-fn xmss_bundle_links_inside_a_larger_registry() {
-    use rcs::dsl::typed::{Component, ComponentBuilder, Config, component};
-    use rcs::programs::xmss_1_layer::{COMPONENTS, ENTRY};
-
-    #[component(inputs = 0)]
-    fn extra<'scope>(b: &mut impl ComponentBuilder<'scope, 64, Config>) {
-        b.receive(&[]);
-    }
-
-    assert_eq!(extra::ID, <extra as Component<64, Config>>::ID);
-    rcs::component_registry!(REGISTRY: [extra, ...COMPONENTS]);
-    let registry = REGISTRY;
-    assert_eq!(registry.names::<21>()[8], "extra");
-    assert_eq!(registry.names::<21>()[9], "wots_root");
-    let program = registry.target(ENTRY).compile(true, vec![]).unwrap();
-    assert_eq!(program.source.components.len(), 21);
-}
-
-#[test]
 fn groups_images_by_their_exact_preimage() {
     use rcs::dsl::{Builder, WitnessGroup, WitnessImage, Word};
 
@@ -292,10 +212,13 @@ fn spawned_component_returns_a_hint_before_its_frame_is_ready() {
     assert_eq!(scheduler.pending_groups(), 0);
 }
 
+#[path = "fixtures/dsl2_static_witness.rs"]
+mod dsl2_static_witness;
+
 #[test]
 fn zero_witness_entrypoint_feeds_a_hint_to_a_compiled_circuit() {
     use rcs::dsl::scheduler::{Hint, WitnessComponent};
-    use zoltraak_witness::{NativeError, NativeHost, xmss_1_layer::witness_chain_3};
+    use zoltraak_witness_runtime::{NativeError, NativeHost};
 
     enum Job {
         ReadOpening([u64; 2], Hint<[u64; 2]>),
@@ -386,14 +309,16 @@ fn zero_witness_entrypoint_feeds_a_hint_to_a_compiled_circuit() {
             Job::ReadOpening(words, output) => scheduler.publish(&output, words).unwrap(),
             Job::Circuit(opening, output) => {
                 let &[lo, hi] = opening.value().unwrap();
-                let words = witness_chain_3(&mut frames, [1, 2, 3, lo, hi]).unwrap();
+                let words = [lo, hi].map(|word| {
+                    dsl2_static_witness::witness_mask(&mut frames, [word]).unwrap()[0]
+                });
                 scheduler.publish(&output, words).unwrap();
             }
         }
     }
 
-    assert_eq!(result.value(), Some(&[23, 42]));
-    assert_eq!(frames.0, [(7, vec![1, 2, 3, 23, 42])]);
+    assert_eq!(result.value(), Some(&[1, 0]));
+    assert_eq!(frames.0, [(0, vec![23, 1]), (0, vec![42, 0])]);
     assert_eq!(scheduler.pending_groups(), 0);
 }
 
