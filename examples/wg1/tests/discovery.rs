@@ -81,7 +81,7 @@ fn nested_calls_and_state_reuse() {
     let bits = scaled.c0 as u128 | ((scaled.c1 as u128) << 64);
     let v = ((bits << 63) ^ (bits >> 65)).rotate_left(64);
     state.spawn(
-        witness::id!(wg1::arithmetic),
+        witness::target(witness::id!(wg1::arithmetic)),
         &[x as u64, (x >> 64) as u64, 1, 0x1234],
         &mut result,
     );
@@ -130,6 +130,7 @@ fn exported_images_match_sparse_rows() {
             .count(),
         1
     );
+    assert_eq!(matrices.components[matrices.root].inputs[0].1, 16);
     let arithmetic = &matrices.components[witness::id!(wg1::arithmetic)];
     assert_eq!(arithmetic.field.rows, 1);
     assert_eq!(arithmetic.boolean.rows, 16);
@@ -159,6 +160,17 @@ fn typed_and_raw_specializations() {
     let mut state = ProgramState::default();
     let x = 0xfedcba9876543210u64;
     let mut out = [0];
-    state.spawn(witness::id!(wg1::widths), &[x, 0x4532, 0xa], &mut out);
+    state.spawn(
+        witness::target(witness::id!(wg1::widths)),
+        &[x, 0x4532, 0xa],
+        &mut out,
+    );
     assert_eq!(out, [((x ^ 0x4532 ^ 0xa) << 4).swap_bytes()]);
+}
+
+#[test]
+fn opaque_ids_round_trip() {
+    for &(_, index) in &witness::COMPONENT_IDS {
+        assert_eq!(witness::registry_index(witness::target(index)), index);
+    }
 }

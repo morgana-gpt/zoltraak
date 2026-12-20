@@ -360,13 +360,23 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
         let ctx = ctx.as_mut().expect("component requires linked registry");
-        ctx.handles = (0..ctx.ids.len()).map(|i| builder.constant(6, &[i as u64])).collect();
+        let n = builder.config().component_id.n;
+        let mut words = vec![0; (1usize << n).div_ceil(64)];
+        ctx.handles = (0..ctx.ids.len()).map(|i| {
+            words[0] = i as u64;
+            builder.constant(n, &words)
+        }).collect();
     });
 }
 
 impl Target<'_, bool> {
     pub fn build(self, config: super::build::Config) -> Result<super::build::Program> {
         let (root, entries, _scope) = self.resolve()?;
+        let n = config.component_id.n;
+        let required = usize::BITS - entries.len().saturating_sub(1).leading_zeros();
+        if n >= usize::BITS as usize || (1usize << n) < required as usize {
+            return Err(Error::Description("component ID width cannot represent registry".into()));
+        }
         let mut components = Vec::with_capacity(entries.len());
         let mut cache = super::build::AffineCache::default();
         for entry in entries {
@@ -383,7 +393,7 @@ impl Target<'_, bool> {
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        super::build::Program::link(root as usize, components)
+        super::build::Program::link(root as usize, config.component_id, components)
     }
 }
 

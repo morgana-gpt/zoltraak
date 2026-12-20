@@ -1,15 +1,27 @@
 use rcs::dsl::build::primitives::*;
 use rcs::dsl::build::*;
 
+/// An opaque 16-bit registry index. Only the dispatcher needs its encoding.
+pub struct Target(u16);
+impl AdviceValue for Target {
+    const N: usize = u16::N;
+    fn decode(words: &[u64]) -> Self {
+        Self(u16::decode(words))
+    }
+    fn encode(self, words: &mut [u64]) {
+        self.0.encode(words)
+    }
+}
+
 pub trait Log {
     fn append(&mut self, value: u64) -> u64;
 }
 
 #[advice(stateful)]
-pub fn visit<T: Spawn>(state: &mut T, target: u64, value: u64) -> u64 {
+pub fn visit<T: Spawn>(state: &mut T, target: T::ComponentId, value: U<6>) -> U<6> {
     let mut out = [0];
-    state.spawn(target as usize, &[value], &mut out);
-    out[0]
+    state.spawn(target, &value.words(), &mut out);
+    U::from_words(out)
 }
 
 #[advice(stateful)]
@@ -44,7 +56,7 @@ pub fn branch(b: &mut Builder) {
     b.outputs(&[sum]);
 }
 
-#[component(inputs=[6,6])]
+#[component(inputs=[Target::N,6])]
 pub fn root(b: &mut Builder) {
     let target = b.input(0);
     let x = b.input(1);

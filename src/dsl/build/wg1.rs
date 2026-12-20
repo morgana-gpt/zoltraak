@@ -22,6 +22,14 @@ impl Program {
             .filter_map(|s| s.decl.requirement)
             .collect();
         let mut bounds = String::from("HasScheduler");
+        if self
+            .components
+            .iter()
+            .flat_map(|c| &c.ir.advice)
+            .any(|s| s.decl.uses_id)
+        {
+            bounds.push_str(" + Spawn<ComponentId = ComponentId>");
+        }
         for requirement in requirements {
             write!(bounds, " + ::{requirement}").unwrap();
         }
@@ -43,11 +51,38 @@ macro_rules! id {
 macro_rules! impl_spawn {
     ($state:ty) => {
         impl $crate::Spawn for $state {
-            fn spawn(&mut self, component: usize, inputs: &[u64], outputs: &mut [u64]) {
-                $crate::dispatch(self, component, inputs, outputs)
+            type ComponentId = $crate::ComponentId;
+            fn spawn(&mut self, component: Self::ComponentId, inputs: &[u64], outputs: &mut [u64]) {
+                $crate::dispatch(self, $crate::registry_index(component), inputs, outputs)
             }
         }
     };
+}
+"#,
+        );
+        writeln!(
+            out,
+            "pub type ComponentId = {};\nconst _: () = assert!(<ComponentId as ::zoltraak_witness_runtime::discovery::AdviceValue>::N == {});\nconst ID_WORDS: usize = {};",
+            self.component_id.path,
+            self.component_id.n,
+            width(self.component_id.n).div_ceil(64)
+        )
+        .unwrap();
+        out.push_str(
+            r#"
+/// The canonical encoding of a target is its numeric registry index.
+pub fn target(index:usize) -> ComponentId {
+    assert!(index<COMPONENT_IDS.len(), "unknown component ID");
+    let mut words=[0u64;ID_WORDS];
+    words[0]=index as u64;
+    ::zoltraak_witness_runtime::discovery::decode(&words)
+}
+#[doc(hidden)]
+pub fn registry_index(id:ComponentId)->usize {
+    let mut words=[0u64;ID_WORDS];
+    ::zoltraak_witness_runtime::discovery::encode(id,&mut words);
+    assert!(words[1..].iter().all(|&w|w==0),"component ID overflow");
+    usize::try_from(words[0]).expect("component ID overflow")
 }
 "#,
         );
@@ -181,39 +216,28 @@ impl<'a> Emitter<'a> {
 
     fn advice(&mut self, i: usize) {
         let s = &self.g.advice[i];
-        let mut args = Vec::new();
-        if s.decl.requirement.is_some() {
-            args.push("state".to_string())
-        }
-        for (&x, &borrowed) in s.args.iter().zip(s.decl.borrowed) {
+        let state = if s.decl.requirement.is_some() {
+            "state,"
+        } else {
+            ""
+        };
+        let mut inputs = String::new();
+        for &x in &s.args {
             self.require(x);
-            let v = format!("v{}", x.id);
-            let arg = match x.n {
-                0 => format!("{v}[0]!=0"),
-                7 => format!("({v}[0] as u128) | (({v}[1] as u128)<<64)"),
-                _ => format!("{v}[0] as u{}", width(x.n)),
-            };
-            args.push(if borrowed { format!("&({arg})") } else { arg });
+            write!(inputs, "&v{},", x.id).unwrap();
+        }
+        let mut outputs = String::new();
+        for &x in &s.results {
+            writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
+            write!(outputs, "&mut v{},", x.id).unwrap();
         }
         writeln!(
             self.out,
-            " let result_{i} = ::{}({});",
-            s.decl.path,
-            args.join(", ")
+            " ::{}::invoke({state}[{inputs}],[{outputs}]);",
+            s.decl.path
         )
         .unwrap();
-        for (j, &x) in s.results.iter().enumerate() {
-            let v = match s.decl.shape {
-                Shape::Scalar => format!("result_{i}"),
-                Shape::Tuple => format!("result_{i}.{j}"),
-                Shape::Array => format!("result_{i}[{j}]"),
-            };
-            let value = if x.n == 7 {
-                format!("[{v} as u64,({v}>>64) as u64]")
-            } else {
-                format!("[{v} as u64]")
-            };
-            writeln!(self.out, " let v{} = {value};", x.id).unwrap();
+        for &x in &s.results {
             if s.decl.requirement.is_some() {
                 writeln!(
                     self.out,

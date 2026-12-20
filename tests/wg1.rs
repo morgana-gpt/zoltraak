@@ -21,9 +21,9 @@ fn discovery() {
     };
     run(&["xtask", "codegen"]);
     let generated = fs::read_to_string(repo.join(".local/wg1-witness/src/lib.rs")).unwrap();
-    assert!(!generated.contains("::unused("));
+    assert!(!generated.contains("::unused::invoke("));
     assert!(!generated.contains("ProgramState"));
-    assert_eq!(generated.matches("::double(").count(), 1);
+    assert_eq!(generated.matches("::double::invoke(").count(), 1);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
     assert!(generated.contains("::affine_kernels::kernel_"));
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);

@@ -25,6 +25,62 @@ the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 or selected registry. Generated files stay untracked.
 
+## Advice values and component IDs
+
+`#[advice(pure)]` and `#[advice(stateful)]` accept values and shared
+references to types implementing `AdviceValue`. Return one value, a tuple
+of values, a fixed array of values, or nothing. The built-in implementations
+cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
+
+```rust
+use rcs::dsl::build::{advice, AdviceValue, Spawn, U};
+
+pub struct Target(u16);
+
+impl AdviceValue for Target {
+    const N: usize = u16::N;
+    fn decode(words: &[u64]) -> Self {
+        Self(u16::decode(words))
+    }
+    fn encode(self, words: &mut [u64]) {
+        self.0.encode(words)
+    }
+}
+
+#[advice(stateful)]
+pub fn visit<T: Spawn>(state: &mut T, target: T::ComponentId, x: U<6>) -> U<6> {
+    let mut out = [0];
+    state.spawn(target, &x.words(), &mut out);
+    U::from_words(out)
+}
+```
+
+Each value occupies one DSL lane of `2^N` bits. The builder checks widths
+and ownership. It cannot distinguish different native types of equal width.
+Generated code calls the codecs in the advice's defining module, so type
+aliases and private helper types work. Keep codecs allocation-free and make
+`encode` and `decode` inverse operations. Each lane uses a whole number of
+little-endian `u64` limbs with zero padding in the high bits. Advice results
+need separate constraints if the proof relies on their correctness.
+
+Select the ID type in `program.rs`. Use a public path available in both the
+program and the generated crate. The default is `u64`.
+
+```rust
+let config = Config {
+    component_id: component_id_type!(wg1::Target),
+    ..Config::default()
+};
+```
+
+The DSL's `id!(leaf)` produces a handle of the configured width. In a
+component, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+The generated `impl_spawn!` sets `Spawn::ComponentId` and converts its
+encoding to a registry index at dispatch. The canonical encoded value is
+the numeric index. In host code, `witness::target(witness::id!(wg1::leaf))`
+constructs the opaque value. Scheduler records still use numeric indices
+and packed limbs.
+
 ## Field coefficients and exported matrices
 
 Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's

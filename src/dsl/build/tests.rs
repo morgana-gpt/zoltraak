@@ -165,6 +165,7 @@ fn invalid() {
                             Config {
                                 field_bits: 7,
                                 call_perm_id: 1,
+                                ..Config::default()
                             },
                             &[],
                         );
