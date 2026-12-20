@@ -183,7 +183,7 @@ fn child(b: &mut Builder) {
 #[component(inputs=[4,6])]
 fn parent(b: &mut Builder) {
     let args = [b.input(0), b.input(1)];
-    let [r] = b.spawn(id!(child), &args, [6]);
+    let r = b.input(1);
     b.left(b.config().call_perm_id, &[id!(child), args[0], r]);
 }
 component_registry!(BUNDLE:[child as leaf]);
@@ -196,7 +196,7 @@ fn relink() {
         let p = r.target(parent::ID).build(Config::default()).unwrap();
         assert_eq!(p.root, root);
         let c = &p.components[1 - root];
-        assert!(c.graph.events.is_empty());
+        assert!(c.graph.advice.is_empty());
         let w = c.reference(&[&[1], &[123]]);
         assert_eq!(
             c.declaration().evaluate(Image::Right(0), &w),

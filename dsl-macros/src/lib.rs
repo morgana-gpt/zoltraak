@@ -181,3 +181,114 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         }
     }.into()
 }
+
+/// Declare the function's concrete wire ABI once, next to its implementation.
+#[proc_macro_attribute]
+pub fn advice(variant: TokenStream, item: TokenStream) -> TokenStream {
+    let variant = parse_macro_input!(variant as syn::Ident);
+    let function = parse_macro_input!(item as ItemFn);
+    expand_advice(variant, function).unwrap_or_else(|e| e.into_compile_error().into())
+}
+
+fn exponent(ty: &Type) -> syn::Result<usize> {
+    if let Type::Path(p) = ty {
+        if let Some(id) = p.path.get_ident() {
+            match id.to_string().as_str() {
+                "bool" => return Ok(0),
+                "u8" => return Ok(3),
+                "u16" => return Ok(4),
+                "u32" => return Ok(5),
+                "u64" => return Ok(6),
+                "u128" => return Ok(7),
+                _ => {}
+            }
+        }
+    }
+    Err(syn::Error::new_spanned(
+        ty,
+        "expected bool, u8, u16, u32, u64 or u128",
+    ))
+}
+
+fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<TokenStream> {
+    let stateful = match variant.to_string().as_str() {
+        "pure" => false,
+        "stateful" => true,
+        _ => {
+            return Err(syn::Error::new_spanned(
+                variant,
+                "expected pure or stateful",
+            ));
+        }
+    };
+    let mut args = f.sig.inputs.iter();
+    if stateful {
+        let valid = matches!(args.next(),Some(FnArg::Typed(a))
+            if matches!(a.ty.as_ref(), Type::Reference(r) if r.mutability.is_some()
+                && matches!(r.elem.as_ref(),Type::Path(p) if p.path.segments.last().is_some_and(|s|s.ident=="State"))));
+        if !valid {
+            return Err(syn::Error::new_spanned(
+                &f.sig,
+                "stateful advice requires &mut State<T> first",
+            ));
+        }
+    }
+    let mut inputs = Vec::new();
+    let mut refs = Vec::new();
+    for arg in args {
+        let FnArg::Typed(x) = arg else {
+            return Err(syn::Error::new_spanned(arg, "expected a free function"));
+        };
+        match x.ty.as_ref() {
+            Type::Reference(r) if r.mutability.is_none() => {
+                refs.push(true);
+                inputs.push(exponent(&r.elem)?);
+            }
+            ty => {
+                refs.push(false);
+                inputs.push(exponent(ty)?);
+            }
+        }
+    }
+    let count = inputs.len();
+    let (shape, outputs, len) = match &f.sig.output {
+        ReturnType::Default => (quote!(Tuple), quote!([]), quote!(0)),
+        ReturnType::Type(_, ty) => match ty.as_ref() {
+            Type::Tuple(t) => {
+                let ns = t
+                    .elems
+                    .iter()
+                    .map(exponent)
+                    .collect::<syn::Result<Vec<_>>>()?;
+                let n = ns.len();
+                (quote!(Tuple), quote!([#(#ns),*]), quote!(#n))
+            }
+            Type::Array(a) => {
+                let n = exponent(&a.elem)?;
+                let len = &a.len;
+                (quote!(Array), quote!([#n; #len]), quote!(#len))
+            }
+            ty => {
+                let n = exponent(ty)?;
+                (quote!(Scalar), quote!([#n]), quote!(1))
+            }
+        },
+    };
+    let vis = &f.vis;
+    let name = &f.sig.ident;
+    let dsl = quote!(::rcs::dsl::build);
+    Ok(quote!{
+        #f
+        #[allow(non_camel_case_types)]
+        #vis struct #name {}
+        impl #name {
+            pub fn apply(builder:&mut #dsl::Builder, args:[#dsl::AffineUN; #count])->[#dsl::AffineUN; #len] {
+                builder.advise(#dsl::Advice {
+                    path:concat!(module_path!(),"::",stringify!(#name)),
+                    stateful:#stateful, inputs:&[#(#inputs),*], borrowed:&[#(#refs),*],
+                    outputs:&#outputs,shape:#dsl::Shape::#shape,
+                }, &args)
+            }
+        }
+    }.into())
+}

@@ -13,7 +13,10 @@ use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
-pub use zoltraak_dsl_macros::component;
+pub use zoltraak_dsl_macros::{advice, component};
+mod advice;
+pub use advice::*;
+mod wg1;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -79,7 +82,7 @@ struct Graph {
     defs: Vec<Definition>,
     inputs: Vec<AffineUN>,
     products: Vec<(bool, Row)>,
-    events: Vec<program::Event>,
+    advice: Vec<Site>,
     outputs: Vec<AffineUN>,
 }
 #[derive(Debug)]
@@ -361,7 +364,7 @@ impl BuiltComponent {
     /// Reference witness for components without advice or child results.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
         assert!(
-            self.graph.events.is_empty(),
+            self.graph.advice.is_empty(),
             "reference requires a component without execution dependencies"
         );
         assert_eq!(inputs.len(), self.graph.inputs.len());
