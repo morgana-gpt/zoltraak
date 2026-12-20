@@ -1,6 +1,42 @@
-//! Test extraction through the public macro, as a downstream component would.
+//! Build first, then explicitly probe the selected native specializations.
+use rcs::dsl::build::affine::BinaryDefinition;
+use rcs::dsl::build::primitives::*;
+use rcs::dsl::build::{AffineDefinition, AffineUN, BuiltComponent, U};
+fn binary(c: &BuiltComponent, x: AffineUN) -> &BinaryDefinition {
+    let Source::Application(id, _) = c.expression(x).terms[0].source else {
+        panic!()
+    };
+    let AffineDefinition::Binary(d) = c.definitions()[c.applications()[id].definition].as_ref()
+    else {
+        panic!()
+    };
+    d
+}
+fn mix_probe(a: &[Vec<u64>]) -> Vec<Vec<u64>> {
+    vec![vec![mix::native(a[0][0], a[1][0])]]
+}
+fn nested_probe(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
+    let w = x[3][0] as u128 | ((x[3][1] as u128) << 64);
+    let ([a, b], (f, n)) = nested::native(([x[0][0] as u16, x[1][0] as u16], x[2][0] != 0), w);
+    vec![
+        vec![a as u64],
+        vec![b as u64],
+        vec![f as u64],
+        vec![n as u64, (n >> 64) as u64],
+    ]
+}
+fn u<const N: usize>(words: &[u64]) -> U<N>
+where
+    rcs::dsl::build::uint::Width<N>: rcs::dsl::build::uint::Storage,
+{
+    use rcs::dsl::build::uint::{Storage, Width};
+    let mut w = Width::<N>::zero();
+    w.as_mut().copy_from_slice(words);
+    U::from_words(w)
+}
+
 use rcs::dsl::build::affine::{Argument, Shape};
-use rcs::dsl::build::{AffineCache, AffineTerm, affine};
+use rcs::dsl::build::{AffineTerm, affine};
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -13,12 +49,16 @@ fn mix(x: u64, y: u64) -> u64 {
 
 #[test]
 fn two_runs() {
-    let d = mix::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.as_binary().unwrap().input_bits, [64, 64]);
-    assert_eq!(d.as_binary().unwrap().outputs[0].n, 6);
-    assert_eq!(d.as_binary().unwrap().outputs[0].constant, 0);
+    let mut b = Builder::new(Config::default(), &[6, 6]);
+    let v = b.apply(mix, (b.input(0), b.input(1)));
+    let c = b.finish();
+    let d = binary(&c, v);
+    d.extract(mix_probe).unwrap();
+    assert_eq!(d.input_bits, [64, 64]);
+    assert_eq!(d.outputs()[0].n, 6);
+    assert_eq!(d.outputs()[0].constant, [0]);
     assert_eq!(
-        d.as_binary().unwrap().outputs[0].terms,
+        d.outputs()[0].terms,
         [
             AffineTerm {
                 source: 0,
@@ -34,7 +74,7 @@ fn two_runs() {
             }
         ]
     );
-    assert_eq!(d.evaluate(&[3, 5]), [mix(3, 5) as u128]);
+    assert_eq!(c.evaluate(v, &[3, 5]), [mix::native(3, 5)]);
 }
 
 #[affine]
@@ -44,16 +84,21 @@ fn overlap(x: u8) -> u8 {
 
 #[test]
 fn separated_runs_on_same_diagonal() {
-    let d = overlap::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.as_binary().unwrap().outputs[0].constant, 255);
-    let runs: Vec<_> = d.as_binary().unwrap().outputs[0]
+    let mut b = Builder::new(Config::default(), &[3]);
+    let v = b.apply(overlap, b.input(0));
+    let c = b.finish();
+    let d = binary(&c, v);
+    d.extract(|a| vec![vec![overlap::native(a[0][0] as u8) as u64]])
+        .unwrap();
+    assert_eq!(d.outputs()[0].constant, [255]);
+    let runs: Vec<_> = d.outputs()[0]
         .terms
         .iter()
         .map(|t| (t.src_offset, t.dst_offset, t.length))
         .collect();
     assert_eq!(runs, [(0, 0, 8), (0, 1, 2), (3, 4, 1), (5, 6, 2)]);
     for x in 0..=255u8 {
-        assert_eq!(d.evaluate(&[x.into()]), [overlap(x).into()]);
+        assert_eq!(c.evaluate(v, &[x.into()]), [overlap::native(x) as u64]);
     }
 }
 
@@ -70,25 +115,30 @@ fn rotate(#[constant] inverse: bool, x: u64, #[constant] k: u32) -> u64 {
 
 #[test]
 fn specialize_once_per_function_and_constant_tuple() {
-    let mut cache = AffineCache::default();
-    let a = rotate::define(&mut cache, false, 8).unwrap();
+    let mut b = Builder::new(Config::default(), &[6]);
+    let x = b.input(0);
+    let v = b.apply(rotate, (false, x, 8));
+    assert_eq!(b.apply(rotate, (false, x, 8)), v);
+    let inv = b.apply(rotate, (true, x, 8));
+    let other = b.apply(rotate, (false, x, 4));
+    let c = b.finish();
+    assert_eq!(PROBES.load(Ordering::Relaxed), 0);
+    assert_eq!(c.definitions().len(), 3);
+    for (handle, inverse, k) in [(v, false, 8), (inv, true, 8), (other, false, 4)] {
+        binary(&c, handle)
+            .extract(|x| vec![vec![rotate::native(inverse, x[0][0], k)]])
+            .unwrap();
+    }
+    let a = binary(&c, v);
     let probes = PROBES.load(Ordering::Relaxed);
     assert!(probes > 65);
-    let same = rotate::define(&mut cache, false, 8).unwrap();
-    assert!(Arc::ptr_eq(&a, &same));
-    assert_eq!(probes, PROBES.load(Ordering::Relaxed));
-    let b = rotate::define(&mut cache, true, 8).unwrap();
-    let c = rotate::define(&mut cache, false, 4).unwrap();
-    assert_eq!(a.as_binary().unwrap().input_bits, [64]);
-    assert_eq!(a.evaluate(&[1]), [256]);
-    assert_eq!(b.evaluate(&[1]), [1 << 56]);
-    assert_eq!(c.evaluate(&[1]), [16]);
+    a.extract(|_| panic!("already extracted")).unwrap();
+    assert_eq!(c.evaluate(v, &[1]), [256]);
+    assert_eq!(c.evaluate(inv, &[1]), [1 << 56]);
+    assert_eq!(c.evaluate(other, &[1]), [16]);
+    assert_eq!(a.native.path, concat!(module_path!(), "::rotate"));
     assert_eq!(
-        a.as_binary().unwrap().native.path,
-        concat!(module_path!(), "::rotate")
-    );
-    assert_eq!(
-        a.as_binary().unwrap().native.arguments,
+        a.native.arguments,
         [
             Argument::Constant {
                 ty: "bool",
@@ -114,10 +164,13 @@ fn nested(input: ([u16; 2], bool), word: u128) -> ([u16; 2], (bool, u128)) {
 
 #[test]
 fn heterogeneous_inputs_and_multiple_outputs() {
-    let d = nested::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.as_binary().unwrap().input_bits, [16, 16, 1, 128]);
-    assert_eq!(d.as_binary().unwrap().outputs[3].terms[0].length, 128);
-    assert_eq!(d.evaluate(&[12, 3, 1, 9]), [15, 3, 0, !9u128]);
+    let mut b = Builder::new(Config::default(), &[4, 4, 0, 7]);
+    let (_, (_, v)) = b.apply(nested, (([b.input(0), b.input(1)], b.input(2)), b.input(3)));
+    let c = b.finish();
+    let d = binary(&c, v);
+    d.extract(nested_probe).unwrap();
+    assert_eq!(d.input_bits, [16, 16, 1, 128]);
+    assert_eq!(d.outputs()[3].terms[0].length, 128);
 }
 
 #[affine]
@@ -127,9 +180,14 @@ fn constant(#[constant] x: i8) -> i8 {
 
 #[test]
 fn constant_without_wires() {
-    let d = constant::define(&mut AffineCache::default(), -2).unwrap();
-    assert_eq!(d.evaluate(&[]), [254]);
-    assert!(d.as_binary().unwrap().outputs[0].terms.is_empty());
+    let mut b = Builder::new(Config::default(), &[]);
+    let v = b.apply(constant, -2);
+    let c = b.finish();
+    let d = binary(&c, v);
+    d.extract(|_| vec![vec![constant::native(-2) as u8 as u64]])
+        .unwrap();
+    assert_eq!(c.evaluate(v, &[]), [254]);
+    assert!(d.outputs()[0].terms.is_empty());
 }
 
 #[affine]
@@ -139,13 +197,20 @@ fn nonlinear(x: u8, y: u8) -> (u8, u8) {
 
 #[test]
 fn reject_bad_output_and_return_counterexample() {
-    let mut cache = AffineCache::default();
+    let mut b = Builder::new(Config::default(), &[3, 3]);
+    let (v, _) = b.apply(nonlinear, (b.input(0), b.input(1)));
+    let c = b.finish();
     for _ in 0..2 {
-        let err = nonlinear::define(&mut cache).unwrap_err();
+        let err = binary(&c, v)
+            .extract(|a| {
+                let (x, y) = nonlinear::native(a[0][0] as u8, a[1][0] as u8);
+                vec![vec![x as u64], vec![y as u64]]
+            })
+            .unwrap_err();
         assert_eq!(err.output, 1);
-        assert_eq!(err.inputs, [255, 255]);
-        assert_eq!(err.native, 255);
-        assert_eq!(err.extracted, 0);
+        assert_eq!(err.inputs, [vec![255], vec![255]]);
+        assert_eq!(err.native, [255]);
+        assert_eq!(err.extracted, [0]);
     }
 }
 
@@ -155,16 +220,17 @@ use rcs::dsl::build::{Builder, Config, Image, Source, component, component_regis
 fn shared_applications_feed_constraints_and_permutation_images() {
     let mut b = Builder::new(Config::default(), &[6, 6]);
     let (x, y) = (b.input(0), b.input(1));
-    let [a] = mix::apply(&mut b, [x, y]);
-    let [again] = mix::apply(&mut b, [x, y]);
-    let [other] = mix::apply(&mut b, [y, x]);
+    let a = b.apply(mix, (x, y));
+    let again = b.apply(mix, (x, y));
+    let other = b.apply(mix, (y, x));
     assert_eq!(a, again);
     assert_ne!(a, other);
-    let [cancel] = mix::apply(&mut b, [a, y]);
+    let cancel = b.apply(mix, (a, y));
     let z = b.and(cancel, other);
     b.left(0, &[a, other, cancel, z]);
     b.outputs(&[a, other, cancel, z]);
     let c = b.finish();
+    binary(&c, a).extract(mix_probe).unwrap();
     assert_eq!(c.applications().len(), 3);
     assert_eq!(c.definitions().len(), 1);
     assert_eq!(c.witness.bits, 3 * 64);
@@ -174,11 +240,16 @@ fn shared_applications_feed_constraints_and_permutation_images() {
     );
     let w = c.reference(&[&[5], &[12]]);
     let d = c.declaration();
-    let expected = [mix(5, 12), mix(12, 5), 5, 5 & mix(12, 5)];
+    let expected = [
+        mix::native(5, 12),
+        mix::native(12, 5),
+        5,
+        5 & mix::native(12, 5),
+    ];
     assert_eq!(c.evaluate_outputs(&w), expected.map(|v| vec![v]));
     assert_eq!(d.evaluate(Image::Left(0), &w), expected);
     assert_eq!(d.evaluate(Image::Boolean(0), &w), [5]);
-    assert_eq!(d.evaluate(Image::Boolean(1), &w), [mix(12, 5)]);
+    assert_eq!(d.evaluate(Image::Boolean(1), &w), [mix::native(12, 5)]);
     assert_eq!(d.evaluate(Image::Boolean(2), &w), [expected[3]]);
     assert!(c.satisfies(&w));
 }
@@ -187,10 +258,12 @@ fn shared_applications_feed_constraints_and_permutation_images() {
 fn one_application_has_all_flattened_outputs() {
     let mut b = Builder::new(Config::default(), &[4, 4, 0, 7]);
     let args = [b.input(0), b.input(1), b.input(2), b.input(3)];
-    let results = nested::apply(&mut b, args);
+    let ([a, b1], (flag, n)) = b.apply(nested, (([args[0], args[1]], args[2]), args[3]));
+    let results = [a, b1, flag, n];
     b.outputs(&results);
     b.right(9, &results);
     let c = b.finish();
+    binary(&c, n).extract(nested_probe).unwrap();
     assert_eq!(c.witness.bits, 161);
     assert_eq!(c.applications().len(), 1);
     for (lane, &x) in results.iter().enumerate() {
@@ -213,16 +286,31 @@ fn one_application_has_all_flattened_outputs() {
 fn wiring_across_limbs_and_non_native_widths() {
     let mut b = Builder::new(Config::default(), &[8, 2]);
     let (x, y) = (b.input(0), b.input(1));
-    let shifted = b.shift_up(x, 69);
+    let shifted = b.apply(shift_up, (x, 69));
     let mask = b.constant(8, &[1, 2, 3, 4]);
-    let z = b.xor(shifted, mask);
-    let high = b.shift_down(z, 61);
-    let bits = b.not(y);
-    let low = b.zero_ext_low(bits, 8);
-    let result = b.xor(high, low);
+    let z = b.apply(xor, (shifted, mask));
+    let high = b.apply(shift_down, (z, 61));
+    let bits = b.apply(not, y);
+    let low = b.apply(zero_ext_low, (bits, 8));
+    let result = b.apply(xor, (high, low));
     b.outputs(&[result]);
     b.left(3, &[result]);
     let c = b.finish();
+    binary(&c, shifted)
+        .extract(|a| vec![shift_up::native::<8>(u(&a[0]), 69).words().to_vec()])
+        .unwrap();
+    binary(&c, z)
+        .extract(|a| vec![xor::native::<8>(u(&a[0]), u(&a[1])).words().to_vec()])
+        .unwrap();
+    binary(&c, high)
+        .extract(|a| vec![shift_down::native::<8>(u(&a[0]), 61).words().to_vec()])
+        .unwrap();
+    binary(&c, bits)
+        .extract(|a| vec![not::native::<2>(u(&a[0])).words().to_vec()])
+        .unwrap();
+    binary(&c, low)
+        .extract(|a| vec![zero_ext_low::native::<2, 8>(u(&a[0])).words().to_vec()])
+        .unwrap();
     let w = c.reference(&[&[u64::MAX, 0, 1, 2], &[5]]);
     // Compute the same shifts independently using two 128-bit halves.
     let lo = u64::MAX as u128;
@@ -244,13 +332,13 @@ fn wiring_across_limbs_and_non_native_widths() {
 #[component(inputs=[6,6])]
 fn first(b: &mut Builder) {
     let args = [b.input(0), b.input(1)];
-    let [z] = mix::apply(b, args);
+    let z = b.apply(mix, (args[0], args[1]));
     b.outputs(&[z]);
 }
 #[component(inputs=[6,6])]
 fn second(b: &mut Builder) {
     let args = [b.input(1), b.input(0)];
-    let [z] = mix::apply(b, args);
+    let z = b.apply(mix, (args[0], args[1]));
     b.outputs(&[z]);
 }
 #[test]
@@ -262,7 +350,7 @@ fn sharing_is_scoped_to_one_program_build() {
         &p.components[1].definitions()[0]
     ));
     let code = p.emit_wg1();
-    assert_eq!(code.matches("::affine::mix(").count(), 2);
+    assert_eq!(code.matches("::affine_kernels::kernel_0(").count(), 2);
 }
 
 #[test]
@@ -274,17 +362,17 @@ fn invalid_applications_fail_during_build() {
                 let (x, y, z) = (b.input(0), b.input(1), b.input(2));
                 match case {
                     0 => {
-                        mix::apply(&mut b, [x, y]);
+                        b.apply(mix, (x, y));
                     }
                     1 => {
-                        mix::apply(&mut b, [x]);
+                        b.apply(zero_ext_low, (x, 5));
                     }
                     2 => {
                         let a = Builder::new(Config::default(), &[6]).input(0);
-                        mix::apply(&mut b, [x, a]);
+                        b.apply(mix, (x, a));
                     }
                     _ => {
-                        nonlinear::apply(&mut b, [z, z]);
+                        b.apply(xor, (z, y));
                     }
                 }
             })
@@ -298,14 +386,23 @@ fn extensions_and_cancellation() {
     let mut b = Builder::new(Config::default(), &[6, 2]);
     let x = b.input(0);
     let y = b.input(1);
-    let lo = b.zero_ext_high(x, 7);
-    let hi = b.zero_ext_low(x, 7);
+    let lo = b.apply(zero_ext_high, (x, 7));
+    let hi = b.apply(zero_ext_low, (x, 7));
     let mut zero = y;
     for _ in 0..64 {
-        zero = b.xor(zero, zero);
+        zero = b.apply(xor, (zero, zero));
     }
     b.outputs(&[lo, hi, zero]);
     let c = b.finish();
+    binary(&c, lo)
+        .extract(|a| vec![zero_ext_high::native::<6, 7>(u(&a[0])).words().to_vec()])
+        .unwrap();
+    binary(&c, hi)
+        .extract(|a| vec![zero_ext_low::native::<6, 7>(u(&a[0])).words().to_vec()])
+        .unwrap();
+    binary(&c, zero)
+        .extract(|a| vec![xor::native::<2>(u(&a[0]), u(&a[1])).words().to_vec()])
+        .unwrap();
     let w = c.reference(&[&[42], &[5]]);
     assert_eq!(c.evaluate(lo, &w), [42, 0]);
     assert_eq!(c.evaluate(hi, &w), [0, 42]);
@@ -324,15 +421,24 @@ fn field_scales_mix_both_limbs_before_slicing() {
     let a = b.field_scale(x, k);
     assert_eq!(b.field_scale(x, k), a);
     let other = b.field_scale(y, k);
-    let sum = b.xor(a, other);
+    let sum = b.apply(xor, (a, other));
     let offset = b.constant(7, &[0x88, 0x55]);
-    let shifted = b.xor(sum, offset);
+    let shifted = b.apply(xor, (sum, offset));
     let scaled = b.field_scale(shifted, k);
-    let (lo, hi) = b.split(scaled);
+    let (lo, hi) = b.apply(split, scaled);
     let z = b.field_mul(scaled, y);
     b.left(3, &[hi, lo]);
     b.right(3, &[lo, hi]);
     let c = b.finish();
+    binary(&c, sum)
+        .extract(|a| vec![xor::native::<7>(u(&a[0]), u(&a[1])).words().to_vec()])
+        .unwrap();
+    binary(&c, lo)
+        .extract(|a| {
+            let (lo, hi) = split::native::<7, 6>(u(&a[0]));
+            vec![lo.words().to_vec(), hi.words().to_vec()]
+        })
+        .unwrap();
     assert_eq!(c.witness.bits, 384);
     assert_eq!(c.field.rows.len(), 1);
     assert_eq!(
@@ -373,4 +479,72 @@ fn scale_checks_even_simplified_inputs() {
             .is_err()
         );
     }
+}
+
+#[affine]
+fn mixed_widths<const N: usize, const M: usize>(x: U<N>, y: U<M>, z: U<{ N - M }>) -> U<{ N + 1 }> {
+    (x ^ y.extend::<N>() ^ z.extend::<N>()).concat(x)
+}
+
+#[affine]
+fn buffers(x: &[u8], lo: &mut [u8], hi: &mut [u8]) {
+    let (a, b) = x.split_at(lo.len());
+    lo.copy_from_slice(a);
+    hi.copy_from_slice(b);
+}
+
+#[test]
+fn infer_and_validate_width_arithmetic() {
+    let mut b = Builder::new(Config::default(), &[6, 4, 2]);
+    let (x, y, z) = (b.input(0), b.input(1), b.input(2));
+    let r = b.apply(mixed_widths, (x, y, z));
+    assert_eq!(r.n(), 7);
+    let (lo, hi) = b.apply(buffers, (x, 5, 5));
+    assert_eq!((lo.n(), hi.n()), (5, 5));
+    let c = b.finish();
+    assert_eq!(binary(&c, r).native.widths, [6, 4, 2, 7]);
+    for i in 0..4 {
+        assert!(
+            std::panic::catch_unwind(|| {
+                let mut b = Builder::new(Config::default(), &[6, 4, 2]);
+                let (x, y, z) = (b.input(0), b.input(1), b.input(2));
+                match i {
+                    0 => {
+                        b.apply(mixed_widths, (x, y, y));
+                    }
+                    1 => {
+                        b.apply(mixed_widths, (y, x, z));
+                    }
+                    2 => {
+                        b.apply(buffers, (z, 4, 4));
+                    }
+                    _ => {
+                        b.apply(buffers, (x, 2, 5));
+                    }
+                }
+            })
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn native_integer_semantics() {
+    use std::mem::size_of;
+    assert_eq!(size_of::<U<6>>(), 8);
+    assert_eq!(size_of::<U<8>>(), 32);
+    let nibble = U::<2>::from_words([0xfe]);
+    assert_eq!((!nibble).words(), [1]);
+    assert_eq!((nibble + U::<2>::from_words([2])).words(), [0]);
+    assert_eq!((nibble >> 4).words(), [0]);
+    let a = U::<8>::from_words([u64::MAX, u64::MAX, 0, 0]);
+    let one = U::<8>::from_words([1, 0, 0, 0]);
+    assert_eq!((a + one).words(), [0, 0, 1, 0]);
+    assert_eq!((a + one - one), a);
+    assert_eq!((a << 65).words(), [0, u64::MAX - 1, u64::MAX, 1]);
+    assert_eq!((a >> 65).words(), [u64::MAX >> 1, 0, 0, 0]);
+    assert_eq!((a << usize::MAX).words(), [0; 4]);
+    assert!(a.bit(127));
+    assert!(!a.bit(128));
+    assert_eq!(a.low::<7>().concat::<8>(a.high::<7>()), a);
 }

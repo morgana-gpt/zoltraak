@@ -29,18 +29,18 @@ or selected registry. Generated files stay untracked.
 
 Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's
 128-bit binary extension field. The low word holds `c0` and the high word
-holds `c1`. For example, given two 128-bit inputs,
+holds `c1`. For example, given two 128-bit inputs and `use rcs::dsl::build::primitives::*`,
 
 ```rust
 let x = b.input(0);
 let y = b.input(1);
 let a = b.field_scale(x, rcs::E::new(3, 5));
-let sum = b.xor(a, y);
+let sum = b.apply(xor, (a, y));
 let z = b.field_mul(sum, x);
 ```
 
 Only the last line allocates a witness value and adds a field constraint.
-A scale remains a shared application, so `b.split(a)` slices the result
+A scale remains a shared application, so `b.apply(split, a)` slices the result
 after multiplication. WG1 emits native field multiplication. The sparse
 reference expander derives binary rows from the images of the basis vectors.
 
@@ -57,60 +57,88 @@ Use `PROGRAM.evaluate(id, Image::Field(0), &witness_words)` to inspect
 the field A image for one packed instance. This reference evaluator
 allocates temporary buffers and runs independently of WG1.
 
-## Extracting an affine helper
+## Writing affine helpers
 
-`#[affine]` keeps the original Rust function callable and adds a
-`define` method that extracts its binary matrix and constant term.
-Pass only the `#[constant]` arguments to `define`, in declaration order.
+Use `U<N>` for a native unsigned value of **2^N bits** inside a helper.
+Inside a component, `b.input(i)` returns an `AffineUN` handle. The builder
+infers the helper's widths from those handles.
 
 ```rust
-use rcs::dsl::build::{affine, AffineCache};
+use rcs::dsl::build::{affine, component, Builder, U};
+use rcs::dsl::build::primitives::{split, join};
 
 #[affine]
-pub fn mix(x: u64, y: u64, #[constant] k: u32) -> u64 {
-    x ^ y.checked_shl(k).unwrap_or(0)
+pub fn mix<const N: usize>(x: U<N>, y: U<N>, #[constant] k: usize) -> U<N> {
+    x ^ (y << k)
 }
 
-let mut cache = AffineCache::default();
-let definition = mix::define(&mut cache, 8).unwrap();
-assert_eq!(definition.as_binary().unwrap().outputs[0].terms.len(), 2);
-assert_eq!(definition.evaluate(&[3, 5]), [mix(3, 5, 8) as u128]);
+#[component(inputs = [6, 6])]
+pub fn example(b: &mut Builder) {
+    let v = b.apply(mix, (b.input(0), b.input(1), 8));
+    let (lo, hi) = b.apply(split, v);
+    let swapped = b.apply(join, (hi, lo));
+    b.outputs(&[swapped]);
+}
 ```
 
-Share the cache across a build. Each function and distinct tuple of scalar
-constants gets one definition. Inputs and outputs can be integers, booleans,
-fixed arrays and tuples of up to 12 elements. The reference evaluator takes
-one `u128` bit pattern per scalar, flattening nested values in order.
+Use a single argument directly or pass multiple arguments in a tuple in
+declaration order. Constants stay in their declared positions. Fixed Rust
+integers, booleans, arrays and tuples are also supported. Their structure
+is preserved when the builder replaces scalar values with handles.
 
-Use deterministic, side-effect-free helpers that are defined on every input.
-Extraction probes zero and each one-hot input. It checks the compressed
-terms against the native function on all ones and 32 random inputs.
-A mismatch returns an `AffineError` with a counterexample. Passing the
-checks does not prove affinity.
+A bare `U<N>` input binds `N`. Repeated occurrences must have equal widths.
+Width expressions in signatures accept checked `+`, `-`, `*`, `/` and
+parentheses. For example, `(U<N>, U<M>, U<{N-M}>)` accepts exponents
+`(6, 4, 2)`. Supply any remaining exponents at the end of the arguments
+in generic parameter order. For example, `b.apply(zero_ext_high, (x, 7))`
+extends to 128 bits. A predicate such as `#[affine(M >= N)]` adds a
+build-time precondition. The macro makes each compound exponent a separate
+const parameter of the native method so stable Rust can compile it.
 
-Inside a component, use `apply` to bind a helper to its inputs. For example,
-given two 64-bit inputs and a builder `b` of type `&mut Builder`, write
+The [standard helpers](build/primitives.rs) use the same interface.
+[Native storage](../../witness-runtime/src/uint.rs) supports exponents
+0 through 16. Widths above 128 bits use fixed arrays of little-endian
+`u64` limbs. Shifts by at least the width return zero. Addition and
+subtraction wrap. Integer operations with carries are generally nonlinear.
+
+### Raw bytes
+
+For whole-byte values, use little-endian slices and give the output
+exponent at each mutable buffer's argument position.
 
 ```rust
-let [x, y] = [b.input(0), b.input(1)];
-let [z] = mix::apply(b, [x, y], 8);
-b.outputs(&[z]);
+#[affine]
+pub fn reverse_bytes(input: &[u8], out: &mut [u8]) {
+    for (dst, src) in out.iter_mut().zip(input.iter().rev()) {
+        *dst = *src;
+    }
+}
+
+// In a component, request an eight-byte output.
+let reversed = b.apply(reverse_bytes, (x, 6));
 ```
 
-Pass the flattened scalar handles first, then the build-time constants.
-The result is an array of handles in the same flattened order. The builder
-checks the component, count and width of the inputs. A registry build
-shares each specialized definition across components. Within a component,
-applying it to the same handles reuses all its outputs.
+Each output starts as a zeroed, fixed-size stack array. Multiple buffers
+return a tuple in declaration order. See [the example](../../examples/wg1/components/library.rs).
 
-Matrix expansion follows extracted terms. WG1 reconstructs the native
-arguments and calls the public Rust helper once per required application,
-even if multiple outputs are used. Make the helper accessible from the
-generated crate. See [the two-output example](../../examples/wg1/components/library.rs).
+### Witness generator compilation (WGC)
 
-The builder's standard operations use the same mechanism for native
-unsigned widths from 8 through 128 bits. Other widths and extensions
-that skip widths use direct bit ranges in the affine expression.
+`cargo xtask codegen` collects distinct helper specializations by function,
+widths and scalar constants. It emits one fixed-size Rust function per
+specialization in `.local/affine-kernels/src/lib.rs`. Helpers must be public
+and accessible from this generated crate. WG1 calls these functions directly.
+Repeated applications to identical handles share their result.
+
+WGC probes the compiled functions on zero and each one-hot input, then
+checks the compressed terms on all ones and 32 random inputs. A mismatch
+reports a counterexample and stops generation. These checks can catch
+mistakes but cannot prove affinity. Helpers must be deterministic and
+defined on every input.
+
+The DSL build alone records signatures and applications. Run WGC before
+reading matrices or evaluating component expressions. The generated
+`affine-kernels` crate enables its `extract` feature for WGC and reference
+tests. WG1 only needs the native functions.
 
 ## Existing `dsl::typed` interface
 

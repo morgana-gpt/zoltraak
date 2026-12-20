@@ -1,5 +1,7 @@
 //! Runtime interfaces for compiled witness generation.
 
+pub mod uint;
+pub use uint::U;
 pub mod cached;
 pub mod discovery;
 pub mod scheduler;

@@ -27,15 +27,10 @@ impl Program {
                         b.native.path, b.input_bits
                     )
                     .unwrap();
-                    for f in &b.outputs {
-                        let limbs = [f.constant as u64, (f.constant >> 64) as u64];
-                        formula(
-                            &mut out,
-                            width(f.n),
-                            &limbs[..width(f.n).div_ceil(64)],
-                            &f.terms,
-                            |i| i.to_string(),
-                        );
+                    for f in b.outputs() {
+                        formula(&mut out, width(f.n), &f.constant, &f.terms, |i| {
+                            i.to_string()
+                        });
                     }
                     out.push_str("]},\n");
                 }

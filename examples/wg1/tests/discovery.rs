@@ -116,6 +116,9 @@ mod program;
 fn exported_images_match_sparse_rows() {
     use rcs::dsl::build::matrices::Definition;
     let built = program::build();
+    built
+        .install_extraction(&affine_kernels::extract().unwrap())
+        .unwrap();
     let matrices = &witness::matrices::PROGRAM;
     assert_eq!(matrices.root, built.root);
     assert_eq!(matrices.components.len(), built.components.len());
@@ -149,4 +152,13 @@ fn exported_images_match_sparse_rows() {
             }
         }
     }
+}
+
+#[test]
+fn typed_and_raw_specializations() {
+    let mut state = ProgramState::default();
+    let x = 0xfedcba9876543210u64;
+    let mut out = [0];
+    state.spawn(witness::id!(wg1::widths), &[x, 0x4532, 0xa], &mut out);
+    assert_eq!(out, [((x ^ 0x4532 ^ 0xa) << 4).swap_bytes()]);
 }

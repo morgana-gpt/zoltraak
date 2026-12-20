@@ -1,6 +1,8 @@
 //! Build-time sized component declarations. Widths are base-two exponents.
 //! Programs use #[component(inputs = [..])] and the existing registry macros.
 pub mod affine;
+pub use zoltraak_witness_runtime::{U, uint};
+mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
@@ -59,7 +61,7 @@ pub enum Source {
     Witness(Location),
     Application(usize, usize),
 }
-pub type Expression = AffineExpr<Source, Vec<u64>>;
+pub type Expression = AffineExpr<Source>;
 #[derive(Debug)]
 pub struct AffineApplication {
     pub definition: usize,
@@ -196,25 +198,32 @@ impl Builder {
             (1, 0) => x,
             _ => {
                 let def = self.cache.scale(coefficient);
-                self.apply_affine::<1>(def, &[x])[0]
+                self.application(def, &[x])[0]
             }
         }
     }
 
+    pub fn apply<H: affine::Helper>(&mut self, _helper: H, args: H::Args) -> H::Output {
+        H::bind(self, args)
+    }
     #[doc(hidden)]
-    pub fn apply_affine<const N: usize>(
+    pub fn bind_helper<T: affine::Handles>(
         &mut self,
-        def: Arc<AffineDefinition>,
+        native: affine::NativeFunction,
         args: &[AffineUN],
-    ) -> [AffineUN; N] {
+    ) -> T {
+        let def = self.cache.bind(native);
+        T::take(&mut self.application(def, args).into_iter())
+    }
+    fn application(&mut self, def: Arc<AffineDefinition>, args: &[AffineUN]) -> Vec<AffineUN> {
         let (inputs, outputs, name) = match def.as_ref() {
             AffineDefinition::Binary(b) => {
-                (b.input_bits.as_slice(), b.outputs.len(), b.native.path)
+                (b.input_bits.as_slice(), b.output_bits.len(), b.native.path)
             }
             AffineDefinition::FieldScale(_) => (&[128usize][..], 1, "field_scale"),
         };
         assert_eq!(args.len(), inputs.len(), "affine input count for {name}");
-        assert_eq!(N, outputs, "affine result count");
+
         for (&x, &bits) in args.iter().zip(inputs) {
             self.validate(x);
             assert_eq!(width(x.n), bits, "affine input width for {name}");
@@ -229,23 +238,25 @@ impl Builder {
             });
         let key = (definition, args.to_vec());
         if let Some(results) = self.applications.get(&key) {
-            return results.as_slice().try_into().unwrap();
+            return results.clone();
         }
         let id = self.data.ir.applications.len();
         self.data.ir.applications.push(AffineApplication {
             definition,
             arguments: args.to_vec(),
         });
-        let results = std::array::from_fn(|i| {
-            self.source(
-                match def.as_ref() {
-                    AffineDefinition::Binary(b) => b.outputs[i].n,
-                    AffineDefinition::FieldScale(_) => args[0].n,
-                },
-                Source::Application(id, i),
-            )
-        });
-        self.applications.insert(key, results.to_vec());
+        let results: Vec<_> = (0..outputs)
+            .map(|i| {
+                self.source(
+                    match def.as_ref() {
+                        AffineDefinition::Binary(b) => b.output_bits[i].ilog2() as usize,
+                        AffineDefinition::FieldScale(_) => args[0].n,
+                    },
+                    Source::Application(id, i),
+                )
+            })
+            .collect();
+        self.applications.insert(key, results.clone());
         results
     }
     fn product(&mut self, field: bool, x: AffineUN, y: AffineUN, z: Option<AffineUN>) -> AffineUN {

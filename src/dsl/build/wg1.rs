@@ -75,8 +75,9 @@ macro_rules! impl_spawn {
     visit_{}(state,inputs,outputs);
     state.scheduler().take_records()
 }}",self.root).unwrap();
+        let kernels = self.binary_definitions();
         for (i, c) in self.components.iter().enumerate() {
-            let mut e = Emitter::new(&c.ir, &mut out);
+            let mut e = Emitter::new(&c.ir, &mut out, &kernels);
             e.component(i);
         }
         out
@@ -85,6 +86,7 @@ macro_rules! impl_spawn {
 
 struct Emitter<'a> {
     g: &'a ComponentIr,
+    kernels: &'a [&'a affine::BinaryDefinition],
     out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
@@ -92,7 +94,11 @@ struct Emitter<'a> {
     pure: HashMap<usize, usize>,
 }
 impl<'a> Emitter<'a> {
-    fn new(g: &'a ComponentIr, out: &'a mut String) -> Self {
+    fn new(
+        g: &'a ComponentIr,
+        out: &'a mut String,
+        kernels: &'a [&'a affine::BinaryDefinition],
+    ) -> Self {
         let products = g
             .products
             .iter()
@@ -108,6 +114,7 @@ impl<'a> Emitter<'a> {
         }
         Self {
             g,
+            kernels,
             out,
             products,
             pure,
@@ -228,31 +235,32 @@ impl<'a> Emitter<'a> {
             self.require(x)
         }
         let native = match self.g.defs[app.definition].as_ref() {
-            AffineDefinition::Binary(b) => &b.native,
+            AffineDefinition::Binary(b) => b,
             AffineDefinition::FieldScale(k) => {
                 let x = app.arguments[0].id;
                 writeln!(self.out, " let a{id}_0 = {{ use ::zoltraak_witness_runtime::E; let p = E::new(v{x}[0],v{x}[1]) * E::new({},{}); [p.c0,p.c1] }};", k.c0,k.c1).unwrap();
                 return;
             }
         };
-        let mut inputs = app.arguments.iter();
-        let args = native
+        let kernel = self
+            .kernels
+            .iter()
+            .position(|&d| std::ptr::eq(d, native))
+            .unwrap();
+        let args = app
             .arguments
             .iter()
-            .map(|arg| match arg {
-                affine::Argument::Input(shape) => native_arg(shape, &mut inputs),
-                affine::Argument::Constant { ty: "bool", value } => value.clone(),
-                affine::Argument::Constant { ty, value } => format!("{value}{ty}"),
-            })
-            .collect::<Vec<_>>();
+            .map(|x| format!("v{}", x.id))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let results = (0..native.output_bits.len())
+            .map(|i| format!("a{id}_{i},"))
+            .collect::<String>();
         writeln!(
             self.out,
-            " let app_{id} = ::{}({});",
-            native.path,
-            args.join(", ")
+            " let ({results}) = ::affine_kernels::kernel_{kernel}({args});"
         )
         .unwrap();
-        native_result(&native.output, &format!("app_{id}"), id, &mut 0, self.out);
     }
 
     fn require(&mut self, x: AffineUN) {
@@ -337,59 +345,5 @@ impl<'a> Emitter<'a> {
             })
             .collect::<Vec<_>>();
         format!("[{}]", values.join(", "))
-    }
-}
-
-fn native_arg(shape: &affine::Shape, inputs: &mut std::slice::Iter<'_, AffineUN>) -> String {
-    use affine::Shape::*;
-    match shape {
-        Scalar { ty, bits } => {
-            let i = inputs.next().unwrap().id;
-            match bits {
-                1 => format!("v{i}[0] != 0"),
-                128 => format!("((v{i}[0] as u128) | ((v{i}[1] as u128) << 64)) as {ty}"),
-                _ => format!("v{i}[0] as {ty}"),
-            }
-        }
-        Tuple(fields) => format!(
-            "({},)",
-            fields
-                .iter()
-                .map(|f| native_arg(f, inputs))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        Array(t, n) => format!(
-            "[{}]",
-            (0..*n)
-                .map(|_| native_arg(t, inputs))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-    }
-}
-
-fn native_result(shape: &affine::Shape, path: &str, id: usize, lane: &mut usize, out: &mut String) {
-    use affine::Shape::*;
-    match shape {
-        Scalar { bits, .. } => {
-            let value = match bits {
-                128 => format!("[{path} as u64, (({path} as u128)>>64) as u64]"),
-                1 => format!("[{path} as u64]"),
-                _ => format!("[{path} as u{bits} as u64]"),
-            };
-            writeln!(out, " let a{id}_{lane} = {value};").unwrap();
-            *lane += 1;
-        }
-        Tuple(fields) => {
-            for (j, f) in fields.iter().enumerate() {
-                native_result(f, &format!("{path}.{j}"), id, lane, out);
-            }
-        }
-        Array(t, n) => {
-            for j in 0..*n {
-                native_result(t, &format!("{path}[{j}]"), id, lane, out);
-            }
-        }
     }
 }

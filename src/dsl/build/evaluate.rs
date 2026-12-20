@@ -3,7 +3,7 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct Evaluation {
-    applications: HashMap<usize, Vec<u128>>,
+    applications: HashMap<usize, Vec<Vec<u64>>>,
 }
 
 impl Evaluation {
@@ -20,16 +20,12 @@ impl Evaluation {
                         let args: Vec<_> = app
                             .arguments
                             .iter()
-                            .map(|&arg| {
-                                let v = self.read(c, arg, w);
-                                v[0] as u128 | ((v.get(1).copied().unwrap_or(0) as u128) << 64)
-                            })
+                            .map(|&arg| self.read(c, arg, w))
                             .collect();
                         let values = c.ir.defs[app.definition].evaluate(&args);
                         self.applications.insert(id, values);
                     }
-                    let v = self.applications[&id][lane];
-                    vec![v as u64, (v >> 64) as u64]
+                    self.applications[&id][lane].clone()
                 }
             };
             wiring::chunks(t.src_offset, t.dst_offset, t.length, |src, dst, mask| {

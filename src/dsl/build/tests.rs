@@ -1,20 +1,78 @@
+use super::primitives::*;
 use super::*;
+
+fn probe(c: &BuiltComponent, x: AffineUN, call: impl Fn(&[Vec<u64>]) -> Vec<Vec<u64>>) {
+    let Source::Application(id, _) = c.expression(x).terms[0].source else {
+        panic!()
+    };
+    let AffineDefinition::Binary(d) = c.definitions()[c.applications()[id].definition].as_ref()
+    else {
+        panic!()
+    };
+    d.extract(call).unwrap();
+}
+fn as_uint<const N: usize>(x: &[u64]) -> U<N>
+where
+    uint::Width<N>: uint::Storage,
+{
+    let mut a = <uint::Width<N> as uint::Storage>::zero();
+    a.as_mut().copy_from_slice(x);
+    U::from_words(a)
+}
+fn halves(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
+    let (a, b) = split::native::<7, 6>(as_uint(&x[0]));
+    vec![a.words().to_vec(), b.words().to_vec()]
+}
+fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
+    vec![
+        join::native::<6, 7>(as_uint(&x[0]), as_uint(&x[1]))
+            .words()
+            .to_vec(),
+    ]
+}
 
 #[test]
 fn affine() {
     let mut b = Builder::new(Config::default(), &[7, 7, 0]);
     let (x, y, bit) = (b.input(0), b.input(1), b.input(2));
-    let (lo, hi) = b.split(x);
-    let joined = b.join(lo, hi);
-    let mask = b.not(bit);
-    let low = b.zero_ext_low(bit, 7);
-    let high = b.zero_ext_high(bit, 7);
-    let shifts =
-        [0, 1, 63, 64, 65, 127, 128, usize::MAX].map(|k| (k, b.shift_up(x, k), b.shift_down(x, k)));
+    let (lo, hi) = b.apply(split, x);
+    let joined = b.apply(join, (lo, hi));
+    let mask = b.apply(not, bit);
+    let low = b.apply(zero_ext_low, (bit, 7));
+    let high = b.apply(zero_ext_high, (bit, 7));
+    let shifts = [0, 1, 63, 64, 65, 127, 128, usize::MAX]
+        .map(|k| (k, b.apply(shift_up, (x, k)), b.apply(shift_down, (x, k))));
     let before = b.data.ir.defs.len();
-    let other = b.shift_up(y, 1);
+    let other = b.apply(shift_up, (y, 1));
     assert_eq!(b.data.ir.defs.len(), before);
     let c = b.finish();
+    probe(&c, lo, halves);
+    probe(&c, joined, concat);
+    probe(&c, mask, |x| {
+        vec![not::native::<0>(as_uint(&x[0])).words().to_vec()]
+    });
+    probe(&c, low, |x| {
+        vec![
+            zero_ext_low::native::<0, 7>(as_uint(&x[0]))
+                .words()
+                .to_vec(),
+        ]
+    });
+    probe(&c, high, |x| {
+        vec![
+            zero_ext_high::native::<0, 7>(as_uint(&x[0]))
+                .words()
+                .to_vec(),
+        ]
+    });
+    for (k, up, down) in shifts {
+        probe(&c, up, |x| {
+            vec![shift_up::native::<7>(as_uint(&x[0]), k).words().to_vec()]
+        });
+        probe(&c, down, |x| {
+            vec![shift_down::native::<7>(as_uint(&x[0]), k).words().to_vec()]
+        });
+    }
     assert_eq!(c.witness.bits, 257);
     assert!(c.boolean.rows.is_empty());
     let w = c.reference(&[&[7, 9], &[2, 3], &[1]]);
@@ -91,16 +149,16 @@ fn invalid() {
                 let x = b.input(0);
                 match case {
                     0 => {
-                        b.split(x);
+                        b.apply(split, x);
                     }
                     1 => {
-                        b.zero_ext_low(b.input(1), 0);
+                        b.apply(zero_ext_low, (b.input(1), 0));
                     }
                     2 => {
-                        b.xor(x, b.input(1));
+                        b.apply(xor, (x, b.input(1)));
                     }
                     3 => {
-                        b.not(Builder::new(Config::default(), &[0]).input(0));
+                        b.apply(not, Builder::new(Config::default(), &[0]).input(0));
                     }
                     4 => {
                         Builder::new(
@@ -112,7 +170,7 @@ fn invalid() {
                         );
                     }
                     5 => {
-                        b.zero_ext_high(x, usize::BITS as usize);
+                        b.apply(zero_ext_high, (x, usize::BITS as usize));
                     }
                     _ => {
                         Builder::new(Config::default(), &[63, 63]).finish();
@@ -128,11 +186,11 @@ fn invalid() {
 fn declarations() {
     let mut b = Builder::new(Config::default(), &[7, 7, 4]);
     let (x, y, addr) = (b.input(0), b.input(1), b.input(2));
-    let (lo, hi) = b.split(x);
-    let reversed = b.join(hi, lo);
-    let v = b.not(reversed);
-    let u = b.shift_down(y, 13);
-    let z = b.xor(v, u);
+    let (lo, hi) = b.apply(split, x);
+    let reversed = b.apply(join, (hi, lo));
+    let v = b.apply(not, reversed);
+    let u = b.apply(shift_down, (y, 13));
+    let z = b.apply(xor, (v, u));
     let t = b.and(z, x);
     let f = b.field_mul(t, y);
     let previous = b.constant(6, &[0]);
@@ -142,6 +200,28 @@ fn declarations() {
     b.left(2, &[x, f]);
     b.right(2, &[x, f]);
     let c = b.finish();
+    probe(&c, lo, halves);
+    probe(&c, reversed, concat);
+    probe(&c, v, |x| {
+        vec![not::native::<7>(as_uint(&x[0])).words().to_vec()]
+    });
+    probe(&c, u, |x| {
+        vec![
+            shift_down::native::<7>(U::from_words(x[0].as_slice().try_into().unwrap()), 13)
+                .words()
+                .to_vec(),
+        ]
+    });
+    probe(&c, z, |x| {
+        vec![
+            xor::native::<7>(
+                U::from_words(x[0].as_slice().try_into().unwrap()),
+                U::from_words(x[1].as_slice().try_into().unwrap()),
+            )
+            .words()
+            .to_vec(),
+        ]
+    });
     let w = c.reference(&[&[7, 15], &[99, 23], &[42]]);
     let d = c.declaration();
     assert_eq!(d.maps.len(), 10);

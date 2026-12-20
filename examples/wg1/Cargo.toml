@@ -8,3 +8,6 @@ publish = false
 rcs = { path = "../..", default-features = false }
 wg1 = { path = "components" }
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/wg1-witness" }
+
+[dev-dependencies]
+affine-kernels = { path = "../../.local/affine-kernels", features = ["extract"] }

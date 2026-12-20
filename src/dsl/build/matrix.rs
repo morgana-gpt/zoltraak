@@ -186,8 +186,8 @@ impl Declaration<'_> {
                     };
                     match self.definitions[app.definition].as_ref() {
                         AffineDefinition::Binary(b) => {
-                            let output = &b.outputs[lane];
-                            let constant = (output.constant >> bit) & 1 != 0;
+                            let output = &b.outputs()[lane];
+                            let constant = (output.constant[bit / 64] >> (bit % 64)) & 1 != 0;
                             for param in &output.terms {
                                 if let Some(j) = param.source_bit(bit) {
                                     add(param.source, j, cache);

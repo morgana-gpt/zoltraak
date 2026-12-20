@@ -24,9 +24,11 @@ fn discovery() {
     assert!(!generated.contains("::unused("));
     assert!(!generated.contains("ProgramState"));
     assert_eq!(generated.matches("::double(").count(), 1);
-    assert_eq!(generated.matches("::wg1::reorder(").count(), 1);
-    assert_eq!(generated.matches("::bits128::split(").count(), 1);
-    assert!(generated.contains("::bits128::shift_down("));
+    let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
+    assert!(generated.contains("::affine_kernels::kernel_"));
+    assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
+    assert_eq!(kernels.matches("::split::native::<7,6>").count(), 1);
+    assert!(kernels.contains("::shift_down::native::<7>"));
     run(&[
         "test",
         "--locked",
