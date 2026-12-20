@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 struct LinkContext {
     ids: BTreeMap<&'static str, usize>,
+    handles: Vec<super::build::AffineUN>,
     missing: Option<&'static str>,
 }
 
@@ -19,7 +20,7 @@ struct RegistryScope(Option<LinkContext>);
 
 impl RegistryScope {
     fn enter(ids: BTreeMap<&'static str, usize>) -> Self {
-        Self(LINK_CONTEXT.with(|current| current.replace(Some(LinkContext { ids, missing: None }))))
+        Self(LINK_CONTEXT.with(|current| current.replace(Some(LinkContext { ids, handles: Vec::new(), missing: None }))))
     }
 }
 
@@ -93,6 +94,7 @@ pub struct RegisteredComponent<C> {
 
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
 pub enum ComponentDefinition {
+    Build(fn(super::build::Config) -> super::build::Builder),
     Dsl(Definition),
     Native(NativeDefinition),
 }
@@ -303,7 +305,7 @@ impl<'a, C: Copy> Target<'a, C> {
 }
 
 impl<C: Copy> Target<'_, C> {
-    pub fn compile(self, config: C, externals: Vec<External>) -> Result<Program> {
+    fn resolve(self) -> Result<(u32, Vec<RegisteredComponent<C>>, RegistryScope)> {
         if let Some(conflict) = self.registry.conflict() {
             let description = match conflict {
                 Conflict::OutsideTable(component, id) => {
@@ -328,17 +330,54 @@ impl<C: Copy> Target<'_, C> {
         let _scope = RegistryScope::enter(
             entries.iter().enumerate().map(|(id, entry)| (entry.id.0, id)).collect(),
         );
+        Ok((root, entries, _scope))
+    }
+
+    pub fn compile(self, config: C, externals: Vec<External>) -> Result<Program> {
+        let (root, entries, _scope) = self.resolve()?;
         let definitions = entries.into_iter()
-            .map(|entry| match (entry.build)(config) {
+            .map(|entry| Ok(match (entry.build)(config) {
+                ComponentDefinition::Build(_) => return Err(Error::Description("use target.build for affine components".into())),
                 ComponentDefinition::Dsl(definition) => LinkComponent::Dsl(definition),
                 ComponentDefinition::Native(definition) => LinkComponent::Native(definition),
-            })
-            .chain(externals.into_iter().map(LinkComponent::External))
-            .collect();
+            }))
+            .chain(externals.into_iter().map(|external| Ok(LinkComponent::External(external))))
+            .collect::<Result<_>>()?;
         if let Some(symbol) = LINK_CONTEXT.with(|context| context.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("component {symbol} is not in the selected registry")));
         }
         Program::link(root, definitions)
+    }
+}
+
+impl super::typed::ComponentWord for super::build::AffineUN {
+    fn constant_component_id(id: usize) -> Self {
+        LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[id])
+    }
+}
+
+pub(super) fn bind_ids(builder: &mut super::build::Builder) {
+    LINK_CONTEXT.with(|ctx| {
+        let mut ctx = ctx.borrow_mut();
+        let ctx = ctx.as_mut().expect("component requires linked registry");
+        ctx.handles = (0..ctx.ids.len()).map(|i| builder.constant(6, &[i as u64])).collect();
+    });
+}
+
+impl Target<'_, bool> {
+    pub fn build(self, config: super::build::Config) -> Result<super::build::Program> {
+        let (root, entries, _scope) = self.resolve()?;
+        let mut components = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let ComponentDefinition::Build(make) = (entry.build)(false) else {
+                return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
+            };
+            components.push(make(config).finish());
+        }
+        if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
+            return Err(Error::Description(format!("unregistered component {symbol}")));
+        }
+        super::build::Program::link(root as usize, components)
     }
 }
 

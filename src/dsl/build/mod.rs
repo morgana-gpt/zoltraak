@@ -1,6 +1,8 @@
 //! Build-time sized component declarations. Widths are base-two exponents.
 //! Programs use #[component(inputs = [..])] and the existing registry macros.
 mod layout;
+mod program;
+pub use program::Program;
 mod matrix;
 use crate::E;
 pub use crate::{component_registry, id, program_registry};
@@ -77,6 +79,8 @@ struct Graph {
     defs: Vec<Definition>,
     inputs: Vec<AffineUN>,
     products: Vec<(bool, Row)>,
+    events: Vec<program::Event>,
+    outputs: Vec<AffineUN>,
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
@@ -356,6 +360,10 @@ impl BuiltComponent {
     }
     /// Reference witness for components without advice or child results.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
+        assert!(
+            self.graph.events.is_empty(),
+            "reference requires a component without execution dependencies"
+        );
         assert_eq!(inputs.len(), self.graph.inputs.len());
         let mut w = vec![0; self.witness.stride_words];
         for (&x, v) in self.graph.inputs.iter().zip(inputs) {

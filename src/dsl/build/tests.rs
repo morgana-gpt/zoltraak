@@ -171,3 +171,40 @@ fn tuple_mismatch() {
     b.left(1, &[b.input(0)]);
     b.right(1, &[b.input(1)]);
 }
+
+#[component(inputs=[4,6])]
+fn child(b: &mut Builder) {
+    b.right(
+        b.config().call_perm_id,
+        &[id!(child), b.input(0), b.input(1)],
+    );
+    b.outputs(&[b.input(1)]);
+}
+#[component(inputs=[4,6])]
+fn parent(b: &mut Builder) {
+    let args = [b.input(0), b.input(1)];
+    let [r] = b.spawn(id!(child), &args, [6]);
+    b.left(b.config().call_perm_id, &[id!(child), args[0], r]);
+}
+component_registry!(BUNDLE:[child as leaf]);
+component_registry!(ALL:[parent,...BUNDLE]);
+program_registry!(ALL);
+#[test]
+fn relink() {
+    let other = component_registry!(...BUNDLE,parent=1,);
+    for (r, root) in [(PROGRAM_REGISTRY, 0), (other, 1)] {
+        let p = r.target(parent::ID).build(Config::default()).unwrap();
+        assert_eq!(p.root, root);
+        let c = &p.components[1 - root];
+        assert!(c.graph.events.is_empty());
+        let w = c.reference(&[&[1], &[123]]);
+        assert_eq!(
+            c.declaration().evaluate(Image::Right(0), &w),
+            [(1 - root) as u64, 123, 1]
+        );
+    }
+    let bad = component_registry!(parent = 0, child = 0,);
+    assert!(bad.target(parent::ID).build(Config::default()).is_err());
+    let missing = component_registry!(parent,);
+    assert!(missing.target(parent::ID).build(Config::default()).is_err());
+}

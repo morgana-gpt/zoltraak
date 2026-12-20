@@ -54,6 +54,28 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         ReturnType::Type(_, ty) if matches!(ty.as_ref(),
             Type::Path(path) if path.path.segments.last().is_some_and(|segment| segment.ident == "NativeDefinition")));
     if let Some(inputs) = options.inputs.as_ref().filter(|_| !native) {
+        // An array lists the exponent of each input. Legacy generic builders
+        // retain the integer word-count syntax.
+        if matches!(inputs, Expr::Array(_) | Expr::Repeat(_)) {
+            return quote! {
+                #function
+                #[doc(hidden)]
+                #[allow(non_camel_case_types)]
+                #visibility struct #name {}
+                impl #name {
+                    pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
+                    pub const SYMBOL: &'static str = #symbol;
+                    pub const PINNED_ID: Option<usize> = #pin;
+                    pub fn definition(_: bool) -> ::rcs::dsl::typed::ComponentDefinition {
+                        ::rcs::dsl::typed::ComponentDefinition::Build(|config| {
+                            let mut builder = ::rcs::dsl::build::Builder::registered(config, &#inputs);
+                            #name(&mut builder);
+                            builder
+                        })
+                    }
+                }
+            }.into();
+        }
         let mut arguments = function.sig.inputs.iter();
         let (fields, new_args, init, definition_args, instance, build) = match (
             arguments.next(),
