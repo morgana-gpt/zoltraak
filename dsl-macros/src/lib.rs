@@ -223,13 +223,12 @@ fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<TokenStream> {
     };
     let mut args = f.sig.inputs.iter();
     if stateful {
-        let valid = matches!(args.next(),Some(FnArg::Typed(a))
-            if matches!(a.ty.as_ref(), Type::Reference(r) if r.mutability.is_some()
-                && matches!(r.elem.as_ref(),Type::Path(p) if p.path.segments.last().is_some_and(|s|s.ident=="State"))));
+        let valid = matches!(args.next(), Some(FnArg::Typed(a))
+            if matches!(a.ty.as_ref(), Type::Reference(r) if r.mutability.is_some()));
         if !valid {
             return Err(syn::Error::new_spanned(
                 &f.sig,
-                "stateful advice requires &mut State<T> first",
+                "stateful advice requires a mutable reference as its first argument",
             ));
         }
     }

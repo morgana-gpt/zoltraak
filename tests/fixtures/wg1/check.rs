@@ -32,12 +32,13 @@ fn main() {
             },
         ]
     );
-    let (state, records) = generated::wg1(ProgramState::default(), &[2, 5], &mut out);
-    assert_eq!(state.log, [5, 1]);
+    // Reuse application data while starting a fresh set of discovery records.
+    let (state, records) = generated::wg1(state, &[2, 5], &mut out);
+    assert_eq!(state.log, [10, 10, 3, 5, 4]);
     assert_eq!(records.len(), 2);
-    assert_eq!(out, [1, 1, 2]);
+    assert_eq!(out, [4, 4, 5]);
 
-    let mut state = State::new(ProgramState::default());
+    let mut state = ProgramState::default();
     let mut result = [0; 7];
     let x = 0x12345678_9abcdef0_23456789_abcdef12u128;
     let v = ((x << 63) ^ (x >> 65)).rotate_left(64);
@@ -46,7 +47,7 @@ fn main() {
         result,
         [v as u64, (v >> 64) as u64, 0, 0, 0, 0x1234 << 48, 0xedcb]
     );
-    let (state, records) = state.into_parts();
+    let records = state.scheduler().take_records();
     assert_eq!(records[0].advice, &result[..3]);
     assert_eq!(state.log, [1, 77]);
 }

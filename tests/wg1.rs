@@ -1,11 +1,16 @@
 //! Compile and execute the actual generated WG1 in a downstream binary.
 #![allow(dead_code)]
-include!("fixtures/wg1/program.rs");
+// Build the same component library here for DSL construction and in the
+// downstream crate for executing generated advice calls.
+extern crate self as wg1;
+include!("fixtures/wg1/library.rs");
+#[path = "fixtures/wg1/program.rs"]
+mod program;
 
 #[test]
 fn discovery() {
     use std::{fs, path::Path, process::Command};
-    let generated = build().emit_wg1(env!("CARGO_CRATE_NAME"));
+    let generated = program::build().emit_wg1("check");
     assert!(!generated.contains("::unused("));
     assert_eq!(generated.matches("::double(").count(), 1);
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -23,12 +28,20 @@ edition = "2024"
 [workspace]
 [dependencies]
 rcs = {{ path = {:?} }}
+[lib]
+name = "wg1"
+path = "library.rs"
 [[bin]]
 name = "check"
 path = "main.rs"
 "#,
             repo
         ),
+    )
+    .unwrap();
+    fs::write(
+        dir.join("library.rs"),
+        include_str!("fixtures/wg1/library.rs"),
     )
     .unwrap();
     fs::write(dir.join("wg1.rs"), generated).unwrap();

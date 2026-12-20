@@ -1,23 +1,27 @@
 //! Static advice declarations and the WG1 state boundary.
 use super::*;
 
-/// Implemented by the generated program for its concrete state. Passing the
-/// complete state by reborrow keeps nested calls independent of Vec relocation.
-pub trait Spawn: Sized {
-    fn spawn(state: &mut State<Self>, component: usize, inputs: &[u64], outputs: &mut [u64]);
+/// Generated for the program's state. A child can use all the same capabilities.
+pub trait Spawn {
+    fn spawn(&mut self, component: usize, inputs: &[u64], outputs: &mut [u64]);
 }
 
-pub struct State<T> {
-    pub program: T,
+/// Return the same scheduler throughout one discovery run.
+pub trait HasScheduler {
+    fn scheduler(&mut self) -> &mut Scheduler;
+}
+
+/// Discovery records owned by the program. Generated code retains only the
+/// instance index across advice calls, so nested visits can grow the vector.
+#[derive(Default)]
+pub struct Scheduler {
     records: Vec<Instance>,
 }
-impl<T> State<T> {
-    pub fn new(program: T) -> Self {
-        Self {
-            program,
-            records: Vec::new(),
-        }
+impl Scheduler {
+    pub fn take_records(&mut self) -> Vec<Instance> {
+        std::mem::take(&mut self.records)
     }
+
     #[doc(hidden)]
     pub fn begin(&mut self, component: usize, inputs: &[u64]) -> usize {
         let index = self.records.len();
@@ -31,14 +35,6 @@ impl<T> State<T> {
     #[doc(hidden)]
     pub fn record(&mut self, index: usize, values: &[u64]) {
         self.records[index].advice.extend_from_slice(values);
-    }
-    pub fn into_parts(self) -> (T, Vec<Instance>) {
-        (self.program, self.records)
-    }
-}
-impl<T: Spawn> State<T> {
-    pub fn spawn(&mut self, component: usize, inputs: &[u64], outputs: &mut [u64]) {
-        T::spawn(self, component, inputs, outputs)
     }
 }
 

@@ -17,16 +17,16 @@ impl Program {
     /// Public advice from dependencies retains its fully qualified path.
     pub fn emit_wg1(&self, local_crate: &str) -> String {
         let mut out = String::from(
-            "use ::rcs::dsl::build::{State, Spawn, Instance};\nuse super::ProgramState;\n\nimpl Spawn for ProgramState {\n fn spawn(state: &mut State<Self>, component: usize, inputs: &[u64], outputs: &mut [u64]) {\n  match component {\n",
+            "use ::rcs::dsl::build::{HasScheduler, Spawn, Instance};\nuse super::ProgramState;\n\nimpl Spawn for ProgramState {\n fn spawn(&mut self, component: usize, inputs: &[u64], outputs: &mut [u64]) {\n  match component {\n",
         );
         for i in 0..self.components.len() {
-            writeln!(out, "   {i} => visit_{i}(state,inputs,outputs),").unwrap();
+            writeln!(out, "   {i} => visit_{i}(self,inputs,outputs),").unwrap();
         }
         out.push_str("   _ => panic!(\"unknown component ID {component}\"),\n  }\n }\n}\n");
-        writeln!(out,"pub fn wg1(program: ProgramState, inputs: &[u64], outputs: &mut [u64]) -> (ProgramState, Vec<Instance>) {{
-    let mut state = State::new(program);
+        writeln!(out,"pub fn wg1(mut state: ProgramState, inputs: &[u64], outputs: &mut [u64]) -> (ProgramState, Vec<Instance>) {{
     visit_{}(&mut state,inputs,outputs);
-    state.into_parts()
+    let records = HasScheduler::scheduler(&mut state).take_records();
+    (state, records)
 }}",self.root).unwrap();
         for (i, c) in self.components.iter().enumerate() {
             let mut e = Emitter::new(&c.graph, local_crate, &mut out);
@@ -71,7 +71,7 @@ impl<'a> Emitter<'a> {
 
     fn component(&mut self, id: usize) {
         let g = self.g;
-        writeln!(self.out,"#[allow(unused_variables)]\nfn visit_{id}(state:&mut State<ProgramState>, inputs:&[u64], outputs:&mut [u64]) {{").unwrap();
+        writeln!(self.out,"#[allow(unused_variables)]\nfn visit_{id}(state:&mut ProgramState, inputs:&[u64], outputs:&mut [u64]) {{").unwrap();
         writeln!(
             self.out,
             " assert_eq!(inputs.len(), {}); assert_eq!(outputs.len(), {});",
@@ -100,7 +100,11 @@ impl<'a> Emitter<'a> {
             self.defined.insert(x.id);
             i = end;
         }
-        writeln!(self.out, " let instance = state.begin({id},inputs);").unwrap();
+        writeln!(
+            self.out,
+            " let instance = HasScheduler::scheduler(state).begin({id},inputs);"
+        )
+        .unwrap();
         for (i, s) in g.advice.iter().enumerate() {
             if s.decl.stateful {
                 self.advice(i);
@@ -162,7 +166,12 @@ impl<'a> Emitter<'a> {
             };
             writeln!(self.out, " let v{} = {value};", x.id).unwrap();
             if s.decl.stateful {
-                writeln!(self.out, " state.record(instance,&v{});", x.id).unwrap();
+                writeln!(
+                    self.out,
+                    " HasScheduler::scheduler(state).record(instance,&v{});",
+                    x.id
+                )
+                .unwrap();
             }
             self.defined.insert(x.id);
         }
