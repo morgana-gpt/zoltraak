@@ -1,6 +1,7 @@
 //! Build-time extraction of binary affine maps from native Rust helpers.
 //! Each scalar is one lane, with bit zero least significant. Arrays and
 //! tuples flatten recursively in declaration order. Constants occupy no lanes.
+use super::E;
 use std::{
     any::TypeId,
     collections::{HashMap, hash_map::RandomState},
@@ -79,14 +80,39 @@ impl AffineExpr {
 }
 
 #[derive(Debug)]
-pub struct AffineDefinition {
+pub enum AffineDefinition {
+    Binary(BinaryDefinition),
+    FieldScale(E),
+}
+impl AffineDefinition {
+    pub fn as_binary(&self) -> Option<&BinaryDefinition> {
+        match self {
+            Self::Binary(b) => Some(b),
+            Self::FieldScale(_) => None,
+        }
+    }
+    pub fn evaluate(&self, inputs: &[u128]) -> Vec<u128> {
+        match self {
+            Self::Binary(b) => b.evaluate(inputs),
+            Self::FieldScale(k) => {
+                let &[v] = inputs else {
+                    panic!("field scale needs one input")
+                };
+                let p = *k * E::new(v as u64, (v >> 64) as u64);
+                vec![p.c0 as u128 | ((p.c1 as u128) << 64)]
+            }
+        }
+    }
+}
+#[derive(Debug)]
+pub struct BinaryDefinition {
     pub native: NativeFunction,
     /// Flattened input widths in bits.
     pub input_bits: Vec<usize>,
     pub outputs: Vec<AffineExpr>,
 }
 
-impl AffineDefinition {
+impl BinaryDefinition {
     /// Reference evaluation uses only the extracted terms.
     pub fn evaluate(&self, inputs: &[u128]) -> Vec<u128> {
         assert_eq!(inputs.len(), self.input_bits.len(), "affine input count");
@@ -125,10 +151,17 @@ impl std::error::Error for AffineError {}
 /// Rust type identity also distinguishes local helpers with identical names.
 #[derive(Default)]
 pub struct AffineCache {
+    scales: HashMap<(u64, u64), Arc<AffineDefinition>>,
     definitions: HashMap<TypeId, HashMap<Vec<u128>, Arc<AffineDefinition>>>,
 }
 
 impl AffineCache {
+    pub(super) fn scale(&mut self, k: E) -> Arc<AffineDefinition> {
+        self.scales
+            .entry((k.c0, k.c1))
+            .or_insert_with(|| Arc::new(AffineDefinition::FieldScale(k)))
+            .clone()
+    }
     #[doc(hidden)]
     pub fn define<F: 'static>(
         &mut self,
@@ -142,7 +175,7 @@ impl AffineCache {
         if let Some(existing) = specializations.get(constants) {
             return Ok(Arc::clone(existing));
         }
-        let definition = Arc::new(extract(signature(), call)?);
+        let definition = Arc::new(AffineDefinition::Binary(extract(signature(), call)?));
         specializations.insert(constants.to_vec(), Arc::clone(&definition));
         Ok(definition)
     }
@@ -151,7 +184,7 @@ impl AffineCache {
 fn extract(
     native: NativeFunction,
     call: impl Fn(&[u128], &mut Vec<u128>),
-) -> Result<AffineDefinition, AffineError> {
+) -> Result<BinaryDefinition, AffineError> {
     let mut input_bits = Vec::new();
     for arg in &native.arguments {
         if let Argument::Input(shape) = arg {
@@ -211,7 +244,7 @@ fn extract(
         input[source] = 0;
     }
 
-    let definition = AffineDefinition {
+    let definition = BinaryDefinition {
         native,
         input_bits,
         outputs,

@@ -48,7 +48,13 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     lock.lock()?;
 
     let built = program::build();
-    emit_crate(root, "wg1-witness", WG1_MANIFEST, &built.emit_wg1())
+    emit_crate(
+        root,
+        "wg1-witness",
+        WG1_MANIFEST,
+        &built.emit_wg1(),
+        &built.emit_matrices(),
+    )
 }
 
 // Each phase gets its own Cargo package, with shared data in witness-runtime.
@@ -57,6 +63,7 @@ fn emit_crate(
     name: &str,
     cargo_toml: &str,
     lib: &str,
+    matrices: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let local = root.join(".local");
     let destination = local.join(name);
@@ -69,7 +76,12 @@ fn emit_crate(
     fs::create_dir(&directory)?;
     let staging = Staging(directory);
     fs::write(staging.0.join("Cargo.toml"), cargo_toml)?;
-    fs::write(staging.0.join("lib.rs"), lib)?;
+    fs::write(
+        staging.0.join("lib.rs"),
+        format!("{lib}\npub mod matrices;\n"),
+    )?;
+    fs::write(staging.0.join("matrices.rs"), matrices)?;
+    install(&staging.0.join("matrices.rs"), &source.join("matrices.rs"))?;
 
     install(&staging.0.join("Cargo.toml"), &manifest)?;
     install(&staging.0.join("lib.rs"), &source.join("lib.rs"))?;

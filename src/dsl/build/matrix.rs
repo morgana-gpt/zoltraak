@@ -152,14 +152,15 @@ impl SparseRow {
         }
     }
 }
+#[derive(Default)]
+struct Expansion {
+    rows: HashMap<(usize, usize), SparseRow>,
+    /// Only the reference expander materializes binary rows of a scale.
+    scales: HashMap<usize, [u128; 128]>,
+}
 impl Declaration<'_> {
-    fn row(
-        &self,
-        node: usize,
-        i: usize,
-        cache: &mut HashMap<(usize, usize), SparseRow>,
-    ) -> SparseRow {
-        if let Some(r) = cache.get(&(node, i)) {
+    fn row(&self, node: usize, i: usize, cache: &mut Expansion) -> SparseRow {
+        if let Some(r) = cache.rows.get(&(node, i)) {
             return r.clone();
         }
         let expr = &self.expressions[node];
@@ -176,27 +177,55 @@ impl Declaration<'_> {
                 Source::Witness(loc) => r.toggle(self.witness.offset(loc) + bit),
                 Source::Application(id, lane) => {
                     let app = &self.applications[id];
-                    let output = &self.definitions[app.definition].outputs[lane];
-                    r.constant ^= (output.constant >> bit) & 1 != 0;
-                    for param in &output.terms {
-                        if let Some(j) = param.source_bit(bit) {
-                            let sub = self.row(app.arguments[param.source].id, j, cache);
-                            r.constant ^= sub.constant;
-                            for column in sub.columns {
-                                r.toggle(column);
+                    let mut add = |arg: usize, j: usize, cache: &mut Expansion| {
+                        let sub = self.row(app.arguments[arg].id, j, cache);
+                        r.constant ^= sub.constant;
+                        for column in sub.columns {
+                            r.toggle(column);
+                        }
+                    };
+                    match self.definitions[app.definition].as_ref() {
+                        AffineDefinition::Binary(b) => {
+                            let output = &b.outputs[lane];
+                            let constant = (output.constant >> bit) & 1 != 0;
+                            for param in &output.terms {
+                                if let Some(j) = param.source_bit(bit) {
+                                    add(param.source, j, cache);
+                                }
+                            }
+                            r.constant ^= constant;
+                        }
+                        AffineDefinition::FieldScale(k) => {
+                            let mut sources =
+                                cache.scales.entry(app.definition).or_insert_with(|| {
+                                    let mut rows = [0u128; 128];
+                                    for i in 0..128 {
+                                        let basis = 1u128 << i;
+                                        let p = *k * E::new(basis as u64, (basis >> 64) as u64);
+                                        let mut column = p.c0 as u128 | ((p.c1 as u128) << 64);
+                                        while column != 0 {
+                                            rows[column.trailing_zeros() as usize] |= basis;
+                                            column &= column - 1;
+                                        }
+                                    }
+                                    rows
+                                })[bit];
+                            while sources != 0 {
+                                add(0, sources.trailing_zeros() as usize, cache);
+                                sources &= sources - 1;
                             }
                         }
                     }
                 }
             }
         }
-        cache.insert((node, i), r.clone());
+        cache.rows.insert((node, i), r.clone());
         r
     }
     pub fn expand(&self, image: Image) -> Vec<SparseRow> {
         let m = &self.maps[&image];
         let mut rows = vec![SparseRow::default(); m.bits];
-        let mut cache = HashMap::new();
+        let mut cache = Expansion::default();
         for b in &m.blocks {
             for i in 0..width(b.n) {
                 rows[b.bit + i] = self.row(b.expression, i, &mut cache);

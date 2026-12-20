@@ -5,6 +5,8 @@ pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineT
 mod layout;
 mod program;
 pub use program::Program;
+mod export;
+pub mod matrices;
 mod matrix;
 use crate::E;
 pub use crate::{component_registry, id, program_registry};
@@ -185,27 +187,37 @@ impl Builder {
         &mut self.cache
     }
 
+    /// Multiply a complete E element by a build-time coefficient, without a product row.
+    pub fn field_scale(&mut self, x: AffineUN, coefficient: E) -> AffineUN {
+        self.validate(x);
+        assert_eq!(width(x.n), self.config.field_bits, "field scale width");
+        match (coefficient.c0, coefficient.c1) {
+            (0, 0) => self.constant(x.n, &[0, 0]),
+            (1, 0) => x,
+            _ => {
+                let def = self.cache.scale(coefficient);
+                self.apply_affine::<1>(def, &[x])[0]
+            }
+        }
+    }
+
     #[doc(hidden)]
     pub fn apply_affine<const N: usize>(
         &mut self,
         def: Arc<AffineDefinition>,
         args: &[AffineUN],
     ) -> [AffineUN; N] {
-        assert_eq!(
-            args.len(),
-            def.input_bits.len(),
-            "affine input count for {}",
-            def.native.path
-        );
-        assert_eq!(N, def.outputs.len(), "affine result count");
-        for (&x, &bits) in args.iter().zip(&def.input_bits) {
+        let (inputs, outputs, name) = match def.as_ref() {
+            AffineDefinition::Binary(b) => {
+                (b.input_bits.as_slice(), b.outputs.len(), b.native.path)
+            }
+            AffineDefinition::FieldScale(_) => (&[128usize][..], 1, "field_scale"),
+        };
+        assert_eq!(args.len(), inputs.len(), "affine input count for {name}");
+        assert_eq!(N, outputs, "affine result count");
+        for (&x, &bits) in args.iter().zip(inputs) {
             self.validate(x);
-            assert_eq!(
-                width(x.n),
-                bits,
-                "affine input width for {}",
-                def.native.path
-            );
+            assert_eq!(width(x.n), bits, "affine input width for {name}");
         }
         let defs = &mut self.data.ir.defs;
         let definition = defs
@@ -224,8 +236,15 @@ impl Builder {
             definition,
             arguments: args.to_vec(),
         });
-        let results =
-            std::array::from_fn(|i| self.source(def.outputs[i].n, Source::Application(id, i)));
+        let results = std::array::from_fn(|i| {
+            self.source(
+                match def.as_ref() {
+                    AffineDefinition::Binary(b) => b.outputs[i].n,
+                    AffineDefinition::FieldScale(_) => args[0].n,
+                },
+                Source::Application(id, i),
+            )
+        });
         self.applications.insert(key, results.to_vec());
         results
     }

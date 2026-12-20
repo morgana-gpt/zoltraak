@@ -227,7 +227,14 @@ impl<'a> Emitter<'a> {
         for &x in &app.arguments {
             self.require(x)
         }
-        let native = &self.g.defs[app.definition].native;
+        let native = match self.g.defs[app.definition].as_ref() {
+            AffineDefinition::Binary(b) => &b.native,
+            AffineDefinition::FieldScale(k) => {
+                let x = app.arguments[0].id;
+                writeln!(self.out, " let a{id}_0 = {{ use ::zoltraak_witness_runtime::E; let p = E::new(v{x}[0],v{x}[1]) * E::new({},{}); [p.c0,p.c1] }};", k.c0,k.c1).unwrap();
+                return;
+            }
+        };
         let mut inputs = app.arguments.iter();
         let args = native
             .arguments

@@ -14,11 +14,11 @@ fn mix(x: u64, y: u64) -> u64 {
 #[test]
 fn two_runs() {
     let d = mix::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.input_bits, [64, 64]);
-    assert_eq!(d.outputs[0].n, 6);
-    assert_eq!(d.outputs[0].constant, 0);
+    assert_eq!(d.as_binary().unwrap().input_bits, [64, 64]);
+    assert_eq!(d.as_binary().unwrap().outputs[0].n, 6);
+    assert_eq!(d.as_binary().unwrap().outputs[0].constant, 0);
     assert_eq!(
-        d.outputs[0].terms,
+        d.as_binary().unwrap().outputs[0].terms,
         [
             AffineTerm {
                 source: 0,
@@ -45,8 +45,8 @@ fn overlap(x: u8) -> u8 {
 #[test]
 fn separated_runs_on_same_diagonal() {
     let d = overlap::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.outputs[0].constant, 255);
-    let runs: Vec<_> = d.outputs[0]
+    assert_eq!(d.as_binary().unwrap().outputs[0].constant, 255);
+    let runs: Vec<_> = d.as_binary().unwrap().outputs[0]
         .terms
         .iter()
         .map(|t| (t.src_offset, t.dst_offset, t.length))
@@ -79,13 +79,16 @@ fn specialize_once_per_function_and_constant_tuple() {
     assert_eq!(probes, PROBES.load(Ordering::Relaxed));
     let b = rotate::define(&mut cache, true, 8).unwrap();
     let c = rotate::define(&mut cache, false, 4).unwrap();
-    assert_eq!(a.input_bits, [64]);
+    assert_eq!(a.as_binary().unwrap().input_bits, [64]);
     assert_eq!(a.evaluate(&[1]), [256]);
     assert_eq!(b.evaluate(&[1]), [1 << 56]);
     assert_eq!(c.evaluate(&[1]), [16]);
-    assert_eq!(a.native.path, concat!(module_path!(), "::rotate"));
     assert_eq!(
-        a.native.arguments,
+        a.as_binary().unwrap().native.path,
+        concat!(module_path!(), "::rotate")
+    );
+    assert_eq!(
+        a.as_binary().unwrap().native.arguments,
         [
             Argument::Constant {
                 ty: "bool",
@@ -112,8 +115,8 @@ fn nested(input: ([u16; 2], bool), word: u128) -> ([u16; 2], (bool, u128)) {
 #[test]
 fn heterogeneous_inputs_and_multiple_outputs() {
     let d = nested::define(&mut AffineCache::default()).unwrap();
-    assert_eq!(d.input_bits, [16, 16, 1, 128]);
-    assert_eq!(d.outputs[3].terms[0].length, 128);
+    assert_eq!(d.as_binary().unwrap().input_bits, [16, 16, 1, 128]);
+    assert_eq!(d.as_binary().unwrap().outputs[3].terms[0].length, 128);
     assert_eq!(d.evaluate(&[12, 3, 1, 9]), [15, 3, 0, !9u128]);
 }
 
@@ -126,7 +129,7 @@ fn constant(#[constant] x: i8) -> i8 {
 fn constant_without_wires() {
     let d = constant::define(&mut AffineCache::default(), -2).unwrap();
     assert_eq!(d.evaluate(&[]), [254]);
-    assert!(d.outputs[0].terms.is_empty());
+    assert!(d.as_binary().unwrap().outputs[0].terms.is_empty());
 }
 
 #[affine]
@@ -307,4 +310,67 @@ fn extensions_and_cancellation() {
     assert_eq!(c.evaluate(lo, &w), [42, 0]);
     assert_eq!(c.evaluate(hi, &w), [0, 42]);
     assert_eq!(c.evaluate(zero, &w), [0]);
+}
+
+#[test]
+fn field_scales_mix_both_limbs_before_slicing() {
+    use rcs::E;
+    use rcs::dsl::build::AffineDefinition;
+    let mut b = Builder::new(Config::default(), &[7, 7]);
+    let (x, y) = (b.input(0), b.input(1));
+    let k = E::new(0x123456789abcdef, 0xfedcba9876543210);
+    assert_eq!(b.field_scale(x, E::new(1, 0)), x);
+    let zero = b.field_scale(x, E::new(0, 0));
+    let a = b.field_scale(x, k);
+    assert_eq!(b.field_scale(x, k), a);
+    let other = b.field_scale(y, k);
+    let sum = b.xor(a, other);
+    let offset = b.constant(7, &[0x88, 0x55]);
+    let shifted = b.xor(sum, offset);
+    let scaled = b.field_scale(shifted, k);
+    let (lo, hi) = b.split(scaled);
+    let z = b.field_mul(scaled, y);
+    b.left(3, &[hi, lo]);
+    b.right(3, &[lo, hi]);
+    let c = b.finish();
+    assert_eq!(c.witness.bits, 384);
+    assert_eq!(c.field.rows.len(), 1);
+    assert_eq!(
+        c.definitions()
+            .iter()
+            .filter(|d| matches!(d.as_ref(), AffineDefinition::FieldScale(_)))
+            .count(),
+        1
+    );
+    let x = E::new(42, 1 << 63);
+    let y = E::new(17, 19);
+    let w = c.reference(&[&[x.c0, x.c1], &[y.c0, y.c1]]);
+    let v = k * E::new(x.c0 ^ y.c0, x.c1 ^ y.c1);
+    let p = k * E::new(v.c0 ^ 0x88, v.c1 ^ 0x55);
+    let product = p * y;
+    assert_eq!(c.evaluate(zero, &w), [0, 0]);
+    assert_eq!(c.evaluate(z, &w), [product.c0, product.c1]);
+    let d = c.declaration();
+    assert_eq!(d.evaluate(Image::Field(0), &w), [p.c0, p.c1]);
+    assert_eq!(d.evaluate(Image::Left(3), &w), [p.c1, p.c0]);
+    assert_eq!(d.evaluate(Image::Right(3), &w), [p.c0, p.c1]);
+    assert!(c.satisfies(&w));
+}
+
+#[test]
+fn scale_checks_even_simplified_inputs() {
+    for foreign in [false, true] {
+        assert!(
+            std::panic::catch_unwind(|| {
+                let mut b = Builder::new(Config::default(), &[6]);
+                let x = if foreign {
+                    Builder::new(Config::default(), &[7]).input(0)
+                } else {
+                    b.input(0)
+                };
+                b.field_scale(x, rcs::E::new(0, 0));
+            })
+            .is_err()
+        );
+    }
 }

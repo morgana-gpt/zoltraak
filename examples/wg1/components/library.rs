@@ -85,7 +85,10 @@ pub fn arithmetic(b: &mut Builder) {
     let [a, c] = pair::apply(b, [z]);
     let mask = b.and(a, c);
     let one = b.constant(7, &[1, 0]);
-    let p = b.field_mul(x, one);
+    let scaled = b.field_scale(x, rcs::E::new(3, 5));
+    let p = b.field_mul(scaled, one);
+    b.left(17, &[y, scaled, mask]);
+    b.right(17, &[y, p, mask]);
     let u = b.shift_up(p, 63);
     let v = b.shift_down(p, 65);
     let w = b.xor(u, v);

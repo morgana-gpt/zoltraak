@@ -25,6 +25,38 @@ the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 or selected registry. Generated files stay untracked.
 
+## Field coefficients and exported matrices
+
+Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's
+128-bit binary extension field. The low word holds `c0` and the high word
+holds `c1`. For example, given two 128-bit inputs,
+
+```rust
+let x = b.input(0);
+let y = b.input(1);
+let a = b.field_scale(x, rcs::E::new(3, 5));
+let sum = b.xor(a, y);
+let z = b.field_mul(sum, x);
+```
+
+Only the last line allocates a witness value and adds a field constraint.
+A scale remains a shared application, so `b.split(a)` slices the result
+after multiplication. WG1 emits native field multiplication. The sparse
+reference expander derives binary rows from the images of the basis vectors.
+
+`cargo xtask codegen` writes static matrix definitions to
+`.local/wg1-witness/src/matrices.rs`. The example imports them as
+`witness::matrices::PROGRAM`. Component IDs index `PROGRAM.components`.
+Each component has separate Boolean and field ABC blocks, plus both sides
+of each permutation. Boolean rows count bits and field rows count elements.
+Offsets in witness and permutation layouts count bits. Round each image
+up to whole words with zero padding. Each formula XORs its constant with
+its source ranges. An empty constant denotes zero.
+
+Use `PROGRAM.evaluate(id, Image::Field(0), &witness_words)` to inspect
+the field A image for one packed instance. This reference evaluator
+allocates temporary buffers and runs independently of WG1.
+
 ## Extracting an affine helper
 
 `#[affine]` keeps the original Rust function callable and adds a
@@ -41,7 +73,7 @@ pub fn mix(x: u64, y: u64, #[constant] k: u32) -> u64 {
 
 let mut cache = AffineCache::default();
 let definition = mix::define(&mut cache, 8).unwrap();
-assert_eq!(definition.outputs[0].terms.len(), 2);
+assert_eq!(definition.as_binary().unwrap().outputs[0].terms.len(), 2);
 assert_eq!(definition.evaluate(&[3, 5]), [mix(3, 5, 8) as u128]);
 ```
 
