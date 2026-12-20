@@ -11,12 +11,12 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 
 The [component library](../../examples/wg1/components/library.rs) exports advice
 functions with generic state bounds such as `T: Log` and `T: Spawn`.
-[program.rs](../../examples/wg1/src/program.rs) selects the registry and
-entrypoint for `xtask`. Code generation writes the resolved `COMPONENT_IDS`
+[program.rs](../../examples/wg1/src/program.rs) defines the concrete state and
+selects the registry and entrypoint for `xtask`. Code generation writes the resolved `COMPONENT_IDS`
 table and WG1 functions to `.local/wg1-witness`.
 
-[execution.rs](../../examples/wg1/src/execution.rs) owns the concrete state,
-binds `witness::impl_spawn!(ProgramState)`, and calls `witness::wg1` directly.
+[execution.rs](../../examples/wg1/src/execution.rs) binds
+`witness::impl_spawn!(ProgramState)` and calls `witness::wg1` directly.
 [main.rs](../../examples/wg1/src/main.rs) passes `execution::run` to the harness.
 Use `rcs::id!(branch)` in the DSL for an affine expression and
 `witness::id!(branch)` during execution for a compile-time `usize`.
@@ -63,23 +63,27 @@ aliases and private helper types work. Keep codecs allocation-free and make
 little-endian `u64` limbs with zero padding in the high bits. Advice results
 need separate constraints if the proof relies on their correctness.
 
-Select the ID type in `program.rs`. Use a public path available in both the
-program and the generated crate. The default is `u64`.
+Choose the ID type once in `program.rs`.
 
 ```rust
-let config = Config {
-    component_id: component_id_type!(wg1::Target),
-    ..Config::default()
-};
+impl HasComponentId for ProgramState {
+    type ComponentId = Target;
+}
+
+let config = Config::for_state::<ProgramState>();
 ```
 
-The DSL's `id!(leaf)` produces a handle of the configured width. In a
-component, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
-The generated `impl_spawn!` sets `Spawn::ComponentId` and converts its
-encoding to a registry index at dispatch. The canonical encoded value is
-the numeric index. In host code, `witness::target(witness::id!(wg1::leaf))`
-constructs the opaque value. Scheduler records still use numeric indices
-and packed limbs.
+`Spawn` inherits `HasComponentId`, so advice can take `T::ComponentId`
+with just a `T: Spawn` bound. A component taking an ID and a 64-bit value
+declares `#[component(inputs = [config.component_id_n, 6])]`. The DSL's
+`id!(leaf)` produces an affine value of the same configured ID width.
+For example, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+
+WG1 records the width and checks it at compile time when used with a state.
+Two states can share WG1 if their ID types have the same width and encode
+the numeric registry index identically. Regenerate WG1 when the width changes.
+In host code, `witness::target::<ProgramState>(witness::id!(wg1::leaf))`
+constructs the opaque value. Scheduler records use numeric indices and packed limbs.
 
 ## Field coefficients and exported matrices
 

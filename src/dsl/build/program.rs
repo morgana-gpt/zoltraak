@@ -11,7 +11,7 @@ impl Builder {
 }
 pub struct Program {
     pub root: usize,
-    pub(super) component_id: IdType,
+    pub(super) component_id_n: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
     pub(super) symbols: Vec<&'static str>,
@@ -19,13 +19,13 @@ pub struct Program {
 impl Program {
     pub(in crate::dsl) fn link(
         root: usize,
-        component_id: IdType,
+        component_id_n: usize,
         entries: Vec<(&'static str, BuiltComponent)>,
     ) -> Result<Self> {
         let (symbols, components) = entries.into_iter().unzip();
         let p = Self {
             root,
-            component_id,
+            component_id_n,
             components,
             symbols,
         };

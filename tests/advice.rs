@@ -1,7 +1,6 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, Spawn, U, advice, component, component_id_type,
-    component_registry,
+    AdviceValue, Builder, Config, HasComponentId, Spawn, U, advice, component, component_registry,
 };
 
 struct Ticket(u16);
@@ -45,25 +44,21 @@ fn custom_values_preserve_ownership_and_encoding() {
 }
 
 struct TestState;
-impl Spawn for TestState {
+impl HasComponentId for TestState {
     type ComponentId = Ticket;
+}
+impl Spawn for TestState {
     fn spawn(&mut self, _: Ticket, _: &[u64], _: &mut [u64]) {
         unreachable!()
     }
 }
 #[advice(stateful)]
-fn echo<T: Spawn>(_: &mut T, x: T::ComponentId) -> <T as Spawn>::ComponentId {
+fn echo<T: Spawn>(_: &mut T, x: T::ComponentId) -> <T as HasComponentId>::ComponentId {
     x
 }
 #[test]
 fn associated_id_on_both_sides() {
-    let mut b = Builder::new(
-        Config {
-            component_id: component_id_type!(Ticket),
-            ..Config::default()
-        },
-        &[4],
-    );
+    let mut b = Builder::new(Config::for_state::<TestState>(), &[4]);
     let arg = b.input(0);
     let [x] = echo::apply(&mut b, [arg]);
     assert_eq!(x.n(), 4);
@@ -80,10 +75,11 @@ fn a1(_: &mut Builder) {}
 fn a2(_: &mut Builder) {}
 #[test]
 fn reject_registry_overflow_before_linking() {
-    let cfg = Config {
-        component_id: component_id_type!(bool),
-        ..Config::default()
-    };
+    struct Small;
+    impl HasComponentId for Small {
+        type ComponentId = bool;
+    }
+    let cfg = Config::for_state::<Small>();
     assert!(
         component_registry!(a0, a1,)
             .target(a0::ID)

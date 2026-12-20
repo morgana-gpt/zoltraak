@@ -290,3 +290,36 @@ fn relink() {
     let missing = component_registry!(parent,);
     assert!(missing.target(parent::ID).build(Config::default()).is_err());
 }
+
+#[component(inputs = [config.component_id_n])]
+fn forward_id(b: &mut Builder) {
+    b.outputs(&[b.input(0), id!(child)]);
+}
+
+#[test]
+fn component_inputs_and_registry_constants_follow_the_state() {
+    struct Short;
+    struct Wide;
+    impl HasComponentId for Short {
+        type ComponentId = u16;
+    }
+    impl HasComponentId for Wide {
+        type ComponentId = u128;
+    }
+    let registry = component_registry!(forward_id, child,);
+    for (config, n, limbs) in [
+        (Config::for_state::<Short>(), 4, 1),
+        (Config::for_state::<Wide>(), 7, 2),
+    ] {
+        let p = registry.target(forward_id::ID).build(config).unwrap();
+        let c = &p.components[p.root];
+        assert_eq!(
+            c.ir.outputs.iter().map(|x| x.n()).collect::<Vec<_>>(),
+            [n, n]
+        );
+        let mut input = vec![0; limbs];
+        input[0] = 1;
+        let w = c.reference(&[&input]);
+        assert_eq!(c.evaluate_outputs(&w), [input.clone(), input]);
+    }
+}

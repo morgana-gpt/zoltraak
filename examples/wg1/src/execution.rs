@@ -1,25 +1,7 @@
-use rcs::dsl::build::{HasScheduler, Instance, Scheduler};
-use wg1::{Log, branch};
+use crate::program::ProgramState;
+use rcs::dsl::build::Instance;
+use wg1::branch;
 use witness::id;
-
-#[derive(Default)]
-pub struct ProgramState {
-    pub log: Vec<u64>,
-    discovery: Scheduler,
-}
-
-impl HasScheduler for ProgramState {
-    fn scheduler(&mut self) -> &mut Scheduler {
-        &mut self.discovery
-    }
-}
-
-impl Log for ProgramState {
-    fn append(&mut self, value: u64) -> u64 {
-        self.log.push(value);
-        self.log.len() as u64
-    }
-}
 
 witness::impl_spawn!(ProgramState);
 

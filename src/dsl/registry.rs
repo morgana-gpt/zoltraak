@@ -94,7 +94,10 @@ pub struct RegisteredComponent<C> {
 
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
 pub enum ComponentDefinition {
-    Build { inputs: &'static [usize], build: fn(&mut super::build::Builder) },
+    Build {
+        init: fn(super::build::Config) -> super::build::Builder,
+        build: fn(&mut super::build::Builder),
+    },
     Dsl(Definition),
     Native(NativeDefinition),
 }
@@ -360,7 +363,7 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
         let ctx = ctx.as_mut().expect("component requires linked registry");
-        let n = builder.config().component_id.n;
+        let n = builder.config().component_id_n;
         let mut words = vec![0; (1usize << n).div_ceil(64)];
         ctx.handles = (0..ctx.ids.len()).map(|i| {
             words[0] = i as u64;
@@ -372,7 +375,7 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
 impl Target<'_, bool> {
     pub fn build(self, config: super::build::Config) -> Result<super::build::Program> {
         let (root, entries, _scope) = self.resolve()?;
-        let n = config.component_id.n;
+        let n = config.component_id_n;
         let required = usize::BITS - entries.len().saturating_sub(1).leading_zeros();
         if n >= usize::BITS as usize || (1usize << n) < required as usize {
             return Err(Error::Description("component ID width cannot represent registry".into()));
@@ -380,10 +383,10 @@ impl Target<'_, bool> {
         let mut components = Vec::with_capacity(entries.len());
         let mut cache = super::build::AffineCache::default();
         for entry in entries {
-            let ComponentDefinition::Build { inputs, build } = (entry.build)(false) else {
+            let ComponentDefinition::Build { init, build } = (entry.build)(false) else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            let mut builder = super::build::Builder::new(config, inputs);
+            let mut builder = init(config);
             bind_ids(&mut builder);
             *builder.affine_cache() = cache;
             build(&mut builder);
@@ -393,7 +396,7 @@ impl Target<'_, bool> {
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        super::build::Program::link(root as usize, config.component_id, components)
+        super::build::Program::link(root as usize, config.component_id_n, components)
     }
 }
 

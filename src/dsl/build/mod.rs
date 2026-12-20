@@ -33,14 +33,23 @@ pub struct Config {
     /// The first backend supports LeanVM's E in (c0,c1) order.
     pub field_bits: usize,
     pub call_perm_id: usize,
-    pub component_id: IdType,
+    /// Base-two exponent of the program's encoded registry indices.
+    pub component_id_n: usize,
+}
+impl Config {
+    pub fn for_state<S: HasComponentId>() -> Self {
+        Self {
+            component_id_n: S::ComponentId::N,
+            ..Self::default()
+        }
+    }
 }
 impl Default for Config {
     fn default() -> Self {
         Self {
             field_bits: 128,
             call_perm_id: 0,
-            component_id: component_id_type!(u64),
+            component_id_n: u64::N,
         }
     }
 }

@@ -68,7 +68,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                     pub const PINNED_ID: Option<usize> = #pin;
                     pub fn definition(_: bool) -> ::rcs::dsl::typed::ComponentDefinition {
                         ::rcs::dsl::typed::ComponentDefinition::Build {
-                            inputs: &#inputs,
+                            init: |config| ::rcs::dsl::build::Builder::new(config, &#inputs),
                             build: #name,
                         }
                     }
