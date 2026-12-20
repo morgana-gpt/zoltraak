@@ -24,6 +24,9 @@ fn discovery() {
     assert!(!generated.contains("::unused("));
     assert!(!generated.contains("ProgramState"));
     assert_eq!(generated.matches("::double(").count(), 1);
+    assert_eq!(generated.matches("::wg1::reorder(").count(), 1);
+    assert_eq!(generated.matches("::bits128::split(").count(), 1);
+    assert!(generated.contains("::bits128::shift_down("));
     run(&[
         "test",
         "--locked",

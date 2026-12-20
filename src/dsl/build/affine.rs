@@ -51,18 +51,18 @@ pub struct NativeFunction {
 
 /// XOR a contiguous run of input bits into one output lane.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct AffineTerm {
-    pub source: usize,
+pub struct AffineTerm<S = usize> {
+    pub source: S,
     pub src_offset: usize,
     pub dst_offset: usize,
     pub length: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AffineExpr {
+pub struct AffineExpr<S = usize, C = u128> {
     pub n: usize,
-    pub constant: u128,
-    pub terms: Vec<AffineTerm>,
+    pub constant: C,
+    pub terms: Vec<AffineTerm<S>>,
 }
 
 fn mask(bits: usize) -> u128 {
@@ -252,6 +252,7 @@ fn extract(
 /// callback is stored in the extracted definition.
 #[doc(hidden)]
 pub trait Value: Sized {
+    const LANES: usize = 1;
     fn shape() -> Shape;
     fn read(inputs: &mut std::slice::Iter<'_, u128>) -> Self;
     fn write(self, outputs: &mut Vec<u128>);
@@ -292,6 +293,7 @@ impl Value for bool {
 }
 
 impl<T: Value, const N: usize> Value for [T; N] {
+    const LANES: usize = T::LANES * N;
     fn shape() -> Shape {
         Shape::Array(Box::new(T::shape()), N)
     }
@@ -309,6 +311,7 @@ macro_rules! tuples {
     () => {};
     ($head:ident $($tail:ident)*) => {
         impl<$head:Value, $($tail:Value),*> Value for ($head,$($tail,)*) {
+            const LANES: usize = $head::LANES $(+ $tail::LANES)*;
             fn shape()->Shape {
                 Shape::Tuple(vec![$head::shape(),$($tail::shape()),*])
             }

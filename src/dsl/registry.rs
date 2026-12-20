@@ -94,7 +94,7 @@ pub struct RegisteredComponent<C> {
 
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
 pub enum ComponentDefinition {
-    Build(fn(super::build::Config) -> super::build::Builder),
+    Build { inputs: &'static [usize], build: fn(&mut super::build::Builder) },
     Dsl(Definition),
     Native(NativeDefinition),
 }
@@ -337,7 +337,7 @@ impl<C: Copy> Target<'_, C> {
         let (root, entries, _scope) = self.resolve()?;
         let definitions = entries.into_iter()
             .map(|entry| Ok(match (entry.build)(config) {
-                ComponentDefinition::Build(_) => return Err(Error::Description("use target.build for affine components".into())),
+                ComponentDefinition::Build { .. } => return Err(Error::Description("use target.build for affine components".into())),
                 ComponentDefinition::Dsl(definition) => LinkComponent::Dsl(definition),
                 ComponentDefinition::Native(definition) => LinkComponent::Native(definition),
             }))
@@ -368,11 +368,17 @@ impl Target<'_, bool> {
     pub fn build(self, config: super::build::Config) -> Result<super::build::Program> {
         let (root, entries, _scope) = self.resolve()?;
         let mut components = Vec::with_capacity(entries.len());
+        let mut cache = super::build::AffineCache::default();
         for entry in entries {
-            let ComponentDefinition::Build(make) = (entry.build)(false) else {
+            let ComponentDefinition::Build { inputs, build } = (entry.build)(false) else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            components.push((entry.id.0, make(config).finish()));
+            let mut builder = super::build::Builder::new(config, inputs);
+            bind_ids(&mut builder);
+            *builder.affine_cache() = cache;
+            build(&mut builder);
+            cache = std::mem::take(builder.affine_cache());
+            components.push((entry.id.0, builder.finish()));
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));

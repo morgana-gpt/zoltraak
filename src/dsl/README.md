@@ -35,7 +35,7 @@ Pass only the `#[constant]` arguments to `define`, in declaration order.
 use rcs::dsl::build::{affine, AffineCache};
 
 #[affine]
-fn mix(x: u64, y: u64, #[constant] k: u32) -> u64 {
+pub fn mix(x: u64, y: u64, #[constant] k: u32) -> u64 {
     x ^ y.checked_shl(k).unwrap_or(0)
 }
 
@@ -54,8 +54,31 @@ Use deterministic, side-effect-free helpers that are defined on every input.
 Extraction probes zero and each one-hot input. It checks the compressed
 terms against the native function on all ones and 32 random inputs.
 A mismatch returns an `AffineError` with a counterexample. Passing the
-checks does not prove affinity. This extraction API is independent of the
-current component builder and WG1.
+checks does not prove affinity.
+
+Inside a component, use `apply` to bind a helper to its inputs. For example,
+given two 64-bit inputs and a builder `b` of type `&mut Builder`, write
+
+```rust
+let [x, y] = [b.input(0), b.input(1)];
+let [z] = mix::apply(b, [x, y], 8);
+b.outputs(&[z]);
+```
+
+Pass the flattened scalar handles first, then the build-time constants.
+The result is an array of handles in the same flattened order. The builder
+checks the component, count and width of the inputs. A registry build
+shares each specialized definition across components. Within a component,
+applying it to the same handles reuses all its outputs.
+
+Matrix expansion follows extracted terms. WG1 reconstructs the native
+arguments and calls the public Rust helper once per required application,
+even if multiple outputs are used. Make the helper accessible from the
+generated crate. See [the two-output example](../../examples/wg1/components/library.rs).
+
+The builder's standard operations use the same mechanism for native
+unsigned widths from 8 through 128 bits. Other widths and extensions
+that skip widths use direct bit ranges in the affine expression.
 
 ## Existing `dsl::typed` interface
 

@@ -18,7 +18,11 @@ use std::{
 pub use zoltraak_dsl_macros::{advice, affine, component};
 mod advice;
 pub use advice::*;
+mod evaluate;
+pub mod primitives;
 mod wg1;
+mod wiring;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -46,27 +50,20 @@ impl AffineUN {
         self.n
     }
 }
+/// Component terms are rooted at a witness allocation or a helper output.
+/// In an extracted definition the same term type uses a formal parameter index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Transform {
-    Half { high: bool },
-    Join,
-    Extend { low: bool, to: usize },
-    Shift { up: bool, amount: usize },
-    Xor,
-    Not,
+pub enum Source {
+    Witness(Location),
+    Application(usize, usize),
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Definition {
-    pub op: Transform,
-    pub input_n: usize,
+pub type Expression = AffineExpr<Source, Vec<u64>>;
+#[derive(Debug)]
+pub struct AffineApplication {
+    pub definition: usize,
+    pub arguments: Vec<AffineUN>,
 }
 
-#[derive(Debug)]
-enum Expr {
-    Constant(Vec<u64>),
-    Wire(Location),
-    Apply(usize, AffineUN, Option<AffineUN>),
-}
 #[derive(Debug, Clone, Copy)]
 pub struct Row {
     pub abc: [AffineUN; 3],
@@ -79,9 +76,11 @@ pub struct Family {
 }
 
 #[derive(Debug, Default)]
-struct Graph {
-    exprs: Vec<Expr>,
-    defs: Vec<Definition>,
+struct ComponentIr {
+    exprs: Vec<Expression>,
+    defs: Vec<Arc<AffineDefinition>>,
+    applications: Vec<AffineApplication>,
+    wires: HashMap<Location, AffineUN>,
     inputs: Vec<AffineUN>,
     products: Vec<(bool, Row)>,
     advice: Vec<Site>,
@@ -90,7 +89,7 @@ struct Graph {
 #[derive(Debug)]
 pub struct BuiltComponent {
     owner: usize,
-    graph: Graph,
+    ir: ComponentIr,
     pub witness: Layout,
     pub boolean: Family,
     pub field: Family,
@@ -99,7 +98,8 @@ pub struct BuiltComponent {
 pub struct Builder {
     owner: usize,
     config: Config,
-    intern: HashMap<Definition, usize>,
+    cache: AffineCache,
+    applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     data: BuiltComponent,
 }
 impl Builder {
@@ -112,10 +112,11 @@ impl Builder {
         let mut b = Self {
             owner,
             config,
-            intern: HashMap::new(),
+            cache: AffineCache::default(),
+            applications: HashMap::new(),
             data: BuiltComponent {
                 owner,
-                graph: Graph::default(),
+                ir: ComponentIr::default(),
                 witness: Layout::default(),
                 boolean: Family::default(),
                 field: Family::default(),
@@ -124,7 +125,7 @@ impl Builder {
         };
         for &n in inputs {
             let x = b.witness(n);
-            b.data.graph.inputs.push(x);
+            b.data.ir.inputs.push(x);
         }
         b
     }
@@ -132,11 +133,12 @@ impl Builder {
         self.config
     }
     pub fn input(&self, i: usize) -> AffineUN {
-        self.data.graph.inputs[i]
+        self.data.ir.inputs[i]
     }
-    fn push(&mut self, n: usize, e: Expr) -> AffineUN {
-        let id = self.data.graph.exprs.len();
-        self.data.graph.exprs.push(e);
+    fn push(&mut self, e: Expression) -> AffineUN {
+        let n = e.n;
+        let id = self.data.ir.exprs.len();
+        self.data.ir.exprs.push(e);
         AffineUN {
             owner: self.owner,
             id,
@@ -153,55 +155,79 @@ impl Builder {
     }
     pub fn constant(&mut self, n: usize, v: &[u64]) -> AffineUN {
         check(n, v);
-        self.push(n, Expr::Constant(v.to_vec()))
+        self.push(Expression {
+            n,
+            constant: v.to_vec(),
+            terms: vec![],
+        })
+    }
+    fn source(&mut self, n: usize, source: Source) -> AffineUN {
+        self.push(Expression {
+            n,
+            constant: Vec::new(),
+            terms: vec![AffineTerm {
+                source,
+                src_offset: 0,
+                dst_offset: 0,
+                length: width(n),
+            }],
+        })
     }
     fn witness(&mut self, n: usize) -> AffineUN {
         let loc = self.data.witness.allocate(n);
-        self.push(n, Expr::Wire(loc))
+        let x = self.source(n, Source::Witness(loc));
+        self.data.ir.wires.insert(loc, x);
+        x
     }
-    fn apply(&mut self, op: Transform, x: AffineUN, y: Option<AffineUN>, n: usize) -> AffineUN {
-        self.validate(x);
-        width(n);
-        if let Some(y) = y {
-            self.equal(x, y)
+
+    #[doc(hidden)]
+    pub fn affine_cache(&mut self) -> &mut AffineCache {
+        &mut self.cache
+    }
+
+    #[doc(hidden)]
+    pub fn apply_affine<const N: usize>(
+        &mut self,
+        def: Arc<AffineDefinition>,
+        args: &[AffineUN],
+    ) -> [AffineUN; N] {
+        assert_eq!(
+            args.len(),
+            def.input_bits.len(),
+            "affine input count for {}",
+            def.native.path
+        );
+        assert_eq!(N, def.outputs.len(), "affine result count");
+        for (&x, &bits) in args.iter().zip(&def.input_bits) {
+            self.validate(x);
+            assert_eq!(
+                width(x.n),
+                bits,
+                "affine input width for {}",
+                def.native.path
+            );
         }
-        let def = Definition { op, input_n: x.n };
-        let defs = &mut self.data.graph.defs;
-        let i = *self.intern.entry(def).or_insert_with(|| {
-            defs.push(def);
-            defs.len() - 1
+        let defs = &mut self.data.ir.defs;
+        let definition = defs
+            .iter()
+            .position(|d| Arc::ptr_eq(d, &def))
+            .unwrap_or_else(|| {
+                defs.push(def.clone());
+                defs.len() - 1
+            });
+        let key = (definition, args.to_vec());
+        if let Some(results) = self.applications.get(&key) {
+            return results.as_slice().try_into().unwrap();
+        }
+        let id = self.data.ir.applications.len();
+        self.data.ir.applications.push(AffineApplication {
+            definition,
+            arguments: args.to_vec(),
         });
-        self.push(n, Expr::Apply(i, x, y))
-    }
-    pub fn split(&mut self, x: AffineUN) -> (AffineUN, AffineUN) {
-        let n = x.n.checked_sub(1).expect("cannot split a bit");
-        (
-            self.apply(Transform::Half { high: false }, x, None, n),
-            self.apply(Transform::Half { high: true }, x, None, n),
-        )
-    }
-    pub fn join(&mut self, x: AffineUN, y: AffineUN) -> AffineUN {
-        self.apply(Transform::Join, x, Some(y), x.n + 1)
-    }
-    pub fn zero_ext_low(&mut self, x: AffineUN, to: usize) -> AffineUN {
-        assert!(to >= x.n);
-        self.apply(Transform::Extend { low: true, to }, x, None, to)
-    }
-    pub fn zero_ext_high(&mut self, x: AffineUN, to: usize) -> AffineUN {
-        assert!(to >= x.n);
-        self.apply(Transform::Extend { low: false, to }, x, None, to)
-    }
-    pub fn shift_up(&mut self, x: AffineUN, amount: usize) -> AffineUN {
-        self.apply(Transform::Shift { up: true, amount }, x, None, x.n)
-    }
-    pub fn shift_down(&mut self, x: AffineUN, amount: usize) -> AffineUN {
-        self.apply(Transform::Shift { up: false, amount }, x, None, x.n)
-    }
-    pub fn xor(&mut self, x: AffineUN, y: AffineUN) -> AffineUN {
-        self.apply(Transform::Xor, x, Some(y), x.n)
-    }
-    pub fn not(&mut self, x: AffineUN) -> AffineUN {
-        self.apply(Transform::Not, x, None, x.n)
+        let results =
+            std::array::from_fn(|i| self.source(def.outputs[i].n, Source::Application(id, i)));
+        self.applications.insert(key, results.to_vec());
+        results
     }
     fn product(&mut self, field: bool, x: AffineUN, y: AffineUN, z: Option<AffineUN>) -> AffineUN {
         self.equal(x, y);
@@ -221,7 +247,7 @@ impl Builder {
         };
         family.rows.push(row);
         if z.is_none() {
-            self.data.graph.products.push((field, row));
+            self.data.ir.products.push((field, row));
         }
         result
     }
@@ -259,133 +285,50 @@ fn multiply(field: bool, x: &[u64], y: &[u64]) -> Vec<u64> {
     }
 }
 
-// Limb implementation, independent of the sparse matrix expansion.
-fn transform(d: Definition, n: usize, a: &[u64], b: &[u64]) -> Vec<u64> {
-    use Transform::*;
-    let bits = width(n);
-    let mut out = vec![0; bits.div_ceil(64)];
-    let src = width(d.input_n);
-    match d.op {
-        Half { high } => {
-            if bits < 64 {
-                out[0] = a[0] >> if high { bits } else { 0 }
-            } else {
-                let len = out.len();
-                let start = usize::from(high) * len;
-                out.copy_from_slice(&a[start..start + len])
-            }
-        }
-        Join => {
-            if src < 64 {
-                out[0] = a[0] | (b[0] << src)
-            } else {
-                out[..a.len()].copy_from_slice(a);
-                out[a.len()..].copy_from_slice(b)
-            }
-        }
-        Extend { low, .. } => {
-            let offset = if low { bits - src } else { 0 };
-            if src < 64 {
-                out[offset / 64] = a[0] << (offset % 64)
-            } else {
-                out[offset / 64..offset / 64 + a.len()].copy_from_slice(a)
-            }
-        }
-        Shift { up, amount } if amount < bits => {
-            let k = amount / 64;
-            let r = amount % 64;
-            for i in 0..a.len() - k {
-                if up {
-                    out[i + k] |= a[i] << r;
-                    if r != 0 && i + k + 1 < a.len() {
-                        out[i + k + 1] |= a[i] >> (64 - r)
-                    }
-                } else {
-                    out[i] |= a[i + k] >> r;
-                    if r != 0 && i + k + 1 < a.len() {
-                        out[i] |= a[i + k + 1] << (64 - r)
-                    }
-                }
-            }
-        }
-        Shift { .. } => (),
-        Xor => {
-            for i in 0..a.len() {
-                out[i] = a[i] ^ b[i]
-            }
-        }
-        Not => {
-            for i in 0..a.len() {
-                out[i] = !a[i]
-            }
-        }
-    }
-    if bits < 64 {
-        out[0] &= (1 << bits) - 1
-    }
-    out
-}
-
 impl BuiltComponent {
-    pub fn definitions(&self) -> &[Definition] {
-        &self.graph.defs
+    pub fn definitions(&self) -> &[Arc<AffineDefinition>] {
+        &self.ir.defs
+    }
+    pub fn applications(&self) -> &[AffineApplication] {
+        &self.ir.applications
+    }
+    pub fn expression(&self, x: AffineUN) -> &Expression {
+        assert_eq!(self.owner, x.owner, "foreign component handle");
+        &self.ir.exprs[x.id]
     }
     fn location(&self, x: AffineUN) -> Location {
-        let Expr::Wire(loc) = self.graph.exprs[x.id] else {
+        let Source::Witness(loc) = self.expression(x).terms[0].source else {
             panic!("expected witness wire")
         };
+        assert_eq!(self.ir.wires[&loc], x);
         loc
-    }
-    /// Reference evaluation of an expression on a packed witness.
-    pub fn evaluate(&self, x: AffineUN, w: &[u64]) -> Vec<u64> {
-        assert_eq!(self.owner, x.owner, "foreign component handle");
-        assert_eq!(w.len(), self.witness.stride_words);
-        fn visit(
-            c: &BuiltComponent,
-            x: AffineUN,
-            w: &[u64],
-            cache: &mut HashMap<usize, Vec<u64>>,
-        ) -> Vec<u64> {
-            if let Some(v) = cache.get(&x.id) {
-                return v.clone();
-            }
-            let v = match &c.graph.exprs[x.id] {
-                Expr::Constant(v) => v.clone(),
-                Expr::Wire(loc) => c.witness.read(w, *loc),
-                Expr::Apply(i, a, b) => {
-                    let a = visit(c, *a, w, cache);
-                    let b = b.map(|y| visit(c, y, w, cache)).unwrap_or_default();
-                    transform(c.graph.defs[*i], x.n, &a, &b)
-                }
-            };
-            cache.insert(x.id, v.clone());
-            v
-        }
-        visit(self, x, w, &mut HashMap::new())
     }
     /// Reference witness for components without advice or child results.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
         assert!(
-            self.graph.advice.is_empty(),
+            self.ir.advice.is_empty(),
             "reference requires a component without execution dependencies"
         );
-        assert_eq!(inputs.len(), self.graph.inputs.len());
+        assert_eq!(inputs.len(), self.ir.inputs.len());
         let mut w = vec![0; self.witness.stride_words];
-        for (&x, v) in self.graph.inputs.iter().zip(inputs) {
+        for (&x, v) in self.ir.inputs.iter().zip(inputs) {
             self.witness.write(&mut w, self.location(x), v)
         }
-        for &(field, Row { abc: [a, b, z], .. }) in &self.graph.products {
-            let p = multiply(field, &self.evaluate(a, &w), &self.evaluate(b, &w));
+        let mut cache = evaluate::Evaluation::default();
+        for &(field, Row { abc: [a, b, z], .. }) in &self.ir.products {
+            let p = multiply(field, &cache.read(self, a, &w), &cache.read(self, b, &w));
             self.witness.write(&mut w, self.location(z), &p);
         }
         w
     }
     pub fn satisfies(&self, w: &[u64]) -> bool {
+        assert_eq!(w.len(), self.witness.stride_words);
+        let mut cache = evaluate::Evaluation::default();
         [(false, &self.boolean), (true, &self.field)]
             .into_iter()
             .all(|(field, f)| {
                 f.rows.iter().all(|r| {
-                    let [a, b, z] = r.abc.map(|x| self.evaluate(x, w));
+                    let [a, b, z] = r.abc.map(|x| cache.read(self, x, w));
                     multiply(field, &a, &b) == z
                 })
             })

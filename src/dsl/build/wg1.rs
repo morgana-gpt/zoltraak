@@ -18,7 +18,7 @@ impl Program {
         let requirements: std::collections::BTreeSet<_> = self
             .components
             .iter()
-            .flat_map(|c| &c.graph.advice)
+            .flat_map(|c| &c.ir.advice)
             .filter_map(|s| s.decl.requirement)
             .collect();
         let mut bounds = String::from("HasScheduler");
@@ -76,7 +76,7 @@ macro_rules! impl_spawn {
     state.scheduler().take_records()
 }}",self.root).unwrap();
         for (i, c) in self.components.iter().enumerate() {
-            let mut e = Emitter::new(&c.graph, &mut out);
+            let mut e = Emitter::new(&c.ir, &mut out);
             e.component(i);
         }
         out
@@ -84,14 +84,15 @@ macro_rules! impl_spawn {
 }
 
 struct Emitter<'a> {
-    g: &'a Graph,
+    g: &'a ComponentIr,
     out: &'a mut String,
     defined: HashSet<usize>,
+    applications: HashSet<usize>,
     products: HashMap<usize, (bool, Row)>,
     pure: HashMap<usize, usize>,
 }
 impl<'a> Emitter<'a> {
-    fn new(g: &'a Graph, out: &'a mut String) -> Self {
+    fn new(g: &'a ComponentIr, out: &'a mut String) -> Self {
         let products = g
             .products
             .iter()
@@ -111,6 +112,7 @@ impl<'a> Emitter<'a> {
             products,
             pure,
             defined: HashSet::new(),
+            applications: HashSet::new(),
         }
     }
 
@@ -217,102 +219,170 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    fn application(&mut self, id: usize) {
+        if !self.applications.insert(id) {
+            return;
+        }
+        let app = &self.g.applications[id];
+        for &x in &app.arguments {
+            self.require(x)
+        }
+        let native = &self.g.defs[app.definition].native;
+        let mut inputs = app.arguments.iter();
+        let args = native
+            .arguments
+            .iter()
+            .map(|arg| match arg {
+                affine::Argument::Input(shape) => native_arg(shape, &mut inputs),
+                affine::Argument::Constant { ty: "bool", value } => value.clone(),
+                affine::Argument::Constant { ty, value } => format!("{value}{ty}"),
+            })
+            .collect::<Vec<_>>();
+        writeln!(
+            self.out,
+            " let app_{id} = ::{}({});",
+            native.path,
+            args.join(", ")
+        )
+        .unwrap();
+        native_result(&native.output, &format!("app_{id}"), id, &mut 0, self.out);
+    }
+
     fn require(&mut self, x: AffineUN) {
         if self.defined.contains(&x.id) {
             return;
         }
-        let rhs = match &self.g.exprs[x.id] {
-            Expr::Constant(v) => format!("{v:?}"),
-            Expr::Apply(i, a, b) => {
-                self.require(*a);
-                if let Some(y) = b {
-                    self.require(*y)
-                }
-                let op = self.g.defs[*i].op;
+        if let Some(&site) = self.pure.get(&x.id) {
+            self.advice(site);
+            return;
+        }
+        let rhs = if let Some(&(field, row)) = self.products.get(&x.id) {
+            let [a, b, _] = row.abc;
+            self.require(a);
+            self.require(b);
+            let (a, b) = (a.id, b.id);
+            if field {
+                format!(
+                    "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
+                )
+            } else {
                 let values = (0..limbs(x))
-                    .map(|i| lane(op, x, *a, *b, i))
+                    .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
                     .collect::<Vec<_>>()
                     .join(", ");
                 format!("[{values}]")
             }
-            Expr::Wire(_) => {
-                if let Some(&site) = self.pure.get(&x.id) {
-                    self.advice(site);
-                    return;
-                }
-                let (field, row) = self.products[&x.id];
-                let [a, b, _] = row.abc;
-                self.require(a);
-                self.require(b);
-                let (a, b) = (a.id, b.id);
-                if field {
-                    format!(
-                        "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
-                    )
-                } else {
-                    let values = (0..limbs(x))
-                        .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    format!("[{values}]")
-                }
-            }
+        } else {
+            self.expression(x)
         };
         writeln!(self.out, " let v{}: [u64; {}] = {rhs};", x.id, limbs(x)).unwrap();
         self.defined.insert(x.id);
     }
+
+    fn expression(&mut self, x: AffineUN) -> String {
+        let expr = &self.g.exprs[x.id];
+        let mut lanes = vec![Vec::new(); limbs(x)];
+        for (i, &v) in expr.constant.iter().enumerate() {
+            if v != 0 {
+                lanes[i].push(format!("{v}u64"));
+            }
+        }
+        for term in &expr.terms {
+            let name = match term.source {
+                Source::Witness(loc) => {
+                    let wire = self.g.wires[&loc];
+                    assert_ne!(wire, x, "missing witness producer");
+                    self.require(wire);
+                    format!("v{}", wire.id)
+                }
+                Source::Application(id, lane) => {
+                    self.application(id);
+                    format!("a{id}_{lane}")
+                }
+            };
+            wiring::chunks(
+                term.src_offset,
+                term.dst_offset,
+                term.length,
+                |s, d, mask| {
+                    let mut value = format!("{name}[{}]", s / 64);
+                    if s % 64 != 0 {
+                        value = format!("({value} >> {})", s % 64);
+                    }
+                    if mask != u64::MAX {
+                        value = format!("({value} & {mask}u64)");
+                    }
+                    if d % 64 != 0 {
+                        value = format!("({value} << {})", d % 64);
+                    }
+                    lanes[d / 64].push(value);
+                },
+            );
+        }
+        let values = lanes
+            .into_iter()
+            .map(|terms| {
+                if terms.is_empty() {
+                    "0".to_string()
+                } else {
+                    terms.join(" ^ ")
+                }
+            })
+            .collect::<Vec<_>>();
+        format!("[{}]", values.join(", "))
+    }
 }
 
-/// Lower one output limb, resolving shift amounts and all source indices now.
-fn lane(op: Transform, x: AffineUN, a: AffineUN, b: Option<AffineUN>, i: usize) -> String {
-    use Transform::*;
-    let bits = width(x.n);
-    let src = width(a.n);
-    let av = |j: usize| format!("v{}[{j}]", a.id);
-    let bv = |j: usize| format!("v{}[{j}]", b.unwrap().id);
-    let value = match op {
-        Half { high } => {
-            if high && bits < 64 {
-                format!("{} >> {bits}", av(0))
-            } else {
-                av(i + if high { bits / 64 } else { 0 })
+fn native_arg(shape: &affine::Shape, inputs: &mut std::slice::Iter<'_, AffineUN>) -> String {
+    use affine::Shape::*;
+    match shape {
+        Scalar { ty, bits } => {
+            let i = inputs.next().unwrap().id;
+            match bits {
+                1 => format!("v{i}[0] != 0"),
+                128 => format!("((v{i}[0] as u128) | ((v{i}[1] as u128) << 64)) as {ty}"),
+                _ => format!("v{i}[0] as {ty}"),
             }
         }
-        Join if src < 64 => format!("{} | ({} << {src})", av(0), bv(0)),
-        Join if i >= src / 64 => bv(i - src / 64),
-        Join => av(i),
-        Extend { low, .. } => {
-            let shift = if low { bits - src } else { 0 };
-            match i.checked_sub(shift / 64) {
-                Some(j) if j < limbs(a) => format!("{} << {}", av(j), shift % 64),
-                _ => "0u64".into(),
-            }
-        }
-        Shift { amount, .. } if amount >= bits => "0u64".into(),
-        Shift { amount, up } => {
-            let k = amount / 64;
-            let r = amount % 64;
-            let j = if up { i.checked_sub(k) } else { Some(i + k) };
-            let Some(j) = j.filter(|&j| j < limbs(a)) else {
-                return "0u64".into();
+        Tuple(fields) => format!(
+            "({},)",
+            fields
+                .iter()
+                .map(|f| native_arg(f, inputs))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Array(t, n) => format!(
+            "[{}]",
+            (0..*n)
+                .map(|_| native_arg(t, inputs))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+fn native_result(shape: &affine::Shape, path: &str, id: usize, lane: &mut usize, out: &mut String) {
+    use affine::Shape::*;
+    match shape {
+        Scalar { bits, .. } => {
+            let value = match bits {
+                128 => format!("[{path} as u64, (({path} as u128)>>64) as u64]"),
+                1 => format!("[{path} as u64]"),
+                _ => format!("[{path} as u{bits} as u64]"),
             };
-            let (main, carry, next) = if up {
-                ("<<", ">>", j.checked_sub(1))
-            } else {
-                (">>", "<<", Some(j + 1))
-            };
-            let mut v = format!("({} {main} {r})", av(j));
-            if let Some(h) = next.filter(|&h| h < limbs(a) && r != 0) {
-                write!(v, " | ({} {carry} {})", av(h), 64 - r).unwrap();
-            }
-            v
+            writeln!(out, " let a{id}_{lane} = {value};").unwrap();
+            *lane += 1;
         }
-        Xor => format!("{} ^ {}", av(i), bv(i)),
-        Not => format!("!{}", av(i)),
-    };
-    if bits < 64 {
-        format!("({value}) & {}u64", (1u64 << bits) - 1)
-    } else {
-        value
+        Tuple(fields) => {
+            for (j, f) in fields.iter().enumerate() {
+                native_result(f, &format!("{path}.{j}"), id, lane, out);
+            }
+        }
+        Array(t, n) => {
+            for j in 0..*n {
+                native_result(t, &format!("{path}[{j}]"), id, lane, out);
+            }
+        }
     }
 }

@@ -145,3 +145,166 @@ fn reject_bad_output_and_return_counterexample() {
         assert_eq!(err.extracted, 0);
     }
 }
+
+use rcs::dsl::build::{Builder, Config, Image, Source, component, component_registry};
+
+#[test]
+fn shared_applications_feed_constraints_and_permutation_images() {
+    let mut b = Builder::new(Config::default(), &[6, 6]);
+    let (x, y) = (b.input(0), b.input(1));
+    let [a] = mix::apply(&mut b, [x, y]);
+    let [again] = mix::apply(&mut b, [x, y]);
+    let [other] = mix::apply(&mut b, [y, x]);
+    assert_eq!(a, again);
+    assert_ne!(a, other);
+    let [cancel] = mix::apply(&mut b, [a, y]);
+    let z = b.and(cancel, other);
+    b.left(0, &[a, other, cancel, z]);
+    b.outputs(&[a, other, cancel, z]);
+    let c = b.finish();
+    assert_eq!(c.applications().len(), 3);
+    assert_eq!(c.definitions().len(), 1);
+    assert_eq!(c.witness.bits, 3 * 64);
+    assert_eq!(
+        c.expression(again).terms[0].source,
+        Source::Application(0, 0)
+    );
+    let w = c.reference(&[&[5], &[12]]);
+    let d = c.declaration();
+    let expected = [mix(5, 12), mix(12, 5), 5, 5 & mix(12, 5)];
+    assert_eq!(c.evaluate_outputs(&w), expected.map(|v| vec![v]));
+    assert_eq!(d.evaluate(Image::Left(0), &w), expected);
+    assert_eq!(d.evaluate(Image::Boolean(0), &w), [5]);
+    assert_eq!(d.evaluate(Image::Boolean(1), &w), [mix(12, 5)]);
+    assert_eq!(d.evaluate(Image::Boolean(2), &w), [expected[3]]);
+    assert!(c.satisfies(&w));
+}
+
+#[test]
+fn one_application_has_all_flattened_outputs() {
+    let mut b = Builder::new(Config::default(), &[4, 4, 0, 7]);
+    let args = [b.input(0), b.input(1), b.input(2), b.input(3)];
+    let results = nested::apply(&mut b, args);
+    b.outputs(&results);
+    b.right(9, &results);
+    let c = b.finish();
+    assert_eq!(c.witness.bits, 161);
+    assert_eq!(c.applications().len(), 1);
+    for (lane, &x) in results.iter().enumerate() {
+        assert_eq!(
+            c.expression(x).terms[0].source,
+            Source::Application(0, lane)
+        );
+    }
+    let w = c.reference(&[&[12], &[3], &[1], &[9, 1]]);
+    let expected = [vec![15], vec![3], vec![0], vec![!9u64, !1u64]];
+    assert_eq!(c.evaluate_outputs(&w), expected);
+    let image = c.declaration().evaluate(Image::Right(9), &w);
+    let side = &c.permutations[&9].sides[1];
+    for ((_, loc), value) in side.tuples[0].iter().zip(expected) {
+        assert_eq!(side.layout.read(&image, *loc), value);
+    }
+}
+
+#[test]
+fn wiring_across_limbs_and_non_native_widths() {
+    let mut b = Builder::new(Config::default(), &[8, 2]);
+    let (x, y) = (b.input(0), b.input(1));
+    let shifted = b.shift_up(x, 69);
+    let mask = b.constant(8, &[1, 2, 3, 4]);
+    let z = b.xor(shifted, mask);
+    let high = b.shift_down(z, 61);
+    let bits = b.not(y);
+    let low = b.zero_ext_low(bits, 8);
+    let result = b.xor(high, low);
+    b.outputs(&[result]);
+    b.left(3, &[result]);
+    let c = b.finish();
+    let w = c.reference(&[&[u64::MAX, 0, 1, 2], &[5]]);
+    // Compute the same shifts independently using two 128-bit halves.
+    let lo = u64::MAX as u128;
+    let hi = 1u128 | (2u128 << 64);
+    let z0 = (lo << 69) ^ (1 | (2u128 << 64));
+    let z1 = ((hi << 69) | (lo >> 59)) ^ (3 | (4u128 << 64));
+    let low = (z0 >> 61) | (z1 << 67);
+    let high = (z1 >> 61) ^ (10u128 << 124);
+    let expected = [
+        low as u64,
+        (low >> 64) as u64,
+        high as u64,
+        (high >> 64) as u64,
+    ];
+    assert_eq!(c.evaluate(result, &w), expected);
+    assert_eq!(c.declaration().evaluate(Image::Left(3), &w), expected);
+}
+
+#[component(inputs=[6,6])]
+fn first(b: &mut Builder) {
+    let args = [b.input(0), b.input(1)];
+    let [z] = mix::apply(b, args);
+    b.outputs(&[z]);
+}
+#[component(inputs=[6,6])]
+fn second(b: &mut Builder) {
+    let args = [b.input(1), b.input(0)];
+    let [z] = mix::apply(b, args);
+    b.outputs(&[z]);
+}
+#[test]
+fn sharing_is_scoped_to_one_program_build() {
+    let registry = component_registry!(first, second,);
+    let p = registry.target(first::ID).build(Config::default()).unwrap();
+    assert!(Arc::ptr_eq(
+        &p.components[0].definitions()[0],
+        &p.components[1].definitions()[0]
+    ));
+    let code = p.emit_wg1();
+    assert_eq!(code.matches("::affine::mix(").count(), 2);
+}
+
+#[test]
+fn invalid_applications_fail_during_build() {
+    for case in 0..4 {
+        assert!(
+            std::panic::catch_unwind(|| {
+                let mut b = Builder::new(Config::default(), &[6, 4, 3]);
+                let (x, y, z) = (b.input(0), b.input(1), b.input(2));
+                match case {
+                    0 => {
+                        mix::apply(&mut b, [x, y]);
+                    }
+                    1 => {
+                        mix::apply(&mut b, [x]);
+                    }
+                    2 => {
+                        let a = Builder::new(Config::default(), &[6]).input(0);
+                        mix::apply(&mut b, [x, a]);
+                    }
+                    _ => {
+                        nonlinear::apply(&mut b, [z, z]);
+                    }
+                }
+            })
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn extensions_and_cancellation() {
+    let mut b = Builder::new(Config::default(), &[6, 2]);
+    let x = b.input(0);
+    let y = b.input(1);
+    let lo = b.zero_ext_high(x, 7);
+    let hi = b.zero_ext_low(x, 7);
+    let mut zero = y;
+    for _ in 0..64 {
+        zero = b.xor(zero, zero);
+    }
+    b.outputs(&[lo, hi, zero]);
+    let c = b.finish();
+    let w = c.reference(&[&[42], &[5]]);
+    assert_eq!(c.evaluate(lo, &w), [42, 0]);
+    assert_eq!(c.evaluate(hi, &w), [0, 42]);
+    assert_eq!(c.evaluate(zero, &w), [0]);
+}

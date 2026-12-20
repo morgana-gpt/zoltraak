@@ -2,17 +2,11 @@ use super::*;
 use crate::{Error, Result};
 
 impl Builder {
-    #[doc(hidden)]
-    pub fn registered(config: Config, inputs: &[usize]) -> Self {
-        let mut b = Self::new(config, inputs);
-        super::super::registry::bind_ids(&mut b);
-        b
-    }
     pub fn outputs(&mut self, values: &[AffineUN]) {
         for &x in values {
             self.validate(x)
         }
-        self.data.graph.outputs.extend_from_slice(values);
+        self.data.ir.outputs.extend_from_slice(values);
     }
 }
 pub struct Program {

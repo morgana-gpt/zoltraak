@@ -20,6 +20,7 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
+rcs = { path = "../..", default-features = false }
 wg1 = { path = "../../examples/wg1/components" }
 "#;
 

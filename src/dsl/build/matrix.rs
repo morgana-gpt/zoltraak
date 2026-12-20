@@ -50,19 +50,6 @@ pub enum Image {
     Left(usize),
     Right(usize),
 }
-/// Affine application shared by all destinations referring to this node.
-#[derive(Debug)]
-pub enum Source<'a> {
-    Constant(&'a [u64]),
-    Witness {
-        bit: usize,
-    },
-    Apply {
-        definition: usize,
-        first: usize,
-        second: Option<usize>,
-    },
-}
 #[derive(Debug)]
 pub struct Block {
     pub bit: usize,
@@ -74,8 +61,10 @@ pub struct Map {
     pub blocks: Vec<Block>,
 }
 pub struct Declaration<'a> {
-    pub definitions: &'a [Definition],
-    pub sources: Vec<Source<'a>>,
+    pub definitions: &'a [Arc<AffineDefinition>],
+    pub applications: &'a [AffineApplication],
+    pub expressions: &'a [Expression],
+    pub witness: &'a Layout,
     pub maps: BTreeMap<Image, Map>,
     pub permutations: &'a BTreeMap<usize, Permutation>,
     pub witness_bits: usize,
@@ -83,22 +72,6 @@ pub struct Declaration<'a> {
 
 impl BuiltComponent {
     pub fn declaration(&self) -> Declaration<'_> {
-        let sources = self
-            .graph
-            .exprs
-            .iter()
-            .map(|e| match e {
-                Expr::Constant(v) => Source::Constant(v),
-                Expr::Wire(loc) => Source::Witness {
-                    bit: self.witness.offset(*loc),
-                },
-                Expr::Apply(i, a, b) => Source::Apply {
-                    definition: *i,
-                    first: a.id,
-                    second: b.map(|x| x.id),
-                },
-            })
-            .collect();
         let mut maps = BTreeMap::new();
         for (f, key) in [
             (&self.boolean, Image::Boolean as fn(usize) -> Image),
@@ -149,7 +122,9 @@ impl BuiltComponent {
         }
         Declaration {
             definitions: self.definitions(),
-            sources,
+            applications: self.applications(),
+            expressions: &self.ir.exprs,
+            witness: &self.witness,
             maps,
             permutations: &self.permutations,
             witness_bits: self.witness.bits,
@@ -163,6 +138,20 @@ pub struct SparseRow {
     pub columns: BTreeSet<usize>,
     pub constant: bool,
 }
+impl<S> AffineTerm<S> {
+    fn source_bit(&self, dst: usize) -> Option<usize> {
+        dst.checked_sub(self.dst_offset)
+            .filter(|&i| i < self.length)
+            .map(|i| self.src_offset + i)
+    }
+}
+impl SparseRow {
+    fn toggle(&mut self, column: usize) {
+        if !self.columns.insert(column) {
+            self.columns.remove(&column);
+        }
+    }
+}
 impl Declaration<'_> {
     fn row(
         &self,
@@ -173,66 +162,34 @@ impl Declaration<'_> {
         if let Some(r) = cache.get(&(node, i)) {
             return r.clone();
         }
-        let r = match self.sources[node] {
-            Source::Constant(v) => SparseRow {
-                constant: v[i / 64] >> (i % 64) & 1 != 0,
-                ..Default::default()
-            },
-            Source::Witness { bit } => SparseRow {
-                columns: BTreeSet::from([bit + i]),
-                constant: false,
-            },
-            Source::Apply {
-                definition,
-                first,
-                second,
-            } => {
-                let d = self.definitions[definition];
-                let size = width(d.input_n);
-                use Transform::*;
-                match d.op {
-                    Half { high } => self.row(first, i + if high { size / 2 } else { 0 }, cache),
-                    Join => {
-                        if i < size {
-                            self.row(first, i, cache)
-                        } else {
-                            self.row(second.unwrap(), i - size, cache)
+        let expr = &self.expressions[node];
+        let mut r = SparseRow {
+            constant: expr
+                .constant
+                .get(i / 64)
+                .is_some_and(|v| (v >> (i % 64)) & 1 != 0),
+            ..Default::default()
+        };
+        for t in &expr.terms {
+            let Some(bit) = t.source_bit(i) else { continue };
+            match t.source {
+                Source::Witness(loc) => r.toggle(self.witness.offset(loc) + bit),
+                Source::Application(id, lane) => {
+                    let app = &self.applications[id];
+                    let output = &self.definitions[app.definition].outputs[lane];
+                    r.constant ^= (output.constant >> bit) & 1 != 0;
+                    for param in &output.terms {
+                        if let Some(j) = param.source_bit(bit) {
+                            let sub = self.row(app.arguments[param.source].id, j, cache);
+                            r.constant ^= sub.constant;
+                            for column in sub.columns {
+                                r.toggle(column);
+                            }
                         }
-                    }
-                    Extend { low, to } => {
-                        let start = if low { width(to) - size } else { 0 };
-                        if (start..start + size).contains(&i) {
-                            self.row(first, i - start, cache)
-                        } else {
-                            SparseRow::default()
-                        }
-                    }
-                    Shift { up, amount } => {
-                        let j = if up {
-                            i.checked_sub(amount)
-                        } else {
-                            i.checked_add(amount)
-                        };
-                        j.filter(|&j| j < size)
-                            .map(|j| self.row(first, j, cache))
-                            .unwrap_or_default()
-                    }
-                    Xor => {
-                        let a = self.row(first, i, cache);
-                        let b = self.row(second.unwrap(), i, cache);
-                        SparseRow {
-                            constant: a.constant ^ b.constant,
-                            columns: &a.columns ^ &b.columns,
-                        }
-                    }
-                    Not => {
-                        let mut r = self.row(first, i, cache);
-                        r.constant ^= true;
-                        r
                     }
                 }
             }
-        };
+        }
         cache.insert((node, i), r.clone());
         r
     }

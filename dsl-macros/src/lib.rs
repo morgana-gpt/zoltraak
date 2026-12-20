@@ -67,11 +67,10 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                     pub const SYMBOL: &'static str = #symbol;
                     pub const PINNED_ID: Option<usize> = #pin;
                     pub fn definition(_: bool) -> ::rcs::dsl::typed::ComponentDefinition {
-                        ::rcs::dsl::typed::ComponentDefinition::Build(|config| {
-                            let mut builder = ::rcs::dsl::build::Builder::registered(config, &#inputs);
-                            #name(&mut builder);
-                            builder
-                        })
+                        ::rcs::dsl::typed::ComponentDefinition::Build {
+                            inputs: &#inputs,
+                            build: #name,
+                        }
                     }
                 }
             }.into();
@@ -359,6 +358,7 @@ fn expand_affine(mut f: ItemFn) -> syn::Result<TokenStream> {
     let dsl = quote!(::rcs::dsl::build::affine);
     let mut params = Vec::new();
     let mut keys = Vec::new();
+    let mut constants = Vec::new();
     let mut arguments = Vec::new();
     let mut calls = Vec::new();
     for (index, arg) in f.sig.inputs.iter_mut().enumerate() {
@@ -386,6 +386,7 @@ fn expand_affine(mut f: ItemFn) -> syn::Result<TokenStream> {
             let ident = quote::format_ident!("__affine_constant_{index}");
             params.push(quote!(#ident:#ty));
             keys.push(quote!(#ident as u128));
+            constants.push(ident.clone());
             arguments.push(quote!({
                 let #dsl::Shape::Scalar{ty,..}=<#ty as #dsl::Value>::shape() else {
                     panic!("affine constants must be scalars")
@@ -410,6 +411,17 @@ fn expand_affine(mut f: ItemFn) -> syn::Result<TokenStream> {
         #[allow(non_camel_case_types)]
         #vis struct #name {}
         impl #name {
+            /// Arguments and results are flattened in declaration order.
+            pub fn apply(
+                builder: &mut ::rcs::dsl::build::Builder,
+                inputs: impl AsRef<[::rcs::dsl::build::AffineUN]>,
+                #(#params),*
+            ) -> [::rcs::dsl::build::AffineUN; <#result as #dsl::Value>::LANES] {
+                let definition = Self::define(builder.affine_cache(), #(#constants),*)
+                    .unwrap_or_else(|error| panic!("{}", error));
+                builder.apply_affine(definition, inputs.as_ref())
+            }
+
             pub fn define(
                 __affine_cache:&mut #dsl::AffineCache, #(#params),*
             )->::core::result::Result<::std::sync::Arc<#dsl::AffineDefinition>,#dsl::AffineError>{

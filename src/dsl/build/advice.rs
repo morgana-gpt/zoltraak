@@ -40,7 +40,7 @@ impl Builder {
         }
         assert_eq!(N, decl.outputs.len());
         let results = std::array::from_fn(|i| self.witness(decl.outputs[i]));
-        self.data.graph.advice.push(Site {
+        self.data.ir.advice.push(Site {
             decl,
             args: args.to_vec(),
             results: results.to_vec(),

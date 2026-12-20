@@ -11,9 +11,9 @@ fn affine() {
     let high = b.zero_ext_high(bit, 7);
     let shifts =
         [0, 1, 63, 64, 65, 127, 128, usize::MAX].map(|k| (k, b.shift_up(x, k), b.shift_down(x, k)));
-    let before = b.data.graph.defs.len();
+    let before = b.data.ir.defs.len();
     let other = b.shift_up(y, 1);
-    assert_eq!(b.data.graph.defs.len(), before);
+    assert_eq!(b.data.ir.defs.len(), before);
     let c = b.finish();
     assert_eq!(c.witness.bits, 257);
     assert!(c.boolean.rows.is_empty());
@@ -55,12 +55,11 @@ fn constraints() {
 #[test]
 fn packing() {
     let c = Builder::new(Config::default(), &[4, 6, 3, 4, 5, 3]).finish();
-    let offsets: Vec<_> = c
-        .graph
-        .inputs
-        .iter()
-        .map(|&x| c.witness.offset(c.location(x)))
-        .collect();
+    let offsets: Vec<_> =
+        c.ir.inputs
+            .iter()
+            .map(|&x| c.witness.offset(c.location(x)))
+            .collect();
     assert_eq!(offsets, [96, 0, 128, 112, 64, 136]);
     assert_eq!(
         c.reference(&[&[1], &[2], &[3], &[4], &[5], &[6]]),
@@ -198,7 +197,7 @@ fn relink() {
         assert_eq!(p.symbols, r.symbols::<2>());
         assert_eq!(p.symbols[1 - root], child::ID);
         let c = &p.components[1 - root];
-        assert!(c.graph.advice.is_empty());
+        assert!(c.ir.advice.is_empty());
         let w = c.reference(&[&[1], &[123]]);
         assert_eq!(
             c.declaration().evaluate(Image::Right(0), &w),

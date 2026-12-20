@@ -73,6 +73,12 @@ pub fn pair(x: u16) -> [u16; 2] {
     [x, !x]
 }
 
+/// Return both lanes in the order selected at DSL build time.
+#[affine]
+pub fn reorder([lo, hi]: [u64; 2], #[constant] reverse: bool) -> (u64, u64) {
+    if reverse { (hi, lo) } else { (lo, hi) }
+}
+
 #[component(inputs=[7,0,4])]
 pub fn arithmetic(b: &mut Builder) {
     let (x, y, z) = (b.input(0), b.input(1), b.input(2));
@@ -84,7 +90,8 @@ pub fn arithmetic(b: &mut Builder) {
     let v = b.shift_down(p, 65);
     let w = b.xor(u, v);
     let (lo, hi) = b.split(w);
-    let rev = b.join(hi, lo);
+    let [first, second] = reorder::apply(b, [lo, hi], true);
+    let rev = b.join(first, second);
     let [result, flag] = wide::apply(b, [rev, y]);
     tick::apply(b, []);
     let padded = b.zero_ext_low(z, 7);

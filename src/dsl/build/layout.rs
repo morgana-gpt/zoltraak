@@ -1,5 +1,5 @@
 //! Locations are logical until the component is finalized.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Location {
     pub n: usize,
     pub index: usize,
