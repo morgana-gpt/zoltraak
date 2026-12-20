@@ -222,16 +222,64 @@ fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<TokenStream> {
         }
     };
     let mut args = f.sig.inputs.iter();
-    if stateful {
-        let valid = matches!(args.next(), Some(FnArg::Typed(a))
-            if matches!(a.ty.as_ref(), Type::Reference(r) if r.mutability.is_some()));
-        if !valid {
-            return Err(syn::Error::new_spanned(
+    let name = &f.sig.ident;
+    let vis = &f.vis;
+    let (capability, requirement) = if stateful {
+        // Resolve imports in the defining module. WG1 can refer to this
+        // blanket-implemented supertrait even for aliased capability bounds.
+        let ty = match args.next() {
+            Some(FnArg::Typed(a)) => match a.ty.as_ref() {
+                Type::Reference(r) if r.mutability.is_some() => Some(r.elem.as_ref()),
+                _ => None,
+            },
+            _ => None,
+        }
+        .ok_or_else(|| {
+            syn::Error::new_spanned(
                 &f.sig,
                 "stateful advice requires a mutable reference as its first argument",
+            )
+        })?;
+        let Type::Path(path) = ty else {
+            return Err(syn::Error::new_spanned(
+                ty,
+                "expected a generic state parameter",
             ));
+        };
+        let Some(param) = f
+            .sig
+            .generics
+            .type_params()
+            .find(|p| path.path.is_ident(&p.ident))
+        else {
+            return Err(syn::Error::new_spanned(
+                ty,
+                "standalone advice requires a generic state parameter, e.g. T: Log",
+            ));
+        };
+        let mut bounds: Vec<_> = param.bounds.iter().collect();
+        if let Some(clause) = &f.sig.generics.where_clause {
+            for predicate in &clause.predicates {
+                if let syn::WherePredicate::Type(p) = predicate {
+                    if matches!(&p.bounded_ty, Type::Path(t) if t.path.is_ident(&param.ident)) {
+                        bounds.extend(&p.bounds);
+                    }
+                }
+            }
         }
-    }
+        let marker = quote::format_ident!("__Wg1State_{}", name);
+        (
+            quote! {
+                #[doc(hidden)]
+                #[allow(non_camel_case_types)]
+                #vis trait #marker: Sized #( + #bounds )* {}
+                impl<S: Sized #( + #bounds )*> #marker for S {}
+            },
+            quote!(Some(concat!(module_path!(), "::", stringify!(#marker)))),
+        )
+    } else {
+        (quote!(), quote!(None))
+    };
     let mut inputs = Vec::new();
     let mut refs = Vec::new();
     for arg in args {
@@ -273,18 +321,17 @@ fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<TokenStream> {
             }
         },
     };
-    let vis = &f.vis;
-    let name = &f.sig.ident;
     let dsl = quote!(::rcs::dsl::build);
     Ok(quote!{
         #f
+        #capability
         #[allow(non_camel_case_types)]
         #vis struct #name {}
         impl #name {
             pub fn apply(builder:&mut #dsl::Builder, args:[#dsl::AffineUN; #count])->[#dsl::AffineUN; #len] {
                 builder.advise(#dsl::Advice {
                     path:concat!(module_path!(),"::",stringify!(#name)),
-                    stateful:#stateful, inputs:&[#(#inputs),*], borrowed:&[#(#refs),*],
+                    requirement:#requirement, inputs:&[#(#inputs),*], borrowed:&[#(#refs),*],
                     outputs:&#outputs,shape:#dsl::Shape::#shape,
                 }, &args)
             }

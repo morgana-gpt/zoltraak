@@ -2,8 +2,8 @@ use rcs::dsl::build::*;
 use wg1::{Log, arithmetic, branch, leaf, root};
 
 #[derive(Default)]
-struct ProgramState {
-    log: Vec<u64>,
+pub struct ProgramState {
+    pub log: Vec<u64>,
     discovery: Scheduler,
 }
 
@@ -23,6 +23,7 @@ impl Log for ProgramState {
 component_registry!(COMPONENTS:[root,branch,leaf,arithmetic]);
 program_registry!(COMPONENTS);
 
+#[allow(dead_code)] // Used by xtask, not by witness execution.
 pub fn build() -> Program {
     PROGRAM_REGISTRY
         .target(root::ID)

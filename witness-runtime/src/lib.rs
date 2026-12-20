@@ -1,6 +1,7 @@
 //! Runtime interfaces for compiled witness generation.
 
 pub mod cached;
+pub mod discovery;
 pub mod scheduler;
 
 #[cfg(all(feature = "field", not(feature = "fast-field")))]

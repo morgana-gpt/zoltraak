@@ -1,10 +1,37 @@
-mod generated {
-    include!("wg1.rs");
-}
+mod program;
+use program::ProgramState;
+use rcs::dsl::build::{HasScheduler, Instance, Spawn};
+use wg1::Log;
+
+witness::impl_spawn!(ProgramState);
 
 fn main() {
     let mut out = [0; 3];
-    let (state, records) = generated::wg1(ProgramState::default(), &[1, 5], &mut out);
+    // A second application can share the generated crate with different storage.
+    #[derive(Default)]
+    struct Counter {
+        scheduler: rcs::dsl::build::Scheduler,
+        calls: u64,
+    }
+    impl HasScheduler for Counter {
+        fn scheduler(&mut self) -> &mut rcs::dsl::build::Scheduler {
+            &mut self.scheduler
+        }
+    }
+    impl Log for Counter {
+        fn append(&mut self, _: u64) -> u64 {
+            self.calls += 1;
+            self.calls
+        }
+    }
+    witness::impl_spawn!(Counter);
+    let mut counter = Counter::default();
+    let visits = witness::wg1(&mut counter, &[1, 5], &mut out);
+    assert_eq!(counter.calls, 3);
+    assert_eq!(visits.len(), 4);
+    assert_eq!(out, [3, 3, 3]);
+    let mut state = ProgramState::default();
+    let records = witness::wg1(&mut state, &[1, 5], &mut out);
     assert_eq!(out, [3, 3, 3]);
     assert_eq!(state.log, [10, 10, 3]);
     assert_eq!(
@@ -33,7 +60,7 @@ fn main() {
         ]
     );
     // Reuse application data while starting a fresh set of discovery records.
-    let (state, records) = generated::wg1(state, &[2, 5], &mut out);
+    let records = witness::wg1(&mut state, &[2, 5], &mut out);
     assert_eq!(state.log, [10, 10, 3, 5, 4]);
     assert_eq!(records.len(), 2);
     assert_eq!(out, [4, 4, 5]);

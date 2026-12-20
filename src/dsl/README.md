@@ -1,5 +1,26 @@
 # Writing programs in the typed DSL
 
+## Standalone WG1 in `dsl::build`
+
+From the repository root, generate the discovery crate and run the fixture.
+
+```sh
+cargo xtask codegen
+cargo run --locked --manifest-path tests/fixtures/wg1/runner/Cargo.toml
+```
+
+The [component library](../../tests/fixtures/wg1/library.rs) exports advice
+functions with generic state bounds such as `T: Log` and `T: Spawn`.
+The [program](../../tests/fixtures/wg1/program.rs) selects the registry and
+owns the state. The [runner](../../tests/fixtures/wg1/check.rs) imports
+`.local/wg1-witness` as a Cargo dependency named `witness`, implements
+`Spawn` with `witness::impl_spawn!(ProgramState)`, and calls
+`witness::wg1(&mut state, inputs, outputs)` to obtain the instance records.
+Regenerate after changing the component declarations, advice signatures,
+or selected registry. Generated files stay untracked.
+
+## Existing `dsl::typed` interface
+
 The DSL builds a component’s proof relation, its left and right permutation
 tuples, and the witness computation that fills its committed frame. The
 bundled backend uses 64-bit words, little-endian bit indices, and two words

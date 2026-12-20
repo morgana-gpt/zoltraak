@@ -55,7 +55,10 @@ pub fn root(b: &mut Builder) {
 }
 
 #[advice(stateful)]
-pub fn wide<T: Log>(state: &mut T, x: u128, y: bool) -> (u128, bool) {
+pub fn wide<T>(state: &mut T, x: u128, y: bool) -> (u128, bool)
+where
+    T: Log,
+{
     state.append(y as u64);
     (x, !y)
 }
