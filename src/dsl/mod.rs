@@ -22,6 +22,7 @@
 //! component these words form the statement's public input. A permutation-only
 //! definition supplies its own ports. Its returned words are available to the coordinator.
 pub(crate) mod affine;
+pub mod build;
 mod execute;
 pub(crate) mod field;
 mod lower;

@@ -1,0 +1,126 @@
+use super::*;
+
+#[test]
+fn affine() {
+    let mut b = Builder::new(Config::default(), &[7, 7, 0]);
+    let (x, y, bit) = (b.input(0), b.input(1), b.input(2));
+    let (lo, hi) = b.split(x);
+    let joined = b.join(lo, hi);
+    let mask = b.not(bit);
+    let low = b.zero_ext_low(bit, 7);
+    let high = b.zero_ext_high(bit, 7);
+    let shifts =
+        [0, 1, 63, 64, 65, 127, 128, usize::MAX].map(|k| (k, b.shift_up(x, k), b.shift_down(x, k)));
+    let before = b.data.graph.defs.len();
+    let other = b.shift_up(y, 1);
+    assert_eq!(b.data.graph.defs.len(), before);
+    let c = b.finish();
+    assert_eq!(c.witness.bits, 257);
+    assert!(c.boolean.rows.is_empty());
+    let w = c.reference(&[&[7, 9], &[2, 3], &[1]]);
+    assert_eq!(c.evaluate(joined, &w), [7, 9]);
+    assert_eq!(c.evaluate(other, &w), [4, 6]);
+    assert_eq!(c.evaluate(mask, &w), [0]);
+    assert_eq!(c.evaluate(low, &w), [0, 1 << 63]);
+    assert_eq!(c.evaluate(high, &w), [1, 0]);
+    let x = 7u128 | (9u128 << 64);
+    for (k, u, d) in shifts {
+        let limbs = |v: u128| [v as u64, (v >> 64) as u64];
+        assert_eq!(c.evaluate(u, &w), limbs(if k >= 128 { 0 } else { x << k }));
+        assert_eq!(c.evaluate(d, &w), limbs(if k >= 128 { 0 } else { x >> k }));
+    }
+}
+
+#[test]
+fn constraints() {
+    let mut b = Builder::new(Config::default(), &[7, 7, 7]);
+    let (a, x, z) = (b.input(0), b.input(1), b.input(2));
+    let p = b.field_mul(a, x);
+    b.assert_field_mul(a, x, z);
+    let t = b.and(a, x);
+    b.assert_and(a, x, t);
+    let c = b.finish();
+    assert_eq!(c.field.rows.len(), 2);
+    assert_eq!(c.boolean.rows.len(), 2);
+    let w = c.reference(&[&[1, 0], &[4, 2], &[4, 2]]);
+    assert!(c.satisfies(&w));
+    assert_eq!(c.evaluate(p, &w), [4, 2]);
+    let mut bad = c.reference(&[&[1, 0], &[4, 2], &[3, 2]]);
+    assert!(!c.satisfies(&bad));
+    bad = w;
+    bad[c.witness.offset(c.location(t)) / 64] ^= 1;
+    assert!(!c.satisfies(&bad));
+}
+
+#[test]
+fn packing() {
+    let c = Builder::new(Config::default(), &[4, 6, 3, 4, 5, 3]).finish();
+    let offsets: Vec<_> = c
+        .graph
+        .inputs
+        .iter()
+        .map(|&x| c.witness.offset(c.location(x)))
+        .collect();
+    assert_eq!(offsets, [96, 0, 128, 112, 64, 136]);
+    assert_eq!(
+        c.reference(&[&[1], &[2], &[3], &[4], &[5], &[6]]),
+        [2, 5 | (1 << 32) | (4 << 48), 0x603]
+    );
+    assert_eq!(
+        Builder::new(Config::default(), &[4, 6])
+            .finish()
+            .witness
+            .stride_words
+            * 4,
+        8
+    );
+    assert_eq!(
+        Builder::new(Config::default(), &[])
+            .finish()
+            .witness
+            .stride_words,
+        0
+    );
+}
+
+#[test]
+fn invalid() {
+    for case in 0..7 {
+        assert!(
+            std::panic::catch_unwind(|| {
+                let mut b = Builder::new(Config::default(), &[0, 1]);
+                let x = b.input(0);
+                match case {
+                    0 => {
+                        b.split(x);
+                    }
+                    1 => {
+                        b.zero_ext_low(b.input(1), 0);
+                    }
+                    2 => {
+                        b.xor(x, b.input(1));
+                    }
+                    3 => {
+                        b.not(Builder::new(Config::default(), &[0]).input(0));
+                    }
+                    4 => {
+                        Builder::new(
+                            Config {
+                                field_bits: 7,
+                                call_perm_id: 1,
+                            },
+                            &[],
+                        );
+                    }
+                    5 => {
+                        b.zero_ext_high(x, usize::BITS as usize);
+                    }
+                    _ => {
+                        Builder::new(Config::default(), &[63, 63]).finish();
+                    }
+                }
+            })
+            .is_err()
+        );
+    }
+}
