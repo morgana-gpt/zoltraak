@@ -11,11 +11,17 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 
 The [component library](../../examples/wg1/components/library.rs) exports advice
 functions with generic state bounds such as `T: Log` and `T: Spawn`.
-The [program](../../examples/wg1/src/program.rs) selects the registry and
-owns the state. The [runner](../../examples/wg1/src/main.rs) imports
-`.local/wg1-witness` as a Cargo dependency named `witness`, implements
-`Spawn` with `witness::impl_spawn!(ProgramState)`, and calls
-`witness::wg1(&mut state, inputs, outputs)` to obtain the instance records.
+[program.rs](../../examples/wg1/src/program.rs) selects the registry and
+entrypoint for `xtask`. Code generation writes the resolved `COMPONENT_IDS`
+table and WG1 functions to `.local/wg1-witness`.
+
+[execution.rs](../../examples/wg1/src/execution.rs) owns the concrete state,
+binds `witness::impl_spawn!(ProgramState)`, and calls `witness::wg1` directly.
+[main.rs](../../examples/wg1/src/main.rs) passes `execution::run` to the harness.
+Use `rcs::id!(branch)` in the DSL for an affine expression and
+`witness::id!(branch)` during execution for a compile-time `usize`.
+Both resolve the imported component's canonical identity, including when
+the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 or selected registry. Generated files stay untracked.
 

@@ -18,10 +18,20 @@ impl Builder {
 pub struct Program {
     pub root: usize,
     pub components: Vec<BuiltComponent>,
+    /// Canonical Rust component identities in the dispatcher's numeric order.
+    pub(super) symbols: Vec<&'static str>,
 }
 impl Program {
-    pub(in crate::dsl) fn link(root: usize, components: Vec<BuiltComponent>) -> Result<Self> {
-        let p = Self { root, components };
+    pub(in crate::dsl) fn link(
+        root: usize,
+        entries: Vec<(&'static str, BuiltComponent)>,
+    ) -> Result<Self> {
+        let (symbols, components) = entries.into_iter().unzip();
+        let p = Self {
+            root,
+            components,
+            symbols,
+        };
         let mut schemas = HashMap::new();
         for (id, c) in p.components.iter().enumerate() {
             for (&domain, perm) in &c.permutations {

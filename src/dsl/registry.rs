@@ -372,7 +372,7 @@ impl Target<'_, bool> {
             let ComponentDefinition::Build(make) = (entry.build)(false) else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            components.push(make(config).finish());
+            components.push((entry.id.0, make(config).finish()));
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));

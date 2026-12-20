@@ -1,8 +1,6 @@
+mod execution;
 mod harness;
-mod program;
-
-witness::impl_spawn!(program::ProgramState);
 
 fn main() {
-    harness::run(|| program::run(witness::wg1));
+    harness::run(execution::run);
 }

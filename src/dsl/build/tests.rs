@@ -195,6 +195,8 @@ fn relink() {
     for (r, root) in [(PROGRAM_REGISTRY, 0), (other, 1)] {
         let p = r.target(parent::ID).build(Config::default()).unwrap();
         assert_eq!(p.root, root);
+        assert_eq!(p.symbols, r.symbols::<2>());
+        assert_eq!(p.symbols[1 - root], child::ID);
         let c = &p.components[1 - root];
         assert!(c.graph.advice.is_empty());
         let w = c.reference(&[&[1], &[123]]);

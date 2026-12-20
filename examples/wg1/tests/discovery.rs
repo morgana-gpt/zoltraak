@@ -1,15 +1,18 @@
-#[path = "../src/program.rs"]
-mod program;
-use program::ProgramState;
+#[path = "../src/execution.rs"]
+mod execution;
+use execution::ProgramState;
 use rcs::dsl::build::{Builder, Config};
 use rcs::dsl::build::{HasScheduler, Instance, Spawn};
 use wg1::{Log, append, double};
 
-witness::impl_spawn!(ProgramState);
+use wg1::branch as renamed_branch;
+
+const BRANCH: usize = witness::id!(renamed_branch);
+const LEAF: usize = witness::id!(wg1::leaf);
 
 #[test]
 fn nested_calls_and_state_reuse() {
-    let (records, outputs) = program::run(witness::wg1);
+    let (records, outputs) = execution::run();
     assert_eq!(outputs, [3, 3, 3]);
     assert_eq!(records.len(), 4);
     let mut out = [0; 3];
@@ -32,41 +35,41 @@ fn nested_calls_and_state_reuse() {
     }
     witness::impl_spawn!(Counter);
     let mut counter = Counter::default();
-    let visits = witness::wg1(&mut counter, &[1, 5], &mut out);
+    let visits = witness::wg1(&mut counter, &[BRANCH as u64, 5], &mut out);
     assert_eq!(counter.calls, 3);
     assert_eq!(visits.len(), 4);
     assert_eq!(out, [3, 3, 3]);
     let mut state = ProgramState::default();
-    let records = witness::wg1(&mut state, &[1, 5], &mut out);
+    let records = witness::wg1(&mut state, &[BRANCH as u64, 5], &mut out);
     assert_eq!(out, [3, 3, 3]);
     assert_eq!(state.log, [10, 10, 3]);
     assert_eq!(
         records,
         [
             Instance {
-                component: 0,
-                inputs: vec![1, 5],
+                component: witness::id!(wg1::root),
+                inputs: vec![BRANCH as u64, 5],
                 advice: vec![3, 3]
             },
             Instance {
-                component: 1,
+                component: BRANCH,
                 inputs: vec![5],
                 advice: vec![1, 2]
             },
             Instance {
-                component: 2,
+                component: LEAF,
                 inputs: vec![10],
                 advice: vec![1]
             },
             Instance {
-                component: 2,
+                component: LEAF,
                 inputs: vec![10],
                 advice: vec![2]
             },
         ]
     );
     // Reuse application data while starting a fresh set of discovery records.
-    let records = witness::wg1(&mut state, &[2, 5], &mut out);
+    let records = witness::wg1(&mut state, &[LEAF as u64, 5], &mut out);
     assert_eq!(state.log, [10, 10, 3, 5, 4]);
     assert_eq!(records.len(), 2);
     assert_eq!(out, [4, 4, 5]);
@@ -75,7 +78,11 @@ fn nested_calls_and_state_reuse() {
     let mut result = [0; 7];
     let x = 0x12345678_9abcdef0_23456789_abcdef12u128;
     let v = ((x << 63) ^ (x >> 65)).rotate_left(64);
-    state.spawn(3, &[x as u64, (x >> 64) as u64, 1, 0x1234], &mut result);
+    state.spawn(
+        witness::id!(wg1::arithmetic),
+        &[x as u64, (x >> 64) as u64, 1, 0x1234],
+        &mut result,
+    );
     assert_eq!(
         result,
         [v as u64, (v >> 64) as u64, 0, 0, 0, 0x1234 << 48, 0xedcb]

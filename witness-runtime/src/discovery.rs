@@ -1,4 +1,26 @@
 //! State capabilities and records shared by generated WG1 and its caller.
+
+/// Used in a const block by the generated witness crate's id! macro.
+pub const fn component_id(table: &[(&str, usize)], symbol: &str) -> usize {
+    let key = symbol.as_bytes();
+    let mut i = 0;
+    while i < table.len() {
+        let (name, id) = table[i];
+        let candidate = name.as_bytes();
+        if candidate.len() == key.len() {
+            let mut j = 0;
+            while j < key.len() && candidate[j] == key[j] {
+                j += 1;
+            }
+            if j == key.len() {
+                return id;
+            }
+        }
+        i += 1;
+    }
+    panic!("component is absent from the generated witness registry")
+}
+
 /// Generated for the program's state. A child can use all the same capabilities.
 pub trait Spawn {
     fn spawn(&mut self, component: usize, inputs: &[u64], outputs: &mut [u64]);

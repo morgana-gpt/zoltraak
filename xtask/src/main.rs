@@ -8,7 +8,6 @@ use std::{
 };
 
 // Program selection is compiled independently of the generated artifact.
-#[allow(dead_code)]
 #[path = "../../examples/wg1/src/program.rs"]
 mod program;
 
