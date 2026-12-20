@@ -1,10 +1,12 @@
 //! Build-time sized component declarations. Widths are base-two exponents.
 //! Programs use #[component(inputs = [..])] and the existing registry macros.
 mod layout;
+mod matrix;
 use crate::E;
 pub use crate::{component_registry, id, program_registry};
 pub use layout::{Layout, Location};
 use layout::{check, width};
+pub use matrix::*;
 use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
@@ -83,6 +85,7 @@ pub struct BuiltComponent {
     pub witness: Layout,
     pub boolean: Family,
     pub field: Family,
+    pub permutations: std::collections::BTreeMap<usize, Permutation>,
 }
 pub struct Builder {
     owner: usize,
@@ -107,6 +110,7 @@ impl Builder {
                 witness: Layout::default(),
                 boolean: Family::default(),
                 field: Family::default(),
+                permutations: Default::default(),
             },
         };
         for &n in inputs {
@@ -228,6 +232,11 @@ impl Builder {
         self.data.witness.finish();
         self.data.boolean.layout.finish();
         self.data.field.layout.finish();
+        for p in self.data.permutations.values_mut() {
+            for s in &mut p.sides {
+                s.layout.finish();
+            }
+        }
         self.data
     }
 }
