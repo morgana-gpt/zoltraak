@@ -25,6 +25,38 @@ the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 or selected registry. Generated files stay untracked.
 
+## Extracting an affine helper
+
+`#[affine]` keeps the original Rust function callable and adds a
+`define` method that extracts its binary matrix and constant term.
+Pass only the `#[constant]` arguments to `define`, in declaration order.
+
+```rust
+use rcs::dsl::build::{affine, AffineCache};
+
+#[affine]
+fn mix(x: u64, y: u64, #[constant] k: u32) -> u64 {
+    x ^ y.checked_shl(k).unwrap_or(0)
+}
+
+let mut cache = AffineCache::default();
+let definition = mix::define(&mut cache, 8).unwrap();
+assert_eq!(definition.outputs[0].terms.len(), 2);
+assert_eq!(definition.evaluate(&[3, 5]), [mix(3, 5, 8) as u128]);
+```
+
+Share the cache across a build. Each function and distinct tuple of scalar
+constants gets one definition. Inputs and outputs can be integers, booleans,
+fixed arrays and tuples of up to 12 elements. The reference evaluator takes
+one `u128` bit pattern per scalar, flattening nested values in order.
+
+Use deterministic, side-effect-free helpers that are defined on every input.
+Extraction probes zero and each one-hot input. It checks the compressed
+terms against the native function on all ones and 32 random inputs.
+A mismatch returns an `AffineError` with a counterexample. Passing the
+checks does not prove affinity. This extraction API is independent of the
+current component builder and WG1.
+
 ## Existing `dsl::typed` interface
 
 The DSL builds a component’s proof relation, its left and right permutation

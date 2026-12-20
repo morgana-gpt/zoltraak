@@ -338,3 +338,96 @@ fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<TokenStream> {
         }
     }.into())
 }
+
+/// Keep the native function and add a build-time specialization constructor.
+#[proc_macro_attribute]
+pub fn affine(options: TokenStream, item: TokenStream) -> TokenStream {
+    parse_macro_input!(options as syn::parse::Nothing);
+    let function = parse_macro_input!(item as ItemFn);
+    expand_affine(function).unwrap_or_else(|e| e.into_compile_error().into())
+}
+
+fn expand_affine(mut f: ItemFn) -> syn::Result<TokenStream> {
+    if !f.sig.generics.params.is_empty() || f.sig.asyncness.is_some() || f.sig.unsafety.is_some() {
+        return Err(syn::Error::new_spanned(
+            &f.sig,
+            "expected a safe, synchronous affine function with concrete types",
+        ));
+    }
+    let name = &f.sig.ident;
+    let vis = &f.vis;
+    let dsl = quote!(::rcs::dsl::build::affine);
+    let mut params = Vec::new();
+    let mut keys = Vec::new();
+    let mut arguments = Vec::new();
+    let mut calls = Vec::new();
+    for (index, arg) in f.sig.inputs.iter_mut().enumerate() {
+        let FnArg::Typed(arg) = arg else {
+            return Err(syn::Error::new_spanned(
+                arg,
+                "expected an affine free function",
+            ));
+        };
+        let ty = &arg.ty;
+        let mut constant = false;
+        for attr in &arg.attrs {
+            if attr.path().is_ident("constant") {
+                if constant || !matches!(attr.meta, syn::Meta::Path(_)) {
+                    return Err(syn::Error::new_spanned(
+                        attr,
+                        "use #[constant] once without arguments",
+                    ));
+                }
+                constant = true;
+            }
+        }
+        arg.attrs.retain(|attr| !attr.path().is_ident("constant"));
+        if constant {
+            let ident = quote::format_ident!("__affine_constant_{index}");
+            params.push(quote!(#ident:#ty));
+            keys.push(quote!(#ident as u128));
+            arguments.push(quote!({
+                let #dsl::Shape::Scalar{ty,..}=<#ty as #dsl::Value>::shape() else {
+                    panic!("affine constants must be scalars")
+                };
+                #dsl::Argument::Constant{ty,value:#ident.to_string()}
+            }));
+            calls.push(quote!(#ident));
+        } else {
+            arguments.push(quote!(#dsl::Argument::Input(<#ty as #dsl::Value>::shape())));
+            calls.push(quote!(<#ty as #dsl::Value>::read(&mut __affine_lanes)));
+        }
+    }
+    let ReturnType::Type(_, result) = &f.sig.output else {
+        return Err(syn::Error::new_spanned(
+            &f.sig,
+            "an affine function must return a value",
+        ));
+    };
+    Ok(quote! {
+        #f
+
+        #[allow(non_camel_case_types)]
+        #vis struct #name {}
+        impl #name {
+            pub fn define(
+                __affine_cache:&mut #dsl::AffineCache, #(#params),*
+            )->::core::result::Result<::std::sync::Arc<#dsl::AffineDefinition>,#dsl::AffineError>{
+                __affine_cache.define::<Self>(
+                    &[#(#keys),*],
+                    || #dsl::NativeFunction{
+                        path:concat!(module_path!(),"::",stringify!(#name)),
+                        arguments:vec![#(#arguments),*],
+                        output:<#result as #dsl::Value>::shape(),
+                    },
+                    |__affine_input,__affine_output|{
+                        let mut __affine_lanes=__affine_input.iter();
+                        let value=#name(#(#calls),*);
+                        <#result as #dsl::Value>::write(value,__affine_output);
+                    }
+                )
+            }
+        }
+    }
+    .into())
+}

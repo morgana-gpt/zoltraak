@@ -1,5 +1,7 @@
 //! Build-time sized component declarations. Widths are base-two exponents.
 //! Programs use #[component(inputs = [..])] and the existing registry macros.
+pub mod affine;
+pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
 pub use program::Program;
@@ -13,7 +15,7 @@ use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
-pub use zoltraak_dsl_macros::{advice, component};
+pub use zoltraak_dsl_macros::{advice, affine, component};
 mod advice;
 pub use advice::*;
 mod wg1;
