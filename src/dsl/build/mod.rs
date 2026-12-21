@@ -23,6 +23,7 @@ use std::{
 pub use zoltraak_dsl_macros::{advice, affine, builder_extension, component, state_extension};
 mod advice;
 pub use advice::*;
+mod codegen;
 mod evaluate;
 pub mod primitives;
 mod wg1;

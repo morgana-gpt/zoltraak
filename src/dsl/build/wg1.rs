@@ -1,15 +1,8 @@
 //! Generate ordinary Rust for discovery. Only stateful effects and requested
 //! outputs are roots. Pure prerequisites are emitted once per component visit.
+use super::codegen::{Emitter, limbs, words};
 use super::*;
-use std::collections::HashSet;
 use std::fmt::Write;
-
-fn limbs(x: AffineUN) -> usize {
-    width(x.n).div_ceil(64)
-}
-fn words(xs: &[AffineUN]) -> usize {
-    xs.iter().copied().map(limbs).sum()
-}
 
 impl BuiltProgram {
     /// The selected implementation crate is available as `program` in generated code.
@@ -85,52 +78,14 @@ pub fn generate() -> (Vec<Instance>, Vec<u64>) {{
         let kernels = self.binary_definitions();
         for (i, c) in self.components.iter().enumerate() {
             let mut e = Emitter::new(&c.ir, &mut out, &kernels);
-            e.component(i);
+            e.discovery(i);
         }
         out
     }
 }
 
-struct Emitter<'a> {
-    g: &'a ComponentIr,
-    kernels: &'a [&'a affine::BinaryDefinition],
-    out: &'a mut String,
-    defined: HashSet<usize>,
-    applications: HashSet<usize>,
-    products: HashMap<usize, Product>,
-    pure: HashMap<usize, usize>,
-}
-impl<'a> Emitter<'a> {
-    fn new(
-        g: &'a ComponentIr,
-        out: &'a mut String,
-        kernels: &'a [&'a affine::BinaryDefinition],
-    ) -> Self {
-        let products = g
-            .products
-            .iter()
-            .map(|&p| (p.result.expression.id, p))
-            .collect();
-        let mut pure = HashMap::new();
-        for (i, s) in g.advice.iter().enumerate() {
-            if !s.decl.stateful {
-                for x in &s.results {
-                    pure.insert(x.expression.id, i);
-                }
-            }
-        }
-        Self {
-            g,
-            kernels,
-            out,
-            products,
-            pure,
-            defined: HashSet::new(),
-            applications: HashSet::new(),
-        }
-    }
-
-    fn component(&mut self, id: usize) {
+impl Emitter<'_> {
+    fn discovery(&mut self, id: usize) {
         let g = self.g;
         writeln!(self.out,"#[allow(unused_variables)]\nfn visit_{id}(state:&mut Execution<'_, State, Dispatcher>, inputs:&[u64], outputs:&mut [u64]) {{").unwrap();
         writeln!(
@@ -141,7 +96,8 @@ impl<'a> Emitter<'a> {
         )
         .unwrap();
         let mut i = 0;
-        for &WitnessUN { expression: x, .. } in &g.inputs {
+        for &slot in &g.inputs {
+            let x = slot.expression;
             let end = i + limbs(x);
             if x.n < 6 {
                 writeln!(
@@ -151,14 +107,7 @@ impl<'a> Emitter<'a> {
                 )
                 .unwrap();
             }
-            writeln!(
-                self.out,
-                " let v{}: [u64; {}] = inputs[{i}..{end}].try_into().unwrap();",
-                x.id,
-                limbs(x)
-            )
-            .unwrap();
-            self.defined.insert(x.id);
+            self.load(slot, "inputs", i);
             i = end;
         }
         writeln!(
@@ -166,9 +115,17 @@ impl<'a> Emitter<'a> {
             " let instance = state.dispatcher.scheduler.begin({id},inputs);"
         )
         .unwrap();
-        for (i, s) in g.advice.iter().enumerate() {
+        for s in &g.advice {
             if s.decl.stateful {
-                self.advice(i);
+                self.invoke(s, Some("state"));
+                for result in &s.results {
+                    writeln!(
+                        self.out,
+                        " state.dispatcher.scheduler.record(instance,&v{});",
+                        result.expression.id
+                    )
+                    .unwrap();
+                }
             }
         }
         let mut i = 0;
@@ -184,176 +141,5 @@ impl<'a> Emitter<'a> {
             i = end;
         }
         self.out.push_str("}\n");
-    }
-
-    fn advice(&mut self, i: usize) {
-        let s = &self.g.advice[i];
-        let state = if s.decl.stateful { "state," } else { "" };
-        let mut inputs = String::new();
-        for &x in &s.args {
-            self.require(x);
-            write!(inputs, "&v{},", x.id).unwrap();
-        }
-        let mut outputs = String::new();
-        for &WitnessUN { expression: x, .. } in &s.results {
-            writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
-            write!(outputs, "&mut v{},", x.id).unwrap();
-        }
-        let mut specialization = String::new();
-        if !s.decl.widths.is_empty() {
-            let mut args = s
-                .decl
-                .widths
-                .iter()
-                .map(usize::to_string)
-                .collect::<Vec<_>>();
-            if s.decl.stateful {
-                args.push("_".into());
-            }
-            write!(specialization, "::<{}>", args.join(",")).unwrap();
-        }
-        writeln!(
-            self.out,
-            " ::{}::invoke{specialization}({state}[{inputs}],[{outputs}]);",
-            s.decl.path
-        )
-        .unwrap();
-        for &WitnessUN { expression: x, .. } in &s.results {
-            if s.decl.stateful {
-                writeln!(
-                    self.out,
-                    " state.dispatcher.scheduler.record(instance,&v{});",
-                    x.id
-                )
-                .unwrap();
-            }
-            self.defined.insert(x.id);
-        }
-    }
-
-    fn application(&mut self, id: usize) {
-        if !self.applications.insert(id) {
-            return;
-        }
-        let app = &self.g.applications[id];
-        for &x in &app.arguments {
-            self.require(x)
-        }
-        let native = match self.g.defs[app.definition].as_ref() {
-            AffineDefinition::Binary(b) => b,
-            AffineDefinition::FieldScale(k) => {
-                let x = app.arguments[0].id;
-                writeln!(self.out, " let a{id}_0 = {{ use ::zoltraak_witness_runtime::E; let p = E::new(v{x}[0],v{x}[1]) * E::new({},{}); [p.c0,p.c1] }};", k.c0,k.c1).unwrap();
-                return;
-            }
-        };
-        let kernel = self
-            .kernels
-            .iter()
-            .position(|&d| std::ptr::eq(d, native))
-            .unwrap();
-        let args = app
-            .arguments
-            .iter()
-            .map(|x| format!("v{}", x.id))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let results = (0..native.output_bits.len())
-            .map(|i| format!("a{id}_{i},"))
-            .collect::<String>();
-        writeln!(
-            self.out,
-            " let ({results}) = ::affine_kernels::kernel_{kernel}({args});"
-        )
-        .unwrap();
-    }
-
-    fn require(&mut self, x: AffineUN) {
-        if self.defined.contains(&x.id) {
-            return;
-        }
-        if let Some(&site) = self.pure.get(&x.id) {
-            self.advice(site);
-            return;
-        }
-        let rhs = if let Some(&Product {
-            field,
-            operands: [a, b],
-            ..
-        }) = self.products.get(&x.id)
-        {
-            self.require(a);
-            self.require(b);
-            let (a, b) = (a.id, b.id);
-            if field {
-                format!(
-                    "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
-                )
-            } else {
-                let values = (0..limbs(x))
-                    .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                format!("[{values}]")
-            }
-        } else {
-            self.expression(x)
-        };
-        writeln!(self.out, " let v{}: [u64; {}] = {rhs};", x.id, limbs(x)).unwrap();
-        self.defined.insert(x.id);
-    }
-
-    fn expression(&mut self, x: AffineUN) -> String {
-        let expr = &self.g.exprs[x.id];
-        let mut lanes = vec![Vec::new(); limbs(x)];
-        for (i, &v) in expr.constant.iter().enumerate() {
-            if v != 0 {
-                lanes[i].push(format!("{v}u64"));
-            }
-        }
-        for term in &expr.terms {
-            let name = match term.source {
-                Source::Witness(WitnessUN {
-                    expression: wire, ..
-                }) => {
-                    assert_ne!(wire, x, "missing witness producer");
-                    self.require(wire);
-                    format!("v{}", wire.id)
-                }
-                Source::Application(id, lane) => {
-                    self.application(id);
-                    format!("a{id}_{lane}")
-                }
-            };
-            wiring::chunks(
-                term.src_offset,
-                term.dst_offset,
-                term.length,
-                |s, d, mask| {
-                    let mut value = format!("{name}[{}]", s / 64);
-                    if s % 64 != 0 {
-                        value = format!("({value} >> {})", s % 64);
-                    }
-                    if mask != u64::MAX {
-                        value = format!("({value} & {mask}u64)");
-                    }
-                    if d % 64 != 0 {
-                        value = format!("({value} << {})", d % 64);
-                    }
-                    lanes[d / 64].push(value);
-                },
-            );
-        }
-        let values = lanes
-            .into_iter()
-            .map(|terms| {
-                if terms.is_empty() {
-                    "0".to_string()
-                } else {
-                    terms.join(" ^ ")
-                }
-            })
-            .collect::<Vec<_>>();
-        format!("[{}]", values.join(", "))
     }
 }

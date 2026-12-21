@@ -451,3 +451,30 @@ fn reject_invalid_configured_input_before_component_body() {
     };
     let _ = RAM.target(ram_port::ID).build(&cfg);
 }
+
+#[test]
+fn shared_emitter_reuses_loaded_and_computed_values() {
+    let mut b = Builder::new(&(), &[]);
+    let advice = |path, stateful| Advice {
+        path,
+        stateful,
+        widths: vec![],
+    };
+    let [hint] = b.advise(advice("hint", true), [], [], [6]);
+    let [a, b1] = b.advise(advice("pair", false), [hint], [6], [6, 6]);
+    let product = b.and(a, b1);
+    let c = b.finish();
+
+    // Supply the hint as data. No discovery state or call to the hint is needed.
+    let mut out = String::new();
+    let mut emitter = codegen::Emitter::new(&c.ir, &mut out, &[]);
+    emitter.load(c.ir.advice[0].results[0], "recorded", 2);
+    emitter.require(product);
+    emitter.require(b1);
+    emitter.require(product);
+
+    assert!(out.contains("recorded[2..3]"));
+    assert!(!out.contains("::hint::invoke"));
+    assert_eq!(out.matches("::pair::invoke").count(), 1);
+    assert_eq!(out.matches(&format!("let v{}:", product.id)).count(), 1);
+}
