@@ -26,8 +26,8 @@ whole trace, including WG1, allocation, WG2 and cleanup. The harness warms
 up once and reports the mean and sample standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
 
-- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) runs a two-way
-  exchange between a caller and a child with a delayed second input.
+- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) shows how B can
+  delegate a reply to C while A waits on the original channel.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
@@ -243,12 +243,12 @@ selected registry, or configuration values. Generated files stay untracked.
 ### Partial inputs and outputs in WG1
 
 The [ping-pong program](../../examples/ping_pong/program/src/lib.rs) starts B
-with one ready input and one pending input. A keeps the sender for the
-second input. The stateful advice returns
+with a ready input, a pending input for `y` and a numeric reply channel ID.
+A keeps the sender for `y`. Its `start_b` advice returns
 `(Pending<u64>, Sender<u64>, Pending<u64>)`.
 
 ```rust
-let (x, send_y, z) = start_b::apply(b, [target, input]);
+let (x, send_y, z) = start_b::apply(b, [target, input, reply]);
 let three = b.constant(6, &[3]);
 let y = b.apply(xor, (x, three));
 supply::apply(b, [x, y], send_y);
@@ -259,11 +259,29 @@ At build time, `x` and `z` are ordinary `AffineUN` wires. The sender is a
 `Local<Sender<u64>>` consumed by the later advice site. Pass senders after
 the array of affine arguments. A sender has no witness slot or matrix column.
 
-B declares both outputs together with `b.outputs(&[x, z])`. WGC finds the
-inputs and stateful results needed by each expression (its preimage) and
-groups expressions with the same preimage. B's first group computes
-`x = 5 << 1 = 10` and publishes it. A sends `y = 10 ^ 3 = 9`. B's second
-group reuses the saved `x` and publishes `z = 10 ^ 9 = 3`. A returns 6.
+WGC groups expressions by the inputs and stateful results they need. B can
+publish its only output `x = 5 << 1 = 10` before it knows `y`. A sends
+`y = 10 ^ 3 = 9`. B reuses the saved `x` and spawns C with both values.
+
+A left the sender for `z` in program state under the reply ID. B removes
+that sender and passes it as C's output port. C publishes `z = 10 ^ 9 = 3`
+directly to A, which returns 6. A only names B. B never receives `z`.
+
+The circuit binds the reply ID in both call tuples. The program's
+`Communication` trait emits one left tuple at each send and a matching
+right tuple at each receive.
+
+| Domain | Left | Right | Tuple |
+| --- | --- | --- | --- |
+| CALL_B | A | B | `[B, input, reply]` |
+| CALL_C | B | C | `[C, x, y, reply]` |
+| MESSAGE | B | A | `[11, x]` |
+| MESSAGE | A | B | `[12, y]` |
+| MESSAGE | C | A | `[reply, z]` |
+
+A fixes `reply` to 13. These IDs cover one exchange per trace. Repeated
+exchanges need an additional constraint to distinguish their messages.
+The one-time removal from program state only governs witness generation.
 
 The [WG1 driver](../../witness-runtime/src/discovery.rs) runs one compiled
 group at a time on an explicit work stack. Newly enabled jobs take priority
