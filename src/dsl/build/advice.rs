@@ -2,18 +2,19 @@
 use super::*;
 
 pub use zoltraak_witness_runtime::discovery::{
-    AdviceValue, HasComponentId as HasSpawnId, HasScheduler, Instance, Scheduler, Spawn,
+    AdviceValue, HasScheduler, Instance, Scheduler, Spawn,
 };
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as encode_advice};
 
 #[doc(hidden)]
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Advice {
     pub path: &'static str,
     /// Path to the capability trait exported at the advice definition site.
     pub requirement: Option<&'static str>,
-    pub uses_id: bool,
+    /// Concrete const arguments for the generated invoke adapter.
+    pub widths: Vec<usize>,
 }
 
 #[derive(Debug)]
@@ -32,6 +33,9 @@ impl Builder {
         inputs: [usize; M],
         outputs: [usize; N],
     ) -> [AffineUN; N] {
+        for &n in &decl.widths {
+            assert!(n <= uint::MAX_N, "unsupported U<{n}> for {}", decl.path);
+        }
         for (&x, n) in args.iter().zip(inputs) {
             self.validate(x);
             assert_eq!(x.n, n, "advice argument width for {}", decl.path);

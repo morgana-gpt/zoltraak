@@ -25,6 +25,8 @@ fn discovery() {
     assert!(!generated.contains("ProgramState"));
     assert!(!generated.contains("wg1::Target"));
     assert!(!generated.contains("type ComponentId ="));
+    assert_eq!(generated.matches("::visit::invoke::<4,_>(").count(), 3);
+    assert_eq!(generated.matches("::pair::invoke::<4>(").count(), 1);
     assert_eq!(generated.matches("::double::invoke(").count(), 1);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
     assert!(generated.contains("::affine_kernels::kernel_"));

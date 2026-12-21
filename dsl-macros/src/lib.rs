@@ -217,6 +217,7 @@ pub fn advice(variant: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 mod advice;
+mod widths;
 use advice::expand_advice;
 
 mod affine;

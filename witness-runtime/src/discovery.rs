@@ -104,14 +104,11 @@ pub const fn component_id(table: &[(&str, usize)], symbol: &str) -> usize {
     panic!("component is absent from the generated witness registry")
 }
 
-/// The program selects the ID representation before WG1 has been generated.
-pub trait HasComponentId {
-    type ComponentId: AdviceValue;
-}
-
 /// Generated for the program's state. A child can use all the same capabilities.
-pub trait Spawn: HasComponentId {
-    fn spawn(&mut self, component: Self::ComponentId, inputs: &[u64], outputs: &mut [u64]);
+pub trait Spawn {
+    fn spawn<const N: usize>(&mut self, component: U<N>, inputs: &[u64], outputs: &mut [u64])
+    where
+        Width<N>: Storage;
 }
 
 /// Return the same scheduler throughout one discovery run.

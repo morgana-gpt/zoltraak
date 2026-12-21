@@ -389,7 +389,10 @@ impl<C: super::build::Config> Target<'_, C> {
         let (root, entries, _scope) = self.resolve()?;
         let n = config.component_id_n();
         let required = usize::BITS - entries.len().saturating_sub(1).leading_zeros();
-        if n >= usize::BITS as usize || (1usize << n) < required as usize {
+        if n > super::build::uint::MAX_N {
+            return Err(Error::Description(format!("unsupported component ID width U<{n}>")));
+        }
+        if (1usize << n) < required as usize {
             return Err(Error::Description("component ID width cannot represent registry".into()));
         }
         let mut components = Vec::with_capacity(entries.len());

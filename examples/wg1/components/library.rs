@@ -10,10 +10,14 @@ pub trait Log {
 }
 
 #[advice(stateful)]
-pub fn visit<T: Spawn>(state: &mut T, target: T::ComponentId, value: U<6>) -> U<6> {
+pub fn visit<const N: usize, T: Spawn>(
+    state: &mut T,
+    #[component_id] target: U<N>,
+    value: U<6>,
+) -> U<6> {
     let mut out = [0];
     state.spawn(target, &value.words(), &mut out);
-    U::from_words(out)
+    U::<6>::from_words(out)
 }
 
 #[advice(stateful)]
@@ -74,7 +78,7 @@ pub fn tick<T: Log>(state: &mut T) {
 }
 
 #[advice(pure)]
-pub fn pair(x: u16) -> [u16; 2] {
+pub fn pair<const N: usize>(x: U<N>) -> [U<N>; 2] {
     [x, !x]
 }
 

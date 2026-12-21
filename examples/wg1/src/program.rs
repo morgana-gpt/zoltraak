@@ -1,20 +1,7 @@
 use rcs::dsl::build::{
-    AdviceValue, Config, HasComponentId, HasScheduler, HasSpawnId, Program, Scheduler,
-    component_registry, program_registry,
+    Config, HasComponentId, HasScheduler, Program, Scheduler, component_registry, program_registry,
 };
 use wg1::{HasCallPermutation, Log, arithmetic, branch, leaf, root, widths};
-
-/// An opaque 16-bit registry index. Only the dispatcher needs its encoding.
-pub struct Target(u16);
-impl AdviceValue for Target {
-    const N: usize = u16::N;
-    fn decode(words: &[u64]) -> Self {
-        Self(u16::decode(words))
-    }
-    fn encode(self, words: &mut [u64]) {
-        self.0.encode(words)
-    }
-}
 
 #[derive(Default)]
 pub struct ProgramState {
@@ -35,17 +22,13 @@ impl Log for ProgramState {
     }
 }
 
-impl HasSpawnId for ProgramState {
-    type ComponentId = Target;
-}
-
 struct ProgramConfig {
     call_perm_id: usize,
 }
 
 impl HasComponentId for ProgramConfig {
     fn component_id_n(&self) -> usize {
-        <ProgramState as HasSpawnId>::ComponentId::N
+        4
     }
 }
 

@@ -1,7 +1,8 @@
 //! Bind widths from bare U<N> inputs. Stable Rust receives a separate const
 //! parameter for every distinct arithmetic width in the signature.
+use super::widths::Widths;
 use super::*;
-use syn::{GenericArgument, GenericParam, Ident, PathArguments, Result, Stmt, parse_quote};
+use syn::{GenericParam, Result, parse_quote};
 
 fn scalar(ty: &Type) -> Result<String> {
     if let Type::Path(p) = ty
@@ -29,38 +30,6 @@ fn scalar(ty: &Type) -> Result<String> {
     Err(syn::Error::new_spanned(ty, "expected an integer or bool"))
 }
 
-fn checked(e: &Expr) -> Result<Expr> {
-    match e {
-        Expr::Block(b) if b.block.stmts.len() == 1 => {
-            if let Stmt::Expr(v, None) = &b.block.stmts[0] {
-                return checked(v);
-            }
-        }
-        Expr::Paren(p) => return checked(&p.expr),
-        Expr::Path(_) => return Ok(e.clone()),
-        Expr::Lit(l) if matches!(l.lit, Lit::Int(_)) => return Ok(parse_quote!((#e as usize))),
-        Expr::Binary(b) => {
-            let (x, y) = (checked(&b.left)?, checked(&b.right)?);
-            let op = match b.op {
-                syn::BinOp::Add(_) => "checked_add",
-                syn::BinOp::Sub(_) => "checked_sub",
-                syn::BinOp::Mul(_) => "checked_mul",
-                syn::BinOp::Div(_) => "checked_div",
-                _ => return Err(syn::Error::new_spanned(e, "expected +, -, * or /")),
-            };
-            let method = quote::format_ident!("{op}");
-            return Ok(parse_quote!((#x).#method(#y).expect("invalid affine width arithmetic")));
-        }
-        _ => {}
-    }
-    Err(syn::Error::new_spanned(e, "expected a width expression"))
-}
-#[derive(Default)]
-struct Widths {
-    params: Vec<Ident>,
-    inferred: Vec<(Ident, Expr)>,
-    extra: Vec<(Ident, Expr)>,
-}
 impl Widths {
     // Produce the DSL argument type and its native layout. Replace compound
     // const expressions before emitting the native function.
@@ -92,41 +61,7 @@ impl Widths {
                 ))
             }
             Type::Path(p) if p.path.segments.last().unwrap().ident == "U" => {
-                let PathArguments::AngleBracketed(args) =
-                    &mut p.path.segments.last_mut().unwrap().arguments
-                else {
-                    return Err(syn::Error::new_spanned(p, "expected U<N>"));
-                };
-                if args.args.len() != 1 {
-                    return Err(syn::Error::new_spanned(args, "expected one exponent"));
-                }
-                let arg = &mut args.args[0];
-                let expr: Expr = syn::parse2(quote!(#arg))?;
-                let n = checked(&expr)?;
-                if let Expr::Path(path) = &n
-                    && let Some(ident) = path.path.get_ident()
-                    && self.params.contains(ident)
-                {
-                    *arg = GenericArgument::Type(parse_quote!(#ident));
-                    if let Some(x) = input
-                        && !self.inferred.iter().any(|(k, _)| k == ident)
-                    {
-                        self.inferred.push((ident.clone(), x));
-                    }
-                } else if !matches!(expr, Expr::Lit(_)) {
-                    let var = if let Some((v, _)) = self
-                        .extra
-                        .iter()
-                        .find(|(_, e)| quote!(#e).to_string() == quote!(#n).to_string())
-                    {
-                        v.clone()
-                    } else {
-                        let v = quote::format_ident!("__WIDTH_{}", self.extra.len());
-                        self.extra.push((v.clone(), n.clone()));
-                        v
-                    };
-                    *arg = GenericArgument::Type(parse_quote!(#var));
-                }
+                let n = self.exponent(p, input)?;
                 Ok((handle, parse_quote!(::rcs::dsl::build::affine::uint(#n))))
             }
             Type::Path(_) => {
@@ -254,18 +189,8 @@ pub fn expand(mut f: ItemFn, condition: Option<Expr>) -> Result<TokenStream> {
         }
     }
     let params = &widths.params;
-    let mut extra = vec![];
-    for (id, expr) in &widths.extra {
-        f.sig.generics.params.push(parse_quote!(const #id:usize));
-        extra.push(expr);
-    }
-    for id in params.iter().chain(widths.extra.iter().map(|(v, _)| v)) {
-        f.sig
-            .generics
-            .make_where_clause()
-            .predicates
-            .push(parse_quote!(#dsl::uint::Width<#id>:#dsl::uint::Storage));
-    }
+    widths.specialize(&mut f.sig.generics);
+    let extra = widths.extra.iter().map(|(_, expr)| expr);
     let arg_ty: Type = syn::parse(pack(&types))?;
     let pat = if let [v] = names.as_slice() {
         quote!(#v)

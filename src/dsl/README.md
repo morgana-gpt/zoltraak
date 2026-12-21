@@ -33,27 +33,34 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, AdviceValue, Spawn, U};
-
-pub struct Target(u16);
-
-impl AdviceValue for Target {
-    const N: usize = u16::N;
-    fn decode(words: &[u64]) -> Self {
-        Self(u16::decode(words))
-    }
-    fn encode(self, words: &mut [u64]) {
-        self.0.encode(words)
-    }
-}
+use rcs::dsl::build::{advice, Spawn, U};
 
 #[advice(stateful)]
-pub fn visit<T: Spawn>(state: &mut T, target: T::ComponentId, x: U<6>) -> U<6> {
+pub fn visit<const N: usize, T: Spawn>(
+    state: &mut T,
+    #[component_id] cid: U<N>,
+    x: U<6>,
+) -> U<6> {
     let mut out = [0];
-    state.spawn(target, &x.words(), &mut out);
-    U::from_words(out)
+    state.spawn(cid, &x.words(), &mut out);
+    U::<6>::from_words(out)
+}
+
+#[advice(pure)]
+pub fn pair<const N: usize>(x: U<N>) -> [U<N>; 2] {
+    [x, !x]
 }
 ```
+
+The builder infers each width parameter from a `U<N>` or `&U<N>` input.
+Repeated uses of `N` must agree. Other inputs and outputs can use expressions
+such as `U<{N - 1}>`. The builder checks arithmetic and storage limits before
+generating code. Each site gets a direct call with concrete width arguments.
+
+Mark each ID input with `#[component_id]` to check it against the program's
+ID width during DSL build. An unmarked `U<N>` accepts any supported width.
+The annotation checks the width only. The dispatcher checks the registry
+index when the value becomes available.
 
 Each value occupies one DSL lane of `2^N` bits. The builder checks widths
 and ownership. It cannot distinguish different native types of equal width.
@@ -86,21 +93,16 @@ The input list contains width exponents. For a 16-bit ID the first exponent
 is 4. The second input above is 64 bits wide. The builder applies the same
 ID width to `id!(leaf)` and checks advice arguments during DSL build.
 
-In `program.rs`, implement the build traits and choose the ID representation
-for the mutable state. The example derives the width from that representation.
+In `program.rs`, declare the ID width once on the configuration.
 
 ```rust
-impl HasSpawnId for ProgramState {
-    type ComponentId = Target;
-}
-
 struct ProgramConfig {
     call_perm_id: usize,
 }
 
 impl HasComponentId for ProgramConfig {
     fn component_id_n(&self) -> usize {
-        <ProgramState as HasSpawnId>::ComponentId::N
+        4
     }
 }
 
@@ -126,14 +128,14 @@ The registry borrows the configuration during build. Nested bundles use the
 same config type. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
 
-Stateful advice can use `T::ComponentId` with a `T: Spawn` bound. For example,
-write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+In the DSL, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+The ID is an `AffineUN` during build. For the configuration above, WG1 emits
+`visit::invoke::<4, _>` and the advice receives a `U<4>`. A computed ID of
+the same width works too. The state supplies the `Spawn` capability.
 
-WG1 records the width and checks it at compile time when used with a state.
-Two states can share WG1 if their ID types have the same width and encode
-the numeric registry index identically. Regenerate WG1 when the width changes.
-In host code, `witness::target::<ProgramState>(witness::id!(wg1::leaf))`
-constructs the opaque value. Scheduler records use numeric indices and packed limbs.
+In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
+index to `U<{witness::ID_N}>`. Regenerate WG1 after changing the width.
+Scheduler records store numeric indices and packed limbs.
 
 ## Field coefficients and exported matrices
 

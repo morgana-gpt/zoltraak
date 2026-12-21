@@ -2,7 +2,7 @@
 mod execution;
 use program::ProgramState;
 use rcs::dsl::build::Builder;
-use rcs::dsl::build::{HasScheduler, HasSpawnId, Instance, Spawn};
+use rcs::dsl::build::{HasScheduler, Instance, Spawn};
 use wg1::{Log, append, double};
 
 use wg1::branch as renamed_branch;
@@ -21,9 +21,6 @@ fn nested_calls_and_state_reuse() {
     struct Counter {
         scheduler: rcs::dsl::build::Scheduler,
         calls: u64,
-    }
-    impl HasSpawnId for Counter {
-        type ComponentId = u16;
     }
     impl HasScheduler for Counter {
         fn scheduler(&mut self) -> &mut rcs::dsl::build::Scheduler {
@@ -84,7 +81,7 @@ fn nested_calls_and_state_reuse() {
     let bits = scaled.c0 as u128 | ((scaled.c1 as u128) << 64);
     let v = ((bits << 63) ^ (bits >> 65)).rotate_left(64);
     state.spawn(
-        witness::target::<ProgramState>(witness::id!(wg1::arithmetic)),
+        witness::target(witness::id!(wg1::arithmetic)),
         &[x as u64, (x >> 64) as u64, 1, 0x1234],
         &mut result,
     );
@@ -164,7 +161,7 @@ fn typed_and_raw_specializations() {
     let x = 0xfedcba9876543210u64;
     let mut out = [0];
     state.spawn(
-        witness::target::<ProgramState>(witness::id!(wg1::widths)),
+        witness::target(witness::id!(wg1::widths)),
         &[x, 0x4532, 0xa],
         &mut out,
     );
@@ -172,11 +169,8 @@ fn typed_and_raw_specializations() {
 }
 
 #[test]
-fn opaque_ids_round_trip() {
+fn configured_id_lanes_encode_registry_indices() {
     for &(_, index) in &witness::COMPONENT_IDS {
-        assert_eq!(
-            witness::registry_index::<ProgramState>(witness::target::<ProgramState>(index)),
-            index
-        );
+        assert_eq!(witness::target(index).words(), [index as u64]);
     }
 }
