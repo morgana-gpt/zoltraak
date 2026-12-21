@@ -244,48 +244,53 @@ selected registry, or configuration values. Generated files stay untracked.
 ### Calls and deferred messages in WG1
 
 The [ping-pong components](../../examples/ping_pong/program/src/lib.rs) use
-four operations defined by their [communication library](../../examples/ping_pong/program/src/communication.rs).
-For example, B accepts a call, publishes a message, waits for a reply and calls C.
+a [program-defined communication library](../../examples/ping_pong/program/src/communication.rs).
+A allocates three channels for each instance of B and passes their IDs as
+ordinary arguments.
 
 ```rust
-let (input, reply) = (b.input(0), b.input(1));
-b.accept(id!(component_b), &[input, reply]);
-
-let [cx, cy] = [X, Y].map(|id| b.constant(6, &[id]));
-let x = b.apply(shift_up, (input, 1));
-b.send(cx, x);
-
-let y = b.receive(cy);
-b.call(id!(component_c), &[x, y, reply]);
+let [cx, cy, reply] = std::array::from_fn(|_| b.new_channel());
+b.call([id!(component_b), input, cx.id(), cy.id(), reply.id()]);
 ```
 
-Both `call` and `accept` take an affine logical address. The physical
-component is selected by the program's `Spawn` implementation. This
-example maps addresses to registry indices and supports calls with two
-or three 64-bit arguments. The library selects the permutation domain
-from the argument count.
+`Channel` wraps a 64-bit `AffineUN`. Use `channel.id()` to forward an ID
+and `Channel::from_id(wire)` to use a received ID. B passes the reply ID on
+to C, which sends its result directly to A.
 
-WGC treats all inputs as available at entry. A call site runs once its
-target and every argument are ready. To exchange a value after dispatch,
-use `receive`. It returns an `AffineUN` at build time and registers a
-stateful advice site returning `Pending<u64>` at execution time. The
-channel table stores either an early value or a waiting sender. The library
-logs a receive when the two sides match. Both arrival orders work.
+```rust
+let [input, cx, cy, reply] = std::array::from_fn(|i| b.input(i));
+b.accept([id!(component_b), input, cx, cy, reply]);
+let x = b.apply(shift_up, (input, 1));
+b.send(Channel::from_id(cx), x);
+let y = b.receive(Channel::from_id(cy));
+b.call([id!(component_c), x, y, reply]);
+```
 
-A starts B with 5 and reply ID 13. B sends `x = 5 << 1 = 10`. A sends
-`y = 10 ^ 3 = 9`. B receives 9 as advice and can now dispatch C with
-`[10, 9, 13]`. C sends `z = 10 ^ 9 = 3` directly to A. A returns 6.
+The first element of each `call` or `accept` array is an affine logical
+address. Any number of 64-bit arguments may follow, including zero.
+The example uses const-generic static advice adapters for these arrays.
+The program's `Spawn` implementation maps addresses to registry indices.
+The permutation domain is one plus the argument count. Domain zero
+carries single-word messages.
 
-| Domain | Left | Right | Tuple |
-| --- | --- | --- | --- |
-| CALL_2 | A | B | `[B, input, reply]` |
-| CALL_3 | B | C | `[C, x, y, reply]` |
-| MESSAGE | B | A | `[11, x]` |
-| MESSAGE | A | B | `[12, y]` |
-| MESSAGE | C | A | `[reply, z]` |
+WGC treats all inputs as available at entry. Calls wait for the target
+and all arguments to resolve. A receive yields an `AffineUN` at build
+time and a `Pending<u64>` during WG1. The channel table holds either an
+early value or a waiting sender. The library logs receipt when they match.
 
-These fixed channel IDs cover one exchange per trace. Repeated exchanges
-need an additional constraint to distinguish their messages.
+Both B instances start before A sends either second message. With fresh
+program state, the example produces the following trace values.
+
+| Input | Channels (x, y, reply) | B sends x | A sends y | C replies z | A returns |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 1, 2, 3 | 10 | 9 | 3 | 6 |
+| 7 | 4, 5, 6 | 14 | 11 | 5 | 10 |
+
+**Constraint limitation.** WG1 assigns sequential IDs from program state.
+The permutation tuples bind the IDs to the calls and messages, but the
+circuit does not prove that separately allocated IDs are distinct.
+A malicious witness could alias channels. This example demonstrates
+runtime routing and does not establish isolation against such a witness.
 
 The [WG1 driver](../../witness-runtime/src/discovery.rs) runs one compiled
 group at a time on an explicit work stack. Newly enabled jobs take priority

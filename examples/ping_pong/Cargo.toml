@@ -17,3 +17,4 @@ writer = { package = "zoltraak-wg2-witness", path = "../../.local/ping_pong-wg2-
 
 [dev-dependencies]
 program = { package = "ping_pong-program", path = "program" }
+rcs = { path = "../..", default-features = false }

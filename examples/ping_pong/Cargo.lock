@@ -44,6 +44,7 @@ name = "ping_pong-example"
 version = "0.1.0"
 dependencies = [
  "ping_pong-program",
+ "rcs",
  "zoltraak-wg1-witness",
  "zoltraak-wg2-witness",
 ]

@@ -2,58 +2,99 @@
 use rcs::dsl::build::*;
 use std::collections::BTreeMap;
 
-// One domain for each tuple schema. Addresses are part of the tuple.
-pub const CALL_2: usize = 0;
-pub const CALL_3: usize = 1;
-pub const MESSAGE: usize = 2;
+pub const MESSAGE: usize = 0;
+
+/// The address occupies the first word, including for a zero-argument call.
+pub const fn call_domain(arity: usize) -> usize {
+    arity + 1
+}
+
+/// A channel ID can be forwarded as a normal 64-bit call argument.
+#[derive(Clone, Copy)]
+pub struct Channel(AffineUN);
+
+impl Channel {
+    pub fn from_id(id: AffineUN) -> Self {
+        assert_eq!(id.n(), 6, "channel IDs must be 64 bits");
+        Self(id)
+    }
+
+    pub fn id(self) -> AffineUN {
+        self.0
+    }
+}
 
 #[builder_extension]
 pub trait Communication: Config + Sized {
-    fn call(b: &mut Builder<Self>, target: AffineUN, args: &[AffineUN]);
-    fn accept(b: &mut Builder<Self>, target: AffineUN, args: &[AffineUN]);
-    fn send(b: &mut Builder<Self>, channel: AffineUN, value: AffineUN);
-    fn receive(b: &mut Builder<Self>, channel: AffineUN) -> AffineUN;
+    fn new_channel(b: &mut Builder<Self>) -> Channel;
+    fn call<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]);
+    fn accept<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]);
+    fn send(b: &mut Builder<Self>, channel: Channel, value: AffineUN);
+    fn receive(b: &mut Builder<Self>, channel: Channel) -> AffineUN;
 }
 
 impl Communication for () {
-    fn call(b: &mut Builder<Self>, target: AffineUN, args: &[AffineUN]) {
-        match *args {
-            [a, b0] => {
-                let tuple = [target, a, b0];
-                call_two::apply(b, tuple);
-                b.left(CALL_2, &tuple);
-            }
-            [a, b0, c] => {
-                let tuple = [target, a, b0, c];
-                call_three::apply(b, tuple);
-                b.left(CALL_3, &tuple);
-            }
-            _ => panic!("unsupported call arity"),
-        }
+    fn new_channel(b: &mut Builder<Self>) -> Channel {
+        let [id] = allocate_channel::apply(b, []);
+        Channel::from_id(id)
     }
-    fn accept(b: &mut Builder<Self>, target: AffineUN, args: &[AffineUN]) {
-        match *args {
-            [a, b0] => {
-                let tuple = [target, a, b0];
-                accept_two::apply(b, tuple);
-                b.right(CALL_2, &tuple);
-            }
-            [a, b0, c] => {
-                let tuple = [target, a, b0, c];
-                accept_three::apply(b, tuple);
-                b.right(CALL_3, &tuple);
-            }
-            _ => panic!("unsupported call arity"),
-        }
+    fn call<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]) {
+        register(b, tuple, concat!(module_path!(), "::Call"));
+        b.left(call_domain(N - 1), &tuple);
     }
-    fn send(b: &mut Builder<Self>, channel: AffineUN, value: AffineUN) {
-        publish::apply(b, [channel, value]);
-        b.left(MESSAGE, &[channel, value]);
+    fn accept<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]) {
+        register(b, tuple, concat!(module_path!(), "::Accept"));
+        b.right(call_domain(N - 1), &tuple);
     }
-    fn receive(b: &mut Builder<Self>, channel: AffineUN) -> AffineUN {
-        let [value] = subscribe::apply(b, [channel]);
-        b.right(MESSAGE, &[channel, value]);
+    fn send(b: &mut Builder<Self>, channel: Channel, value: AffineUN) {
+        let tuple = [channel.id(), value];
+        publish::apply(b, tuple);
+        b.left(MESSAGE, &tuple);
+    }
+    fn receive(b: &mut Builder<Self>, channel: Channel) -> AffineUN {
+        let [value] = subscribe::apply(b, [channel.id()]);
+        b.right(MESSAGE, &[channel.id(), value]);
         value
+    }
+}
+
+// Use the same static adapter ABI as #[advice]. WGC supplies one array
+// element per lane, so Rust infers N at each generated invocation.
+fn register<const N: usize>(b: &mut Builder<()>, tuple: [AffineUN; N], path: &'static str) {
+    assert!(N > 0, "a call tuple needs an address");
+    b.advise(
+        Advice {
+            path,
+            stateful: true,
+            widths: vec![],
+        },
+        tuple,
+        [6; N],
+        [],
+    );
+}
+
+pub struct Call;
+impl Call {
+    pub fn invoke<S: SpawnExt<6>, const N: usize>(
+        state: &mut S,
+        tuple: [&[u64]; N],
+        _: [&mut [u64]; 0],
+    ) {
+        let words = tuple.map(decode_advice::<u64>);
+        state.spawn(U::from_words([words[0]]), &words[1..], &[]);
+    }
+}
+
+pub struct Accept;
+impl Accept {
+    pub fn invoke<S: Exchange, const N: usize>(
+        state: &mut S,
+        tuple: [&[u64]; N],
+        _: [&mut [u64]; 0],
+    ) {
+        let words = tuple.map(decode_advice::<u64>);
+        state.accepted(words[0], &words[1..]);
     }
 }
 
@@ -73,17 +114,29 @@ enum Unmatched {
 #[derive(Default)]
 pub struct State {
     pub trace: Vec<Event>,
+    last_channel: u64,
     channels: BTreeMap<u64, Unmatched>,
 }
 
 #[state_extension]
 pub trait Exchange {
+    fn allocate_channel(&mut self) -> u64;
     fn accepted(&mut self, target: u64, args: &[u64]);
     fn publish(&mut self, id: u64, value: u64);
     fn subscribe(&mut self, id: u64) -> Pending<u64>;
 }
 
 impl Exchange for State {
+    // Fresh for honest WG1 execution only. The permutation constraints
+    // currently bind uses of these IDs without proving their uniqueness.
+    fn allocate_channel(&mut self) -> u64 {
+        self.last_channel = self
+            .last_channel
+            .checked_add(1)
+            .expect("channel IDs exhausted");
+        self.last_channel
+    }
+
     fn accepted(&mut self, target: u64, args: &[u64]) {
         self.trace.push(Event::Accept(target, args.to_vec()));
     }
@@ -134,21 +187,10 @@ impl Spawn<6> for State {
 }
 
 #[advice(stateful)]
-pub fn call_two<S: SpawnExt<6>>(state: &mut S, target: U<6>, a: u64, b: u64) {
-    state.spawn(target, &[a, b], &[]);
+pub fn allocate_channel<S: Exchange>(state: &mut S) -> u64 {
+    state.allocate_channel()
 }
-#[advice(stateful)]
-pub fn call_three<S: SpawnExt<6>>(state: &mut S, target: U<6>, a: u64, b: u64, c: u64) {
-    state.spawn(target, &[a, b, c], &[]);
-}
-#[advice(stateful)]
-pub fn accept_two<S: Exchange>(state: &mut S, target: u64, a: u64, b: u64) {
-    state.accepted(target, &[a, b]);
-}
-#[advice(stateful)]
-pub fn accept_three<S: Exchange>(state: &mut S, target: u64, a: u64, b: u64, c: u64) {
-    state.accepted(target, &[a, b, c]);
-}
+
 #[advice(stateful)]
 pub fn publish<S: Exchange>(state: &mut S, id: u64, value: u64) {
     state.publish(id, value);
