@@ -8,12 +8,20 @@ publish = false
 name = "wg1-example"
 path = "main.rs"
 
+[features]
+no-alloc = []
+
 [dependencies]
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/wg2-witness" }
 
 [dev-dependencies]
-writer = { package = "zoltraak-wg2-witness", path = "../../.local/wg2-witness" }
 program = { package = "wg1-program", path = "program" }
 wg1 = { path = "../../component-libraries/wg1" }
 rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/affine-kernels", features = ["extract"] }
+
+[[test]]
+name = "no_alloc"
+path = "tests/no_alloc.rs"
+harness = false

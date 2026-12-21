@@ -1,8 +1,8 @@
 # Writing programs in the typed DSL
 
-## Standalone WG1 in `dsl::build`
+## Standalone witness generation in `dsl::build`
 
-From the repository root, generate the discovery crate and run the example.
+From the repository root, generate both witness crates and run the example.
 
 ```sh
 cargo xtask codegen
@@ -10,8 +10,9 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
 The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
-[harness](../../examples/wg1/harness.rs). Its only normal dependency is the
-generated WG1 crate. The harness prints discovery records and outputs.
+[harness](../../examples/wg1/harness.rs). The harness runs discovery, allocates the final buffers and calls the
+generated WG2 writer. It prints the witness length, discovery records and
+outputs. It has no dependency on the concrete program state.
 
 The [program crate](../../examples/wg1/program/src/lib.rs) is shared by
 `xtask` and WG1. It builds independently of generated code. Both use one
@@ -69,34 +70,56 @@ records. For a single component test, `witness::wg1_at(&mut state, index,
 inputs, outputs)` starts directly at a resolved registry index. Both entry
 points use the program's spawning policy for nested calls.
 
-## Allocating WG2 destinations
+## Serial WG2
 
-`cargo xtask codegen` also builds `.local/wg2-witness` independently of WG1.
-The [example allocation tests](../../examples/wg1/tests/allocation.rs) import
-it as `writer`. This crate currently provides layouts and allocation only.
+`cargo xtask codegen` builds `.local/wg2-witness` independently of WG1.
+The example imports WG1 as `witness` and WG2 as `writer`.
 
 ```rust
-let (records, _) = witness::generate();
-let plan = writer::plan(&records);
-let mut buffers = plan.allocate();
-for batch in plan.batches(&mut buffers) {
-    // batch.indices addresses the original WG1 records in discovery order.
-    // batch.destinations holds this component's disjoint mutable slices.
-}
+let (records, outputs) = witness::generate();
+let prepared = writer::allocate(&records);
+let result = writer::write(prepared);
 ```
 
+`allocate` borrows the records, groups their indices by component and
+allocates the final buffers. `write` consumes that preparation. It loads
+recorded stateful results and computes pure advice, affine expressions and
+products in fixed-size locals. It needs no program state. WGC verifies that
+the pieces of each word cover every logical bit exactly once. The generated
+kernel masks unused bits and stores each complete word once. Only a successful
+run converts the boxed slices to initialized words, without copying.
+
+Inspect `result.images.witness`, `result.images.boolean`, `result.images.field`
+and `result.images.permutations`. Use `result.components` for per-component
+counts, bases and strides. The [writer tests](../../examples/wg1/tests/writer.rs)
+show how to compare each image to the exported matrices.
+
+To check for allocations in the full write call, including pure advice and
+buffer finalization, run the example in isolation.
+
+```sh
+cargo run --locked --manifest-path examples/wg1/Cargo.toml --features no-alloc
+```
+
+The [guard](../../examples/wg1/no_alloc.rs) counts Rust global allocator calls
+across the process and checks the count after writing. Direct foreign
+allocator calls are outside its coverage. The [isolated test](../../examples/wg1/tests/no_alloc.rs)
+includes a deliberately allocating pure advice as a negative control.
+
+### Physical layout
+
 `writer::LAYOUTS` gives the strides in words for each registry index.
-`writer::DOMAINS[p]` identifies the domain of `buffers.permutations[p]`,
+`writer::DOMAINS[p]` identifies the domain of `result.images.permutations[p]`,
 whose two entries hold the left and right images. The allocator reserves one
 contiguous boxed slice per image and one for the witness. For a given
 component and buffer, instance `j` starts at `base + j * stride`. Both
-values are available in `plan.components()`. Padding belongs to the instance.
+values are available in `result.components`. Padding belongs to the instance.
 
 The [runtime](../../witness-runtime/src/allocation.rs) stores only one index
 per record for grouping. A batch can be split at an instance boundary using
 `split_at`. The kernel adapter can use `take_words::<N>` to borrow the next
 fixed-size array from an image. All destination words are `MaybeUninit<u64>`.
-The allocation API provides no conversion to initialized witness data.
+Only the generated writer finalizes these destinations.
 
 ## State and spawning
 

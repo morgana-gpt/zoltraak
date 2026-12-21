@@ -51,6 +51,17 @@ pub struct Images<T, const P: usize> {
     pub permutations: [[T; 2]; P],
 }
 
+impl<T, const P: usize> Images<T, P> {
+    pub fn map<U>(self, f: impl Fn(T) -> U) -> Images<U, P> {
+        Images {
+            witness: f(self.witness),
+            boolean: self.boolean.map(&f),
+            field: self.field.map(&f),
+            permutations: self.permutations.map(|pair| pair.map(&f)),
+        }
+    }
+}
+
 impl<const P: usize> Buffers<P> {
     fn borrow(&mut self) -> Destinations<'_, P> {
         Images {
@@ -66,6 +77,16 @@ impl<const P: usize> Buffers<P> {
 }
 
 impl<'a, const P: usize> Destinations<'a, P> {
+    pub fn is_empty(&self) -> bool {
+        self.witness.is_empty()
+            && self
+                .boolean
+                .iter()
+                .chain(&self.field)
+                .chain(self.permutations.iter().flatten())
+                .all(|s| s.is_empty())
+    }
+
     /// Remove a disjoint prefix from every image. Zero strides consume no words.
     fn take(&mut self, size: Layout<P>) -> Self {
         fn prefix<'a>(words: &mut &'a mut [Word], len: usize) -> &'a mut [Word] {

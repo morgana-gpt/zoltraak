@@ -51,17 +51,6 @@ wg1 = { path = "../../component-libraries/wg1" }
 program = { package = "wg1-program", path = "../../examples/wg1/program" }
 "#;
 
-const WG2_MANIFEST: &str = r#"[package]
-name = "zoltraak-wg2-witness"
-version = "0.1.0"
-edition = "2024"
-publish = false
-license = "MIT OR Apache-2.0"
-
-[dependencies]
-zoltraak-witness-runtime = { path = "../../witness-runtime" }
-"#;
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
@@ -136,9 +125,15 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     let wg2 = Staging(local.join(format!("{candidate}-wg2")));
     fs::create_dir_all(wg2.0.join("src"))?;
     fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
-    fs::write(wg2.0.join("Cargo.toml"), WG2_MANIFEST)?;
+    // Both generators call the same program and helper crates, independently.
+    let manifest = WG1_MANIFEST.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
+    fs::write(
+        wg2.0.join("Cargo.toml"),
+        manifest.replace("../affine-kernels", &format!("../{candidate}")),
+    )?;
     fs::copy(tmp.join("Cargo.lock"), wg2.0.join("Cargo.lock"))?;
     compile(root, &wg2.0, &target, "WG2")?;
+    fs::write(wg2.0.join("Cargo.toml"), manifest)?;
 
     let kernels = local.join("affine-kernels");
     let witness = local.join("wg1-witness");

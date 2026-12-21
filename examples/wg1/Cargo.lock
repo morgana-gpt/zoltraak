@@ -234,6 +234,10 @@ dependencies = [
 name = "zoltraak-wg2-witness"
 version = "0.1.0"
 dependencies = [
+ "affine-kernels",
+ "rcs",
+ "wg1",
+ "wg1-program",
  "zoltraak-witness-runtime",
 ]
 
