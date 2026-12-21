@@ -1,4 +1,4 @@
-use rcs::dsl::build::{Builder, Image, Instance, Spawn};
+use rcs::dsl::build::{Builder, Image, Instance, Program, Spawn};
 use wg1::{append, double};
 use witness::Execution;
 
@@ -24,7 +24,7 @@ fn nested_calls_and_state_reuse() {
         records,
         [
             Instance {
-                component: witness::id!(program::root),
+                component: witness::id!(program::components::root),
                 inputs: vec![BRANCH as u64, 5],
                 advice: vec![3, 3]
             },
@@ -89,7 +89,7 @@ fn reject_foreign_input_at_build_time() {
 #[test]
 fn exported_images_match_sparse_rows() {
     use rcs::dsl::build::matrices::Definition;
-    let built = program::build();
+    let built = program::Target::build();
     built
         .install_extraction(&affine_kernels::extract().unwrap())
         .unwrap();
@@ -152,13 +152,13 @@ fn configured_id_lanes_encode_registry_indices() {
 #[test]
 fn generated_call_images_match_the_receiving_instances() {
     let matrices = &witness::matrices::PROGRAM;
-    let root = witness::id!(program::root);
+    let root = witness::id!(program::components::root);
     let (records, _) = witness::generate();
     let [entry, branch, first, second] = records.as_slice() else {
         panic!("expected four visits")
     };
     // For this fixture the 64-bit lanes precede the 16-bit target in packed storage.
-    let [target, x] = program::inputs();
+    let [target, x] = program::Target::inputs();
     let entry_w = [x, x, entry.advice[0], entry.advice[1], target];
     let branch_w = [x, 2 * x, branch.advice[0], branch.advice[1]];
     let call = &matrices.components[root].permutations[0];

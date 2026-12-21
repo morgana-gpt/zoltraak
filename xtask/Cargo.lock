@@ -209,5 +209,6 @@ dependencies = [
 name = "zoltraak-xtask"
 version = "0.1.0"
 dependencies = [
+ "rcs",
  "wg1-program",
 ]

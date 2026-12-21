@@ -1,5 +1,5 @@
 //! One argument and one result per call, matched on (target, argument, result).
-use crate::ProgramConfig;
+use crate::config::ProgramConfig;
 use rcs::dsl::build::{AffineUN, Builder, Config, Spawn, U, advice};
 use wg1::Call;
 

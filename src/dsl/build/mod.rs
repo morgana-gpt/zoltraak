@@ -6,7 +6,7 @@ mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
-pub use program::Program;
+pub use program::{BuiltProgram, Program};
 mod export;
 pub mod matrices;
 mod matrix;

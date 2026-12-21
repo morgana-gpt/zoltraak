@@ -14,7 +14,41 @@ The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
 generated WG1 crate. The harness prints discovery records and outputs.
 
 The [program crate](../../examples/wg1/program/src/lib.rs) is shared by
-`xtask` and WG1. It builds independently of generated code.
+`xtask` and WG1. It builds independently of generated code. Both use one
+entrypoint, `program::Target`. Export a type implementing the
+[`Program` trait](build/program.rs) from `lib.rs`.
+
+```rust
+pub use program::MyProgram as Target;
+```
+
+The example implements the trait in `program.rs`.
+
+```rust
+pub struct MyProgram;
+
+impl Program for MyProgram {
+    type Config = ProgramConfig;
+    type State = ProgramState;
+    type Inputs = [u64; 2];
+
+    fn build() -> BuiltProgram {
+        COMPONENTS.target(root::ID)
+            .build(&ProgramConfig { call_perm_id: 42 })
+            .unwrap()
+    }
+
+    fn inputs() -> Self::Inputs {
+        [literal_id!(COMPONENTS; branch) as u64, 5]
+    }
+}
+```
+
+`xtask` calls `Target::build()` to get the linked relations and layouts.
+WG1 initializes `State` with `Default` and reads the root inputs through
+`AsRef<[u64]>`, so an array or a vector works. Advice and affine helpers
+called across crate boundaries must remain accessible at their definition
+paths. The example keeps `call` and `components` public for their advice functions.
 
 - [program.rs](../../examples/wg1/program/src/program.rs) selects the registry,
   entrypoint, and example inputs.
@@ -134,14 +168,6 @@ implementation selects the permutation domain. The root has no incoming call.
 impl Config for ProgramConfig {
     const COMPONENT_ID_N: usize = 4;
     const FIELD_BITS: usize = 128;
-}
-
-component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
-
-fn build() -> Program {
-    COMPONENTS.target(root::ID)
-        .build(&ProgramConfig { call_perm_id: 42 })
-        .unwrap()
 }
 ```
 
@@ -395,12 +421,6 @@ bundle with its own root and selects the registry directly.
 component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
 
 const FIRST_CALL: usize = rcs::literal_id!(COMPONENTS; wg1::branch);
-
-fn build() -> Program {
-    COMPONENTS.target(root::ID)
-        .build(&ProgramConfig { call_perm_id: 42 })
-        .unwrap()
-}
 ```
 
 Write `component`, `component as symbol`, `component = 7`, or

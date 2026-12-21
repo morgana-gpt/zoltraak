@@ -1,4 +1,4 @@
-use crate::ProgramConfig;
+use crate::config::ProgramConfig;
 use rcs::dsl::build::{Builder, Config, advice, component};
 use wg1::{Call, append};
 

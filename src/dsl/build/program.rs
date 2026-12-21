@@ -9,14 +9,29 @@ impl<C> Builder<C> {
         self.data.ir.outputs.extend_from_slice(values);
     }
 }
-pub struct Program {
+
+/// Public interface of the implementation crate's `Target` export.
+pub trait Program {
+    type Config: Config;
+    type State: Default;
+    /// The root's input lanes, encoded in little-endian u64 limbs.
+    type Inputs: AsRef<[u64]>;
+
+    /// Construct the component relations during code generation.
+    fn build() -> BuiltProgram;
+    /// Supply the entry inputs for a fresh WG1 execution.
+    fn inputs() -> Self::Inputs;
+}
+
+/// Linked component relations and layouts produced by a DSL build.
+pub struct BuiltProgram {
     pub root: usize,
     pub(super) component_id_n: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
     pub(super) symbols: Vec<&'static str>,
 }
-impl Program {
+impl BuiltProgram {
     pub(in crate::dsl) fn link(
         root: usize,
         component_id_n: usize,

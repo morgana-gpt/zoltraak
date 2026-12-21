@@ -1,3 +1,4 @@
+use rcs::dsl::build::Program;
 use std::{
     env,
     fs::{self, File},
@@ -73,7 +74,7 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
         .open(local.join("witness-codegen.lock"))?;
     lock.lock()?;
 
-    let built = program::build();
+    let built = program::Target::build();
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let candidate = format!("witness-codegen-{}-{nonce}", process::id());
     let directory = local.join(&candidate);

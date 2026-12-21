@@ -4,7 +4,7 @@ use super::*;
 use affine::{Argument, BinaryDefinition, Shape};
 use std::fmt::Write;
 
-impl Program {
+impl BuiltProgram {
     pub fn binary_definitions(&self) -> Vec<&BinaryDefinition> {
         let mut seen = std::collections::HashSet::new();
         self.components

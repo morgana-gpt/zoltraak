@@ -423,7 +423,7 @@ pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Buil
 }
 
 impl<R: Copy> Target<'_, R> {
-    pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::Program>
+    pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::BuiltProgram>
     where R: BuildRegistry<C> {
         let (root, _scope) = self.resolve()?;
         let n = C::COMPONENT_ID_N;
@@ -450,7 +450,7 @@ impl<R: Copy> Target<'_, R> {
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        super::build::Program::link(root as usize, n, components)
+        super::build::BuiltProgram::link(root as usize, n, components)
     }
 }
 

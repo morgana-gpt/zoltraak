@@ -22,7 +22,12 @@ fn discovery() {
     run(&["xtask", "codegen"]);
     let generated = fs::read_to_string(repo.join(".local/wg1-witness/src/lib.rs")).unwrap();
     assert!(!generated.contains("::unused::invoke("));
-    assert!(generated.contains("use program::{ProgramConfig, ProgramState};"));
+    assert!(generated.contains("use program::Target;"));
+    assert!(generated.contains("<Target as Program>::State"));
+    assert!(generated.contains("<Target as Program>::Config"));
+    assert!(generated.contains("Target::inputs().as_ref()"));
+    assert!(!generated.contains("ProgramConfig"));
+    assert!(!generated.contains("ProgramState"));
     assert!(generated.contains("impl Spawn for Execution"));
     assert!(generated.contains("fn visit_0(state:&mut Execution"));
     assert!(!generated.contains("impl_spawn!"));
