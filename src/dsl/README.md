@@ -69,6 +69,35 @@ records. For a single component test, `witness::wg1_at(&mut state, index,
 inputs, outputs)` starts directly at a resolved registry index. Both entry
 points use the program's spawning policy for nested calls.
 
+## Allocating WG2 destinations
+
+`cargo xtask codegen` also builds `.local/wg2-witness` independently of WG1.
+The [example allocation tests](../../examples/wg1/tests/allocation.rs) import
+it as `writer`. This crate currently provides layouts and allocation only.
+
+```rust
+let (records, _) = witness::generate();
+let plan = writer::plan(&records);
+let mut buffers = plan.allocate();
+for batch in plan.batches(&mut buffers) {
+    // batch.indices addresses the original WG1 records in discovery order.
+    // batch.destinations holds this component's disjoint mutable slices.
+}
+```
+
+`writer::LAYOUTS` gives the strides in words for each registry index.
+`writer::DOMAINS[p]` identifies the domain of `buffers.permutations[p]`,
+whose two entries hold the left and right images. The allocator reserves one
+contiguous boxed slice per image and one for the witness. For a given
+component and buffer, instance `j` starts at `base + j * stride`. Both
+values are available in `plan.components()`. Padding belongs to the instance.
+
+The [runtime](../../witness-runtime/src/allocation.rs) stores only one index
+per record for grouping. A batch can be split at an instance boundary using
+`split_at`. The kernel adapter can use `take_words::<N>` to borrow the next
+fixed-size array from an image. All destination words are `MaybeUninit<u64>`.
+The allocation API provides no conversion to initialized witness data.
+
 ## State and spawning
 
 Mark a library capability with `#[state_extension]` to forward shared and

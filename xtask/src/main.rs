@@ -51,6 +51,17 @@ wg1 = { path = "../../component-libraries/wg1" }
 program = { package = "wg1-program", path = "../../examples/wg1/program" }
 "#;
 
+const WG2_MANIFEST: &str = r#"[package]
+name = "zoltraak-wg2-witness"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+zoltraak-witness-runtime = { path = "../../witness-runtime" }
+"#;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
@@ -119,17 +130,15 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
         WG1_MANIFEST.replace("../affine-kernels", &format!("../{candidate}")),
     )?;
     fs::copy(tmp.join("Cargo.lock"), draft.join("Cargo.lock"))?;
-    let status = process::Command::new(env!("CARGO"))
-        .current_dir(root)
-        .args(["build", "--quiet", "--lib", "--manifest-path"])
-        .arg(draft.join("Cargo.toml"))
-        .arg("--target-dir")
-        .arg(target)
-        .status()?;
-    if !status.success() {
-        return Err("WG1 compilation failed".into());
-    }
+    compile(root, draft, &target, "WG1")?;
     fs::write(draft.join("Cargo.toml"), WG1_MANIFEST)?;
+
+    let wg2 = Staging(local.join(format!("{candidate}-wg2")));
+    fs::create_dir_all(wg2.0.join("src"))?;
+    fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
+    fs::write(wg2.0.join("Cargo.toml"), WG2_MANIFEST)?;
+    fs::copy(tmp.join("Cargo.lock"), wg2.0.join("Cargo.lock"))?;
+    compile(root, &wg2.0, &target, "WG2")?;
 
     let kernels = local.join("affine-kernels");
     let witness = local.join("wg1-witness");
@@ -141,7 +150,26 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/matrices.rs"] {
         install(&draft.join(path), &witness.join(path))?;
     }
-    println!("Generated .local/affine-kernels and .local/wg1-witness");
+    let writer = local.join("wg2-witness");
+    fs::create_dir_all(writer.join("src"))?;
+    for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs"] {
+        install(&wg2.0.join(path), &writer.join(path))?;
+    }
+    println!("Generated .local/affine-kernels, .local/wg1-witness and .local/wg2-witness");
+    Ok(())
+}
+
+fn compile(root: &Path, draft: &Path, target: &Path, name: &str) -> io::Result<()> {
+    let status = process::Command::new(env!("CARGO"))
+        .current_dir(root)
+        .args(["build", "--quiet", "--lib", "--manifest-path"])
+        .arg(draft.join("Cargo.toml"))
+        .arg("--target-dir")
+        .arg(target)
+        .status()?;
+    if !status.success() {
+        return Err(io::Error::other(format!("{name} compilation failed")));
+    }
     Ok(())
 }
 

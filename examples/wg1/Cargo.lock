@@ -194,6 +194,7 @@ dependencies = [
  "wg1",
  "wg1-program",
  "zoltraak-wg1-witness",
+ "zoltraak-wg2-witness",
 ]
 
 [[package]]
@@ -226,6 +227,13 @@ dependencies = [
  "rcs",
  "wg1",
  "wg1-program",
+ "zoltraak-witness-runtime",
+]
+
+[[package]]
+name = "zoltraak-wg2-witness"
+version = "0.1.0"
+dependencies = [
  "zoltraak-witness-runtime",
 ]
 

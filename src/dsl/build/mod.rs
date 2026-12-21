@@ -27,6 +27,7 @@ mod codegen;
 mod evaluate;
 pub mod primitives;
 mod wg1;
+mod wg2;
 mod wiring;
 use std::sync::Arc;
 
