@@ -1,6 +1,6 @@
 //! Generate ordinary Rust for discovery. Only stateful effects and requested
 //! outputs are roots. Pure prerequisites are emitted once per component visit.
-use super::codegen::{Emitter, words};
+use super::codegen::{Emitter, limbs, words};
 use super::*;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -87,6 +87,7 @@ pub fn generate() -> (Vec<Instance>, Vec<u64>) {{
 type Preimage = BTreeSet<usize>;
 #[derive(Default)]
 struct Group {
+    inputs: Vec<(WitnessUN, usize)>,
     loads: BTreeMap<usize, (AffineUN, usize)>,
     saves: Vec<(AffineUN, usize)>,
     effects: Vec<(usize, usize)>,
@@ -131,8 +132,11 @@ impl<'a> Groups<'a> {
         for p in &ir.products {
             args[p.result.expression.id] = p.operands.to_vec();
         }
-        for (i, x) in ir.inputs.iter().enumerate() {
-            plan.sources.insert(x.expression.id, i);
+        let mut inputs = HashMap::new();
+        let mut offset = 0;
+        for &x in &ir.inputs {
+            inputs.insert(x.expression.id, (x, offset));
+            offset += limbs(x.expression);
         }
         for site in &ir.advice {
             for x in &site.results {
@@ -146,8 +150,8 @@ impl<'a> Groups<'a> {
             }
         }
 
-        // Expression IDs are topological. Each input and each stateful result
-        // is independently available, even for two results of the same site.
+        // All call inputs are ready at entry. Only stateful results can
+        // introduce new dependencies, including siblings of the same site.
         let mut keys = Vec::new();
         for (i, xs) in args.iter().enumerate() {
             let key = match plan.sources.get(&i) {
@@ -188,6 +192,12 @@ impl<'a> Groups<'a> {
         // is computed once and saved until the instance finishes.
         for i in (0..args.len()).rev() {
             if uses[i].is_empty() {
+                continue;
+            }
+            if let Some(&input) = inputs.get(&i) {
+                for key in &uses[i] {
+                    plan.groups.get_mut(key).unwrap().inputs.push(input);
+                }
                 continue;
             }
             // Constants are inlined at each use.
@@ -231,7 +241,7 @@ impl<'a> Groups<'a> {
         plan
     }
     fn slot(&mut self, n: usize) -> usize {
-        let index = self.ir.inputs.len() + self.slots.len();
+        let index = self.slots.len();
         self.slots.push(n);
         index
     }
@@ -253,6 +263,9 @@ impl<'a> Groups<'a> {
             writeln!(out, " &{:?},", deps.into_iter().collect::<Vec<_>>()).unwrap();
             writeln!(functions, " {index}=>{{ // preimage {key:?}").unwrap();
             let mut e = Emitter::new(g, functions, kernels);
+            for &(x, offset) in &group.inputs {
+                e.load(x, "frame.inputs", offset);
+            }
             for &(x, k) in group.loads.values() {
                 e.load_port(x, k);
             }

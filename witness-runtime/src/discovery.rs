@@ -203,7 +203,7 @@ fn limbs(n: usize) -> usize {
 }
 
 pub trait Dispatch {
-    fn dispatch(&mut self, component: usize, inputs: &[Port], outputs: &[Port]);
+    fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]);
 }
 pub trait Spawn<const N: usize>: Sized
 where
@@ -212,7 +212,7 @@ where
     fn spawn<D: Dispatch>(
         &mut self,
         target: U<N>,
-        inputs: &[Port],
+        inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,
     );
@@ -221,7 +221,7 @@ pub trait SpawnExt<const N: usize>
 where
     Width<N>: Storage,
 {
-    fn spawn(&mut self, target: U<N>, inputs: &[Port], outputs: &[Port]);
+    fn spawn(&mut self, target: U<N>, inputs: &[u64], outputs: &[Port]);
 }
 #[doc(hidden)]
 pub struct Execution<'a, S, D> {
@@ -232,7 +232,7 @@ impl<const N: usize, S: Spawn<N>, D: Dispatch> SpawnExt<N> for Execution<'_, S, 
 where
     Width<N>: Storage,
 {
-    fn spawn(&mut self, target: U<N>, inputs: &[Port], outputs: &[Port]) {
+    fn spawn(&mut self, target: U<N>, inputs: &[u64], outputs: &[Port]) {
         self.state.spawn(target, inputs, outputs, self.dispatcher);
     }
 }
@@ -257,6 +257,7 @@ pub struct Plan {
 
 #[doc(hidden)]
 pub struct Frame {
+    pub inputs: Vec<u64>,
     pub slots: Vec<Port>,
     pub outputs: Vec<Port>,
     pub locals: Vec<Option<Port>>,
@@ -291,18 +292,28 @@ pub struct Scheduler {
     ready: Queue,
 }
 impl Dispatch for Scheduler {
-    fn dispatch(&mut self, component: usize, inputs: &[Port], outputs: &[Port]) {
+    fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
         self.enqueue(component, inputs, outputs)
     }
 }
 impl Scheduler {
-    fn enqueue(&mut self, component: usize, inputs: &[Port], outputs: &[Port]) {
+    fn enqueue(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
         let p = &self.plans[component];
-        for (ports, ns) in [(inputs, p.inputs), (outputs, p.outputs)] {
-            assert_eq!(ports.len(), ns.len(), "WG1 port count");
-            for (port, &n) in ports.iter().zip(ns) {
-                assert_eq!(port.0.n, n, "WG1 port width");
+        assert_eq!(
+            inputs.len(),
+            p.inputs.iter().copied().map(limbs).sum::<usize>(),
+            "WG1 input word count"
+        );
+        let mut offset = 0;
+        for &n in p.inputs {
+            if n < 6 {
+                assert_eq!(inputs[offset] >> (1 << n), 0, "nonzero input padding");
             }
+            offset += limbs(n);
+        }
+        assert_eq!(outputs.len(), p.outputs.len(), "WG1 output port count");
+        for (port, &n) in outputs.iter().zip(p.outputs) {
+            assert_eq!(port.0.n, n, "WG1 output port width");
         }
         // Reuse temporary frame slots while keeping the permanent records
         // in spawn order, independently of the order of completion.
@@ -313,14 +324,11 @@ impl Scheduler {
         self.frames[id] = Some(Frame {
             component,
             record: self.records.len(),
-            slots: inputs
-                .iter()
-                .cloned()
-                .chain(p.slots.iter().copied().map(Port::empty))
-                .collect(),
+            inputs: inputs.to_vec(),
+            slots: p.slots.iter().copied().map(Port::empty).collect(),
             outputs: outputs.to_vec(),
             locals: vec![None; p.locals],
-            sources: vec![None; p.slots.len() + inputs.len()],
+            sources: vec![None; p.recorded],
             remaining: p.groups.len() + 1,
         });
         self.records.push(None);
@@ -369,25 +377,12 @@ impl Scheduler {
             ready: Default::default(),
         };
         let p = &plans[component];
-        let mut cursor = 0;
-        let args: Vec<_> = p
-            .inputs
-            .iter()
-            .map(|&n| {
-                let port = Port::empty(n);
-                let end = cursor + limbs(n);
-                port.publish(&inputs[cursor..end]);
-                cursor = end;
-                port
-            })
-            .collect();
-        assert_eq!(cursor, inputs.len());
         let results: Vec<_> = p.outputs.iter().copied().map(Port::empty).collect();
         assert_eq!(
             outputs.len(),
             p.outputs.iter().copied().map(limbs).sum::<usize>()
         );
-        scheduler.enqueue(component, &args, &results);
+        scheduler.enqueue(component, inputs, &results);
         let mut stack = vec![];
         loop {
             // Newly enabled jobs run first, in publication order.
@@ -397,7 +392,7 @@ impl Scheduler {
             let mut frame = scheduler.frames[id].take().unwrap();
             let c = frame.component;
             let plan = &plans[c];
-            let count = plan.inputs.len() + plan.recorded;
+            let count = plan.recorded;
             match job {
                 Job::Start(_) => {
                     for (i, deps) in plan.groups.iter().enumerate() {
@@ -429,8 +424,8 @@ impl Scheduler {
                 scheduler.free.push(id);
                 scheduler.records[frame.record] = Some(Instance {
                     component: c,
-                    inputs: collect(&frame.slots[..plan.inputs.len()]),
-                    advice: collect(&frame.slots[plan.inputs.len()..count]),
+                    inputs: frame.inputs,
+                    advice: collect(&frame.slots[..count]),
                 });
             } else {
                 scheduler.frames[id] = Some(frame);

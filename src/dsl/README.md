@@ -215,7 +215,7 @@ impl Spawn<ID_N> for ProgramState {
     fn spawn<D: Dispatch>(
         &mut self,
         target: U<ID_N>,
-        inputs: &[Port],
+        inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,
     ) {
@@ -228,10 +228,11 @@ impl Spawn<ID_N> for ProgramState {
 
 The example interprets a single limb as a registry index. A program can
 supply its own mapping. Dispatch queues the child and returns immediately.
-Each port represents one logical lane, including multiword values. The
-runtime checks lane counts and widths when scheduling a child. A program
-can also supply an answer directly without creating a child record. Any policy must still satisfy the circuit's
-permutation constraints, including tuple multiplicities.
+All call inputs are concrete words at dispatch. Each lane uses one or more
+little-endian limbs. The runtime checks the full word count, subword padding
+and output port widths before queuing the child. A program can also supply
+an answer directly without creating a child record. Any policy must still
+satisfy the circuit's permutation constraints, including tuple multiplicities.
 
 Use `rcs::id!(branch)` in the DSL for an affine expression and
 `witness::id!(branch)` during execution for a compile-time `usize`.
@@ -240,48 +241,51 @@ the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 selected registry, or configuration values. Generated files stay untracked.
 
-### Partial inputs and outputs in WG1
+### Calls and deferred messages in WG1
 
-The [ping-pong program](../../examples/ping_pong/program/src/lib.rs) starts B
-with a ready input, a pending input for `y` and a numeric reply channel ID.
-A keeps the sender for `y`. Its `start_b` advice returns
-`(Pending<u64>, Sender<u64>, Pending<u64>)`.
+The [ping-pong components](../../examples/ping_pong/program/src/lib.rs) use
+four operations defined by their [communication library](../../examples/ping_pong/program/src/communication.rs).
+For example, B accepts a call, publishes a message, waits for a reply and calls C.
 
 ```rust
-let (x, send_y, z) = start_b::apply(b, [target, input, reply]);
-let three = b.constant(6, &[3]);
-let y = b.apply(xor, (x, three));
-supply::apply(b, [x, y], send_y);
-let result = b.apply(shift_up, (z, 1));
+let (input, reply) = (b.input(0), b.input(1));
+b.accept(id!(component_b), &[input, reply]);
+
+let [cx, cy] = [X, Y].map(|id| b.constant(6, &[id]));
+let x = b.apply(shift_up, (input, 1));
+b.send(cx, x);
+
+let y = b.receive(cy);
+b.call(id!(component_c), &[x, y, reply]);
 ```
 
-At build time, `x` and `z` are ordinary `AffineUN` wires. The sender is a
-`Local<Sender<u64>>` consumed by the later advice site. Pass senders after
-the array of affine arguments. A sender has no witness slot or matrix column.
+Both `call` and `accept` take an affine logical address. The physical
+component is selected by the program's `Spawn` implementation. This
+example maps addresses to registry indices and supports calls with two
+or three 64-bit arguments. The library selects the permutation domain
+from the argument count.
 
-WGC groups expressions by the inputs and stateful results they need. B can
-publish its only output `x = 5 << 1 = 10` before it knows `y`. A sends
-`y = 10 ^ 3 = 9`. B reuses the saved `x` and spawns C with both values.
+WGC treats all inputs as available at entry. A call site runs once its
+target and every argument are ready. To exchange a value after dispatch,
+use `receive`. It returns an `AffineUN` at build time and registers a
+stateful advice site returning `Pending<u64>` at execution time. The
+channel table stores either an early value or a waiting sender. The library
+logs a receive when the two sides match. Both arrival orders work.
 
-A left the sender for `z` in program state under the reply ID. B removes
-that sender and passes it as C's output port. C publishes `z = 10 ^ 9 = 3`
-directly to A, which returns 6. A only names B. B never receives `z`.
-
-The circuit binds the reply ID in both call tuples. The program's
-`Communication` trait emits one left tuple at each send and a matching
-right tuple at each receive.
+A starts B with 5 and reply ID 13. B sends `x = 5 << 1 = 10`. A sends
+`y = 10 ^ 3 = 9`. B receives 9 as advice and can now dispatch C with
+`[10, 9, 13]`. C sends `z = 10 ^ 9 = 3` directly to A. A returns 6.
 
 | Domain | Left | Right | Tuple |
 | --- | --- | --- | --- |
-| CALL_B | A | B | `[B, input, reply]` |
-| CALL_C | B | C | `[C, x, y, reply]` |
+| CALL_2 | A | B | `[B, input, reply]` |
+| CALL_3 | B | C | `[C, x, y, reply]` |
 | MESSAGE | B | A | `[11, x]` |
 | MESSAGE | A | B | `[12, y]` |
 | MESSAGE | C | A | `[reply, z]` |
 
-A fixes `reply` to 13. These IDs cover one exchange per trace. Repeated
-exchanges need an additional constraint to distinguish their messages.
-The one-time removal from program state only governs witness generation.
+These fixed channel IDs cover one exchange per trace. Repeated exchanges
+need an additional constraint to distinguish their messages.
 
 The [WG1 driver](../../witness-runtime/src/discovery.rs) runs one compiled
 group at a time on an explicit work stack. Newly enabled jobs take priority
@@ -303,7 +307,7 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, channel, Config, Pending, Port, SpawnExt, U};
+use rcs::dsl::build::{advice, channel, Config, Pending, SpawnExt, U};
 
 #[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: SpawnExt<N>>(
@@ -312,7 +316,7 @@ pub fn visit<const N: usize, T: SpawnExt<N>>(
     x: U<6>,
 ) -> Pending<U<6>> {
     let (out, result) = channel();
-    state.spawn(cid, &[Port::ready(x)], &[out.into()]);
+    state.spawn(cid, &x.words(), &[out.into()]);
     result
 }
 

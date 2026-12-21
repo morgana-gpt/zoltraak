@@ -19,7 +19,7 @@ impl Spawn<ID_N> for ProgramState {
     fn spawn<D: Dispatch>(
         &mut self,
         target: U<ID_N>,
-        inputs: &[Port],
+        inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,
     ) {

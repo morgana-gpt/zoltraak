@@ -55,7 +55,7 @@ impl<const N: usize> SpawnExt<N> for TestState
 where
     uint::Width<N>: uint::Storage,
 {
-    fn spawn(&mut self, _: U<N>, _: &[Port], _: &[Port]) {
+    fn spawn(&mut self, _: U<N>, _: &[u64], _: &[Port]) {
         unreachable!()
     }
 }
@@ -271,7 +271,7 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
         fn spawn<D: Dispatch>(
             &mut self,
             target: U<4>,
-            inputs: &[Port],
+            inputs: &[u64],
             outputs: &[Port],
             dispatcher: &mut D,
         ) {
@@ -288,16 +288,16 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
 
     struct Backend;
     impl Dispatch for Backend {
-        fn dispatch(&mut self, component: usize, inputs: &[Port], outputs: &[Port]) {
+        fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
             assert_eq!(component, 1);
-            outputs[0].publish(inputs[0].words());
+            outputs[0].publish(inputs);
         }
     }
 
     fn run<T: Counter + SpawnExt<4>>(state: &mut T) {
         state.increment();
         let (tx, rx) = channel::<u64>();
-        state.spawn(U::from_words([42]), &[Port::ready(5u64)], &[tx.into()]);
+        state.spawn(U::from_words([42]), &[5u64], &[tx.into()]);
         assert_eq!(rx.get(), Some(5));
         let (tx, rx) = channel::<u64>();
         state.spawn(U::from_words([99]), &[], &[tx.into()]);
