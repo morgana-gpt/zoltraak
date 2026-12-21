@@ -1,12 +1,11 @@
 use crate::{ProgramConfig, root};
-use rcs::dsl::build::{Program, component_registry, program_registry};
-use wg1::{arithmetic, branch, leaf, widths};
+use rcs::dsl::build::{Program, component_registry};
+use wg1::{arithmetic, branch, widths};
 
-component_registry!(COMPONENTS: [root, branch, leaf, arithmetic, widths], ProgramConfig);
-program_registry!(COMPONENTS, ProgramConfig);
+component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
 
 pub fn build() -> Program {
-    PROGRAM_REGISTRY
+    COMPONENTS
         .target(root::ID)
         .build(&ProgramConfig { call_perm_id: 42 })
         .unwrap()
@@ -14,5 +13,5 @@ pub fn build() -> Program {
 
 /// The target of the first call is an input to the root component.
 pub fn inputs() -> [u64; 2] {
-    [rcs::literal_id!(branch) as u64, 5]
+    [rcs::literal_id!(COMPONENTS; branch) as u64, 5]
 }

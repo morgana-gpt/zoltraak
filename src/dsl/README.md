@@ -136,13 +136,18 @@ impl Config for ProgramConfig {
     const FIELD_BITS: usize = 128;
 }
 
-component_registry!(COMPONENTS: [root, branch, leaf, arithmetic, widths], ProgramConfig);
-program_registry!(COMPONENTS, ProgramConfig);
+component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
+
+fn build() -> Program {
+    COMPONENTS.target(root::ID)
+        .build(&ProgramConfig { call_perm_id: 42 })
+        .unwrap()
+}
 ```
 
 `COMPONENT_ID_N` is an exponent. `FIELD_BITS` is a bit count.
-The registry borrows the configuration during build. Nested bundles use the
-same config type. The default `()` configuration uses 64-bit IDs. The current
+Registry declarations have no config parameter. Each build borrows one config
+that satisfies the requirements of every component in the flattened registry. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
 
 The program calls `visit::apply(b, [target, x])` inside `Call::call`.
@@ -291,7 +296,7 @@ entrypoint that calls it. Save it as `examples/low_bit.rs` and run
 
 ```rust
 use rcs::dsl::typed::{ComponentBuilder, Config, component};
-use rcs::{component_registry, id, program_registry};
+use rcs::{component_registry, id};
 
 #[component(inputs = 1)]
 fn low_bit<'scope>(b: &mut impl ComponentBuilder<'scope, 64, Config>) {
@@ -312,16 +317,15 @@ component_registry!(COMPONENTS: [
     entry,
     low_bit,
 ]);
-program_registry!(COMPONENTS);
 
 fn main() -> rcs::Result<()> {
-    let program = PROGRAM_REGISTRY.target(entry::ID).compile(false, vec![])?;
+    let program = COMPONENTS.target(entry::ID).compile(false, vec![])?;
     let run = program.run(program.source.entry, &[5], |_, _, _, _| {
         panic!("unexpected named advice")
     })?;
     assert_eq!(run.outputs, vec![1]);
 
-    let rust = program.rust_witness(0, &PROGRAM_REGISTRY.names::<2>())?;
+    let rust = program.rust_witness(0, &COMPONENTS.names::<2>())?;
     assert!(rust.contains("witness_low_bit"));
     Ok(())
 }
@@ -377,38 +381,45 @@ that returns a `NativeDefinition`. The declared input width must match the
 native argument projection. See the
 [Keccak-f registration](../programs/xmss_dsl/circuit.rs).
 
-A library can export a reusable bundle using `component_registry!`. A program
-chooses a complete registry and then selects its root. The XMSS example does
-this with its exported bundle and symbolic entrypoint.
+A library can export a bundle without choosing a configuration. The WG1
+[component library](../../component-libraries/wg1/library.rs) declares
 
 ```rust
-use rcs::program_registry;
-use rcs::programs::xmss_1_layer::{COMPONENTS, ENTRY, XmssProgram};
+component_registry!(pub CALLS: [branch, leaf]);
+```
 
-program_registry!(COMPONENTS, bool);
+The [program](../../examples/wg1/program/src/program.rs) combines the
+bundle with its own root and selects the registry directly.
 
-pub fn definition() -> rcs::Result<XmssProgram> {
-    XmssProgram::from_target(PROGRAM_REGISTRY.target(ENTRY))
+```rust
+component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
+
+const FIRST_CALL: usize = rcs::literal_id!(COMPONENTS; wg1::branch);
+
+fn build() -> Program {
+    COMPONENTS.target(root::ID)
+        .build(&ProgramConfig { call_perm_id: 42 })
+        .unwrap()
 }
 ```
 
-A registry entry is `component`, `component as symbol`, or
-`component as symbol = 7`. The alias controls the emitted name. The number
-pins the ID in the dense component table. Use `...BUNDLE,` to flatten a nested
-bundle at that point in the list. Named registries default to `()`. Pass the
-configuration type after the component list to specialize a named registry.
-The linker checks pin conflicts and reports named components missing from the
-selected registry. The shipped XMSS witness wrapper also checks that the
-selected target matches the fixed layout expected by its generated kernels.
+Write `component`, `component as symbol`, `component = 7`, or
+`component as symbol = 7`. The alias controls the display name. The number
+pins the ID in the dense table. Nested bundles flatten in place. Pin
+conflicts and duplicate components are checked across the whole registry.
 
-Inside a registry-linked component use `id!(callee)` as the call target.
-It resolves in the registry passed to `.target(...).compile(...)` and creates
-a constant circuit word. Use `literal_id!(callee)` to get a `usize` from the
-program registry in scope, or `literal_id!(linked callee)` when the lowering
-code itself needs the numeric ID, for example to build a lookup table.
-Import aliases work because both macros use the component’s symbolic
-`::ID`. The executable chooses the registry independently of the component
-definitions. Generated kernels use the IDs resolved during code generation.
+Each `#[component]` supplies a `BuildComponent<C>` implementation conditional
+on its trait bounds. Rust checks those bounds when compiling the call to
+`build(&config)`. The same registry can build different relations for different
+configurations, with one relation per ID in each build. The component list,
+aliases, and pins determine the numeric IDs. Changing only the configuration
+preserves them. WGC compiles the concrete WG1 calls to check state capabilities
+before publishing the generated crates.
+
+Use `id!(callee)` for a circuit value. For a numeric index use
+`literal_id!(COMPONENTS; callee)` in a constant or `literal_id!(linked callee)`
+during lowering. Import aliases work because lookup uses the canonical
+component identity.
 
 ## Supply witness code
 

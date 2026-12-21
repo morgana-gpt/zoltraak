@@ -75,7 +75,11 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
 
     let built = program::build();
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let directory = local.join(format!("witness-codegen-{}-{nonce}", process::id()));
+    let candidate = format!("witness-codegen-{}-{nonce}", process::id());
+    let directory = local.join(&candidate);
+    let target = env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("target"));
     fs::create_dir(&directory)?;
     let staging = Staging(directory);
     // Compile the candidate kernels before publishing them. A rejected helper
@@ -92,11 +96,7 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
         .args(["run", "--quiet", "--manifest-path"])
         .arg(tmp.join("Cargo.toml"))
         .arg("--target-dir")
-        .arg(
-            env::var_os("CARGO_TARGET_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| root.join("target")),
-        )
+        .arg(&target)
         .args(["--features", "extract", "--bin", "wgc", "--"])
         .arg(&terms)
         .status()?;
@@ -106,6 +106,30 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     built.install_extraction(&fs::read(terms)?)?;
     let lib = format!("{}\npub mod matrices;\n", built.emit_wg1());
     let matrices = built.emit_matrices();
+    // Compile concrete advice calls against this candidate's kernels. This is
+    // where Rust checks the selected state's capabilities, before publication.
+    let wg1 = Staging(local.join(format!("{candidate}-wg1")));
+    let draft = &wg1.0;
+    fs::create_dir_all(draft.join("src"))?;
+    fs::write(draft.join("src/lib.rs"), lib)?;
+    fs::write(draft.join("src/matrices.rs"), matrices)?;
+    fs::write(
+        draft.join("Cargo.toml"),
+        WG1_MANIFEST.replace("../affine-kernels", &format!("../{candidate}")),
+    )?;
+    fs::copy(tmp.join("Cargo.lock"), draft.join("Cargo.lock"))?;
+    let status = process::Command::new(env!("CARGO"))
+        .current_dir(root)
+        .args(["build", "--quiet", "--lib", "--manifest-path"])
+        .arg(draft.join("Cargo.toml"))
+        .arg("--target-dir")
+        .arg(target)
+        .status()?;
+    if !status.success() {
+        return Err("WG1 compilation failed".into());
+    }
+    fs::write(draft.join("Cargo.toml"), WG1_MANIFEST)?;
+
     let kernels = local.join("affine-kernels");
     let witness = local.join("wg1-witness");
     fs::create_dir_all(kernels.join("src"))?;
@@ -113,16 +137,8 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/main.rs"] {
         install(&tmp.join(path), &kernels.join(path))?;
     }
-    for (path, contents) in [
-        ("Cargo.toml", WG1_MANIFEST),
-        ("src/lib.rs", &lib),
-        ("src/matrices.rs", &matrices),
-    ] {
-        fs::write(tmp.join(path), contents)?;
-        install(&tmp.join(path), &witness.join(path))?;
-    }
-    if !witness.join("Cargo.lock").exists() {
-        fs::copy(root.join("xtask/Cargo.lock"), witness.join("Cargo.lock"))?;
+    for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/matrices.rs"] {
+        install(&draft.join(path), &witness.join(path))?;
     }
     println!("Generated .local/affine-kernels and .local/wg1-witness");
     Ok(())

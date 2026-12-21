@@ -1,6 +1,9 @@
 use rcs::dsl::build::primitives::*;
 use rcs::dsl::build::*;
 
+// The same bundle can be linked by any program implementing Call.
+component_registry!(pub CALLS: [branch, leaf]);
+
 /// This library calls components with one word in and one word out.
 pub trait Call: Config + Sized {
     fn call(&self, b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];

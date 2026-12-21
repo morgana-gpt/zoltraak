@@ -253,14 +253,23 @@ fn parent(b: &mut Builder) {
 }
 component_registry!(BUNDLE:[child as leaf]);
 component_registry!(ALL:[parent,...BUNDLE]);
-program_registry!(ALL);
 #[test]
 fn relink() {
     let other = component_registry!(...BUNDLE,parent=1,);
-    for (r, root) in [(PROGRAM_REGISTRY, 0), (other, 1)] {
-        let p = r.target(parent::ID).build(&()).unwrap();
+    for (p, symbols, root) in [
+        (
+            ALL.target(parent::ID).build(&()).unwrap(),
+            ALL.symbols::<2>(),
+            0,
+        ),
+        (
+            other.target(parent::ID).build(&()).unwrap(),
+            other.symbols::<2>(),
+            1,
+        ),
+    ] {
         assert_eq!(p.root, root);
-        assert_eq!(p.symbols, r.symbols::<2>());
+        assert_eq!(p.symbols, symbols);
         assert_eq!(p.symbols[1 - root], child::ID);
         let c = &p.components[1 - root];
         assert!(c.ir.advice.is_empty());
@@ -288,9 +297,15 @@ fn component_inputs_and_registry_constants_follow_the_config() {
         const COMPONENT_ID_N: usize = N;
         const FIELD_BITS: usize = 128;
     }
+    component_registry!(FORWARD: [forward_id as entry = 0]);
+    component_registry!(REGISTRY: [...BUNDLE, ...FORWARD]);
+    const CHILD: usize = literal_id!(REGISTRY; child);
+    assert_eq!(CHILD, 1);
+    assert_eq!(REGISTRY.names::<2>(), ["entry", "leaf"]);
     fn check_width<const N: usize>(limbs: usize) {
-        let registry = component_registry!(forward_id, child,);
-        let p = registry.target(forward_id::ID).build(&Width::<N>).unwrap();
+        let p = REGISTRY.target(forward_id::ID).build(&Width::<N>).unwrap();
+        assert_eq!(p.root, 0);
+        assert_eq!(p.symbols, REGISTRY.symbols::<2>());
         let c = &p.components[p.root];
         assert_eq!(
             c.ir.outputs.iter().map(|x| x.n()).collect::<Vec<_>>(),
@@ -339,8 +354,8 @@ impl RamConfig for MemoryProgram {
     }
 }
 
-component_registry!(RAM: [ram_port], MemoryProgram);
-component_registry!(WITH_RAM: [child, ...RAM], MemoryProgram);
+component_registry!(RAM: [ram_port]);
+component_registry!(WITH_RAM: [child, ...RAM]);
 
 #[test]
 fn nested_registry_specializes_a_borrowed_program_config() {

@@ -123,8 +123,10 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                     pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
                     pub const SYMBOL: &'static str = #symbol;
                     pub const PINNED_ID: Option<usize> = #pin;
+                }
+                impl #generics ::rcs::dsl::typed::BuildComponent<#config_ty> for #name #where_clause {
                     #[allow(unused_variables)]
-                    pub fn definition #generics (#binding: &#config_ty) -> ::rcs::dsl::typed::ComponentDefinition<#config_ty> #where_clause {
+                    fn definition(#binding: &#config_ty) -> ::rcs::dsl::typed::ComponentDefinition<#config_ty> {
                         ::rcs::dsl::typed::ComponentDefinition::Build {
                             inputs: ::std::vec::Vec::<usize>::from(#inputs),
                             build: #build,
@@ -134,14 +136,14 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
             }.into();
         }
         let mut arguments = function.sig.inputs.iter();
-        let (fields, new_args, init, definition_args, instance, build) = match (
+        let (fields, new_args, init, generics, config_ty, binding, instance, build) = match (
             arguments.next(),
             arguments.next(),
             arguments.next(),
         ) {
             (Some(FnArg::Typed(_)), None, None) => (
                 quote!(), quote!(), quote!(),
-                quote!(<RegistryConfig>(_: &RegistryConfig)),
+                quote!(<RegistryConfig>), quote!(RegistryConfig), quote!(_),
                 quote!(Self::new()),
                 quote!(#name(builder)),
             ),
@@ -149,7 +151,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                 let config = &config.ty;
                 (
                     quote!(config: #config), quote!(config: #config), quote!(config),
-                    quote!((config: &#config)),
+                    quote!(), quote!(#config), quote!(config),
                     quote!(Self::new(*config)),
                     quote!(#name(self.config, builder)),
                 )
@@ -198,9 +200,11 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                 pub const fn new(#new_args) -> Self {
                     Self { #init }
                 }
+            }
 
-                pub fn definition #definition_args -> ::rcs::dsl::Definition {
-                    #lower
+            impl #generics #dsl::BuildComponent<#config_ty> for #name {
+                fn definition(#binding: &#config_ty) -> #dsl::ComponentDefinition<#config_ty> {
+                    #dsl::ComponentDefinition::Dsl(#lower)
                 }
             }
         }
@@ -212,29 +216,29 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
             .into();
     };
     let config = &config.ty;
-    let output = &function.sig.output;
     let definition = match options.inputs {
-        Some(inputs) => quote!(super::#name(config).with_input_count(#inputs)),
-        None => quote!(super::#name(config)),
+        Some(inputs) => quote!(#name(config).with_input_count(#inputs)),
+        None => quote!(#name(config)),
     };
     quote! {
         #function
 
         #[doc(hidden)]
-        #visibility mod #name {
-            #[allow(unused_imports)]
-            use super::*;
-
-            pub const ID: &'static str = module_path!();
+        #[allow(non_camel_case_types)]
+        #visibility struct #name {}
+        impl #name {
+            pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
             pub const SYMBOL: &'static str = #symbol;
             pub const PINNED_ID: ::core::option::Option<usize> = {
                 #pin
             };
+        }
 
+        impl ::rcs::dsl::typed::BuildComponent<#config> for #name {
             #[track_caller]
-            pub fn definition(config: &#config) #output {
+            fn definition(config: &#config) -> ::rcs::dsl::typed::ComponentDefinition<#config> {
                 let config = *config;
-                #definition
+                ::rcs::dsl::typed::ComponentDefinition::from(#definition)
             }
         }
     }.into()
