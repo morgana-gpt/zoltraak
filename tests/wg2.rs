@@ -50,7 +50,7 @@ fn main() {
         Instance { component: 1, inputs: vec![], advice: vec![] },
         Instance { component: 0, inputs: vec![1,0], advice: vec![7,8] },
     ];
-    let result = write(allocate(&records));
+    let result = write(allocate(&records, 2, &BalancedStaticScheduler));
     assert_eq!(result.components[1].count, 1);
     let images = result.images;
     assert_eq!(&*images.witness, &[1,0,7,8]);

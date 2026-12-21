@@ -5,6 +5,7 @@ pub use uint::U;
 pub mod allocation;
 pub mod cached;
 pub mod discovery;
+pub mod distribution;
 pub mod scheduler;
 
 #[cfg(all(feature = "field", not(feature = "fast-field")))]

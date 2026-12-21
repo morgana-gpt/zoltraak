@@ -44,6 +44,7 @@ pub type Buffers<const P: usize> = Images<Buffer, P>;
 pub type Destinations<'a, const P: usize> = Images<&'a mut [Word], P>;
 
 /// The same image order for owned storage and disjoint mutable views.
+#[derive(Debug, PartialEq, Eq)]
 pub struct Images<T, const P: usize> {
     pub witness: T,
     pub boolean: [T; 3],
@@ -114,7 +115,7 @@ pub fn take_words<'a, const N: usize>(image: &mut &'a mut [Word]) -> &'a mut [Wo
         .unwrap()
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ComponentRange<const P: usize> {
     pub count: usize,
     pub base: Layout<P>,

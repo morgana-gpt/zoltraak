@@ -53,16 +53,21 @@ impl BuiltProgram {
 // Only allocate can construct Prepared. Keep the conversion to initialized
 // memory in the generated crate, next to the loop that covers every batch.
 const ENTRY: &str = r#"
+pub use zoltraak_witness_runtime::distribution::{Scheduler, ComponentCount, Distribution, BalancedStaticScheduler};
+use zoltraak_witness_runtime::{allocation::Batch, distribution::Workers};
+
 pub struct Prepared<'a> {
+    workers: Workers<P>,
     records: &'a [Instance],
     plan: AllocationPlan<C, P>,
     buffers: Buffers<P>,
 }
 
-pub fn allocate(records: &[Instance]) -> Prepared<'_> {
+pub fn allocate<'a>(records: &'a [Instance], threads: usize, scheduler: &impl Scheduler) -> Prepared<'a> {
     let plan = plan(records);
     let buffers = plan.allocate();
-    Prepared { records, plan, buffers }
+    let workers = Workers::prepare(&plan, threads, scheduler, write_batch);
+    Prepared { records, plan, buffers, workers }
 }
 
 pub struct Witness {
@@ -71,8 +76,15 @@ pub struct Witness {
 }
 
 pub fn write(prepared: Prepared<'_>) -> Witness {
-    let Prepared { records, plan, mut buffers } = prepared;
-    for batch in plan.batches(&mut buffers) {
+    let Prepared { records, plan, mut buffers, workers } = prepared;
+    workers.run(&plan, &mut buffers, records, write_batch);
+    // SAFETY: the validated schedule exhausts each batch exactly once.
+    // WGC checks every store, and a failed worker unwinds before conversion.
+    let images = buffers.map(|buffer| unsafe { buffer.assume_init() });
+    Witness { components: *plan.components(), images }
+}
+
+fn write_batch(records: &[Instance], batch: Batch<'_, P>) {
         let mut dst = batch.destinations;
         match batch.component {
 "#;
@@ -80,12 +92,6 @@ pub fn write(prepared: Prepared<'_>) -> Witness {
 const END: &str = r#"            _ => unreachable!("unknown component"),
         }
         assert!(dst.is_empty(), "unwritten WG2 destinations");
-    }
-    // SAFETY: the plan partitions these fresh buffers into disjoint batches.
-    // Each fixed-size argument is consumed exactly once and WGC checks that
-    // its writer initializes every word. An unwind skips this conversion.
-    let images = buffers.map(|buffer| unsafe { buffer.assume_init() });
-    Witness { components: *plan.components(), images }
 }
 "#;
 

@@ -195,6 +195,7 @@ dependencies = [
  "wg1-program",
  "zoltraak-wg1-witness",
  "zoltraak-wg2-witness",
+ "zoltraak-witness-runtime",
 ]
 
 [[package]]

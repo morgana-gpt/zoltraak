@@ -3,5 +3,8 @@ mod harness;
 mod no_alloc;
 
 fn main() {
-    harness::run(witness::generate);
+    let threads = std::env::args()
+        .nth(1)
+        .map_or(1, |n| n.parse().expect("expected a thread count"));
+    harness::run(witness::generate, threads, &writer::BalancedStaticScheduler);
 }

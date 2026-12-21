@@ -16,6 +16,7 @@ witness = { package = "zoltraak-wg1-witness", path = "../../.local/wg1-witness" 
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/wg2-witness" }
 
 [dev-dependencies]
+zoltraak-witness-runtime = { path = "../../witness-runtime" }
 program = { package = "wg1-program", path = "program" }
 wg1 = { path = "../../component-libraries/wg1" }
 rcs = { path = "../..", default-features = false }

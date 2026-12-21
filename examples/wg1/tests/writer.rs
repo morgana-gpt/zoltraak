@@ -1,8 +1,12 @@
 use rcs::dsl::build::{Image, Program};
 use witness::Instance;
 
-fn verify(records: &[Instance]) -> writer::Witness {
-    let result = writer::write(writer::allocate(records));
+fn verify(
+    records: &[Instance],
+    threads: usize,
+    scheduler: &impl writer::Scheduler,
+) -> writer::Witness {
+    let result = writer::write(writer::allocate(records, threads, scheduler));
     let built = program::Target::build();
     built
         .install_extraction(&affine_kernels::extract().unwrap())
@@ -89,17 +93,32 @@ fn packed_witness_and_all_images_match_independent_evaluators() {
         ));
     }
     drop(state);
-    let result = verify(&records);
+    let result = verify(&records, 1, &writer::BalancedStaticScheduler);
+    for threads in [2, 3, 4, 8, 12] {
+        let parallel = verify(&records, threads, &writer::BalancedStaticScheduler);
+        assert_eq!(parallel.components, result.components);
+        assert_eq!(parallel.images, result.images);
+    }
+    // Permute discovery across components, keeping the ordinal within each.
+    records.sort_by_key(|r| (r.component * 3 + 1) % writer::C);
+    let shuffled = verify(&records, 4, &Custom);
+    assert_eq!(shuffled.components, result.components);
+    assert_eq!(shuffled.images, result.images);
+
     assert_eq!(
         &result.images.witness[..13],
         &[5, 5, 3, 3, 1, 5, 10, 1, 2, 10, 1, 10, 2]
     );
-    for (i, record) in records[4..].chunks_exact(2).enumerate() {
-        let [lo, hi, y, z] = record[0].inputs[..] else {
+    for (i, record) in records
+        .iter()
+        .filter(|r| r.component == witness::id!(wg1::arithmetic))
+        .enumerate()
+    {
+        let [lo, hi, y, z] = record.inputs[..] else {
             unreachable!()
         };
         let product = rcs::E::new(lo, hi) * rcs::E::new(3, 5);
-        let advice = &record[0].advice;
+        let advice = &record.advice;
         let start = 13 + 8 * i;
         assert_eq!(
             &result.images.witness[start..start + 8],
@@ -120,7 +139,7 @@ fn packed_witness_and_all_images_match_independent_evaluators() {
 #[test]
 fn empty_and_aborted_runs_do_not_publish_partial_results() {
     assert!(
-        writer::write(writer::allocate(&[]))
+        writer::write(writer::allocate(&[], 1, &writer::BalancedStaticScheduler))
             .images
             .witness
             .is_empty()
@@ -132,9 +151,64 @@ fn empty_and_aborted_runs_do_not_publish_partial_results() {
             inputs,
             advice,
         });
-        assert!(std::panic::catch_unwind(|| writer::write(writer::allocate(&records))).is_err());
+        assert!(
+            std::panic::catch_unwind(|| writer::write(writer::allocate(
+                &records,
+                4,
+                &writer::BalancedStaticScheduler
+            )))
+            .is_err()
+        );
     }
     let (mut records, _) = witness::generate();
     records[0].inputs[0] |= 1 << 16;
-    assert!(std::panic::catch_unwind(|| writer::write(writer::allocate(&records))).is_err());
+    assert!(
+        std::panic::catch_unwind(|| writer::write(writer::allocate(
+            &records,
+            1,
+            &writer::BalancedStaticScheduler
+        )))
+        .is_err()
+    );
+}
+
+struct Custom;
+impl writer::Scheduler for Custom {
+    fn distribute(
+        &self,
+        components: &[writer::ComponentCount],
+        threads: usize,
+        d: &mut writer::Distribution,
+    ) {
+        for c in components {
+            d[c.id][threads - 1 - c.id % threads] = c.count;
+        }
+    }
+}
+
+#[test]
+fn prepared_workers_can_be_cancelled_and_large_batches_split() {
+    let records: Vec<_> = (0..1027)
+        .map(|i| Instance {
+            component: witness::id!(wg1::leaf),
+            inputs: vec![i],
+            advice: vec![!i],
+        })
+        .collect();
+    drop(writer::allocate(
+        &records,
+        8,
+        &writer::BalancedStaticScheduler,
+    ));
+    let run = |threads| {
+        writer::write(writer::allocate(
+            &records,
+            threads,
+            &writer::BalancedStaticScheduler,
+        ))
+    };
+    let serial = run(1);
+    let parallel = run(8);
+    assert_eq!(serial.components, parallel.components);
+    assert_eq!(serial.images, parallel.images);
 }

@@ -70,19 +70,58 @@ records. For a single component test, `witness::wg1_at(&mut state, index,
 inputs, outputs)` starts directly at a resolved registry index. Both entry
 points use the program's spawning policy for nested calls.
 
-## Serial WG2
+## WG2 and static scheduling
 
 `cargo xtask codegen` builds `.local/wg2-witness` independently of WG1.
 The example imports WG1 as `witness` and WG2 as `writer`.
 
 ```rust
 let (records, outputs) = witness::generate();
-let prepared = writer::allocate(&records);
+let prepared = writer::allocate(&records, 4, &writer::BalancedStaticScheduler);
 let result = writer::write(prepared);
 ```
 
 `allocate` borrows the records, groups their indices by component and
-allocates the final buffers. `write` consumes that preparation. It loads
+allocates the final buffers. It calls the scheduler once, validates its
+distribution and prepares the workers and their chunk lists. The count
+includes the calling thread. With one thread, the caller writes each batch
+directly. With more threads, `write` binds the prepared ranges to disjoint
+mutable slices, hands each worker its list once and joins all workers before
+publishing the result. A worker panic aborts finalization. Dropping an unused
+preparation cancels its waiting workers.
+
+The [default scheduler](../../witness-runtime/src/distribution.rs) divides
+each component count by the thread count and gives the remainder to
+consecutive workers. The next component continues where the previous one
+left off. Both per-component counts and total instance counts differ by at
+most one between workers. The operating system chooses CPU placement.
+
+Implement `writer::Scheduler` to supply a different distribution. Each row
+starts at zero and must sum to the component count. For example, this policy
+assigns each component to one worker.
+
+```rust
+struct WholeComponents;
+
+impl writer::Scheduler for WholeComponents {
+    fn distribute(
+        &self,
+        components: &[writer::ComponentCount],
+        threads: usize,
+        distribution: &mut writer::Distribution,
+    ) {
+        for c in components {
+            distribution[c.id][c.id % threads] = c.count;
+        }
+    }
+}
+```
+
+Pass `&WholeComponents` to `allocate` in place of `&writer::BalancedStaticScheduler`.
+The runtime preserves discovery order within each component for every
+distribution. There are no scheduler calls or work stealing during writing.
+
+`write` consumes the preparation. It loads
 recorded stateful results and computes pure advice, affine expressions and
 products in fixed-size locals. It needs no program state. WGC verifies that
 the pieces of each word cover every logical bit exactly once. The generated
@@ -98,13 +137,15 @@ To check for allocations in the full write call, including pure advice and
 buffer finalization, run the example in isolation.
 
 ```sh
-cargo run --locked --manifest-path examples/wg1/Cargo.toml --features no-alloc
+cargo run --locked --manifest-path examples/wg1/Cargo.toml --features no-alloc -- 4
 ```
 
+The optional final argument is the thread count and defaults to one. The
+harness reports discovery, preparation and writing times separately.
 The [guard](../../examples/wg1/no_alloc.rs) counts Rust global allocator calls
 across the process and checks the count after writing. Direct foreign
 allocator calls are outside its coverage. The [isolated test](../../examples/wg1/tests/no_alloc.rs)
-includes a deliberately allocating pure advice as a negative control.
+runs deliberately allocating pure advice on a background worker as a negative control.
 
 ### Physical layout
 
