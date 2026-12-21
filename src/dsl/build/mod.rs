@@ -110,6 +110,7 @@ struct ComponentIr {
     inputs: Vec<WitnessUN>,
     products: Vec<Product>,
     advice: Vec<Site>,
+    locals: usize,
     outputs: Vec<AffineUN>,
 }
 #[derive(Debug)]

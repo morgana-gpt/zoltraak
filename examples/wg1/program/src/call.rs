@@ -1,6 +1,6 @@
 //! One argument and one result per call, matched on (target, argument, result).
 use crate::config::ProgramConfig;
-use rcs::dsl::build::{AffineUN, Builder, Config, SpawnExt, U, advice};
+use rcs::dsl::build::{AffineUN, Builder, Config, Pending, Port, SpawnExt, U, advice, channel};
 use wg1::Call;
 
 #[advice(stateful, config = C: Config)]
@@ -8,10 +8,10 @@ pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
     #[width(C::COMPONENT_ID_N)] target: U<N>,
     value: U<6>,
-) -> U<6> {
-    let mut out = [0];
-    state.spawn(target, &value.words(), &mut out);
-    U::<6>::from_words(out)
+) -> Pending<U<6>> {
+    let (out, result) = channel();
+    state.spawn(target, &[Port::ready(value)], &[out.into()]);
+    result
 }
 
 impl Call for ProgramConfig {

@@ -56,7 +56,16 @@ pub fn visit<T: SpawnExt<6>>(
     write: u64,
     time: u32,
 ) {
-    state.spawn(target, &[idx.into(), read, write, time.into()], &mut []);
+    state.spawn(
+        target,
+        &[
+            Port::ready(idx),
+            Port::ready(read),
+            Port::ready(write),
+            Port::ready(time),
+        ],
+        &[],
+    );
 }
 
 #[component(inputs = [])]
@@ -101,19 +110,14 @@ impl RamAccess for Memory {
     }
 }
 impl Spawn<6> for Memory {
-    fn spawn<D: Dispatch<Self>>(
+    fn spawn<D: Dispatch>(
         &mut self,
         target: U<6>,
-        inputs: &[u64],
-        outputs: &mut [u64],
+        inputs: &[Port],
+        outputs: &[Port],
         dispatcher: &mut D,
     ) {
-        dispatcher.dispatch(
-            self,
-            usize::try_from(target.words()[0]).unwrap(),
-            inputs,
-            outputs,
-        );
+        dispatcher.dispatch(usize::try_from(target.words()[0]).unwrap(), inputs, outputs);
     }
 }
 

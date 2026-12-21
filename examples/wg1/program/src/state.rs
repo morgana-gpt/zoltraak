@@ -1,5 +1,5 @@
 use crate::config::ProgramConfig;
-use rcs::dsl::build::{Config, Dispatch, Spawn, U};
+use rcs::dsl::build::{Config, Dispatch, Port, Spawn, U};
 
 #[derive(Default)]
 pub struct ProgramState {
@@ -16,15 +16,15 @@ impl wg1::Log for ProgramState {
 const ID_N: usize = ProgramConfig::COMPONENT_ID_N;
 
 impl Spawn<ID_N> for ProgramState {
-    fn spawn<D: Dispatch<Self>>(
+    fn spawn<D: Dispatch>(
         &mut self,
         target: U<ID_N>,
-        inputs: &[u64],
-        outputs: &mut [u64],
+        inputs: &[Port],
+        outputs: &[Port],
         dispatcher: &mut D,
     ) {
         let [id] = target.words();
         let component = usize::try_from(id).expect("component ID overflow");
-        dispatcher.dispatch(self, component, inputs, outputs);
+        dispatcher.dispatch(component, inputs, outputs);
     }
 }

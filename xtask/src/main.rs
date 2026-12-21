@@ -53,8 +53,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
         (Some("codegen"), selection) if args.next().is_none() => {
-            let programs: [(&str, fn() -> BuiltProgram); 3] = [
+            let programs: [(&str, fn() -> BuiltProgram); 4] = [
                 ("wg1", program::Target::build),
+                ("ping_pong", ping_pong_program::Target::build),
                 ("ram", ram_program::Target::build),
                 ("left_shift", left_shift_program::Target::build),
             ];
@@ -71,10 +72,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         (Some("--help" | "-h"), None) => {
-            println!("Usage: cargo xtask codegen [wg1|ram|left_shift]");
+            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong]");
             Ok(())
         }
-        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift]".into()),
+        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong]".into()),
     }
 }
 

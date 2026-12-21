@@ -51,6 +51,17 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    pub(super) fn load_port(&mut self, x: AffineUN, slot: usize) {
+        writeln!(
+            self.out,
+            " let v{}: [u64; {}] = frame.slots[{slot}].words().try_into().unwrap();",
+            x.id,
+            limbs(x)
+        )
+        .unwrap();
+        assert!(self.defined.insert(x.id));
+    }
+
     /// Bind a witness slot to a fixed-size local read from a packed limb slice.
     pub(super) fn load(&mut self, slot: WitnessUN, source: &str, start: usize) {
         let x = slot.expression;
@@ -78,9 +89,11 @@ impl<'a> Emitter<'a> {
             write!(inputs, "&v{},", x.id).unwrap();
         }
         let mut outputs = String::new();
-        for &WitnessUN { expression: x, .. } in &s.results {
-            writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
-            write!(outputs, "&mut v{},", x.id).unwrap();
+        if !s.deferred {
+            for &WitnessUN { expression: x, .. } in &s.results {
+                writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
+                write!(outputs, "&mut v{},", x.id).unwrap();
+            }
         }
         let mut specialization = String::new();
         if !s.decl.widths.is_empty() {
@@ -94,6 +107,18 @@ impl<'a> Emitter<'a> {
                 args.push("_".into());
             }
             write!(specialization, "::<{}>", args.join(",")).unwrap();
+        }
+        if s.deferred {
+            let locals = s
+                .local_inputs
+                .iter()
+                .map(|i| format!("frame.locals[{i}].take().unwrap(),"))
+                .collect::<String>();
+            writeln!(self.out," let (pending,locals) = ::{}::invoke{specialization}({state_arg}[{inputs}],[{locals}]);",s.decl.path).unwrap();
+            for (i, k) in s.local_outputs.iter().enumerate() {
+                writeln!(self.out, " frame.locals[{k}]=Some(locals[{i}].clone());").unwrap();
+            }
+            return;
         }
         writeln!(
             self.out,

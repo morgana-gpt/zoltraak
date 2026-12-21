@@ -28,7 +28,7 @@ fn discovery() {
     assert!(generated.contains("Target::inputs().as_ref()"));
     assert!(!generated.contains("ProgramConfig"));
     assert!(!generated.contains("ProgramState"));
-    assert!(generated.contains("impl Dispatch<State> for Dispatcher"));
+    assert!(generated.contains("Scheduler::run(PLANS"));
     assert!(!generated.contains("impl Spawn"));
     assert!(!generated.contains("pub struct Execution"));
     assert!(generated.contains("fn visit_0(state:&mut Execution"));
@@ -50,7 +50,7 @@ fn discovery() {
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
     assert_eq!(kernels.matches("::split::native::<7,6>").count(), 1);
     assert!(kernels.contains("::shift_down::native::<7>"));
-    for name in ["wg1", "ram", "left_shift"] {
+    for name in ["wg1", "ram", "left_shift", "ping_pong"] {
         run(&[
             "test",
             "--locked",

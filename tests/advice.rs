@@ -1,6 +1,7 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, SpawnExt, U, advice, component, component_registry, uint,
+    AdviceValue, Builder, Config, Port, SpawnExt, U, advice, channel, component,
+    component_registry, uint,
 };
 
 struct Ticket(u16);
@@ -54,7 +55,7 @@ impl<const N: usize> SpawnExt<N> for TestState
 where
     uint::Width<N>: uint::Storage,
 {
-    fn spawn(&mut self, _: U<N>, _: &[u64], _: &mut [u64]) {
+    fn spawn(&mut self, _: U<N>, _: &[Port], _: &[Port]) {
         unreachable!()
     }
 }
@@ -267,43 +268,40 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
     }
 
     impl Spawn<4> for State {
-        fn spawn<D: Dispatch<Self>>(
+        fn spawn<D: Dispatch>(
             &mut self,
             target: U<4>,
-            inputs: &[u64],
-            outputs: &mut [u64],
+            inputs: &[Port],
+            outputs: &[Port],
             dispatcher: &mut D,
         ) {
             match target.words() {
-                [42] => dispatcher.dispatch(self, 1, inputs, outputs),
-                [99] => outputs[0] = 17,
+                [42] => {
+                    self.increment();
+                    dispatcher.dispatch(1, inputs, outputs)
+                }
+                [99] => outputs[0].send(17u64),
                 _ => panic!("unexpected target"),
             }
         }
     }
 
     struct Backend;
-    impl Dispatch<State> for Backend {
-        fn dispatch(
-            &mut self,
-            state: &mut State,
-            component: usize,
-            inputs: &[u64],
-            outputs: &mut [u64],
-        ) {
+    impl Dispatch for Backend {
+        fn dispatch(&mut self, component: usize, inputs: &[Port], outputs: &[Port]) {
             assert_eq!(component, 1);
-            state.increment();
-            outputs.copy_from_slice(inputs);
+            outputs[0].publish(inputs[0].words());
         }
     }
 
     fn run<T: Counter + SpawnExt<4>>(state: &mut T) {
-        let mut out = [0];
         state.increment();
-        state.spawn(U::from_words([42]), &[5], &mut out);
-        assert_eq!(out, [5]);
-        state.spawn(U::from_words([99]), &[], &mut out);
-        assert_eq!(out, [17]);
+        let (tx, rx) = channel::<u64>();
+        state.spawn(U::from_words([42]), &[Port::ready(5u64)], &[tx.into()]);
+        assert_eq!(rx.get(), Some(5));
+        let (tx, rx) = channel::<u64>();
+        state.spawn(U::from_words([99]), &[], &[tx.into()]);
+        assert_eq!(rx.get(), Some(17));
         assert_eq!(state.visits(), 2);
     }
     run(&mut __Execution {

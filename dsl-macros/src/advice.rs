@@ -42,6 +42,21 @@ fn lane_width(widths: &mut Widths, ty: &mut Type, input: Option<Expr>) -> syn::R
     Ok(parse_quote!(<#ty as #dsl::AdviceValue>::N))
 }
 
+fn port_type(ty: &Type, name: &str) -> Option<Type> {
+    let Type::Path(p) = ty else { return None };
+    let last = p.path.segments.last()?;
+    if last.ident != name {
+        return None;
+    }
+    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
+        return None;
+    };
+    let syn::GenericArgument::Type(inner) = args.args.first()? else {
+        return None;
+    };
+    Some(inner.clone())
+}
+
 pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<TokenStream> {
     let Options { variant, config } = options;
     let cfg = &config.ident;
@@ -116,10 +131,19 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     if stateful {
         calls.push(quote!(__state));
     }
-    for (i, arg) in args.enumerate() {
+    let mut locals = Vec::new();
+    for arg in args {
+        let i = inputs.len();
         let FnArg::Typed(x) = arg else {
             return Err(syn::Error::new_spanned(arg, "expected a free function"));
         };
+        if port_type(&x.ty, "Sender").is_some() {
+            let index = locals.len();
+            let ty = &x.ty;
+            locals.push((quote::format_ident!("__local{index}"), ty.clone()));
+            calls.push(quote!(<#ty>::from_port(__locals[#index].clone())));
+            continue;
+        }
         let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
         if let Some(attr) = annotations.next() {
             if let Some(duplicate) = annotations.next() {
@@ -144,47 +168,100 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         calls.push(quote!(#borrow #dsl::decode_advice::<#ty>(__inputs[#i])));
     }
     let count = inputs.len();
-    let (outputs, len, write) = match &mut f.sig.output {
-        ReturnType::Default => (quote!([]), quote!(0), quote!()),
-        ReturnType::Type(_, ty) => match ty.as_mut() {
-            Type::Tuple(t) => {
-                let ns: Vec<_> = t
-                    .elems
-                    .iter_mut()
-                    .map(|ty| lane_width(&mut widths, ty, None))
-                    .collect::<syn::Result<_>>()?;
-                let n = ns.len();
-                let fields = (0..n).map(syn::Index::from);
-                (
-                    quote!([#(#ns),*]),
-                    quote!(#n),
-                    quote!(
-                        #(#dsl::encode_advice(__result.#fields, __outputs[#fields]);)*
-                    ),
-                )
-            }
-            Type::Array(a) => {
-                let n = lane_width(&mut widths, &mut a.elem, None)?;
-                let len = &a.len;
-                (
-                    quote!([#n;#len]),
-                    quote!(#len),
-                    quote!(
-                        for (value,words) in __result.into_iter().zip(__outputs){
-                            #dsl::encode_advice(value,words);
-                        }
-                    ),
-                )
-            }
-            ty => {
-                let n = lane_width(&mut widths, ty, None)?;
-                (
-                    quote!([#n]),
-                    quote!(1),
-                    quote!(#dsl::encode_advice(__result,__outputs[0]);),
-                )
-            }
+    let result_types: Vec<Type> = match &f.sig.output {
+        ReturnType::Default => vec![],
+        ReturnType::Type(_, ty) => match &**ty {
+            Type::Tuple(t) => t.elems.iter().cloned().collect(),
+            ty => vec![ty.clone()],
         },
+    };
+    let deferred = !locals.is_empty()
+        || result_types
+            .iter()
+            .any(|t| port_type(t, "Sender").is_some() || port_type(t, "Pending").is_some());
+    let mut local_types = vec![];
+    let mut returns = vec![];
+    let mut ports = vec![];
+    let mut senders = vec![];
+    let (outputs, len, write) = if deferred {
+        if !stateful {
+            return Err(syn::Error::new_spanned(
+                name,
+                "deferred values require stateful advice",
+            ));
+        }
+        let tuple = matches!(&f.sig.output,ReturnType::Type(_,ty) if matches!(**ty,Type::Tuple(_)));
+        let mut ns = vec![];
+        for (i, ty) in result_types.iter().enumerate() {
+            let index = syn::Index::from(i);
+            let value = if tuple {
+                quote!(__result.#index)
+            } else {
+                quote!(__result)
+            };
+            if port_type(ty, "Sender").is_some() {
+                local_types.push(quote!(#dsl::Local<#ty>));
+                returns.push(quote!(builder.local::<#ty>()));
+                senders.push(quote!(#dsl::Port::from(#value)));
+            } else {
+                let j = ns.len();
+                let pending = port_type(ty, "Pending");
+                let mut inner = pending.clone().unwrap_or_else(|| ty.clone());
+                ns.push(lane_width(&mut widths, &mut inner, None)?);
+                local_types.push(quote!(#dsl::AffineUN));
+                returns.push(quote!(__wires[#j]));
+                ports.push(if pending.is_some() {
+                    quote!(#dsl::Port::from(#value))
+                } else {
+                    quote!(#dsl::Port::ready(#value))
+                });
+            }
+        }
+        let n = ns.len();
+        (quote!([#(#ns),*]), quote!(#n), quote!())
+    } else {
+        match &mut f.sig.output {
+            ReturnType::Default => (quote!([]), quote!(0), quote!()),
+            ReturnType::Type(_, ty) => match ty.as_mut() {
+                Type::Tuple(t) => {
+                    let ns: Vec<_> = t
+                        .elems
+                        .iter_mut()
+                        .map(|ty| lane_width(&mut widths, ty, None))
+                        .collect::<syn::Result<_>>()?;
+                    let n = ns.len();
+                    let fields = (0..n).map(syn::Index::from);
+                    (
+                        quote!([#(#ns),*]),
+                        quote!(#n),
+                        quote!(
+                            #(#dsl::encode_advice(__result.#fields, __outputs[#fields]);)*
+                        ),
+                    )
+                }
+                Type::Array(a) => {
+                    let n = lane_width(&mut widths, &mut a.elem, None)?;
+                    let len = &a.len;
+                    (
+                        quote!([#n;#len]),
+                        quote!(#len),
+                        quote!(
+                            for (value,words) in __result.into_iter().zip(__outputs){
+                                #dsl::encode_advice(value,words);
+                            }
+                        ),
+                    )
+                }
+                ty => {
+                    let n = lane_width(&mut widths, ty, None)?;
+                    (
+                        quote!([#n]),
+                        quote!(1),
+                        quote!(#dsl::encode_advice(__result,__outputs[0]);),
+                    )
+                }
+            },
+        }
     };
     let mut infer = Vec::new();
     for p in &widths.params {
@@ -219,6 +296,41 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     let native = original.as_turbofish();
     let params = &widths.params;
     let extra = widths.extra.iter().map(|(_, n)| n);
+    if deferred {
+        let lc = locals.len();
+        let sc = senders.len();
+        let ids = locals.iter().map(|(id, _)| id).collect::<Vec<_>>();
+        let types = locals.iter().map(|(_, ty)| ty);
+        let (ret, values) = if sc == 0 {
+            (quote!([#dsl::AffineUN;#len]), quote!(__wires))
+        } else {
+            (quote!((#(#local_types,)*)), quote!((#(#returns,)*)))
+        };
+        return Ok(quote!{
+            #f
+            #[allow(non_camel_case_types)]
+            #vis struct #name {}
+            impl #name {
+                #[allow(non_snake_case)]
+                pub fn apply<#config>(builder:&mut #dsl::Builder<#cfg>,args:[#dsl::AffineUN;#count],#(#ids:#dsl::Local<#types>,)*)->#ret{
+                    #(#infer)*
+                    #(#checks)*
+                    let __locals=vec![#(builder.take_local(#ids)),*];
+                    let __wires=builder.advise(#dsl::Advice{
+                        path:concat!(module_path!(),"::",stringify!(#name)),
+                        stateful:true,widths:vec![#(#params,)* #(#extra,)*],
+                    },args,[#(#inputs),*],#outputs);
+                    builder.deferred_site(__locals);
+                    #values
+                }
+                #[doc(hidden)]
+                pub fn invoke #generics (#state_arg __inputs:[&[u64];#count],__locals:[#dsl::Port;#lc])->([#dsl::Port;#len],[#dsl::Port;#sc]) #where_clause {
+                    let __result=#name #native (#(#calls),*);
+                    ([#(#ports),*],[#(#senders),*])
+                }
+            }
+        }.into());
+    }
     Ok(quote!{
         #f
         #[allow(non_camel_case_types)]

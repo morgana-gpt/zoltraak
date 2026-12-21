@@ -10,9 +10,11 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
 To regenerate one program, pass its name to codegen. Each program has its
-own generated crates under `.local/`. All three use the same harness.
+own generated crates under `.local/`. All examples use the same harness.
 
 ```sh
+cargo xtask codegen ping_pong
+cargo run --release --locked --manifest-path examples/ping_pong/Cargo.toml --features no-alloc -- 4
 cargo xtask codegen ram
 cargo run --release --locked --manifest-path examples/ram/Cargo.toml --features no-alloc -- 4
 cargo xtask codegen left_shift
@@ -24,6 +26,8 @@ whole trace, including WG1, allocation, WG2 and cleanup. The harness warms
 up once and reports the mean and sample standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
 
+- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) runs a two-way
+  exchange between a caller and a child with a delayed second input.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
@@ -208,24 +212,25 @@ The [example state](../../examples/wg1/program/src/state.rs) also implements
 const ID_N: usize = ProgramConfig::COMPONENT_ID_N;
 
 impl Spawn<ID_N> for ProgramState {
-    fn spawn<D: Dispatch<Self>>(
+    fn spawn<D: Dispatch>(
         &mut self,
         target: U<ID_N>,
-        inputs: &[u64],
-        outputs: &mut [u64],
+        inputs: &[Port],
+        outputs: &[Port],
         dispatcher: &mut D,
     ) {
         let [id] = target.words();
         let component = usize::try_from(id).expect("component ID overflow");
-        dispatcher.dispatch(self, component, inputs, outputs);
+        dispatcher.dispatch(component, inputs, outputs);
     }
 }
 ```
 
 The example interprets a single limb as a registry index. A program can
-supply its own mapping. The dispatcher runs the selected compiled visit
-using the same program state and records the child. Returning without
-dispatch creates no child record. Any policy must still satisfy the circuit's
+supply its own mapping. Dispatch queues the child and returns immediately.
+Each port represents one logical lane, including multiword values. The
+runtime checks lane counts and widths when scheduling a child. A program
+can also supply an answer directly without creating a child record. Any policy must still satisfy the circuit's
 permutation constraints, including tuple multiplicities.
 
 Use `rcs::id!(branch)` in the DSL for an affine expression and
@@ -235,6 +240,43 @@ the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
 selected registry, or configuration values. Generated files stay untracked.
 
+### Partial inputs and outputs in WG1
+
+The [ping-pong program](../../examples/ping_pong/program/src/lib.rs) starts B
+with one ready input and one pending input. A keeps the sender for the
+second input. The stateful advice returns
+`(Pending<u64>, Sender<u64>, Pending<u64>)`.
+
+```rust
+let (x, send_y, z) = start_b::apply(b, [target, input]);
+let three = b.constant(6, &[3]);
+let y = b.apply(xor, (x, three));
+supply::apply(b, [x, y], send_y);
+let result = b.apply(shift_up, (z, 1));
+```
+
+At build time, `x` and `z` are ordinary `AffineUN` wires. The sender is a
+`Local<Sender<u64>>` consumed by the later advice site. Pass senders after
+the array of affine arguments. A sender has no witness slot or matrix column.
+
+B declares both outputs together with `b.outputs(&[x, z])`. WGC finds the
+inputs and stateful results needed by each expression (its preimage) and
+groups expressions with the same preimage. B's first group computes
+`x = 5 << 1 = 10` and publishes it. A sends `y = 10 ^ 3 = 9`. B's second
+group reuses the saved `x` and publishes `z = 10 ^ 9 = 3`. A returns 6.
+
+The [WG1 driver](../../witness-runtime/src/discovery.rs) runs one compiled
+group at a time on an explicit work stack. Newly enabled jobs take priority
+in publication order. Stateful sites within an instance run in declaration
+order. Completing an invocation releases the next site even when some
+results remain pending. Each site still waits for the values it actually
+reads. The program lends its mutable state only for a single group.
+
+A second publication or a stalled run with incomplete instances panics.
+WG1 records instances in spawn order, with resolved inputs and stateful
+results in declaration order. Temporary channels, ordering flags and
+cached values belong to WG1. WG2 uses the same record format as before.
+
 ## Advice values and component IDs
 
 `#[advice(pure)]` and `#[advice(stateful)]` accept values and shared
@@ -243,17 +285,17 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, Config, SpawnExt, U};
+use rcs::dsl::build::{advice, channel, Config, Pending, Port, SpawnExt, U};
 
 #[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
     #[width(C::COMPONENT_ID_N)] cid: U<N>,
     x: U<6>,
-) -> U<6> {
-    let mut out = [0];
-    state.spawn(cid, &x.words(), &mut out);
-    U::<6>::from_words(out)
+) -> Pending<U<6>> {
+    let (out, result) = channel();
+    state.spawn(cid, &[Port::ready(x)], &[out.into()]);
+    result
 }
 
 #[advice(pure)]
