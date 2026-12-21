@@ -22,7 +22,7 @@ pub struct Advice {
 pub(super) struct Site {
     pub decl: Advice,
     pub args: Vec<AffineUN>,
-    pub results: Vec<AffineUN>,
+    pub results: Vec<WitnessUN>,
 }
 impl<C> Builder<'_, C> {
     /// Used by the typed constructor emitted by #[advice].
@@ -47,6 +47,6 @@ impl<C> Builder<'_, C> {
             args: args.to_vec(),
             results: results.to_vec(),
         });
-        results
+        results.map(|x| x.expression)
     }
 }

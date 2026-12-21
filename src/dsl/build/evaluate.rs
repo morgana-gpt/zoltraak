@@ -13,7 +13,7 @@ impl Evaluation {
         result.resize(width(x.n).div_ceil(64), 0);
         for t in &expr.terms {
             let words = match t.source {
-                Source::Witness(loc) => c.witness.read(w, loc),
+                Source::Witness(x) => c.witness.read(w, x.location),
                 Source::Application(id, lane) => {
                     if !self.applications.contains_key(&id) {
                         let app = &c.ir.applications[id];

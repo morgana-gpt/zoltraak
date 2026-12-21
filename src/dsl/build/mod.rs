@@ -13,7 +13,7 @@ mod matrix;
 pub use super::registry::BuildComponent;
 use crate::E;
 pub use crate::{component_registry, id, literal_id};
-pub use layout::{Layout, Location};
+pub use layout::{Layout, TargetLocation, Witness, WitnessLocation};
 use layout::{check, width};
 pub use matrix::*;
 use std::{
@@ -53,11 +53,32 @@ impl AffineUN {
         self.n
     }
 }
+/// A slot in W and its identity expression, usable by later computations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WitnessUN {
+    pub location: WitnessLocation,
+    pub expression: AffineUN,
+}
+
+/// A write-only assignment to an image of W.
+///
+/// ```compile_fail
+/// use rcs::dsl::build::{BuiltComponent, TargetUN};
+/// fn witness_offset(component: &BuiltComponent, target: TargetUN) -> usize {
+///     component.witness.offset(target.location)
+/// }
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TargetUN {
+    pub location: TargetLocation,
+    pub expression: AffineUN,
+}
+
 /// Component terms are rooted at a witness allocation or a helper output.
 /// In an extracted definition the same term type uses a formal parameter index.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Source {
-    Witness(Location),
+    Witness(WitnessUN),
     Application(usize, usize),
 }
 pub type Expression = AffineExpr<Source>;
@@ -68,14 +89,15 @@ pub struct AffineApplication {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct Row {
-    pub abc: [AffineUN; 3],
-    pub location: Location,
+struct Product {
+    field: bool,
+    operands: [AffineUN; 2],
+    result: WitnessUN,
 }
 #[derive(Default, Debug)]
 pub struct Family {
-    pub layout: Layout,
-    pub rows: Vec<Row>,
+    pub layout: Layout<Image>,
+    pub rows: Vec<[TargetUN; 3]>,
 }
 
 #[derive(Debug, Default)]
@@ -83,9 +105,8 @@ struct ComponentIr {
     exprs: Vec<Expression>,
     defs: Vec<Arc<AffineDefinition>>,
     applications: Vec<AffineApplication>,
-    wires: HashMap<Location, AffineUN>,
-    inputs: Vec<AffineUN>,
-    products: Vec<(bool, Row)>,
+    inputs: Vec<WitnessUN>,
+    products: Vec<Product>,
     advice: Vec<Site>,
     outputs: Vec<AffineUN>,
 }
@@ -93,7 +114,7 @@ struct ComponentIr {
 pub struct BuiltComponent {
     owner: usize,
     ir: ComponentIr,
-    pub witness: Layout,
+    pub witness: Layout<Witness>,
     pub boolean: Family,
     pub field: Family,
     pub permutations: std::collections::BTreeMap<usize, Permutation>,
@@ -150,17 +171,16 @@ impl<'cfg, C> Builder<'cfg, C> {
     }
 
     pub fn input(&self, i: usize) -> AffineUN {
-        self.data.ir.inputs[i]
+        self.data.ir.inputs[i].expression
     }
-    fn push(&mut self, e: Expression) -> AffineUN {
-        let n = e.n;
-        let id = self.data.ir.exprs.len();
-        self.data.ir.exprs.push(e);
-        AffineUN {
+    fn push(&mut self, n: usize, make: impl FnOnce(AffineUN) -> Expression) -> AffineUN {
+        let x = AffineUN {
             owner: self.owner,
-            id,
+            id: self.data.ir.exprs.len(),
             n,
-        }
+        };
+        self.data.ir.exprs.push(make(x));
+        x
     }
     fn validate(&self, x: AffineUN) {
         assert_eq!(self.owner, x.owner, "foreign component handle");
@@ -172,29 +192,36 @@ impl<'cfg, C> Builder<'cfg, C> {
     }
     pub fn constant(&mut self, n: usize, v: &[u64]) -> AffineUN {
         check(n, v);
-        self.push(Expression {
+        self.push(n, |_| Expression {
             n,
             constant: v.to_vec(),
             terms: vec![],
         })
     }
-    fn source(&mut self, n: usize, source: Source) -> AffineUN {
-        self.push(Expression {
+    fn source(&mut self, n: usize, source: impl FnOnce(AffineUN) -> Source) -> AffineUN {
+        self.push(n, |x| Expression {
             n,
             constant: Vec::new(),
             terms: vec![AffineTerm {
-                source,
+                source: source(x),
                 src_offset: 0,
                 dst_offset: 0,
                 length: width(n),
             }],
         })
     }
-    fn witness(&mut self, n: usize) -> AffineUN {
-        let loc = self.data.witness.allocate(n);
-        let x = self.source(n, Source::Witness(loc));
-        self.data.ir.wires.insert(loc, x);
-        x
+    fn witness(&mut self, n: usize) -> WitnessUN {
+        let location = self.data.witness.allocate(n, Witness);
+        let expression = self.source(n, |expression| {
+            Source::Witness(WitnessUN {
+                location,
+                expression,
+            })
+        });
+        WitnessUN {
+            location,
+            expression,
+        }
     }
 
     #[doc(hidden)]
@@ -265,7 +292,7 @@ impl<'cfg, C> Builder<'cfg, C> {
                         AffineDefinition::Binary(b) => b.output_bits[i].ilog2() as usize,
                         AffineDefinition::FieldScale(_) => args[0].n,
                     },
-                    Source::Application(id, i),
+                    |_| Source::Application(id, i),
                 )
             })
             .collect();
@@ -277,21 +304,30 @@ impl<'cfg, C> Builder<'cfg, C> {
         if field {
             assert_eq!(width(x.n), self.field_bits)
         }
-        let result = z.unwrap_or_else(|| self.witness(x.n));
+        let result = z.unwrap_or_else(|| {
+            let result = self.witness(x.n);
+            self.data.ir.products.push(Product {
+                field,
+                operands: [x, y],
+                result,
+            });
+            result.expression
+        });
         self.equal(x, result);
-        let family = if field {
-            &mut self.data.field
+        let (family, image): (_, fn(usize) -> Image) = if field {
+            (&mut self.data.field, Image::Field)
         } else {
-            &mut self.data.boolean
+            (&mut self.data.boolean, Image::Boolean)
         };
-        let row = Row {
-            abc: [x, y, result],
-            location: family.layout.allocate(x.n),
-        };
-        family.rows.push(row);
-        if z.is_none() {
-            self.data.ir.products.push((field, row));
-        }
+        // All three images use the same row offset, allocated just once.
+        let row = family.layout.allocate(x.n, image(0));
+        family.rows.push(std::array::from_fn(|lane| TargetUN {
+            location: TargetLocation {
+                image: image(lane),
+                ..row
+            },
+            expression: [x, y, result][lane],
+        }));
         result
     }
     pub fn and(&mut self, x: AffineUN, y: AffineUN) -> AffineUN {
@@ -339,12 +375,19 @@ impl BuiltComponent {
         assert_eq!(self.owner, x.owner, "foreign component handle");
         &self.ir.exprs[x.id]
     }
-    fn location(&self, x: AffineUN) -> Location {
-        let Source::Witness(loc) = self.expression(x).terms[0].source else {
-            panic!("expected witness wire")
-        };
-        assert_eq!(self.ir.wires[&loc], x);
-        loc
+    /// Allocations in W. Physical order is determined by the finalized layout.
+    pub fn witnesses(&self) -> impl Iterator<Item = WitnessUN> + '_ {
+        self.ir
+            .inputs
+            .iter()
+            .copied()
+            .chain(
+                self.ir
+                    .advice
+                    .iter()
+                    .flat_map(|s| s.results.iter().copied()),
+            )
+            .chain(self.ir.products.iter().map(|p| p.result))
     }
     /// Reference witness for components without advice or child results.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
@@ -355,12 +398,17 @@ impl BuiltComponent {
         assert_eq!(inputs.len(), self.ir.inputs.len());
         let mut w = vec![0; self.witness.stride_words];
         for (&x, v) in self.ir.inputs.iter().zip(inputs) {
-            self.witness.write(&mut w, self.location(x), v)
+            self.witness.write(&mut w, x.location, v)
         }
         let mut cache = evaluate::Evaluation::default();
-        for &(field, Row { abc: [a, b, z], .. }) in &self.ir.products {
+        for &Product {
+            field,
+            operands: [a, b],
+            result,
+        } in &self.ir.products
+        {
             let p = multiply(field, &cache.read(self, a, &w), &cache.read(self, b, &w));
-            self.witness.write(&mut w, self.location(z), &p);
+            self.witness.write(&mut w, result.location, &p);
         }
         w
     }
@@ -371,7 +419,7 @@ impl BuiltComponent {
             .into_iter()
             .all(|(field, f)| {
                 f.rows.iter().all(|r| {
-                    let [a, b, z] = r.abc.map(|x| cache.read(self, x, w));
+                    let [a, b, z] = r.map(|x| cache.read(self, x.expression, w));
                     multiply(field, &a, &b) == z
                 })
             })

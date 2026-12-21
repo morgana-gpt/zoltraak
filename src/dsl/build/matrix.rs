@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default, Debug)]
 pub struct Side {
-    pub layout: Layout,
+    pub layout: Layout<Image>,
     /// Each tuple retains its logical positions after physical packing.
-    pub tuples: Vec<Vec<(AffineUN, Location)>>,
+    pub tuples: Vec<Vec<TargetUN>>,
 }
 #[derive(Debug)]
 pub struct Permutation {
@@ -31,8 +31,16 @@ impl<C> Builder<'_, C> {
             });
         assert_eq!(p.schema, schema, "incompatible permutation tuple");
         let s = &mut p.sides[side];
-        s.tuples
-            .push(tuple.iter().map(|&x| (x, s.layout.allocate(x.n))).collect());
+        let image = [Image::Left(domain), Image::Right(domain)][side];
+        s.tuples.push(
+            tuple
+                .iter()
+                .map(|&expression| TargetUN {
+                    location: s.layout.allocate(expression.n, image),
+                    expression,
+                })
+                .collect(),
+        );
     }
     pub fn left(&mut self, domain: usize, tuple: &[AffineUN]) {
         self.port(domain, 0, tuple)
@@ -64,61 +72,64 @@ pub struct Declaration<'a> {
     pub definitions: &'a [Arc<AffineDefinition>],
     pub applications: &'a [AffineApplication],
     pub expressions: &'a [Expression],
-    pub witness: &'a Layout,
+    pub witness: &'a Layout<Witness>,
     pub maps: BTreeMap<Image, Map>,
     pub permutations: &'a BTreeMap<usize, Permutation>,
     pub witness_bits: usize,
 }
 
 impl BuiltComponent {
-    pub fn declaration(&self) -> Declaration<'_> {
-        let mut maps = BTreeMap::new();
-        for (f, key) in [
-            (&self.boolean, Image::Boolean as fn(usize) -> Image),
-            (&self.field, Image::Field),
-        ] {
-            for lane in 0..3 {
-                let blocks = f
-                    .rows
-                    .iter()
-                    .map(|r| Block {
-                        bit: f.layout.offset(r.location),
-                        n: r.location.n,
-                        expression: r.abc[lane].id,
-                    })
-                    .collect();
-                maps.insert(
-                    key(lane),
-                    Map {
-                        bits: f.layout.bits,
-                        blocks,
-                    },
-                );
-            }
+    /// Each assignment carries its own image, independent of evaluation order.
+    pub fn targets(&self) -> impl Iterator<Item = TargetUN> + '_ {
+        self.boolean
+            .rows
+            .iter()
+            .chain(&self.field.rows)
+            .flatten()
+            .chain(
+                self.permutations
+                    .values()
+                    .flat_map(|p| &p.sides)
+                    .flat_map(|s| &s.tuples)
+                    .flatten(),
+            )
+            .copied()
+    }
+
+    pub fn image_layout(&self, image: Image) -> &Layout<Image> {
+        match image {
+            Image::Boolean(0..=2) => &self.boolean.layout,
+            Image::Field(0..=2) => &self.field.layout,
+            Image::Left(domain) => &self.permutations[&domain].sides[0].layout,
+            Image::Right(domain) => &self.permutations[&domain].sides[1].layout,
+            _ => panic!("invalid ABC lane"),
         }
-        for (&domain, p) in &self.permutations {
-            for (key, s) in [Image::Left(domain), Image::Right(domain)]
-                .into_iter()
-                .zip(&p.sides)
-            {
-                let blocks = s
-                    .tuples
-                    .iter()
-                    .flatten()
-                    .map(|(x, loc)| Block {
-                        bit: s.layout.offset(*loc),
-                        n: x.n,
-                        expression: x.id,
-                    })
-                    .collect();
-                maps.insert(
-                    key,
-                    Map {
-                        bits: s.layout.bits,
-                        blocks,
-                    },
-                );
-            }
+    }
+
+    pub fn declaration(&self) -> Declaration<'_> {
+        // Preserve empty images as well as populated ones.
+        let abc = (0..3).flat_map(|i| [Image::Boolean(i), Image::Field(i)]);
+        let ports = self
+            .permutations
+            .keys()
+            .flat_map(|&id| [Image::Left(id), Image::Right(id)]);
+        let mut maps = BTreeMap::new();
+        for image in abc.chain(ports) {
+            maps.insert(
+                image,
+                Map {
+                    bits: self.image_layout(image).bits,
+                    blocks: Vec::new(),
+                },
+            );
+        }
+        for target in self.targets() {
+            let loc = target.location;
+            maps.get_mut(&loc.image).unwrap().blocks.push(Block {
+                bit: self.image_layout(loc.image).offset(loc),
+                n: loc.n,
+                expression: target.expression.id,
+            });
         }
         Declaration {
             definitions: self.definitions(),
@@ -174,7 +185,7 @@ impl Declaration<'_> {
         for t in &expr.terms {
             let Some(bit) = t.source_bit(i) else { continue };
             match t.source {
-                Source::Witness(loc) => r.toggle(self.witness.offset(loc) + bit),
+                Source::Witness(w) => r.toggle(self.witness.offset(w.location) + bit),
                 Source::Application(id, lane) => {
                     let app = &self.applications[id];
                     let mut add = |arg: usize, j: usize, cache: &mut Expansion| {

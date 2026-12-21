@@ -248,6 +248,34 @@ In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
 index to `U<{witness::ID_N}>`. Regenerate WG1 after changing the width.
 Scheduler records store numeric indices and packed limbs.
 
+## Witness values and image destinations
+
+Component code uses `AffineUN` for all operands. The built component separates
+storage in the witness from assignments to matrix images.
+
+```rust
+let x = b.input(0);
+let y = b.input(1);
+let sum = b.apply(xor, (x, y));
+let z = b.and(sum, y);
+b.left(42, &[z, sum]);
+```
+
+Here `x`, `y` and `z` each occupy a witness slot. The expression `sum` feeds
+both Boolean A and the left permutation image without a witness slot of its
+own. Boolean C and the first tuple element both read the same `z`. Using
+`b.assert_and(sum, y, supplied)` instead writes the supplied expression to C
+without allocating a product or replacing the supplied value.
+
+- `component.witnesses()` yields each `WitnessUN` once. Use
+  `component.witness.offset(w.location)` for its bit offset in W.
+- `component.targets()` yields each `TargetUN` assignment. Its `expression`
+  is the value to write. Use `component.image_layout(t.location.image)`
+  and then `.offset(t.location)` for its bit offset in that image.
+
+The two location types are distinct. Use the offsets for placement regardless
+of the order in which the values become available.
+
 ## Field coefficients and exported matrices
 
 Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's

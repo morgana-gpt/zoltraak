@@ -41,7 +41,7 @@ impl BuiltProgram {
             let inputs: Vec<_> =
                 c.ir.inputs
                     .iter()
-                    .map(|&x| (c.witness.offset(c.location(x)), width(x.n)))
+                    .map(|&x| (c.witness.offset(x.location), width(x.location.n)))
                     .collect();
             writeln!(out,"Component {{ symbol: {symbol:?}, witness_bits: {}, inputs: &{inputs:?}, applications: &[",c.witness.bits).unwrap();
             for app in c.applications() {
@@ -56,7 +56,9 @@ impl BuiltProgram {
             out.push_str("], expressions: &[\n");
             for f in &c.ir.exprs {
                 formula(&mut out, width(f.n), &f.constant, &f.terms, |s| match s {
-                    Source::Witness(loc) => format!("Operand::Witness({})", c.witness.offset(loc)),
+                    Source::Witness(w) => {
+                        format!("Operand::Witness({})", c.witness.offset(w.location))
+                    }
                     Source::Application(id, lane) => format!("Operand::Application({id},{lane})"),
                 });
             }
@@ -72,9 +74,9 @@ impl BuiltProgram {
                     writeln!(
                         out,
                         "RowBlock {{ row: {}, count: {}, abc: {:?} }},",
-                        f.layout.offset(r.location) / bits,
-                        width(r.location.n) / bits,
-                        r.abc.map(|x| x.id)
+                        f.layout.offset(r[0].location) / bits,
+                        width(r[0].location.n) / bits,
+                        r.map(|x| x.expression.id)
                     )
                     .unwrap();
                 }
@@ -89,7 +91,7 @@ impl BuiltProgram {
                     for t in &s.tuples {
                         let entries: Vec<_> = t
                             .iter()
-                            .map(|(x, loc)| (s.layout.offset(*loc), x.id))
+                            .map(|x| (s.layout.offset(x.location), x.expression.id))
                             .collect();
                         writeln!(out, "&{entries:?},").unwrap();
                     }

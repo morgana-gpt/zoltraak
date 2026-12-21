@@ -106,8 +106,72 @@ fn constraints() {
     let mut bad = c.reference(&[&[1, 0], &[4, 2], &[3, 2]]);
     assert!(!c.satisfies(&bad));
     bad = w;
-    bad[c.witness.offset(c.location(t)) / 64] ^= 1;
+    let slot = c.witnesses().find(|w| w.expression == t).unwrap();
+    bad[c.witness.offset(slot.location) / 64] ^= 1;
     assert!(!c.satisfies(&bad));
+}
+
+#[test]
+fn witnesses_and_targets_have_independent_roles() {
+    let mut b = Builder::new(&(), &[7, 7]);
+    let (x, y) = (b.input(0), b.input(1));
+    let sum = b.apply(xor, (x, y));
+    let product = b.and(sum, y);
+    let [advised] = b.advise(
+        Advice {
+            path: "test::hint",
+            stateful: true,
+            widths: vec![],
+        },
+        [x],
+        [7],
+        [7],
+    );
+    b.assert_field_mul(product, y, advised);
+    b.left(42, &[sum, product]);
+    b.right(42, &[product, advised]);
+    let c = b.finish();
+
+    let witnesses: Vec<_> = c.witnesses().collect();
+    assert_eq!(witnesses.len(), 4);
+    for (i, expression) in [x, y, product, advised].into_iter().enumerate() {
+        let w = witnesses
+            .iter()
+            .find(|w| w.expression == expression)
+            .unwrap();
+        assert_eq!(c.witness.offset(w.location), 128 * i);
+        assert_eq!(
+            c.expression(expression).terms[0].source,
+            Source::Witness(*w)
+        );
+    }
+    use Image::*;
+    let stores: Vec<_> = c
+        .targets()
+        .map(|t| {
+            let image = t.location.image;
+            (
+                image,
+                c.image_layout(image).offset(t.location),
+                t.expression,
+            )
+        })
+        .collect();
+    assert_eq!(
+        stores,
+        [
+            (Boolean(0), 0, sum),
+            (Boolean(1), 0, y),
+            (Boolean(2), 0, product),
+            (Field(0), 0, product),
+            (Field(1), 0, y),
+            (Field(2), 0, advised),
+            (Left(42), 0, sum),
+            (Left(42), 128, product),
+            (Right(42), 0, product),
+            (Right(42), 128, advised),
+        ]
+    );
 }
 
 #[test]
@@ -116,7 +180,7 @@ fn packing() {
     let offsets: Vec<_> =
         c.ir.inputs
             .iter()
-            .map(|&x| c.witness.offset(c.location(x)))
+            .map(|&x| c.witness.offset(x.location))
             .collect();
     assert_eq!(offsets, [96, 0, 128, 112, 64, 136]);
     assert_eq!(

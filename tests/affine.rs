@@ -277,8 +277,9 @@ fn one_application_has_all_flattened_outputs() {
     assert_eq!(c.evaluate_outputs(&w), expected);
     let image = c.declaration().evaluate(Image::Right(9), &w);
     let side = &c.permutations[&9].sides[1];
-    for ((_, loc), value) in side.tuples[0].iter().zip(expected) {
-        assert_eq!(side.layout.read(&image, *loc), value);
+    for (target, value) in side.tuples[0].iter().zip(expected) {
+        assert_eq!(target.location.image, Image::Right(9));
+        assert_eq!(side.layout.read(&image, target.location), value);
     }
 }
 

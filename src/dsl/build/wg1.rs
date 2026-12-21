@@ -97,7 +97,7 @@ struct Emitter<'a> {
     out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
-    products: HashMap<usize, (bool, Row)>,
+    products: HashMap<usize, Product>,
     pure: HashMap<usize, usize>,
 }
 impl<'a> Emitter<'a> {
@@ -109,13 +109,13 @@ impl<'a> Emitter<'a> {
         let products = g
             .products
             .iter()
-            .map(|&(f, r)| (r.abc[2].id, (f, r)))
+            .map(|&p| (p.result.expression.id, p))
             .collect();
         let mut pure = HashMap::new();
         for (i, s) in g.advice.iter().enumerate() {
             if !s.decl.stateful {
                 for x in &s.results {
-                    pure.insert(x.id, i);
+                    pure.insert(x.expression.id, i);
                 }
             }
         }
@@ -136,12 +136,12 @@ impl<'a> Emitter<'a> {
         writeln!(
             self.out,
             " assert_eq!(inputs.len(), {}); assert_eq!(outputs.len(), {});",
-            words(&g.inputs),
+            g.inputs.iter().map(|x| limbs(x.expression)).sum::<usize>(),
             words(&g.outputs)
         )
         .unwrap();
         let mut i = 0;
-        for &x in &g.inputs {
+        for &WitnessUN { expression: x, .. } in &g.inputs {
             let end = i + limbs(x);
             if x.n < 6 {
                 writeln!(
@@ -195,7 +195,7 @@ impl<'a> Emitter<'a> {
             write!(inputs, "&v{},", x.id).unwrap();
         }
         let mut outputs = String::new();
-        for &x in &s.results {
+        for &WitnessUN { expression: x, .. } in &s.results {
             writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
             write!(outputs, "&mut v{},", x.id).unwrap();
         }
@@ -218,7 +218,7 @@ impl<'a> Emitter<'a> {
             s.decl.path
         )
         .unwrap();
-        for &x in &s.results {
+        for &WitnessUN { expression: x, .. } in &s.results {
             if s.decl.stateful {
                 writeln!(
                     self.out,
@@ -276,8 +276,12 @@ impl<'a> Emitter<'a> {
             self.advice(site);
             return;
         }
-        let rhs = if let Some(&(field, row)) = self.products.get(&x.id) {
-            let [a, b, _] = row.abc;
+        let rhs = if let Some(&Product {
+            field,
+            operands: [a, b],
+            ..
+        }) = self.products.get(&x.id)
+        {
             self.require(a);
             self.require(b);
             let (a, b) = (a.id, b.id);
@@ -309,8 +313,9 @@ impl<'a> Emitter<'a> {
         }
         for term in &expr.terms {
             let name = match term.source {
-                Source::Witness(loc) => {
-                    let wire = self.g.wires[&loc];
+                Source::Witness(WitnessUN {
+                    expression: wire, ..
+                }) => {
                     assert_ne!(wire, x, "missing witness producer");
                     self.require(wire);
                     format!("v{}", wire.id)
