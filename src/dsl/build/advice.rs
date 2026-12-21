@@ -1,7 +1,11 @@
 //! Static advice declarations and the WG1 state boundary.
 use super::*;
 
-pub use zoltraak_witness_runtime::discovery::{AdviceValue, Instance, Scheduler, Spawn};
+#[doc(hidden)]
+pub use zoltraak_witness_runtime::discovery::Execution as __Execution;
+pub use zoltraak_witness_runtime::discovery::{
+    AdviceValue, Dispatch, Instance, Scheduler, Spawn, SpawnExt,
+};
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as encode_advice};
 

@@ -20,7 +20,7 @@ use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
-pub use zoltraak_dsl_macros::{advice, affine, builder_extension, component};
+pub use zoltraak_dsl_macros::{advice, affine, builder_extension, component, state_extension};
 mod advice;
 pub use advice::*;
 mod evaluate;

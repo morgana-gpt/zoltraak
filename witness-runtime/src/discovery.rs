@@ -104,14 +104,51 @@ pub const fn component_id(table: &[(&str, usize)], symbol: &str) -> usize {
     panic!("component is absent from the generated witness registry")
 }
 
-/// Generated for the program's state. A child can use all the same capabilities.
-pub trait Spawn {
-    fn spawn<const N: usize>(&mut self, component: U<N>, inputs: &[u64], outputs: &mut [u64])
-    where
-        Width<N>: Storage;
+/// WG1 supplies a concrete dispatcher for the selected program.
+pub trait Dispatch<S> {
+    fn dispatch(&mut self, state: &mut S, component: usize, inputs: &[u64], outputs: &mut [u64]);
 }
 
-/// Discovery records owned by the generated execution. Generated code retains only the
+/// Program-defined interpretation of a target and policy for executing a child.
+pub trait Spawn<const N: usize>: Sized
+where
+    Width<N>: Storage,
+{
+    fn spawn<D: Dispatch<Self>>(
+        &mut self,
+        target: U<N>,
+        inputs: &[u64],
+        outputs: &mut [u64],
+        dispatcher: &mut D,
+    );
+}
+
+/// Capability available to advice when its program implements Spawn<N>.
+pub trait SpawnExt<const N: usize>
+where
+    Width<N>: Storage,
+{
+    fn spawn(&mut self, target: U<N>, inputs: &[u64], outputs: &mut [u64]);
+}
+
+/// Reborrow both halves for each nested visit. Neither borrow escapes WG1.
+#[doc(hidden)]
+pub struct Execution<'a, S, D> {
+    pub state: &'a mut S,
+    pub dispatcher: &'a mut D,
+}
+
+impl<const N: usize, S: Spawn<N>, D: Dispatch<S>> SpawnExt<N> for Execution<'_, S, D>
+where
+    Width<N>: Storage,
+{
+    #[inline]
+    fn spawn(&mut self, target: U<N>, inputs: &[u64], outputs: &mut [u64]) {
+        self.state.spawn(target, inputs, outputs, self.dispatcher);
+    }
+}
+
+/// Discovery records owned by the generated dispatcher. Generated code retains only the
 /// instance index across advice calls, so nested visits can grow the vector.
 #[derive(Default)]
 pub struct Scheduler {

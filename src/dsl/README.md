@@ -62,11 +62,54 @@ paths. The example keeps `call` and `components` public for their advice functio
   calling convention and defines the stateful advice that executes a child.
 
 Code generation writes the resolved `COMPONENT_IDS` table and visit functions
-to `.local/wg1-witness`. The generated `Execution` owns a `ProgramState` and
-a `Scheduler`. It implements `Spawn` and dereferences to the program state.
-The example library forwards `Log` through this mutable reference. Each
-`generate()` starts fresh. To reuse application data, pass the same
-`witness::Execution` to `witness::wg1(&mut execution, inputs, outputs)`.
+to `.local/wg1-witness`. Each `generate()` starts fresh. To reuse application
+data across runs, pass your own program state to
+`witness::wg1(&mut state, inputs, outputs)`. Each run gets fresh discovery
+records. For a single component test, `witness::wg1_at(&mut state, index,
+inputs, outputs)` starts directly at a resolved registry index. Both entry
+points use the program's spawning policy for nested calls.
+
+## State and spawning
+
+Mark a library capability with `#[state_extension]` to forward shared and
+mutable methods to the program state during discovery.
+
+```rust
+#[state_extension]
+pub trait Log {
+    fn append(&mut self, value: u64) -> u64;
+}
+```
+
+Implement `Log` directly on `ProgramState`. Advice can then use a bound such
+as `T: Log`. The state type needs no dispatcher parameter.
+
+The [example state](../../examples/wg1/program/src/state.rs) also implements
+`Spawn<ID_N>`. Only its `spawn` method is generic over the dispatcher.
+
+```rust
+const ID_N: usize = ProgramConfig::COMPONENT_ID_N;
+
+impl Spawn<ID_N> for ProgramState {
+    fn spawn<D: Dispatch<Self>>(
+        &mut self,
+        target: U<ID_N>,
+        inputs: &[u64],
+        outputs: &mut [u64],
+        dispatcher: &mut D,
+    ) {
+        let [id] = target.words();
+        let component = usize::try_from(id).expect("component ID overflow");
+        dispatcher.dispatch(self, component, inputs, outputs);
+    }
+}
+```
+
+The example interprets a single limb as a registry index. A program can
+supply its own mapping. The dispatcher runs the selected compiled visit
+using the same program state and records the child. Returning without
+dispatch creates no child record. Any policy must still satisfy the circuit's
+permutation constraints, including tuple multiplicities.
 
 Use `rcs::id!(branch)` in the DSL for an affine expression and
 `witness::id!(branch)` during execution for a compile-time `usize`.
@@ -83,10 +126,10 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, Config, Spawn, U};
+use rcs::dsl::build::{advice, Config, SpawnExt, U};
 
 #[advice(stateful, config = C: Config)]
-pub fn visit<const N: usize, T: Spawn>(
+pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
     #[width(C::COMPONENT_ID_N)] cid: U<N>,
     x: U<6>,
@@ -199,7 +242,7 @@ field backend supports only the default 128-bit field encoding.
 The program calls `visit::apply(b, [target, x])` inside `Call::call`.
 The ID is an `AffineUN` during build. For the configuration above, WG1 emits
 `visit::invoke::<4, _>` and the advice receives a `U<4>`. A computed ID of
-the same width works too. Generated `Execution` supplies the `Spawn` capability.
+the same width works too. `SpawnExt<N>` lets advice call `state.spawn` without handling the dispatcher.
 
 In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
 index to `U<{witness::ID_N}>`. Regenerate WG1 after changing the width.

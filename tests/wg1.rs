@@ -28,7 +28,9 @@ fn discovery() {
     assert!(generated.contains("Target::inputs().as_ref()"));
     assert!(!generated.contains("ProgramConfig"));
     assert!(!generated.contains("ProgramState"));
-    assert!(generated.contains("impl Spawn for Execution"));
+    assert!(generated.contains("impl Dispatch<State> for Dispatcher"));
+    assert!(!generated.contains("impl Spawn"));
+    assert!(!generated.contains("pub struct Execution"));
     assert!(generated.contains("fn visit_0(state:&mut Execution"));
     assert!(!generated.contains("impl_spawn!"));
     assert!(!generated.contains("__Wg1State_"));

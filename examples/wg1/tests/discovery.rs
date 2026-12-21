@@ -1,6 +1,6 @@
-use rcs::dsl::build::{Builder, Image, Instance, Program, Spawn};
+use rcs::dsl::build::{Builder, Image, Instance, Program};
 use wg1::{append, double};
-use witness::Execution;
+type State = <program::Target as Program>::State;
 
 use wg1::branch as renamed_branch;
 
@@ -13,7 +13,7 @@ fn nested_calls_and_state_reuse() {
     assert_eq!(outputs, [3, 3, 3]);
     assert_eq!(records.len(), 4);
     let mut out = [0; 3];
-    let mut state = Execution::default();
+    let mut state = State::default();
     assert_eq!(
         witness::wg1(&mut state, &[BRANCH as u64, 5], &mut out),
         records
@@ -51,14 +51,15 @@ fn nested_calls_and_state_reuse() {
     assert_eq!(records.len(), 2);
     assert_eq!(out, [4, 4, 5]);
 
-    let mut state = Execution::default();
+    let mut state = State::default();
     let mut result = [0; 7];
     let x = 0x12345678_9abcdef0_23456789_abcdef12u128;
     let scaled = rcs::E::new(x as u64, (x >> 64) as u64) * rcs::E::new(3, 5);
     let bits = scaled.c0 as u128 | ((scaled.c1 as u128) << 64);
     let v = ((bits << 63) ^ (bits >> 65)).rotate_left(64);
-    state.spawn(
-        witness::target(witness::id!(wg1::arithmetic)),
+    let records = witness::wg1_at(
+        &mut state,
+        witness::id!(wg1::arithmetic),
         &[x as u64, (x >> 64) as u64, 1, 0x1234],
         &mut result,
     );
@@ -66,7 +67,6 @@ fn nested_calls_and_state_reuse() {
         result,
         [v as u64, (v >> 64) as u64, 0, 0, 0, 0x1234 << 48, 0xedcb]
     );
-    let records = state.scheduler.take_records();
     assert_eq!(records[0].advice, &result[..3]);
     assert_eq!(state.log, [1, 77]);
 }
@@ -131,11 +131,12 @@ fn exported_images_match_sparse_rows() {
 
 #[test]
 fn typed_and_raw_specializations() {
-    let mut state = Execution::default();
+    let mut state = State::default();
     let x = 0xfedcba9876543210u64;
     let mut out = [0];
-    state.spawn(
-        witness::target(witness::id!(wg1::widths)),
+    witness::wg1_at(
+        &mut state,
+        witness::id!(wg1::widths),
         &[x, 0x4532, 0xa],
         &mut out,
     );

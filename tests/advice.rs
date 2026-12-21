@@ -1,6 +1,6 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, Spawn, U, advice, component, component_registry, uint,
+    AdviceValue, Builder, Config, SpawnExt, U, advice, component, component_registry, uint,
 };
 
 struct Ticket(u16);
@@ -50,17 +50,17 @@ impl<const N: usize> Config for TestConfig<N> {
 }
 
 struct TestState;
-impl Spawn for TestState {
-    fn spawn<const N: usize>(&mut self, _: U<N>, _: &[u64], _: &mut [u64])
-    where
-        uint::Width<N>: uint::Storage,
-    {
+impl<const N: usize> SpawnExt<N> for TestState
+where
+    uint::Width<N>: uint::Storage,
+{
+    fn spawn(&mut self, _: U<N>, _: &[u64], _: &mut [u64]) {
         unreachable!()
     }
 }
 
 #[advice(stateful, config = C: Config)]
-fn echo<T: Spawn, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_N)] x: U<N>) -> U<N> {
+fn echo<T: SpawnExt<N>, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_N)] x: U<N>) -> U<N> {
     x
 }
 
@@ -244,4 +244,70 @@ fn reject_wrong_width_from_program_specific_expression() {
     let mut b = Builder::new(&TestConfig::<4>, &[3, 6]);
     let args = [b.input(0), b.input(1)];
     read_half::apply(&mut b, args);
+}
+
+#[test]
+fn program_can_translate_a_target_or_answer_without_dispatch() {
+    use rcs::dsl::build::{__Execution, Dispatch, Spawn, state_extension};
+
+    #[state_extension]
+    trait Counter {
+        fn visits(&self) -> usize;
+        fn increment(&mut self);
+    }
+
+    struct State(usize);
+    impl Counter for State {
+        fn visits(&self) -> usize {
+            self.0
+        }
+        fn increment(&mut self) {
+            self.0 += 1;
+        }
+    }
+
+    impl Spawn<4> for State {
+        fn spawn<D: Dispatch<Self>>(
+            &mut self,
+            target: U<4>,
+            inputs: &[u64],
+            outputs: &mut [u64],
+            dispatcher: &mut D,
+        ) {
+            match target.words() {
+                [42] => dispatcher.dispatch(self, 1, inputs, outputs),
+                [99] => outputs[0] = 17,
+                _ => panic!("unexpected target"),
+            }
+        }
+    }
+
+    struct Backend;
+    impl Dispatch<State> for Backend {
+        fn dispatch(
+            &mut self,
+            state: &mut State,
+            component: usize,
+            inputs: &[u64],
+            outputs: &mut [u64],
+        ) {
+            assert_eq!(component, 1);
+            state.increment();
+            outputs.copy_from_slice(inputs);
+        }
+    }
+
+    fn run<T: Counter + SpawnExt<4>>(state: &mut T) {
+        let mut out = [0];
+        state.increment();
+        state.spawn(U::from_words([42]), &[5], &mut out);
+        assert_eq!(out, [5]);
+        state.spawn(U::from_words([99]), &[], &mut out);
+        assert_eq!(out, [17]);
+        assert_eq!(state.visits(), 2);
+    }
+    run(&mut __Execution {
+        state: &mut State(0),
+        dispatcher: &mut Backend,
+    });
 }

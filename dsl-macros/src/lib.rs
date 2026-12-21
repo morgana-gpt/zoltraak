@@ -240,6 +240,14 @@ pub fn builder_extension(options: TokenStream, item: TokenStream) -> TokenStream
     extension::expand(capability).unwrap_or_else(|e| e.into_compile_error().into())
 }
 
+/// Forward a state capability to the program state during discovery.
+#[proc_macro_attribute]
+pub fn state_extension(options: TokenStream, item: TokenStream) -> TokenStream {
+    parse_macro_input!(options as syn::parse::Nothing);
+    let capability = parse_macro_input!(item as syn::ItemTrait);
+    extension::state(capability).unwrap_or_else(|e| e.into_compile_error().into())
+}
+
 mod advice;
 mod widths;
 use advice::expand_advice;

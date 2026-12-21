@@ -1,10 +1,10 @@
 //! One argument and one result per call, matched on (target, argument, result).
 use crate::config::ProgramConfig;
-use rcs::dsl::build::{AffineUN, Builder, Config, Spawn, U, advice};
+use rcs::dsl::build::{AffineUN, Builder, Config, SpawnExt, U, advice};
 use wg1::Call;
 
 #[advice(stateful, config = C: Config)]
-pub fn visit<const N: usize, T: Spawn>(
+pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
     #[width(C::COMPONENT_ID_N)] target: U<N>,
     value: U<6>,

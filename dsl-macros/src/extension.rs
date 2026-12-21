@@ -1,4 +1,4 @@
-//! Turn a configuration capability into statically dispatched builder methods.
+//! Forward builder and state capabilities with static dispatch.
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{
@@ -26,10 +26,18 @@ fn builder_arg(arg: &FnArg) -> bool {
 }
 
 pub fn expand(capability: ItemTrait) -> Result<TokenStream> {
+    forward(capability, false)
+}
+
+pub fn state(capability: ItemTrait) -> Result<TokenStream> {
+    forward(capability, true)
+}
+
+fn forward(capability: ItemTrait, state: bool) -> Result<TokenStream> {
     if !capability.generics.params.is_empty() {
         return Err(Error::new_spanned(
             &capability.generics,
-            "put generic parameters on the builder methods",
+            "put generic parameters on individual methods",
         ));
     }
     let vis = &capability.vis;
@@ -39,10 +47,17 @@ pub fn expand(capability: ItemTrait) -> Result<TokenStream> {
     let mut methods = Vec::new();
     for item in &capability.items {
         let TraitItem::Fn(method) = item else {
-            return Err(Error::new_spanned(item, "expected a builder operation"));
+            return Err(Error::new_spanned(item, "expected a capability method"));
         };
         let mut sig = method.sig.clone();
-        if !sig.inputs.first().is_some_and(builder_arg) {
+        if state {
+            if !sig
+                .receiver()
+                .is_some_and(|r| r.reference.is_some() && r.colon_token.is_none())
+            {
+                return Err(Error::new_spanned(&sig, "expected &self or &mut self"));
+            }
+        } else if !sig.inputs.first().is_some_and(builder_arg) {
             return Err(Error::new_spanned(
                 &sig,
                 "expected b: &mut Builder<Self> as the first argument",
@@ -51,10 +66,12 @@ pub fn expand(capability: ItemTrait) -> Result<TokenStream> {
         if sig.asyncness.is_some() || sig.unsafety.is_some() {
             return Err(Error::new_spanned(
                 &sig,
-                "expected a safe synchronous builder operation",
+                "expected a safe synchronous operation",
             ));
         }
-        sig.inputs[0] = parse_quote!(&mut self);
+        if !state {
+            sig.inputs[0] = parse_quote!(&mut self);
+        }
         let mut args = Vec::new();
         for (i, arg) in sig.inputs.iter_mut().skip(1).enumerate() {
             let FnArg::Typed(arg) = arg else {
@@ -81,13 +98,26 @@ pub fn expand(capability: ItemTrait) -> Result<TokenStream> {
         let generics = (!params.is_empty()).then(|| quote!(::<#(#params),*>));
         let attrs = &method.attrs;
         signatures.push(quote!(#(#attrs)* #sig;));
+        let call = if state {
+            quote!(<__State as #name>::#op #generics(self.state, #(#args),*))
+        } else {
+            quote!(<__Config as #name>::#op #generics(self, #(#args),*))
+        };
         methods.push(quote! {
             #(#attrs)*
             #[inline]
             #sig {
-                <__Config as #name>::#op #generics(self, #(#args),*)
+                #call
             }
         });
+    }
+    if state {
+        return Ok(quote! {
+            #capability
+            impl<__State: #name, __Dispatcher> #name for ::rcs::dsl::build::__Execution<'_, __State, __Dispatcher> {
+                #(#methods)*
+            }
+        }.into());
     }
     Ok(quote! {
         #capability

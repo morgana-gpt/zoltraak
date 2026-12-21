@@ -11,14 +11,9 @@ pub trait Call: Config + Sized {
     fn receive(b: &mut Builder<Self>, id: AffineUN, args: [AffineUN; 1], results: [AffineUN; 1]);
 }
 
+#[state_extension]
 pub trait Log {
     fn append(&mut self, value: u64) -> u64;
-}
-
-impl<T: std::ops::DerefMut<Target: Log>> Log for T {
-    fn append(&mut self, value: u64) -> u64 {
-        self.deref_mut().append(value)
-    }
 }
 
 #[advice(stateful)]
