@@ -2,7 +2,7 @@ use program::{Memory, RamAccess, Target};
 use rcs::dsl::build::Program;
 
 #[test]
-fn trace_matches_both_permutations() {
+fn calls_and_memory_balance_in_one_permutation() {
     let mut memory = Memory::default();
     let records = witness::wg1(&mut memory, &[], &mut []);
     assert_eq!(memory.0, [(10, 0), (40, 2)]);
@@ -19,37 +19,39 @@ fn trace_matches_both_permutations() {
     let result = write(1);
     let images = result.images;
     assert_eq!(images, write(4).images);
-    assert_eq!(writer::DOMAINS, [0, 1]);
     // Width buckets can separate lanes of a tuple. Decode the actual images
     // using each component's logical tuple positions before comparing sides.
     let built = Target::build();
-    for (p, domain) in writer::DOMAINS.into_iter().enumerate() {
-        let mut tuples = [Vec::new(), Vec::new()];
-        for (component, range) in built.components.iter().zip(result.components) {
-            let permutation = &component.permutations[&domain];
-            for (side, layout) in permutation.sides.iter().enumerate() {
-                let width = range.stride.permutations[p][side];
-                for j in 0..range.count {
-                    let start = range.base.permutations[p][side] + j * width;
-                    let words = &images.permutations[p][side][start..start + width];
-                    for tuple in &layout.tuples {
-                        let data: Vec<_> = tuple
-                            .iter()
-                            .flat_map(|x| layout.layout.read(words, x.location))
-                            .collect();
-                        tuples[side].push(data);
-                    }
+    let mut tuples = [Vec::new(), Vec::new()];
+    for (component, range) in built.components.iter().zip(result.components) {
+        for (side, layout) in component.permutation.iter().enumerate() {
+            let width = range.stride.permutation[side];
+            for j in 0..range.count {
+                let start = range.base.permutation[side] + j * width;
+                let words = &images.permutation[side][start..start + width];
+                for tuple in &layout.tuples {
+                    let data: Vec<_> = tuple
+                        .iter()
+                        .flat_map(|x| layout.layout.read(words, x.location))
+                        .collect();
+                    tuples[side].push(data);
                 }
             }
         }
-        let [mut left, mut right] = tuples;
-        left.sort();
-        right.sort();
-        assert_eq!(left, right);
     }
+    let [mut left, mut right] = tuples;
+    left.sort();
+    right.sort();
+    assert_eq!(left, right);
+    assert_eq!(left.len(), 6);
     assert_eq!(
-        &*images.permutations[1][0],
-        &[0, 10, 1, 20, 1 + (1 << 32), 30, 1 + (2 << 32), 40]
+        &left[2..],
+        &[
+            vec![1, 0, 10],
+            vec![1, 1, 20],
+            vec![1, 1 + (1 << 32), 30],
+            vec![1, 1 + (2 << 32), 40]
+        ]
     );
 }
 

@@ -42,7 +42,8 @@ pub struct Component {
     pub expressions: &'static [Formula<Operand>],
     pub boolean: Abc,
     pub field: Abc,
-    pub permutations: &'static [Permutation],
+    pub left: Side,
+    pub right: Side,
 }
 pub struct Abc {
     pub rows: usize,
@@ -53,12 +54,6 @@ pub struct RowBlock {
     pub count: usize,
     /// Expression indices in A, B, C order.
     pub abc: [usize; 3],
-}
-pub struct Permutation {
-    pub domain: usize,
-    pub widths: &'static [usize],
-    pub left: Side,
-    pub right: Side,
 }
 pub struct Side {
     pub bits: usize,
@@ -135,20 +130,16 @@ impl Matrices {
                 }
                 out
             }
-            Image::Left(domain) | Image::Right(domain) => {
-                let p = c
-                    .permutations
-                    .iter()
-                    .find(|p| p.domain == domain)
-                    .expect("unknown permutation");
-                let side = if matches!(image, Image::Left(_)) {
-                    &p.left
+            Image::Left | Image::Right => {
+                let side = if image == Image::Left {
+                    &c.left
                 } else {
-                    &p.right
+                    &c.right
                 };
                 let mut out = vec![0; side.bits.div_ceil(64)];
                 for tuple in side.tuples {
-                    for (&(offset, i), &bits) in tuple.iter().zip(p.widths) {
+                    for &(offset, i) in *tuple {
+                        let bits = c.expressions[i].bits;
                         xor_bits(&mut out, offset, &read(i, &apps), 0, bits);
                     }
                 }

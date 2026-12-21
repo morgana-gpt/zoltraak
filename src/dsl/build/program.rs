@@ -1,5 +1,4 @@
 use super::*;
-use crate::{Error, Result};
 
 impl<C> Builder<'_, C> {
     pub fn outputs(&mut self, values: &[AffineUN]) {
@@ -26,6 +25,8 @@ pub trait Program {
 /// Linked component relations and layouts produced by a DSL build.
 pub struct BuiltProgram {
     pub root: usize,
+    /// Bits needed for the largest local slot ID across all components.
+    pub slot_bits: usize,
     pub(super) component_id_n: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
@@ -35,25 +36,16 @@ impl BuiltProgram {
     pub(in crate::dsl) fn link(
         root: usize,
         component_id_n: usize,
+        slot_bits: usize,
         entries: Vec<(&'static str, BuiltComponent)>,
-    ) -> Result<Self> {
+    ) -> Self {
         let (symbols, components) = entries.into_iter().unzip();
-        let p = Self {
+        Self {
             root,
+            slot_bits,
             component_id_n,
             components,
             symbols,
-        };
-        let mut schemas = HashMap::new();
-        for (id, c) in p.components.iter().enumerate() {
-            for (&domain, perm) in &c.permutations {
-                if *schemas.entry(domain).or_insert(&perm.schema) != &perm.schema {
-                    return Err(Error::Description(format!(
-                        "permutation {domain} tuple mismatch at component {id}"
-                    )));
-                }
-            }
         }
-        Ok(p)
     }
 }

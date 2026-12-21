@@ -28,13 +28,12 @@ fn verify(
             let (buffer, base, stride) = match image {
                 Image::Boolean(i) => (&images.boolean[i], range.base.boolean, range.stride.boolean),
                 Image::Field(i) => (&images.field[i], range.base.field, range.stride.field),
-                Image::Left(domain) | Image::Right(domain) => {
-                    let p = writer::DOMAINS.binary_search(&domain).unwrap();
-                    let side = usize::from(matches!(image, Image::Right(_)));
+                Image::Left | Image::Right => {
+                    let side = usize::from(matches!(image, Image::Right));
                     (
-                        &images.permutations[p][side],
-                        range.base.permutations[p][side],
-                        range.stride.permutations[p][side],
+                        &images.permutation[side],
+                        range.base.permutation[side],
+                        range.stride.permutation[side],
                     )
                 }
             };

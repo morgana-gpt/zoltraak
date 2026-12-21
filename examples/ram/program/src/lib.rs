@@ -1,8 +1,8 @@
-//! A two-access RAM trace with separate call and memory permutations.
+//! A two-access RAM trace with program-defined call and memory headers.
 use rcs::dsl::build::{primitives::*, *};
 
-const CALL: usize = 0;
-const MEMORY: usize = 1;
+const CALL: u64 = 0;
+const MEMORY: u64 = 1;
 const INITIAL: [u64; 2] = [10, 20];
 const FINAL: [(u64, u32); 2] = [(10, 0), (40, 2)];
 
@@ -41,9 +41,11 @@ pub fn ram(b: &mut Builder) {
 
     let before = b.apply(join, (idx, previous));
     let after = b.apply(join, (idx, time));
-    b.right(MEMORY, &[before, read]);
-    b.left(MEMORY, &[after, write]);
-    b.right(CALL, &[id!(ram), idx, read, write, time]);
+    let memory = b.constant(6, &[MEMORY]);
+    let call = b.constant(6, &[CALL]);
+    b.right(&[memory, before, read]);
+    b.left(&[memory, after, write]);
+    b.right(&[call, id!(ram), idx, read, write, time]);
     b.outputs(&[]);
 }
 
@@ -61,6 +63,8 @@ pub fn visit<T: SpawnExt<6>>(
 
 #[component(inputs = [])]
 pub fn entry(b: &mut Builder) {
+    let memory = b.constant(6, &[MEMORY]);
+    let call = b.constant(6, &[CALL]);
     for [idx, read, write, time] in [[1, 20, 30, 1], [1, 30, 40, 2]] {
         let args = [
             id!(ram),
@@ -70,7 +74,7 @@ pub fn entry(b: &mut Builder) {
             b.constant(5, &[time]),
         ];
         visit::apply(b, args);
-        b.left(CALL, &args);
+        b.left(&[&[call][..], &args].concat());
     }
     // This fixture fixes both boundaries in the component itself.
     for (idx, (start, (end, time))) in INITIAL.into_iter().zip(FINAL).enumerate() {
@@ -78,8 +82,8 @@ pub fn entry(b: &mut Builder) {
         let last = b.constant(6, &[idx as u64 | (u64::from(time) << 32)]);
         let start = b.constant(6, &[start]);
         let end = b.constant(6, &[end]);
-        b.left(MEMORY, &[first, start]);
-        b.right(MEMORY, &[last, end]);
+        b.left(&[memory, first, start]);
+        b.right(&[memory, last, end]);
     }
     b.outputs(&[]);
 }

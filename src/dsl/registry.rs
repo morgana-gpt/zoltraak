@@ -434,24 +434,47 @@ impl<R: Copy> Target<'_, R> {
         if (1usize << n) < required as usize {
             return Err(Error::Description("component ID width cannot represent registry".into()));
         }
-        let mut components = Vec::with_capacity(self.registry.len());
         let mut cache = super::build::AffineCache::default();
-        for (entry, definition) in self.specialize(config) {
+        let definitions = self.specialize(config);
+        let mut construct = |entry: &RegisteredComponent, definition: &ComponentDefinition<C>, bits, ids| {
             let ComponentDefinition::Build { inputs, build } = definition else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
             let mut builder = super::build::Builder::new(config, &[]);
+            builder.slots.linked = true;
+            builder.slots.bits = bits;
+            builder.slots.ids = ids;
             builder.allocate_inputs(&inputs(&builder));
             bind_ids(&mut builder);
-            *builder.affine_cache() = cache;
+            *builder.affine_cache() = std::mem::take(&mut cache);
             build(&mut builder);
             cache = std::mem::take(builder.affine_cache());
-            components.push((entry.id.0, builder.finish()));
+            Ok(builder)
+        };
+        // Discover all endpoints before resolving forward references. Reuse
+        // the first build directly for programs without named communication.
+        let mut components = Vec::with_capacity(definitions.len());
+        let mut declarations = Vec::with_capacity(definitions.len());
+        for (entry, definition) in &definitions {
+            let mut b = construct(entry, definition, 0, Vec::new())?;
+            declarations.push((entry.id.0, std::mem::take(&mut b.slots.requests)));
+            components.push((entry.id.0, b.finish()));
+        }
+        let (bits, resolved) = super::build::slots::resolve(&declarations)?;
+        if declarations.iter().any(|(_, requests)| !requests.is_empty()) {
+            components.clear();
+            for (((entry, definition), (_, expected)), ids) in definitions.iter().zip(declarations).zip(resolved) {
+                let b = construct(entry, definition, bits, ids)?;
+                if b.slots.requests != expected {
+                    return Err(Error::Description(format!("slot declarations changed between passes in {}", entry.symbol)));
+                }
+                components.push((entry.id.0, b.finish()));
+            }
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        super::build::BuiltProgram::link(root as usize, n, components)
+        Ok(super::build::BuiltProgram::link(root as usize, n, bits, components))
     }
 }
 

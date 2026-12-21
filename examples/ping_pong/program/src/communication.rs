@@ -2,11 +2,18 @@
 use rcs::dsl::build::*;
 use std::collections::BTreeMap;
 
-pub const MESSAGE: usize = 0;
+// The high bit separates messages from calls. Calls encode their length
+// so that appending zero arguments cannot alias a shorter call.
+fn call_tuple(b: &mut Builder<()>, tuple: &[AffineUN]) -> Vec<AffineUN> {
+    let header = b.constant(6, &[tuple.len() as u64]);
+    [&[header][..], tuple].concat()
+}
 
-/// The address occupies the first word, including for a zero-argument call.
-pub const fn call_domain(arity: usize) -> usize {
-    arity + 1
+fn message_header(b: &mut Builder<()>, slot: Slot, direction: Direction) -> AffineUN {
+    let endpoint = b.slot(slot, direction, &[6]);
+    let address = ((endpoint.component as u128) << b.slot_bits()) | endpoint.id as u128;
+    assert!(address < 1 << 63);
+    b.constant(6, &[(1 << 63) | address as u64])
 }
 
 /// A channel ID can be forwarded as a normal 64-bit call argument.
@@ -29,8 +36,8 @@ pub trait Communication: Config + Sized {
     fn new_channel(b: &mut Builder<Self>) -> Channel;
     fn call<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]);
     fn accept<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]);
-    fn send(b: &mut Builder<Self>, channel: Channel, value: AffineUN);
-    fn receive(b: &mut Builder<Self>, channel: Channel) -> AffineUN;
+    fn send(b: &mut Builder<Self>, slot: Slot, channel: Channel, value: AffineUN);
+    fn receive(b: &mut Builder<Self>, slot: Slot, channel: Channel) -> AffineUN;
 }
 
 impl Communication for () {
@@ -40,20 +47,24 @@ impl Communication for () {
     }
     fn call<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]) {
         register(b, tuple, concat!(module_path!(), "::Call"));
-        b.left(call_domain(N - 1), &tuple);
+        let packed = call_tuple(b, &tuple);
+        b.left(&packed);
     }
     fn accept<const N: usize>(b: &mut Builder<Self>, tuple: [AffineUN; N]) {
         register(b, tuple, concat!(module_path!(), "::Accept"));
-        b.right(call_domain(N - 1), &tuple);
+        let packed = call_tuple(b, &tuple);
+        b.right(&packed);
     }
-    fn send(b: &mut Builder<Self>, channel: Channel, value: AffineUN) {
+    fn send(b: &mut Builder<Self>, slot: Slot, channel: Channel, value: AffineUN) {
         let tuple = [channel.id(), value];
         publish::apply(b, tuple);
-        b.left(MESSAGE, &tuple);
+        let header = message_header(b, slot, Direction::Send);
+        b.left(&[header, channel.id(), value]);
     }
-    fn receive(b: &mut Builder<Self>, channel: Channel) -> AffineUN {
+    fn receive(b: &mut Builder<Self>, slot: Slot, channel: Channel) -> AffineUN {
         let [value] = subscribe::apply(b, [channel.id()]);
-        b.right(MESSAGE, &[channel.id(), value]);
+        let header = message_header(b, slot, Direction::Receive);
+        b.right(&[header, channel.id(), value]);
         value
     }
 }

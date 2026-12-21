@@ -18,8 +18,8 @@ fn check(b: &mut Builder) {
     b.assert_and(x, x, z);
     b.assert_field_mul(x, x, z);
     // The second tuple is ready earlier. Logical position must still win.
-    b.left(99, &[z]);
-    b.left(99, &[x]);
+    b.left(&[z]);
+    b.left(&[x]);
 }
 
 #[component(inputs = [])]
@@ -59,7 +59,7 @@ fn main() {
         assert_eq!(&*abc[1], &[1,0]);
         assert_eq!(&*abc[2], &[7,8]);
     }
-    assert_eq!(&*images.permutations[0][0], &[7,8,1,0]);
+    assert_eq!(&*images.permutation[0], &[7,8,1,0]);
 }
 "#;
     fs::write(fixture.join("src/main.rs"), program.emit_wg2() + main).unwrap();

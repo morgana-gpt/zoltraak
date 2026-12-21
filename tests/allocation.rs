@@ -17,13 +17,13 @@ fn stable_disjoint_ranges_in_each_buffer() {
         witness: 2,
         boolean: 0,
         field: 2,
-        permutations: [[1, 0], [0, 3]],
+        permutation: [1, 3],
     };
     let b = Layout {
         witness: 1,
         boolean: 4,
         field: 0,
-        permutations: [[2, 1], [1, 0]],
+        permutation: [2, 1],
     };
     let records = [3, 0, 2, 3, 0, 3].map(record);
     let plan = AllocationPlan::new(&[a, b, Layout::ZERO, b], &records);
@@ -35,7 +35,7 @@ fn stable_disjoint_ranges_in_each_buffer() {
             witness: 4,
             boolean: 0,
             field: 4,
-            permutations: [[2, 0], [0, 6]]
+            permutation: [2, 6]
         }
     );
     let mut storage = plan.allocate();
@@ -43,7 +43,7 @@ fn stable_disjoint_ranges_in_each_buffer() {
     assert_eq!(storage.field.each_ref().map(|s| s.len()), [4; 3]);
     assert_eq!(storage.boolean.each_ref().map(|s| s.len()), [12; 3]);
     let start = storage.witness.as_ptr();
-    let left = storage.permutations[0][0].as_ptr();
+    let left = storage.permutation[0].as_ptr();
     let mut batches = plan.batches(&mut storage);
     let mut first = batches.next().unwrap();
     let empty = batches.next().unwrap();
@@ -67,21 +67,21 @@ fn stable_disjoint_ranges_in_each_buffer() {
     assert_eq!(one.destinations.witness.as_ptr(), start.wrapping_add(4));
     assert_eq!(two.destinations.witness.as_ptr(), start.wrapping_add(5));
     assert_eq!(
-        one.destinations.permutations[0][0].as_ptr(),
+        one.destinations.permutation[0].as_ptr(),
         left.wrapping_add(2)
     );
     assert_eq!(
-        two.destinations.permutations[0][0].as_ptr(),
+        two.destinations.permutation[0].as_ptr(),
         left.wrapping_add(4)
     );
     assert_eq!(two.destinations.boolean.each_ref().map(|s| s.len()), [8; 3]);
-    assert_eq!(two.destinations.permutations[0][1].len(), 2);
-    assert!(two.destinations.permutations[1][1].is_empty());
+    assert_eq!(two.destinations.permutation[1].len(), 2);
+    assert!(empty.destinations.is_empty());
 }
 
 #[test]
-fn no_records_or_domains() {
-    let plan = AllocationPlan::new(&[Layout::<0>::ZERO], &[]);
+fn no_records() {
+    let plan = AllocationPlan::new(&[Layout::ZERO], &[]);
     let mut storage = plan.allocate();
     assert!(storage.witness.is_empty());
     assert!(plan.batches(&mut storage).next().is_none());
@@ -90,13 +90,13 @@ fn no_records_or_domains() {
 #[test]
 #[should_panic(expected = "unknown component ID")]
 fn reject_unknown_component() {
-    AllocationPlan::new(&[Layout::<0>::ZERO], &[record(1)]);
+    AllocationPlan::new(&[Layout::ZERO], &[record(1)]);
 }
 
 #[test]
 #[should_panic(expected = "witness layout overflow")]
 fn reject_overflow_before_allocating() {
-    let stride = Layout::<0> {
+    let stride = Layout {
         witness: usize::MAX,
         ..Layout::ZERO
     };
@@ -107,7 +107,7 @@ fn reject_overflow_before_allocating() {
 fn padded_instances_do_not_share_a_word() {
     let component = rcs::dsl::build::Builder::new(&(), &[4, 6]).finish();
     assert_eq!(component.witness.bits, 80);
-    let layout = Layout::<0> {
+    let layout = Layout {
         witness: component.witness.stride_words,
         ..Layout::ZERO
     };
@@ -123,7 +123,7 @@ fn padded_instances_do_not_share_a_word() {
 #[test]
 #[should_panic(expected = "destination too short")]
 fn fixed_size_borrow_cannot_cross_a_batch_boundary() {
-    let layout = Layout::<0> {
+    let layout = Layout {
         witness: 1,
         ..Layout::ZERO
     };

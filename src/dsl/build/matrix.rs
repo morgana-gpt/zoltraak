@@ -9,29 +9,14 @@ pub struct Side {
     /// Each tuple retains its logical positions after physical packing.
     pub tuples: Vec<Vec<TargetUN>>,
 }
-#[derive(Debug)]
-pub struct Permutation {
-    pub schema: Vec<usize>,
-    pub sides: [Side; 2],
-}
 impl<C> Builder<'_, C> {
-    fn port(&mut self, domain: usize, side: usize, tuple: &[AffineUN]) {
+    fn port(&mut self, side: usize, tuple: &[AffineUN]) {
         assert!(!tuple.is_empty(), "empty permutation tuple");
         for &x in tuple {
             self.validate(x)
         }
-        let schema: Vec<_> = tuple.iter().map(|x| x.n).collect();
-        let p = self
-            .data
-            .permutations
-            .entry(domain)
-            .or_insert_with(|| Permutation {
-                schema: schema.clone(),
-                sides: Default::default(),
-            });
-        assert_eq!(p.schema, schema, "incompatible permutation tuple");
-        let s = &mut p.sides[side];
-        let image = [Image::Left(domain), Image::Right(domain)][side];
+        let s = &mut self.data.permutation[side];
+        let image = [Image::Left, Image::Right][side];
         s.tuples.push(
             tuple
                 .iter()
@@ -42,11 +27,11 @@ impl<C> Builder<'_, C> {
                 .collect(),
         );
     }
-    pub fn left(&mut self, domain: usize, tuple: &[AffineUN]) {
-        self.port(domain, 0, tuple)
+    pub fn left(&mut self, tuple: &[AffineUN]) {
+        self.port(0, tuple)
     }
-    pub fn right(&mut self, domain: usize, tuple: &[AffineUN]) {
-        self.port(domain, 1, tuple)
+    pub fn right(&mut self, tuple: &[AffineUN]) {
+        self.port(1, tuple)
     }
 }
 
@@ -55,8 +40,8 @@ pub enum Image {
     Boolean(usize),
     /// Each group of 128 bits is one E element, c0 before c1.
     Field(usize),
-    Left(usize),
-    Right(usize),
+    Left,
+    Right,
 }
 #[derive(Debug)]
 pub struct Block {
@@ -74,7 +59,7 @@ pub struct Declaration<'a> {
     pub expressions: &'a [Expression],
     pub witness: &'a Layout<Witness>,
     pub maps: BTreeMap<Image, Map>,
-    pub permutations: &'a BTreeMap<usize, Permutation>,
+    pub permutation: &'a [Side; 2],
     pub witness_bits: usize,
 }
 
@@ -86,13 +71,7 @@ impl BuiltComponent {
             .iter()
             .chain(&self.field.rows)
             .flatten()
-            .chain(
-                self.permutations
-                    .values()
-                    .flat_map(|p| &p.sides)
-                    .flat_map(|s| &s.tuples)
-                    .flatten(),
-            )
+            .chain(self.permutation.iter().flat_map(|s| &s.tuples).flatten())
             .copied()
     }
 
@@ -100,8 +79,8 @@ impl BuiltComponent {
         match image {
             Image::Boolean(0..=2) => &self.boolean.layout,
             Image::Field(0..=2) => &self.field.layout,
-            Image::Left(domain) => &self.permutations[&domain].sides[0].layout,
-            Image::Right(domain) => &self.permutations[&domain].sides[1].layout,
+            Image::Left => &self.permutation[0].layout,
+            Image::Right => &self.permutation[1].layout,
             _ => panic!("invalid ABC lane"),
         }
     }
@@ -109,10 +88,7 @@ impl BuiltComponent {
     pub fn declaration(&self) -> Declaration<'_> {
         // Preserve empty images as well as populated ones.
         let abc = (0..3).flat_map(|i| [Image::Boolean(i), Image::Field(i)]);
-        let ports = self
-            .permutations
-            .keys()
-            .flat_map(|&id| [Image::Left(id), Image::Right(id)]);
+        let ports = [Image::Left, Image::Right];
         let mut maps = BTreeMap::new();
         for image in abc.chain(ports) {
             maps.insert(
@@ -137,7 +113,7 @@ impl BuiltComponent {
             expressions: &self.ir.exprs,
             witness: &self.witness,
             maps,
-            permutations: &self.permutations,
+            permutation: &self.permutation,
             witness_bits: self.witness.bits,
         }
     }

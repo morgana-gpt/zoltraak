@@ -227,7 +227,7 @@ fn shared_applications_feed_constraints_and_permutation_images() {
     assert_ne!(a, other);
     let cancel = b.apply(mix, (a, y));
     let z = b.and(cancel, other);
-    b.left(0, &[a, other, cancel, z]);
+    b.left(&[a, other, cancel, z]);
     b.outputs(&[a, other, cancel, z]);
     let c = b.finish();
     binary(&c, a).extract(mix_probe).unwrap();
@@ -247,7 +247,7 @@ fn shared_applications_feed_constraints_and_permutation_images() {
         5 & mix::native(12, 5),
     ];
     assert_eq!(c.evaluate_outputs(&w), expected.map(|v| vec![v]));
-    assert_eq!(d.evaluate(Image::Left(0), &w), expected);
+    assert_eq!(d.evaluate(Image::Left, &w), expected);
     assert_eq!(d.evaluate(Image::Boolean(0), &w), [5]);
     assert_eq!(d.evaluate(Image::Boolean(1), &w), [mix::native(12, 5)]);
     assert_eq!(d.evaluate(Image::Boolean(2), &w), [expected[3]]);
@@ -261,7 +261,7 @@ fn one_application_has_all_flattened_outputs() {
     let ([a, b1], (flag, n)) = b.apply(nested, (([args[0], args[1]], args[2]), args[3]));
     let results = [a, b1, flag, n];
     b.outputs(&results);
-    b.right(9, &results);
+    b.right(&results);
     let c = b.finish();
     binary(&c, n).extract(nested_probe).unwrap();
     assert_eq!(c.witness.bits, 161);
@@ -275,10 +275,10 @@ fn one_application_has_all_flattened_outputs() {
     let w = c.reference(&[&[12], &[3], &[1], &[9, 1]]);
     let expected = [vec![15], vec![3], vec![0], vec![!9u64, !1u64]];
     assert_eq!(c.evaluate_outputs(&w), expected);
-    let image = c.declaration().evaluate(Image::Right(9), &w);
-    let side = &c.permutations[&9].sides[1];
+    let image = c.declaration().evaluate(Image::Right, &w);
+    let side = &c.permutation[1];
     for (target, value) in side.tuples[0].iter().zip(expected) {
-        assert_eq!(target.location.image, Image::Right(9));
+        assert_eq!(target.location.image, Image::Right);
         assert_eq!(side.layout.read(&image, target.location), value);
     }
 }
@@ -295,7 +295,7 @@ fn wiring_across_limbs_and_non_native_widths() {
     let low = b.apply(zero_ext_low, (bits, 8));
     let result = b.apply(xor, (high, low));
     b.outputs(&[result]);
-    b.left(3, &[result]);
+    b.left(&[result]);
     let c = b.finish();
     binary(&c, shifted)
         .extract(|a| vec![shift_up::native::<8>(u(&a[0]), 69).words().to_vec()])
@@ -327,7 +327,7 @@ fn wiring_across_limbs_and_non_native_widths() {
         (high >> 64) as u64,
     ];
     assert_eq!(c.evaluate(result, &w), expected);
-    assert_eq!(c.declaration().evaluate(Image::Left(3), &w), expected);
+    assert_eq!(c.declaration().evaluate(Image::Left, &w), expected);
 }
 
 #[component(inputs=[6,6])]
@@ -428,8 +428,8 @@ fn field_scales_mix_both_limbs_before_slicing() {
     let scaled = b.field_scale(shifted, k);
     let (lo, hi) = b.apply(split, scaled);
     let z = b.field_mul(scaled, y);
-    b.left(3, &[hi, lo]);
-    b.right(3, &[lo, hi]);
+    b.left(&[hi, lo]);
+    b.right(&[lo, hi]);
     let c = b.finish();
     binary(&c, sum)
         .extract(|a| vec![xor::native::<7>(u(&a[0]), u(&a[1])).words().to_vec()])
@@ -459,8 +459,8 @@ fn field_scales_mix_both_limbs_before_slicing() {
     assert_eq!(c.evaluate(z, &w), [product.c0, product.c1]);
     let d = c.declaration();
     assert_eq!(d.evaluate(Image::Field(0), &w), [p.c0, p.c1]);
-    assert_eq!(d.evaluate(Image::Left(3), &w), [p.c1, p.c0]);
-    assert_eq!(d.evaluate(Image::Right(3), &w), [p.c0, p.c1]);
+    assert_eq!(d.evaluate(Image::Left, &w), [p.c1, p.c0]);
+    assert_eq!(d.evaluate(Image::Right, &w), [p.c0, p.c1]);
     assert!(c.satisfies(&w));
 }
 

@@ -4,21 +4,21 @@ use crate::discovery::Instance;
 use std::{array, mem::MaybeUninit};
 
 /// One entry per component. ABC share the same row numbering within a family.
-/// Permutation pairs are [left, right] in the generated domain order.
+/// Permutation images are [left, right].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Layout<const P: usize> {
+pub struct Layout {
     pub witness: usize,
     pub boolean: usize,
     pub field: usize,
-    pub permutations: [[usize; 2]; P],
+    pub permutation: [usize; 2],
 }
 
-impl<const P: usize> Layout<P> {
+impl Layout {
     pub const ZERO: Self = Self {
         witness: 0,
         boolean: 0,
         field: 0,
-        permutations: [[0; 2]; P],
+        permutation: [0; 2],
     };
 
     fn advance(self, stride: Self, count: usize) -> Self {
@@ -31,77 +31,72 @@ impl<const P: usize> Layout<P> {
             witness: add(self.witness, stride.witness),
             boolean: add(self.boolean, stride.boolean),
             field: add(self.field, stride.field),
-            permutations: array::from_fn(|p| {
-                array::from_fn(|s| add(self.permutations[p][s], stride.permutations[p][s]))
-            }),
+            permutation: array::from_fn(|s| add(self.permutation[s], stride.permutation[s])),
         }
     }
 }
 
 pub type Word = MaybeUninit<u64>;
 pub type Buffer = Box<[Word]>;
-pub type Buffers<const P: usize> = Images<Buffer, P>;
-pub type Destinations<'a, const P: usize> = Images<&'a mut [Word], P>;
+pub type Buffers = Images<Buffer>;
+pub type Destinations<'a> = Images<&'a mut [Word]>;
 
 /// The same image order for owned storage and disjoint mutable views.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Images<T, const P: usize> {
+pub struct Images<T> {
     pub witness: T,
     pub boolean: [T; 3],
     pub field: [T; 3],
-    pub permutations: [[T; 2]; P],
+    pub permutation: [T; 2],
 }
 
-impl<T, const P: usize> Images<T, P> {
-    pub fn map<U>(self, f: impl Fn(T) -> U) -> Images<U, P> {
+impl<T> Images<T> {
+    pub fn map<U>(self, f: impl Fn(T) -> U) -> Images<U> {
         Images {
             witness: f(self.witness),
             boolean: self.boolean.map(&f),
             field: self.field.map(&f),
-            permutations: self.permutations.map(|pair| pair.map(&f)),
+            permutation: self.permutation.map(f),
         }
     }
 }
 
-impl<const P: usize> Buffers<P> {
-    fn borrow(&mut self) -> Destinations<'_, P> {
+impl Buffers {
+    fn borrow(&mut self) -> Destinations<'_> {
         Images {
             witness: &mut self.witness,
             boolean: self.boolean.each_mut().map(Box::as_mut),
             field: self.field.each_mut().map(Box::as_mut),
-            permutations: self
-                .permutations
-                .each_mut()
-                .map(|pair| pair.each_mut().map(Box::as_mut)),
+            permutation: self.permutation.each_mut().map(Box::as_mut),
         }
     }
 }
 
-impl<'a, const P: usize> Destinations<'a, P> {
+impl<'a> Destinations<'a> {
     pub fn is_empty(&self) -> bool {
         self.witness.is_empty()
             && self
                 .boolean
                 .iter()
                 .chain(&self.field)
-                .chain(self.permutations.iter().flatten())
+                .chain(self.permutation.iter())
                 .all(|s| s.is_empty())
     }
 
     /// Remove a disjoint prefix from every image. Zero strides consume no words.
-    fn take(&mut self, size: Layout<P>) -> Self {
+    fn take(&mut self, size: Layout) -> Self {
         fn prefix<'a>(words: &mut &'a mut [Word], len: usize) -> &'a mut [Word] {
             words.split_off_mut(..len).expect("destination too short")
         }
-        let mut lengths = size.permutations.into_iter();
+        let mut lengths = size.permutation.into_iter();
         Self {
             witness: prefix(&mut self.witness, size.witness),
             boolean: self.boolean.each_mut().map(|s| prefix(s, size.boolean)),
             field: self.field.each_mut().map(|s| prefix(s, size.field)),
-            permutations: self.permutations.each_mut().map(|[left, right]| {
-                let [l, r] = lengths.next().unwrap();
-                [prefix(left, l), prefix(right, r)]
-            }),
+            permutation: self
+                .permutation
+                .each_mut()
+                .map(|s| prefix(s, lengths.next().unwrap())),
         }
     }
 }
@@ -116,27 +111,27 @@ pub fn take_words<'a, const N: usize>(image: &mut &'a mut [Word]) -> &'a mut [Wo
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ComponentRange<const P: usize> {
+pub struct ComponentRange {
     pub count: usize,
-    pub base: Layout<P>,
-    pub stride: Layout<P>,
+    pub base: Layout,
+    pub stride: Layout,
 }
 
 /// Stable counting sort of record indices. No inputs or advice are copied.
-pub struct AllocationPlan<const C: usize, const P: usize> {
-    components: [ComponentRange<P>; C],
+pub struct AllocationPlan<const C: usize> {
+    components: [ComponentRange; C],
     order: Box<[usize]>,
-    total: Layout<P>,
+    total: Layout,
 }
 
-pub struct Batch<'a, const P: usize> {
+pub struct Batch<'a> {
     pub component: usize,
     pub indices: &'a [usize],
-    pub destinations: Destinations<'a, P>,
-    stride: Layout<P>,
+    pub destinations: Destinations<'a>,
+    stride: Layout,
 }
 
-impl<'a, const P: usize> Batch<'a, P> {
+impl<'a> Batch<'a> {
     /// Split at an instance boundary for independent workers.
     pub fn split_at(mut self, index: usize) -> (Self, Self) {
         let (first, rest) = self.indices.split_at(index);
@@ -155,8 +150,8 @@ impl<'a, const P: usize> Batch<'a, P> {
     }
 }
 
-impl<const C: usize, const P: usize> AllocationPlan<C, P> {
-    pub fn new(layouts: &[Layout<P>; C], records: &[Instance]) -> Self {
+impl<const C: usize> AllocationPlan<C> {
+    pub fn new(layouts: &[Layout; C], records: &[Instance]) -> Self {
         let mut counts = [0usize; C];
         for record in records {
             *counts
@@ -195,25 +190,22 @@ impl<const C: usize, const P: usize> AllocationPlan<C, P> {
         }
     }
 
-    pub fn components(&self) -> &[ComponentRange<P>; C] {
+    pub fn components(&self) -> &[ComponentRange; C] {
         &self.components
     }
 
-    pub fn allocate(&self) -> Buffers<P> {
+    pub fn allocate(&self) -> Buffers {
         let alloc = Box::<[u64]>::new_uninit_slice;
         Images {
             witness: alloc(self.total.witness),
             boolean: array::from_fn(|_| alloc(self.total.boolean)),
             field: array::from_fn(|_| alloc(self.total.field)),
-            permutations: self.total.permutations.map(|pair| pair.map(alloc)),
+            permutation: self.total.permutation.map(alloc),
         }
     }
 
     /// Visit populated components in registry order with mutually disjoint slices.
-    pub fn batches<'a>(
-        &'a self,
-        buffers: &'a mut Buffers<P>,
-    ) -> impl Iterator<Item = Batch<'a, P>> {
+    pub fn batches<'a>(&'a self, buffers: &'a mut Buffers) -> impl Iterator<Item = Batch<'a>> {
         let mut remaining = buffers.borrow();
         let mut indices = self.order.as_ref();
         self.components

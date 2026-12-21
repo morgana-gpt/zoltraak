@@ -10,12 +10,14 @@ pub use program::{BuiltProgram, Program};
 mod export;
 pub mod matrices;
 mod matrix;
+pub(super) mod slots;
 pub use super::registry::BuildComponent;
 use crate::E;
 pub use crate::{component_registry, id, literal_id};
 pub use layout::{Layout, TargetLocation, Witness, WitnessLocation};
 use layout::{check, width};
 pub use matrix::*;
+pub use slots::{Direction, ResolvedSlot, Slot};
 use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
@@ -120,11 +122,12 @@ pub struct BuiltComponent {
     pub witness: Layout<Witness>,
     pub boolean: Family,
     pub field: Family,
-    pub permutations: std::collections::BTreeMap<usize, Permutation>,
+    pub permutation: [Side; 2],
 }
 pub struct Builder<'cfg, C> {
     owner: usize,
     config: &'cfg C,
+    pub(super) slots: slots::Slots,
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
@@ -145,6 +148,7 @@ impl<'cfg, C> Builder<'cfg, C> {
         let mut b = Self {
             owner,
             config,
+            slots: Default::default(),
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
@@ -154,7 +158,7 @@ impl<'cfg, C> Builder<'cfg, C> {
                 witness: Layout::default(),
                 boolean: Family::default(),
                 field: Family::default(),
-                permutations: Default::default(),
+                permutation: Default::default(),
             },
         };
         b.allocate_inputs(inputs);
@@ -349,10 +353,8 @@ impl<'cfg, C> Builder<'cfg, C> {
         self.data.witness.finish();
         self.data.boolean.layout.finish();
         self.data.field.layout.finish();
-        for p in self.data.permutations.values_mut() {
-            for s in &mut p.sides {
-                s.layout.finish();
-            }
+        for s in &mut self.data.permutation {
+            s.layout.finish();
         }
         self.data
     }

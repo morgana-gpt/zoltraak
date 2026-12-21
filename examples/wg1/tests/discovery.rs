@@ -108,7 +108,13 @@ fn exported_images_match_sparse_rows() {
     let arithmetic = &matrices.components[witness::id!(wg1::arithmetic)];
     assert_eq!(arithmetic.field.rows, 1);
     assert_eq!(arithmetic.boolean.rows, 16);
-    assert_eq!(arithmetic.permutations[0].widths, [1, 128, 16]);
+    assert_eq!(
+        arithmetic.left.tuples[0]
+            .iter()
+            .map(|&(_, i)| arithmetic.expressions[i].bits)
+            .collect::<Vec<_>>(),
+        [1, 128, 16]
+    );
     for (id, c) in built.components.iter().enumerate() {
         let d = c.declaration();
         let exported = &matrices.components[id];
@@ -162,9 +168,15 @@ fn generated_call_images_match_the_receiving_instances() {
     let [target, x] = program::Target::inputs();
     let entry_w = [x, x, entry.advice[0], entry.advice[1], target];
     let branch_w = [x, 2 * x, branch.advice[0], branch.advice[1]];
-    let call = &matrices.components[root].permutations[0];
-    assert_eq!(call.widths, [16, 64, 64]);
-    let (left, right) = (Image::Left(call.domain), Image::Right(call.domain));
+    let call = &matrices.components[root];
+    assert_eq!(
+        call.left.tuples[0]
+            .iter()
+            .map(|&(_, i)| call.expressions[i].bits)
+            .collect::<Vec<_>>(),
+        [16, 64, 64]
+    );
+    let (left, right) = (Image::Left, Image::Right);
     let outgoing = matrices.evaluate(root, left, &entry_w);
     assert_eq!(outgoing, [x, 3, BRANCH as u64]);
     assert_eq!(outgoing, matrices.evaluate(BRANCH, right, &branch_w));

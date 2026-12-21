@@ -32,7 +32,7 @@ These small fixtures include worker startup costs and generate no proof.
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
   [trace test](../../examples/ram/tests/trace.rs) compares the logical
-  tuples of both permutations after decoding the packed lanes.
+  call and memory tuples in one permutation after decoding the packed lanes.
 - [Left shift](../../examples/left_shift/program/src/lib.rs) shifts
   `0x0123456789abcdef` by 13. Pure advice supplies the mask. The component
   constrains its bits and multiplies the cleared input by the shift factor.
@@ -157,7 +157,7 @@ kernel masks unused bits and stores each complete word once. Only a successful
 run converts the boxed slices to initialized words, without copying.
 
 Inspect `result.images.witness`, `result.images.boolean`, `result.images.field`
-and `result.images.permutations`. Use `result.components` for per-component
+and `result.images.permutation`. Use `result.components` for per-component
 counts, bases and strides. The [writer tests](../../examples/wg1/tests/writer.rs)
 show how to compare each image to the exported matrices.
 
@@ -178,8 +178,8 @@ runs deliberately allocating pure advice on a background worker as a negative co
 ### Physical layout
 
 `writer::LAYOUTS` gives the strides in words for each registry index.
-`writer::DOMAINS[p]` identifies the domain of `result.images.permutations[p]`,
-whose two entries hold the left and right images. The allocator reserves one
+The two entries in `result.images.permutation` hold the uncompressed left
+and right images. The allocator reserves one
 contiguous boxed slice per image and one for the witness. For a given
 component and buffer, instance `j` starts at `base + j * stride`. Both
 values are available in `result.components`. Padding belongs to the instance.
@@ -261,8 +261,8 @@ to C, which sends its result directly to A.
 let [input, cx, cy, reply] = std::array::from_fn(|i| b.input(i));
 b.accept([id!(component_b), input, cx, cy, reply]);
 let x = b.apply(shift_up, (input, 1));
-b.send(Channel::from_id(cx), x);
-let y = b.receive(Channel::from_id(cy));
+b.send(Slot::Remote(component_a::ID, "x"), Channel::from_id(cx), x);
+let y = b.receive(Slot::Remote(component_a::ID, "y"), Channel::from_id(cy));
 b.call([id!(component_c), x, y, reply]);
 ```
 
@@ -270,8 +270,38 @@ The first element of each `call` or `accept` array is an affine logical
 address. Any number of 64-bit arguments may follow, including zero.
 The example uses const-generic static advice adapters for these arrays.
 The program's `Spawn` implementation maps addresses to registry indices.
-The permutation domain is one plus the argument count. Domain zero
-carries single-word messages.
+Each call has one left tuple and each acceptance has one right tuple.
+Reading component inputs and declaring communication slots add no tuples.
+
+A names its endpoints locally. B and C refer to A's names even when
+another component forwards the channel ID.
+
+```rust
+let x = b.receive(Slot::Local("x"), cx);
+b.send(Slot::Local("y"), cy, y);
+let z = b.receive(Slot::Local("reply"), reply);
+```
+
+Inside the communication implementation, `b.slot(slot, Direction::Send, &[6])`
+describes a send with one 64-bit payload. It returns the owning component's
+registry index and its local slot ID. A remote reference must match a local
+declaration with the opposite direction and identical payload widths.
+Names in a component get dense IDs in first-declaration order. Reusing
+a name in a loop reuses its ID. The runtime channel distinguishes exchanges.
+
+The registry first runs the builders with placeholder IDs and widths of
+zero, then rebuilds programs that use named slots with resolved values.
+Keep slot declarations independent of these placeholders. A changed
+declaration sequence fails the build. `b.slot_bits()` is the minimum
+number of bits needed for the largest local ID across the program.
+For A's three names it is two.
+
+The program chooses the tuple encoding. Here the high bit of a header
+marks messages, followed in the low bits by the owning component index
+shifted left by `b.slot_bits()` and the slot ID. Calls use the word count
+including the address as their header. The length distinguishes calls
+that differ only by trailing zero arguments. WG2 writes these tuples
+without transcript challenges.
 
 WGC treats all inputs as available at entry. Calls wait for the target
 and all arguments to resolve. A receive yields an `AffineUN` at build
@@ -405,13 +435,11 @@ fn branch<C: Call>(b: &mut Builder<C>) {
 
 The [program](../../examples/wg1/program/src/call.rs) implements `Call` for
 `ProgramConfig`. During the build, `b.call(target, [x])` forwards directly to
-`C::call(b, target, [x])`. The implementation reads the permutation domain
-from `b.config().call_perm_id`. Mutable advice state stays in WG1.
+`C::call(b, target, [x])`. Mutable advice state stays in WG1.
 
 The program implements `call` by applying its stateful `visit` advice and
 emitting the left tuple `[target, argument, result]`. The callee's `receive`
-emits the matching right tuple and declares its result. Only the program
-implementation selects the permutation domain. The root has no incoming call.
+emits the matching right tuple and declares its result. The root has no incoming call.
 
 ```rust
 impl Config for ProgramConfig {
@@ -444,7 +472,7 @@ let x = b.input(0);
 let y = b.input(1);
 let sum = b.apply(xor, (x, y));
 let z = b.and(sum, y);
-b.left(42, &[z, sum]);
+b.left(&[z, sum]);
 ```
 
 Here `x`, `y` and `z` each occupy a witness slot. The expression `sum` feeds
@@ -485,7 +513,10 @@ reference expander derives binary rows from the images of the basis vectors.
 `.local/wg1-witness/src/matrices.rs`. The example imports them as
 `witness::matrices::PROGRAM`. Component IDs index `PROGRAM.components`.
 Each component has separate Boolean and field ABC blocks, plus both sides
-of each permutation. Boolean rows count bits and field rows count elements.
+of one permutation. Each call to `b.left` or `b.right` adds one nonempty tuple.
+Tuples may differ in length and lane widths. The exported `left.tuples` and
+`right.tuples` store each lane’s bit offset and expression index in logical
+order. Read its width from `expressions[index].bits`. Boolean rows count bits and field rows count elements.
 Offsets in witness and permutation layouts count bits. Round each image
 up to whole words with zero padding. Each formula XORs its constant with
 its source ranges. An empty constant denotes zero.

@@ -82,24 +82,18 @@ impl BuiltProgram {
                 }
                 out.push_str("]},\n");
             }
-            out.push_str("permutations: &[\n");
-            for (domain, p) in &c.permutations {
-                let widths: Vec<_> = p.schema.iter().copied().map(width).collect();
-                writeln!(out, "Permutation {{ domain: {domain}, widths: &{widths:?},").unwrap();
-                for (name, s) in ["left", "right"].into_iter().zip(&p.sides) {
-                    writeln!(out, "{name}: Side {{ bits: {}, tuples: &[", s.layout.bits).unwrap();
-                    for t in &s.tuples {
-                        let entries: Vec<_> = t
-                            .iter()
-                            .map(|x| (s.layout.offset(x.location), x.expression.id))
-                            .collect();
-                        writeln!(out, "&{entries:?},").unwrap();
-                    }
-                    out.push_str("]},\n");
+            for (name, s) in ["left", "right"].into_iter().zip(&c.permutation) {
+                writeln!(out, "{name}: Side {{ bits: {}, tuples: &[", s.layout.bits).unwrap();
+                for t in &s.tuples {
+                    let entries: Vec<_> = t
+                        .iter()
+                        .map(|x| (s.layout.offset(x.location), x.expression.id))
+                        .collect();
+                    writeln!(out, "&{entries:?},").unwrap();
                 }
-                out.push_str("},\n");
+                out.push_str("]},\n");
             }
-            out.push_str("]},\n");
+            out.push_str("},\n");
         }
         out.push_str("]};\n");
         out

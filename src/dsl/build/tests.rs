@@ -128,8 +128,8 @@ fn witnesses_and_targets_have_independent_roles() {
         [7],
     );
     b.assert_field_mul(product, y, advised);
-    b.left(42, &[sum, product]);
-    b.right(42, &[product, advised]);
+    b.left(&[sum, product]);
+    b.right(&[product, advised]);
     let c = b.finish();
 
     let witnesses: Vec<_> = c.witnesses().collect();
@@ -166,10 +166,10 @@ fn witnesses_and_targets_have_independent_roles() {
             (Field(0), 0, product),
             (Field(1), 0, y),
             (Field(2), 0, advised),
-            (Left(42), 0, sum),
-            (Left(42), 128, product),
-            (Right(42), 0, product),
-            (Right(42), 128, advised),
+            (Left, 0, sum),
+            (Left, 128, product),
+            (Right, 0, product),
+            (Right, 128, advised),
         ]
     );
 }
@@ -248,10 +248,10 @@ fn declarations() {
     let f = b.field_mul(t, y);
     let previous = b.constant(6, &[0]);
     let time = b.constant(6, &[1]);
-    b.left(1, &[addr, time, lo]);
-    b.right(1, &[addr, previous, hi]);
-    b.left(2, &[x, f]);
-    b.right(2, &[x, f]);
+    b.left(&[addr, time, lo]);
+    b.right(&[addr, previous, hi]);
+    b.left(&[x, f]);
+    b.right(&[x, f]);
     let c = b.finish();
     probe(&c, lo, halves);
     probe(&c, reversed, concat);
@@ -277,7 +277,7 @@ fn declarations() {
     });
     let w = c.reference(&[&[7, 15], &[99, 23], &[42]]);
     let d = c.declaration();
-    assert_eq!(d.maps.len(), 10);
+    assert_eq!(d.maps.len(), 8);
     for (image, expr) in [
         (Image::Boolean(0), z),
         (Image::Boolean(1), x),
@@ -288,32 +288,31 @@ fn declarations() {
     ] {
         assert_eq!(d.evaluate(image, &w), c.evaluate(expr, &w));
     }
-    assert_eq!(d.evaluate(Image::Left(1), &w), [1, 7, 42]);
-    assert_eq!(d.evaluate(Image::Right(1), &w), [0, 15, 42]);
+    let left = d.evaluate(Image::Left, &w);
+    let right = d.evaluate(Image::Right, &w);
+    assert_eq!(&left[..4], &right[..4]);
+    assert_eq!(&left[4..], [1, 7, 42]);
+    assert_eq!(&right[4..], [0, 15, 42]);
     assert_eq!(
-        d.evaluate(Image::Left(2), &w),
-        d.evaluate(Image::Right(2), &w)
+        c.permutation[0]
+            .tuples
+            .iter()
+            .map(Vec::len)
+            .collect::<Vec<_>>(),
+        [3, 2]
     );
-}
-
-#[test]
-#[should_panic(expected = "incompatible permutation tuple")]
-fn tuple_mismatch() {
-    let mut b = Builder::new(&(), &[6, 5]);
-    b.left(1, &[b.input(0)]);
-    b.right(1, &[b.input(1)]);
 }
 
 #[component(inputs=[4,6])]
 fn child(b: &mut Builder) {
-    b.right(0, &[id!(child), b.input(0), b.input(1)]);
+    b.right(&[id!(child), b.input(0), b.input(1)]);
     b.outputs(&[b.input(1)]);
 }
 #[component(inputs=[4,6])]
 fn parent(b: &mut Builder) {
     let args = [b.input(0), b.input(1)];
     let r = b.input(1);
-    b.left(0, &[id!(child), args[0], r]);
+    b.left(&[id!(child), args[0], r]);
 }
 component_registry!(BUNDLE:[child as leaf]);
 component_registry!(ALL:[parent,...BUNDLE]);
@@ -339,7 +338,7 @@ fn relink() {
         assert!(c.ir.advice.is_empty());
         let w = c.reference(&[&[1], &[123]]);
         assert_eq!(
-            c.declaration().evaluate(Image::Right(0), &w),
+            c.declaration().evaluate(Image::Right, &w),
             [(1 - root) as u64, 123, 1]
         );
     }
@@ -387,7 +386,6 @@ fn component_inputs_and_registry_constants_follow_the_config() {
 trait RamConfig {
     fn address_n(&self) -> usize;
     fn value_n(&self) -> usize;
-    fn domain(&self) -> usize;
 }
 
 #[builder_extension]
@@ -405,7 +403,6 @@ where
 
 struct MemoryProgram {
     widths: Vec<usize>,
-    domain: usize,
 }
 impl Config for MemoryProgram {
     const COMPONENT_ID_N: usize = 4;
@@ -413,8 +410,7 @@ impl Config for MemoryProgram {
 }
 impl RamAccess for MemoryProgram {
     fn send<const N: usize>(b: &mut Builder<Self>, args: [AffineUN; N]) {
-        let config = b.config();
-        b.left(config.domain(), &args);
+        b.left(&args);
     }
 }
 impl RamConfig for MemoryProgram {
@@ -424,9 +420,6 @@ impl RamConfig for MemoryProgram {
     fn value_n(&self) -> usize {
         self.widths[1]
     }
-    fn domain(&self) -> usize {
-        self.domain
-    }
 }
 
 component_registry!(RAM: [ram_port]);
@@ -434,11 +427,17 @@ component_registry!(WITH_RAM: [child, ...RAM]);
 
 #[test]
 fn nested_registry_specializes_a_borrowed_program_config() {
-    for (widths, domain) in [(vec![3, 6], 9), (vec![5, 7], 12)] {
-        let cfg = MemoryProgram { widths, domain };
+    for widths in [vec![3, 6], vec![5, 7]] {
+        let cfg = MemoryProgram { widths };
         let program = WITH_RAM.target(ram_port::ID).build(&cfg).unwrap();
         let ram = &program.components[program.root];
-        assert_eq!(ram.permutations[&domain].schema, cfg.widths);
+        assert_eq!(
+            ram.permutation[0].tuples[0]
+                .iter()
+                .map(|x| x.expression.n())
+                .collect::<Vec<_>>(),
+            cfg.widths
+        );
     }
 }
 
@@ -447,7 +446,6 @@ fn nested_registry_specializes_a_borrowed_program_config() {
 fn reject_invalid_configured_input_before_component_body() {
     let cfg = MemoryProgram {
         widths: vec![usize::BITS as usize, 6],
-        domain: 3,
     };
     let _ = RAM.target(ram_port::ID).build(&cfg);
 }
@@ -477,4 +475,72 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
     assert!(!out.contains("::hint::invoke"));
     assert_eq!(out.matches("::pair::invoke").count(), 1);
     assert_eq!(out.matches(&format!("let v{}:", product.id)).count(), 1);
+}
+
+#[component(inputs = [6])]
+fn endpoint(b: &mut Builder) {
+    for name in ["x", "y", "z", "x"] {
+        b.slot(Slot::Local(name), Direction::Receive, &[6]);
+    }
+}
+
+#[component(inputs = [])]
+fn forward_slot(b: &mut Builder) {
+    let slot = b.slot(Slot::Remote(endpoint::ID, "z"), Direction::Send, &[6]);
+    let address = (slot.component << b.slot_bits()) | slot.id;
+    let header = b.constant(6, &[address as u64]);
+    b.left(&[header]);
+}
+
+#[test]
+fn slots_are_local_metadata_and_resolve_forward_references() {
+    let registry = component_registry!(forward_slot = 0, endpoint = 1);
+    let program = registry.target(forward_slot::ID).build(&()).unwrap();
+    assert_eq!(program.slot_bits, 2);
+    assert_eq!(
+        program.components[0]
+            .declaration()
+            .evaluate(Image::Left, &[]),
+        [6]
+    );
+    let receiver = &program.components[1];
+    assert_eq!(receiver.witness.bits, 64);
+    assert!(receiver.permutation.iter().all(|s| s.tuples.is_empty()));
+}
+
+#[component(inputs = [])]
+fn bad_slot(b: &mut Builder) {
+    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Receive, &[6]);
+}
+#[component(inputs = [])]
+fn bad_payload(b: &mut Builder) {
+    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Send, &[5]);
+}
+#[component(inputs = [])]
+fn conflicting(b: &mut Builder) {
+    b.slot(Slot::Local("x"), Direction::Send, &[5]);
+    b.slot(Slot::Local("x"), Direction::Send, &[6]);
+}
+#[component(inputs = [])]
+fn unstable_slots(b: &mut Builder) {
+    b.slot(Slot::Local("x"), Direction::Send, &[6]);
+    if b.slot_bits() == 0 {
+        b.slot(Slot::Local("y"), Direction::Send, &[6]);
+    }
+}
+
+#[test]
+fn reject_invalid_slot_interfaces() {
+    macro_rules! reject {
+        ($name:ident, $message:literal $(, $other:ident)*) => {{
+            let registry = component_registry!($name, $($other,)*);
+            let result = registry.target($name::ID).build(&());
+            assert!(matches!(result, Err(crate::Error::Description(s)) if s.contains($message)));
+        }};
+    }
+    reject!(forward_slot, "unknown slot");
+    reject!(bad_slot, "incompatible", endpoint);
+    reject!(bad_payload, "incompatible", endpoint);
+    reject!(conflicting, "conflicting");
+    reject!(unstable_slots, "changed between passes");
 }

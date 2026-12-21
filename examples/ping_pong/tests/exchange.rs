@@ -1,14 +1,34 @@
-use program::{
-    Event::*,
-    State,
-    communication::{Exchange, MESSAGE, call_domain},
-};
+use program::{Event::*, State, communication::Exchange};
 
-fn sorted<const N: usize>(words: &[u64]) -> Vec<[u64; N]> {
-    let (tuples, padding) = words.as_chunks::<N>();
-    assert!(padding.is_empty());
-    let mut rows = tuples.to_vec();
-    rows.sort_unstable();
+// Decode the emitted tuple boundaries independently of the packing code.
+fn rows(result: &writer::Witness) -> [Vec<Vec<u64>>; 2] {
+    let mut rows = [Vec::new(), Vec::new()];
+    for (component, range) in witness::matrices::PROGRAM
+        .components
+        .iter()
+        .zip(result.components)
+    {
+        for (side, layout) in [&component.left, &component.right].into_iter().enumerate() {
+            for j in 0..range.count {
+                let start = range.base.permutation[side] + j * range.stride.permutation[side];
+                for tuple in layout.tuples {
+                    rows[side].push(
+                        tuple
+                            .iter()
+                            .map(|&(bit, i)| {
+                                assert_eq!(component.expressions[i].bits, 64);
+                                assert_eq!(bit % 64, 0);
+                                result.images.permutation[side][start + bit / 64]
+                            })
+                            .collect(),
+                    );
+                }
+            }
+        }
+    }
+    for side in &mut rows {
+        side.sort();
+    }
     rows
 }
 
@@ -72,25 +92,28 @@ fn overlapping_delegated_responses() {
             threads,
             &writer::BalancedStaticScheduler,
         ))
-        .images
     };
-    let images = write(1);
-    assert_eq!(images, write(4));
-    assert_eq!(images.witness.len(), 28);
-    assert_eq!(writer::DOMAINS, [MESSAGE, call_domain(3), call_domain(4)]);
-    let [traffic, call_c, call_b] = &images.permutations;
-    for side in call_b {
-        assert_eq!(sorted(side), [[b, 5, 1, 2, 3], [b, 7, 4, 5, 6]]);
-    }
-    for side in call_c {
-        assert_eq!(sorted(side), [[c, 10, 9, 3], [c, 14, 11, 6]]);
-    }
-    for side in traffic {
-        assert_eq!(
-            sorted(side),
-            [[1, 10], [2, 9], [3, 3], [4, 14], [5, 11], [6, 5]]
-        );
-    }
+    let result = write(1);
+    assert_eq!(result.images, write(4).images);
+    assert_eq!(result.images.witness.len(), 28);
+    let [left, right] = rows(&result);
+    assert_eq!(left, right);
+    let m = (1u64 << 63) | ((a.component as u64) << 2);
+    assert_eq!(
+        left,
+        [
+            vec![4, c, 10, 9, 3],
+            vec![4, c, 14, 11, 6],
+            vec![5, b, 5, 1, 2, 3],
+            vec![5, b, 7, 4, 5, 6],
+            vec![m, 1, 10],
+            vec![m, 4, 14],
+            vec![m + 1, 2, 9],
+            vec![m + 1, 5, 11],
+            vec![m + 2, 3, 3],
+            vec![m + 2, 6, 5],
+        ]
+    );
 }
 
 #[test]
@@ -100,16 +123,15 @@ fn swapping_delegated_replies_breaks_call_and_message_balance() {
         unreachable!()
     };
     std::mem::swap(&mut first.inputs[2], &mut second.inputs[2]);
-    let images = writer::write(writer::allocate(
+    let result = writer::write(writer::allocate(
         &records,
         1,
         &writer::BalancedStaticScheduler,
-    ))
-    .images;
-    let [traffic, call_c, call_b] = &images.permutations;
-    assert_eq!(call_b[0], call_b[1]);
-    assert_ne!(sorted::<4>(&call_c[0]), sorted::<4>(&call_c[1]));
-    assert_ne!(sorted::<2>(&traffic[0]), sorted::<2>(&traffic[1]));
+    ));
+    let [left, right] = rows(&result);
+    assert_ne!(&left[..2], &right[..2]);
+    assert_eq!(&left[2..4], &right[2..4]);
+    assert_ne!(&left[4..], &right[4..]);
 }
 
 #[test]
@@ -169,9 +191,10 @@ fn call_arity_includes_empty_and_wide_payloads() {
         builder.call(tuple);
         builder.accept(tuple);
         let component = builder.finish();
-        let domain = call_domain(N - 1);
-        assert_ne!(domain, MESSAGE);
-        assert_eq!(component.permutations[&domain].schema, [6; N]);
+        for side in &component.permutation {
+            assert_eq!(side.tuples.len(), 1);
+            assert_eq!(side.tuples[0].len(), N + 1);
+        }
 
         let words = std::array::from_fn::<_, N, _>(|i| [i as u64 + 9]);
         let lanes = words.each_ref().map(|word| word.as_slice());

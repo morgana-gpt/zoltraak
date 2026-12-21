@@ -21,7 +21,7 @@ fn records(counts: &[usize]) -> Vec<Instance> {
 #[test]
 fn remainders_rotate_past_empty_components() {
     let records = records(&[7, 6, 0, 5, 3]);
-    let plan = AllocationPlan::new(&[Layout::<0>::ZERO; 5], &records);
+    let plan = AllocationPlan::new(&[Layout::ZERO; 5], &records);
     let d = Distribution::new(&plan, 4, &BalancedStaticScheduler);
     assert_eq!(d[0], [2, 2, 2, 1]);
     assert_eq!(d[1], [2, 1, 1, 2]);
@@ -51,7 +51,7 @@ impl Scheduler for Invalid {
 
 #[test]
 fn rejects_zero_threads_incomplete_duplicate_and_overflowing_assignments() {
-    let plan = AllocationPlan::new(&[Layout::<0>::ZERO], &records(&[1]));
+    let plan = AllocationPlan::new(&[Layout::ZERO], &records(&[1]));
     assert!(
         std::panic::catch_unwind(|| Distribution::new(&plan, 0, &BalancedStaticScheduler)).is_err()
     );
@@ -65,11 +65,11 @@ fn worker_and_caller_failures_join_every_sibling() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static DONE: AtomicUsize = AtomicUsize::new(0);
     let records = records(&[4]);
-    let plan = AllocationPlan::new(&[Layout::<0>::ZERO], &records);
+    let plan = AllocationPlan::new(&[Layout::ZERO], &records);
     for fail in [0, 1, 3] {
         DONE.store(0, Ordering::SeqCst);
         let write =
-            move |_: &[Instance], batch: zoltraak_witness_runtime::allocation::Batch<'_, 0>| {
+            move |_: &[Instance], batch: zoltraak_witness_runtime::allocation::Batch<'_>| {
                 if batch.indices[0] == fail {
                     panic!("deliberate writer failure");
                 }

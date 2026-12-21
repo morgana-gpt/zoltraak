@@ -78,8 +78,8 @@ pub fn arithmetic(b: &mut Builder) {
     let one = b.constant(7, &[1, 0]);
     let scaled = b.field_scale(x, rcs::E::new(3, 5));
     let p = b.field_mul(scaled, one);
-    b.left(17, &[y, scaled, mask]);
-    b.right(17, &[y, p, mask]);
+    b.left(&[y, scaled, mask]);
+    b.right(&[y, p, mask]);
     let u = b.apply(shift_up, (p, 63));
     let v = b.apply(shift_down, (p, 65));
     let w = b.apply(xor, (u, v));
@@ -111,7 +111,7 @@ pub fn widths(b: &mut Builder) {
     let x = b.apply(overlay, (b.input(0), b.input(1), b.input(2)));
     let shifted = b.apply(shift_up, (x, 4));
     let reversed = b.apply(reverse_bytes, (shifted, 6));
-    b.left(18, &[reversed]);
-    b.right(18, &[reversed]);
+    b.left(&[reversed]);
+    b.right(&[reversed]);
     b.outputs(&[reversed]);
 }

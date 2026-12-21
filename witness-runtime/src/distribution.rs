@@ -64,8 +64,8 @@ impl Scheduler for BalancedStaticScheduler {
 }
 
 impl Distribution {
-    pub fn new<const C: usize, const P: usize>(
-        plan: &AllocationPlan<C, P>,
+    pub fn new<const C: usize>(
+        plan: &AllocationPlan<C>,
         threads: usize,
         scheduler: &impl Scheduler,
     ) -> Self {
@@ -98,30 +98,30 @@ impl Distribution {
     }
 }
 
-struct Work<'a, const P: usize> {
+struct Work<'a> {
     records: &'a [Instance],
-    chunks: Vec<Batch<'a, P>>,
+    chunks: Vec<Batch<'a>>,
 }
 
-enum Command<const P: usize> {
+enum Command {
     Starting,
     Waiting,
-    Run(Work<'static, P>),
+    Run(Work<'static>),
     Stop,
 }
 
-struct Signal<const P: usize> {
-    command: Mutex<Command<P>>,
+struct Signal {
+    command: Mutex<Command>,
     changed: Condvar,
 }
 
-struct Worker<const P: usize> {
-    signal: Arc<Signal<P>>,
+struct Worker {
+    signal: Arc<Signal>,
     handle: Option<JoinHandle<()>>,
 }
 
-impl<const P: usize> Worker<P> {
-    fn start(write: impl for<'a> Fn(&[Instance], Batch<'a, P>) + Send + 'static) -> Self {
+impl Worker {
+    fn start(write: impl for<'a> Fn(&[Instance], Batch<'a>) + Send + 'static) -> Self {
         let signal = Arc::new(Signal {
             command: Mutex::new(Command::Starting),
             changed: Condvar::new(),
@@ -156,7 +156,7 @@ impl<const P: usize> Worker<P> {
         }
     }
 
-    fn submit(&self, work: Work<'static, P>) {
+    fn submit(&self, work: Work<'static>) {
         *self.signal.command.lock().unwrap() = Command::Run(work);
         self.signal.changed.notify_one();
     }
@@ -181,7 +181,7 @@ impl<const P: usize> Worker<P> {
     }
 }
 
-impl<const P: usize> Drop for Worker<P> {
+impl Drop for Worker {
     fn drop(&mut self) {
         let _ = self.join();
     }
@@ -189,20 +189,20 @@ impl<const P: usize> Drop for Worker<P> {
 
 /// Single-use team. Worker zero runs on the calling thread. Other threads
 /// wait for one handoff and then execute their lists without further locks.
-pub struct Workers<const P: usize> {
+pub struct Workers {
     // Nonempty assignments in component order, with the worker and chunk size fixed.
     assignments: Box<[(usize, usize)]>,
-    workers: Vec<Worker<P>>,
+    workers: Vec<Worker>,
     // Empty until run borrows the final buffers. Capacities are fixed in preparation.
-    lists: Vec<Vec<Batch<'static, P>>>,
+    lists: Vec<Vec<Batch<'static>>>,
 }
 
-impl<const P: usize> Workers<P> {
+impl Workers {
     pub fn prepare<const C: usize>(
-        plan: &AllocationPlan<C, P>,
+        plan: &AllocationPlan<C>,
         threads: usize,
         scheduler: &impl Scheduler,
-        write: impl for<'a> Fn(&[Instance], Batch<'a, P>) + Send + Copy + 'static,
+        write: impl for<'a> Fn(&[Instance], Batch<'a>) + Send + Copy + 'static,
     ) -> Self {
         let distribution = Distribution::new(plan, threads, scheduler);
         if threads == 1 {
@@ -233,10 +233,10 @@ impl<const P: usize> Workers<P> {
 
     pub fn run<'a, const C: usize>(
         self,
-        plan: &'a AllocationPlan<C, P>,
-        buffers: &'a mut Buffers<P>,
+        plan: &'a AllocationPlan<C>,
+        buffers: &'a mut Buffers,
         records: &'a [Instance],
-        write: impl for<'b> Fn(&[Instance], Batch<'b, P>),
+        write: impl for<'b> Fn(&[Instance], Batch<'b>),
     ) {
         let Self {
             assignments,
@@ -250,7 +250,7 @@ impl<const P: usize> Workers<P> {
             return;
         }
         let mut assignments = assignments.iter();
-        let mut lists: Vec<Vec<Batch<'a, P>>> = lists;
+        let mut lists: Vec<Vec<Batch<'a>>> = lists;
         for batch in plan.batches(buffers) {
             let mut rest = batch;
             // Bind the precomputed partitions only while the caller's buffers
@@ -270,7 +270,7 @@ impl<const P: usize> Workers<P> {
             // SAFETY: these disjoint reborrows are sent only inside run. No handle
             // escapes: all workers join before run returns, including on unwind
             // via Worker::drop. The callback is valid for arbitrary lifetimes.
-            let work = unsafe { std::mem::transmute::<Work<'a, P>, Work<'static, P>>(work) };
+            let work = unsafe { std::mem::transmute::<Work<'a>, Work<'static>>(work) };
             worker.submit(work);
         }
         for chunk in local {

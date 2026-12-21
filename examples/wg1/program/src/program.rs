@@ -12,10 +12,7 @@ impl Program for MyProgram {
     type Inputs = [u64; 2];
 
     fn build() -> BuiltProgram {
-        COMPONENTS
-            .target(root::ID)
-            .build(&ProgramConfig { call_perm_id: 42 })
-            .unwrap()
+        COMPONENTS.target(root::ID).build(&ProgramConfig).unwrap()
     }
 
     fn inputs() -> Self::Inputs {
