@@ -1,6 +1,7 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, HasComponentId, Spawn, U, advice, component, component_registry,
+    AdviceValue, Builder, Config, HasComponentId, HasSpawnId, Spawn, U, advice, component,
+    component_registry,
 };
 
 struct Ticket(u16);
@@ -26,7 +27,7 @@ fn lanes(x: U<8>, y: U<2>) -> (U<8>, U<2>, Ticket) {
 
 #[test]
 fn custom_values_preserve_ownership_and_encoding() {
-    let mut b = Builder::new(Config::default(), &[4, 4, 8, 2]);
+    let mut b = Builder::new(&(), &[4, 4, 8, 2]);
     let args = [b.input(0), b.input(1)];
     let results = pair::apply(&mut b, args);
     assert_eq!(results.map(|x| x.n()), [4, 4]);
@@ -43,8 +44,16 @@ fn custom_values_preserve_ownership_and_encoding() {
     assert_eq!(c, [u64::from(!12u16)]);
 }
 
+struct TestConfig(usize);
+impl HasComponentId for TestConfig {
+    fn component_id_n(&self) -> usize {
+        self.0
+    }
+}
+impl Config for TestConfig {}
+
 struct TestState;
-impl HasComponentId for TestState {
+impl HasSpawnId for TestState {
     type ComponentId = Ticket;
 }
 impl Spawn for TestState {
@@ -53,12 +62,12 @@ impl Spawn for TestState {
     }
 }
 #[advice(stateful)]
-fn echo<T: Spawn>(_: &mut T, x: T::ComponentId) -> <T as HasComponentId>::ComponentId {
+fn echo<T: Spawn>(_: &mut T, x: T::ComponentId) -> <T as HasSpawnId>::ComponentId {
     x
 }
 #[test]
 fn associated_id_on_both_sides() {
-    let mut b = Builder::new(Config::for_state::<TestState>(), &[4]);
+    let mut b = Builder::new(&TestConfig(Ticket::N), &[4]);
     let arg = b.input(0);
     let [x] = echo::apply(&mut b, [arg]);
     assert_eq!(x.n(), 4);
@@ -75,11 +84,7 @@ fn a1(_: &mut Builder) {}
 fn a2(_: &mut Builder) {}
 #[test]
 fn reject_registry_overflow_before_linking() {
-    struct Small;
-    impl HasComponentId for Small {
-        type ComponentId = bool;
-    }
-    let cfg = Config::for_state::<Small>();
+    let cfg = &TestConfig(bool::N);
     assert!(
         component_registry!(a0, a1,)
             .target(a0::ID)

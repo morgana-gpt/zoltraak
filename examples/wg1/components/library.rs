@@ -1,6 +1,10 @@
 use rcs::dsl::build::primitives::*;
 use rcs::dsl::build::*;
 
+pub trait HasCallPermutation {
+    fn call_perm_id(&self) -> usize;
+}
+
 pub trait Log {
     fn append(&mut self, value: u64) -> u64;
 }
@@ -44,12 +48,12 @@ pub fn branch(b: &mut Builder) {
     b.outputs(&[sum]);
 }
 
-#[component(inputs=[config.component_id_n,6])]
-pub fn root(b: &mut Builder) {
+#[component(inputs=[cfg.component_id_n(), 6])]
+pub fn root<C: HasComponentId + HasCallPermutation>(cfg: &C, b: &mut Builder) {
     let target = b.input(0);
     let x = b.input(1);
     let [unused_value] = unused::apply(b, [x]);
-    b.left(42, &[unused_value]);
+    b.left(cfg.call_perm_id(), &[unused_value]);
     let [r] = visit::apply(b, [target, x]);
     let [last] = append::apply(b, [r]);
     b.outputs(&[r, r, last]);

@@ -84,31 +84,30 @@ impl ComponentId {
 }
 
 #[doc(hidden)]
-#[derive(Clone, Copy)]
 pub struct RegisteredComponent<C> {
     id: ComponentId,
     symbol: &'static str,
     pinned: Option<usize>,
-    build: fn(C) -> ComponentDefinition,
+    build: fn(&C) -> ComponentDefinition<C>,
 }
 
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
-pub enum ComponentDefinition {
+pub enum ComponentDefinition<C> {
     Build {
-        init: fn(super::build::Config) -> super::build::Builder,
-        build: fn(&mut super::build::Builder),
+        inputs: Vec<usize>,
+        build: fn(&C, &mut super::build::Builder),
     },
     Dsl(Definition),
     Native(NativeDefinition),
 }
 
-impl From<Definition> for ComponentDefinition {
+impl<C> From<Definition> for ComponentDefinition<C> {
     fn from(value: Definition) -> Self {
         Self::Dsl(value)
     }
 }
 
-impl From<NativeDefinition> for ComponentDefinition {
+impl<C> From<NativeDefinition> for ComponentDefinition<C> {
     fn from(value: NativeDefinition) -> Self {
         Self::Native(value)
     }
@@ -119,20 +118,18 @@ impl<C> RegisteredComponent<C> {
         id: ComponentId,
         symbol: &'static str,
         pinned: Option<usize>,
-        build: fn(C) -> ComponentDefinition,
+        build: fn(&C) -> ComponentDefinition<C>,
     ) -> Self {
         Self { id, symbol, pinned, build }
     }
 }
 
 #[doc(hidden)]
-#[derive(Clone, Copy)]
 pub enum RegistryEntry<'a, C> {
     Component(RegisteredComponent<C>),
     Registry(ComponentRegistry<'a, C>),
 }
 
-#[derive(Clone, Copy)]
 pub struct ComponentRegistry<'a, C> {
     #[doc(hidden)]
     pub entries: &'a [RegistryEntry<'a, C>],
@@ -144,7 +141,22 @@ enum Conflict {
     DuplicatePin(ComponentId, ComponentId, usize),
 }
 
-impl<'a, C: Copy> ComponentRegistry<'a, C> {
+// Entries only store references and function pointers. The program configuration
+// itself may own tables and need not implement Clone or Copy.
+impl<C> Copy for RegisteredComponent<C> {}
+impl<C> Clone for RegisteredComponent<C> {
+    fn clone(&self) -> Self { *self }
+}
+impl<C> Copy for RegistryEntry<'_, C> {}
+impl<C> Clone for RegistryEntry<'_, C> {
+    fn clone(&self) -> Self { *self }
+}
+impl<C> Copy for ComponentRegistry<'_, C> {}
+impl<C> Clone for ComponentRegistry<'_, C> {
+    fn clone(&self) -> Self { *self }
+}
+
+impl<'a, C> ComponentRegistry<'a, C> {
     pub const fn len(self) -> usize {
         let mut count = 0;
         let mut i = 0;
@@ -301,13 +313,13 @@ pub struct Target<'a, C> {
     root: ComponentId,
 }
 
-impl<'a, C: Copy> Target<'a, C> {
+impl<'a, C> Target<'a, C> {
     pub(crate) fn registry(&self) -> ComponentRegistry<'a, C> {
         self.registry
     }
 }
 
-impl<C: Copy> Target<'_, C> {
+impl<C> Target<'_, C> {
     fn resolve(self) -> Result<(u32, Vec<RegisteredComponent<C>>, RegistryScope)> {
         if let Some(conflict) = self.registry.conflict() {
             let description = match conflict {
@@ -339,7 +351,7 @@ impl<C: Copy> Target<'_, C> {
     pub fn compile(self, config: C, externals: Vec<External>) -> Result<Program> {
         let (root, entries, _scope) = self.resolve()?;
         let definitions = entries.into_iter()
-            .map(|entry| Ok(match (entry.build)(config) {
+            .map(|entry| Ok(match (entry.build)(&config) {
                 ComponentDefinition::Build { .. } => return Err(Error::Description("use target.build for affine components".into())),
                 ComponentDefinition::Dsl(definition) => LinkComponent::Dsl(definition),
                 ComponentDefinition::Native(definition) => LinkComponent::Native(definition),
@@ -363,7 +375,7 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
         let ctx = ctx.as_mut().expect("component requires linked registry");
-        let n = builder.config().component_id_n;
+        let n = builder.component_id_n();
         let mut words = vec![0; (1usize << n).div_ceil(64)];
         ctx.handles = (0..ctx.ids.len()).map(|i| {
             words[0] = i as u64;
@@ -372,10 +384,10 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
     });
 }
 
-impl Target<'_, bool> {
-    pub fn build(self, config: super::build::Config) -> Result<super::build::Program> {
+impl<C: super::build::Config> Target<'_, C> {
+    pub fn build(self, config: &C) -> Result<super::build::Program> {
         let (root, entries, _scope) = self.resolve()?;
-        let n = config.component_id_n;
+        let n = config.component_id_n();
         let required = usize::BITS - entries.len().saturating_sub(1).leading_zeros();
         if n >= usize::BITS as usize || (1usize << n) < required as usize {
             return Err(Error::Description("component ID width cannot represent registry".into()));
@@ -383,20 +395,20 @@ impl Target<'_, bool> {
         let mut components = Vec::with_capacity(entries.len());
         let mut cache = super::build::AffineCache::default();
         for entry in entries {
-            let ComponentDefinition::Build { init, build } = (entry.build)(false) else {
+            let ComponentDefinition::Build { inputs, build } = (entry.build)(config) else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            let mut builder = init(config);
+            let mut builder = super::build::Builder::new(config, &inputs);
             bind_ids(&mut builder);
             *builder.affine_cache() = cache;
-            build(&mut builder);
+            build(config, &mut builder);
             cache = std::mem::take(builder.affine_cache());
             components.push((entry.id.0, builder.finish()));
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        super::build::Program::link(root as usize, config.component_id_n, components)
+        super::build::Program::link(root as usize, n, components)
     }
 }
 
@@ -408,12 +420,12 @@ macro_rules! id {
 }
 
 /// Selects the program registry in this module.
-/// A registry with a config type other than `bool` can use
+/// A registry with a config type other than `()` can use
 /// `program_registry!(COMPONENTS, Config)`.
 #[macro_export]
 macro_rules! program_registry {
     ($registry:expr $(,)?) => {
-        $crate::program_registry!($registry, bool);
+        $crate::program_registry!($registry, ());
     };
     ($registry:expr, $config:ty $(,)?) => {
         const PROGRAM_REGISTRY: $crate::dsl::typed::ComponentRegistry<'static, $config> = $registry;
@@ -438,12 +450,17 @@ macro_rules! literal_id {
 }
 
 /// Declares a named registry with `component_registry!(COMPONENTS: [...])`,
-/// or returns a registry expression from a list of entries.
+/// optionally passing a program config type after the list, as in
+/// `component_registry!(COMPONENTS: [root, leaf], ProgramConfig)`.
+/// A bare list returns a registry expression with its configuration inferred.
 #[macro_export]
 macro_rules! component_registry {
-    ($vis:vis $name:ident : [$($entries:tt)*] $(,)?) => {
-        $vis const $name: $crate::dsl::typed::ComponentRegistry<'static, bool> =
+    ($vis:vis $name:ident : [$($entries:tt)*], $config:ty $(,)?) => {
+        $vis const $name: $crate::dsl::typed::ComponentRegistry<'static, $config> =
             $crate::component_registry!(@entries [] $($entries)* ,);
+    };
+    ($vis:vis $name:ident : [$($entries:tt)*] $(,)?) => {
+        $crate::component_registry!($vis $name: [$($entries)*], ());
     };
     (@entries [$($out:expr,)*] ,) => {
         $crate::component_registry!(@entries [$($out,)*])

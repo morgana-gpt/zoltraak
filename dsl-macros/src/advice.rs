@@ -89,7 +89,7 @@ pub(super) fn expand_advice(variant: syn::Ident, f: ItemFn) -> syn::Result<Token
                     .is_some_and(|q| matches!(q.ty.as_ref(),Type::Path(t) if t.path.is_ident(id))))
         {
             uses_id = true;
-            quote!(builder.config().component_id_n)
+            quote!(builder.component_id_n())
         } else {
             quote!(<#ty as #dsl::AdviceValue>::N)
         }

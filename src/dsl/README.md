@@ -11,7 +11,7 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 
 The [component library](../../examples/wg1/components/library.rs) exports advice
 functions with generic state bounds such as `T: Log` and `T: Spawn`.
-[program.rs](../../examples/wg1/src/program.rs) defines the concrete state and
+[program.rs](../../examples/wg1/src/program.rs) defines the build configuration and mutable state, then
 selects the registry and entrypoint for `xtask`. Code generation writes the resolved `COMPONENT_IDS`
 table and WG1 functions to `.local/wg1-witness`.
 
@@ -23,7 +23,7 @@ Use `rcs::id!(branch)` in the DSL for an affine expression and
 Both resolve the imported component's canonical identity, including when
 the import is renamed.
 Regenerate after changing the component declarations, advice signatures,
-or selected registry. Generated files stay untracked.
+selected registry, or configuration values. Generated files stay untracked.
 
 ## Advice values and component IDs
 
@@ -63,21 +63,71 @@ aliases and private helper types work. Keep codecs allocation-free and make
 little-endian `u64` limbs with zero padding in the high bits. Advice results
 need separate constraints if the proof relies on their correctness.
 
-Choose the ID type once in `program.rs`.
+## Program configuration
+
+The program owns the build configuration. Each component lists the traits it
+needs. The first parameter names the configuration in both the attribute and
+the body. A component with fixed inputs can still take only `b: &mut Builder`.
 
 ```rust
-impl HasComponentId for ProgramState {
+pub trait HasCallPermutation {
+    fn call_perm_id(&self) -> usize;
+}
+
+#[component(inputs = [cfg.component_id_n(), 6])]
+fn forward<C: HasComponentId + HasCallPermutation>(cfg: &C, b: &mut Builder) {
+    let cid = b.input(0);
+    let value = b.input(1);
+    b.left(cfg.call_perm_id(), &[cid, value]);
+}
+```
+
+The input list contains width exponents. For a 16-bit ID the first exponent
+is 4. The second input above is 64 bits wide. The builder applies the same
+ID width to `id!(leaf)` and checks advice arguments during DSL build.
+
+In `program.rs`, implement the build traits and choose the ID representation
+for the mutable state. The example derives the width from that representation.
+
+```rust
+impl HasSpawnId for ProgramState {
     type ComponentId = Target;
 }
 
-let config = Config::for_state::<ProgramState>();
+struct ProgramConfig {
+    call_perm_id: usize,
+}
+
+impl HasComponentId for ProgramConfig {
+    fn component_id_n(&self) -> usize {
+        <ProgramState as HasSpawnId>::ComponentId::N
+    }
+}
+
+impl Config for ProgramConfig {}
+
+impl HasCallPermutation for ProgramConfig {
+    fn call_perm_id(&self) -> usize {
+        self.call_perm_id
+    }
+}
+
+component_registry!(COMPONENTS: [forward], ProgramConfig);
+program_registry!(COMPONENTS, ProgramConfig);
+
+fn build() -> Program {
+    PROGRAM_REGISTRY.target(forward::ID)
+        .build(&ProgramConfig { call_perm_id: 42 })
+        .unwrap()
+}
 ```
 
-`Spawn` inherits `HasComponentId`, so advice can take `T::ComponentId`
-with just a `T: Spawn` bound. A component taking an ID and a 64-bit value
-declares `#[component(inputs = [config.component_id_n, 6])]`. The DSL's
-`id!(leaf)` produces an affine value of the same configured ID width.
-For example, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+The registry borrows the configuration during build. Nested bundles use the
+same config type. The default `()` configuration uses 64-bit IDs. The current
+field backend supports only the default 128-bit field encoding.
+
+Stateful advice can use `T::ComponentId` with a `T: Spawn` bound. For example,
+write `let [result] = visit::apply(b, [id!(leaf), x]);`.
 
 WG1 records the width and checks it at compile time when used with a state.
 Two states can share WG1 if their ID types have the same width and encode
@@ -316,7 +366,7 @@ this with its exported bundle and symbolic entrypoint.
 use rcs::program_registry;
 use rcs::programs::xmss_1_layer::{COMPONENTS, ENTRY, XmssProgram};
 
-program_registry!(COMPONENTS);
+program_registry!(COMPONENTS, bool);
 
 pub fn definition() -> rcs::Result<XmssProgram> {
     XmssProgram::from_target(PROGRAM_REGISTRY.target(ENTRY))
@@ -326,9 +376,8 @@ pub fn definition() -> rcs::Result<XmssProgram> {
 A registry entry is `component`, `component as symbol`, or
 `component as symbol = 7`. The alias controls the emitted name. The number
 pins the ID in the dense component table. Use `...BUNDLE,` to flatten a nested
-bundle at that point in the list. The named declaration uses a `bool`
-registry configuration. For a different configuration type, use the
-expression form `component_registry!(entry, callee,)` in a typed `const`.
+bundle at that point in the list. Named registries default to `()`. Pass the
+configuration type after the component list to specialize a named registry.
 The linker checks pin conflicts and reports named components missing from the
 selected registry. The shipped XMSS witness wrapper also checks that the
 selected target matches the fixed layout expected by its generated kernels.

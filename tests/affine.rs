@@ -49,7 +49,7 @@ fn mix(x: u64, y: u64) -> u64 {
 
 #[test]
 fn two_runs() {
-    let mut b = Builder::new(Config::default(), &[6, 6]);
+    let mut b = Builder::new(&(), &[6, 6]);
     let v = b.apply(mix, (b.input(0), b.input(1)));
     let c = b.finish();
     let d = binary(&c, v);
@@ -84,7 +84,7 @@ fn overlap(x: u8) -> u8 {
 
 #[test]
 fn separated_runs_on_same_diagonal() {
-    let mut b = Builder::new(Config::default(), &[3]);
+    let mut b = Builder::new(&(), &[3]);
     let v = b.apply(overlap, b.input(0));
     let c = b.finish();
     let d = binary(&c, v);
@@ -115,7 +115,7 @@ fn rotate(#[constant] inverse: bool, x: u64, #[constant] k: u32) -> u64 {
 
 #[test]
 fn specialize_once_per_function_and_constant_tuple() {
-    let mut b = Builder::new(Config::default(), &[6]);
+    let mut b = Builder::new(&(), &[6]);
     let x = b.input(0);
     let v = b.apply(rotate, (false, x, 8));
     assert_eq!(b.apply(rotate, (false, x, 8)), v);
@@ -164,7 +164,7 @@ fn nested(input: ([u16; 2], bool), word: u128) -> ([u16; 2], (bool, u128)) {
 
 #[test]
 fn heterogeneous_inputs_and_multiple_outputs() {
-    let mut b = Builder::new(Config::default(), &[4, 4, 0, 7]);
+    let mut b = Builder::new(&(), &[4, 4, 0, 7]);
     let (_, (_, v)) = b.apply(nested, (([b.input(0), b.input(1)], b.input(2)), b.input(3)));
     let c = b.finish();
     let d = binary(&c, v);
@@ -180,7 +180,7 @@ fn constant(#[constant] x: i8) -> i8 {
 
 #[test]
 fn constant_without_wires() {
-    let mut b = Builder::new(Config::default(), &[]);
+    let mut b = Builder::new(&(), &[]);
     let v = b.apply(constant, -2);
     let c = b.finish();
     let d = binary(&c, v);
@@ -197,7 +197,7 @@ fn nonlinear(x: u8, y: u8) -> (u8, u8) {
 
 #[test]
 fn reject_bad_output_and_return_counterexample() {
-    let mut b = Builder::new(Config::default(), &[3, 3]);
+    let mut b = Builder::new(&(), &[3, 3]);
     let (v, _) = b.apply(nonlinear, (b.input(0), b.input(1)));
     let c = b.finish();
     for _ in 0..2 {
@@ -214,11 +214,11 @@ fn reject_bad_output_and_return_counterexample() {
     }
 }
 
-use rcs::dsl::build::{Builder, Config, Image, Source, component, component_registry};
+use rcs::dsl::build::{Builder, Image, Source, component, component_registry};
 
 #[test]
 fn shared_applications_feed_constraints_and_permutation_images() {
-    let mut b = Builder::new(Config::default(), &[6, 6]);
+    let mut b = Builder::new(&(), &[6, 6]);
     let (x, y) = (b.input(0), b.input(1));
     let a = b.apply(mix, (x, y));
     let again = b.apply(mix, (x, y));
@@ -256,7 +256,7 @@ fn shared_applications_feed_constraints_and_permutation_images() {
 
 #[test]
 fn one_application_has_all_flattened_outputs() {
-    let mut b = Builder::new(Config::default(), &[4, 4, 0, 7]);
+    let mut b = Builder::new(&(), &[4, 4, 0, 7]);
     let args = [b.input(0), b.input(1), b.input(2), b.input(3)];
     let ([a, b1], (flag, n)) = b.apply(nested, (([args[0], args[1]], args[2]), args[3]));
     let results = [a, b1, flag, n];
@@ -284,7 +284,7 @@ fn one_application_has_all_flattened_outputs() {
 
 #[test]
 fn wiring_across_limbs_and_non_native_widths() {
-    let mut b = Builder::new(Config::default(), &[8, 2]);
+    let mut b = Builder::new(&(), &[8, 2]);
     let (x, y) = (b.input(0), b.input(1));
     let shifted = b.apply(shift_up, (x, 69));
     let mask = b.constant(8, &[1, 2, 3, 4]);
@@ -344,7 +344,7 @@ fn second(b: &mut Builder) {
 #[test]
 fn sharing_is_scoped_to_one_program_build() {
     let registry = component_registry!(first, second,);
-    let p = registry.target(first::ID).build(Config::default()).unwrap();
+    let p = registry.target(first::ID).build(&()).unwrap();
     assert!(Arc::ptr_eq(
         &p.components[0].definitions()[0],
         &p.components[1].definitions()[0]
@@ -358,7 +358,7 @@ fn invalid_applications_fail_during_build() {
     for case in 0..4 {
         assert!(
             std::panic::catch_unwind(|| {
-                let mut b = Builder::new(Config::default(), &[6, 4, 3]);
+                let mut b = Builder::new(&(), &[6, 4, 3]);
                 let (x, y, z) = (b.input(0), b.input(1), b.input(2));
                 match case {
                     0 => {
@@ -368,7 +368,7 @@ fn invalid_applications_fail_during_build() {
                         b.apply(zero_ext_low, (x, 5));
                     }
                     2 => {
-                        let a = Builder::new(Config::default(), &[6]).input(0);
+                        let a = Builder::new(&(), &[6]).input(0);
                         b.apply(mix, (x, a));
                     }
                     _ => {
@@ -383,7 +383,7 @@ fn invalid_applications_fail_during_build() {
 
 #[test]
 fn extensions_and_cancellation() {
-    let mut b = Builder::new(Config::default(), &[6, 2]);
+    let mut b = Builder::new(&(), &[6, 2]);
     let x = b.input(0);
     let y = b.input(1);
     let lo = b.apply(zero_ext_high, (x, 7));
@@ -413,7 +413,7 @@ fn extensions_and_cancellation() {
 fn field_scales_mix_both_limbs_before_slicing() {
     use rcs::E;
     use rcs::dsl::build::AffineDefinition;
-    let mut b = Builder::new(Config::default(), &[7, 7]);
+    let mut b = Builder::new(&(), &[7, 7]);
     let (x, y) = (b.input(0), b.input(1));
     let k = E::new(0x123456789abcdef, 0xfedcba9876543210);
     assert_eq!(b.field_scale(x, E::new(1, 0)), x);
@@ -468,9 +468,9 @@ fn scale_checks_even_simplified_inputs() {
     for foreign in [false, true] {
         assert!(
             std::panic::catch_unwind(|| {
-                let mut b = Builder::new(Config::default(), &[6]);
+                let mut b = Builder::new(&(), &[6]);
                 let x = if foreign {
-                    Builder::new(Config::default(), &[7]).input(0)
+                    Builder::new(&(), &[7]).input(0)
                 } else {
                     b.input(0)
                 };
@@ -495,7 +495,7 @@ fn buffers(x: &[u8], lo: &mut [u8], hi: &mut [u8]) {
 
 #[test]
 fn infer_and_validate_width_arithmetic() {
-    let mut b = Builder::new(Config::default(), &[6, 4, 2]);
+    let mut b = Builder::new(&(), &[6, 4, 2]);
     let (x, y, z) = (b.input(0), b.input(1), b.input(2));
     let r = b.apply(mixed_widths, (x, y, z));
     assert_eq!(r.n(), 7);
@@ -506,7 +506,7 @@ fn infer_and_validate_width_arithmetic() {
     for i in 0..4 {
         assert!(
             std::panic::catch_unwind(|| {
-                let mut b = Builder::new(Config::default(), &[6, 4, 2]);
+                let mut b = Builder::new(&(), &[6, 4, 2]);
                 let (x, y, z) = (b.input(0), b.input(1), b.input(2));
                 match i {
                     0 => {

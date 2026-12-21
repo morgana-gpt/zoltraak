@@ -1,8 +1,8 @@
 use rcs::dsl::build::{
-    AdviceValue, Config, HasComponentId, HasScheduler, Program, Scheduler, component_registry,
-    program_registry,
+    AdviceValue, Config, HasComponentId, HasScheduler, HasSpawnId, Program, Scheduler,
+    component_registry, program_registry,
 };
-use wg1::{Log, arithmetic, branch, leaf, root, widths};
+use wg1::{HasCallPermutation, Log, arithmetic, branch, leaf, root, widths};
 
 /// An opaque 16-bit registry index. Only the dispatcher needs its encoding.
 pub struct Target(u16);
@@ -35,16 +35,34 @@ impl Log for ProgramState {
     }
 }
 
-impl HasComponentId for ProgramState {
+impl HasSpawnId for ProgramState {
     type ComponentId = Target;
 }
 
-component_registry!(COMPONENTS: [root, branch, leaf, arithmetic, widths]);
-program_registry!(COMPONENTS);
+struct ProgramConfig {
+    call_perm_id: usize,
+}
+
+impl HasComponentId for ProgramConfig {
+    fn component_id_n(&self) -> usize {
+        <ProgramState as HasSpawnId>::ComponentId::N
+    }
+}
+
+impl Config for ProgramConfig {}
+
+impl HasCallPermutation for ProgramConfig {
+    fn call_perm_id(&self) -> usize {
+        self.call_perm_id
+    }
+}
+
+component_registry!(COMPONENTS: [root, branch, leaf, arithmetic, widths], ProgramConfig);
+program_registry!(COMPONENTS, ProgramConfig);
 
 pub fn build() -> Program {
     PROGRAM_REGISTRY
         .target(root::ID)
-        .build(Config::for_state::<ProgramState>())
+        .build(&ProgramConfig { call_perm_id: 42 })
         .unwrap()
 }

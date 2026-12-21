@@ -28,31 +28,25 @@ mod wg1;
 mod wiring;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug)]
-pub struct Config {
-    /// The first backend supports LeanVM's E in (c0,c1) order.
-    pub field_bits: usize,
-    pub call_perm_id: usize,
-    /// Base-two exponent of the program's encoded registry indices.
-    pub component_id_n: usize,
+/// Width exponent for linked IDs and the advice ABI.
+pub trait HasComponentId {
+    fn component_id_n(&self) -> usize;
 }
-impl Config {
-    pub fn for_state<S: HasComponentId>() -> Self {
-        Self {
-            component_id_n: S::ComponentId::N,
-            ..Self::default()
-        }
+
+/// Backend parameters required when building a complete program.
+pub trait Config: HasComponentId {
+    fn field_bits(&self) -> usize {
+        128
     }
 }
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            field_bits: 128,
-            call_perm_id: 0,
-            component_id_n: u64::N,
-        }
+
+/// A standalone builder can use the default 64-bit registry indices.
+impl HasComponentId for () {
+    fn component_id_n(&self) -> usize {
+        u64::N
     }
 }
+impl Config for () {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AffineUN {
@@ -112,21 +106,26 @@ pub struct BuiltComponent {
 }
 pub struct Builder {
     owner: usize,
-    config: Config,
+    component_id_n: usize,
+    field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     data: BuiltComponent,
 }
 impl Builder {
-    pub fn new(config: Config, inputs: &[usize]) -> Self {
-        assert_eq!(config.field_bits, 128, "unsupported field encoding");
+    pub fn new(config: &impl Config, inputs: &[usize]) -> Self {
+        let field_bits = config.field_bits();
+        let component_id_n = config.component_id_n();
+        width(component_id_n);
+        assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         let mut b = Self {
             owner,
-            config,
+            component_id_n,
+            field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
             data: BuiltComponent {
@@ -144,8 +143,8 @@ impl Builder {
         }
         b
     }
-    pub fn config(&self) -> Config {
-        self.config
+    pub fn component_id_n(&self) -> usize {
+        self.component_id_n
     }
     pub fn input(&self, i: usize) -> AffineUN {
         self.data.ir.inputs[i]
@@ -203,7 +202,7 @@ impl Builder {
     /// Multiply a complete E element by a build-time coefficient, without a product row.
     pub fn field_scale(&mut self, x: AffineUN, coefficient: E) -> AffineUN {
         self.validate(x);
-        assert_eq!(width(x.n), self.config.field_bits, "field scale width");
+        assert_eq!(width(x.n), self.field_bits, "field scale width");
         match (coefficient.c0, coefficient.c1) {
             (0, 0) => self.constant(x.n, &[0, 0]),
             (1, 0) => x,
@@ -273,7 +272,7 @@ impl Builder {
     fn product(&mut self, field: bool, x: AffineUN, y: AffineUN, z: Option<AffineUN>) -> AffineUN {
         self.equal(x, y);
         if field {
-            assert_eq!(width(x.n), self.config.field_bits)
+            assert_eq!(width(x.n), self.field_bits)
         }
         let result = z.unwrap_or_else(|| self.witness(x.n));
         self.equal(x, result);

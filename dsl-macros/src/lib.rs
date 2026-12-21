@@ -57,6 +57,32 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         // An array lists the exponent of each input. Legacy generic builders
         // retain the integer word-count syntax.
         if matches!(inputs, Expr::Array(_) | Expr::Repeat(_)) {
+            let (generics, config_ty, binding, build, where_clause) = match function.sig.inputs.len() {
+                1 => (
+                    quote!(<RegistryConfig>), quote!(RegistryConfig), quote!(_),
+                    quote!(|_, builder| #name(builder)), quote!(),
+                ),
+                2 => {
+                    let FnArg::Typed(arg) = &function.sig.inputs[0] else {
+                        return syn::Error::new_spanned(&function.sig, "expected a configuration reference").to_compile_error().into();
+                    };
+                    let (syn::Pat::Ident(binding), Type::Reference(reference)) = (&*arg.pat, &*arg.ty) else {
+                        return syn::Error::new_spanned(arg, "expected a named configuration reference, e.g. cfg: &C").to_compile_error().into();
+                    };
+                    if reference.mutability.is_some() || binding.by_ref.is_some()
+                        || binding.subpat.is_some() || binding.mutability.is_some()
+                    {
+                        return syn::Error::new_spanned(arg, "expected an immutable configuration reference").to_compile_error().into();
+                    }
+                    let ty = &reference.elem;
+                    let (generics, _, where_clause) = function.sig.generics.split_for_impl();
+                    (
+                        quote!(#generics), quote!(#ty), quote!(#binding),
+                        quote!(#name), quote!(#where_clause),
+                    )
+                }
+                _ => return syn::Error::new_spanned(&function.sig, "expected a builder, optionally preceded by a configuration reference").to_compile_error().into(),
+            };
             return quote! {
                 #function
                 #[doc(hidden)]
@@ -66,10 +92,10 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                     pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
                     pub const SYMBOL: &'static str = #symbol;
                     pub const PINNED_ID: Option<usize> = #pin;
-                    pub fn definition(_: bool) -> ::rcs::dsl::typed::ComponentDefinition {
+                    pub fn definition #generics (#binding: &#config_ty) -> ::rcs::dsl::typed::ComponentDefinition<#config_ty> #where_clause {
                         ::rcs::dsl::typed::ComponentDefinition::Build {
-                            init: |config| ::rcs::dsl::build::Builder::new(config, &#inputs),
-                            build: #name,
+                            inputs: ::std::vec::Vec::<usize>::from(#inputs),
+                            build: #build,
                         }
                     }
                 }
@@ -83,7 +109,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         ) {
             (Some(FnArg::Typed(_)), None, None) => (
                 quote!(), quote!(), quote!(),
-                quote!(<RegistryConfig>(_: RegistryConfig)),
+                quote!(<RegistryConfig>(_: &RegistryConfig)),
                 quote!(Self::new()),
                 quote!(#name(builder)),
             ),
@@ -91,8 +117,8 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                 let config = &config.ty;
                 (
                     quote!(config: #config), quote!(config: #config), quote!(config),
-                    quote!((config: #config)),
-                    quote!(Self::new(config)),
+                    quote!((config: &#config)),
+                    quote!(Self::new(*config)),
                     quote!(#name(self.config, builder)),
                 )
             }
@@ -174,7 +200,8 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
             };
 
             #[track_caller]
-            pub fn definition(config: #config) #output {
+            pub fn definition(config: &#config) #output {
+                let config = *config;
                 #definition
             }
         }

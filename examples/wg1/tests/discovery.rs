@@ -1,8 +1,8 @@
 #[path = "../src/execution.rs"]
 mod execution;
 use program::ProgramState;
-use rcs::dsl::build::{Builder, Config};
-use rcs::dsl::build::{HasComponentId, HasScheduler, Instance, Spawn};
+use rcs::dsl::build::Builder;
+use rcs::dsl::build::{HasScheduler, HasSpawnId, Instance, Spawn};
 use wg1::{Log, append, double};
 
 use wg1::branch as renamed_branch;
@@ -22,7 +22,7 @@ fn nested_calls_and_state_reuse() {
         scheduler: rcs::dsl::build::Scheduler,
         calls: u64,
     }
-    impl HasComponentId for Counter {
+    impl HasSpawnId for Counter {
         type ComponentId = u16;
     }
     impl HasScheduler for Counter {
@@ -99,7 +99,7 @@ fn nested_calls_and_state_reuse() {
 #[test]
 #[should_panic(expected = "advice argument width")]
 fn reject_width_mismatch_at_build_time() {
-    let mut b = Builder::new(Config::default(), &[4]);
+    let mut b = Builder::new(&(), &[4]);
     let x = b.input(0);
     double::apply(&mut b, [x]);
 }
@@ -107,8 +107,8 @@ fn reject_width_mismatch_at_build_time() {
 #[test]
 #[should_panic(expected = "foreign component handle")]
 fn reject_foreign_input_at_build_time() {
-    let mut b = Builder::new(Config::default(), &[]);
-    let x = Builder::new(Config::default(), &[6]).input(0);
+    let mut b = Builder::new(&(), &[]);
+    let x = Builder::new(&(), &[6]).input(0);
     append::apply(&mut b, [x]);
 }
 

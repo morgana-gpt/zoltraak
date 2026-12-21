@@ -2,7 +2,7 @@
 use super::*;
 
 pub use zoltraak_witness_runtime::discovery::{
-    AdviceValue, HasComponentId, HasScheduler, Instance, Scheduler, Spawn,
+    AdviceValue, HasComponentId as HasSpawnId, HasScheduler, Instance, Scheduler, Spawn,
 };
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as encode_advice};

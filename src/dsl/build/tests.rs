@@ -33,7 +33,7 @@ fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
 
 #[test]
 fn affine() {
-    let mut b = Builder::new(Config::default(), &[7, 7, 0]);
+    let mut b = Builder::new(&(), &[7, 7, 0]);
     let (x, y, bit) = (b.input(0), b.input(1), b.input(2));
     let (lo, hi) = b.apply(split, x);
     let joined = b.apply(join, (lo, hi));
@@ -91,7 +91,7 @@ fn affine() {
 
 #[test]
 fn constraints() {
-    let mut b = Builder::new(Config::default(), &[7, 7, 7]);
+    let mut b = Builder::new(&(), &[7, 7, 7]);
     let (a, x, z) = (b.input(0), b.input(1), b.input(2));
     let p = b.field_mul(a, x);
     b.assert_field_mul(a, x, z);
@@ -112,7 +112,7 @@ fn constraints() {
 
 #[test]
 fn packing() {
-    let c = Builder::new(Config::default(), &[4, 6, 3, 4, 5, 3]).finish();
+    let c = Builder::new(&(), &[4, 6, 3, 4, 5, 3]).finish();
     let offsets: Vec<_> =
         c.ir.inputs
             .iter()
@@ -124,20 +124,10 @@ fn packing() {
         [2, 5 | (1 << 32) | (4 << 48), 0x603]
     );
     assert_eq!(
-        Builder::new(Config::default(), &[4, 6])
-            .finish()
-            .witness
-            .stride_words
-            * 4,
+        Builder::new(&(), &[4, 6]).finish().witness.stride_words * 4,
         8
     );
-    assert_eq!(
-        Builder::new(Config::default(), &[])
-            .finish()
-            .witness
-            .stride_words,
-        0
-    );
+    assert_eq!(Builder::new(&(), &[]).finish().witness.stride_words, 0);
 }
 
 #[test]
@@ -145,7 +135,7 @@ fn invalid() {
     for case in 0..7 {
         assert!(
             std::panic::catch_unwind(|| {
-                let mut b = Builder::new(Config::default(), &[0, 1]);
+                let mut b = Builder::new(&(), &[0, 1]);
                 let x = b.input(0);
                 match case {
                     0 => {
@@ -158,23 +148,27 @@ fn invalid() {
                         b.apply(xor, (x, b.input(1)));
                     }
                     3 => {
-                        b.apply(not, Builder::new(Config::default(), &[0]).input(0));
+                        b.apply(not, Builder::new(&(), &[0]).input(0));
                     }
                     4 => {
-                        Builder::new(
-                            Config {
-                                field_bits: 7,
-                                call_perm_id: 1,
-                                ..Config::default()
-                            },
-                            &[],
-                        );
+                        struct BadField;
+                        impl HasComponentId for BadField {
+                            fn component_id_n(&self) -> usize {
+                                6
+                            }
+                        }
+                        impl Config for BadField {
+                            fn field_bits(&self) -> usize {
+                                7
+                            }
+                        }
+                        Builder::new(&BadField, &[]);
                     }
                     5 => {
                         b.apply(zero_ext_high, (x, usize::BITS as usize));
                     }
                     _ => {
-                        Builder::new(Config::default(), &[63, 63]).finish();
+                        Builder::new(&(), &[63, 63]).finish();
                     }
                 }
             })
@@ -185,7 +179,7 @@ fn invalid() {
 
 #[test]
 fn declarations() {
-    let mut b = Builder::new(Config::default(), &[7, 7, 4]);
+    let mut b = Builder::new(&(), &[7, 7, 4]);
     let (x, y, addr) = (b.input(0), b.input(1), b.input(2));
     let (lo, hi) = b.apply(split, x);
     let reversed = b.apply(join, (hi, lo));
@@ -247,24 +241,21 @@ fn declarations() {
 #[test]
 #[should_panic(expected = "incompatible permutation tuple")]
 fn tuple_mismatch() {
-    let mut b = Builder::new(Config::default(), &[6, 5]);
+    let mut b = Builder::new(&(), &[6, 5]);
     b.left(1, &[b.input(0)]);
     b.right(1, &[b.input(1)]);
 }
 
 #[component(inputs=[4,6])]
 fn child(b: &mut Builder) {
-    b.right(
-        b.config().call_perm_id,
-        &[id!(child), b.input(0), b.input(1)],
-    );
+    b.right(0, &[id!(child), b.input(0), b.input(1)]);
     b.outputs(&[b.input(1)]);
 }
 #[component(inputs=[4,6])]
 fn parent(b: &mut Builder) {
     let args = [b.input(0), b.input(1)];
     let r = b.input(1);
-    b.left(b.config().call_perm_id, &[id!(child), args[0], r]);
+    b.left(0, &[id!(child), args[0], r]);
 }
 component_registry!(BUNDLE:[child as leaf]);
 component_registry!(ALL:[parent,...BUNDLE]);
@@ -273,7 +264,7 @@ program_registry!(ALL);
 fn relink() {
     let other = component_registry!(...BUNDLE,parent=1,);
     for (r, root) in [(PROGRAM_REGISTRY, 0), (other, 1)] {
-        let p = r.target(parent::ID).build(Config::default()).unwrap();
+        let p = r.target(parent::ID).build(&()).unwrap();
         assert_eq!(p.root, root);
         assert_eq!(p.symbols, r.symbols::<2>());
         assert_eq!(p.symbols[1 - root], child::ID);
@@ -286,32 +277,29 @@ fn relink() {
         );
     }
     let bad = component_registry!(parent = 0, child = 0,);
-    assert!(bad.target(parent::ID).build(Config::default()).is_err());
+    assert!(bad.target(parent::ID).build(&()).is_err());
     let missing = component_registry!(parent,);
-    assert!(missing.target(parent::ID).build(Config::default()).is_err());
+    assert!(missing.target(parent::ID).build(&()).is_err());
 }
 
-#[component(inputs = [config.component_id_n])]
-fn forward_id(b: &mut Builder) {
+#[component(inputs = [settings.component_id_n()])]
+fn forward_id<C: HasComponentId>(settings: &C, b: &mut Builder) {
+    assert_eq!(b.component_id_n(), settings.component_id_n());
     b.outputs(&[b.input(0), id!(child)]);
 }
 
 #[test]
-fn component_inputs_and_registry_constants_follow_the_state() {
-    struct Short;
-    struct Wide;
-    impl HasComponentId for Short {
-        type ComponentId = u16;
+fn component_inputs_and_registry_constants_follow_the_config() {
+    struct Width(usize);
+    impl HasComponentId for Width {
+        fn component_id_n(&self) -> usize {
+            self.0
+        }
     }
-    impl HasComponentId for Wide {
-        type ComponentId = u128;
-    }
+    impl Config for Width {}
     let registry = component_registry!(forward_id, child,);
-    for (config, n, limbs) in [
-        (Config::for_state::<Short>(), 4, 1),
-        (Config::for_state::<Wide>(), 7, 2),
-    ] {
-        let p = registry.target(forward_id::ID).build(config).unwrap();
+    for (n, limbs) in [(4, 1), (7, 2)] {
+        let p = registry.target(forward_id::ID).build(&Width(n)).unwrap();
         let c = &p.components[p.root];
         assert_eq!(
             c.ir.outputs.iter().map(|x| x.n()).collect::<Vec<_>>(),
@@ -322,4 +310,63 @@ fn component_inputs_and_registry_constants_follow_the_state() {
         let w = c.reference(&[&input]);
         assert_eq!(c.evaluate_outputs(&w), [input.clone(), input]);
     }
+}
+
+trait RamConfig {
+    fn address_n(&self) -> usize;
+    fn value_n(&self) -> usize;
+    fn domain(&self) -> usize;
+}
+
+#[component(inputs = [memory.address_n(), <C as RamConfig>::value_n(memory)])]
+fn ram_port<C>(memory: &C, b: &mut Builder)
+where
+    C: RamConfig,
+{
+    b.left(memory.domain(), &[b.input(0), b.input(1)]);
+}
+
+struct MemoryProgram {
+    widths: Vec<usize>,
+    domain: usize,
+}
+impl HasComponentId for MemoryProgram {
+    fn component_id_n(&self) -> usize {
+        4
+    }
+}
+impl Config for MemoryProgram {}
+impl RamConfig for MemoryProgram {
+    fn address_n(&self) -> usize {
+        self.widths[0]
+    }
+    fn value_n(&self) -> usize {
+        self.widths[1]
+    }
+    fn domain(&self) -> usize {
+        self.domain
+    }
+}
+
+component_registry!(RAM: [ram_port], MemoryProgram);
+component_registry!(WITH_RAM: [child, ...RAM], MemoryProgram);
+
+#[test]
+fn nested_registry_specializes_a_borrowed_program_config() {
+    for (widths, domain) in [(vec![3, 6], 9), (vec![5, 7], 12)] {
+        let cfg = MemoryProgram { widths, domain };
+        let program = WITH_RAM.target(ram_port::ID).build(&cfg).unwrap();
+        let ram = &program.components[program.root];
+        assert_eq!(ram.permutations[&domain].schema, cfg.widths);
+    }
+}
+
+#[test]
+#[should_panic(expected = "width exponent overflow")]
+fn reject_invalid_configured_input_before_component_body() {
+    let cfg = MemoryProgram {
+        widths: vec![usize::BITS as usize, 6],
+        domain: 3,
+    };
+    let _ = RAM.target(ram_port::ID).build(&cfg);
 }
