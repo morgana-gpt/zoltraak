@@ -1,0 +1,21 @@
+[package]
+name = "ram-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "ram-example"
+path = "main.rs"
+
+[features]
+no-alloc = []
+
+[dependencies]
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/ram-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/ram-wg2-witness" }
+
+[dev-dependencies]
+program = { package = "ram-program", path = "program" }
+rcs = { path = "../..", default-features = false }
+affine-kernels = { path = "../../.local/ram-affine-kernels", features = ["extract"] }

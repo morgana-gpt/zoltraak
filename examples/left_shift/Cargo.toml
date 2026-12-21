@@ -1,0 +1,21 @@
+[package]
+name = "left_shift-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "left_shift-example"
+path = "main.rs"
+
+[features]
+no-alloc = []
+
+[dependencies]
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/left_shift-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/left_shift-wg2-witness" }
+
+[dev-dependencies]
+program = { package = "left_shift-program", path = "program" }
+rcs = { path = "../..", default-features = false }
+affine-kernels = { path = "../../.local/left_shift-affine-kernels", features = ["extract"] }

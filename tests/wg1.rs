@@ -50,11 +50,13 @@ fn discovery() {
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
     assert_eq!(kernels.matches("::split::native::<7,6>").count(), 1);
     assert!(kernels.contains("::shift_down::native::<7>"));
-    run(&[
-        "test",
-        "--locked",
-        "--quiet",
-        "--manifest-path",
-        "examples/wg1/Cargo.toml",
-    ]);
+    for name in ["wg1", "ram", "left_shift"] {
+        run(&[
+            "test",
+            "--locked",
+            "--quiet",
+            "--manifest-path",
+            &format!("examples/{name}/Cargo.toml"),
+        ]);
+    }
 }

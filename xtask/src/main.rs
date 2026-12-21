@@ -1,4 +1,4 @@
-use rcs::dsl::build::Program;
+use rcs::dsl::build::{BuiltProgram, Program};
 use std::{
     env,
     fs::{self, File},
@@ -25,8 +25,7 @@ required-features = ["extract"]
 [dependencies]
 serde_json = { version = "1", optional = true }
 rcs = { path = "../..", default-features = false }
-wg1 = { path = "../../component-libraries/wg1" }
-program = { package = "wg1-program", path = "../../examples/wg1/program" }
+@libraries@program = { package = "@name@-program", path = "../../examples/@name@/program" }
 "#;
 
 const WGC: &str = r#"
@@ -47,23 +46,39 @@ license = "MIT OR Apache-2.0"
 affine-kernels = { path = "../affine-kernels" }
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
 rcs = { path = "../..", default-features = false }
-wg1 = { path = "../../component-libraries/wg1" }
-program = { package = "wg1-program", path = "../../examples/wg1/program" }
+@libraries@program = { package = "@name@-program", path = "../../examples/@name@/program" }
 "#;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
-        (Some("codegen"), None) => codegen(),
+        (Some("codegen"), selection) if args.next().is_none() => {
+            let programs: [(&str, fn() -> BuiltProgram); 3] = [
+                ("wg1", program::Target::build),
+                ("ram", ram_program::Target::build),
+                ("left_shift", left_shift_program::Target::build),
+            ];
+            if let Some(selected) = selection {
+                let (name, build) = programs
+                    .into_iter()
+                    .find(|&(name, _)| name == selected)
+                    .ok_or("unknown program")?;
+                codegen(name, build())
+            } else {
+                programs
+                    .into_iter()
+                    .try_for_each(|(name, build)| codegen(name, build()))
+            }
+        }
         (Some("--help" | "-h"), None) => {
-            println!("Usage: cargo xtask codegen");
+            println!("Usage: cargo xtask codegen [wg1|ram|left_shift]");
             Ok(())
         }
-        _ => Err("usage: cargo xtask codegen".into()),
+        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift]".into()),
     }
 }
 
-fn codegen() -> Result<(), Box<dyn std::error::Error>> {
+fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let local = root.join(".local");
     fs::create_dir_all(&local)?;
@@ -74,7 +89,24 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
         .open(local.join("witness-codegen.lock"))?;
     lock.lock()?;
 
-    let built = program::Target::build();
+    let prefix = if name == "wg1" {
+        String::new()
+    } else {
+        format!("{name}-")
+    };
+    let specialize = |template: &str| {
+        let libraries = if name == "wg1" {
+            "wg1 = { path = \"../../component-libraries/wg1\" }\n"
+        } else {
+            ""
+        };
+        template
+            .replace("@name@", name)
+            .replace("@libraries@", libraries)
+            .replace("../affine-kernels", &format!("../{prefix}affine-kernels"))
+    };
+    let generator = specialize(WG1_MANIFEST);
+    let kernel_path = format!("../{prefix}affine-kernels");
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let candidate = format!("witness-codegen-{}-{nonce}", process::id());
     let directory = local.join(&candidate);
@@ -87,7 +119,7 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     // must leave the previous kernels and matrices paired.
     let tmp = &staging.0;
     fs::create_dir(tmp.join("src"))?;
-    fs::write(tmp.join("Cargo.toml"), KERNEL_MANIFEST)?;
+    fs::write(tmp.join("Cargo.toml"), specialize(KERNEL_MANIFEST))?;
     fs::write(tmp.join("src/lib.rs"), built.emit_kernels())?;
     fs::write(tmp.join("src/main.rs"), WGC)?;
     fs::copy(root.join("xtask/Cargo.lock"), tmp.join("Cargo.lock"))?;
@@ -116,27 +148,27 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(draft.join("src/matrices.rs"), matrices)?;
     fs::write(
         draft.join("Cargo.toml"),
-        WG1_MANIFEST.replace("../affine-kernels", &format!("../{candidate}")),
+        generator.replace(&kernel_path, &format!("../{candidate}")),
     )?;
     fs::copy(tmp.join("Cargo.lock"), draft.join("Cargo.lock"))?;
     compile(root, draft, &target, "WG1")?;
-    fs::write(draft.join("Cargo.toml"), WG1_MANIFEST)?;
+    fs::write(draft.join("Cargo.toml"), &generator)?;
 
     let wg2 = Staging(local.join(format!("{candidate}-wg2")));
     fs::create_dir_all(wg2.0.join("src"))?;
     fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
     // Both generators call the same program and helper crates, independently.
-    let manifest = WG1_MANIFEST.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
+    let manifest = generator.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
     fs::write(
         wg2.0.join("Cargo.toml"),
-        manifest.replace("../affine-kernels", &format!("../{candidate}")),
+        manifest.replace(&kernel_path, &format!("../{candidate}")),
     )?;
     fs::copy(tmp.join("Cargo.lock"), wg2.0.join("Cargo.lock"))?;
     compile(root, &wg2.0, &target, "WG2")?;
     fs::write(wg2.0.join("Cargo.toml"), manifest)?;
 
-    let kernels = local.join("affine-kernels");
-    let witness = local.join("wg1-witness");
+    let kernels = local.join(format!("{prefix}affine-kernels"));
+    let witness = local.join(format!("{prefix}wg1-witness"));
     fs::create_dir_all(kernels.join("src"))?;
     fs::create_dir_all(witness.join("src"))?;
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/main.rs"] {
@@ -145,12 +177,12 @@ fn codegen() -> Result<(), Box<dyn std::error::Error>> {
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/matrices.rs"] {
         install(&draft.join(path), &witness.join(path))?;
     }
-    let writer = local.join("wg2-witness");
+    let writer = local.join(format!("{prefix}wg2-witness"));
     fs::create_dir_all(writer.join("src"))?;
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs"] {
         install(&wg2.0.join(path), &writer.join(path))?;
     }
-    println!("Generated .local/affine-kernels, .local/wg1-witness and .local/wg2-witness");
+    println!("Generated {name} kernels, WG1 and WG2 in .local/");
     Ok(())
 }
 

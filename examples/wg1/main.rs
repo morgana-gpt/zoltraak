@@ -1,5 +1,7 @@
+#[path = "../common/harness.rs"]
 mod harness;
 #[cfg(feature = "no-alloc")]
+#[path = "../common/no_alloc.rs"]
 mod no_alloc;
 
 fn main() {

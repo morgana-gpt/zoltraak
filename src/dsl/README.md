@@ -2,15 +2,39 @@
 
 ## Standalone witness generation in `dsl::build`
 
-From the repository root, generate both witness crates and run the example.
+From the repository root, generate WG1 and WG2 for all examples and run one.
 
 ```sh
 cargo xtask codegen
 cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
+To regenerate one program, pass its name to codegen. Each program has its
+own generated crates under `.local/`. All three use the same harness.
+
+```sh
+cargo xtask codegen ram
+cargo run --release --locked --manifest-path examples/ram/Cargo.toml --features no-alloc -- 4
+cargo xtask codegen left_shift
+cargo run --release --locked --manifest-path examples/left_shift/Cargo.toml -- 1 --bench
+```
+
+The first argument sets the thread count. Add `--bench` to measure the
+whole trace, including WG1, allocation, WG2 and cleanup. The harness warms
+up once and reports the mean and sample standard deviation of ten batches.
+These small fixtures include worker startup costs and generate no proof.
+
+- [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
+  30 to 40. The entry component fixes both memory boundaries. Stateful
+  advice records the previous timestamp and gap for each access. The
+  [trace test](../../examples/ram/tests/trace.rs) compares the logical
+  tuples of both permutations after decoding the packed lanes.
+- [Left shift](../../examples/left_shift/program/src/lib.rs) shifts
+  `0x0123456789abcdef` by 13. Pure advice supplies the mask. The component
+  constrains its bits and multiplies the cleared input by the shift factor.
+
 The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
-[harness](../../examples/wg1/harness.rs). The harness runs discovery, allocates the final buffers and calls the
+[harness](../../examples/common/harness.rs). The harness runs discovery, allocates the final buffers and calls the
 generated WG2 writer. It prints the witness length, discovery records and
 outputs. It has no dependency on the concrete program state.
 
@@ -142,7 +166,7 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml --features no-alloc -
 
 The optional final argument is the thread count and defaults to one. The
 harness reports discovery, preparation and writing times separately.
-The [guard](../../examples/wg1/no_alloc.rs) counts Rust global allocator calls
+The [guard](../../examples/common/no_alloc.rs) counts Rust global allocator calls
 across the process and checks the count after writing. Direct foreign
 allocator calls are outside its coverage. The [isolated test](../../examples/wg1/tests/no_alloc.rs)
 runs deliberately allocating pure advice on a background worker as a negative control.

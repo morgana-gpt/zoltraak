@@ -72,22 +72,24 @@ the key once, then calls `verify(statement, header, proof)` for each batch.
 The program domain is computed during key preparation.
 Rebuild cached proofs when switching WHIR proof encodings.
 
-## WG1 example
+## Witness generation examples
 
 The [standalone program](examples/wg1/program/src/lib.rs) bundles its local
 root with [reusable components](component-libraries/wg1/library.rs).
-`cargo xtask codegen` builds this program and writes the generated crates to
-`.local/affine-kernels` and `.local/wg1-witness`. Regenerate after editing the
+`cargo xtask codegen wg1` builds this program and writes the generated crates to
+`.local/affine-kernels`, `.local/wg1-witness` and `.local/wg2-witness`. Regenerate after editing the
 program or its components.
 
 ```sh
 cargo xtask codegen
 cargo run --locked --manifest-path examples/wg1/Cargo.toml
+cargo run --release --locked --manifest-path examples/ram/Cargo.toml -- 4
+cargo run --release --locked --manifest-path examples/left_shift/Cargo.toml -- 1 --bench
 cargo test --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
 The [runner](examples/wg1/main.rs) passes the generated entrypoint to the
-[harness](examples/wg1/harness.rs). See the [DSL guide](src/dsl/README.md)
+[harness](examples/common/harness.rs). See the [DSL guide](src/dsl/README.md)
 for configuration, state and call conventions.
 
 ## Documentation

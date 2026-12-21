@@ -1,5 +1,5 @@
 //! Runs without libtest threads so the process-wide counter has no unrelated traffic.
-#[path = "../no_alloc.rs"]
+#[path = "../../common/no_alloc.rs"]
 mod guard;
 
 use rcs::dsl::build::{Program, advice};
