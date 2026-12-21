@@ -7,10 +7,6 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-// Program selection is compiled independently of the generated artifact.
-#[path = "../../examples/wg1/src/program.rs"]
-mod program;
-
 const KERNEL_MANIFEST: &str = r#"[package]
 name = "affine-kernels"
 version = "0.1.0"
@@ -28,7 +24,8 @@ required-features = ["extract"]
 [dependencies]
 serde_json = { version = "1", optional = true }
 rcs = { path = "../..", default-features = false }
-wg1 = { path = "../../examples/wg1/components" }
+wg1 = { path = "../../component-libraries/wg1" }
+program = { package = "wg1-program", path = "../../examples/wg1/program" }
 "#;
 
 const WGC: &str = r#"
@@ -49,7 +46,8 @@ license = "MIT OR Apache-2.0"
 affine-kernels = { path = "../affine-kernels" }
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
 rcs = { path = "../..", default-features = false }
-wg1 = { path = "../../examples/wg1/components" }
+wg1 = { path = "../../component-libraries/wg1" }
+program = { package = "wg1-program", path = "../../examples/wg1/program" }
 "#;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

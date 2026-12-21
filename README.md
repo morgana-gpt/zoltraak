@@ -64,8 +64,6 @@ It writes the comparison to `summary.md`, individual samples to
 cargo xtask codegen
 cargo check --locked --no-default-features
 RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --all-features --all-targets
-cargo run --release --locked --example xmss -- --count 1 --known-answers
-cargo run --locked --no-default-features --example program_domain -- xmss_1_layer
 ```
 
 The default `prover` feature enables witness generation and proof construction.
@@ -74,40 +72,23 @@ the key once, then calls `verify(statement, header, proof)` for each batch.
 The program domain is computed during key preparation.
 Rebuild cached proofs when switching WHIR proof encodings.
 
-## Program organization
+## WG1 example
 
-Define and bundle reusable components under `src/programs/`. Each benchmark
-lives under `examples/<benchmark>/`. Its `program.rs` selects the registry and
-entrypoint and attaches the generated witness kernels. Its `harness.rs` handles
-fixtures, command-line options, and measurements. Its `main.rs` wires the two
-together and is Cargo’s entrypoint for `cargo run --example <benchmark>`.
-
-## Regenerate the witness generators
-
-Run this command from a fresh checkout before building or testing, and again
-after changing a component. It writes the gitignored crate to `.local/witness/`.
-Cargo flags such as `--offline` can be passed to the script.
+The [standalone program](examples/wg1/program/src/lib.rs) bundles its local
+root with [reusable components](component-libraries/wg1/library.rs).
+`cargo xtask codegen` builds this program and writes the generated crates to
+`.local/affine-kernels` and `.local/wg1-witness`. Regenerate after editing the
+program or its components.
 
 ```sh
 cargo xtask codegen
+cargo run --locked --manifest-path examples/wg1/Cargo.toml
+cargo test --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
-Generated kernels carry source-location comments. The recursive generated
-module also contains the program ID used to check that it matches the prover.
-
-Cargo compiles the generated witness crate when building a benchmark example.
-Generated kernels use `zoltraak-witness-runtime` for the host
-interface, scheduler, and register cache. The runtime has no default dependencies.
-Enable `field` or `fast-field` when compiling generated kernels that use field
-arithmetic.
-
-The following tests verify XMSS and recursive proofs. The XMSS test compares
-the compiled, interpreted, and grouped frame paths. The `bench` feature enables
-benchmark examples and their allocator dependency.
-
-```sh
-RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --features bench --test xmss_1_layer --test aggregate
-```
+The [runner](examples/wg1/main.rs) passes the generated entrypoint to the
+[harness](examples/wg1/harness.rs). See the [DSL guide](src/dsl/README.md)
+for configuration, state and call conventions.
 
 ## Documentation
 

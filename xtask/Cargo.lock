@@ -176,6 +176,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "wg1-program"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+ "wg1",
+]
+
+[[package]]
 name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -201,6 +209,5 @@ dependencies = [
 name = "zoltraak-xtask"
 version = "0.1.0"
 dependencies = [
- "rcs",
- "wg1",
+ "wg1-program",
 ]

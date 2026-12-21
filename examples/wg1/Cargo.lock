@@ -9,6 +9,7 @@ dependencies = [
  "rcs",
  "serde_json",
  "wg1",
+ "wg1-program",
 ]
 
 [[package]]
@@ -191,7 +192,16 @@ dependencies = [
  "affine-kernels",
  "rcs",
  "wg1",
+ "wg1-program",
  "zoltraak-wg1-witness",
+]
+
+[[package]]
+name = "wg1-program"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+ "wg1",
 ]
 
 [[package]]
@@ -215,6 +225,7 @@ dependencies = [
  "affine-kernels",
  "rcs",
  "wg1",
+ "wg1-program",
  "zoltraak-witness-runtime",
 ]
 

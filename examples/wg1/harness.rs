@@ -1,5 +1,5 @@
 //! Display a discovery trace without depending on the program's state.
-use rcs::dsl::build::Instance;
+use witness::Instance;
 
 pub fn run(discover: impl FnOnce() -> (Vec<Instance>, Vec<u64>)) {
     let (records, outputs) = discover();

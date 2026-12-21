@@ -22,10 +22,20 @@ fn discovery() {
     run(&["xtask", "codegen"]);
     let generated = fs::read_to_string(repo.join(".local/wg1-witness/src/lib.rs")).unwrap();
     assert!(!generated.contains("::unused::invoke("));
-    assert!(!generated.contains("ProgramState"));
+    assert!(generated.contains("use program::{ProgramConfig, ProgramState};"));
+    assert!(generated.contains("impl Spawn for Execution"));
+    assert!(generated.contains("fn visit_0(state:&mut Execution"));
+    assert!(!generated.contains("impl_spawn!"));
+    assert!(!generated.contains("__Wg1State_"));
+    assert!(!generated.contains("trait State"));
     assert!(!generated.contains("wg1::Target"));
     assert!(!generated.contains("type ComponentId ="));
-    assert_eq!(generated.matches("::visit::invoke::<4,_>(").count(), 3);
+    assert_eq!(
+        generated
+            .matches("::program::call::visit::invoke::<4,_>(")
+            .count(),
+        3
+    );
     assert_eq!(generated.matches("::pair::invoke::<4>(").count(), 1);
     assert_eq!(generated.matches("::double::invoke(").count(), 1);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();

@@ -1,9 +1,7 @@
 //! Static advice declarations and the WG1 state boundary.
 use super::*;
 
-pub use zoltraak_witness_runtime::discovery::{
-    AdviceValue, HasScheduler, Instance, Scheduler, Spawn,
-};
+pub use zoltraak_witness_runtime::discovery::{AdviceValue, Instance, Scheduler, Spawn};
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as encode_advice};
 
@@ -11,8 +9,7 @@ pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as
 #[derive(Debug, Clone)]
 pub struct Advice {
     pub path: &'static str,
-    /// Path to the capability trait exported at the advice definition site.
-    pub requirement: Option<&'static str>,
+    pub stateful: bool,
     /// Concrete const arguments for the generated invoke adapter.
     pub widths: Vec<usize>,
 }

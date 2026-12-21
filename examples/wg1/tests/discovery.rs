@@ -1,9 +1,6 @@
-#[path = "../src/execution.rs"]
-mod execution;
-use program::ProgramState;
-use rcs::dsl::build::Builder;
-use rcs::dsl::build::{HasScheduler, Instance, Spawn};
-use wg1::{Log, append, double};
+use rcs::dsl::build::{Builder, Image, Instance, Spawn};
+use wg1::{append, double};
+use witness::Execution;
 
 use wg1::branch as renamed_branch;
 
@@ -12,42 +9,22 @@ const LEAF: usize = witness::id!(wg1::leaf);
 
 #[test]
 fn nested_calls_and_state_reuse() {
-    let (records, outputs) = execution::run();
+    let (records, outputs) = witness::generate();
     assert_eq!(outputs, [3, 3, 3]);
     assert_eq!(records.len(), 4);
     let mut out = [0; 3];
-    // A second application can share the generated crate with different storage.
-    #[derive(Default)]
-    struct Counter {
-        scheduler: rcs::dsl::build::Scheduler,
-        calls: u64,
-    }
-    impl HasScheduler for Counter {
-        fn scheduler(&mut self) -> &mut rcs::dsl::build::Scheduler {
-            &mut self.scheduler
-        }
-    }
-    impl Log for Counter {
-        fn append(&mut self, _: u64) -> u64 {
-            self.calls += 1;
-            self.calls
-        }
-    }
-    witness::impl_spawn!(Counter);
-    let mut counter = Counter::default();
-    let visits = witness::wg1(&mut counter, &[BRANCH as u64, 5], &mut out);
-    assert_eq!(counter.calls, 3);
-    assert_eq!(visits, records);
-    assert_eq!(out, [3, 3, 3]);
-    let mut state = ProgramState::default();
-    let records = witness::wg1(&mut state, &[BRANCH as u64, 5], &mut out);
+    let mut state = Execution::default();
+    assert_eq!(
+        witness::wg1(&mut state, &[BRANCH as u64, 5], &mut out),
+        records
+    );
     assert_eq!(out, [3, 3, 3]);
     assert_eq!(state.log, [10, 10, 3]);
     assert_eq!(
         records,
         [
             Instance {
-                component: witness::id!(wg1::root),
+                component: witness::id!(program::root),
                 inputs: vec![BRANCH as u64, 5],
                 advice: vec![3, 3]
             },
@@ -74,7 +51,7 @@ fn nested_calls_and_state_reuse() {
     assert_eq!(records.len(), 2);
     assert_eq!(out, [4, 4, 5]);
 
-    let mut state = ProgramState::default();
+    let mut state = Execution::default();
     let mut result = [0; 7];
     let x = 0x12345678_9abcdef0_23456789_abcdef12u128;
     let scaled = rcs::E::new(x as u64, (x >> 64) as u64) * rcs::E::new(3, 5);
@@ -89,7 +66,7 @@ fn nested_calls_and_state_reuse() {
         result,
         [v as u64, (v >> 64) as u64, 0, 0, 0, 0x1234 << 48, 0xedcb]
     );
-    let records = state.scheduler().take_records();
+    let records = state.scheduler.take_records();
     assert_eq!(records[0].advice, &result[..3]);
     assert_eq!(state.log, [1, 77]);
 }
@@ -108,9 +85,6 @@ fn reject_foreign_input_at_build_time() {
     let x = Builder::new(&(), &[6]).input(0);
     append::apply(&mut b, [x]);
 }
-
-#[path = "../src/program.rs"]
-mod program;
 
 #[test]
 fn exported_images_match_sparse_rows() {
@@ -157,7 +131,7 @@ fn exported_images_match_sparse_rows() {
 
 #[test]
 fn typed_and_raw_specializations() {
-    let mut state = ProgramState::default();
+    let mut state = Execution::default();
     let x = 0xfedcba9876543210u64;
     let mut out = [0];
     state.spawn(
@@ -172,5 +146,36 @@ fn typed_and_raw_specializations() {
 fn configured_id_lanes_encode_registry_indices() {
     for &(_, index) in &witness::COMPONENT_IDS {
         assert_eq!(witness::target(index).words(), [index as u64]);
+    }
+}
+
+#[test]
+fn generated_call_images_match_the_receiving_instances() {
+    let matrices = &witness::matrices::PROGRAM;
+    let root = witness::id!(program::root);
+    let (records, _) = witness::generate();
+    let [entry, branch, first, second] = records.as_slice() else {
+        panic!("expected four visits")
+    };
+    // For this fixture the 64-bit lanes precede the 16-bit target in packed storage.
+    let [target, x] = program::inputs();
+    let entry_w = [x, x, entry.advice[0], entry.advice[1], target];
+    let branch_w = [x, 2 * x, branch.advice[0], branch.advice[1]];
+    let call = &matrices.components[root].permutations[0];
+    assert_eq!(call.widths, [16, 64, 64]);
+    let (left, right) = (Image::Left(call.domain), Image::Right(call.domain));
+    let outgoing = matrices.evaluate(root, left, &entry_w);
+    assert_eq!(outgoing, [x, 3, BRANCH as u64]);
+    assert_eq!(outgoing, matrices.evaluate(BRANCH, right, &branch_w));
+    let leaves = matrices.evaluate(BRANCH, left, &branch_w);
+    for (i, record) in [first, second].into_iter().enumerate() {
+        let received = matrices.evaluate(LEAF, right, &[record.inputs[0], record.advice[0]]);
+        let sent = [
+            leaves[2 * i],
+            leaves[2 * i + 1],
+            (leaves[4] >> (i * 16)) & 0xffff,
+        ];
+        assert_eq!(sent, [10, (i + 1) as u64, LEAF as u64]);
+        assert_eq!(sent.as_slice(), received);
     }
 }

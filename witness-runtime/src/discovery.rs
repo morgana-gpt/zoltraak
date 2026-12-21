@@ -111,12 +111,7 @@ pub trait Spawn {
         Width<N>: Storage;
 }
 
-/// Return the same scheduler throughout one discovery run.
-pub trait HasScheduler {
-    fn scheduler(&mut self) -> &mut Scheduler;
-}
-
-/// Discovery records owned by the program. Generated code retains only the
+/// Discovery records owned by the generated execution. Generated code retains only the
 /// instance index across advice calls, so nested visits can grow the vector.
 #[derive(Default)]
 pub struct Scheduler {

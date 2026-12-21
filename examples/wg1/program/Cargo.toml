@@ -1,11 +1,12 @@
 [package]
-name = "wg1"
+name = "wg1-program"
 version = "0.1.0"
 edition = "2024"
 publish = false
 
 [lib]
-path = "library.rs"
+name = "program"
 
 [dependencies]
 rcs = { path = "../../..", default-features = false }
+wg1 = { path = "../../../component-libraries/wg1" }

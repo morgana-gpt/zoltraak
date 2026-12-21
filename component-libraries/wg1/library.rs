@@ -1,23 +1,26 @@
 use rcs::dsl::build::primitives::*;
 use rcs::dsl::build::*;
 
-pub trait HasCallPermutation {
-    fn call_perm_id(&self) -> usize;
+/// This library calls components with one word in and one word out.
+pub trait Call: Config + Sized {
+    fn call(&self, b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
+    fn receive(
+        &self,
+        b: &mut Builder<Self>,
+        id: AffineUN,
+        args: [AffineUN; 1],
+        results: [AffineUN; 1],
+    );
 }
 
 pub trait Log {
     fn append(&mut self, value: u64) -> u64;
 }
 
-#[advice(stateful, config = C: Config)]
-pub fn visit<const N: usize, T: Spawn>(
-    state: &mut T,
-    #[width(C::COMPONENT_ID_N)] target: U<N>,
-    value: U<6>,
-) -> U<6> {
-    let mut out = [0];
-    state.spawn(target, &value.words(), &mut out);
-    U::<6>::from_words(out)
+impl<T: std::ops::DerefMut<Target: Log>> Log for T {
+    fn append(&mut self, value: u64) -> u64 {
+        self.deref_mut().append(value)
+    }
 }
 
 #[advice(stateful)]
@@ -27,40 +30,26 @@ pub fn append<T: Log>(state: &mut T, value: u64) -> u64 {
 
 #[advice(pure)]
 pub fn double(x: &u64) -> u64 {
-    x * 2
-}
-
-#[advice(pure)]
-pub fn unused(_: u64) -> u64 {
-    panic!("WG2 only")
+    x.wrapping_mul(2)
 }
 
 #[component(inputs=[6])]
-pub fn leaf(b: &mut Builder) {
+pub fn leaf<C: Call>(cfg: &C, b: &mut Builder<C>) {
     let x = b.input(0);
     let [index] = append::apply(b, [x]);
-    b.outputs(&[index]);
+    cfg.receive(b, id!(leaf), [x], [index]);
 }
 
 #[component(inputs=[6])]
-pub fn branch<C: Config>(b: &mut Builder<C>) {
+pub fn branch<C: Call>(cfg: &C, b: &mut Builder<C>) {
     let x = b.input(0);
     let [twice] = double::apply(b, [x]);
-    let [a] = visit::apply(b, [id!(leaf), twice]);
-    let [c] = visit::apply(b, [id!(leaf), twice]);
+    let shifted = b.apply(shift_up, (x, 1));
+    b.assert_and(shifted, shifted, twice);
+    let [a] = cfg.call(b, id!(leaf), [twice]);
+    let [c] = cfg.call(b, id!(leaf), [twice]);
     let sum = b.apply(xor, (a, c));
-    b.outputs(&[sum]);
-}
-
-#[component(inputs=[C::COMPONENT_ID_N, 6])]
-pub fn root<C: Config + HasCallPermutation>(cfg: &C, b: &mut Builder<C>) {
-    let target = b.input(0);
-    let x = b.input(1);
-    let [unused_value] = unused::apply(b, [x]);
-    b.left(cfg.call_perm_id(), &[unused_value]);
-    let [r] = visit::apply(b, [target, x]);
-    let [last] = append::apply(b, [r]);
-    b.outputs(&[r, r, last]);
+    cfg.receive(b, id!(branch), [x], [sum]);
 }
 
 #[advice(stateful)]

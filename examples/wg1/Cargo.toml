@@ -4,10 +4,15 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[[bin]]
+name = "wg1-example"
+path = "main.rs"
+
 [dependencies]
-rcs = { path = "../..", default-features = false }
-wg1 = { path = "components" }
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/wg1-witness" }
 
 [dev-dependencies]
+program = { package = "wg1-program", path = "program" }
+wg1 = { path = "../../component-libraries/wg1" }
+rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/affine-kernels", features = ["extract"] }

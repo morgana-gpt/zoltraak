@@ -9,15 +9,31 @@ cargo xtask codegen
 cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
-The [component library](../../examples/wg1/components/library.rs) exports advice
-functions with generic state bounds such as `T: Log` and `T: Spawn`.
-[program.rs](../../examples/wg1/src/program.rs) defines the build configuration and mutable state, then
-selects the registry and entrypoint for `xtask`. Code generation writes the resolved `COMPONENT_IDS`
-table and WG1 functions to `.local/wg1-witness`.
+The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
+[harness](../../examples/wg1/harness.rs). Its only normal dependency is the
+generated WG1 crate. The harness prints discovery records and outputs.
 
-[execution.rs](../../examples/wg1/src/execution.rs) binds
-`witness::impl_spawn!(ProgramState)` and calls `witness::wg1` directly.
-[main.rs](../../examples/wg1/src/main.rs) passes `execution::run` to the harness.
+The [program crate](../../examples/wg1/program/src/lib.rs) is shared by
+`xtask` and WG1. It builds independently of generated code.
+
+- [program.rs](../../examples/wg1/program/src/program.rs) selects the registry,
+  entrypoint, and example inputs.
+- [components.rs](../../examples/wg1/program/src/components.rs) defines the
+  local root alongside components imported from the
+  [reusable library](../../component-libraries/wg1/library.rs).
+- [config.rs](../../examples/wg1/program/src/config.rs) and
+  [state.rs](../../examples/wg1/program/src/state.rs) supply the concrete
+  build configuration and mutable application state.
+- [call.rs](../../examples/wg1/program/src/call.rs) implements the library's
+  calling convention and defines the stateful advice that executes a child.
+
+Code generation writes the resolved `COMPONENT_IDS` table and visit functions
+to `.local/wg1-witness`. The generated `Execution` owns a `ProgramState` and
+a `Scheduler`. It implements `Spawn` and dereferences to the program state.
+The example library forwards `Log` through this mutable reference. Each
+`generate()` starts fresh. To reuse application data, pass the same
+`witness::Execution` to `witness::wg1(&mut execution, inputs, outputs)`.
+
 Use `rcs::id!(branch)` in the DSL for an affine expression and
 `witness::id!(branch)` during execution for a compile-time `usize`.
 Both resolve the imported component's canonical identity, including when
@@ -97,49 +113,31 @@ needs. Use `Builder<C>` when the component names its configuration type. Pass
 values. Both the input list and body can use them. `#[component]` accepts
 `b: &mut Builder` as shorthand when the config type can be inferred.
 
-```rust
-pub trait HasCallPermutation {
-    fn call_perm_id(&self) -> usize;
-}
+The example library's `Call` trait supports one 64-bit argument and one
+64-bit result. A reusable component uses the trait for both directions.
 
-#[component(inputs = [C::COMPONENT_ID_N, 6])]
-fn forward<C: Config + HasCallPermutation>(cfg: &C, b: &mut Builder<C>) {
-    let cid = b.input(0);
-    let value = b.input(1);
-    b.left(cfg.call_perm_id(), &[cid, value]);
+```rust
+#[component(inputs = [6])]
+fn branch<C: Call>(cfg: &C, b: &mut Builder<C>) {
+    let x = b.input(0);
+    let [result] = cfg.call(b, id!(leaf), [x]);
+    cfg.receive(b, id!(branch), [x], [result]);
 }
 ```
 
-The input list contains width exponents. For a 16-bit ID the first exponent
-is 4. The second input above is 64 bits wide. The builder applies the same
-ID width to `id!(leaf)` and checks advice arguments during DSL build.
-
-In `program.rs`, declare the ID width once on the configuration.
+The program implements `call` by applying its stateful `visit` advice and
+emitting the left tuple `[target, argument, result]`. The callee's `receive`
+emits the matching right tuple and declares its result. Only the program
+implementation selects the permutation domain. The root has no incoming call.
 
 ```rust
-struct ProgramConfig {
-    call_perm_id: usize,
-}
-
 impl Config for ProgramConfig {
     const COMPONENT_ID_N: usize = 4;
     const FIELD_BITS: usize = 128;
 }
 
-impl HasCallPermutation for ProgramConfig {
-    fn call_perm_id(&self) -> usize {
-        self.call_perm_id
-    }
-}
-
-component_registry!(COMPONENTS: [forward], ProgramConfig);
+component_registry!(COMPONENTS: [root, branch, leaf, arithmetic, widths], ProgramConfig);
 program_registry!(COMPONENTS, ProgramConfig);
-
-fn build() -> Program {
-    PROGRAM_REGISTRY.target(forward::ID)
-        .build(&ProgramConfig { call_perm_id: 42 })
-        .unwrap()
-}
 ```
 
 `COMPONENT_ID_N` is an exponent. `FIELD_BITS` is a bit count.
@@ -147,10 +145,10 @@ The registry borrows the configuration during build. Nested bundles use the
 same config type. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
 
-In the DSL, write `let [result] = visit::apply(b, [id!(leaf), x]);`.
+The program calls `visit::apply(b, [target, x])` inside `Call::call`.
 The ID is an `AffineUN` during build. For the configuration above, WG1 emits
 `visit::invoke::<4, _>` and the advice receives a `U<4>`. A computed ID of
-the same width works too. The state supplies the `Spawn` capability.
+the same width works too. Generated `Execution` supplies the `Spawn` capability.
 
 In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
 index to `U<{witness::ID_N}>`. Regenerate WG1 after changing the width.
@@ -250,7 +248,7 @@ let reversed = b.apply(reverse_bytes, (x, 6));
 ```
 
 Each output starts as a zeroed, fixed-size stack array. Multiple buffers
-return a tuple in declaration order. See [the example](../../examples/wg1/components/library.rs).
+return a tuple in declaration order. See [the example](../../component-libraries/wg1/library.rs).
 
 ### Witness generator compilation (WGC)
 
