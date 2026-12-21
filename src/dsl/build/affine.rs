@@ -76,7 +76,7 @@ use std::sync::OnceLock;
 pub trait Helper {
     type Args;
     type Output;
-    fn bind(b: &mut Builder, args: Self::Args) -> Self::Output;
+    fn bind<C>(b: &mut Builder<C>, args: Self::Args) -> Self::Output;
 }
 pub fn uint(n: usize) -> Shape {
     assert!(n <= super::uint::MAX_N, "unsupported U<{n}>");

@@ -95,7 +95,7 @@ pub struct RegisteredComponent<C> {
 pub enum ComponentDefinition<C> {
     Build {
         inputs: Vec<usize>,
-        build: fn(&C, &mut super::build::Builder),
+        build: fn(&C, &mut super::build::Builder<C>),
     },
     Dsl(Definition),
     Native(NativeDefinition),
@@ -371,11 +371,11 @@ impl super::typed::ComponentWord for super::build::AffineUN {
     }
 }
 
-pub(super) fn bind_ids(builder: &mut super::build::Builder) {
+pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Builder<C>) {
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
         let ctx = ctx.as_mut().expect("component requires linked registry");
-        let n = builder.component_id_n();
+        let n = C::COMPONENT_ID_N;
         let mut words = vec![0; (1usize << n).div_ceil(64)];
         ctx.handles = (0..ctx.ids.len()).map(|i| {
             words[0] = i as u64;
@@ -387,7 +387,7 @@ pub(super) fn bind_ids(builder: &mut super::build::Builder) {
 impl<C: super::build::Config> Target<'_, C> {
     pub fn build(self, config: &C) -> Result<super::build::Program> {
         let (root, entries, _scope) = self.resolve()?;
-        let n = config.component_id_n();
+        let n = C::COMPONENT_ID_N;
         let required = usize::BITS - entries.len().saturating_sub(1).leading_zeros();
         if n > super::build::uint::MAX_N {
             return Err(Error::Description(format!("unsupported component ID width U<{n}>")));

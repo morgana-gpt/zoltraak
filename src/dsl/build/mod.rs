@@ -28,25 +28,18 @@ mod wg1;
 mod wiring;
 use std::sync::Arc;
 
-/// Width exponent for linked IDs and the advice ABI.
-pub trait HasComponentId {
-    fn component_id_n(&self) -> usize;
+/// Required build-time parameters for every program.
+pub trait Config {
+    /// Base-two exponent of the width of a registry index.
+    const COMPONENT_ID_N: usize;
+    /// Width in bits of the backend field encoding.
+    const FIELD_BITS: usize;
 }
 
-/// Backend parameters required when building a complete program.
-pub trait Config: HasComponentId {
-    fn field_bits(&self) -> usize {
-        128
-    }
+impl Config for () {
+    const COMPONENT_ID_N: usize = 6;
+    const FIELD_BITS: usize = 128;
 }
-
-/// A standalone builder can use the default 64-bit registry indices.
-impl HasComponentId for () {
-    fn component_id_n(&self) -> usize {
-        u64::N
-    }
-}
-impl Config for () {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AffineUN {
@@ -104,19 +97,21 @@ pub struct BuiltComponent {
     pub field: Family,
     pub permutations: std::collections::BTreeMap<usize, Permutation>,
 }
-pub struct Builder {
+pub struct Builder<C> {
     owner: usize,
-    component_id_n: usize,
+    config: std::marker::PhantomData<fn() -> C>,
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     data: BuiltComponent,
 }
-impl Builder {
-    pub fn new(config: &impl Config, inputs: &[usize]) -> Self {
-        let field_bits = config.field_bits();
-        let component_id_n = config.component_id_n();
-        width(component_id_n);
+impl<C> Builder<C> {
+    pub fn new(_: &C, inputs: &[usize]) -> Self
+    where
+        C: Config,
+    {
+        let field_bits = C::FIELD_BITS;
+        width(C::COMPONENT_ID_N);
         assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
@@ -124,7 +119,7 @@ impl Builder {
             .unwrap();
         let mut b = Self {
             owner,
-            component_id_n,
+            config: std::marker::PhantomData,
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
@@ -142,9 +137,6 @@ impl Builder {
             b.data.ir.inputs.push(x);
         }
         b
-    }
-    pub fn component_id_n(&self) -> usize {
-        self.component_id_n
     }
     pub fn input(&self, i: usize) -> AffineUN {
         self.data.ir.inputs[i]

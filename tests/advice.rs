@@ -1,7 +1,6 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, HasComponentId, Spawn, U, advice, component, component_registry,
-    uint,
+    AdviceValue, Builder, Config, Spawn, U, advice, component, component_registry, uint,
 };
 
 struct Ticket(u16);
@@ -44,13 +43,11 @@ fn custom_values_preserve_ownership_and_encoding() {
     assert_eq!(c, [u64::from(!12u16)]);
 }
 
-struct TestConfig(usize);
-impl HasComponentId for TestConfig {
-    fn component_id_n(&self) -> usize {
-        self.0
-    }
+struct TestConfig<const N: usize>;
+impl<const N: usize> Config for TestConfig<N> {
+    const COMPONENT_ID_N: usize = N;
+    const FIELD_BITS: usize = 128;
 }
-impl Config for TestConfig {}
 
 struct TestState;
 impl Spawn for TestState {
@@ -62,28 +59,31 @@ impl Spawn for TestState {
     }
 }
 
-#[advice(stateful)]
-fn echo<T: Spawn, const N: usize>(_: &mut T, #[component_id] x: U<N>) -> U<N> {
+#[advice(stateful, config = C: Config)]
+fn echo<T: Spawn, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_N)] x: U<N>) -> U<N> {
     x
 }
 
 #[test]
 fn component_ids_follow_the_configured_width() {
-    for n in [0, 4, 7] {
-        let mut b = Builder::new(&TestConfig(n), &[n]);
+    fn check<const N: usize>() {
+        let mut b = Builder::new(&TestConfig::<N>, &[N]);
         let arg = b.input(0);
         let [x] = echo::apply(&mut b, [arg]);
-        assert_eq!(x.n(), n);
+        assert_eq!(x.n(), N);
     }
+    check::<0>();
+    check::<4>();
+    check::<7>();
     let mut out = [0; 2];
     echo::invoke::<7, _>(&mut TestState, [&[7, 11]], [&mut out]);
     assert_eq!(out, [7, 11]);
 }
 
 #[test]
-#[should_panic(expected = "component ID width")]
+#[should_panic(expected = "advice argument width for echo input 0")]
 fn reject_wrong_component_id_width_during_build() {
-    let mut b = Builder::new(&TestConfig(4), &[6]);
+    let mut b = Builder::new(&TestConfig::<4>, &[6]);
     let arg = b.input(0);
     echo::apply(&mut b, [arg]);
 }
@@ -127,7 +127,7 @@ fn a1(_: &mut Builder) {}
 fn a2(_: &mut Builder) {}
 #[test]
 fn reject_registry_overflow_before_linking() {
-    let cfg = &TestConfig(bool::N);
+    let cfg = &TestConfig::<{ bool::N }>;
     assert!(
         component_registry!(a0, a1,)
             .target(a0::ID)
@@ -195,7 +195,53 @@ fn reject_unsupported_id_lanes_before_wg1() {
     assert!(
         registry
             .target(a0::ID)
-            .build(&TestConfig(uint::MAX_N + 1))
+            .build(&TestConfig::<{ uint::MAX_N + 1 }>)
             .is_err()
     );
+}
+
+trait RamConfig {
+    const ADDRESS_N: usize;
+    const WORD_N: usize;
+}
+impl RamConfig for TestConfig<4> {
+    const ADDRESS_N: usize = 3;
+    const WORD_N: usize = 6;
+}
+
+#[advice(pure, config = Memory: RamConfig)]
+fn read_half<const A: usize, const V: usize>(
+    #[width(Memory::ADDRESS_N)] _: U<A>,
+    #[width(<Memory as RamConfig>::WORD_N - 1)] value: U<V>,
+) -> U<V> {
+    value
+}
+
+#[component(inputs = [C::ADDRESS_N, C::WORD_N - 1])]
+fn ram_read<C: RamConfig>(b: &mut Builder<C>) {
+    let args = [b.input(0), b.input(1)];
+    let [value] = read_half::apply(b, args);
+    b.outputs(&[value]);
+}
+
+#[test]
+fn advice_config_stays_in_the_builder() {
+    let program = component_registry!(ram_read,)
+        .target(ram_read::ID)
+        .build(&TestConfig::<4>)
+        .unwrap();
+    let code = program.emit_wg1();
+    assert!(code.contains("::read_half::invoke::<3,5>("));
+    assert!(!code.contains("RamConfig"));
+    let mut out = [0];
+    read_half::invoke::<3, 5>([&[9], &[42]], [&mut out]);
+    assert_eq!(out, [42]);
+}
+
+#[test]
+#[should_panic(expected = "advice argument width for read_half input 1")]
+fn reject_wrong_width_from_program_specific_expression() {
+    let mut b = Builder::new(&TestConfig::<4>, &[3, 6]);
+    let args = [b.input(0), b.input(1)];
+    read_half::apply(&mut b, args);
 }

@@ -209,7 +209,7 @@ pub fn expand(mut f: ItemFn, condition: Option<Expr>) -> Result<TokenStream> {
             type Args=#arg_ty;
             type Output=#result;
             #[allow(non_snake_case)]
-            fn bind(b:&mut #dsl::Builder,#pat:Self::Args)->Self::Output{
+            fn bind<__Config>(b:&mut #dsl::Builder<__Config>,#pat:Self::Args)->Self::Output{
                 #(#infer)*
                 #check
                 let mut inputs=Vec::new();

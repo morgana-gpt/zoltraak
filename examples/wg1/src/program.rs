@@ -1,5 +1,5 @@
 use rcs::dsl::build::{
-    Config, HasComponentId, HasScheduler, Program, Scheduler, component_registry, program_registry,
+    Config, HasScheduler, Program, Scheduler, component_registry, program_registry,
 };
 use wg1::{HasCallPermutation, Log, arithmetic, branch, leaf, root, widths};
 
@@ -26,13 +26,10 @@ struct ProgramConfig {
     call_perm_id: usize,
 }
 
-impl HasComponentId for ProgramConfig {
-    fn component_id_n(&self) -> usize {
-        4
-    }
+impl Config for ProgramConfig {
+    const COMPONENT_ID_N: usize = 4;
+    const FIELD_BITS: usize = 128;
 }
-
-impl Config for ProgramConfig {}
 
 impl HasCallPermutation for ProgramConfig {
     fn call_perm_id(&self) -> usize {

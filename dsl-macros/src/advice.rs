@@ -2,26 +2,49 @@ use super::widths::Widths;
 use super::*;
 use syn::{GenericParam, parse_quote};
 
-fn lane_width(
-    widths: &mut Widths,
-    ty: &mut Type,
-    input: Option<Expr>,
-    id: bool,
-) -> syn::Result<Expr> {
+pub(super) struct Options {
+    variant: syn::Ident,
+    config: syn::TypeParam,
+}
+
+impl Parse for Options {
+    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
+        let variant = input.parse()?;
+        let config = if input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty() {
+            let key: syn::Ident = input.parse()?;
+            if key != "config" {
+                return Err(syn::Error::new_spanned(key, "expected config = C: Trait"));
+            }
+            input.parse::<Token![=]>()?;
+            let param: syn::TypeParam = input.parse()?;
+            if param.bounds.is_empty() || param.default.is_some() {
+                return Err(syn::Error::new_spanned(
+                    param,
+                    "expected a configuration trait bound",
+                ));
+            }
+            input.parse::<Option<Token![,]>>()?;
+            param
+        } else {
+            parse_quote!(__Config)
+        };
+        Ok(Self { variant, config })
+    }
+}
+
+fn lane_width(widths: &mut Widths, ty: &mut Type, input: Option<Expr>) -> syn::Result<Expr> {
     let dsl = quote!(::rcs::dsl::build);
     if let Type::Path(path) = ty
         && path.path.segments.last().is_some_and(|s| s.ident == "U")
     {
-        let n = widths.exponent(path, input)?;
-        return Ok(n);
-    }
-    if id {
-        return Err(syn::Error::new_spanned(ty, "#[component_id] requires U<N>"));
+        return widths.exponent(path, input);
     }
     Ok(parse_quote!(<#ty as #dsl::AdviceValue>::N))
 }
 
-pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<TokenStream> {
+pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<TokenStream> {
+    let Options { variant, config } = options;
+    let cfg = &config.ident;
     let stateful = match variant.to_string().as_str() {
         "pure" => false,
         "stateful" => true,
@@ -120,30 +143,27 @@ pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<T
         let FnArg::Typed(x) = arg else {
             return Err(syn::Error::new_spanned(arg, "expected a free function"));
         };
-        let mut id = false;
-        for attr in &x.attrs {
-            if attr.path().is_ident("component_id") {
-                attr.meta.require_path_only()?;
-                if id {
-                    return Err(syn::Error::new_spanned(attr, "duplicate component_id"));
-                }
-                id = true;
-                checks.push(quote! {
-                    assert_eq!(args[#i].n(), builder.component_id_n(), "component ID width for {}", stringify!(#name));
-                });
+        let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
+        if let Some(attr) = annotations.next() {
+            if let Some(duplicate) = annotations.next() {
+                return Err(syn::Error::new_spanned(
+                    duplicate,
+                    "duplicate width requirement",
+                ));
             }
+            let expected = attr.parse_args::<Expr>()?;
+            checks.push(quote! {
+                assert_eq!(args[#i].n(), #expected,
+                    "advice argument width for {} input {} (expected {})",
+                    stringify!(#name), #i, stringify!(#expected));
+            });
         }
-        x.attrs.retain(|attr| !attr.path().is_ident("component_id"));
+        x.attrs.retain(|attr| !attr.path().is_ident("width"));
         let (ty, borrow) = match x.ty.as_mut() {
             Type::Reference(r) if r.mutability.is_none() => (&mut *r.elem, quote!(&)),
             ty => (ty, quote!()),
         };
-        inputs.push(lane_width(
-            &mut widths,
-            ty,
-            Some(parse_quote!(args[#i])),
-            id,
-        )?);
+        inputs.push(lane_width(&mut widths, ty, Some(parse_quote!(args[#i])))?);
         calls.push(quote!(#borrow #dsl::decode_advice::<#ty>(__inputs[#i])));
     }
     let count = inputs.len();
@@ -154,7 +174,7 @@ pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<T
                 let ns: Vec<_> = t
                     .elems
                     .iter_mut()
-                    .map(|ty| lane_width(&mut widths, ty, None, false))
+                    .map(|ty| lane_width(&mut widths, ty, None))
                     .collect::<syn::Result<_>>()?;
                 let n = ns.len();
                 let fields = (0..n).map(syn::Index::from);
@@ -167,7 +187,7 @@ pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<T
                 )
             }
             Type::Array(a) => {
-                let n = lane_width(&mut widths, &mut a.elem, None, false)?;
+                let n = lane_width(&mut widths, &mut a.elem, None)?;
                 let len = &a.len;
                 (
                     quote!([#n;#len]),
@@ -180,7 +200,7 @@ pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<T
                 )
             }
             ty => {
-                let n = lane_width(&mut widths, ty, None, false)?;
+                let n = lane_width(&mut widths, ty, None)?;
                 (
                     quote!([#n]),
                     quote!(1),
@@ -229,9 +249,9 @@ pub(super) fn expand_advice(variant: syn::Ident, mut f: ItemFn) -> syn::Result<T
         #vis struct #name {}
         impl #name {
             #[allow(non_snake_case)]
-            pub fn apply(builder:&mut #dsl::Builder,args:[#dsl::AffineUN;#count])->[#dsl::AffineUN;#len]{
-                #(#checks)*
+            pub fn apply<#config>(builder:&mut #dsl::Builder<#cfg>,args:[#dsl::AffineUN;#count])->[#dsl::AffineUN;#len]{
                 #(#infer)*
+                #(#checks)*
                 builder.advise(#dsl::Advice{
                     path:concat!(module_path!(),"::",stringify!(#name)),
                     requirement:#requirement, widths:vec![#(#params,)* #(#extra,)*],

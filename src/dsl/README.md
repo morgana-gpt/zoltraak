@@ -33,12 +33,12 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, Spawn, U};
+use rcs::dsl::build::{advice, Config, Spawn, U};
 
-#[advice(stateful)]
+#[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: Spawn>(
     state: &mut T,
-    #[component_id] cid: U<N>,
+    #[width(C::COMPONENT_ID_N)] cid: U<N>,
     x: U<6>,
 ) -> U<6> {
     let mut out = [0];
@@ -57,10 +57,29 @@ Repeated uses of `N` must agree. Other inputs and outputs can use expressions
 such as `U<{N - 1}>`. The builder checks arithmetic and storage limits before
 generating code. Each site gets a direct call with concrete width arguments.
 
-Mark each ID input with `#[component_id]` to check it against the program's
-ID width during DSL build. An unmarked `U<N>` accepts any supported width.
-The annotation checks the width only. The dispatcher checks the registry
-index when the value becomes available.
+Use `#[width(expression)]` to require a particular width exponent at DSL build
+time. In the example, `visit::apply(b, [cid, x])` infers `C` from `Builder<C>`
+and checks `cid.n() == C::COMPONENT_ID_N`. The dispatcher checks the numeric
+registry index when the ID becomes available. The generated `invoke` takes
+only the resolved widths and the execution state as generic arguments.
+
+The same syntax works for program-defined traits. The name before the colon
+in `config = Memory: RamConfig` is local to the generated `apply` method.
+
+```rust
+trait RamConfig {
+    const ADDRESS_N: usize;
+    const WORD_N: usize;
+}
+
+#[advice(pure, config = Memory: RamConfig)]
+fn read_half<const A: usize, const V: usize>(
+    #[width(Memory::ADDRESS_N)] _: U<A>,
+    #[width(Memory::WORD_N - 1)] value: U<V>,
+) -> U<V> {
+    value
+}
+```
 
 Each value occupies one DSL lane of `2^N` bits. The builder checks widths
 and ownership. It cannot distinguish different native types of equal width.
@@ -73,16 +92,18 @@ need separate constraints if the proof relies on their correctness.
 ## Program configuration
 
 The program owns the build configuration. Each component lists the traits it
-needs. The first parameter names the configuration in both the attribute and
-the body. A component with fixed inputs can still take only `b: &mut Builder`.
+needs. Use `Builder<C>` when the component names its configuration type. Pass
+`cfg: &C` as the first parameter when the component also needs configuration
+values. Both the input list and body can use them. `#[component]` accepts
+`b: &mut Builder` as shorthand when the config type can be inferred.
 
 ```rust
 pub trait HasCallPermutation {
     fn call_perm_id(&self) -> usize;
 }
 
-#[component(inputs = [cfg.component_id_n(), 6])]
-fn forward<C: HasComponentId + HasCallPermutation>(cfg: &C, b: &mut Builder) {
+#[component(inputs = [C::COMPONENT_ID_N, 6])]
+fn forward<C: Config + HasCallPermutation>(cfg: &C, b: &mut Builder<C>) {
     let cid = b.input(0);
     let value = b.input(1);
     b.left(cfg.call_perm_id(), &[cid, value]);
@@ -100,13 +121,10 @@ struct ProgramConfig {
     call_perm_id: usize,
 }
 
-impl HasComponentId for ProgramConfig {
-    fn component_id_n(&self) -> usize {
-        4
-    }
+impl Config for ProgramConfig {
+    const COMPONENT_ID_N: usize = 4;
+    const FIELD_BITS: usize = 128;
 }
-
-impl Config for ProgramConfig {}
 
 impl HasCallPermutation for ProgramConfig {
     fn call_perm_id(&self) -> usize {
@@ -124,6 +142,7 @@ fn build() -> Program {
 }
 ```
 
+`COMPONENT_ID_N` is an exponent. `FIELD_BITS` is a bit count.
 The registry borrows the configuration during build. Nested bundles use the
 same config type. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.

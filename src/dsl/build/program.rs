@@ -1,7 +1,7 @@
 use super::*;
 use crate::{Error, Result};
 
-impl Builder {
+impl<C> Builder<C> {
     pub fn outputs(&mut self, values: &[AffineUN]) {
         for &x in values {
             self.validate(x)

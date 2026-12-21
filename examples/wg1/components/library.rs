@@ -9,10 +9,10 @@ pub trait Log {
     fn append(&mut self, value: u64) -> u64;
 }
 
-#[advice(stateful)]
+#[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: Spawn>(
     state: &mut T,
-    #[component_id] target: U<N>,
+    #[width(C::COMPONENT_ID_N)] target: U<N>,
     value: U<6>,
 ) -> U<6> {
     let mut out = [0];
@@ -43,7 +43,7 @@ pub fn leaf(b: &mut Builder) {
 }
 
 #[component(inputs=[6])]
-pub fn branch(b: &mut Builder) {
+pub fn branch<C: Config>(b: &mut Builder<C>) {
     let x = b.input(0);
     let [twice] = double::apply(b, [x]);
     let [a] = visit::apply(b, [id!(leaf), twice]);
@@ -52,8 +52,8 @@ pub fn branch(b: &mut Builder) {
     b.outputs(&[sum]);
 }
 
-#[component(inputs=[cfg.component_id_n(), 6])]
-pub fn root<C: HasComponentId + HasCallPermutation>(cfg: &C, b: &mut Builder) {
+#[component(inputs=[C::COMPONENT_ID_N, 6])]
+pub fn root<C: Config + HasCallPermutation>(cfg: &C, b: &mut Builder<C>) {
     let target = b.input(0);
     let x = b.input(1);
     let [unused_value] = unused::apply(b, [x]);

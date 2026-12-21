@@ -152,15 +152,9 @@ fn invalid() {
                     }
                     4 => {
                         struct BadField;
-                        impl HasComponentId for BadField {
-                            fn component_id_n(&self) -> usize {
-                                6
-                            }
-                        }
                         impl Config for BadField {
-                            fn field_bits(&self) -> usize {
-                                7
-                            }
+                            const COMPONENT_ID_N: usize = 6;
+                            const FIELD_BITS: usize = 7;
                         }
                         Builder::new(&BadField, &[]);
                     }
@@ -282,34 +276,33 @@ fn relink() {
     assert!(missing.target(parent::ID).build(&()).is_err());
 }
 
-#[component(inputs = [settings.component_id_n()])]
-fn forward_id<C: HasComponentId>(settings: &C, b: &mut Builder) {
-    assert_eq!(b.component_id_n(), settings.component_id_n());
+#[component(inputs = [C::COMPONENT_ID_N])]
+fn forward_id<C: Config>(b: &mut Builder<C>) {
     b.outputs(&[b.input(0), id!(child)]);
 }
 
 #[test]
 fn component_inputs_and_registry_constants_follow_the_config() {
-    struct Width(usize);
-    impl HasComponentId for Width {
-        fn component_id_n(&self) -> usize {
-            self.0
-        }
+    struct Width<const N: usize>;
+    impl<const N: usize> Config for Width<N> {
+        const COMPONENT_ID_N: usize = N;
+        const FIELD_BITS: usize = 128;
     }
-    impl Config for Width {}
-    let registry = component_registry!(forward_id, child,);
-    for (n, limbs) in [(4, 1), (7, 2)] {
-        let p = registry.target(forward_id::ID).build(&Width(n)).unwrap();
+    fn check_width<const N: usize>(limbs: usize) {
+        let registry = component_registry!(forward_id, child,);
+        let p = registry.target(forward_id::ID).build(&Width::<N>).unwrap();
         let c = &p.components[p.root];
         assert_eq!(
             c.ir.outputs.iter().map(|x| x.n()).collect::<Vec<_>>(),
-            [n, n]
+            [N, N]
         );
         let mut input = vec![0; limbs];
         input[0] = 1;
         let w = c.reference(&[&input]);
         assert_eq!(c.evaluate_outputs(&w), [input.clone(), input]);
     }
+    check_width::<4>(1);
+    check_width::<7>(2);
 }
 
 trait RamConfig {
@@ -330,12 +323,10 @@ struct MemoryProgram {
     widths: Vec<usize>,
     domain: usize,
 }
-impl HasComponentId for MemoryProgram {
-    fn component_id_n(&self) -> usize {
-        4
-    }
+impl Config for MemoryProgram {
+    const COMPONENT_ID_N: usize = 4;
+    const FIELD_BITS: usize = 128;
 }
-impl Config for MemoryProgram {}
 impl RamConfig for MemoryProgram {
     fn address_n(&self) -> usize {
         self.widths[0]
