@@ -94,8 +94,8 @@ pub struct RegisteredComponent {
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
 pub enum ComponentDefinition<C> {
     Build {
-        inputs: Vec<usize>,
-        build: fn(&C, &mut super::build::Builder<C>),
+        inputs: fn(&super::build::Builder<'_, C>) -> Vec<usize>,
+        build: fn(&mut super::build::Builder<'_, C>),
     },
     Dsl(Definition),
     Native(NativeDefinition),
@@ -440,10 +440,11 @@ impl<R: Copy> Target<'_, R> {
             let ComponentDefinition::Build { inputs, build } = definition else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            let mut builder = super::build::Builder::new(config, &inputs);
+            let mut builder = super::build::Builder::new(config, &[]);
+            builder.allocate_inputs(&inputs(&builder));
             bind_ids(&mut builder);
             *builder.affine_cache() = cache;
-            build(config, &mut builder);
+            build(&mut builder);
             cache = std::mem::take(builder.affine_cache());
             components.push((entry.id.0, builder.finish()));
         }

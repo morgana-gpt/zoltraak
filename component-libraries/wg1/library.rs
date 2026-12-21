@@ -5,15 +5,10 @@ use rcs::dsl::build::*;
 component_registry!(pub CALLS: [branch, leaf]);
 
 /// This library calls components with one word in and one word out.
+#[builder_extension]
 pub trait Call: Config + Sized {
-    fn call(&self, b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
-    fn receive(
-        &self,
-        b: &mut Builder<Self>,
-        id: AffineUN,
-        args: [AffineUN; 1],
-        results: [AffineUN; 1],
-    );
+    fn call(b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
+    fn receive(b: &mut Builder<Self>, id: AffineUN, args: [AffineUN; 1], results: [AffineUN; 1]);
 }
 
 pub trait Log {
@@ -37,22 +32,22 @@ pub fn double(x: &u64) -> u64 {
 }
 
 #[component(inputs=[6])]
-pub fn leaf<C: Call>(cfg: &C, b: &mut Builder<C>) {
+pub fn leaf<C: Call>(b: &mut Builder<C>) {
     let x = b.input(0);
     let [index] = append::apply(b, [x]);
-    cfg.receive(b, id!(leaf), [x], [index]);
+    b.receive(id!(leaf), [x], [index]);
 }
 
 #[component(inputs=[6])]
-pub fn branch<C: Call>(cfg: &C, b: &mut Builder<C>) {
+pub fn branch<C: Call>(b: &mut Builder<C>) {
     let x = b.input(0);
     let [twice] = double::apply(b, [x]);
     let shifted = b.apply(shift_up, (x, 1));
     b.assert_and(shifted, shifted, twice);
-    let [a] = cfg.call(b, id!(leaf), [twice]);
-    let [c] = cfg.call(b, id!(leaf), [twice]);
+    let [a] = b.call(id!(leaf), [twice]);
+    let [c] = b.call(id!(leaf), [twice]);
     let sum = b.apply(xor, (a, c));
-    cfg.receive(b, id!(branch), [x], [sum]);
+    b.receive(id!(branch), [x], [sum]);
 }
 
 #[advice(stateful)]

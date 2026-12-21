@@ -20,7 +20,7 @@ use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
-pub use zoltraak_dsl_macros::{advice, affine, component};
+pub use zoltraak_dsl_macros::{advice, affine, builder_extension, component};
 mod advice;
 pub use advice::*;
 mod evaluate;
@@ -98,16 +98,16 @@ pub struct BuiltComponent {
     pub field: Family,
     pub permutations: std::collections::BTreeMap<usize, Permutation>,
 }
-pub struct Builder<C> {
+pub struct Builder<'cfg, C> {
     owner: usize,
-    config: std::marker::PhantomData<fn() -> C>,
+    config: &'cfg C,
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     data: BuiltComponent,
 }
-impl<C> Builder<C> {
-    pub fn new(_: &C, inputs: &[usize]) -> Self
+impl<'cfg, C> Builder<'cfg, C> {
+    pub fn new(config: &'cfg C, inputs: &[usize]) -> Self
     where
         C: Config,
     {
@@ -120,7 +120,7 @@ impl<C> Builder<C> {
             .unwrap();
         let mut b = Self {
             owner,
-            config: std::marker::PhantomData,
+            config,
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
@@ -133,12 +133,22 @@ impl<C> Builder<C> {
                 permutations: Default::default(),
             },
         };
-        for &n in inputs {
-            let x = b.witness(n);
-            b.data.ir.inputs.push(x);
-        }
+        b.allocate_inputs(inputs);
         b
     }
+
+    /// The immutable program configuration borrowed for this build.
+    pub fn config(&self) -> &'cfg C {
+        self.config
+    }
+
+    pub(super) fn allocate_inputs(&mut self, inputs: &[usize]) {
+        for &n in inputs {
+            let x = self.witness(n);
+            self.data.ir.inputs.push(x);
+        }
+    }
+
     pub fn input(&self, i: usize) -> AffineUN {
         self.data.ir.inputs[i]
     }

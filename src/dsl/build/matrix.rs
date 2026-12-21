@@ -14,7 +14,7 @@ pub struct Permutation {
     pub schema: Vec<usize>,
     pub sides: [Side; 2],
 }
-impl<C> Builder<C> {
+impl<C> Builder<'_, C> {
     fn port(&mut self, domain: usize, side: usize, tuple: &[AffineUN]) {
         assert!(!tuple.is_empty(), "empty permutation tuple");
         for &x in tuple {

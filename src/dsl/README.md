@@ -141,23 +141,43 @@ need separate constraints if the proof relies on their correctness.
 
 ## Program configuration
 
-The program owns the build configuration. Each component lists the traits it
-needs. Use `Builder<C>` when the component names its configuration type. Pass
-`cfg: &C` as the first parameter when the component also needs configuration
-values. Both the input list and body can use them. `#[component]` accepts
-`b: &mut Builder` as shorthand when the config type can be inferred.
+Each affine component takes one builder. The builder borrows the program's
+configuration for the duration of the build. Use `b.config()` in the body or
+in the input widths, for example `#[component(inputs = [b.config().address_n()])]`.
+Widths are evaluated before input allocation. Use `b: &mut Builder` as shorthand
+when the component needs no named configuration type.
 
-The example library's `Call` trait supports one 64-bit argument and one
-64-bit result. A reusable component uses the trait for both directions.
+A library can add methods to the builder with `#[builder_extension]`. The
+[WG1 library](../../component-libraries/wg1/library.rs) defines a calling
+convention with one 64-bit argument and one 64-bit result.
+
+```rust
+#[builder_extension]
+pub trait Call: Config + Sized {
+    fn call(b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
+    fn receive(b: &mut Builder<Self>, id: AffineUN, args: [AffineUN; 1], results: [AffineUN; 1]);
+}
+```
+
+The macro generates `CallExt` for every `Builder<C>` where `C: Call`. In other
+modules, import `CallExt` for method syntax and `Call` for the bound. Multiple
+capabilities compose with ordinary Rust bounds such as `C: Call + RamAccess`.
+Put type and const parameters on individual operations. The extension trait
+itself takes no generic parameters.
 
 ```rust
 #[component(inputs = [6])]
-fn branch<C: Call>(cfg: &C, b: &mut Builder<C>) {
+fn branch<C: Call>(b: &mut Builder<C>) {
     let x = b.input(0);
-    let [result] = cfg.call(b, id!(leaf), [x]);
-    cfg.receive(b, id!(branch), [x], [result]);
+    let [result] = b.call(id!(leaf), [x]);
+    b.receive(id!(branch), [x], [result]);
 }
 ```
+
+The [program](../../examples/wg1/program/src/call.rs) implements `Call` for
+`ProgramConfig`. During the build, `b.call(target, [x])` forwards directly to
+`C::call(b, target, [x])`. The implementation reads the permutation domain
+from `b.config().call_perm_id`. Mutable advice state stays in WG1.
 
 The program implements `call` by applying its stateful `visit` advice and
 emitting the left tuple `[target, argument, result]`. The callee's `receive`

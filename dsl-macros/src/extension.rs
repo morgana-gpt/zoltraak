@@ -1,0 +1,104 @@
+//! Turn a configuration capability into statically dispatched builder methods.
+use proc_macro::TokenStream;
+use quote::{format_ident, quote};
+use syn::{
+    Error, FnArg, GenericArgument, GenericParam, ItemTrait, PathArguments, Result, TraitItem, Type,
+    parse_quote,
+};
+
+fn builder_arg(arg: &FnArg) -> bool {
+    let FnArg::Typed(arg) = arg else { return false };
+    let Type::Reference(r) = &*arg.ty else {
+        return false;
+    };
+    let Type::Path(p) = &*r.elem else {
+        return false;
+    };
+    let Some(last) = p.path.segments.last() else {
+        return false;
+    };
+    let PathArguments::AngleBracketed(args) = &last.arguments else {
+        return false;
+    };
+    r.mutability.is_some()
+        && last.ident == "Builder"
+        && matches!(args.args.last(), Some(GenericArgument::Type(Type::Path(t))) if t.path.is_ident("Self"))
+}
+
+pub fn expand(capability: ItemTrait) -> Result<TokenStream> {
+    if !capability.generics.params.is_empty() {
+        return Err(Error::new_spanned(
+            &capability.generics,
+            "put generic parameters on the builder methods",
+        ));
+    }
+    let vis = &capability.vis;
+    let name = &capability.ident;
+    let extension = format_ident!("{name}Ext");
+    let mut signatures = Vec::new();
+    let mut methods = Vec::new();
+    for item in &capability.items {
+        let TraitItem::Fn(method) = item else {
+            return Err(Error::new_spanned(item, "expected a builder operation"));
+        };
+        let mut sig = method.sig.clone();
+        if !sig.inputs.first().is_some_and(builder_arg) {
+            return Err(Error::new_spanned(
+                &sig,
+                "expected b: &mut Builder<Self> as the first argument",
+            ));
+        }
+        if sig.asyncness.is_some() || sig.unsafety.is_some() {
+            return Err(Error::new_spanned(
+                &sig,
+                "expected a safe synchronous builder operation",
+            ));
+        }
+        sig.inputs[0] = parse_quote!(&mut self);
+        let mut args = Vec::new();
+        for (i, arg) in sig.inputs.iter_mut().skip(1).enumerate() {
+            let FnArg::Typed(arg) = arg else {
+                return Err(Error::new_spanned(arg, "expected a typed argument"));
+            };
+            let id = match &*arg.pat {
+                syn::Pat::Ident(p) => p.ident.clone(),
+                _ => format_ident!("__arg{i}"),
+            };
+            *arg.pat = parse_quote!(#id);
+            args.push(id);
+        }
+        let op = &sig.ident;
+        let params = sig
+            .generics
+            .params
+            .iter()
+            .filter_map(|p| match p {
+                GenericParam::Type(t) => Some(&t.ident),
+                GenericParam::Const(c) => Some(&c.ident),
+                GenericParam::Lifetime(_) => None,
+            })
+            .collect::<Vec<_>>();
+        let generics = (!params.is_empty()).then(|| quote!(::<#(#params),*>));
+        let attrs = &method.attrs;
+        signatures.push(quote!(#(#attrs)* #sig;));
+        methods.push(quote! {
+            #(#attrs)*
+            #[inline]
+            #sig {
+                <__Config as #name>::#op #generics(self, #(#args),*)
+            }
+        });
+    }
+    Ok(quote! {
+        #capability
+
+        #vis trait #extension {
+            #(#signatures)*
+        }
+
+        impl<__Config: #name> #extension for ::rcs::dsl::build::Builder<'_, __Config> {
+            #(#methods)*
+        }
+    }
+    .into())
+}

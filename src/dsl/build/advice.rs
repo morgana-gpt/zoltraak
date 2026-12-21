@@ -20,7 +20,7 @@ pub(super) struct Site {
     pub args: Vec<AffineUN>,
     pub results: Vec<AffineUN>,
 }
-impl<C> Builder<C> {
+impl<C> Builder<'_, C> {
     /// Used by the typed constructor emitted by #[advice].
     #[doc(hidden)]
     pub fn advise<const M: usize, const N: usize>(

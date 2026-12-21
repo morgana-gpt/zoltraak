@@ -15,20 +15,14 @@ pub fn visit<const N: usize, T: Spawn>(
 }
 
 impl Call for ProgramConfig {
-    fn call(&self, b: &mut Builder<Self>, target: AffineUN, [arg]: [AffineUN; 1]) -> [AffineUN; 1] {
+    fn call(b: &mut Builder<Self>, target: AffineUN, [arg]: [AffineUN; 1]) -> [AffineUN; 1] {
         let [result] = visit::apply(b, [target, arg]);
-        b.left(self.call_perm_id, &[target, arg, result]);
+        b.left(b.config().call_perm_id, &[target, arg, result]);
         [result]
     }
 
-    fn receive(
-        &self,
-        b: &mut Builder<Self>,
-        id: AffineUN,
-        [arg]: [AffineUN; 1],
-        [result]: [AffineUN; 1],
-    ) {
-        b.right(self.call_perm_id, &[id, arg, result]);
+    fn receive(b: &mut Builder<Self>, id: AffineUN, [arg]: [AffineUN; 1], [result]: [AffineUN; 1]) {
+        b.right(b.config().call_perm_id, &[id, arg, result]);
         b.outputs(&[result]);
     }
 }

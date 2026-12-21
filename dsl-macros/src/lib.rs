@@ -38,27 +38,11 @@ impl Parse for Options {
     }
 }
 
-/// Associate a component's builder with the registry config. A bare Builder
-/// is shorthand for the same type parameter as the optional config argument.
-fn component_config(sig: &mut syn::Signature) -> syn::Result<(Type, Option<syn::Ident>)> {
-    let config = match sig.inputs.len() {
-        1 => None,
-        2 => {
-            let FnArg::Typed(arg) = &sig.inputs[0] else {
-                return Err(syn::Error::new_spanned(&*sig, "expected a configuration reference"));
-            };
-            let (syn::Pat::Ident(binding), Type::Reference(reference)) = (&*arg.pat, &*arg.ty) else {
-                return Err(syn::Error::new_spanned(arg, "expected a named configuration reference, e.g. cfg: &C"));
-            };
-            if reference.mutability.is_some() || binding.by_ref.is_some()
-                || binding.subpat.is_some() || binding.mutability.is_some()
-            {
-                return Err(syn::Error::new_spanned(arg, "expected an immutable configuration reference"));
-            }
-            Some(((*reference.elem).clone(), binding.ident.clone()))
-        }
-        _ => return Err(syn::Error::new_spanned(&*sig, "expected a builder, optionally preceded by a configuration reference")),
-    };
+/// Bind the name from the component's builder parameter in its input widths.
+fn component_config(sig: &mut syn::Signature) -> syn::Result<(Type, syn::Pat)> {
+    if sig.inputs.len() != 1 {
+        return Err(syn::Error::new_spanned(&*sig, "expected only &mut Builder<C>; use b.config() for configuration values"));
+    }
     let Some(FnArg::Typed(arg)) = sig.inputs.last_mut() else {
         return Err(syn::Error::new_spanned(&*sig, "expected a mutable builder reference"));
     };
@@ -72,21 +56,16 @@ fn component_config(sig: &mut syn::Signature) -> syn::Result<(Type, Option<syn::
         return Err(syn::Error::new_spanned(arg, "expected &mut Builder<C>"));
     };
     let segment = path.path.segments.last_mut().unwrap();
-    if let Some((ty, binding)) = config {
-        if segment.arguments.is_empty() {
-            segment.arguments = syn::PathArguments::AngleBracketed(syn::parse_quote!(<#ty>));
-        }
-        return Ok((ty, Some(binding)));
-    }
+    let binding = (*arg.pat).clone();
     if let syn::PathArguments::AngleBracketed(args) = &segment.arguments {
-        if let Some(syn::GenericArgument::Type(ty)) = args.args.first() {
-            return Ok((ty.clone(), None));
+        if let Some(syn::GenericArgument::Type(ty)) = args.args.last() {
+            return Ok((ty.clone(), binding));
         }
         return Err(syn::Error::new_spanned(args, "expected Builder<C>"));
     }
     sig.generics.params.push(syn::parse_quote!(__RegistryConfig));
     segment.arguments = syn::PathArguments::AngleBracketed(syn::parse_quote!(<__RegistryConfig>));
-    Ok((syn::parse_quote!(__RegistryConfig), None))
+    Ok((syn::parse_quote!(__RegistryConfig), binding))
 }
 
 /// Registers a typed builder function, or a constructor for a prebuilt definition.
@@ -108,9 +87,8 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         // An array lists the exponent of each input. Legacy generic builders
         // retain the integer word-count syntax.
         if matches!(inputs, Expr::Array(_) | Expr::Repeat(_)) {
-            let (config_ty, binding, build) = match component_config(&mut function.sig) {
-                Ok((ty, Some(binding))) => (ty, quote!(#binding), quote!(#name)),
-                Ok((ty, None)) => (ty, quote!(_), quote!(|_, builder| #name(builder))),
+            let (config_ty, binding) = match component_config(&mut function.sig) {
+                Ok(binding) => binding,
                 Err(err) => return err.to_compile_error().into(),
             };
             let (generics, _, where_clause) = function.sig.generics.split_for_impl();
@@ -126,10 +104,10 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
                 }
                 impl #generics ::rcs::dsl::typed::BuildComponent<#config_ty> for #name #where_clause {
                     #[allow(unused_variables)]
-                    fn definition(#binding: &#config_ty) -> ::rcs::dsl::typed::ComponentDefinition<#config_ty> {
+                    fn definition(_: &#config_ty) -> ::rcs::dsl::typed::ComponentDefinition<#config_ty> {
                         ::rcs::dsl::typed::ComponentDefinition::Build {
-                            inputs: ::std::vec::Vec::<usize>::from(#inputs),
-                            build: #build,
+                            inputs: |#binding| ::std::vec::Vec::<usize>::from(#inputs),
+                            build: #name,
                         }
                     }
                 }
@@ -250,6 +228,16 @@ pub fn advice(variant: TokenStream, item: TokenStream) -> TokenStream {
     let variant = parse_macro_input!(variant as advice::Options);
     let function = parse_macro_input!(item as ItemFn);
     expand_advice(variant, function).unwrap_or_else(|e| e.into_compile_error().into())
+}
+
+mod extension;
+
+/// Generate a method trait and its forwarding implementation on Builder<C>.
+#[proc_macro_attribute]
+pub fn builder_extension(options: TokenStream, item: TokenStream) -> TokenStream {
+    parse_macro_input!(options as syn::parse::Nothing);
+    let capability = parse_macro_input!(item as syn::ItemTrait);
+    extension::expand(capability).unwrap_or_else(|e| e.into_compile_error().into())
 }
 
 mod advice;

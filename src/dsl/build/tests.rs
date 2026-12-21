@@ -326,12 +326,17 @@ trait RamConfig {
     fn domain(&self) -> usize;
 }
 
-#[component(inputs = [memory.address_n(), <C as RamConfig>::value_n(memory)])]
-fn ram_port<C>(memory: &C, b: &mut Builder)
+#[builder_extension]
+trait RamAccess: Sized {
+    fn send<const N: usize>(b: &mut Builder<Self>, args: [AffineUN; N]);
+}
+
+#[component(inputs = [b.config().address_n(), <C as RamConfig>::value_n(b.config())])]
+fn ram_port<C>(b: &mut Builder<C>)
 where
-    C: RamConfig,
+    C: RamConfig + RamAccess,
 {
-    b.left(memory.domain(), &[b.input(0), b.input(1)]);
+    b.send([b.input(0), b.input(1)]);
 }
 
 struct MemoryProgram {
@@ -341,6 +346,12 @@ struct MemoryProgram {
 impl Config for MemoryProgram {
     const COMPONENT_ID_N: usize = 4;
     const FIELD_BITS: usize = 128;
+}
+impl RamAccess for MemoryProgram {
+    fn send<const N: usize>(b: &mut Builder<Self>, args: [AffineUN; N]) {
+        let config = b.config();
+        b.left(config.domain(), &args);
+    }
 }
 impl RamConfig for MemoryProgram {
     fn address_n(&self) -> usize {
