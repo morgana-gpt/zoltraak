@@ -61,3 +61,7 @@ required-features = ["legacy-dsl"]
 name = "semantics"
 path = "tests/legacy/semantics.rs"
 required-features = ["legacy-dsl", "prover"]
+
+[[example]]
+name = "boolean"
+required-features = ["prover"]
