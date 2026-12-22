@@ -7,7 +7,7 @@ use rcs::dsl::build::{
 #[should_panic(expected = "width mismatch")]
 fn mismatched_operands() {
     let mut b = Builder::new(&(), &[21, 22]);
-    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     mul(&mut b, x, y);
 }
 
@@ -15,7 +15,7 @@ fn mismatched_operands() {
 #[should_panic(expected = "expected a full-width product")]
 fn truncated_claim() {
     let mut b = Builder::new(&(), &[21, 21, 41]);
-    let [x, y, p] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [x, y, p] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     assert_mul(&mut b, x, y, p);
 }
 
@@ -88,14 +88,16 @@ fn full_products() {
     let c = &built.components[id];
     assert_eq!(c.boolean.rows.len(), 2);
     assert!(c.boolean.rows.iter().all(|r| r[0].location.bits == 441));
-    assert_eq!(c.witness.stride_words, 18);
-    assert_eq!(c.boolean.layout.stride_words, 16);
+    assert_eq!(c.witness.bits, 32 + 32 + 64 + 441 + 399);
+    assert_eq!(c.witness.stride_words, 16);
+    assert_eq!(c.boolean.layout.bits, 882);
+    assert_eq!(c.boolean.layout.stride_words, 14);
     let x = (1u64 << 21) - 1;
     let y = x - 2;
     let mut w = valid(c, id, &[x, y], [x * y]);
     for v in c.witnesses().skip(2) {
         for i in 0..v.location.bits {
-            let bit = c.witness.offset(v.location) + i;
+            let bit = c.witness.bit_offset(v.location, i);
             w[bit / 64] ^= 1 << (bit % 64);
             assert!(!c.satisfies(&w), "auxiliary bit {bit}");
             w[bit / 64] ^= 1 << (bit % 64);
@@ -148,7 +150,7 @@ fn full_products() {
         if a == u64::MAX && b == u64::MAX {
             let c = &built.components[wide];
             for v in c.witnesses().skip(2) {
-                let bit = c.witness.offset(v.location) + v.location.bits - 1;
+                let bit = c.witness.bit_offset(v.location, v.location.bits - 1);
                 w[bit / 64] ^= 1 << (bit % 64);
                 assert!(!c.satisfies(&w));
                 w[bit / 64] ^= 1 << (bit % 64);

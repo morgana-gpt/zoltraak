@@ -22,9 +22,9 @@ pub fn access<T: RamAccess>(
     state.access(idx, read, write, time)
 }
 
-#[component(inputs = [32,64,64,32])]
+#[component(unconstr_inputs = [32,64,64,32])]
 pub fn ram(b: &mut Builder) {
-    let [idx, read, write, time] = std::array::from_fn(|i| b.witness_input(i));
+    let [idx, read, write, time] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let [previous, gap] = access::apply(b, [idx, read, write, time]).map(|v| b.to_wtns(v));
 
     // previous + gap + 1 = time. Recover carry-in from the sum bits.
@@ -60,7 +60,7 @@ pub fn visit<T: SpawnExt<64>>(
     state.spawn(target, &[idx.into(), read, write, time.into()], &[]);
 }
 
-#[component(inputs = [])]
+#[component]
 pub fn entry(b: &mut Builder) {
     let memory = b.constant(64, &[MEMORY]);
     let call = b.constant(64, &[CALL]);

@@ -5,52 +5,52 @@ use rcs::dsl::build::{
     *,
 };
 
-#[component(inputs = [64,64])]
+#[component(unconstr_inputs = [64,64])]
 pub fn left_shift(b: &mut Builder) {
-    let value = b.witness_input(0);
-    let shift = b.witness_input(1);
+    let value = b.to_wtns(b.unconstr_input(0));
+    let shift = b.to_wtns(b.unconstr_input(1));
     let result = checked_shl64(b, value, shift);
-    b.outputs(&[result]);
+    b.unconstr_return([result]);
 }
 
 fn operations<C: Config>(b: &mut Builder<C>) {
-    let x = b.witness_input(0);
-    let count = b.witness_input(1);
+    let x = b.to_wtns(b.unconstr_input(0));
+    let count = b.to_wtns(b.unconstr_input(1));
     let l = shl(b, x, count);
     let r = shr(b, x, count);
     let rl = rotate_left(b, x, count);
     let rr = rotate_right(b, x, count);
-    b.outputs(&[l, r, rl, rr]);
+    b.unconstr_return([l, r, rl, rr]);
 }
 
-#[component(inputs = [64,6])]
+#[component(unconstr_inputs = [64,6])]
 pub fn six_bit(b: &mut Builder) {
     operations(b);
 }
 
-#[component(inputs = [64,65])]
+#[component(unconstr_inputs = [64,65])]
 pub fn long_count(b: &mut Builder) {
     operations(b);
 }
 
-#[component(inputs = [5,4])]
+#[component(unconstr_inputs = [5,4])]
 pub fn narrow(b: &mut Builder) {
     operations(b);
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     let zero = b.apply(zero_ext_high, (x, 64));
     let sign = b.apply(sign_ext_high, (x, 64));
-    b.outputs(&[zero, sign]);
+    b.unconstr_return([zero, sign]);
 }
 
-#[component(inputs = [65,8])]
+#[component(unconstr_inputs = [65,8])]
 pub fn multiword(b: &mut Builder) {
     operations(b);
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     let sign = b.apply(sign_ext_high, (x, 129));
-    b.outputs(&[sign]);
+    b.unconstr_return([sign]);
 }
 
-#[component(inputs = [1,1])]
+#[component(unconstr_inputs = [1,1])]
 pub fn single_bit(b: &mut Builder) {
     operations(b);
 }

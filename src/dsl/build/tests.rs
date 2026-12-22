@@ -34,7 +34,7 @@ fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
 #[test]
 fn affine() {
     let mut b = Builder::new(&(), &[128, 128, 1]);
-    let [x, y, bit] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [x, y, bit] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let (lo, hi) = b.apply(split, (x, 64));
     let joined = b.apply(join, (lo, hi));
     let mask = b.apply(not, bit);
@@ -96,7 +96,7 @@ fn affine() {
 #[test]
 fn constraints() {
     let mut b = Builder::new(&(), &[128, 128, 128]);
-    let [a, x, z] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [a, x, z] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let p = b.field_mul(a, x);
     b.assert_field_mul(a, x, z);
     let t = b.and(a, x);
@@ -118,7 +118,7 @@ fn constraints() {
 #[test]
 fn witnesses_and_targets_have_independent_roles() {
     let mut b = Builder::new(&(), &[128, 128]);
-    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let sum = b.apply(xor, (x, y));
     let product = b.and(sum, y);
     let [advised] = b.advise(
@@ -182,11 +182,11 @@ fn witnesses_and_targets_have_independent_roles() {
 #[test]
 fn private_inputs_and_repeated_materialization() {
     let mut b = Builder::new(&(), &[64, 16, 64]);
-    let x = b.input(1);
+    let x = b.unconstr_input(1);
     let y = b.to_wtns(x);
     assert_eq!(y, b.to_wtns(x));
-    assert_eq!(y, b.witness_input(1));
-    b.outputs(&[b.input(0), x, b.input(2)]);
+    assert_eq!(y, b.to_wtns(b.unconstr_input(1)));
+    b.unconstr_return([b.unconstr_input(0), x, b.unconstr_input(2)]);
     let c = b.finish();
     assert_eq!(c.witnesses().count(), 1);
     assert_eq!(c.witness.bits, 16);
@@ -199,15 +199,15 @@ fn private_inputs_and_repeated_materialization() {
 #[should_panic(expected = "foreign component handle")]
 fn cannot_materialize_another_components_value() {
     let mut b = Builder::new(&(), &[64]);
-    b.to_wtns(Builder::new(&(), &[64]).input(0));
+    b.to_wtns(Builder::new(&(), &[64]).unconstr_input(0));
 }
 
 #[test]
 fn widths_count_bits_and_single_bit_sources_pack_into_one_word() {
     let mut b = Builder::new(&(), &[1; 64]);
     for i in 0..64 {
-        assert_eq!(b.input(i).bits(), 1);
-        assert_eq!(b.witness_input(i).bits(), 1);
+        assert_eq!(b.unconstr_input(i).bits(), 1);
+        assert_eq!(b.to_wtns(b.unconstr_input(i)).bits(), 1);
     }
     let c = b.finish();
     assert_eq!(c.witness.bits, 64);
@@ -223,7 +223,7 @@ fn widths_count_bits_and_single_bit_sources_pack_into_one_word() {
 fn padded_slots_share_buckets_and_ignore_high_bits() {
     let mut b = Builder::new(&(), &[3, 4, 21, 63, 65, 129]);
     for i in 0..6 {
-        let x = b.witness_input(i);
+        let x = b.to_wtns(b.unconstr_input(i));
         b.assert_and(x, x, x);
         b.left(&[x]);
         b.right(&[x]);
@@ -270,7 +270,7 @@ fn packing() {
     let packed = |ns: &[usize]| {
         let mut b = Builder::new(&(), ns);
         for i in 0..ns.len() {
-            b.witness_input(i);
+            b.to_wtns(b.unconstr_input(i));
         }
         b.finish()
     };
@@ -294,8 +294,8 @@ fn invalid() {
         assert!(
             std::panic::catch_unwind(|| {
                 let mut b = Builder::new(&(), &[1, 2]);
-                let x = b.witness_input(0);
-                let y = b.witness_input(1);
+                let x = b.to_wtns(b.unconstr_input(0));
+                let y = b.to_wtns(b.unconstr_input(1));
                 match case {
                     0 => {
                         b.apply(split, (x, 1));
@@ -308,7 +308,7 @@ fn invalid() {
                     }
                     3 => {
                         let mut other = Builder::new(&(), &[1]);
-                        b.apply(not, other.witness_input(0));
+                        b.apply(not, other.to_wtns(other.unconstr_input(0)));
                     }
                     4 => {
                         struct BadField;
@@ -324,8 +324,8 @@ fn invalid() {
                     }
                     _ => {
                         let mut overflow = Builder::new(&(), &[1usize << (usize::BITS - 1); 2]);
-                        overflow.witness_input(0);
-                        overflow.witness_input(1);
+                        overflow.to_wtns(overflow.unconstr_input(0));
+                        overflow.to_wtns(overflow.unconstr_input(1));
                         overflow.finish();
                     }
                 }
@@ -338,7 +338,7 @@ fn invalid() {
 #[test]
 fn declarations() {
     let mut b = Builder::new(&(), &[128, 128, 16]);
-    let [x, y, addr] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [x, y, addr] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let (lo, hi) = b.apply(split, (x, 64));
     let reversed = b.apply(join, (hi, lo));
     let v = b.apply(not, reversed);
@@ -404,19 +404,19 @@ fn declarations() {
     );
 }
 
-#[component(inputs = [16,64])]
+#[component(unconstr_inputs = [16,64])]
 fn child(b: &mut Builder) {
-    let [x, y] = std::array::from_fn(|i| b.witness_input(i));
+    let [x, y] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     b.right(&[id!(child), x, y]);
-    b.outputs(&[y]);
+    b.unconstr_return([y]);
 }
-#[component(inputs = [16,64])]
+#[component(unconstr_inputs = [16,64])]
 fn parent(b: &mut Builder) {
     let args = [
-        b.witness_input(0),
-        b.witness_input(1),
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
     ];
-    let r = b.witness_input(1);
+    let r = b.to_wtns(b.unconstr_input(1));
     b.left(&[id!(child), args[0], r]);
 }
 component_registry!(BUNDLE:[child as leaf]);
@@ -453,10 +453,10 @@ fn relink() {
     assert!(missing.target(parent::ID).build(&()).is_err());
 }
 
-#[component(inputs = [C::COMPONENT_ID_BITS])]
+#[component(unconstr_inputs = [C::COMPONENT_ID_BITS])]
 fn forward_id<C: Config>(b: &mut Builder<C>) {
-    let x = b.witness_input(0);
-    b.outputs(&[x, id!(child)]);
+    let x = b.to_wtns(b.unconstr_input(0));
+    b.unconstr_return([x, id!(child)]);
 }
 
 #[test]
@@ -500,14 +500,14 @@ trait RamAccess: Config + Sized {
     fn send<const N: usize>(b: &mut Builder<Self>, args: [AffineUN; N]);
 }
 
-#[component(inputs = [b.config().address_bits(), <C as RamConfig>::value_bits(b.config())])]
+#[component(unconstr_inputs = [b.config().address_bits(), <C as RamConfig>::value_bits(b.config())])]
 fn ram_port<C>(b: &mut Builder<C>)
 where
     C: RamConfig + RamAccess,
 {
     let args = [
-        b.witness_input(0),
-        b.witness_input(1),
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
     ];
     b.send(args);
 }
@@ -590,14 +590,14 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
     assert_eq!(out.matches(&format!("let v{}:", product.id)).count(), 1);
 }
 
-#[component(inputs = [64])]
+#[component(unconstr_inputs = [64])]
 fn endpoint(b: &mut Builder) {
     for name in ["x", "y", "z", "x"] {
         b.slot(Slot::Local(name), Direction::Receive, &[64]);
     }
 }
 
-#[component(inputs = [])]
+#[component]
 fn forward_slot(b: &mut Builder) {
     let slot = b.slot(Slot::Remote(endpoint::ID, "z"), Direction::Send, &[64]);
     let address = (slot.component << b.slot_bits()) | slot.id;
@@ -621,20 +621,20 @@ fn slots_are_local_metadata_and_resolve_forward_references() {
     assert!(receiver.permutation.iter().all(|s| s.tuples.is_empty()));
 }
 
-#[component(inputs = [])]
+#[component]
 fn bad_slot(b: &mut Builder) {
     b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Receive, &[64]);
 }
-#[component(inputs = [])]
+#[component]
 fn bad_payload(b: &mut Builder) {
     b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Send, &[32]);
 }
-#[component(inputs = [])]
+#[component]
 fn conflicting(b: &mut Builder) {
     b.slot(Slot::Local("x"), Direction::Send, &[32]);
     b.slot(Slot::Local("x"), Direction::Send, &[64]);
 }
-#[component(inputs = [])]
+#[component]
 fn unstable_slots(b: &mut Builder) {
     b.slot(Slot::Local("x"), Direction::Send, &[64]);
     if b.slot_bits() == 0 {
@@ -662,15 +662,15 @@ fn reject_invalid_slot_interfaces() {
 fn nested_bags_preserve_children_without_group_padding() {
     let mut b = Builder::new(&(), &[64, 16, 16, 8, 64, 16]);
     b.allocation_group("test", |b| {
-        b.witness_input(0);
+        b.to_wtns(b.unconstr_input(0));
         b.allocation_group("test", |b| {
-            b.witness_input(1);
-            b.witness_input(2);
+            b.to_wtns(b.unconstr_input(1));
+            b.to_wtns(b.unconstr_input(2));
         });
-        b.witness_input(3);
+        b.to_wtns(b.unconstr_input(3));
     });
-    b.witness_input(4);
-    b.witness_input(5);
+    b.to_wtns(b.unconstr_input(4));
+    b.to_wtns(b.unconstr_input(5));
     let c = b.finish();
     assert_eq!(c.witness.bits, 104 + 64 + 16);
     let offsets: Vec<_> = c
@@ -700,8 +700,8 @@ fn repeated_groups_keep_all_five_layouts_aligned() {
     let mut b = Builder::new(&(), &[128; 4]);
     for i in 0..2 {
         b.allocation_group("test", |b| {
-            let x = b.witness_input(2 * i);
-            let y = b.witness_input(2 * i + 1);
+            let x = b.to_wtns(b.unconstr_input(2 * i));
+            let y = b.to_wtns(b.unconstr_input(2 * i + 1));
             b.assert_and(x, x, x);
             b.assert_field_mul(x, y, y);
             b.left(&[x]);
@@ -752,7 +752,7 @@ fn nested_subword_groups_share_one_word() {
         b.allocation_group("test", |b| {
             for j in 0..8 {
                 b.allocation_group("test", |b| {
-                    let x = b.witness_input(i * 8 + j);
+                    let x = b.to_wtns(b.unconstr_input(i * 8 + j));
                     b.assert_and(x, x, x);
                     b.left(&[x]);
                     b.right(&[x]);
@@ -778,12 +778,12 @@ fn nested_subword_groups_share_one_word() {
 fn emit_deep_shared_chain_in_both_phases() {
     const DEPTH: usize = 32_768;
     let mut b = Builder::new(&(), &[64]);
-    let mut x = b.witness_input(0);
+    let mut x = b.to_wtns(b.unconstr_input(0));
     for _ in 0..DEPTH {
         x = b.apply(not, x);
     }
     // Both roots share the same producer, which should only be emitted once.
-    b.outputs(&[x, x]);
+    b.unconstr_return([x, x]);
     b.left(&[x, x]);
     let p = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
     for emit in [BuiltProgram::emit_wg1, BuiltProgram::emit_wg2] {
@@ -805,14 +805,14 @@ fn phases_share_record_offsets_but_select_independent_roots() {
     let [unused, hint] = b.advise(advice("effect", true), [], [], [129, 8]);
     let [shared] = b.advise(
         advice("shared", false),
-        [hint, b.input(1)],
+        [hint, b.unconstr_input(1)],
         [8, 8],
         [8],
     );
     let [discover] = b.advise(advice("discover", false), [shared], [8], [8]);
     let [write] = b.advise(advice("write_only", false), [shared], [8], [8]);
     let [_] = b.advise(advice("dead", false), [unused], [129], [8]);
-    b.outputs(&[discover]);
+    b.unconstr_return([discover]);
     b.to_wtns(write);
     let program = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
     // Generate in reverse order to exercise WG2 without any WG1 initialization.

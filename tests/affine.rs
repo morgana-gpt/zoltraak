@@ -50,7 +50,10 @@ fn mix(x: u64, y: u64) -> u64 {
 #[test]
 fn two_runs() {
     let mut b = Builder::new(&(), &[64, 64]);
-    let args = (b.witness_input(0), b.witness_input(1));
+    let args = (
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
+    );
     let v = b.apply(mix, args);
     let c = b.finish();
     let d = binary(&c, v);
@@ -86,7 +89,7 @@ fn overlap(x: u8) -> u8 {
 #[test]
 fn separated_runs_on_same_diagonal() {
     let mut b = Builder::new(&(), &[8]);
-    let args = b.witness_input(0);
+    let args = b.to_wtns(b.unconstr_input(0));
     let v = b.apply(overlap, args);
     let c = b.finish();
     let d = binary(&c, v);
@@ -118,7 +121,7 @@ fn rotate(#[constant] inverse: bool, x: u64, #[constant] k: u32) -> u64 {
 #[test]
 fn specialize_once_per_function_and_constant_tuple() {
     let mut b = Builder::new(&(), &[64]);
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     let v = b.apply(rotate, (false, x, 8));
     assert_eq!(b.apply(rotate, (false, x, 8)), v);
     let inv = b.apply(rotate, (true, x, 8));
@@ -168,8 +171,14 @@ fn nested(input: ([u16; 2], bool), word: u128) -> ([u16; 2], (bool, u128)) {
 fn heterogeneous_inputs_and_multiple_outputs() {
     let mut b = Builder::new(&(), &[16, 16, 1, 128]);
     let args = (
-        ([b.witness_input(0), b.witness_input(1)], b.witness_input(2)),
-        b.witness_input(3),
+        (
+            [
+                b.to_wtns(b.unconstr_input(0)),
+                b.to_wtns(b.unconstr_input(1)),
+            ],
+            b.to_wtns(b.unconstr_input(2)),
+        ),
+        b.to_wtns(b.unconstr_input(3)),
     );
     let (_, (_, v)) = b.apply(nested, args);
     let c = b.finish();
@@ -204,7 +213,10 @@ fn nonlinear(x: u8, y: u8) -> (u8, u8) {
 #[test]
 fn reject_bad_output_and_return_counterexample() {
     let mut b = Builder::new(&(), &[8, 8]);
-    let args = (b.witness_input(0), b.witness_input(1));
+    let args = (
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
+    );
     let (v, _) = b.apply(nonlinear, args);
     let c = b.finish();
     for _ in 0..2 {
@@ -226,7 +238,7 @@ use rcs::dsl::build::{Builder, Image, Source, component, component_registry};
 #[test]
 fn shared_applications_feed_constraints_and_permutation_images() {
     let mut b = Builder::new(&(), &[64, 64]);
-    let (x, y) = (b.witness_input(0), b.witness_input(1));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let a = b.apply(mix, (x, y));
     let again = b.apply(mix, (x, y));
     let other = b.apply(mix, (y, x));
@@ -235,7 +247,7 @@ fn shared_applications_feed_constraints_and_permutation_images() {
     let cancel = b.apply(mix, (a, y));
     let z = b.and(cancel, other);
     b.left(&[a, other, cancel, z]);
-    b.outputs(&[a, other, cancel, z]);
+    b.unconstr_return([a, other, cancel, z]);
     let c = b.finish();
     binary(&c, a).extract(mix_probe).unwrap();
     assert_eq!(c.applications().len(), 3);
@@ -265,14 +277,14 @@ fn shared_applications_feed_constraints_and_permutation_images() {
 fn one_application_has_all_flattened_outputs() {
     let mut b = Builder::new(&(), &[16, 16, 1, 128]);
     let args = [
-        b.witness_input(0),
-        b.witness_input(1),
-        b.witness_input(2),
-        b.witness_input(3),
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
+        b.to_wtns(b.unconstr_input(2)),
+        b.to_wtns(b.unconstr_input(3)),
     ];
     let ([a, b1], (flag, n)) = b.apply(nested, (([args[0], args[1]], args[2]), args[3]));
     let results = [a, b1, flag, n];
-    b.outputs(&results);
+    b.unconstr_return(results);
     b.right(&results);
     let c = b.finish();
     binary(&c, n).extract(nested_probe).unwrap();
@@ -298,7 +310,7 @@ fn one_application_has_all_flattened_outputs() {
 #[test]
 fn wiring_across_limbs_and_non_native_widths() {
     let mut b = Builder::new(&(), &[256, 4]);
-    let (x, y) = (b.witness_input(0), b.witness_input(1));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let shifted = b.apply(shift_up, (x, 69));
     let mask = b.constant(256, &[1, 2, 3, 4]);
     let z = b.apply(xor, (shifted, mask));
@@ -306,7 +318,7 @@ fn wiring_across_limbs_and_non_native_widths() {
     let bits = b.apply(not, y);
     let low = b.apply(zero_ext_low, (bits, 256));
     let result = b.apply(xor, (high, low));
-    b.outputs(&[result]);
+    b.unconstr_return([result]);
     b.left(&[result]);
     let c = b.finish();
     binary(&c, shifted)
@@ -342,17 +354,23 @@ fn wiring_across_limbs_and_non_native_widths() {
     assert_eq!(c.declaration().evaluate(Image::Left, &w), expected);
 }
 
-#[component(inputs=[64,64])]
+#[component(unconstr_inputs = [64,64])]
 fn first(b: &mut Builder) {
-    let args = [b.witness_input(0), b.witness_input(1)];
+    let args = [
+        b.to_wtns(b.unconstr_input(0)),
+        b.to_wtns(b.unconstr_input(1)),
+    ];
     let z = b.apply(mix, (args[0], args[1]));
-    b.outputs(&[z]);
+    b.unconstr_return([z]);
 }
-#[component(inputs=[64,64])]
+#[component(unconstr_inputs = [64,64])]
 fn second(b: &mut Builder) {
-    let args = [b.witness_input(1), b.witness_input(0)];
+    let args = [
+        b.to_wtns(b.unconstr_input(1)),
+        b.to_wtns(b.unconstr_input(0)),
+    ];
     let z = b.apply(mix, (args[0], args[1]));
-    b.outputs(&[z]);
+    b.unconstr_return([z]);
 }
 #[test]
 fn sharing_is_scoped_to_one_program_build() {
@@ -372,7 +390,7 @@ fn invalid_applications_fail_during_build() {
         assert!(
             std::panic::catch_unwind(|| {
                 let mut b = Builder::new(&(), &[64, 16, 8]);
-                let (x, y, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+                let [x, y, z] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
                 match case {
                     0 => {
                         b.apply(mix, (x, y));
@@ -381,7 +399,8 @@ fn invalid_applications_fail_during_build() {
                         b.apply(zero_ext_low, (x, 32));
                     }
                     2 => {
-                        let a = Builder::new(&(), &[64]).witness_input(0);
+                        let mut other = Builder::new(&(), &[64]);
+                        let a = other.to_wtns(other.unconstr_input(0));
                         b.apply(mix, (x, a));
                     }
                     _ => {
@@ -397,15 +416,15 @@ fn invalid_applications_fail_during_build() {
 #[test]
 fn extensions_and_cancellation() {
     let mut b = Builder::new(&(), &[64, 4]);
-    let x = b.witness_input(0);
-    let y = b.witness_input(1);
+    let x = b.to_wtns(b.unconstr_input(0));
+    let y = b.to_wtns(b.unconstr_input(1));
     let lo = b.apply(zero_ext_high, (x, 128));
     let hi = b.apply(zero_ext_low, (x, 128));
     let mut zero = y;
     for _ in 0..64 {
         zero = b.apply(xor, (zero, zero));
     }
-    b.outputs(&[lo, hi, zero]);
+    b.unconstr_return([lo, hi, zero]);
     let c = b.finish();
     binary(&c, lo)
         .extract(|a| vec![zero_ext_high::native::<64, 128>(u(&a[0])).words().to_vec()])
@@ -427,7 +446,7 @@ fn field_scales_mix_both_limbs_before_slicing() {
     use rcs::E;
     use rcs::dsl::build::AffineDefinition;
     let mut b = Builder::new(&(), &[128, 128]);
-    let (x, y) = (b.witness_input(0), b.witness_input(1));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let k = E::new(0x123456789abcdef, 0xfedcba9876543210);
     assert_eq!(b.field_scale(x, E::new(1, 0)), x);
     let zero = b.field_scale(x, E::new(0, 0));
@@ -483,9 +502,10 @@ fn scale_checks_even_simplified_inputs() {
             std::panic::catch_unwind(|| {
                 let mut b = Builder::new(&(), &[64]);
                 let x = if foreign {
-                    Builder::new(&(), &[128]).witness_input(0)
+                    let mut other = Builder::new(&(), &[128]);
+                    other.to_wtns(other.unconstr_input(0))
                 } else {
-                    b.witness_input(0)
+                    b.to_wtns(b.unconstr_input(0))
                 };
                 b.field_scale(x, rcs::E::new(0, 0));
             })
@@ -509,7 +529,7 @@ fn buffers(x: &[u8], lo: &mut [u8], hi: &mut [u8]) {
 #[test]
 fn infer_and_validate_width_arithmetic() {
     let mut b = Builder::new(&(), &[64, 16, 4]);
-    let (x, y, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let [x, y, z] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let r = b.apply(mixed_widths, (x, y, z));
     assert_eq!(r.bits(), 128);
     let (lo, hi) = b.apply(buffers, (x, 32, 32));
@@ -520,7 +540,7 @@ fn infer_and_validate_width_arithmetic() {
         assert!(
             std::panic::catch_unwind(|| {
                 let mut b = Builder::new(&(), &[64, 16, 4]);
-                let (x, y, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+                let [x, y, z] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
                 match i {
                     0 => {
                         b.apply(mixed_widths, (x, y, y));
@@ -629,7 +649,7 @@ fn unequal_split_and_join_match_matrix_rows() {
         Width<H>: Storage,
     {
         let mut b = Builder::new(&(), &[N]);
-        let x = b.witness_input(0);
+        let x = b.to_wtns(b.unconstr_input(0));
         let (lo, hi) = b.apply(split, (x, K));
         let joined = b.apply(join, (lo, hi));
         assert_eq!((lo.bits(), hi.bits(), joined.bits()), (K, H, N));

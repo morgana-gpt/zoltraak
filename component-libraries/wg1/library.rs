@@ -6,9 +6,8 @@ component_registry!(pub CALLS: [branch, leaf]);
 
 /// This library calls components with one word in and one word out.
 #[builder_extension]
-pub trait Call: Config + Sized {
+pub trait Call: CallConvention {
     fn call(b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
-    fn receive(b: &mut Builder<Self>, id: AffineUN, args: [AffineUN; 1], results: [AffineUN; 1]);
 }
 
 #[state_extension]
@@ -26,23 +25,23 @@ pub fn double(x: &u64) -> u64 {
     x.wrapping_mul(2)
 }
 
-#[component(inputs=[64])]
+#[component(wtns_inputs = [64])]
 pub fn leaf<C: Call>(b: &mut Builder<C>) {
-    let x = b.witness_input(0);
+    let x = b.wtns_input(0);
     let [index] = append::apply(b, [x]).map(|v| b.to_wtns(v));
-    b.receive(id!(leaf), [x], [index]);
+    b.wtns_return([index]);
 }
 
-#[component(inputs=[64])]
+#[component(wtns_inputs = [64])]
 pub fn branch<C: Call>(b: &mut Builder<C>) {
-    let x = b.witness_input(0);
+    let x = b.wtns_input(0);
     let [twice] = double::apply(b, [x]).map(|v| b.to_wtns(v));
     let shifted = b.apply(shift_up, (x, 1));
     b.assert_and(shifted, shifted, twice);
     let [a] = b.call(id!(leaf), [twice]);
     let [c] = b.call(id!(leaf), [twice]);
     let sum = b.apply(xor, (a, c));
-    b.receive(id!(branch), [x], [sum]);
+    b.wtns_return([sum]);
 }
 
 #[advice(stateful)]
@@ -70,9 +69,9 @@ pub fn reorder([lo, hi]: [u64; 2], #[constant] reverse: bool) -> (u64, u64) {
     if reverse { (hi, lo) } else { (lo, hi) }
 }
 
-#[component(inputs=[128,1,16])]
+#[component(unconstr_inputs = [128,1,16])]
 pub fn arithmetic(b: &mut Builder) {
-    let (x, y, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let [x, y, z] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let [a, c] = pair::apply(b, [z]).map(|v| b.to_wtns(v));
     let mask = b.and(a, c);
     let one = b.constant(128, &[1, 0]);
@@ -90,7 +89,7 @@ pub fn arithmetic(b: &mut Builder) {
     tick::apply(b, []);
     let padded = b.apply(zero_ext_low, (z, 128));
     let neg = b.apply(not, z);
-    b.outputs(&[result, flag, mask.into(), padded.into(), neg.into()]);
+    b.unconstr_return([result, flag, mask.into(), padded.into(), neg.into()]);
 }
 
 /// The third input occupies the low N/M bits.
@@ -106,13 +105,13 @@ pub fn reverse_bytes(input: &[u8], out: &mut [u8]) {
     }
 }
 
-#[component(inputs=[64,16,4])]
+#[component(unconstr_inputs = [64,16,4])]
 pub fn widths(b: &mut Builder) {
-    let [x, y, z] = std::array::from_fn(|i| b.witness_input(i));
+    let [x, y, z] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let x = b.apply(overlay, (x, y, z));
     let shifted = b.apply(shift_up, (x, 4));
     let reversed = b.apply(reverse_bytes, (shifted, 64));
     b.left(&[reversed]);
     b.right(&[reversed]);
-    b.outputs(&[reversed]);
+    b.unconstr_return([reversed]);
 }

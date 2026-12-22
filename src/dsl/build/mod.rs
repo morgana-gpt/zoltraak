@@ -1,12 +1,12 @@
 //! Build-time sized component declarations. Widths are bit counts.
-//! Programs use #[component(inputs = [..])] and the existing registry macros.
+//! Components declare optional wtns_inputs and unconstr_inputs in bits.
 pub mod affine;
 pub use zoltraak_witness_runtime::{U, uint};
 mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
-pub use program::{BuildPass, BuiltProgram, Program};
+pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
 mod export;
 pub mod matrices;
 mod matrix;
@@ -81,7 +81,7 @@ impl AffineUN {
 /// ```compile_fail
 /// use rcs::dsl::build::Builder;
 /// let mut b = Builder::new(&(), &[64]);
-/// let private = b.input(0);
+/// let private = b.unconstr_input(0);
 /// b.left(&[private]);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -188,6 +188,9 @@ pub struct Builder<'cfg, C: Config> {
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
+    // None means custom communication. Some(0) is a zero-argument call.
+    wtns_count: Option<usize>,
+    wtns_results: Option<Vec<AffineUN>>,
     data: BuiltComponent,
 }
 impl<'cfg, C: Config> Builder<'cfg, C> {
@@ -195,6 +198,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
     pub fn metadata(&mut self) -> &mut C::Metadata {
         &mut self.metadata
     }
+    /// Standalone builders have only executor inputs and no incoming call.
     pub fn new(config: &'cfg C, inputs: &[usize]) -> Self {
         let field_bits = C::FIELD_BITS;
         check_width(C::COMPONENT_ID_BITS);
@@ -212,6 +216,8 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
+            wtns_count: None,
+            wtns_results: None,
             data: BuiltComponent {
                 scopes: Vec::new(),
                 metadata: String::new(),
@@ -239,9 +245,6 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         }
     }
 
-    pub fn input(&self, i: usize) -> Val {
-        self.data.ir.inputs[i]
-    }
     fn private(&mut self, n: usize) -> Val {
         check_width(n);
         let id = self.data.ir.exprs.len();
@@ -264,10 +267,6 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             self.allocate_source(x);
         }
         x
-    }
-    /// Explicit shorthand for materializing a component input.
-    pub fn witness_input(&mut self, i: usize) -> AffineUN {
-        self.to_wtns(self.input(i))
     }
     fn push(&mut self, n: usize, make: impl FnOnce(AffineUN) -> Expression) -> AffineUN {
         let x = AffineUN {

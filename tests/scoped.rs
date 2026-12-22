@@ -4,7 +4,10 @@ use rcs::dsl::build::{
 use rcs::vspark::{Matrix, Term};
 
 fn read_pair<C: Config>(b: &mut Builder<C>, start: usize) -> [AffineUN; 2] {
-    [b.witness_input(start), b.witness_input(start + 1)]
+    [
+        b.to_wtns(b.unconstr_input(start)),
+        b.to_wtns(b.unconstr_input(start + 1)),
+    ]
 }
 
 #[scoped]
@@ -19,7 +22,7 @@ fn block(b: &mut Builder, start: usize) {
     swap(b, start + 2);
 }
 
-#[component(inputs = [64,64,64,64,64,64,64,64])]
+#[component(unconstr_inputs = [64,64,64,64,64,64,64,64])]
 fn repeated(b: &mut Builder) {
     block(b, 0);
     block(b, 4);
@@ -76,9 +79,9 @@ fn repeated_helpers_share_relative_submatrices() {
 fn maybe_lane(b: &mut Builder, index: Option<usize>) -> Option<AffineUN> {
     let i = index?;
     if i == 0 {
-        return Some(b.witness_input(i));
+        return Some(b.to_wtns(b.unconstr_input(i)));
     }
-    Some(b.witness_input(i))
+    Some(b.to_wtns(b.unconstr_input(i)))
 }
 
 #[scoped]
@@ -90,11 +93,11 @@ fn narrow(b: &mut Builder) {
     b.right(&[y, x]);
 }
 
-#[component(inputs = [3,4,8])]
+#[component(unconstr_inputs = [3,4,8])]
 fn packed(b: &mut Builder) {
     narrow(b);
-    let z = b.witness_input(2);
-    let x = b.witness_input(0);
+    let z = b.to_wtns(b.unconstr_input(2));
+    let x = b.to_wtns(b.unconstr_input(0));
     b.left(&[z]);
     b.assert_and(x, x, x);
 }
@@ -114,7 +117,11 @@ fn unequal_depth_subword_paths_and_early_returns() {
     assert_eq!(w, [0x37a5]);
     let nested = built.lower_vspark();
     let flat = built.lower_vspark_flat();
-    assert_eq!(nested.evaluate(0, Image::Left, &w), [0x37a5]);
+    // The user's [x:3, y:4] and [y:4, x:3] orders are distinct.
+    assert_eq!(
+        nested.evaluate(0, Image::Left, &w),
+        [5 | (10 << 3) | (0x37 << 7)]
+    );
     assert_eq!(nested.evaluate(0, Image::Right, &w), [0x5a]);
     for image in IMAGES {
         let map = nested.components[0].map(image);
@@ -132,7 +139,7 @@ fn unequal_depth_subword_paths_and_early_returns() {
 
 #[scoped]
 fn field_lane(b: &mut Builder, i: usize, external: AffineUN) {
-    let x = b.witness_input(i);
+    let x = b.to_wtns(b.unconstr_input(i));
     let scaled = b.field_scale(x, rcs::E::new(3, 5));
     let product = b.field_mul(scaled, external);
     b.assert_and(product, product, product);
@@ -140,9 +147,9 @@ fn field_lane(b: &mut Builder, i: usize, external: AffineUN) {
     b.right(&[x]);
 }
 
-#[component(inputs = [128,128,128])]
+#[component(unconstr_inputs = [128,128,128])]
 fn with_external(b: &mut Builder) {
-    let outside = b.witness_input(0);
+    let outside = b.to_wtns(b.unconstr_input(0));
     field_lane(b, 1, outside);
     field_lane(b, 2, outside);
 }
@@ -174,13 +181,13 @@ fn scoped_products_read_their_parent_and_share_all_five_layouts() {
 
 // No helper scopes. The 512-bit prefix has exactly the same linear map as
 // repeated(), with a partial final word forcing a non-square subdivision.
-#[component(inputs = [64,64,64,64,64,64,64,64,17])]
+#[component(unconstr_inputs = [64,64,64,64,64,64,64,64,17])]
 fn automatic(b: &mut Builder) {
     for i in (0..8).step_by(2) {
         let [x, y] = read_pair(b, i);
         b.left(&[y, x]);
     }
-    let tail = b.witness_input(8);
+    let tail = b.to_wtns(b.unconstr_input(8));
     b.right(&[tail]);
 }
 
@@ -215,7 +222,7 @@ fn unscoped_regions_share_recursive_definitions_across_components() {
     }
 }
 
-#[component(inputs = [64; 128])]
+#[component(unconstr_inputs = [64; 128])]
 fn many_swaps(b: &mut Builder) {
     for i in (0..128).step_by(2) {
         let [x, y] = read_pair(b, i);

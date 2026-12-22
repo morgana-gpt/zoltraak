@@ -16,10 +16,10 @@ impl Config for ProgramConfig {
     const FIELD_BITS: usize = 128;
 }
 
-#[component(inputs = [64, 64])]
+#[component(unconstr_inputs = [64, 64])]
 pub fn component_a<C: Communication>(b: &mut Builder<C>) {
     // Start both instances before sending either second message.
-    let inputs: [_; 2] = std::array::from_fn(|i| b.witness_input(i));
+    let inputs: [_; 2] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let exchanges = [(0, 3), (1, 5)].map(|(i, mask)| {
         let [cx, cy, reply] = std::array::from_fn(|_| b.new_channel());
         b.call([id!(component_b), inputs[i], cx.id(), cy.id(), reply.id()]);
@@ -34,12 +34,12 @@ pub fn component_a<C: Communication>(b: &mut Builder<C>) {
         let z = b.receive(Slot::Local("reply"), reply);
         b.apply(shift_up, (z, 1))
     });
-    b.outputs(&results);
+    b.unconstr_return(results);
 }
 
-#[component(inputs = [64, 64, 64, 64])]
+#[component(unconstr_inputs = [64, 64, 64, 64])]
 pub fn component_b<C: Communication>(b: &mut Builder<C>) {
-    let [input, cx, cy, reply] = std::array::from_fn(|i| b.witness_input(i));
+    let [input, cx, cy, reply] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     b.accept([id!(component_b), input, cx, cy, reply]);
 
     let x = b.apply(shift_up, (input, 1));
@@ -48,9 +48,9 @@ pub fn component_b<C: Communication>(b: &mut Builder<C>) {
     b.call([id!(component_c), x, y, reply]);
 }
 
-#[component(inputs = [64, 64, 64])]
+#[component(unconstr_inputs = [64, 64, 64])]
 pub fn component_c<C: Communication>(b: &mut Builder<C>) {
-    let [x, y, reply] = std::array::from_fn(|i| b.witness_input(i));
+    let [x, y, reply] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     b.accept([id!(component_c), x, y, reply]);
     let z = b.apply(xor, (x, y));
     b.send(

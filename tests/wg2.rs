@@ -2,9 +2,9 @@
 use rcs::dsl::build::{Advice, Builder, Image, component, component_registry, scoped};
 use std::{fs, path::Path, process::Command};
 
-#[component(inputs = [128])]
+#[component(unconstr_inputs = [128])]
 fn check(b: &mut Builder) {
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     let [z] = b.advise(
         Advice {
             path: "must_never_run_in_wg2",
@@ -23,10 +23,10 @@ fn check(b: &mut Builder) {
     b.left(&[x]);
 }
 
-#[component(inputs = [])]
+#[component]
 fn empty(_: &mut Builder) {}
 
-#[component(inputs = [3, 65])]
+#[component(unconstr_inputs = [3, 65])]
 fn private_chain(b: &mut Builder) {
     let advice = |path, stateful| Advice {
         path,
@@ -36,17 +36,17 @@ fn private_chain(b: &mut Builder) {
     let [secret] = b.advise(advice("must_never_run_in_wg2", true), [], [], [21]);
     let [sum, ignored] = b.advise(
         advice("combine", false),
-        [b.input(1), secret],
+        [b.unconstr_input(1), secret],
         [65, 21],
         [64, 64],
     );
-    b.outputs(&[ignored]);
+    b.unconstr_return([ignored]);
     let sum = b.to_wtns(sum);
     b.right(&[sum]);
 }
 
 fn lane(b: &mut Builder<impl rcs::dsl::build::Config>, i: usize) {
-    let x = b.witness_input(i);
+    let x = b.to_wtns(b.unconstr_input(i));
     let y = b.and(x, x);
     b.left(&[x, y]);
     b.right(&[y, x]);
@@ -64,7 +64,7 @@ fn three(b: &mut Builder) {
     lane(b, 2);
 }
 
-#[component(inputs = [3, 4, 21, 63, 65, 129, 8])]
+#[component(unconstr_inputs = [3, 4, 21, 63, 65, 129, 8])]
 fn padded(b: &mut Builder) {
     three(b);
     for i in 3..7 {

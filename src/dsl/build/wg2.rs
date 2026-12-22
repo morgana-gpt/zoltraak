@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn rejects_gaps_overlaps_and_out_of_range_stores() {
         let mut other = Builder::new(&(), &[16]);
-        let x = other.witness_input(0);
+        let x = other.to_wtns(other.unconstr_input(0));
         let part = |offset| Part {
             logical: 0,
             offset,

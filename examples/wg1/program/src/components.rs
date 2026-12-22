@@ -8,14 +8,14 @@ pub fn unused(value: u64) -> u64 {
     value
 }
 
-#[component(inputs = [ProgramConfig::COMPONENT_ID_BITS, 64])]
+#[component(unconstr_inputs = [ProgramConfig::COMPONENT_ID_BITS, 64])]
 pub fn root(b: &mut Builder<ProgramConfig>) {
-    let target = b.witness_input(0);
-    let x = b.witness_input(1);
+    let target = b.to_wtns(b.unconstr_input(0));
+    let x = b.to_wtns(b.unconstr_input(1));
     let [copy] = unused::apply(b, [x]);
     let copy = b.to_wtns(copy);
     b.assert_and(x, x, copy);
     let [r] = b.call(target, [x]);
     let [last] = append::apply(b, [r]);
-    b.outputs(&[r.into(), r.into(), last]);
+    b.unconstr_return([r.into(), r.into(), last]);
 }

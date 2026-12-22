@@ -102,8 +102,8 @@ fn reject_overflow_before_allocating() {
 #[test]
 fn padded_instances_do_not_share_a_word() {
     let mut b = rcs::dsl::build::Builder::new(&(), &[16, 64]);
-    b.witness_input(0);
-    b.witness_input(1);
+    b.to_wtns(b.unconstr_input(0));
+    b.to_wtns(b.unconstr_input(1));
     let component = b.finish();
     assert_eq!(component.witness.bits, 80);
     let layout = Layout {

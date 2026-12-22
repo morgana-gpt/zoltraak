@@ -346,10 +346,10 @@ fn xor_fold_releases_prefixes_and_preserves_shared_targets() {
 
     const N: usize = 1024;
     let mut b = Builder::new(&(), &[64; N]);
-    let first = b.witness_input(0);
+    let first = b.to_wtns(b.unconstr_input(0));
     let mut sum = first;
     for i in 1..N {
-        let x = b.witness_input(i);
+        let x = b.to_wtns(b.unconstr_input(i));
         sum = b.apply(xor, if i % 2 == 0 { (sum, x) } else { (x, sum) });
     }
     let tail = b.apply(xor, (sum, first));

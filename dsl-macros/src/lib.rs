@@ -1,5 +1,5 @@
 use proc_macro::TokenStream;
-use quote::{quote, quote_spanned};
+use quote::quote;
 use syn::{
     Expr, FnArg, ItemFn, Lit, LitStr, MetaNameValue, ReturnType, Token, Type,
     parse::{Parse, ParseStream},
@@ -12,6 +12,8 @@ struct Options {
     id: Option<Expr>,
     symbol: Option<LitStr>,
     inputs: Option<Expr>,
+    wtns_inputs: Option<Expr>,
+    unconstr_inputs: Option<Expr>,
 }
 
 impl Parse for Options {
@@ -22,6 +24,10 @@ impl Parse for Options {
                 options.id = Some(arg.value);
             } else if arg.path.is_ident("inputs") && options.inputs.is_none() {
                 options.inputs = Some(arg.value);
+            } else if arg.path.is_ident("wtns_inputs") && options.wtns_inputs.is_none() {
+                options.wtns_inputs = Some(arg.value);
+            } else if arg.path.is_ident("unconstr_inputs") && options.unconstr_inputs.is_none() {
+                options.unconstr_inputs = Some(arg.value);
             } else if arg.path.is_ident("symbol") && options.symbol.is_none() {
                 let Expr::Lit(value) = arg.value else {
                     return Err(syn::Error::new_spanned(arg.value, "expected a symbol string"));
@@ -97,7 +103,8 @@ pub fn scoped(options: TokenStream, item: TokenStream) -> TokenStream {
 #[cfg(feature = "legacy-dsl")]
 mod legacy;
 
-/// Registers a typed builder function, or a constructor for a prebuilt definition.
+/// Declare input widths in bits. Specifying wtns_inputs, even [], opts into
+/// the program's calling convention. unconstr_inputs are executor-only.
 #[proc_macro_attribute]
 pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
     let options = parse_macro_input!(options as Options);
@@ -109,43 +116,60 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         Some(id) => quote!(::core::option::Option::Some(#id)),
         None => quote!(::core::option::Option::None),
     };
-    let native = matches!(&function.sig.output,
-        ReturnType::Type(_, ty) if matches!(ty.as_ref(),
-            Type::Path(path) if path.path.segments.last().is_some_and(|segment| segment.ident == "NativeDefinition")));
-    if let Some(inputs) = options.inputs.as_ref().filter(|_| !native) {
-        // An array lists the width of each input in bits. Legacy generic builders
-        // retain the integer word-count syntax.
-        if matches!(inputs, Expr::Array(_) | Expr::Repeat(_)) {
-            let (config_ty, binding) = match component_config(&mut function.sig) {
-                Ok(binding) => binding,
-                Err(err) => return err.to_compile_error().into(),
-            };
-            let (generics, _, where_clause) = function.sig.generics.split_for_impl();
-            return quote! {
-                #function
-                #[doc(hidden)]
-                #[allow(non_camel_case_types)]
-                #visibility struct #name {}
-                impl #name {
-                    pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
-                    pub const SYMBOL: &'static str = #symbol;
-                    pub const PINNED_ID: Option<usize> = #pin;
-                }
-                impl #generics ::rcs::dsl::registry::BuildComponent<#config_ty> for #name #where_clause {
-                    #[allow(unused_variables)]
-                    fn definition(_: &#config_ty) -> ::rcs::dsl::registry::ComponentDefinition<#config_ty> {
-                        ::rcs::dsl::registry::ComponentDefinition::Build(
-                            |config, pass| pass.run(config, |#binding| ::std::vec::Vec::<usize>::from(#inputs), #name)
-                        )
-                    }
-                }
-            }.into();
-        }
-    }
     #[cfg(feature = "legacy-dsl")]
-    return legacy::component(function, options.inputs, symbol, pin);
-    #[cfg(not(feature = "legacy-dsl"))]
-    syn::Error::new_spanned(name, "word components require legacy-dsl").to_compile_error().into()
+    if options.wtns_inputs.is_none() && options.unconstr_inputs.is_none()
+        && (options.inputs.as_ref().is_some_and(|e| !matches!(e, Expr::Array(_) | Expr::Repeat(_)))
+            || !matches!(function.sig.output, ReturnType::Default))
+    {
+        return legacy::component(function, options.inputs, symbol, pin);
+    }
+    if let Some(old) = options.inputs {
+        return syn::Error::new_spanned(
+            old, "use unconstr_inputs for executor inputs or wtns_inputs for an incoming call",
+        ).to_compile_error().into();
+    }
+    let (config_ty, binding) = match component_config(&mut function.sig) {
+        Ok(binding) => binding,
+        Err(err) => return err.to_compile_error().into(),
+    };
+    let mut bounds = function.sig.generics.clone();
+    let receive = if options.wtns_inputs.is_some() {
+        bounds.make_where_clause().predicates.push(syn::parse_quote!(
+            #config_ty: ::rcs::dsl::build::CallConvention
+        ));
+        quote!(Some(|b, args, results| {
+            let id = ::rcs::dsl::registry::component_word(Self::ID);
+            <#config_ty as ::rcs::dsl::build::CallConvention>::call_tuple(b, id, args, results)
+        }))
+    } else {
+        quote!(None)
+    };
+    let widths = |e: Option<Expr>| match e {
+        Some(e) => quote!(::std::vec::Vec::<usize>::from(#e)),
+        None => quote!(::std::vec::Vec::new()),
+    };
+    let wtns = widths(options.wtns_inputs);
+    let unconstr = widths(options.unconstr_inputs);
+    let (generics, _, where_clause) = bounds.split_for_impl();
+    quote! {
+        #function
+        #[doc(hidden)]
+        #[allow(non_camel_case_types)]
+        #visibility struct #name {}
+        impl #name {
+            pub const ID: &'static str = concat!(module_path!(), "::", stringify!(#name));
+            pub const SYMBOL: &'static str = #symbol;
+            pub const PINNED_ID: Option<usize> = #pin;
+        }
+        impl #generics ::rcs::dsl::registry::BuildComponent<#config_ty> for #name #where_clause {
+            #[allow(unused_variables)]
+            fn definition(_: &#config_ty) -> ::rcs::dsl::registry::ComponentDefinition<#config_ty> {
+                ::rcs::dsl::registry::ComponentDefinition::Build(
+                    |config, pass| pass.run(config, |#binding| (#wtns, #unconstr), #name, #receive)
+                )
+            }
+        }
+    }.into()
 }
 
 /// Declare the function's concrete wire ABI once, next to its implementation.

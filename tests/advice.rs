@@ -27,14 +27,14 @@ fn lanes(x: U<256>, y: U<4>) -> (U<256>, U<4>, Ticket) {
 #[test]
 fn custom_values_preserve_ownership_and_encoding() {
     let mut b = Builder::new(&(), &[16, 16, 256, 4]);
-    let args = [b.input(0), b.input(1)];
+    let args = [b.unconstr_input(0), b.unconstr_input(1)];
     let results = pair::apply(&mut b, args);
     assert_eq!(results.map(|x| x.bits()), [16, 16]);
     let (mut a, mut c) = ([0], [0]);
     pair::invoke([&[100], &[200]], [&mut a, &mut c]);
     assert_eq!((a, c), ([200], [99]));
 
-    let args = [b.input(2), b.input(3)];
+    let args = [b.unconstr_input(2), b.unconstr_input(3)];
     assert_eq!(lanes::apply(&mut b, args).map(|x| x.bits()), [256, 4, 16]);
     let mut big = [0; 4];
     lanes::invoke([&[1, 2, 3, 4], &[5]], [&mut big, &mut a, &mut c]);
@@ -69,7 +69,7 @@ fn echo<T: SpawnExt<N>, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_BITS)
 fn component_ids_follow_the_configured_width() {
     fn check<const N: usize>() {
         let mut b = Builder::new(&TestConfig::<N>, &[N]);
-        let arg = b.input(0);
+        let arg = b.unconstr_input(0);
         let [x] = echo::apply(&mut b, [arg]);
         assert_eq!(x.bits(), N);
     }
@@ -85,7 +85,7 @@ fn component_ids_follow_the_configured_width() {
 #[should_panic(expected = "advice argument width for echo input 0")]
 fn reject_wrong_component_id_width_during_build() {
     let mut b = Builder::new(&TestConfig::<16>, &[64]);
-    let arg = b.input(0);
+    let arg = b.unconstr_input(0);
     echo::apply(&mut b, [arg]);
 }
 
@@ -97,7 +97,11 @@ fn fold<const N: usize, const M: usize>(x: &U<N>, y: U<N>, z: U<M>) -> (U<{ N / 
 #[test]
 fn specialize_multiple_widths_and_derived_outputs() {
     let mut b = Builder::new(&(), &[128, 128, 8]);
-    let args = [b.input(0), b.input(1), b.input(2)];
+    let args = [
+        b.unconstr_input(0),
+        b.unconstr_input(1),
+        b.unconstr_input(2),
+    ];
     assert_eq!(fold::apply(&mut b, args).map(|x| x.bits()), [64, 8]);
     let (mut lo, mut z) = ([0], [0]);
     fold::invoke::<128, 8, 64>([&[5, 8], &[3, 2], &[19]], [&mut lo, &mut z]);
@@ -108,7 +112,11 @@ fn specialize_multiple_widths_and_derived_outputs() {
 #[should_panic(expected = "advice argument width")]
 fn reject_conflicting_width_bindings() {
     let mut b = Builder::new(&(), &[64, 128, 8]);
-    let args = [b.input(0), b.input(1), b.input(2)];
+    let args = [
+        b.unconstr_input(0),
+        b.unconstr_input(1),
+        b.unconstr_input(2),
+    ];
     fold::apply(&mut b, args);
 }
 
@@ -116,15 +124,15 @@ fn reject_conflicting_width_bindings() {
 #[should_panic(expected = "unsupported U<0>")]
 fn reject_zero_result_width() {
     let mut b = Builder::new(&(), &[1]);
-    let x = b.input(0);
+    let x = b.unconstr_input(0);
     fold::apply(&mut b, [x; 3]);
 }
 
-#[component(inputs=[])]
+#[component]
 fn a0(_: &mut Builder) {}
-#[component(inputs=[])]
+#[component]
 fn a1(_: &mut Builder) {}
-#[component(inputs=[])]
+#[component]
 fn a2(_: &mut Builder) {}
 #[test]
 fn reject_registry_overflow_before_linking() {
@@ -172,12 +180,16 @@ fn reject_bad_custom_encoding() {
     malformed::invoke([], [&mut [0]]);
 }
 
-#[component(inputs = [128, 64, 8])]
+#[component(unconstr_inputs = [128, 64, 8])]
 fn mixed_widths(b: &mut Builder) {
-    let [wide, narrow, tag] = [b.input(0), b.input(1), b.input(2)];
+    let [wide, narrow, tag] = [
+        b.unconstr_input(0),
+        b.unconstr_input(1),
+        b.unconstr_input(2),
+    ];
     let [a, x] = fold::apply(b, [wide, wide, tag]);
     let [c, y] = fold::apply(b, [narrow, narrow, tag]);
-    b.outputs(&[a, x, c, y]);
+    b.unconstr_return([a, x, c, y]);
 }
 
 #[test]
@@ -219,11 +231,11 @@ fn read_half<const A: usize, const V: usize>(
     value
 }
 
-#[component(inputs = [C::ADDRESS_BITS, C::WORD_BITS / 2])]
+#[component(unconstr_inputs = [C::ADDRESS_BITS, C::WORD_BITS / 2])]
 fn ram_read<C: RamConfig>(b: &mut Builder<C>) {
-    let args = [b.input(0), b.input(1)];
+    let args = [b.unconstr_input(0), b.unconstr_input(1)];
     let [value] = read_half::apply(b, args);
-    b.outputs(&[value]);
+    b.unconstr_return([value]);
 }
 
 #[test]
@@ -244,7 +256,7 @@ fn advice_config_stays_in_the_builder() {
 #[should_panic(expected = "advice argument width for read_half input 1")]
 fn reject_wrong_width_from_program_specific_expression() {
     let mut b = Builder::new(&TestConfig::<16>, &[8, 64]);
-    let args = [b.input(0), b.input(1)];
+    let args = [b.unconstr_input(0), b.unconstr_input(1)];
     read_half::apply(&mut b, args);
 }
 
@@ -362,7 +374,7 @@ fn deferred_pair<const N: usize, S: rcs::dsl::build::Deliver>(
 #[test]
 fn destinations_specialize_like_ordinary_outputs() {
     let mut b = Builder::new(&(), &[64]);
-    let x = b.input(0);
+    let x = b.unconstr_input(0);
     let pair = deferred_pair::apply(&mut b, [x]);
     assert_eq!(pair.map(|x| x.bits()), [64, 32]);
 }
@@ -372,12 +384,12 @@ fn partial<const N: usize>(v: U<N>) -> U<N> {
     !v
 }
 
-#[component(inputs = [3, 21, 65, 129])]
+#[component(unconstr_inputs = [3, 21, 65, 129])]
 fn private_widths(b: &mut Builder) {
     for i in 0..4 {
-        let v = b.input(i);
+        let v = b.unconstr_input(i);
         let [result] = partial::apply(b, [v]);
-        b.outputs(&[result]);
+        b.unconstr_return([result]);
     }
 }
 
@@ -403,6 +415,6 @@ fn private_widths_mask_the_last_limb() {
 #[test]
 fn materializing_a_private_width_preserves_logical_bits() {
     let mut b = Builder::new(&(), &[21]);
-    assert_eq!(b.witness_input(0).bits(), 21);
+    assert_eq!(b.to_wtns(b.unconstr_input(0)).bits(), 21);
     assert_eq!(b.finish().witness.bits, 32);
 }

@@ -115,7 +115,7 @@ impl RegisteredComponent {
 /// ```compile_fail,E0277
 /// use rcs::dsl::build::{Builder, component, component_registry, literal_id};
 /// trait Memory { const ADDRESS_N: usize; }
-/// #[component(inputs = [C::ADDRESS_N])]
+/// #[component(unconstr_inputs = [C::ADDRESS_N])]
 /// fn read<C: Memory>(_: &mut Builder<C>) {}
 /// component_registry!(RAM: [read]);
 /// const READ: usize = literal_id!(RAM; read);

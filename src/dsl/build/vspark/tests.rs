@@ -27,7 +27,7 @@ fn check(c: &BuiltComponent, w: &[u64]) -> ProgramMatrices {
 #[test]
 fn padding_unequal_slices_and_cancellation() {
     let mut b = Builder::new(&(), &[3, 21, 129]);
-    let [a, b21, x] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [a, b21, x] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let (lo, hi) = b.apply(split, (x, 65));
     let swapped = b.apply(join, (hi, lo));
     let y = b.apply(not, swapped);
@@ -76,7 +76,7 @@ fn padding_unequal_slices_and_cancellation() {
 #[test]
 fn permutation_is_direct_concatenation_even_across_scopes() {
     let mut b = Builder::new(&(), &[96, 96]);
-    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let [call, message] = [1, 5].map(|tag| b.constant(3, &[tag]));
     b.left(&[call, x]);
     b.left(&[message, y]);
@@ -103,7 +103,7 @@ fn permutation_is_direct_concatenation_even_across_scopes() {
 #[test]
 fn field_scaling_preserves_bias_and_shares_blocks_across_components() {
     let mut b = Builder::new(&(), &[128]);
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     let k = E::new(0x8000_0000_0000_0001, 3);
     let a = b.field_scale(x, k);
     let bias = b.constant(128, &[9, 17]);

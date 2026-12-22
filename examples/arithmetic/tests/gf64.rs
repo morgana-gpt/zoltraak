@@ -120,6 +120,6 @@ fn every_basis_product_uses_one_witness_word() {
 #[should_panic(expected = "GF64 requires a 64-bit operand")]
 fn reject_wrong_width_even_for_zero_multiplier() {
     let mut b = Builder::new(&(), &[63]);
-    let x = b.witness_input(0);
+    let x = b.to_wtns(b.unconstr_input(0));
     gf64::mul_const(&mut b, x, 0);
 }
