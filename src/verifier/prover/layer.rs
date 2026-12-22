@@ -177,10 +177,14 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
         .filter(|(_, p)| p.n != 0)
         .flat_map(|(component, p)| {
             let width = p.channels[3..6].iter().map(Vec::len).max().unwrap();
-            (0..width.div_ceil(64)).map(move |row| ComponentPack {
+            let groups = p.generated.map_or(width.div_ceil(64), |w| w.groups());
+            (0..groups).map(move |row| ComponentPack {
                 component,
                 row,
-                words: std::array::from_fn(|_| vec![0; p.n]),
+                words: std::array::from_fn(|j| {
+                    p.generated
+                        .map_or_else(|| vec![0; p.n], |w| w.boolean(row, j))
+                }),
             })
         })
         .collect();
@@ -188,6 +192,9 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
     // component must not reduce this conversion to one task per row group.
     let mut jobs = Vec::new();
     for row in &mut rows {
+        if parts[row.component].generated.is_some() {
+            continue;
+        }
         let source = &parts[row.component].channels[3..6];
         let first_row = row.row * 64;
         let [a, b, c] = &mut row.words;
@@ -341,7 +348,11 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], low: usize) -> Bus {
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
         let (c, channel, row, first, dst) = &mut job[0];
-        maps.fingerprints(*c, *channel, *row, &parts[*c], &gamma, beta, *first, dst);
+        if let Some(images) = parts[*c].generated {
+            images.fingerprints(*channel - 6, *row >> width, &gamma, beta, *first, dst);
+        } else {
+            maps.fingerprints(*c, *channel, *row, &parts[*c], &gamma, beta, *first, dst);
+        }
     });
     let jobs: Vec<_> = pairs
         .iter()

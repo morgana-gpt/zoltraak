@@ -75,3 +75,75 @@ fn prove_mixed_component_with_application_supplied_tuples() {
     let wrong_tag = key.prove(&statement, &header, &words).unwrap();
     assert!(key.verify(&statement, &header, &wrong_tag).is_err());
 }
+
+#[test]
+#[cfg(feature = "prover")]
+fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
+    use rcs::{
+        Statement, Verifier,
+        dsl::build::Image,
+        verifier::{Wg2, pack_wg2},
+    };
+    use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
+    let built = component_registry!(mixed)
+        .target(mixed::ID)
+        .build(&())
+        .unwrap();
+    let c = &built.components[0];
+    let key = Verifier::new(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    let mut st = Statement {
+        counts: vec![3],
+        left: vec![],
+        right: vec![],
+        log_inv_rate: 1,
+    };
+    let mut frames = vec![];
+    for i in 1..=3 {
+        let x = [u64::MAX - i, i];
+        let y = [0x1234_5678_90ab_cdef, u64::MAX];
+        let w = c.reference(&[&x, &y]);
+        let [lo, hi] = [x[0] & y[0], x[1] & y[1]];
+        let product = E::new(3, 5) * E::new(x[0], x[1]) * E::new(y[0], y[1]);
+        st.left.push([x, y].concat());
+        st.right
+            .push(vec![5 | (lo << 3), (lo >> 61) | (hi << 3), hi >> 61]);
+        st.right.push(vec![product.c0, product.c1]);
+        frames.push(w);
+    }
+    let image = |kind| {
+        frames
+            .iter()
+            .flat_map(|w| c.declaration().evaluate(kind, w))
+            .collect::<Box<[_]>>()
+    };
+    let images = Images {
+        witness: frames.concat().into_boxed_slice(),
+        boolean: std::array::from_fn(|j| image(Image::Boolean(j))),
+        field: std::array::from_fn(|j| image(Image::Field(j))),
+        permutation: [image(Image::Left), image(Image::Right)],
+    };
+    let ranges = [ComponentRange {
+        count: 3,
+        base: Layout::ZERO,
+        stride: Layout {
+            witness: 8,
+            boolean: 2,
+            field: 2,
+            permutation: [5, 4],
+        },
+    }];
+    let (h, words) = pack_wg2(key.program(), &ranges, &images.witness).unwrap();
+    let wg2 = Wg2 {
+        components: &ranges,
+        images: &images,
+        tuple_bits: &[[&[131, 128], &[256]]],
+    };
+    let direct = key.prove_wg2(&st, &h, words.clone(), wg2).unwrap();
+    key.verify(&st, &h, &direct).unwrap();
+    assert!(direct == key.prove(&st, &h, &words).unwrap());
+    let wrong = Wg2 {
+        tuple_bits: &[[&[131], &[256]]],
+        ..wg2
+    };
+    assert!(key.prove_wg2(&st, &h, words, wrong).is_err());
+}

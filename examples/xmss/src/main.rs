@@ -40,14 +40,14 @@ fn run(case: &Case, inputs: &[Input], threads: usize, trial: usize) -> Result<()
     let start = Instant::now();
     let key = &case.key;
     let p = key.program();
-    let (st, (h, words), generated) = if case.legacy {
+    let (st, (h, words), generated, writer) = if case.legacy {
         #[cfg(feature = "legacy-xmss")]
         {
             let inputs: Vec<_> = inputs.iter().map(|(c, s)| (c.words(), s)).collect();
             let (st, frames) = legacy_xmss::witness(&inputs)?;
             let generated = Instant::now();
             let packed = rcs::verifier::pack_frames(p, &frames)?;
-            (st, packed, generated)
+            (st, packed, generated, None)
         }
         #[cfg(not(feature = "legacy-xmss"))]
         unreachable!()
@@ -57,12 +57,18 @@ fn run(case: &Case, inputs: &[Input], threads: usize, trial: usize) -> Result<()
         let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts.to_vec());
         let generated = Instant::now();
         let packed = pack_wg2(p, &w.components, &w.images.witness)?;
-        (st, packed, generated)
+        (st, packed, generated, Some(w))
     };
     let packed = Instant::now();
     assert_eq!(*st.counts.last().unwrap() as usize, 100 * inputs.len());
     let len = words.len();
-    let proof = key.prove_owned(&st, &h, words)?;
+    let proof = match &writer {
+        Some(w) if p.profile.boolean == BooleanBackend::Rs64Component => {
+            key.prove_wg2(&st, &h, words, xmss::images(w))?
+        }
+        _ => key.prove_owned(&st, &h, words)?,
+    };
+    drop(writer);
     let proved = Instant::now();
     key.verify(&st, &h, &proof)?;
     let verified = Instant::now();
@@ -94,7 +100,6 @@ fn main() -> Result<()> {
         tracing_subscriber::fmt()
             .with_writer(std::io::stderr)
             .with_ansi(false)
-            .without_time()
             .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
             .init();
     }

@@ -17,6 +17,17 @@ impl BuiltProgram {
                 c.frame_words(), c.boolean.layout.stride_words, c.field.layout.stride_words).unwrap();
         }
         out.push_str("];\npub fn plan(records: &[Instance]) -> AllocationPlan<C> {\n    AllocationPlan::new(&LAYOUTS, records)\n}\n");
+        out.push_str("pub static TUPLE_BITS: [[&[usize]; 2]; C] = [\n");
+        for c in &self.components {
+            let [left, right] = c.permutation.each_ref().map(|s| {
+                s.tuples
+                    .iter()
+                    .map(|tuple| tuple.iter().map(|t| t.location.bits).sum::<usize>())
+                    .collect::<Vec<_>>()
+            });
+            writeln!(out, "    [&{left:?}, &{right:?}],").unwrap();
+        }
+        out.push_str("];\n");
         out.push_str(ENTRY);
         let kernels = self.binary_definitions();
         let mut writers = String::new();

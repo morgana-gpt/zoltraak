@@ -2,11 +2,13 @@
 mod chi;
 mod cubic;
 mod fold;
+mod generated;
+pub use generated::Wg2;
 mod layer;
 mod open;
 mod pack;
-pub use pack::{pack_frames, pack_wg2};
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
+pub use pack::{pack_frames, pack_wg2};
 mod poly;
 mod prefix;
 mod rs64;
@@ -31,12 +33,24 @@ fn scalars(v: &[F128]) -> Vec<E> {
 }
 impl Verifier {
     pub fn prove(&self, st: &Statement, header: &Header, words: &[u64]) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Borrowed(words))
+        self.prove_words(st, header, std::borrow::Cow::Borrowed(words), None)
     }
 
     /// Transfers the packed witness buffer directly to the commitment and opening.
     pub fn prove_owned(&self, st: &Statement, header: &Header, words: Vec<u64>) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words))
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), None)
+    }
+
+    /// Consume the same commitment as prove_owned while taking the ordinary
+    /// gate and permutation images directly from the generated WG2 writer.
+    pub fn prove_wg2(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_>,
+    ) -> Result<Proof> {
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(wg2))
     }
 
     fn prove_words(
@@ -44,13 +58,17 @@ impl Verifier {
         st: &Statement,
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
+        wg2: Option<Wg2<'_>>,
     ) -> Result<Proof> {
         let s = Shape::new(self, st, header)?;
+        if let Some(w) = wg2 {
+            w.validate(&s)?;
+        }
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
         let parts = tracing::info_span!("Tiled scatter and linear maps")
-            .in_scope(|| tables::scatter(&s, &words));
+            .in_scope(|| tables::scatter(&s, &words, wg2));
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
         let written = stack_words(live, s.stack);

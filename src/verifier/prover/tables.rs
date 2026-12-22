@@ -45,7 +45,8 @@ impl Values {
         }
     }
 }
-pub(super) struct Part {
+pub(super) struct Part<'a> {
+    pub generated: Option<generated::Generated<'a>>,
     pub n: usize,
     pub input: Vec<Column>,
     pub channels: [Vec<Values>; 6],
@@ -375,7 +376,7 @@ impl PreparedMaps {
         }
     }
 }
-pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
+pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Vec<Part<'a>> {
     let maps = s.key.maps.get_or_init(|| PreparedMaps::new(s.key));
     let mut width = vec![0; s.program.components.len()];
     for tile in &s.header.tiles {
@@ -390,12 +391,21 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
         .enumerate()
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
+            let generated = wg2.filter(|_| !c.keccak).map(|w| w.component(i));
             Part {
+                generated,
                 n,
                 input: (0..if n == 0 { 0 } else { width[i] })
                     .map(|x| Column::new(c.view_at(x as u64), 0))
                     .collect(),
                 channels: std::array::from_fn(|j| {
+                    if let Some(images) = generated {
+                        return if j < 3 && n != 0 {
+                            images.field_rows(j)
+                        } else {
+                            vec![]
+                        };
+                    }
                     (0..if n == 0 {
                         0
                     } else {
@@ -504,7 +514,7 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
         maps.components
             .iter()
             .enumerate()
-            .filter(|(c, _)| parts[*c].n != 0)
+            .filter(|(c, _)| parts[*c].n != 0 && parts[*c].generated.is_none())
             .flat_map(|(c, chs)| {
                 chs[..6].iter().enumerate().flat_map(move |(j, rows)| {
                     rows.iter().enumerate().map(move |(r, f)| (c, j, r, f))
@@ -592,7 +602,7 @@ impl InstanceProjection {
         out
     }
 }
-impl Part {
+impl Part<'_> {
     fn bits(&self, x: usize) -> &[u64] {
         match self.input.get(x) {
             Some(Column::Bits(v)) => v,
@@ -682,6 +692,7 @@ mod tests {
                     })
                     .collect();
                 let part = Part {
+                    generated: None,
                     n,
                     input,
                     channels: Default::default(),

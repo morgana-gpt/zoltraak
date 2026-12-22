@@ -61,3 +61,11 @@ pub fn statement(claims: impl IntoIterator<Item = Claim>, counts: Vec<u32>) -> S
         log_inv_rate: 1,
     }
 }
+
+pub fn images(w: &wg2::Witness) -> rcs::verifier::Wg2<'_> {
+    rcs::verifier::Wg2 {
+        components: &w.components,
+        images: &w.images,
+        tuple_bits: &wg2::TUPLE_BITS,
+    }
+}
