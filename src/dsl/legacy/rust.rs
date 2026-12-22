@@ -159,7 +159,7 @@ impl Program {
     }
 }
 
-pub(crate) fn rust_recursive_witness(kernels: &[&Kernel]) -> Result<String> {
+pub fn rust_recursive_witness(kernels: &[&Kernel]) -> Result<String> {
     let names: Vec<_> = kernels.iter().map(|k| format!("component_{}", k.id)).collect();
     let kernels: Vec<_> = kernels.iter().zip(&names)
         .map(|(&kernel, name)| (kernel.id, name.as_str(), kernel)).collect();

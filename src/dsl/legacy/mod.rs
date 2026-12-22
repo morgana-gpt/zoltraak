@@ -29,7 +29,8 @@ pub(super) mod program;
 mod native;
 mod rust;
 pub mod typed;
-pub(crate) use rust::rust_recursive_witness;
+#[doc(hidden)]
+pub use rust::rust_recursive_witness;
 mod witness_graph;
 
 use field::Expr;
