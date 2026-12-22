@@ -105,7 +105,6 @@ pub(super) fn compile(program: &Program) -> Vec<Option<Plans>> {
 pub(in crate::verifier::prover) struct Words<'a> {
     plans: &'a Plans,
     pub(super) columns: Vec<Vec<u64>>,
-    n: usize,
 }
 
 impl<'a> Words<'a> {
@@ -133,19 +132,19 @@ impl<'a> Words<'a> {
             }
             values
         });
-        Self { plans, columns, n }
+        Self { plans, columns }
     }
 
     pub fn groups(&self) -> usize {
         self.plans.gates.iter().map(Vec::len).max().unwrap()
     }
 
-    pub fn boolean(&self, row: usize, channel: usize) -> Vec<u64> {
-        let mut out = vec![0; self.n];
+    pub fn boolean(&self, row: usize, channel: usize, first: usize, out: &mut [u64]) {
         if let Some(f) = self.plans.gates[channel].get(row) {
-            f.apply(&self.columns, 0, &mut out);
+            f.apply(&self.columns, first, out);
+        } else {
+            out.fill(0);
         }
-        out
     }
 
     pub fn fingerprints(

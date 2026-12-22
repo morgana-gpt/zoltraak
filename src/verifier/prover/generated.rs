@@ -127,12 +127,12 @@ impl Generated<'_> {
         self.range.stride.boolean
     }
 
-    pub fn boolean(&self, row: usize, channel: usize) -> Vec<u64> {
+    pub fn boolean(&self, row: usize, channel: usize, first: usize, out: &mut [u64]) {
         let r = self.range;
         let words = &self.images.boolean[channel][r.base.boolean..];
-        (0..r.count)
-            .map(|i| words[i * r.stride.boolean + row])
-            .collect()
+        for (i, dst) in out.iter_mut().enumerate() {
+            *dst = words[(first + i) * r.stride.boolean + row];
+        }
     }
 
     /// Tuple boundaries need not be word-aligned. Never absorb padding from

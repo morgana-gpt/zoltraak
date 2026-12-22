@@ -181,11 +181,7 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
             (0..groups).map(move |row| ComponentPack {
                 component,
                 row,
-                words: std::array::from_fn(|j| {
-                    p.packed
-                        .as_ref()
-                        .map_or_else(|| vec![0; p.n], |w| w.boolean(row, j))
-                }),
+                words: std::array::from_fn(|_| vec![0; p.n]),
             })
         })
         .collect();
@@ -193,35 +189,35 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
     // component must not reduce this conversion to one task per row group.
     let mut jobs = Vec::new();
     for row in &mut rows {
-        if parts[row.component].packed.is_some() {
-            continue;
-        }
-        let source = &parts[row.component].channels[3..6];
-        let first_row = row.row * 64;
+        let part = &parts[row.component];
+        let count = if part.packed.is_some() { 4096 } else { 64 };
         let [a, b, c] = &mut row.words;
         for (block, ((a, b), c)) in a
-            .chunks_mut(64)
-            .zip(b.chunks_mut(64))
-            .zip(c.chunks_mut(64))
+            .chunks_mut(count)
+            .zip(b.chunks_mut(count))
+            .zip(c.chunks_mut(count))
             .enumerate()
         {
-            jobs.push((source, first_row, block, [a, b, c]));
+            jobs.push((part, row.row, block * count, [a, b, c]));
         }
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
-        let (source, first_row, block, dst) = &mut job[0];
-        for operand in 0..3 {
+        let (part, row, first, dst) = &mut job[0];
+        for (operand, dst) in dst.iter_mut().enumerate() {
+            if let Some(packed) = &part.packed {
+                packed.boolean(*row, operand, *first, dst);
+                continue;
+            }
             let mut bits = [0u64; 64];
             for (local, word) in bits.iter_mut().enumerate() {
-                *word = source[operand]
-                    .get(*first_row + local)
-                    .and_then(|row| row.bits().get(*block))
+                *word = part.channels[3 + operand]
+                    .get(*row * 64 + local)
+                    .and_then(|row| row.bits().get(*first / 64))
                     .copied()
                     .unwrap_or(0);
             }
             basis::transpose64(&mut bits);
-            let live = dst[operand].len();
-            dst[operand].copy_from_slice(&bits[..live]);
+            dst.copy_from_slice(&bits[..dst.len()]);
         }
     });
     drop(jobs);

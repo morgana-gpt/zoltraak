@@ -58,10 +58,10 @@ impl Packed<'_> {
             Self::Words(w) => w.groups(),
         }
     }
-    pub fn boolean(&self, row: usize, channel: usize) -> Vec<u64> {
+    pub fn boolean(&self, row: usize, channel: usize, first: usize, out: &mut [u64]) {
         match self {
-            Self::Generated(g) => g.boolean(row, channel),
-            Self::Words(w) => w.boolean(row, channel),
+            Self::Generated(g) => g.boolean(row, channel, first, out),
+            Self::Words(w) => w.boolean(row, channel, first, out),
         }
     }
 }
@@ -594,12 +594,20 @@ impl InstanceProjection {
         width: usize,
         read: impl Fn(usize, usize) -> u64 + Sync,
     ) -> Vec<F128> {
-        if n == 0 {
+        if n == 0 || width == 0 {
             return vec![];
         }
-        let mut out = vec![F128::ZERO; 64 * width];
-        parallel::chunks_mut(&mut out, 64, |word, dst| {
-            for i in 0..n.div_ceil(256) {
+        // A narrow component can have many instances. Split those along the
+        // high coordinates too, then add the contributions for each word.
+        const BLOCKS: usize = 32;
+        let blocks = n.div_ceil(256);
+        let jobs = blocks.div_ceil(BLOCKS);
+        let mut out = vec![F128::ZERO; jobs * 64 * width];
+        parallel::chunks_mut(&mut out, 64, |job, dst| {
+            let word = job % width;
+            let start = job / width * BLOCKS;
+            let mut sums = [Prod8::ZERO; BLOCK / 8];
+            for i in start..(start + BLOCKS).min(blocks) {
                 let mut rows = [[0u8; 32]; 64];
                 let count = (n - i * 256).min(256);
                 for j in 0..count.div_ceil(64) {
@@ -615,11 +623,22 @@ impl InstanceProjection {
                 }
                 let mut partial = [F128::ZERO; BLOCK];
                 self.low.fold_block(&rows, &mut partial);
-                for (x, v) in dst.iter_mut().zip(partial) {
-                    *x += self.high[i] * v;
+                let weight = F128x8::splat(self.high[i]);
+                for (sum, lanes) in sums.iter_mut().zip(partial.as_chunks::<8>().0) {
+                    *sum ^= weight.mul_unreduced(F128x8::from_array(lanes));
                 }
             }
+            for (dst, sum) in dst.chunks_exact_mut(8).zip(sums) {
+                dst.copy_from_slice(&sum.reduce_lanes().to_array());
+            }
         });
+        let (first, rest) = out.split_at_mut(64 * width);
+        for group in rest.chunks_exact(first.len()) {
+            for (dst, &v) in first.iter_mut().zip(group) {
+                *dst += v;
+            }
+        }
+        out.truncate(64 * width);
         out
     }
 
@@ -846,6 +865,14 @@ mod tests {
                 })
                 .collect();
             assert_eq!(map.columns(&cols, n), expected);
+            let packed = map.frames(n, 1, |i, _| {
+                cols.iter().enumerate().fold(0, |word, (j, col)| {
+                    let Column::Bits(v) = col else { unreachable!() };
+                    word | ((v[i / 64] >> (i % 64)) & 1) << j
+                })
+            });
+            assert_eq!(packed[..5], expected);
+            assert!(packed[5..].iter().all(|&v| v == F128::ZERO));
         }
     }
 }
