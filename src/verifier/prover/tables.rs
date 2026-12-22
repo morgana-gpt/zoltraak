@@ -409,7 +409,7 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
         .collect::<Vec<_>>();
     // Group by destination columns so allocation and writes happen on the same
     // worker. Tiles with the same instance exponent may overlap and add by XOR.
-    const COLUMNS: usize = 32;
+    const COLUMNS: usize = 64;
     let mut groups: Vec<_> = width
         .iter()
         .map(|&w| vec![Vec::new(); w.div_ceil(COLUMNS)])
@@ -429,6 +429,9 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
         let (first, count, columns, tiles) = &mut job[0];
+        // Materialize bit planes for the sparse maps once per 64x64 block.
+        // A component may also have narrow or overlapping tiles. XOR those
+        // into the same columns below before adding whole-word tiles.
         for (i, column) in columns.iter_mut().enumerate() {
             let x = *first + i;
             let (out, bit): (&mut [u64], _) = match column {
@@ -446,6 +449,9 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
             };
             let mut seen = 0u64;
             for t in tiles.iter() {
+                if s.program.whole_word(t) {
+                    continue;
+                }
                 let start = t.local.offset as usize;
                 if x < start || x - start >= 1 << t.local.free_bits {
                     continue;
@@ -472,6 +478,25 @@ pub(super) fn scatter(s: &Shape, source: &[u64]) -> Vec<Part> {
                     }
                 }
                 seen |= 1 << b;
+            }
+        }
+        for t in tiles.iter().filter(|t| s.program.whole_word(t)) {
+            let b = usize::from(t.instance_bits);
+            let n = 1usize << b;
+            let y = offset(*count as u64, b) as usize;
+            let word = (*first - t.local.offset as usize) / 64;
+            let base = t.source_offset as usize / 64 + word * n;
+            let src = source.get(base..).unwrap_or_default();
+            for (block, words) in src[..n.min(src.len())].chunks(64).enumerate() {
+                let mut planes = [0; 64];
+                planes[..words.len()].copy_from_slice(words);
+                donor::__generic::transpose64(&mut planes);
+                for (column, bits) in columns.iter_mut().zip(planes) {
+                    let Column::Bits(dst) = column else {
+                        unreachable!()
+                    };
+                    dst[y / 64 + block] ^= bits << (y % 64);
+                }
             }
         }
     });

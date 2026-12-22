@@ -44,7 +44,11 @@ fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
             if weight != F128::ZERO {
                 out.push(Piece {
                     base: t.source_offset as usize,
-                    point: [&basis[..], &y[..b], &x[..a]].concat(),
+                    point: if s.program.whole_word(t) {
+                        [&x[..6], &y[..b], &x[6..a]].concat()
+                    } else {
+                        [&basis[..], &y[..b], &x[..a]].concat()
+                    },
                     scale: if v == View::Word {
                         weight.mul_base(F64(u64::MAX))
                     } else {

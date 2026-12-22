@@ -1,7 +1,7 @@
 //! Admissible interval selectors and the compact-word to component copy matrix.
 #[cfg(feature = "prover")]
 use super::shape::View;
-use super::shape::{Shape, Tile, offset};
+use super::shape::{BooleanBackend, Program, Shape, Tile, offset};
 use crate::{
     E,
     transcript::{ONE, eq_index, prefix_weight},
@@ -89,6 +89,18 @@ impl LocalPoint {
         Self { a: p, y, z }
     }
 }
+impl Program {
+    /// Keep complete bit-view words intact. Keccak consumes bit planes across
+    /// instances, and a subword tile has no complete lane to preserve.
+    pub(super) fn whole_word(&self, t: &Tile) -> bool {
+        let component = &self.components[t.component as usize];
+        self.profile.boolean == BooleanBackend::Rs64Component
+            && !component.keccak
+            && t.local.free_bits >= 6
+            && component.view_at(t.local.offset) == super::shape::View::Bit
+    }
+}
+
 impl Shape<'_> {
     #[cfg(feature = "prover")]
     pub(super) fn tile_view(&self, tile: &Tile) -> View {
@@ -132,17 +144,28 @@ impl Shape<'_> {
             .filter_map(|t| {
                 let c = t.component as usize;
                 let (a, b) = (usize::from(t.local.free_bits), usize::from(t.instance_bits));
-                let (shift, prefix) = if self.tile_is_bit(t) {
+                let (shift, prefix) = if self.program.whole_word(t) {
+                    // Low six local bits, instance, then local word.
+                    let eq = crate::transcript::eq_eval;
+                    (
+                        0,
+                        eq(&r.a[..6], &s[..6])
+                            * eq(&r.y[..b], &s[6..6 + b])
+                            * eq(&r.a[6..a], &s[6 + b..a + b]),
+                    )
+                } else if self.tile_is_bit(t) {
                     (0, ey[b] * ex[b][a])
                 } else {
                     let (basis, ey) = packed.as_ref()?;
                     (6, *basis * ey[b] * ex[6 + b][a])
                 };
-                Some(z.fixed(u64::from(t.component), 0)
-                    * x.fixed(t.local.offset, a)
-                    * y.fixed(offset(u64::from(self.statement.counts[c]), b), b)
-                    * src.fixed(t.source_offset, shift + a + b)
-                    * prefix)
+                Some(
+                    z.fixed(u64::from(t.component), 0)
+                        * x.fixed(t.local.offset, a)
+                        * y.fixed(offset(u64::from(self.statement.counts[c]), b), b)
+                        * src.fixed(t.source_offset, shift + a + b)
+                        * prefix,
+                )
             })
             .sum::<E>()
     }
