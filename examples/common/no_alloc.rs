@@ -43,13 +43,18 @@ impl Drop for Guard {
     }
 }
 
-pub fn check<T>(run: impl FnOnce() -> T) -> T {
+pub fn measure<T>(run: impl FnOnce() -> T) -> (T, usize) {
     assert!(!ACTIVE.swap(true, SeqCst), "nested allocation guard");
     let guard = Guard;
     let start = CALLS.load(SeqCst);
     let result = run();
     let calls = CALLS.load(SeqCst).wrapping_sub(start);
     drop(guard);
+    (result, calls)
+}
+
+pub fn check<T>(run: impl FnOnce() -> T) -> T {
+    let (result, calls) = measure(run);
     assert_eq!(calls, 0, "WG2 allocated");
     result
 }

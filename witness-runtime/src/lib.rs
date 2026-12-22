@@ -1,3 +1,6 @@
+#![feature(generic_const_items, gca_const_items, gca_min_const_items)]
+#![allow(incomplete_features)]
+
 //! Runtime interfaces for compiled witness generation.
 
 pub mod uint;

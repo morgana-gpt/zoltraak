@@ -37,28 +37,32 @@ fn lane_width(widths: &mut Widths, ty: &mut Type, input: Option<Expr>) -> syn::R
     if let Type::Path(path) = ty
         && path.path.segments.last().is_some_and(|s| s.ident == "U")
     {
-        return widths.exponent(path, input);
+        return widths.bit_count(path, input);
     }
-    Ok(parse_quote!(<#ty as #dsl::AdviceValue>::N))
+    Ok(parse_quote!(<#ty as #dsl::AdviceValue>::BITS))
 }
 
-fn port_type(ty: &Type, name: &str) -> Option<Type> {
+fn destination_type(ty: &mut Type) -> Option<&mut Type> {
     let Type::Path(p) = ty else { return None };
-    let last = p.path.segments.last()?;
-    if last.ident != name {
+    let last = p.path.segments.last_mut()?;
+    if last.ident != "Destination" {
         return None;
     }
-    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
+    let syn::PathArguments::AngleBracketed(args) = &mut last.arguments else {
         return None;
     };
-    let syn::GenericArgument::Type(inner) = args.args.first()? else {
+    let syn::GenericArgument::Type(inner) = args.args.first_mut()? else {
         return None;
     };
-    Some(inner.clone())
+    Some(inner)
 }
 
 pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<TokenStream> {
-    let Options { variant, config } = options;
+    let Options {
+        variant,
+        mut config,
+    } = options;
+    config.bounds.push(parse_quote!(::rcs::dsl::build::Config));
     let cfg = &config.ident;
     let stateful = match variant.to_string().as_str() {
         "pure" => false,
@@ -131,17 +135,16 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     if stateful {
         calls.push(quote!(__state));
     }
-    let mut locals = Vec::new();
+    let mut destinations = Vec::new();
     for arg in args {
         let i = inputs.len();
         let FnArg::Typed(x) = arg else {
             return Err(syn::Error::new_spanned(arg, "expected a free function"));
         };
-        if port_type(&x.ty, "Sender").is_some() {
-            let index = locals.len();
-            let ty = &x.ty;
-            locals.push((quote::format_ident!("__local{index}"), ty.clone()));
-            calls.push(quote!(<#ty>::from_port(__locals[#index].clone())));
+        if let Some(inner) = destination_type(&mut x.ty) {
+            let index = destinations.len();
+            destinations.push(lane_width(&mut widths, inner, None)?);
+            calls.push(quote!(__destinations[#index].typed()));
             continue;
         }
         let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
@@ -154,7 +157,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
             }
             let expected = attr.parse_args::<Expr>()?;
             checks.push(quote! {
-                assert_eq!(args[#i].n(), #expected,
+                assert_eq!(args[#i].bits(), #expected,
                     "advice argument width for {} input {} (expected {})",
                     stringify!(#name), #i, stringify!(#expected));
             });
@@ -168,57 +171,16 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         calls.push(quote!(#borrow #dsl::decode_advice::<#ty>(__inputs[#i])));
     }
     let count = inputs.len();
-    let result_types: Vec<Type> = match &f.sig.output {
-        ReturnType::Default => vec![],
-        ReturnType::Type(_, ty) => match &**ty {
-            Type::Tuple(t) => t.elems.iter().cloned().collect(),
-            ty => vec![ty.clone()],
-        },
-    };
-    let deferred = !locals.is_empty()
-        || result_types
-            .iter()
-            .any(|t| port_type(t, "Sender").is_some() || port_type(t, "Pending").is_some());
-    let mut local_types = vec![];
-    let mut returns = vec![];
-    let mut ports = vec![];
-    let mut senders = vec![];
+    let deferred = !destinations.is_empty();
     let (outputs, len, write) = if deferred {
-        if !stateful {
+        if !stateful || !matches!(f.sig.output, ReturnType::Default) {
             return Err(syn::Error::new_spanned(
                 name,
-                "deferred values require stateful advice",
+                "advice with Destination arguments must be stateful and use destinations for all outputs",
             ));
         }
-        let tuple = matches!(&f.sig.output,ReturnType::Type(_,ty) if matches!(**ty,Type::Tuple(_)));
-        let mut ns = vec![];
-        for (i, ty) in result_types.iter().enumerate() {
-            let index = syn::Index::from(i);
-            let value = if tuple {
-                quote!(__result.#index)
-            } else {
-                quote!(__result)
-            };
-            if port_type(ty, "Sender").is_some() {
-                local_types.push(quote!(#dsl::Local<#ty>));
-                returns.push(quote!(builder.local::<#ty>()));
-                senders.push(quote!(#dsl::Port::from(#value)));
-            } else {
-                let j = ns.len();
-                let pending = port_type(ty, "Pending");
-                let mut inner = pending.clone().unwrap_or_else(|| ty.clone());
-                ns.push(lane_width(&mut widths, &mut inner, None)?);
-                local_types.push(quote!(#dsl::AffineUN));
-                returns.push(quote!(__wires[#j]));
-                ports.push(if pending.is_some() {
-                    quote!(#dsl::Port::from(#value))
-                } else {
-                    quote!(#dsl::Port::ready(#value))
-                });
-            }
-        }
-        let n = ns.len();
-        (quote!([#(#ns),*]), quote!(#n), quote!())
+        let n = destinations.len();
+        (quote!([#(#destinations),*]), quote!(#n), quote!())
     } else {
         match &mut f.sig.output {
             ReturnType::Default => (quote!([]), quote!(0), quote!()),
@@ -271,7 +233,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                 "advice widths must be bound by a U<N> input",
             ));
         };
-        infer.push(quote!(let #p = #x.n();));
+        infer.push(quote!(let #p = #x.bits();));
     }
     widths.specialize(&mut f.sig.generics);
     // The generated adapter always takes the width constants first and the inferred state last.
@@ -296,60 +258,39 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     let native = original.as_turbofish();
     let params = &widths.params;
     let extra = widths.extra.iter().map(|(_, n)| n);
-    if deferred {
-        let lc = locals.len();
-        let sc = senders.len();
-        let ids = locals.iter().map(|(id, _)| id).collect::<Vec<_>>();
-        let types = locals.iter().map(|(_, ty)| ty);
-        let (ret, values) = if sc == 0 {
-            (quote!([#dsl::AffineUN;#len]), quote!(__wires))
-        } else {
-            (quote!((#(#local_types,)*)), quote!((#(#returns,)*)))
-        };
-        return Ok(quote!{
-            #f
-            #[allow(non_camel_case_types)]
-            #vis struct #name {}
-            impl #name {
-                #[allow(non_snake_case)]
-                pub fn apply<#config>(builder:&mut #dsl::Builder<#cfg>,args:[#dsl::AffineUN;#count],#(#ids:#dsl::Local<#types>,)*)->#ret{
-                    #(#infer)*
-                    #(#checks)*
-                    let __locals=vec![#(builder.take_local(#ids)),*];
-                    let __wires=builder.advise(#dsl::Advice{
-                        path:concat!(module_path!(),"::",stringify!(#name)),
-                        stateful:true,widths:vec![#(#params,)* #(#extra,)*],
-                    },args,[#(#inputs),*],#outputs);
-                    builder.deferred_site(__locals);
-                    #values
-                }
-                #[doc(hidden)]
-                pub fn invoke #generics (#state_arg __inputs:[&[u64];#count],__locals:[#dsl::Port;#lc])->([#dsl::Port;#len],[#dsl::Port;#sc]) #where_clause {
-                    let __result=#name #native (#(#calls),*);
-                    ([#(#ports),*],[#(#senders),*])
-                }
-            }
-        }.into());
-    }
+    let arg_type = if count == 0 {
+        quote!(#dsl::Val)
+    } else {
+        quote!(impl Into<#dsl::Val>)
+    };
+    let mark = deferred.then(|| quote!(builder.deferred_site();));
+    let output_arg = if deferred {
+        quote!(__destinations:[#dsl::Port;#len])
+    } else {
+        quote!(__outputs:[&mut [u64];#len])
+    };
     Ok(quote!{
         #f
         #[allow(non_camel_case_types)]
         #vis struct #name {}
         impl #name {
             #[allow(non_snake_case)]
-            pub fn apply<#config>(builder:&mut #dsl::Builder<#cfg>,args:[#dsl::AffineUN;#count])->[#dsl::AffineUN;#len]{
+            pub fn apply<#config>(builder:&mut #dsl::Builder<#cfg>,args:[#arg_type;#count])->[#dsl::Val;#len]{
+                let args: [#dsl::Val; #count] = args.map(Into::into);
                 #(#infer)*
                 #(#checks)*
-                builder.advise(#dsl::Advice{
+                let wires=builder.advise(#dsl::Advice{
                     path:concat!(module_path!(),"::",stringify!(#name)),
                     stateful:#stateful, widths:vec![#(#params,)* #(#extra,)*],
-                },args,[#(#inputs),*],#outputs)
+                },args,[#(#inputs),*],#outputs);
+                #mark
+                wires
             }
             // Keep codecs at the definition site so private and aliased types
             // never have to be named by a generated witness crate.
             #[doc(hidden)]
             #[inline(always)]
-            pub fn invoke #generics (#state_arg __inputs:[&[u64];#count],__outputs:[&mut [u64];#len]) #where_clause {
+            pub fn invoke #generics (#state_arg __inputs:[&[u64];#count],#output_arg) #where_clause {
                 let __result=#name #native (#(#calls),*);
                 #write
             }

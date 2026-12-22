@@ -21,7 +21,7 @@ pub enum Shape {
 impl Shape {
     pub(super) fn flatten(&self, widths: &mut Vec<usize>) {
         match self {
-            Self::UInt(n) | Self::Bytes(n) => widths.push(1usize << n),
+            Self::UInt(n) | Self::Bytes(n) => widths.push(*n),
             Self::Scalar { bits, .. } => widths.push(*bits),
             Self::Array(element, count) => {
                 for _ in 0..*count {
@@ -65,7 +65,7 @@ pub struct AffineTerm<S = usize> {
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AffineExpr<S = usize> {
-    pub n: usize,
+    pub bits: usize,
     pub constant: Vec<u64>,
     pub terms: Vec<AffineTerm<S>>,
 }
@@ -76,15 +76,18 @@ use std::sync::OnceLock;
 pub trait Helper {
     type Args;
     type Output;
-    fn bind<C>(b: &mut Builder<C>, args: Self::Args) -> Self::Output;
+    fn bind<C: super::Config>(b: &mut Builder<C>, args: Self::Args) -> Self::Output;
 }
 pub fn uint(n: usize) -> Shape {
-    assert!(n <= super::uint::MAX_N, "unsupported U<{n}>");
+    assert!(
+        (1..=super::uint::MAX_BITS).contains(&n),
+        "unsupported U<{n}>"
+    );
     Shape::UInt(n)
 }
 pub fn bytes(n: usize) -> Shape {
     assert!(
-        (3..=super::uint::MAX_N).contains(&n),
+        n % 8 == 0 && (8..=super::uint::MAX_BITS).contains(&n),
         "expected a whole-byte width"
     );
     Shape::Bytes(n)
@@ -250,7 +253,7 @@ pub fn probe(
         let values = call(input);
         assert_eq!(values.len(), output_bits.len());
         for (v, width) in values.iter().zip(output_bits) {
-            super::layout::check(width.ilog2() as usize, v);
+            super::layout::check(*width, v);
         }
         values
     };
@@ -258,7 +261,7 @@ pub fn probe(
         .into_iter()
         .zip(output_bits)
         .map(|(constant, w)| AffineExpr {
-            n: w.ilog2() as usize,
+            bits: *w,
             constant,
             terms: vec![],
         })
@@ -308,8 +311,8 @@ pub fn probe(
                     random.hash_one((trial, i, j))
                 };
             }
-            if bits < 64 {
-                words[0] &= (1 << bits) - 1;
+            if bits % 64 != 0 {
+                words[bits / 64] &= (1 << (bits % 64)) - 1;
             }
         }
         for (output, (native, expr)) in checked(&input).into_iter().zip(&outputs).enumerate() {

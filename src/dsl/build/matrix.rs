@@ -9,7 +9,7 @@ pub struct Side {
     /// Each tuple retains its logical positions after physical packing.
     pub tuples: Vec<Vec<TargetUN>>,
 }
-impl<C> Builder<'_, C> {
+impl<C: super::Config> Builder<'_, C> {
     fn port(&mut self, side: usize, tuple: &[AffineUN]) {
         assert!(!tuple.is_empty(), "empty permutation tuple");
         for &x in tuple {
@@ -21,7 +21,7 @@ impl<C> Builder<'_, C> {
             tuple
                 .iter()
                 .map(|&expression| TargetUN {
-                    location: s.layout.allocate(expression.n, image),
+                    location: s.layout.allocate(expression.bits, image),
                     expression,
                 })
                 .collect(),
@@ -46,7 +46,7 @@ pub enum Image {
 #[derive(Debug)]
 pub struct Block {
     pub bit: usize,
-    pub n: usize,
+    pub bits: usize,
     pub expression: usize,
 }
 pub struct Map {
@@ -56,7 +56,7 @@ pub struct Map {
 pub struct Declaration<'a> {
     pub definitions: &'a [Arc<AffineDefinition>],
     pub applications: &'a [AffineApplication],
-    pub expressions: &'a [Expression],
+    pub expressions: &'a [Option<Expression>],
     pub witness: &'a Layout<Witness>,
     pub maps: BTreeMap<Image, Map>,
     pub permutation: &'a [Side; 2],
@@ -103,7 +103,7 @@ impl BuiltComponent {
             let loc = target.location;
             maps.get_mut(&loc.image).unwrap().blocks.push(Block {
                 bit: self.image_layout(loc.image).offset(loc),
-                n: loc.n,
+                bits: loc.bits,
                 expression: target.expression.id,
             });
         }
@@ -150,7 +150,9 @@ impl Declaration<'_> {
         if let Some(r) = cache.rows.get(&(node, i)) {
             return r.clone();
         }
-        let expr = &self.expressions[node];
+        let expr = self.expressions[node]
+            .as_ref()
+            .expect("private value in matrix");
         let mut r = SparseRow {
             constant: expr
                 .constant
@@ -214,7 +216,7 @@ impl Declaration<'_> {
         let mut rows = vec![SparseRow::default(); m.bits];
         let mut cache = Expansion::default();
         for b in &m.blocks {
-            for i in 0..width(b.n) {
+            for i in 0..b.bits {
                 rows[b.bit + i] = self.row(b.expression, i, &mut cache);
             }
         }

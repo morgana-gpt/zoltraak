@@ -53,11 +53,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
         (Some("codegen"), selection) if args.next().is_none() => {
-            let programs: [(&str, fn() -> BuiltProgram); 4] = [
+            let programs: [(&str, fn() -> BuiltProgram); 5] = [
                 ("wg1", program::Target::build),
                 ("ping_pong", ping_pong_program::Target::build),
                 ("ram", ram_program::Target::build),
                 ("left_shift", left_shift_program::Target::build),
+                ("arithmetic", arithmetic_program::Target::build),
             ];
             if let Some(selected) = selection {
                 let (name, build) = programs
@@ -72,10 +73,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         (Some("--help" | "-h"), None) => {
-            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong]");
+            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic]");
             Ok(())
         }
-        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong]".into()),
+        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic]".into()),
     }
 }
 
@@ -138,8 +139,9 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
         return Err("affine kernel compilation or extraction failed".into());
     }
     built.install_extraction(&fs::read(terms)?)?;
-    let lib = format!("{}\npub mod matrices;\n", built.emit_wg1());
+    let lib = format!("{}\npub mod matrices;\npub mod vspark;\n", built.emit_wg1());
     let matrices = built.emit_matrices();
+    let vspark = built.emit_vspark();
     // Compile concrete advice calls against this candidate's kernels. This is
     // where Rust checks the selected state's capabilities, before publication.
     let wg1 = Staging(local.join(format!("{candidate}-wg1")));
@@ -147,6 +149,7 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     fs::create_dir_all(draft.join("src"))?;
     fs::write(draft.join("src/lib.rs"), lib)?;
     fs::write(draft.join("src/matrices.rs"), matrices)?;
+    fs::write(draft.join("src/vspark.rs"), vspark)?;
     fs::write(
         draft.join("Cargo.toml"),
         generator.replace(&kernel_path, &format!("../{candidate}")),
@@ -175,7 +178,13 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/main.rs"] {
         install(&tmp.join(path), &kernels.join(path))?;
     }
-    for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/matrices.rs"] {
+    for path in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "src/lib.rs",
+        "src/matrices.rs",
+        "src/vspark.rs",
+    ] {
         install(&draft.join(path), &witness.join(path))?;
     }
     let writer = local.join(format!("{prefix}wg2-witness"));

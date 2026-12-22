@@ -4,11 +4,11 @@ use rcs::dsl::build::Program;
 #[test]
 fn calls_and_memory_balance_in_one_permutation() {
     let mut memory = Memory::default();
-    let records = witness::wg1(&mut memory, &[], &mut []);
+    let (records, []) = witness::wg1(&mut memory, &[]);
     assert_eq!(memory.0, [(10, 0), (40, 2)]);
     assert_eq!(records.len(), 3);
-    assert_eq!(records[1].advice, [0, 0]);
-    assert_eq!(records[2].advice, [1, 0]);
+    assert_eq!(records[1].advice(), [0, 0]);
+    assert_eq!(records[2].advice(), [1, 0]);
     let write = |threads| {
         writer::write(writer::allocate(
             &records,
@@ -63,11 +63,11 @@ fn timestamp_constraints_reject_corrupt_records() {
         .unwrap();
     let id = witness::id!(program::ram);
     let valid = |previous, gap, time| {
-        let records = [witness::Instance {
-            component: id,
-            inputs: vec![1, 20, 30, time],
-            advice: vec![previous, gap],
-        }];
+        let records = [witness::Instance::new(
+            id,
+            &[1, 20, 30, time],
+            &[previous, gap],
+        )];
         let result = writer::write(writer::allocate(
             &records,
             1,
@@ -94,7 +94,7 @@ fn failed_access_does_not_change_memory() {
         [2, 0, 99, 3],
     ] {
         let mut memory = Memory::default();
-        witness::wg1(&mut memory, &[], &mut []);
+        witness::wg1(&mut memory, &[]);
         let [idx, r, w, t] = args;
         assert!(
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(

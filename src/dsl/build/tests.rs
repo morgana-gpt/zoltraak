@@ -20,12 +20,12 @@ where
     U::from_words(a)
 }
 fn halves(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
-    let (a, b) = split::native::<7, 6>(as_uint(&x[0]));
+    let (a, b) = split::native::<128, 64, 64>(as_uint(&x[0]));
     vec![a.words().to_vec(), b.words().to_vec()]
 }
 fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
     vec![
-        join::native::<6, 7>(as_uint(&x[0]), as_uint(&x[1]))
+        join::native::<64, 64, 128>(as_uint(&x[0]), as_uint(&x[1]))
             .words()
             .to_vec(),
     ]
@@ -33,13 +33,13 @@ fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
 
 #[test]
 fn affine() {
-    let mut b = Builder::new(&(), &[7, 7, 0]);
-    let (x, y, bit) = (b.input(0), b.input(1), b.input(2));
-    let (lo, hi) = b.apply(split, x);
+    let mut b = Builder::new(&(), &[128, 128, 1]);
+    let (x, y, bit) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let (lo, hi) = b.apply(split, (x, 64));
     let joined = b.apply(join, (lo, hi));
     let mask = b.apply(not, bit);
-    let low = b.apply(zero_ext_low, (bit, 7));
-    let high = b.apply(zero_ext_high, (bit, 7));
+    let low = b.apply(zero_ext_low, (bit, 128));
+    let high = b.apply(zero_ext_high, (bit, 128));
     let shifts = [0, 1, 63, 64, 65, 127, 128, usize::MAX]
         .map(|k| (k, b.apply(shift_up, (x, k)), b.apply(shift_down, (x, k))));
     let before = b.data.ir.defs.len();
@@ -49,28 +49,32 @@ fn affine() {
     probe(&c, lo, halves);
     probe(&c, joined, concat);
     probe(&c, mask, |x| {
-        vec![not::native::<0>(as_uint(&x[0])).words().to_vec()]
+        vec![not::native::<1>(as_uint(&x[0])).words().to_vec()]
     });
     probe(&c, low, |x| {
         vec![
-            zero_ext_low::native::<0, 7>(as_uint(&x[0]))
+            zero_ext_low::native::<1, 128>(as_uint(&x[0]))
                 .words()
                 .to_vec(),
         ]
     });
     probe(&c, high, |x| {
         vec![
-            zero_ext_high::native::<0, 7>(as_uint(&x[0]))
+            zero_ext_high::native::<1, 128>(as_uint(&x[0]))
                 .words()
                 .to_vec(),
         ]
     });
     for (k, up, down) in shifts {
         probe(&c, up, |x| {
-            vec![shift_up::native::<7>(as_uint(&x[0]), k).words().to_vec()]
+            vec![shift_up::native::<128>(as_uint(&x[0]), k).words().to_vec()]
         });
         probe(&c, down, |x| {
-            vec![shift_down::native::<7>(as_uint(&x[0]), k).words().to_vec()]
+            vec![
+                shift_down::native::<128>(as_uint(&x[0]), k)
+                    .words()
+                    .to_vec(),
+            ]
         });
     }
     assert_eq!(c.witness.bits, 257);
@@ -91,8 +95,8 @@ fn affine() {
 
 #[test]
 fn constraints() {
-    let mut b = Builder::new(&(), &[7, 7, 7]);
-    let (a, x, z) = (b.input(0), b.input(1), b.input(2));
+    let mut b = Builder::new(&(), &[128, 128, 128]);
+    let (a, x, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
     let p = b.field_mul(a, x);
     b.assert_field_mul(a, x, z);
     let t = b.and(a, x);
@@ -113,8 +117,8 @@ fn constraints() {
 
 #[test]
 fn witnesses_and_targets_have_independent_roles() {
-    let mut b = Builder::new(&(), &[7, 7]);
-    let (x, y) = (b.input(0), b.input(1));
+    let mut b = Builder::new(&(), &[128, 128]);
+    let (x, y) = (b.witness_input(0), b.witness_input(1));
     let sum = b.apply(xor, (x, y));
     let product = b.and(sum, y);
     let [advised] = b.advise(
@@ -123,10 +127,11 @@ fn witnesses_and_targets_have_independent_roles() {
             stateful: true,
             widths: vec![],
         },
-        [x],
-        [7],
-        [7],
+        [x.into()],
+        [128],
+        [128],
     );
+    let advised = b.to_wtns(advised);
     b.assert_field_mul(product, y, advised);
     b.left(&[sum, product]);
     b.right(&[product, advised]);
@@ -175,22 +180,119 @@ fn witnesses_and_targets_have_independent_roles() {
 }
 
 #[test]
+fn private_inputs_and_repeated_materialization() {
+    let mut b = Builder::new(&(), &[64, 16, 64]);
+    let x = b.input(1);
+    let y = b.to_wtns(x);
+    assert_eq!(y, b.to_wtns(x));
+    assert_eq!(y, b.witness_input(1));
+    b.outputs(&[b.input(0), x, b.input(2)]);
+    let c = b.finish();
+    assert_eq!(c.witnesses().count(), 1);
+    assert_eq!(c.witness.bits, 16);
+    let w = c.reference(&[&[9], &[10], &[11]]);
+    assert_eq!(w, [10]);
+    assert_eq!(c.evaluate_outputs(&w), [None, Some(vec![10]), None]);
+}
+
+#[test]
+#[should_panic(expected = "foreign component handle")]
+fn cannot_materialize_another_components_value() {
+    let mut b = Builder::new(&(), &[64]);
+    b.to_wtns(Builder::new(&(), &[64]).input(0));
+}
+
+#[test]
+fn widths_count_bits_and_single_bit_sources_pack_into_one_word() {
+    let mut b = Builder::new(&(), &[1; 64]);
+    for i in 0..64 {
+        assert_eq!(b.input(i).bits(), 1);
+        assert_eq!(b.witness_input(i).bits(), 1);
+    }
+    let c = b.finish();
+    assert_eq!(c.witness.bits, 64);
+    assert_eq!(c.witness.stride_words, 1);
+    for (i, source) in c.witnesses().enumerate() {
+        assert_eq!(source.location.bits, 1);
+        assert_eq!(c.witness.offset(source.location), i);
+    }
+    assert_eq!(c.reference(&[&[1u64][..]; 64]), [u64::MAX]);
+}
+
+#[test]
+fn padded_slots_share_buckets_and_ignore_high_bits() {
+    let mut b = Builder::new(&(), &[3, 4, 21, 63, 65, 129]);
+    for i in 0..6 {
+        let x = b.witness_input(i);
+        b.assert_and(x, x, x);
+        b.left(&[x]);
+        b.right(&[x]);
+    }
+    let c = b.finish();
+    let offsets: Vec<_> = c
+        .witnesses()
+        .map(|w| c.witness.offset(w.location))
+        .collect();
+    assert_eq!(offsets, [480, 484, 448, 384, 256, 0]);
+    assert_eq!(c.witness.bits, 488);
+    let ones = [u64::MAX; 8];
+    let values: &[&[u64]] = &[
+        &[7],
+        &[15],
+        &[0x1fffff],
+        &[u64::MAX >> 1],
+        &[u64::MAX, 1],
+        &[u64::MAX, u64::MAX, 1],
+    ];
+    let w = c.reference(values);
+    assert_eq!(
+        w,
+        [
+            u64::MAX,
+            u64::MAX,
+            1,
+            0,
+            u64::MAX,
+            1,
+            u64::MAX >> 1,
+            0xf7_001f_ffff
+        ]
+    );
+    for (src, &value) in c.witnesses().zip(values) {
+        assert_eq!(c.witness.read(&ones, src.location), value);
+    }
+    let d = c.declaration();
+    for image in [
+        Image::Boolean(0),
+        Image::Boolean(1),
+        Image::Boolean(2),
+        Image::Left,
+        Image::Right,
+    ] {
+        assert_eq!(d.evaluate(image, &ones), w);
+    }
+}
+
+#[test]
 fn packing() {
-    let c = Builder::new(&(), &[4, 6, 3, 4, 5, 3]).finish();
-    let offsets: Vec<_> =
-        c.ir.inputs
-            .iter()
-            .map(|&x| c.witness.offset(x.location))
-            .collect();
+    let packed = |ns: &[usize]| {
+        let mut b = Builder::new(&(), ns);
+        for i in 0..ns.len() {
+            b.witness_input(i);
+        }
+        b.finish()
+    };
+    let c = packed(&[16, 64, 8, 16, 32, 8]);
+    let offsets: Vec<_> = c
+        .witnesses()
+        .map(|x| c.witness.offset(x.location))
+        .collect();
     assert_eq!(offsets, [96, 0, 128, 112, 64, 136]);
     assert_eq!(
         c.reference(&[&[1], &[2], &[3], &[4], &[5], &[6]]),
         [2, 5 | (1 << 32) | (4 << 48), 0x603]
     );
-    assert_eq!(
-        Builder::new(&(), &[4, 6]).finish().witness.stride_words * 4,
-        8
-    );
+    assert_eq!(packed(&[16, 64]).witness.stride_words * 4, 8);
     assert_eq!(Builder::new(&(), &[]).finish().witness.stride_words, 0);
 }
 
@@ -199,34 +301,39 @@ fn invalid() {
     for case in 0..7 {
         assert!(
             std::panic::catch_unwind(|| {
-                let mut b = Builder::new(&(), &[0, 1]);
-                let x = b.input(0);
+                let mut b = Builder::new(&(), &[1, 2]);
+                let x = b.witness_input(0);
+                let y = b.witness_input(1);
                 match case {
                     0 => {
-                        b.apply(split, x);
+                        b.apply(split, (x, 1));
                     }
                     1 => {
-                        b.apply(zero_ext_low, (b.input(1), 0));
+                        b.apply(zero_ext_low, (y, 1));
                     }
                     2 => {
-                        b.apply(xor, (x, b.input(1)));
+                        b.apply(xor, (x, y));
                     }
                     3 => {
-                        b.apply(not, Builder::new(&(), &[0]).input(0));
+                        b.apply(not, Builder::new(&(), &[1]).witness_input(0));
                     }
                     4 => {
                         struct BadField;
                         impl Config for BadField {
-                            const COMPONENT_ID_N: usize = 6;
+                            type Metadata = ();
+                            const COMPONENT_ID_BITS: usize = 64;
                             const FIELD_BITS: usize = 7;
                         }
                         Builder::new(&BadField, &[]);
                     }
                     5 => {
-                        b.apply(zero_ext_high, (x, usize::BITS as usize));
+                        b.apply(zero_ext_high, (x, uint::MAX_BITS * 2));
                     }
                     _ => {
-                        Builder::new(&(), &[63, 63]).finish();
+                        let mut overflow = Builder::new(&(), &[1usize << (usize::BITS - 1); 2]);
+                        overflow.witness_input(0);
+                        overflow.witness_input(1);
+                        overflow.finish();
                     }
                 }
             })
@@ -237,17 +344,17 @@ fn invalid() {
 
 #[test]
 fn declarations() {
-    let mut b = Builder::new(&(), &[7, 7, 4]);
-    let (x, y, addr) = (b.input(0), b.input(1), b.input(2));
-    let (lo, hi) = b.apply(split, x);
+    let mut b = Builder::new(&(), &[128, 128, 16]);
+    let (x, y, addr) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let (lo, hi) = b.apply(split, (x, 64));
     let reversed = b.apply(join, (hi, lo));
     let v = b.apply(not, reversed);
     let u = b.apply(shift_down, (y, 13));
     let z = b.apply(xor, (v, u));
     let t = b.and(z, x);
     let f = b.field_mul(t, y);
-    let previous = b.constant(6, &[0]);
-    let time = b.constant(6, &[1]);
+    let previous = b.constant(64, &[0]);
+    let time = b.constant(64, &[1]);
     b.left(&[addr, time, lo]);
     b.right(&[addr, previous, hi]);
     b.left(&[x, f]);
@@ -256,18 +363,18 @@ fn declarations() {
     probe(&c, lo, halves);
     probe(&c, reversed, concat);
     probe(&c, v, |x| {
-        vec![not::native::<7>(as_uint(&x[0])).words().to_vec()]
+        vec![not::native::<128>(as_uint(&x[0])).words().to_vec()]
     });
     probe(&c, u, |x| {
         vec![
-            shift_down::native::<7>(U::from_words(x[0].as_slice().try_into().unwrap()), 13)
+            shift_down::native::<128>(U::from_words(x[0].as_slice().try_into().unwrap()), 13)
                 .words()
                 .to_vec(),
         ]
     });
     probe(&c, z, |x| {
         vec![
-            xor::native::<7>(
+            xor::native::<128>(
                 U::from_words(x[0].as_slice().try_into().unwrap()),
                 U::from_words(x[1].as_slice().try_into().unwrap()),
             )
@@ -303,15 +410,16 @@ fn declarations() {
     );
 }
 
-#[component(inputs=[4,6])]
+#[component(inputs=[16,64])]
 fn child(b: &mut Builder) {
-    b.right(&[id!(child), b.input(0), b.input(1)]);
-    b.outputs(&[b.input(1)]);
+    let [x, y] = std::array::from_fn(|i| b.witness_input(i));
+    b.right(&[id!(child), x, y]);
+    b.outputs(&[y]);
 }
-#[component(inputs=[4,6])]
+#[component(inputs=[16,64])]
 fn parent(b: &mut Builder) {
-    let args = [b.input(0), b.input(1)];
-    let r = b.input(1);
+    let args = [b.witness_input(0), b.witness_input(1)];
+    let r = b.witness_input(1);
     b.left(&[id!(child), args[0], r]);
 }
 component_registry!(BUNDLE:[child as leaf]);
@@ -348,16 +456,18 @@ fn relink() {
     assert!(missing.target(parent::ID).build(&()).is_err());
 }
 
-#[component(inputs = [C::COMPONENT_ID_N])]
+#[component(inputs = [C::COMPONENT_ID_BITS])]
 fn forward_id<C: Config>(b: &mut Builder<C>) {
-    b.outputs(&[b.input(0), id!(child)]);
+    let x = b.witness_input(0);
+    b.outputs(&[x, id!(child)]);
 }
 
 #[test]
 fn component_inputs_and_registry_constants_follow_the_config() {
     struct Width<const N: usize>;
     impl<const N: usize> Config for Width<N> {
-        const COMPONENT_ID_N: usize = N;
+        type Metadata = ();
+        const COMPONENT_ID_BITS: usize = N;
         const FIELD_BITS: usize = 128;
     }
     component_registry!(FORWARD: [forward_id as entry = 0]);
@@ -371,41 +481,43 @@ fn component_inputs_and_registry_constants_follow_the_config() {
         assert_eq!(p.symbols, REGISTRY.symbols::<2>());
         let c = &p.components[p.root];
         assert_eq!(
-            c.ir.outputs.iter().map(|x| x.n()).collect::<Vec<_>>(),
+            c.ir.outputs.iter().map(|x| x.bits()).collect::<Vec<_>>(),
             [N, N]
         );
         let mut input = vec![0; limbs];
         input[0] = 1;
         let w = c.reference(&[&input]);
-        assert_eq!(c.evaluate_outputs(&w), [input.clone(), input]);
+        assert_eq!(c.evaluate_outputs(&w), [Some(input.clone()), Some(input)]);
     }
-    check_width::<4>(1);
-    check_width::<7>(2);
+    check_width::<16>(1);
+    check_width::<128>(2);
 }
 
-trait RamConfig {
-    fn address_n(&self) -> usize;
-    fn value_n(&self) -> usize;
+trait RamConfig: Config {
+    fn address_bits(&self) -> usize;
+    fn value_bits(&self) -> usize;
 }
 
 #[builder_extension]
-trait RamAccess: Sized {
+trait RamAccess: Config + Sized {
     fn send<const N: usize>(b: &mut Builder<Self>, args: [AffineUN; N]);
 }
 
-#[component(inputs = [b.config().address_n(), <C as RamConfig>::value_n(b.config())])]
+#[component(inputs = [b.config().address_bits(), <C as RamConfig>::value_bits(b.config())])]
 fn ram_port<C>(b: &mut Builder<C>)
 where
     C: RamConfig + RamAccess,
 {
-    b.send([b.input(0), b.input(1)]);
+    let args = [b.witness_input(0), b.witness_input(1)];
+    b.send(args);
 }
 
 struct MemoryProgram {
     widths: Vec<usize>,
 }
 impl Config for MemoryProgram {
-    const COMPONENT_ID_N: usize = 4;
+    type Metadata = ();
+    const COMPONENT_ID_BITS: usize = 16;
     const FIELD_BITS: usize = 128;
 }
 impl RamAccess for MemoryProgram {
@@ -414,10 +526,10 @@ impl RamAccess for MemoryProgram {
     }
 }
 impl RamConfig for MemoryProgram {
-    fn address_n(&self) -> usize {
+    fn address_bits(&self) -> usize {
         self.widths[0]
     }
-    fn value_n(&self) -> usize {
+    fn value_bits(&self) -> usize {
         self.widths[1]
     }
 }
@@ -427,14 +539,14 @@ component_registry!(WITH_RAM: [child, ...RAM]);
 
 #[test]
 fn nested_registry_specializes_a_borrowed_program_config() {
-    for widths in [vec![3, 6], vec![5, 7]] {
+    for widths in [vec![8, 64], vec![32, 128]] {
         let cfg = MemoryProgram { widths };
         let program = WITH_RAM.target(ram_port::ID).build(&cfg).unwrap();
         let ram = &program.components[program.root];
         assert_eq!(
             ram.permutation[0].tuples[0]
                 .iter()
-                .map(|x| x.expression.n())
+                .map(|x| x.expression.bits())
                 .collect::<Vec<_>>(),
             cfg.widths
         );
@@ -442,10 +554,10 @@ fn nested_registry_specializes_a_borrowed_program_config() {
 }
 
 #[test]
-#[should_panic(expected = "width exponent overflow")]
+#[should_panic(expected = "expected a positive bit width")]
 fn reject_invalid_configured_input_before_component_body() {
     let cfg = MemoryProgram {
-        widths: vec![usize::BITS as usize, 6],
+        widths: vec![0, 64],
     };
     let _ = RAM.target(ram_port::ID).build(&cfg);
 }
@@ -458,8 +570,9 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
         stateful,
         widths: vec![],
     };
-    let [hint] = b.advise(advice("hint", true), [], [], [6]);
-    let [a, b1] = b.advise(advice("pair", false), [hint], [6], [6, 6]);
+    let [hint] = b.advise(advice("hint", true), [], [], [64]);
+    let [a, b1] = b.advise(advice("pair", false), [hint], [64], [64, 64]);
+    let [a, b1] = [a, b1].map(|v| b.to_wtns(v));
     let product = b.and(a, b1);
     let c = b.finish();
 
@@ -477,18 +590,18 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
     assert_eq!(out.matches(&format!("let v{}:", product.id)).count(), 1);
 }
 
-#[component(inputs = [6])]
+#[component(inputs = [64])]
 fn endpoint(b: &mut Builder) {
     for name in ["x", "y", "z", "x"] {
-        b.slot(Slot::Local(name), Direction::Receive, &[6]);
+        b.slot(Slot::Local(name), Direction::Receive, &[64]);
     }
 }
 
 #[component(inputs = [])]
 fn forward_slot(b: &mut Builder) {
-    let slot = b.slot(Slot::Remote(endpoint::ID, "z"), Direction::Send, &[6]);
+    let slot = b.slot(Slot::Remote(endpoint::ID, "z"), Direction::Send, &[64]);
     let address = (slot.component << b.slot_bits()) | slot.id;
-    let header = b.constant(6, &[address as u64]);
+    let header = b.constant(64, &[address as u64]);
     b.left(&[header]);
 }
 
@@ -504,28 +617,28 @@ fn slots_are_local_metadata_and_resolve_forward_references() {
         [6]
     );
     let receiver = &program.components[1];
-    assert_eq!(receiver.witness.bits, 64);
+    assert_eq!(receiver.witness.bits, 0);
     assert!(receiver.permutation.iter().all(|s| s.tuples.is_empty()));
 }
 
 #[component(inputs = [])]
 fn bad_slot(b: &mut Builder) {
-    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Receive, &[6]);
+    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Receive, &[64]);
 }
 #[component(inputs = [])]
 fn bad_payload(b: &mut Builder) {
-    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Send, &[5]);
+    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Send, &[32]);
 }
 #[component(inputs = [])]
 fn conflicting(b: &mut Builder) {
-    b.slot(Slot::Local("x"), Direction::Send, &[5]);
-    b.slot(Slot::Local("x"), Direction::Send, &[6]);
+    b.slot(Slot::Local("x"), Direction::Send, &[32]);
+    b.slot(Slot::Local("x"), Direction::Send, &[64]);
 }
 #[component(inputs = [])]
 fn unstable_slots(b: &mut Builder) {
-    b.slot(Slot::Local("x"), Direction::Send, &[6]);
+    b.slot(Slot::Local("x"), Direction::Send, &[64]);
     if b.slot_bits() == 0 {
-        b.slot(Slot::Local("y"), Direction::Send, &[6]);
+        b.slot(Slot::Local("y"), Direction::Send, &[64]);
     }
 }
 
@@ -543,4 +656,155 @@ fn reject_invalid_slot_interfaces() {
     reject!(bad_payload, "incompatible", endpoint);
     reject!(conflicting, "conflicting");
     reject!(unstable_slots, "changed between passes");
+}
+
+#[test]
+fn nested_bags_preserve_children_without_group_padding() {
+    let mut b = Builder::new(&(), &[64, 16, 16, 8, 64, 16]);
+    b.allocation_group("test", |b| {
+        b.witness_input(0);
+        b.allocation_group("test", |b| {
+            b.witness_input(1);
+            b.witness_input(2);
+        });
+        b.witness_input(3);
+    });
+    b.witness_input(4);
+    b.witness_input(5);
+    let c = b.finish();
+    assert_eq!(c.witness.bits, 104 + 64 + 16);
+    let offsets: Vec<_> = c
+        .witnesses()
+        .map(|w| c.witness.offset(w.location))
+        .collect();
+    assert_eq!(offsets, [0, 128, 144, 176, 64, 160]);
+    // The 104-bit outer group exports 64, 32 and 8. The inner pair
+    // stays together even though another 16-bit slot is in the parent.
+    let mut groups = Vec::new();
+    fn walk(bags: &[Bag], groups: &mut Vec<(usize, usize)>) {
+        for bag in bags {
+            if let Bag::Group { id, bits, children } = bag {
+                if *id != 0 {
+                    groups.push((*id, *bits));
+                }
+                walk(children, groups);
+            }
+        }
+    }
+    walk(c.witness.bags(), &mut groups);
+    assert_eq!(groups, [(1, 64), (1, 32), (2, 32), (1, 8)]);
+}
+
+#[test]
+fn repeated_groups_keep_all_five_layouts_aligned() {
+    let mut b = Builder::new(&(), &[128; 4]);
+    for i in 0..2 {
+        b.allocation_group("test", |b| {
+            let x = b.witness_input(2 * i);
+            let y = b.witness_input(2 * i + 1);
+            b.assert_and(x, x, x);
+            b.assert_field_mul(x, y, y);
+            b.left(&[x]);
+            b.right(&[y]);
+        });
+    }
+    b.allocation_group("test", |_| ());
+    let c = b.finish();
+    fn group_ids<K>(layout: &Layout<K>) -> Vec<usize> {
+        let [
+            Bag::Group {
+                id: 0, children, ..
+            },
+        ] = layout.bags()
+        else {
+            panic!()
+        };
+        children
+            .iter()
+            .map(|child| match child {
+                Bag::Group { id, .. } => *id,
+                _ => panic!(),
+            })
+            .collect()
+    }
+    assert_eq!(group_ids(&c.witness), [1, 2]);
+    for image in vspark::IMAGES {
+        let layout = c.image_layout(image);
+        assert_eq!(group_ids(layout), [1, 2]);
+        assert_eq!(layout.bits, 256);
+        for (i, t) in c
+            .targets()
+            .filter(|t| t.location.image == image)
+            .enumerate()
+        {
+            assert_eq!(layout.offset(t.location), i * 128);
+        }
+    }
+    let w = c.reference(&[&[1, 0], &[7, 9], &[1, 0], &[11, 13]]);
+    assert!(c.satisfies(&w));
+    assert_eq!(c.declaration().evaluate(Image::Right, &w), [7, 9, 11, 13]);
+}
+
+#[test]
+fn nested_subword_groups_share_one_word() {
+    let mut b = Builder::new(&(), &[1; 64]);
+    for i in 0..8 {
+        b.allocation_group("test", |b| {
+            for j in 0..8 {
+                b.allocation_group("test", |b| {
+                    let x = b.witness_input(i * 8 + j);
+                    b.assert_and(x, x, x);
+                    b.left(&[x]);
+                    b.right(&[x]);
+                });
+            }
+        });
+    }
+    let c = b.finish();
+    assert_eq!(c.witness.stride_words, 1);
+    assert_eq!(c.reference(&[&[1u64][..]; 64]), [u64::MAX]);
+    for image in vspark::IMAGES {
+        let layout = c.image_layout(image);
+        if matches!(image, Image::Field(_)) {
+            assert!(layout.bags().is_empty());
+        } else {
+            assert_eq!(layout.bits, 64);
+            assert_eq!(layout.stride_words, 1);
+        }
+    }
+}
+
+#[test]
+fn phases_share_record_offsets_but_select_independent_roots() {
+    let mut b = Builder::new(&(), &[65, 8]);
+    let advice = |path, stateful| Advice {
+        path,
+        stateful,
+        widths: vec![],
+    };
+    let [unused, hint] = b.advise(advice("effect", true), [], [], [129, 8]);
+    let [shared] = b.advise(advice("shared", false), [hint, b.input(1)], [8, 8], [8]);
+    let [discover] = b.advise(advice("discover", false), [shared], [8], [8]);
+    let [write] = b.advise(advice("write_only", false), [shared], [8], [8]);
+    let [_] = b.advise(advice("dead", false), [unused], [129], [8]);
+    b.outputs(&[discover]);
+    b.to_wtns(write);
+    let program = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
+    // Generate in reverse order to exercise WG2 without any WG1 initialization.
+    let writer = program.emit_wg2();
+    let discovery = program.emit_wg1();
+    for code in [&discovery, &writer] {
+        assert_eq!(code.matches("::shared::invoke").count(), 1);
+        assert!(!code.contains("::dead::invoke"));
+    }
+    assert!(discovery.contains("::discover::invoke"));
+    assert!(!discovery.contains("::write_only::invoke"));
+    assert!(discovery.contains("::effect::invoke"));
+    assert!(discovery.contains("Lane{bits:8,offset:3,"));
+    assert!(!writer.contains("::effect::invoke"));
+    assert!(!writer.contains("::discover::invoke"));
+    assert!(writer.contains("::write_only::invoke"));
+    assert!(writer.contains("advice[3..4]"));
+    assert!(writer.contains("inputs[2..3]"));
+    assert!(!writer.contains("advice[0..3]"));
 }

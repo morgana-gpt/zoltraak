@@ -10,7 +10,7 @@ impl Evaluation {
     pub(super) fn read(&mut self, c: &BuiltComponent, x: AffineUN, w: &[u64]) -> Vec<u64> {
         let expr = c.expression(x);
         let mut result = expr.constant.clone();
-        result.resize(width(x.n).div_ceil(64), 0);
+        result.resize(x.bits.div_ceil(64), 0);
         for t in &expr.terms {
             let words = match t.source {
                 Source::Witness(x) => c.witness.read(w, x.location),
@@ -41,13 +41,14 @@ impl BuiltComponent {
         Evaluation::default().read(self, x, w)
     }
 
-    pub fn evaluate_outputs(&self, w: &[u64]) -> Vec<Vec<u64>> {
+    /// Private outputs cannot be recovered from W and return None.
+    pub fn evaluate_outputs(&self, w: &[u64]) -> Vec<Option<Vec<u64>>> {
         assert_eq!(w.len(), self.witness.stride_words);
         let mut cache = Evaluation::default();
         self.ir
             .outputs
             .iter()
-            .map(|&x| cache.read(self, x, w))
+            .map(|&x| self.ir.exprs[x.id].as_ref().map(|_| cache.read(self, x, w)))
             .collect()
     }
 }

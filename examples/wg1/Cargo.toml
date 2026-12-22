@@ -26,3 +26,12 @@ affine-kernels = { path = "../../.local/affine-kernels", features = ["extract"] 
 name = "no_alloc"
 path = "tests/no_alloc.rs"
 harness = false
+
+[[bench]]
+name = "overhead"
+path = "baseline.rs"
+harness = false
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"

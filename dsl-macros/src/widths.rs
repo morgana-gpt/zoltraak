@@ -1,4 +1,4 @@
-//! Shared width inference and stable Rust lowering for U<N> signatures.
+//! Infer and check widths during DSL build so callers need no feature gates.
 use super::*;
 use syn::{GenericArgument, Ident, PathArguments, Result, Stmt, parse_quote};
 
@@ -35,14 +35,14 @@ pub(super) struct Widths {
     pub extra: Vec<(Ident, Expr)>,
 }
 impl Widths {
-    pub fn exponent(&mut self, p: &mut syn::TypePath, input: Option<Expr>) -> Result<Expr> {
+    pub fn bit_count(&mut self, p: &mut syn::TypePath, input: Option<Expr>) -> Result<Expr> {
         let PathArguments::AngleBracketed(args) =
             &mut p.path.segments.last_mut().unwrap().arguments
         else {
             return Err(syn::Error::new_spanned(p, "expected U<N>"));
         };
         if args.args.len() != 1 {
-            return Err(syn::Error::new_spanned(args, "expected one exponent"));
+            return Err(syn::Error::new_spanned(args, "expected one bit count"));
         }
         let arg = &mut args.args[0];
         let expr: Expr = syn::parse2(quote!(#arg))?;

@@ -51,25 +51,25 @@ fn verify(
     result
 }
 
-fn expected_outputs(r: &Instance) -> Vec<Vec<u64>> {
-    let v = &r.advice;
+fn expected_outputs(r: &Instance) -> Vec<Option<Vec<u64>>> {
+    let v = r.advice();
     if r.component == witness::id!(program::components::root) {
-        vec![vec![v[0]], vec![v[0]], vec![v[1]]]
+        vec![Some(vec![v[0]]), Some(vec![v[0]]), None]
     } else if r.component == witness::id!(wg1::branch) {
-        vec![vec![v[0] ^ v[1]]]
+        vec![Some(vec![v[0] ^ v[1]])]
     } else if r.component == witness::id!(wg1::leaf) {
-        vec![vec![v[0]]]
+        vec![Some(vec![v[0]])]
     } else if r.component == witness::id!(wg1::arithmetic) {
         vec![
-            v[..2].to_vec(),
-            vec![v[2]],
-            vec![0],
-            vec![0, r.inputs[3] << 48],
-            vec![r.inputs[3] ^ 65535],
+            None,
+            None,
+            Some(vec![0]),
+            Some(vec![0, r.inputs()[3] << 48]),
+            Some(vec![r.inputs()[3] ^ 65535]),
         ]
     } else {
-        let x = r.inputs.iter().fold(0, |x, y| x ^ y);
-        vec![vec![(x << 4).swap_bytes()]]
+        let x = r.inputs().iter().fold(0, |x, y| x ^ y);
+        vec![Some(vec![(x << 4).swap_bytes()])]
     }
 }
 
@@ -78,18 +78,22 @@ fn packed_witness_and_all_images_match_independent_evaluators() {
     let (mut records, _) = witness::generate();
     let mut state = <program::Target as Program>::State::default();
     for x in [0, 0x0123456789abcdef, u64::MAX] {
-        records.extend(witness::wg1_at(
-            &mut state,
-            witness::id!(wg1::arithmetic),
-            &[x, !x, x & 1, x & 65535],
-            &mut [0; 7],
-        ));
-        records.extend(witness::wg1_at(
-            &mut state,
-            witness::id!(wg1::widths),
-            &[x, x & 65535, x & 15],
-            &mut [0],
-        ));
+        records.extend(
+            witness::wg1_at::<7>(
+                &mut state,
+                witness::id!(wg1::arithmetic),
+                &[x, !x, x & 1, x & 65535],
+            )
+            .0,
+        );
+        records.extend(
+            witness::wg1_at::<1>(
+                &mut state,
+                witness::id!(wg1::widths),
+                &[x, x & 65535, x & 15],
+            )
+            .0,
+        );
     }
     drop(state);
     let result = verify(&records, 1, &writer::BalancedStaticScheduler);
@@ -105,31 +109,28 @@ fn packed_witness_and_all_images_match_independent_evaluators() {
     assert_eq!(shuffled.images, result.images);
 
     assert_eq!(
-        &result.images.witness[..13],
-        &[5, 5, 3, 3, 1, 5, 10, 1, 2, 10, 1, 10, 2]
+        &result.images.witness[..12],
+        &[5, 5, 3, 1, 5, 10, 1, 2, 10, 1, 10, 2]
     );
     for (i, record) in records
         .iter()
         .filter(|r| r.component == witness::id!(wg1::arithmetic))
         .enumerate()
     {
-        let [lo, hi, y, z] = record.inputs[..] else {
+        let [lo, hi, y, z] = record.inputs()[..] else {
             unreachable!()
         };
         let product = rcs::E::new(lo, hi) * rcs::E::new(3, 5);
-        let advice = &record.advice;
-        let start = 13 + 8 * i;
+        let start = 12 + 6 * i;
         assert_eq!(
-            &result.images.witness[start..start + 8],
+            &result.images.witness[start..start + 6],
             &[
                 lo,
                 hi,
                 product.c0,
                 product.c1,
-                advice[0],
-                advice[1],
                 z | (z << 16) | ((z ^ 65535) << 32),
-                y | (advice[2] << 1)
+                y,
             ]
         );
     }
@@ -145,11 +146,7 @@ fn empty_and_aborted_runs_do_not_publish_partial_results() {
     );
     for (inputs, advice) in [(vec![], vec![1]), (vec![1], vec![]), (vec![1], vec![1, 2])] {
         let (mut records, _) = witness::generate();
-        records.push(Instance {
-            component: witness::id!(wg1::leaf),
-            inputs,
-            advice,
-        });
+        records.push(Instance::new(witness::id!(wg1::leaf), &inputs, &advice));
         assert!(
             std::panic::catch_unwind(|| writer::write(writer::allocate(
                 &records,
@@ -159,16 +156,21 @@ fn empty_and_aborted_runs_do_not_publish_partial_results() {
             .is_err()
         );
     }
+}
+#[test]
+fn externally_modified_padding_does_not_affect_witness_or_images() {
     let (mut records, _) = witness::generate();
-    records[0].inputs[0] |= 1 << 16;
-    assert!(
-        std::panic::catch_unwind(|| writer::write(writer::allocate(
-            &records,
+    let write = |records: &[Instance]| {
+        writer::write(writer::allocate(
+            records,
             1,
-            &writer::BalancedStaticScheduler
-        )))
-        .is_err()
-    );
+            &writer::BalancedStaticScheduler,
+        ))
+        .images
+    };
+    let expected = write(&records);
+    records[0].inputs_mut()[0] |= 1 << 16;
+    assert_eq!(write(&records), expected);
 }
 
 struct Custom;
@@ -188,11 +190,7 @@ impl writer::Scheduler for Custom {
 #[test]
 fn prepared_workers_can_be_cancelled_and_large_batches_split() {
     let records: Vec<_> = (0..1027)
-        .map(|i| Instance {
-            component: witness::id!(wg1::leaf),
-            inputs: vec![i],
-            advice: vec![!i],
-        })
+        .map(|i| Instance::new(witness::id!(wg1::leaf), &[i], &[!i]))
         .collect();
     drop(writer::allocate(
         &records,

@@ -19,3 +19,12 @@ writer = { package = "zoltraak-wg2-witness", path = "../../.local/left_shift-wg2
 program = { package = "left_shift-program", path = "program" }
 rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/left_shift-affine-kernels", features = ["extract"] }
+
+[[bench]]
+name = "overhead"
+path = "baseline.rs"
+harness = false
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"

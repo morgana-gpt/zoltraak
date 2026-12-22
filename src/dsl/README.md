@@ -2,6 +2,15 @@
 
 ## Standalone witness generation in `dsl::build`
 
+Widths are bit counts. Native `U<N>` values, inputs, advice and witness slots
+support every width from 1 to 65,536 bits. For example,
+`#[component(inputs = [64, 16, 1])]` declares a word, a 16-bit value and a bit.
+`b.apply(split, (x, k))` returns the low `k` bits and the remaining high
+bits, in that order. The builder checks `0 < k < x.bits()`. To halve an
+even-width value, pass `x.bits() / 2`. Shift amounts count bits.
+`b.apply(join, (lo, hi))` places `lo` in the least significant bits and
+`hi` above it. The result width is the sum of the two logical widths.
+
 From the repository root, generate WG1 and WG2 for all examples and run one.
 
 ```sh
@@ -19,12 +28,56 @@ cargo xtask codegen ram
 cargo run --release --locked --manifest-path examples/ram/Cargo.toml --features no-alloc -- 4
 cargo xtask codegen left_shift
 cargo run --release --locked --manifest-path examples/left_shift/Cargo.toml -- 1 --bench
+cargo xtask codegen arithmetic
+cargo test --locked --manifest-path examples/arithmetic/Cargo.toml
 ```
 
 The first argument sets the thread count. Add `--bench` to measure the
 whole trace, including WG1, allocation, WG2 and cleanup. The harness warms
 up once and reports the mean and sample standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
+
+### Measuring witness generation overhead
+
+After codegen, run the single-threaded comparison against handwritten Rust.
+
+```sh
+for example in left_shift ram wg1 ping_pong arithmetic; do
+    cargo bench --locked --manifest-path "examples/$example/Cargo.toml" --bench overhead
+done
+```
+
+Each example's `baseline.rs` implements the native calculation, direct
+construction of the same WG1 records and a writer for its exact trace
+layout. The [shared benchmark](../../examples/common/overhead.rs) checks
+outputs, records and every word of each image before timing. It reports
+nanoseconds per trace across ten paired batches after warmup. The main
+table ends with the mean and sample deviation of the paired differences.
+The shift benchmark also times a trace producing both shifts and both
+rotations of a 64-bit word with a shared six-bit count.
+The arithmetic benchmark includes separate traces for GF64 multiplication
+and 21-, 64- and 65-bit integer multiplication. For each additional trace,
+native and WG1 produce identical
+records and outputs. WG2 writes the witness and all images.
+
+Append `--features no-alloc` to count calls to the Rust allocator for
+a single trace and check that the writer allocates nothing. The count
+includes reallocations. WG1 returns a fixed-size output array by value. Use the default build for timing so the allocator
+instrumentation stays out of the timed loops.
+
+- Native, native with records, WG1 and end-to-end release each trace
+  immediately. The native paths skip scheduling.
+  In ping-pong the two XORs cancel, so optimized native outputs are constants.
+- Allocation includes planning and buffer preparation. Both writers use
+  batches of 64 prepared destinations. The handwritten writer overwrites
+  initialized slices. WG2 consumes its plan, dispatches batches and returns
+  owned images. The difference includes that bookkeeping. Image cleanup
+  occurs outside both writer timers.
+- End-to-end runs the generated phases together, including cleanup. Treat
+  the isolated phases as separate experiments. They have different memory
+  lifetimes and their times need not sum to the end-to-end time.
+
+### Example programs
 
 - [Ping-pong](../../examples/ping_pong/program/src/lib.rs) shows how B can
   delegate a reply to C while A waits on the original channel.
@@ -34,8 +87,13 @@ These small fixtures include worker startup costs and generate no proof.
   [trace test](../../examples/ram/tests/trace.rs) compares the logical
   call and memory tuples in one permutation after decoding the packed lanes.
 - [Left shift](../../examples/left_shift/program/src/lib.rs) shifts
-  `0x0123456789abcdef` by 13. Pure advice supplies the mask. The component
-  constrains its bits and multiplies the cleared input by the shift factor.
+  `0x0123456789abcdef` by 13. WG1 computes the result with a native shift
+  in pure advice. WG2 also computes the mask. The component constrains the
+  mask bits and checks that the cleared input times the shift factor equals
+  the zero-extended result.
+- [Arithmetic](../../examples/arithmetic/program/src/lib.rs) adds two 64-bit
+  words and a carry bit. Its other components exercise small and multiword
+  operands, including a 129-bit value with a partial final limb.
 
 The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
 [harness](../../examples/common/harness.rs). The harness runs discovery, allocates the final buffers and calls the
@@ -92,11 +150,166 @@ paths. The example keeps `call` and `components` public for their advice functio
 
 Code generation writes the resolved `COMPONENT_IDS` table and visit functions
 to `.local/wg1-witness`. Each `generate()` starts fresh. To reuse application
-data across runs, pass your own program state to
-`witness::wg1(&mut state, inputs, outputs)`. Each run gets fresh discovery
-records. For a single component test, `witness::wg1_at(&mut state, index,
-inputs, outputs)` starts directly at a resolved registry index. Both entry
+data across runs, pass your own program state.
+
+```rust,ignore
+let (records, outputs) = witness::wg1(&mut state, inputs);
+```
+
+The root takes inputs as `&[u64; N]` and returns `(Vec<Instance>, [u64; M])`.
+Outputs are zeroed local arrays returned by value, with no output heap allocation.
+Tasklet intermediates are local variables and arrays, with no shared scratch storage. Each run gets
+fresh discovery records. For a single component test, `witness::wg1_at::<M>(&mut state, index,
+inputs)` takes an input slice and checks input and output lengths at the selected registry index. Both entry
 points use the program's spawning policy for nested calls.
+
+## Unsigned arithmetic
+
+Import [the helpers](build/helpers/mod.rs) as ordinary Rust functions.
+
+```rust,ignore
+use rcs::dsl::build::{helpers::*, *};
+
+#[component(inputs = [64, 64, 1])]
+pub fn add_word(b: &mut Builder) {
+    let [x, y, cin] = [0, 1, 2].map(|i| b.witness_input(i));
+    let (sum, cout) = carrying_add(b, x, y, cin);
+    b.outputs(&[sum, cout]);
+}
+```
+
+Both operands must have the same logical width N. Carry and borrow inputs
+and outputs are one bit. The builder checks these widths.
+
+| Addition | Subtraction | Result |
+|---|---|---|
+| `carrying_add(b, x, y, cin)` | `borrowing_sub(b, x, y, bin)` | Low N bits and the outgoing carry or borrow |
+| `overflowing_add(b, x, y)` | `overflowing_sub(b, x, y)` | Same, with zero incoming carry or borrow |
+| `wrapping_add(b, x, y)` | `wrapping_sub(b, x, y)` | Low N bits only |
+| `checked_add(b, x, y)` | `checked_sub(b, x, y)` | N-bit result with a constraint forbidding overflow or underflow |
+
+Checked operations return an affine value. An out-of-range result makes the
+constraints unsatisfiable even if WG1 and WG2 finish normally.
+
+Pure advice supplies N outgoing carry bits. Shifting them left and inserting
+`cin` gives the incoming vector `z`. The sum is `x ^ y ^ z`.
+`assert_majority(b, x, y, z, outgoing)` checks all carries in one Boolean row
+using `(x ^ z) & (y ^ z) == outgoing ^ z`. Use `majority(b, x, y, z)` to
+allocate and compute a bitwise majority directly. Subtraction uses
+`!(!x + y + bin)`. Checked operations fix the final outgoing bit to zero,
+so only N−1 logical witness bits are needed before layout padding.
+
+### Full-width multiplication
+
+Use [`mul`](build/helpers/multiply.rs) for the full unsigned product of two
+equal-width operands. The output has twice their width. If another part of
+the circuit already supplies that output, use `assert_mul` instead.
+
+```rust,ignore
+#[component(inputs = [21, 21])]
+fn multiply(b: &mut Builder) {
+    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let product = mul(b, x, y);
+    b.outputs(&[product]);
+}
+
+#[component(inputs = [21, 21, 42])]
+fn check_product(b: &mut Builder) {
+    let [x, y, claimed] = [0, 1, 2].map(|i| b.witness_input(i));
+    assert_mul(b, x, y, claimed);
+}
+```
+
+WG1 computes the requested product directly. WG2 also generates the partial
+products and intermediate accumulators. Row i selects x when bit i of y is
+set. Adding this row to the previous accumulator gives the next product
+bit and twice the next accumulator. The final accumulator must equal the
+high half of the product.
+
+For widths 3 through 64 the helper packs the partial products and addition
+checks into two N²-bit Boolean rows. At 21 bits, these are two 441-bit rows,
+each padded to 512 bits. The example uses 18 witness words including inputs,
+and 16 words per Boolean image. Other widths use separate rows. The full
+product must fit in `U<65536>`. Constraint count grows quadratically, and
+separate rows can incur substantial padding just above a power of two.
+
+### GF64 and extension-field embedding
+
+The [GF64 helpers](build/helpers/gf64.rs) take 64-bit affine expressions.
+Bit i encodes the coefficient of Xⁱ in the polynomial basis of `rcs::K`.
+The modulus is X⁶⁴ + X⁴ + X³ + X + 1. Addition and subtraction are XOR.
+
+```rust,ignore
+use rcs::dsl::build::helpers::gf64;
+
+let sum = gf64::add(b, x, y);
+let factor = gf64::mul_add_const(b, x, 0x8000_0000_0000_0003, 1);
+let product = gf64::mul(b, x, y);
+let embedded = gf64::embed(b, product);
+```
+
+The scale and offset are `u64` values known at DSL build time.
+`mul_const`, `add_const`, and `mul_add_const` are affine and allocate no
+witness or constraint rows. The example factor uses the V-SPARK powers
+0, 1, and 63 with an affine offset of one.
+
+`gf64::embed(b, x)` places x in the low coefficient of the configured
+extension field and sets the high coefficient to zero. The embedding is
+affine. For two variable operands, `gf64::mul` allocates one 64-bit product
+and constrains the three embedded words in one field multiplication row.
+Use `gf64::assert_mul(b, x, y, claimed)` to check an existing 64-bit product
+without allocating another word. The [arithmetic example](../../examples/arithmetic/program/src/lib.rs)
+shows both forms.
+
+## Shifts, rotations and extensions
+
+Use [variable shifts](build/helpers/shift.rs) when the count is a circuit
+value. Its unsigned width can differ from the data width.
+
+```rust,ignore
+use rcs::dsl::build::{helpers::*, primitives::*};
+
+let left = shl(b, x, count);
+let right = shr(b, x, count);
+let rot = rotate_left(b, x, count);
+let back = rotate_right(b, rot, count);
+
+// The amount and destination widths below are fixed during DSL build.
+let by_four = b.apply(shift_up, (x, 4));
+let unsigned = b.apply(zero_ext_high, (x, 128));
+let signed = b.apply(sign_ext_high, (x, 128));
+```
+
+Both logical shifts fill with zeros and return zero for counts ≥ N.
+Rotations reduce the count modulo N, including for non-power-of-two N.
+For two 64-bit inputs, `checked_shl64(b, x, count)` instead requires a
+count below 64. Discovery panics on an invalid count and the constraints
+independently enforce the bound.
+
+WG1 computes the requested result with pure advice. The circuit checks it using
+one Boolean selection per active count bit, with the last selection
+constraining the advised result. A 64-bit logical shift with six or more
+count bits uses the mask and field product from the left-shift example.
+Excess count bits are handled separately. For non-power-of-two rotations,
+every count bit can contribute, so a narrower count saves work.
+
+Extensions are affine. `zero_ext_high` pads the high end with zeros,
+`sign_ext_high` copies the sign bit, and `zero_ext_low` adds zeros at the
+low end. The destination width must be at least the source width.
+
+## What crosses the phase boundary
+
+During witness generator compilation (WGC), both generators use one
+[execution plan](build/execution.rs) per component. It maps each value to
+its producer and dependencies and assigns word offsets to inputs, stateful
+advice results and outputs. Either generator can run first.
+
+WG1 records every input and stateful result, including private values that
+never become witness. Its tasklets compute the prerequisites of effects and
+requested outputs. WG2 starts from the witness and image destinations and
+loads only the records those writes need. If both phases need a pure result,
+each computes it locally. Calling `b.to_wtns` on that result adds it to the
+witness without adding it to the discovery record.
 
 ## WG2 and static scheduling
 
@@ -206,15 +419,15 @@ Implement `Log` directly on `ProgramState`. Advice can then use a bound such
 as `T: Log`. The state type needs no dispatcher parameter.
 
 The [example state](../../examples/wg1/program/src/state.rs) also implements
-`Spawn<ID_N>`. Only its `spawn` method is generic over the dispatcher.
+`Spawn<ID_BITS>`. Only its `spawn` method is generic over the dispatcher.
 
 ```rust
-const ID_N: usize = ProgramConfig::COMPONENT_ID_N;
+const ID_BITS: usize = ProgramConfig::COMPONENT_ID_BITS;
 
-impl Spawn<ID_N> for ProgramState {
+impl Spawn<ID_BITS> for ProgramState {
     fn spawn<D: Dispatch>(
         &mut self,
-        target: U<ID_N>,
+        target: U<ID_BITS>,
         inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,
@@ -229,8 +442,10 @@ impl Spawn<ID_N> for ProgramState {
 The example interprets a single limb as a registry index. A program can
 supply its own mapping. Dispatch queues the child and returns immediately.
 All call inputs are concrete words at dispatch. Each lane uses one or more
-little-endian limbs. The runtime checks the full word count, subword padding
-and output port widths before queuing the child. A program can also supply
+little-endian limbs. The runtime checks the full word count and output port widths before
+queuing the child. Generated code clears unused high bits of each narrow
+input before recording or using it. WG2 also masks narrow lanes when loading
+records, which callers can construct independently. A program can also supply
 an answer directly without creating a child record. Any policy must still
 satisfy the circuit's permutation constraints, including tuple multiplicities.
 
@@ -258,7 +473,7 @@ and `Channel::from_id(wire)` to use a received ID. B passes the reply ID on
 to C, which sends its result directly to A.
 
 ```rust
-let [input, cx, cy, reply] = std::array::from_fn(|i| b.input(i));
+let [input, cx, cy, reply] = std::array::from_fn(|i| b.witness_input(i));
 b.accept([id!(component_b), input, cx, cy, reply]);
 let x = b.apply(shift_up, (input, 1));
 b.send(Slot::Remote(component_a::ID, "x"), Channel::from_id(cx), x);
@@ -268,7 +483,7 @@ b.call([id!(component_c), x, y, reply]);
 
 The first element of each `call` or `accept` array is an affine logical
 address. Any number of 64-bit arguments may follow, including zero.
-The example uses const-generic static advice adapters for these arrays.
+The call uses a const-generic static advice adapter. Acceptance only emits the right tuple.
 The program's `Spawn` implementation maps addresses to registry indices.
 Each call has one left tuple and each acceptance has one right tuple.
 Reading component inputs and declaring communication slots add no tuples.
@@ -282,7 +497,7 @@ b.send(Slot::Local("y"), cy, y);
 let z = b.receive(Slot::Local("reply"), reply);
 ```
 
-Inside the communication implementation, `b.slot(slot, Direction::Send, &[6])`
+Inside the communication implementation, `b.slot(slot, Direction::Send, &[64])`
 describes a send with one 64-bit payload. It returns the owning component's
 registry index and its local slot ID. A remote reference must match a local
 declaration with the opposite direction and identical payload widths.
@@ -305,8 +520,36 @@ without transcript challenges.
 
 WGC treats all inputs as available at entry. Calls wait for the target
 and all arguments to resolve. A receive yields an `AffineUN` at build
-time and a `Pending<u64>` during WG1. The channel table holds either an
-early value or a waiting sender. The library logs receipt when they match.
+time. During WG1 its advice receives a `Destination<u64>` that identifies
+the result lane in the receiving instance. The program holds an early value
+or a waiting destination in its channel table. When both are available,
+`state.deliver(dst, value)` writes the lane and enables its dependents.
+
+### Per-component metadata
+
+Set `Config::Metadata` to `()` when the program has no resource counts.
+Ping-pong defines its own type in [program/src/lib.rs](../../examples/ping_pong/program/src/lib.rs).
+
+```rust
+#[derive(Default, Metadata)]
+pub struct ComponentMetadata {
+    pub channels: usize,
+}
+```
+
+Each component build starts with fresh metadata, including the second pass
+that links named slots. The program increments `b.metadata().channels` in
+`new_channel`. Forwarding or using a channel leaves that count unchanged.
+WGC emits `witness::METADATA` in numeric component order. The derive supports
+named integer and boolean fields. For other types, implement
+`Metadata::initializer` to emit a static Rust expression.
+
+WG1 calls `Program::init_root` with the entry's metadata. For children,
+`impl Spawn<64, ComponentMetadata> for State` uses
+`D: Dispatch<Metadata = ComponentMetadata>` to read
+`dispatcher.metadata(component)` after routing the address. Both paths
+reserve space in the same program-owned vector. Channel IDs follow the
+order in which allocation advice runs, even when tasklets from different instances interleave.
 
 Both B instances start before A sends either second message. With fresh
 program state, the example produces the following trace values.
@@ -322,17 +565,39 @@ circuit does not prove that separately allocated IDs are distinct.
 A malicious witness could alias channels. This example demonstrates
 runtime routing and does not establish isolation against such a witness.
 
-The [WG1 driver](../../witness-runtime/src/discovery.rs) runs one compiled
-group at a time on an explicit work stack. Newly enabled jobs take priority
-in publication order. Stateful sites within an instance run in declaration
-order. Completing an invocation releases the next site even when some
-results remain pending. Each site still waits for the values it actually
-reads. The program lends its mutable state only for a single group.
+### Tasklets and frame lifetime
 
-A second publication or a stalled run with incomplete instances panics.
-WG1 records instances in spawn order, with resolved inputs and stateful
-results in declaration order. Temporary channels, ordering flags and
-cached values belong to WG1. WG2 uses the same record format as before.
+WGC groups work by the inputs and effects required to run it. Each tasklet
+runs to completion. It reads inputs and recorded advice, computes its pure
+prerequisites in stack locals and writes its results. Two tasklets using
+the same pure prerequisite each compute it once. Stateful sites run once
+per instance in declaration order. A later site can start before an earlier
+reply arrives if it does not read that reply.
+
+The [WG1 driver](../../witness-runtime/src/discovery.rs) uses one job stack.
+It reverses newly queued jobs after each tasklet so they run first in
+publication order. A ready successor runs directly when no earlier spawn
+or publication has priority. Pure entry points bypass scheduling.
+
+Each instance owns one contiguous block of input and advice words. WG2 reads
+`record.inputs()` and `record.advice()` directly in spawn order through
+the allocation plan's index lists. Join counters, destination routing and
+single-assignment flags live only in WG1. Small tables are inline and grow
+on the heap when necessary. Root outputs use a local array that is returned by value.
+
+WG1 copies inputs directly into the frame. WGC resolves word offsets,
+widths, join indices and publication dependencies. Generated tasklets load
+advice only after publication or a preceding synchronous effect. They write
+to fixed destinations and check for duplicate publication. Program callbacks
+get a dispatcher that can deliver values and spawn children but cannot
+schedule tasklets. A custom `Dispatch::write` callback receives an initialized
+`&mut [u64]`, so WG1 clears that lane before calling it.
+
+When the queue drains, WG1 checks that no tasklets or publications remain.
+Generated release builds then return the existing frame vector directly.
+Debug builds and handwritten `Scheduler::run` kernels also verify every
+frame's layout and publication bitmap. Handwritten kernels use
+`scheduler.advice(id, lane)`, which returns `None` until publication.
 
 ## Advice values and component IDs
 
@@ -342,17 +607,16 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, channel, Config, Pending, SpawnExt, U};
+use rcs::dsl::build::{advice, Config, Destination, SpawnExt, U};
 
 #[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
-    #[width(C::COMPONENT_ID_N)] cid: U<N>,
-    x: U<6>,
-) -> Pending<U<6>> {
-    let (out, result) = channel();
+    #[width(C::COMPONENT_ID_BITS)] cid: U<N>,
+    x: U<64>,
+    out: Destination<U<64>>,
+) {
     state.spawn(cid, &x.words(), &[out.into()]);
-    result
 }
 
 #[advice(pure)]
@@ -361,14 +625,23 @@ pub fn pair<const N: usize>(x: U<N>) -> [U<N>; 2] {
 }
 ```
 
+For deferred stateful advice, declare each output as a `Destination<T>`
+argument and omit the return type. The macro treats these arguments as
+output wires in declaration order. The DSL call still supplies only the input
+wires. Pass the destination to a child as above, or add a `Deliver` bound to
+the advice state and deliver directly. One publication can feed multiple
+tasklets. For multiple distinct result cells, deliver to each destination.
+The runtime checks the run identity, width, padding and single assignment.
+An incomplete run fails with a deadlock diagnostic.
+
 The builder infers each width parameter from a `U<N>` or `&U<N>` input.
 Repeated uses of `N` must agree. Other inputs and outputs can use expressions
-such as `U<{N - 1}>`. The builder checks arithmetic and storage limits before
+such as `U<{N / 2}>`. The builder checks arithmetic and storage limits before
 generating code. Each site gets a direct call with concrete width arguments.
 
-Use `#[width(expression)]` to require a particular width exponent at DSL build
+Use `#[width(expression)]` to require a particular bit width at DSL build
 time. In the example, `visit::apply(b, [cid, x])` infers `C` from `Builder<C>`
-and checks `cid.n() == C::COMPONENT_ID_N`. The dispatcher checks the numeric
+and checks `cid.bits() == C::COMPONENT_ID_BITS`. The dispatcher checks the numeric
 registry index when the ID becomes available. The generated `invoke` takes
 only the resolved widths and the execution state as generic arguments.
 
@@ -377,20 +650,20 @@ in `config = Memory: RamConfig` is local to the generated `apply` method.
 
 ```rust
 trait RamConfig {
-    const ADDRESS_N: usize;
-    const WORD_N: usize;
+    const ADDRESS_BITS: usize;
+    const WORD_BITS: usize;
 }
 
 #[advice(pure, config = Memory: RamConfig)]
 fn read_half<const A: usize, const V: usize>(
-    #[width(Memory::ADDRESS_N)] _: U<A>,
-    #[width(Memory::WORD_N - 1)] value: U<V>,
+    #[width(Memory::ADDRESS_BITS)] _: U<A>,
+    #[width(Memory::WORD_BITS / 2)] value: U<V>,
 ) -> U<V> {
     value
 }
 ```
 
-Each value occupies one DSL lane of `2^N` bits. The builder checks widths
+Each value occupies one DSL lane of `AdviceValue::BITS` bits. The builder checks widths
 and ownership. It cannot distinguish different native types of equal width.
 Generated code calls the codecs in the advice's defining module, so type
 aliases and private helper types work. Keep codecs allocation-free and make
@@ -402,7 +675,7 @@ need separate constraints if the proof relies on their correctness.
 
 Each affine component takes one builder. The builder borrows the program's
 configuration for the duration of the build. Use `b.config()` in the body or
-in the input widths, for example `#[component(inputs = [b.config().address_n()])]`.
+in the input widths, for example `#[component(inputs = [b.config().address_bits()])]`.
 Widths are evaluated before input allocation. Use `b: &mut Builder` as shorthand
 when the component needs no named configuration type.
 
@@ -425,9 +698,9 @@ Put type and const parameters on individual operations. The extension trait
 itself takes no generic parameters.
 
 ```rust
-#[component(inputs = [6])]
+#[component(inputs = [64])]
 fn branch<C: Call>(b: &mut Builder<C>) {
-    let x = b.input(0);
+    let x = b.witness_input(0);
     let [result] = b.call(id!(leaf), [x]);
     b.receive(id!(branch), [x], [result]);
 }
@@ -443,33 +716,57 @@ emits the matching right tuple and declares its result. The root has no incoming
 
 ```rust
 impl Config for ProgramConfig {
-    const COMPONENT_ID_N: usize = 4;
+    type Metadata = ();
+    const COMPONENT_ID_BITS: usize = 16;
     const FIELD_BITS: usize = 128;
 }
 ```
 
-`COMPONENT_ID_N` is an exponent. `FIELD_BITS` is a bit count.
+`COMPONENT_ID_BITS` and `FIELD_BITS` both count bits.
 Registry declarations have no config parameter. Each build borrows one config
 that satisfies the requirements of every component in the flattened registry. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
 
 The program calls `visit::apply(b, [target, x])` inside `Call::call`.
 The ID is an `AffineUN` during build. For the configuration above, WG1 emits
-`visit::invoke::<4, _>` and the advice receives a `U<4>`. A computed ID of
+`visit::invoke::<16, _>` and the advice receives a `U<16>`. A computed ID of
 the same width works too. `SpawnExt<N>` lets advice call `state.spawn` without handling the dispatcher.
 
 In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
-index to `U<{witness::ID_N}>`. Regenerate WG1 after changing the width.
+index to `U<{witness::ID_BITS}>`. Regenerate WG1 after changing the width.
 Scheduler records store numeric indices and packed limbs.
 
 ## Witness values and image destinations
 
-Component code uses `AffineUN` for all operands. The built component separates
-storage in the witness from assignments to matrix images.
+Component inputs and advice results start as private computation handles
+(`Val`). They can feed other advice or become WG1 outputs. To use one in
+a constraint, affine helper or permutation tuple, call `b.to_wtns` to get
+an `AffineUN`. Reusing the same value reuses its witness slot.
 
 ```rust
-let x = b.input(0);
-let y = b.input(1);
+let value = b.input(0);
+let shift = b.input(1);
+let [result] = lshift::apply(b, [value, shift]);
+let result = b.to_wtns(result);
+```
+
+This allocates only the result. The example still needs constraints to
+check the shift. See [left_shift](../../examples/left_shift/program/src/lib.rs)
+for the full check. Use `b.witness_input(i)` as shorthand for
+`b.to_wtns(b.input(i))`. For mixed advice arguments, convert an affine
+expression to a `Val` with `.into()`.
+
+WG1 records every input and stateful result independently of witness
+allocation. WG2 reads those records and recomputes pure advice as needed
+for W and its images. A private output remains available to WG1 callers.
+`evaluate_outputs(w)` returns `None` for that lane because W alone cannot
+recover it.
+
+For example, this component fragment allocates three witness slots.
+
+```rust
+let x = b.witness_input(0);
+let y = b.witness_input(1);
 let sum = b.apply(xor, (x, y));
 let z = b.and(sum, y);
 b.left(&[z, sum]);
@@ -497,15 +794,15 @@ Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's
 holds `c1`. For example, given two 128-bit inputs and `use rcs::dsl::build::primitives::*`,
 
 ```rust
-let x = b.input(0);
-let y = b.input(1);
+let x = b.witness_input(0);
+let y = b.witness_input(1);
 let a = b.field_scale(x, rcs::E::new(3, 5));
 let sum = b.apply(xor, (a, y));
 let z = b.field_mul(sum, x);
 ```
 
-Only the last line allocates a witness value and adds a field constraint.
-A scale remains a shared application, so `b.apply(split, a)` slices the result
+The two inputs and the product occupy witness slots. Only the product adds a field constraint.
+A scale remains a shared application, so `b.apply(split, (a, 64))` slices the result
 after multiplication. WG1 emits native field multiplication. The sparse
 reference expander derives binary rows from the images of the basis vectors.
 
@@ -517,18 +814,126 @@ of one permutation. Each call to `b.left` or `b.right` adds one nonempty tuple.
 Tuples may differ in length and lane widths. The exported `left.tuples` and
 `right.tuples` store each lane’s bit offset and expression index in logical
 order. Read its width from `expressions[index].bits`. Boolean rows count bits and field rows count elements.
-Offsets in witness and permutation layouts count bits. Round each image
-up to whole words with zero padding. Each formula XORs its constant with
+Offsets in witness and permutation layouts count bits. Each witness, Boolean
+ABC and permutation value occupies a contiguous slot rounded up to the next
+power of two. A 21-bit value uses 32 bits, so two fit in a word. A 129-bit
+value uses four words. WG2 zeroes the unused high bits and any whole padding
+words. Matrix expressions read only logical bits. Field ABC keeps one
+128-bit slot per field element. Each image ends on a word boundary.
+Each formula XORs its constant with
 its source ranges. An empty constant denotes zero.
+
+### Allocation groups
+
+Use `#[scoped]` on a helper whose allocations should stay together. The
+first parameter is a mutable builder. Call the helper like a Rust function.
+
+```rust
+use rcs::dsl::build::{Builder, component, scoped};
+
+#[scoped]
+fn swap(b: &mut Builder, first: usize) {
+    let x = b.witness_input(first);
+    let y = b.witness_input(first + 1);
+    b.left(&[y, x]);
+}
+
+#[component(inputs = [64, 64, 64, 64])]
+fn pairs(b: &mut Builder) {
+    swap(b, 0);
+    swap(b, 2);
+}
+```
+
+Both calls place the same 128-bit swap matrix at different offsets.
+Helpers can nest and can take `&mut Builder<C>` with explicit config bounds.
+Ordinary helpers allocate in the enclosing scope. Reusing an existing
+witness handle leaves its original placement unchanged. A scope has no
+component ID or scheduler job. Only explicit permutation operations emit tuples.
+
+Use `component.scopes()` to inspect invocation IDs, parent IDs and helper
+paths in build order. Even a call that returns early without allocating has
+an invocation ID. Its group contributes no physical regions.
+
+The builder maintains five physical layouts for W, Boolean ABC, field ABC,
+left and right. Each ABC family uses the same row offsets in all three lanes.
+Within a group the allocator places larger slots first, preserving insertion
+order on ties. It bundles the slots into aligned power-of-two regions called
+bags. For example, slots of 64, 16, 16 and 8 bits form bags of 64, 32 and 8
+bits. The two 16-bit slots stay together when the parent places those bags.
+Each bag is contiguous. Different bags of the same group may be separated
+by other allocations. Grouping adds no padding.
+
+On a finalized component, `layout.bags()` exposes the tree in physical order.
+Group zero is the component root. A group's ID links its regions across
+layouts. `location.index` identifies a slot in allocation order within one
+layout. Use `layout.offset(location)` for the final bit position. WGC resolves
+these offsets before emitting the writer.
+
+### Reference evaluation
 
 Use `PROGRAM.evaluate(id, Image::Field(0), &witness_words)` to inspect
 the field A image for one packed instance. This reference evaluator
 allocates temporary buffers and runs independently of WG1.
 
+### V-SPARK maps
+
+After affine extraction, `cargo xtask codegen` also writes `src/vspark.rs`
+beside `src/matrices.rs` in each generated WG1 crate. Each component has eight
+maps from the same physical witness to Boolean A/B/C, field A/B/C, left and
+right. Tuple boundaries stay in `witness::matrices::PROGRAM`.
+
+```rust
+use rcs::dsl::build::Image;
+
+let maps = witness::vspark::PROGRAM.load();
+let left = maps.evaluate(id, Image::Left, &witness_words);
+assert_eq!(left, witness::matrices::PROGRAM.evaluate(id, Image::Left, &witness_words));
+```
+
+The [lowerer](build/vspark/lower.rs) composes helpers into sparse blocks of
+up to 64 rows by 64 columns. The [hierarchical pass](build/vspark/hierarchy.rs)
+splits blocks at scope boundaries on both axes, including within a word.
+It emits nested sums with offsets relative to the enclosing regions.
+Equal submatrices can share definitions across invocations. Different widths
+or connections to external inputs can increase the number of definitions.
+
+[Recursive subdivision](build/vspark/subdivide.rs) also works without
+`#[scoped]`. It divides the longer axis at an aligned power of two and tries
+the other axis if the cut would split a child placement. A partial final
+region keeps its exact dimensions. The builder interns children before their
+parents, so repeated regions with the same relative placements reuse an ID
+even across components. Only repetitions aligned to the chosen subdivision
+are discovered. The final pass folds single-use automatic sums into their
+parents while retaining scope boundaries, image roots and field multipliers.
+
+After affine extraction, compare three descriptions of the same physical
+layout with `built.lower_vspark_flat()`, `built.lower_vspark_scoped()` and
+`built.lower_vspark()`. The first places leaves directly, the second follows
+explicit groups, and the third also discovers repeated regions recursively.
+The overhead benchmark times reference evaluation of all eight images for
+every instance in a trace. Construction and loading are outside the timer.
+
+A full block becomes a base-field multiplier only if it agrees on every
+basis vector. A binary leaf stores explicit row and column counts and one
+`u16` per nonzero coefficient, encoded as `(column << 6) | row`. Entries
+are strictly increasing, so a coordinate occurs at most once. Empty rows
+and columns need no entries. All components share one dictionary.
+The generated declarations contain dictionary indices. Calling `load()`
+allocates checked handles for reference evaluation. WG1 and WG2 use their
+existing compiled kernels and never load these maps.
+
+`witness::vspark::PROGRAM.stats().binary_bytes` counts the coordinate payload
+alone. The full statistics count unique definitions, placements
+inside unique sums, maximum nesting depth and static bytes before compiler
+pooling. Leaves have depth zero. Total bytes
+include component descriptors and packed constants. They exclude the separate
+tuple metadata, generated code and evaluation scratch space.
+
 ## Writing affine helpers
 
-Use `U<N>` for a native unsigned value of **2^N bits** inside a helper.
-Inside a component, `b.input(i)` returns an `AffineUN` handle. The builder
+Use `U<N>` for a native unsigned value of **N bits** inside a helper.
+Inside a component, `b.witness_input(i)` returns an `AffineUN` handle. The builder
 infers the helper's widths from those handles.
 
 ```rust
@@ -540,10 +945,12 @@ pub fn mix<const N: usize>(x: U<N>, y: U<N>, #[constant] k: usize) -> U<N> {
     x ^ (y << k)
 }
 
-#[component(inputs = [6, 6])]
+#[component(inputs = [64, 64])]
 pub fn example(b: &mut Builder) {
-    let v = b.apply(mix, (b.input(0), b.input(1), 8));
-    let (lo, hi) = b.apply(split, v);
+    let x = b.witness_input(0);
+    let y = b.witness_input(1);
+    let v = b.apply(mix, (x, y, 8));
+    let (lo, hi) = b.apply(split, (v, 17)); // 17 low bits and 47 high bits
     let swapped = b.apply(join, (hi, lo));
     b.outputs(&[swapped]);
 }
@@ -556,23 +963,32 @@ is preserved when the builder replaces scalar values with handles.
 
 A bare `U<N>` input binds `N`. Repeated occurrences must have equal widths.
 Width expressions in signatures accept checked `+`, `-`, `*`, `/` and
-parentheses. For example, `(U<N>, U<M>, U<{N-M}>)` accepts exponents
-`(6, 4, 2)`. Supply any remaining exponents at the end of the arguments
-in generic parameter order. For example, `b.apply(zero_ext_high, (x, 7))`
+parentheses. For example, `(U<N>, U<M>, U<{N / M}>)` accepts widths
+`(64, 16, 4)`. Supply any remaining widths at the end of the arguments
+in generic parameter order. For example, `b.apply(zero_ext_high, (x, 128))`
 extends to 128 bits. A predicate such as `#[affine(M >= N)]` adds a
-build-time precondition. The macro makes each compound exponent a separate
-const parameter of the native method so stable Rust can compile it.
+build-time precondition. The macro makes each compound width expression a separate
+const parameter of the native method. This keeps checked width arithmetic
+in the DSL build and nightly feature gates out of component crates.
 
 The [standard helpers](build/primitives.rs) use the same interface.
-[Native storage](../../witness-runtime/src/uint.rs) supports exponents
-0 through 16. Widths above 128 bits use fixed arrays of little-endian
-`u64` limbs. Shifts by at least the width return zero. Addition and
+[Native storage](../../witness-runtime/src/uint.rs) supports all integer widths
+from 1 through 65,536 bits. For example, `U<8>` is one byte and `U<64>` is one word. Widths above 128 bits use fixed arrays of little-endian
+`u64` limbs. For example, `U<21>` uses a `u32` and `U<129>` uses three limbs.
+The final limb has zeroes above the logical width. `from_words` discards
+high padding bits and arithmetic wraps at the logical width.
+Shifts by at least the width return zero. Addition and
 subtraction wrap. Integer operations with carries are generally nonlinear.
+
+The runtime uses the [pinned nightly](../../rust-toolchain.toml) to compute
+the scalar width and limb count at compile time. Six scalar layouts cover
+`bool` and the unsigned integers from `u8` through `u128`. One generic array
+layout covers wider values. WGC specializes helper and advice calls.
 
 ### Raw bytes
 
 For whole-byte values, use little-endian slices and give the output
-exponent at each mutable buffer's argument position.
+width in bits at each mutable buffer's argument position.
 
 ```rust
 #[affine]
@@ -583,7 +999,7 @@ pub fn reverse_bytes(input: &[u8], out: &mut [u8]) {
 }
 
 // In a component, request an eight-byte output.
-let reversed = b.apply(reverse_bytes, (x, 6));
+let reversed = b.apply(reverse_bytes, (x, 64));
 ```
 
 Each output starts as a zeroed, fixed-size stack array. Multiple buffers

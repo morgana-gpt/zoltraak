@@ -1,5 +1,5 @@
 //! Emit static, word-aligned strides for the standalone witness writer.
-use super::codegen::{Emitter, limbs};
+use super::codegen::Emitter;
 use super::*;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -21,7 +21,7 @@ impl BuiltProgram {
         let kernels = self.binary_definitions();
         let mut writers = String::new();
         for (id, component) in self.components.iter().enumerate() {
-            let mut emitter = Emitter::new(&component.ir, &mut writers, &kernels);
+            let mut emitter = Emitter::writer(&component.ir, &mut writers, &kernels);
             writeln!(emitter.out, "// {}", self.symbols[id]).unwrap();
             emit_writer(&mut emitter, component, id, &mut out);
         }
@@ -100,17 +100,23 @@ impl Output {
         }
     }
     fn assign(&mut self, bit: usize, x: AffineUN) {
-        let len = width(x.n);
+        let len = x.bits;
         assert!(
-            bit.checked_add(len).is_some_and(|end| end <= self.bits),
+            bit.checked_add(layout::slot_bits(len))
+                .is_some_and(|end| end <= self.bits),
             "WG2 store out of bounds"
         );
-        wiring::chunks(0, bit, len, |src, dst, mask| {
+        // Reserve the entire slot, but only generate terms for logical bits.
+        wiring::chunks(0, bit, layout::slot_bits(len), |_, dst, mask| {
             let shift = dst % 64;
             let store = &mut self.stores[dst / 64];
             let occupied = mask << shift;
             assert_eq!(store.mask & occupied, 0, "overlapping WG2 stores");
             store.mask |= occupied;
+        });
+        wiring::chunks(0, bit, len, |src, dst, mask| {
+            let shift = dst % 64;
+            let store = &mut self.stores[dst / 64];
             let mut piece = format!("v{}[{}]", x.id, src / 64);
             if src % 64 != 0 {
                 piece = format!("({piece} >> {})", src % 64);
@@ -186,21 +192,11 @@ fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
 
 fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mut String) {
     let outputs = outputs(c);
-    let mut loads = Vec::new();
-    let mut inputs = 0;
-    let mut advice = 0;
-    for &slot in &c.ir.inputs {
-        loads.push((slot, "inputs", inputs));
-        inputs += limbs(slot.expression);
-    }
-    for site in c.ir.advice.iter().filter(|s| s.decl.stateful) {
-        for &slot in &site.results {
-            loads.push((slot, "advice", advice));
-            advice += limbs(slot.expression);
-        }
-    }
+    let plan = c.ir.execution();
+    let inputs = plan.input_words;
+    let advice = plan.advice_words;
     writeln!(e.out, "#[allow(unused_variables, clippy::too_many_arguments)]\nfn write_{id}(inputs: &[u64; {inputs}], advice: &[u64; {advice}],").unwrap();
-    writeln!(dispatch, "            {id} => for &index in batch.indices {{\n                let r = &records[index];\n                write_{id}(r.inputs.as_slice().try_into().expect(\"wrong input length\"), r.advice.as_slice().try_into().expect(\"wrong advice length\"),").unwrap();
+    writeln!(dispatch, "            {id} => for &index in batch.indices {{\n                let r = &records[index];\n                write_{id}(r.inputs().try_into().expect(\"wrong input length\"), r.advice().try_into().expect(\"wrong advice length\"),").unwrap();
     let mut stores = Vec::new();
     for output in outputs.values() {
         output.check();
@@ -213,33 +209,19 @@ fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mu
         )
         .unwrap();
         for (i, store) in output.stores.iter().enumerate() {
-            let ready = store.pieces.iter().map(|(x, _)| x.id).max().unwrap();
+            let ready = store.pieces.iter().map(|(x, _)| x.id).max();
             stores.push((ready, &output.name, i, store));
         }
     }
     dispatch.push_str("                );\n            },\n");
     e.out.push_str(") {\n");
-    // IDs follow creation order. Bind recorded values before the first
-    // dependent store, even when physical packing rearranged the lanes.
-    loads.sort_by_key(|(slot, _, _)| slot.expression.id);
-    let mut loads = loads.into_iter().peekable();
+    // Keep stores near their producers. The emitter loads only reachable records.
     stores.sort_by_key(|s| s.0);
-    for (ready, name, i, store) in stores {
-        while loads
-            .peek()
-            .is_some_and(|(slot, _, _)| slot.expression.id <= ready)
-        {
-            let (slot, source, offset) = loads.next().unwrap();
-            let x = slot.expression;
-            if x.n < 6 {
-                writeln!(
-                    e.out,
-                    " assert_eq!({source}[{offset}] >> {}, 0, \"nonzero {source} padding\");",
-                    width(x.n)
-                )
-                .unwrap();
-            }
-            e.load(slot, source, offset);
+    for (_, name, i, store) in stores {
+        if store.pieces.is_empty() {
+            // A padded slot can contain whole unused words, e.g. U<129>.
+            writeln!(e.out, " {name}[{i}].write(0);").unwrap();
+            continue;
         }
         for &(x, _) in &store.pieces {
             e.require(x);
@@ -252,7 +234,6 @@ fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mu
             .join(" | ");
         writeln!(e.out, " {name}[{i}].write({rhs});").unwrap();
     }
-    assert!(loads.next().is_none());
     e.out.push_str("}\n");
 }
 
@@ -262,7 +243,7 @@ mod tests {
 
     #[test]
     fn rejects_gaps_overlaps_and_out_of_range_stores() {
-        let x = Builder::new(&(), &[4]).input(0);
+        let x = Builder::new(&(), &[16]).witness_input(0);
         for bit in [0, 8, 20] {
             assert!(
                 std::panic::catch_unwind(|| {

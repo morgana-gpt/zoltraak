@@ -28,9 +28,7 @@ impl BuiltProgram {
                     )
                     .unwrap();
                     for f in b.outputs() {
-                        formula(&mut out, width(f.n), &f.constant, &f.terms, |i| {
-                            i.to_string()
-                        });
+                        formula(&mut out, f.bits, &f.constant, &f.terms, |i| i.to_string());
                     }
                     out.push_str("]},\n");
                 }
@@ -38,15 +36,28 @@ impl BuiltProgram {
         }
         out.push_str("], components: &[\n");
         for (symbol, c) in self.symbols.iter().zip(&self.components) {
+            // Compact execution IDs to exclude all private nodes from the matrix IR.
+            let mut ids_by_node = vec![None; c.ir.exprs.len()];
+            for (next, (i, _)) in
+                c.ir.exprs
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| f.is_some())
+                    .enumerate()
+            {
+                ids_by_node[i] = Some(next);
+            }
+            let formula_id = |x: AffineUN| ids_by_node[x.id].expect("private value in matrix");
             let inputs: Vec<_> =
                 c.ir.inputs
                     .iter()
-                    .map(|&x| (c.witness.offset(x.location), width(x.location.n)))
+                    .filter_map(|&x| c.ir.input_source(x))
+                    .map(|x| (c.witness.offset(x.location), x.location.bits))
                     .collect();
             writeln!(out,"Component {{ symbol: {symbol:?}, witness_bits: {}, inputs: &{inputs:?}, applications: &[",c.witness.bits).unwrap();
             for app in c.applications() {
                 let def = ids[&Arc::as_ptr(&c.definitions()[app.definition])];
-                let args: Vec<_> = app.arguments.iter().map(|x| x.id).collect();
+                let args: Vec<_> = app.arguments.iter().map(|&x| formula_id(x)).collect();
                 writeln!(
                     out,
                     "Application {{ definition: {def}, arguments: &{args:?} }},"
@@ -54,8 +65,8 @@ impl BuiltProgram {
                 .unwrap();
             }
             out.push_str("], expressions: &[\n");
-            for f in &c.ir.exprs {
-                formula(&mut out, width(f.n), &f.constant, &f.terms, |s| match s {
+            for f in c.ir.exprs.iter().flatten() {
+                formula(&mut out, f.bits, &f.constant, &f.terms, |s| match s {
                     Source::Witness(w) => {
                         format!("Operand::Witness({})", c.witness.offset(w.location))
                     }
@@ -75,8 +86,8 @@ impl BuiltProgram {
                         out,
                         "RowBlock {{ row: {}, count: {}, abc: {:?} }},",
                         f.layout.offset(r[0].location) / bits,
-                        width(r[0].location.n) / bits,
-                        r.map(|x| x.expression.id)
+                        r[0].location.bits / bits,
+                        r.map(|x| formula_id(x.expression))
                     )
                     .unwrap();
                 }
@@ -87,7 +98,7 @@ impl BuiltProgram {
                 for t in &s.tuples {
                     let entries: Vec<_> = t
                         .iter()
-                        .map(|x| (s.layout.offset(x.location), x.expression.id))
+                        .map(|x| (s.layout.offset(x.location), formula_id(x.expression)))
                         .collect();
                     writeln!(out, "&{entries:?},").unwrap();
                 }

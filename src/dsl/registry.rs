@@ -93,10 +93,7 @@ pub struct RegisteredComponent {
 
 /// A component constructor can lower DSL operations or supply a prebuilt relation.
 pub enum ComponentDefinition<C> {
-    Build {
-        inputs: fn(&super::build::Builder<'_, C>) -> Vec<usize>,
-        build: fn(&mut super::build::Builder<'_, C>),
-    },
+    Build(fn(&C, super::build::BuildPass<'_>) -> super::build::BuiltComponent),
     Dsl(Definition),
     Native(NativeDefinition),
 }
@@ -390,7 +387,7 @@ impl<R: Copy> Target<'_, R> {
         let (root, _scope) = self.resolve()?;
         let definitions = self.specialize(&config).into_iter()
             .map(|(_, definition)| Ok(match definition {
-                ComponentDefinition::Build { .. } => return Err(Error::Description("use target.build for affine components".into())),
+                ComponentDefinition::Build(_) => return Err(Error::Description("use target.build for affine components".into())),
                 ComponentDefinition::Dsl(definition) => LinkComponent::Dsl(definition),
                 ComponentDefinition::Native(definition) => LinkComponent::Native(definition),
             }))
@@ -413,8 +410,8 @@ pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Buil
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
         let ctx = ctx.as_mut().expect("component requires linked registry");
-        let n = C::COMPONENT_ID_N;
-        let mut words = vec![0; (1usize << n).div_ceil(64)];
+        let n = C::COMPONENT_ID_BITS;
+        let mut words = vec![0; n.div_ceil(64)];
         ctx.handles = (0..ctx.ids.len()).map(|i| {
             words[0] = i as u64;
             builder.constant(n, &words)
@@ -426,49 +423,42 @@ impl<R: Copy> Target<'_, R> {
     pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::BuiltProgram>
     where R: BuildRegistry<C> {
         let (root, _scope) = self.resolve()?;
-        let n = C::COMPONENT_ID_N;
+        let n = C::COMPONENT_ID_BITS;
         let required = usize::BITS - self.registry.len().saturating_sub(1).leading_zeros();
-        if n > super::build::uint::MAX_N {
+        if n == 0 || n > super::build::uint::MAX_BITS {
             return Err(Error::Description(format!("unsupported component ID width U<{n}>")));
         }
-        if (1usize << n) < required as usize {
+        if n < required as usize {
             return Err(Error::Description("component ID width cannot represent registry".into()));
         }
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
         let mut construct = |entry: &RegisteredComponent, definition: &ComponentDefinition<C>, bits, ids| {
-            let ComponentDefinition::Build { inputs, build } = definition else {
+            let ComponentDefinition::Build(build) = definition else {
                 return Err(Error::Description(format!("{} requires the legacy compiler", entry.symbol)));
             };
-            let mut builder = super::build::Builder::new(config, &[]);
-            builder.slots.linked = true;
-            builder.slots.bits = bits;
-            builder.slots.ids = ids;
-            builder.allocate_inputs(&inputs(&builder));
-            bind_ids(&mut builder);
-            *builder.affine_cache() = std::mem::take(&mut cache);
-            build(&mut builder);
-            cache = std::mem::take(builder.affine_cache());
-            Ok(builder)
+            let mut slots = super::build::slots::Slots { linked: true, bits, ids, requests: Vec::new() };
+            let component = build(config, super::build::BuildPass { cache: &mut cache, slots: &mut slots });
+            Ok((component, slots.requests))
         };
         // Discover all endpoints before resolving forward references. Reuse
         // the first build directly for programs without named communication.
         let mut components = Vec::with_capacity(definitions.len());
         let mut declarations = Vec::with_capacity(definitions.len());
         for (entry, definition) in &definitions {
-            let mut b = construct(entry, definition, 0, Vec::new())?;
-            declarations.push((entry.id.0, std::mem::take(&mut b.slots.requests)));
-            components.push((entry.id.0, b.finish()));
+            let (component, requests) = construct(entry, definition, 0, Vec::new())?;
+            declarations.push((entry.id.0, requests));
+            components.push((entry.id.0, component));
         }
         let (bits, resolved) = super::build::slots::resolve(&declarations)?;
         if declarations.iter().any(|(_, requests)| !requests.is_empty()) {
             components.clear();
             for (((entry, definition), (_, expected)), ids) in definitions.iter().zip(declarations).zip(resolved) {
-                let b = construct(entry, definition, bits, ids)?;
-                if b.slots.requests != expected {
+                let (component, requests) = construct(entry, definition, bits, ids)?;
+                if requests != expected {
                     return Err(Error::Description(format!("slot declarations changed between passes in {}", entry.symbol)));
                 }
-                components.push((entry.id.0, b.finish()));
+                components.push((entry.id.0, component));
             }
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {

@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "arithmetic-program"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -230,6 +237,7 @@ dependencies = [
 name = "zoltraak-xtask"
 version = "0.1.0"
 dependencies = [
+ "arithmetic-program",
  "left_shift-program",
  "ping_pong-program",
  "ram-program",

@@ -22,14 +22,14 @@ pub fn access<T: RamAccess>(
     state.access(idx, read, write, time)
 }
 
-#[component(inputs = [5,6,6,5])]
+#[component(inputs = [32,64,64,32])]
 pub fn ram(b: &mut Builder) {
-    let [idx, read, write, time] = std::array::from_fn(|i| b.input(i));
-    let [previous, gap] = access::apply(b, [idx, read, write, time]);
+    let [idx, read, write, time] = std::array::from_fn(|i| b.witness_input(i));
+    let [previous, gap] = access::apply(b, [idx, read, write, time]).map(|v| b.to_wtns(v));
 
     // previous + gap + 1 = time. Recover carry-in from the sum bits.
     // carry-out is majority(previous, gap, carry-in), with no final overflow.
-    let one = b.constant(5, &[1]);
+    let one = b.constant(32, &[1]);
     let sum = b.apply(xor, (previous, gap));
     let carry = b.apply(xor, (sum, time));
     b.assert_and(carry, one, one);
@@ -41,18 +41,17 @@ pub fn ram(b: &mut Builder) {
 
     let before = b.apply(join, (idx, previous));
     let after = b.apply(join, (idx, time));
-    let memory = b.constant(6, &[MEMORY]);
-    let call = b.constant(6, &[CALL]);
+    let memory = b.constant(64, &[MEMORY]);
+    let call = b.constant(64, &[CALL]);
     b.right(&[memory, before, read]);
     b.left(&[memory, after, write]);
     b.right(&[call, id!(ram), idx, read, write, time]);
-    b.outputs(&[]);
 }
 
 #[advice(stateful)]
-pub fn visit<T: SpawnExt<6>>(
+pub fn visit<T: SpawnExt<64>>(
     state: &mut T,
-    target: U<6>,
+    target: U<64>,
     idx: u32,
     read: u64,
     write: u64,
@@ -63,29 +62,28 @@ pub fn visit<T: SpawnExt<6>>(
 
 #[component(inputs = [])]
 pub fn entry(b: &mut Builder) {
-    let memory = b.constant(6, &[MEMORY]);
-    let call = b.constant(6, &[CALL]);
+    let memory = b.constant(64, &[MEMORY]);
+    let call = b.constant(64, &[CALL]);
     for [idx, read, write, time] in [[1, 20, 30, 1], [1, 30, 40, 2]] {
         let args = [
             id!(ram),
-            b.constant(5, &[idx]),
-            b.constant(6, &[read]),
-            b.constant(6, &[write]),
-            b.constant(5, &[time]),
+            b.constant(32, &[idx]),
+            b.constant(64, &[read]),
+            b.constant(64, &[write]),
+            b.constant(32, &[time]),
         ];
         visit::apply(b, args);
         b.left(&[&[call][..], &args].concat());
     }
     // This fixture fixes both boundaries in the component itself.
     for (idx, (start, (end, time))) in INITIAL.into_iter().zip(FINAL).enumerate() {
-        let first = b.constant(6, &[idx as u64]);
-        let last = b.constant(6, &[idx as u64 | (u64::from(time) << 32)]);
-        let start = b.constant(6, &[start]);
-        let end = b.constant(6, &[end]);
+        let first = b.constant(64, &[idx as u64]);
+        let last = b.constant(64, &[idx as u64 | (u64::from(time) << 32)]);
+        let start = b.constant(64, &[start]);
+        let end = b.constant(64, &[end]);
         b.left(&[memory, first, start]);
         b.right(&[memory, last, end]);
     }
-    b.outputs(&[]);
 }
 
 pub struct Memory(pub [(u64, u32); 2]);
@@ -104,10 +102,10 @@ impl RamAccess for Memory {
         (previous, time - previous - 1)
     }
 }
-impl Spawn<6> for Memory {
+impl Spawn<64> for Memory {
     fn spawn<D: Dispatch>(
         &mut self,
-        target: U<6>,
+        target: U<64>,
         inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,

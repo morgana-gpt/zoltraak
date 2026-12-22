@@ -12,23 +12,14 @@ fn allocating(x: u64) -> u64 {
 fn main() {
     let (mut records, _) = witness::generate();
     let mut state = <program::Target as Program>::State::default();
-    records.extend(witness::wg1_at(
-        &mut state,
-        witness::id!(wg1::arithmetic),
-        &[7, 8, 1, 9],
-        &mut [0; 7],
-    ));
-    records.extend(witness::wg1_at(
-        &mut state,
-        witness::id!(wg1::widths),
-        &[1, 2, 3],
-        &mut [0],
-    ));
+    records
+        .extend(witness::wg1_at::<7>(&mut state, witness::id!(wg1::arithmetic), &[7, 8, 1, 9]).0);
+    records.extend(witness::wg1_at::<1>(&mut state, witness::id!(wg1::widths), &[1, 2, 3]).0);
     drop(state);
     for threads in [1, 2, 4, 8] {
         let prepared = writer::allocate(&records, threads, &writer::BalancedStaticScheduler);
         let result = guard::check(|| writer::write(prepared));
-        assert_eq!(result.images.witness.len(), 23);
+        assert_eq!(result.images.witness.len(), 20);
     }
 
     // Negative control through the same pure-advice adapter called by generated code.

@@ -28,7 +28,24 @@ fn discovery() {
     assert!(generated.contains("Target::inputs().as_ref()"));
     assert!(!generated.contains("ProgramConfig"));
     assert!(!generated.contains("ProgramState"));
-    assert!(generated.contains("Scheduler::run(PLANS"));
+    assert!(generated.contains("Scheduler::run_generated(PLANS"));
+    assert!(generated.contains("dispatcher.load_static("));
+    assert!(generated.contains("dispatcher.record_static("));
+    assert!(generated.contains("dispatcher.output_static("));
+    assert!(generated.contains("dispatcher.for_advice()"));
+    assert!(!generated.contains("dispatcher.advice("));
+    assert!(!generated.contains("frame.slots"));
+    let exchange =
+        fs::read_to_string(repo.join(".local/ping_pong-wg1-witness/src/lib.rs")).unwrap();
+    assert!(exchange.contains("continue_here()"));
+    assert!(!exchange.contains("scratch"));
+    assert!(exchange.contains("dispatcher.port(id,"));
+    assert!(!exchange.contains("publish(&[1])"));
+    let shift = fs::read_to_string(repo.join(".local/left_shift-wg1-witness/src/lib.rs")).unwrap();
+    assert!(shift.contains("pure_0(inputs,"));
+    assert!(shift.contains("::helpers::shift::lshift::invoke("));
+    assert!(!shift.contains("::helpers::shift::mask::invoke("));
+    assert!(!shift.contains("::zoltraak_witness_runtime::E"));
     assert!(!generated.contains("impl Spawn"));
     assert!(!generated.contains("pub struct Execution"));
     assert!(generated.contains("fn visit_0(state:&mut Execution"));
@@ -39,18 +56,19 @@ fn discovery() {
     assert!(!generated.contains("type ComponentId ="));
     assert_eq!(
         generated
-            .matches("::program::call::visit::invoke::<4,_>(")
+            .matches("::program::call::visit::invoke::<16,_>(")
             .count(),
         3
     );
-    assert_eq!(generated.matches("::pair::invoke::<4>(").count(), 1);
-    assert_eq!(generated.matches("::double::invoke(").count(), 1);
+    assert_eq!(generated.matches("::pair::invoke::<16>(").count(), 1);
+    // The two calls consume the same pure prerequisite in different tasklets.
+    assert_eq!(generated.matches("::double::invoke(").count(), 2);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
     assert!(generated.contains("::affine_kernels::kernel_"));
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
-    assert_eq!(kernels.matches("::split::native::<7,6>").count(), 1);
-    assert!(kernels.contains("::shift_down::native::<7>"));
-    for name in ["wg1", "ram", "left_shift", "ping_pong"] {
+    assert_eq!(kernels.matches("::split::native::<128,64,64>").count(), 1);
+    assert!(kernels.contains("::shift_down::native::<128>"));
+    for name in ["wg1", "ram", "left_shift", "ping_pong", "arithmetic"] {
         run(&[
             "test",
             "--locked",

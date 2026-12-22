@@ -4,11 +4,7 @@ use zoltraak_witness_runtime::{
 };
 
 fn record(component: usize) -> Instance {
-    Instance {
-        component,
-        inputs: vec![],
-        advice: vec![],
-    }
+    Instance::new(component, &[], &[])
 }
 
 #[test]
@@ -105,7 +101,10 @@ fn reject_overflow_before_allocating() {
 
 #[test]
 fn padded_instances_do_not_share_a_word() {
-    let component = rcs::dsl::build::Builder::new(&(), &[4, 6]).finish();
+    let mut b = rcs::dsl::build::Builder::new(&(), &[16, 64]);
+    b.witness_input(0);
+    b.witness_input(1);
+    let component = b.finish();
     assert_eq!(component.witness.bits, 80);
     let layout = Layout {
         witness: component.witness.stride_words,

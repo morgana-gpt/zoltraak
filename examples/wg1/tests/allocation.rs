@@ -24,7 +24,7 @@ fn allocate_after_discovery() {
     let (records, _) = witness::generate();
     let plan = writer::plan(&records);
     let mut storage = plan.allocate();
-    assert_eq!(storage.witness.len(), 13);
+    assert_eq!(storage.witness.len(), 12);
     assert_eq!(storage.boolean.each_ref().map(|s| s.len()), [2; 3]);
     assert!(storage.field.iter().all(|s| s.is_empty()));
     assert_eq!(storage.permutation.each_ref().map(|s| s.len()), [8, 9]);

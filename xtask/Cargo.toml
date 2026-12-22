@@ -10,4 +10,5 @@ rcs = { path = "..", default-features = false }
 program = { package = "wg1-program", path = "../examples/wg1/program" }
 ram_program = { package = "ram-program", path = "../examples/ram/program" }
 left_shift_program = { package = "left_shift-program", path = "../examples/left_shift/program" }
+arithmetic_program = { package = "arithmetic-program", path = "../examples/arithmetic/program" }
 ping_pong_program = { package = "ping_pong-program", path = "../examples/ping_pong/program" }

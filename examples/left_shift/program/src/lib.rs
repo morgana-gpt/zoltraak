@@ -1,62 +1,61 @@
 //! Variable left shift of a 64-bit word with a six-bit shift amount.
-use rcs::dsl::build::{primitives::*, *};
+use rcs::dsl::build::{
+    helpers::*,
+    primitives::{sign_ext_high, zero_ext_high},
+    *,
+};
 
-#[advice(pure)]
-pub fn mask(shift: u64) -> u64 {
-    assert!(shift < 64);
-    (1u64 << shift) - 1
-}
-
-#[affine]
-pub fn keep(value: u64) -> u64 {
-    !value.reverse_bits()
-}
-
-#[affine]
-pub fn selector<const N: usize>(shift: U<6>) -> U<N> {
-    let zero = U::<0>::from_words([0]).extend::<N>();
-    if shift.bit(N) { !zero } else { zero }
-}
-
-#[component(inputs = [6,6])]
+#[component(inputs = [64,64])]
 pub fn left_shift(b: &mut Builder) {
-    let (value, shift) = (b.input(0), b.input(1));
-    let high = b.constant(6, &[!63]);
-    let zero = b.constant(6, &[0]);
-    b.assert_and(shift, high, zero);
-    let [mask] = mask::apply(b, [shift]);
-
-    // Each shift bit fixes one half of the mask. Recurse on the other half.
-    let mut remaining = mask;
-    for i in (0..6).rev() {
-        let (lo, hi) = b.apply(split, remaining);
-        let bit = b.apply(selector, (shift, i));
-        let zero = b.constant(i, &[0]);
-        let not_lo = b.apply(not, lo);
-        let not_bit = b.apply(not, bit);
-        b.assert_and(bit, not_lo, zero);
-        b.assert_and(not_bit, hi, zero);
-        let halves = b.apply(xor, (lo, hi));
-        remaining = b.apply(xor, (halves, bit));
-    }
-    let zero = b.constant(0, &[0]);
-    b.assert_and(remaining, remaining, zero);
-
-    // In the polynomial basis, 1 + (1 + X) * mask = X^shift.
-    // Clear overflow before multiplication to stay in the low 64 bits.
-    let retain = b.apply(keep, mask);
-    let cleared = b.and(value, retain);
-    let wide = b.apply(zero_ext_high, (mask, 7));
-    let scaled = b.field_scale(wide, rcs::E::new(3, 0));
-    let one = b.constant(7, &[1, 0]);
-    let factor = b.apply(xor, (scaled, one));
-    let input = b.apply(zero_ext_high, (cleared, 7));
-    let product = b.field_mul(input, factor);
-    let (result, _) = b.apply(split, product);
+    let value = b.witness_input(0);
+    let shift = b.witness_input(1);
+    let result = checked_shl64(b, value, shift);
     b.outputs(&[result]);
 }
 
-component_registry!(COMPONENTS: [left_shift]);
+fn operations<C: Config>(b: &mut Builder<C>) {
+    let x = b.witness_input(0);
+    let count = b.witness_input(1);
+    let l = shl(b, x, count);
+    let r = shr(b, x, count);
+    let rl = rotate_left(b, x, count);
+    let rr = rotate_right(b, x, count);
+    b.outputs(&[l, r, rl, rr]);
+}
+
+#[component(inputs = [64,6])]
+pub fn six_bit(b: &mut Builder) {
+    operations(b);
+}
+
+#[component(inputs = [64,65])]
+pub fn long_count(b: &mut Builder) {
+    operations(b);
+}
+
+#[component(inputs = [5,4])]
+pub fn narrow(b: &mut Builder) {
+    operations(b);
+    let x = b.witness_input(0);
+    let zero = b.apply(zero_ext_high, (x, 64));
+    let sign = b.apply(sign_ext_high, (x, 64));
+    b.outputs(&[zero, sign]);
+}
+
+#[component(inputs = [65,8])]
+pub fn multiword(b: &mut Builder) {
+    operations(b);
+    let x = b.witness_input(0);
+    let sign = b.apply(sign_ext_high, (x, 129));
+    b.outputs(&[sign]);
+}
+
+#[component(inputs = [1,1])]
+pub fn single_bit(b: &mut Builder) {
+    operations(b);
+}
+
+component_registry!(COMPONENTS: [left_shift = 0, six_bit, long_count, narrow, multiword, single_bit]);
 
 pub struct Target;
 impl Program for Target {

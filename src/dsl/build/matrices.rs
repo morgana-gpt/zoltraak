@@ -36,7 +36,7 @@ pub struct Application {
 pub struct Component {
     pub symbol: &'static str,
     pub witness_bits: usize,
-    /// Physical bit ranges (offset, length) in input order.
+    /// Physical bit ranges (offset, length) of materialized inputs in input order.
     pub inputs: &'static [(usize, usize)],
     pub applications: &'static [Application],
     pub expressions: &'static [Formula<Operand>],

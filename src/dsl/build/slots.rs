@@ -38,14 +38,14 @@ pub(in crate::dsl) struct Slots {
     pub bits: usize,
 }
 
-impl<C> Builder<'_, C> {
+impl<C: super::Config> Builder<'_, C> {
     /// Declare a local endpoint or address a peer from the opposite direction.
-    /// Payload widths use the same exponents as component inputs. Repeated
+    /// Payload widths use the same bit counts as component inputs. Repeated
     /// declarations in a loop share a slot. This never emits a matrix row.
     pub fn slot(&mut self, slot: Slot, direction: Direction, widths: &[usize]) -> ResolvedSlot {
         assert!(self.slots.linked, "named slots require a registry build");
         for &n in widths {
-            super::width(n);
+            super::check_width(n);
         }
         let index = self.slots.requests.len();
         self.slots.requests.push(Request {

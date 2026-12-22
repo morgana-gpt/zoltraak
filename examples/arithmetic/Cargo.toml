@@ -1,0 +1,30 @@
+[package]
+name = "arithmetic-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "arithmetic-example"
+path = "main.rs"
+
+[features]
+no-alloc = []
+
+[dependencies]
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/arithmetic-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/arithmetic-wg2-witness" }
+
+[dev-dependencies]
+program = { package = "arithmetic-program", path = "program" }
+rcs = { path = "../..", default-features = false }
+affine-kernels = { path = "../../.local/arithmetic-affine-kernels", features = ["extract"] }
+
+[[bench]]
+name = "overhead"
+path = "baseline.rs"
+harness = false
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"

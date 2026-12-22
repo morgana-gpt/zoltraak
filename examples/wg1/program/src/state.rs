@@ -13,12 +13,12 @@ impl wg1::Log for ProgramState {
     }
 }
 
-const ID_N: usize = ProgramConfig::COMPONENT_ID_N;
+const ID_BITS: usize = ProgramConfig::COMPONENT_ID_BITS;
 
-impl Spawn<ID_N> for ProgramState {
+impl Spawn<ID_BITS> for ProgramState {
     fn spawn<D: Dispatch>(
         &mut self,
-        target: U<ID_N>,
+        target: U<ID_BITS>,
         inputs: &[u64],
         outputs: &[Port],
         dispatcher: &mut D,

@@ -61,7 +61,7 @@ impl Widths {
                 ))
             }
             Type::Path(p) if p.path.segments.last().unwrap().ident == "U" => {
-                let n = self.exponent(p, input)?;
+                let n = self.bit_count(p, input)?;
                 Ok((handle, parse_quote!(::rcs::dsl::build::affine::uint(#n))))
             }
             Type::Path(_) => {
@@ -150,7 +150,7 @@ pub fn expand(mut f: ItemFn, condition: Option<Expr>) -> Result<TokenStream> {
                 args.push(quote!(#af::Argument::OutputBuffer(#var)));
             } else {
                 types.push(parse_quote!(#dsl::AffineUN));
-                args.push(quote!(#af::Argument::Input(#af::bytes(#var.n()))));
+                args.push(quote!(#af::Argument::Input(#af::bytes(#var.bits()))));
                 setup.push(quote!(inputs.push(#var);));
             }
             continue;
@@ -182,7 +182,7 @@ pub fn expand(mut f: ItemFn, condition: Option<Expr>) -> Result<TokenStream> {
     let mut infer = vec![];
     for p in &widths.params {
         if let Some((_, x)) = widths.inferred.iter().find(|(k, _)| k == p) {
-            infer.push(quote!(let #p=#x.n();));
+            infer.push(quote!(let #p=#x.bits();));
         } else {
             names.push(p.clone());
             types.push(parse_quote!(usize));
@@ -209,7 +209,7 @@ pub fn expand(mut f: ItemFn, condition: Option<Expr>) -> Result<TokenStream> {
             type Args=#arg_ty;
             type Output=#result;
             #[allow(non_snake_case)]
-            fn bind<__Config>(b:&mut #dsl::Builder<__Config>,#pat:Self::Args)->Self::Output{
+            fn bind<__Config: #dsl::Config>(b:&mut #dsl::Builder<__Config>,#pat:Self::Args)->Self::Output{
                 #(#infer)*
                 #check
                 let mut inputs=Vec::new();

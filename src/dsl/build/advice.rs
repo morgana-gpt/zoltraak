@@ -4,7 +4,8 @@ use super::*;
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::Execution as __Execution;
 pub use zoltraak_witness_runtime::discovery::{
-    AdviceValue, Dispatch, Instance, Pending, Port, Scheduler, Sender, Spawn, SpawnExt, channel,
+    AdviceValue, Deliver, Destination, Dispatch, Instance, Lane, Plan, Port, Scheduler, Spawn,
+    SpawnExt,
 };
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{decode as decode_advice, encode as encode_advice};
@@ -22,70 +23,47 @@ pub struct Advice {
 pub(super) struct Site {
     pub decl: Advice,
     pub args: Vec<AffineUN>,
-    pub results: Vec<WitnessUN>,
+    pub results: Vec<Val>,
     pub deferred: bool,
-    pub local_inputs: Vec<usize>,
-    pub local_outputs: Vec<usize>,
 }
-impl<C> Builder<'_, C> {
+impl<C: super::Config> Builder<'_, C> {
     /// Used by the typed constructor emitted by #[advice].
     #[doc(hidden)]
     pub fn advise<const M: usize, const N: usize>(
         &mut self,
         decl: Advice,
-        args: [AffineUN; M],
+        args: [Val; M],
         inputs: [usize; M],
         outputs: [usize; N],
-    ) -> [AffineUN; N] {
-        for &n in &decl.widths {
-            assert!(n <= uint::MAX_N, "unsupported U<{n}> for {}", decl.path);
+    ) -> [Val; N] {
+        let args = args.map(|x| x.expression);
+        for &n in decl.widths.iter().chain(&inputs).chain(&outputs) {
+            assert!(
+                (1..=uint::MAX_BITS).contains(&n),
+                "unsupported U<{n}> for {}",
+                decl.path
+            );
         }
         for (&x, n) in args.iter().zip(inputs) {
             self.validate(x);
-            assert_eq!(x.n, n, "advice argument width for {}", decl.path);
+            assert_eq!(x.bits, n, "advice argument width for {}", decl.path);
         }
-        let results = std::array::from_fn(|i| self.witness(outputs[i]));
+        let results = std::array::from_fn(|i| self.private(outputs[i]));
         self.data.ir.advice.push(Site {
             decl,
             args: args.to_vec(),
             results: results.to_vec(),
             deferred: false,
-            local_inputs: vec![],
-            local_outputs: vec![],
         });
-        results.map(|x| x.expression)
+        results
     }
 }
 
-/// A linear handle passed between WG1 advice sites. It has no witness slot.
-pub struct Local<T> {
-    owner: usize,
-    index: usize,
-    marker: std::marker::PhantomData<T>,
-}
-impl<C> Builder<'_, C> {
+impl<C: super::Config> Builder<'_, C> {
     #[doc(hidden)]
-    pub fn take_local<T>(&self, local: Local<T>) -> usize {
-        assert_eq!(local.owner, self.owner, "foreign WG1 local");
-        local.index
-    }
-    #[doc(hidden)]
-    pub fn deferred_site(&mut self, inputs: Vec<usize>) {
+    pub fn deferred_site(&mut self) {
         let site = self.data.ir.advice.last_mut().unwrap();
         assert!(site.decl.stateful);
         site.deferred = true;
-        site.local_inputs = inputs;
-    }
-    #[doc(hidden)]
-    pub fn local<T>(&mut self) -> Local<T> {
-        let ir = &mut self.data.ir;
-        let index = ir.locals;
-        ir.locals += 1;
-        ir.advice.last_mut().unwrap().local_outputs.push(index);
-        Local {
-            owner: self.owner,
-            index,
-            marker: std::marker::PhantomData,
-        }
     }
 }

@@ -3,6 +3,10 @@
 This project uses a "circuits with branching" paradigm, which we call RCS (Recursive Constaint Systems) arithmetization. 
 Read the [paper](./paper.pdf) for the high-level mathematical description of the protocol.
 
+Use the nightly toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).
+Rustup selects it automatically from the repository directory. The witness
+runtime uses generic constants to choose storage for each integer width.
+
 ## Current layout
 
 RCS proves executions of Boolean and native-word R1CS components with ordinary

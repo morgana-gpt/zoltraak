@@ -9,6 +9,7 @@ mod kernels;
 pub mod programs;
 pub mod transcript;
 pub mod verifier;
+pub mod vspark;
 
 pub use description::{Component, Program, Statement};
 pub use error::{Error, Result};

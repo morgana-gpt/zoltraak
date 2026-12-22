@@ -1,12 +1,11 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, Port, SpawnExt, U, advice, channel, component,
-    component_registry, uint,
+    AdviceValue, Builder, Config, Port, SpawnExt, U, advice, component, component_registry, uint,
 };
 
 struct Ticket(u16);
 impl AdviceValue for Ticket {
-    const N: usize = 4;
+    const BITS: usize = 16;
     fn decode(words: &[u64]) -> Self {
         Self(!u16::decode(words))
     }
@@ -21,22 +20,22 @@ fn pair(x: &Alias, y: Ticket) -> [Ticket; 2] {
     [y, Ticket(x.0.wrapping_add(1))]
 }
 #[advice(pure)]
-fn lanes(x: U<8>, y: U<2>) -> (U<8>, U<2>, Ticket) {
+fn lanes(x: U<256>, y: U<4>) -> (U<256>, U<4>, Ticket) {
     (x << 65, !y, Ticket(12))
 }
 
 #[test]
 fn custom_values_preserve_ownership_and_encoding() {
-    let mut b = Builder::new(&(), &[4, 4, 8, 2]);
+    let mut b = Builder::new(&(), &[16, 16, 256, 4]);
     let args = [b.input(0), b.input(1)];
     let results = pair::apply(&mut b, args);
-    assert_eq!(results.map(|x| x.n()), [4, 4]);
+    assert_eq!(results.map(|x| x.bits()), [16, 16]);
     let (mut a, mut c) = ([0], [0]);
     pair::invoke([&[100], &[200]], [&mut a, &mut c]);
     assert_eq!((a, c), ([200], [99]));
 
     let args = [b.input(2), b.input(3)];
-    assert_eq!(lanes::apply(&mut b, args).map(|x| x.n()), [8, 2, 4]);
+    assert_eq!(lanes::apply(&mut b, args).map(|x| x.bits()), [256, 4, 16]);
     let mut big = [0; 4];
     lanes::invoke([&[1, 2, 3, 4], &[5]], [&mut big, &mut a, &mut c]);
     assert_eq!(big, [0, 2, 4, 6]);
@@ -46,7 +45,8 @@ fn custom_values_preserve_ownership_and_encoding() {
 
 struct TestConfig<const N: usize>;
 impl<const N: usize> Config for TestConfig<N> {
-    const COMPONENT_ID_N: usize = N;
+    type Metadata = ();
+    const COMPONENT_ID_BITS: usize = N;
     const FIELD_BITS: usize = 128;
 }
 
@@ -61,7 +61,7 @@ where
 }
 
 #[advice(stateful, config = C: Config)]
-fn echo<T: SpawnExt<N>, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_N)] x: U<N>) -> U<N> {
+fn echo<T: SpawnExt<N>, const N: usize>(_: &mut T, #[width(C::COMPONENT_ID_BITS)] x: U<N>) -> U<N> {
     x
 }
 
@@ -71,51 +71,51 @@ fn component_ids_follow_the_configured_width() {
         let mut b = Builder::new(&TestConfig::<N>, &[N]);
         let arg = b.input(0);
         let [x] = echo::apply(&mut b, [arg]);
-        assert_eq!(x.n(), N);
+        assert_eq!(x.bits(), N);
     }
-    check::<0>();
-    check::<4>();
-    check::<7>();
+    check::<1>();
+    check::<16>();
+    check::<128>();
     let mut out = [0; 2];
-    echo::invoke::<7, _>(&mut TestState, [&[7, 11]], [&mut out]);
+    echo::invoke::<128, _>(&mut TestState, [&[7, 11]], [&mut out]);
     assert_eq!(out, [7, 11]);
 }
 
 #[test]
 #[should_panic(expected = "advice argument width for echo input 0")]
 fn reject_wrong_component_id_width_during_build() {
-    let mut b = Builder::new(&TestConfig::<4>, &[6]);
+    let mut b = Builder::new(&TestConfig::<16>, &[64]);
     let arg = b.input(0);
     echo::apply(&mut b, [arg]);
 }
 
 #[advice(pure)]
-fn fold<const N: usize, const M: usize>(x: &U<N>, y: U<N>, z: U<M>) -> (U<{ N - 1 }>, U<M>) {
+fn fold<const N: usize, const M: usize>(x: &U<N>, y: U<N>, z: U<M>) -> (U<{ N / 2 }>, U<M>) {
     ((*x ^ y).low(), z)
 }
 
 #[test]
 fn specialize_multiple_widths_and_derived_outputs() {
-    let mut b = Builder::new(&(), &[7, 7, 3]);
+    let mut b = Builder::new(&(), &[128, 128, 8]);
     let args = [b.input(0), b.input(1), b.input(2)];
-    assert_eq!(fold::apply(&mut b, args).map(|x| x.n()), [6, 3]);
+    assert_eq!(fold::apply(&mut b, args).map(|x| x.bits()), [64, 8]);
     let (mut lo, mut z) = ([0], [0]);
-    fold::invoke::<7, 3, 6>([&[5, 8], &[3, 2], &[19]], [&mut lo, &mut z]);
+    fold::invoke::<128, 8, 64>([&[5, 8], &[3, 2], &[19]], [&mut lo, &mut z]);
     assert_eq!((lo, z), ([6], [19]));
 }
 
 #[test]
 #[should_panic(expected = "advice argument width")]
 fn reject_conflicting_width_bindings() {
-    let mut b = Builder::new(&(), &[6, 7, 3]);
+    let mut b = Builder::new(&(), &[64, 128, 8]);
     let args = [b.input(0), b.input(1), b.input(2)];
     fold::apply(&mut b, args);
 }
 
 #[test]
-#[should_panic(expected = "invalid width arithmetic")]
-fn reject_underflow_in_result_width() {
-    let mut b = Builder::new(&(), &[0]);
+#[should_panic(expected = "unsupported U<0>")]
+fn reject_zero_result_width() {
+    let mut b = Builder::new(&(), &[1]);
     let x = b.input(0);
     fold::apply(&mut b, [x; 3]);
 }
@@ -128,7 +128,7 @@ fn a1(_: &mut Builder) {}
 fn a2(_: &mut Builder) {}
 #[test]
 fn reject_registry_overflow_before_linking() {
-    let cfg = &TestConfig::<{ bool::N }>;
+    let cfg = &TestConfig::<{ bool::BITS }>;
     assert!(
         component_registry!(a0, a1,)
             .target(a0::ID)
@@ -144,14 +144,15 @@ fn reject_registry_overflow_before_linking() {
 }
 
 #[test]
-#[should_panic(expected = "nonzero advice padding")]
-fn reject_out_of_range_input() {
-    pair::invoke([&[65536], &[0]], [&mut [0], &mut [0]]);
+fn narrow_advice_inputs_ignore_padding() {
+    let (mut a, mut b) = ([0], [0]);
+    pair::invoke([&[65536 + 100], &[65536 + 200]], [&mut a, &mut b]);
+    assert_eq!((a, b), ([200], [99]));
 }
 
 struct Invalid;
 impl AdviceValue for Invalid {
-    const N: usize = 0;
+    const BITS: usize = 1;
     fn decode(_: &[u64]) -> Self {
         Self
     }
@@ -171,7 +172,7 @@ fn reject_bad_custom_encoding() {
     malformed::invoke([], [&mut [0]]);
 }
 
-#[component(inputs = [7, 6, 3])]
+#[component(inputs = [128, 64, 8])]
 fn mixed_widths(b: &mut Builder) {
     let [wide, narrow, tag] = [b.input(0), b.input(1), b.input(2)];
     let [a, x] = fold::apply(b, [wide, wide, tag]);
@@ -186,8 +187,8 @@ fn wg1_specializes_each_call_site_independently() {
         .build(&())
         .unwrap();
     let code = program.emit_wg1();
-    assert!(code.contains("::fold::invoke::<7,3,6>("));
-    assert!(code.contains("::fold::invoke::<6,3,5>("));
+    assert!(code.contains("::fold::invoke::<128,8,64>("));
+    assert!(code.contains("::fold::invoke::<64,8,32>("));
 }
 
 #[test]
@@ -196,29 +197,29 @@ fn reject_unsupported_id_lanes_before_wg1() {
     assert!(
         registry
             .target(a0::ID)
-            .build(&TestConfig::<{ uint::MAX_N + 1 }>)
+            .build(&TestConfig::<{ uint::MAX_BITS + 1 }>)
             .is_err()
     );
 }
 
-trait RamConfig {
-    const ADDRESS_N: usize;
-    const WORD_N: usize;
+trait RamConfig: Config {
+    const ADDRESS_BITS: usize;
+    const WORD_BITS: usize;
 }
-impl RamConfig for TestConfig<4> {
-    const ADDRESS_N: usize = 3;
-    const WORD_N: usize = 6;
+impl RamConfig for TestConfig<16> {
+    const ADDRESS_BITS: usize = 8;
+    const WORD_BITS: usize = 64;
 }
 
 #[advice(pure, config = Memory: RamConfig)]
 fn read_half<const A: usize, const V: usize>(
-    #[width(Memory::ADDRESS_N)] _: U<A>,
-    #[width(<Memory as RamConfig>::WORD_N - 1)] value: U<V>,
+    #[width(Memory::ADDRESS_BITS)] _: U<A>,
+    #[width(<Memory as RamConfig>::WORD_BITS / 2)] value: U<V>,
 ) -> U<V> {
     value
 }
 
-#[component(inputs = [C::ADDRESS_N, C::WORD_N - 1])]
+#[component(inputs = [C::ADDRESS_BITS, C::WORD_BITS / 2])]
 fn ram_read<C: RamConfig>(b: &mut Builder<C>) {
     let args = [b.input(0), b.input(1)];
     let [value] = read_half::apply(b, args);
@@ -229,27 +230,27 @@ fn ram_read<C: RamConfig>(b: &mut Builder<C>) {
 fn advice_config_stays_in_the_builder() {
     let program = component_registry!(ram_read,)
         .target(ram_read::ID)
-        .build(&TestConfig::<4>)
+        .build(&TestConfig::<16>)
         .unwrap();
     let code = program.emit_wg1();
-    assert!(code.contains("::read_half::invoke::<3,5>("));
+    assert!(code.contains("::read_half::invoke::<8,32>("));
     assert!(!code.contains("RamConfig"));
     let mut out = [0];
-    read_half::invoke::<3, 5>([&[9], &[42]], [&mut out]);
+    read_half::invoke::<8, 32>([&[9], &[42]], [&mut out]);
     assert_eq!(out, [42]);
 }
 
 #[test]
 #[should_panic(expected = "advice argument width for read_half input 1")]
 fn reject_wrong_width_from_program_specific_expression() {
-    let mut b = Builder::new(&TestConfig::<4>, &[3, 6]);
+    let mut b = Builder::new(&TestConfig::<16>, &[8, 64]);
     let args = [b.input(0), b.input(1)];
     read_half::apply(&mut b, args);
 }
 
 #[test]
 fn program_can_translate_a_target_or_answer_without_dispatch() {
-    use rcs::dsl::build::{__Execution, Dispatch, Spawn, state_extension};
+    use rcs::dsl::build::{Dispatch, Spawn, state_extension};
 
     #[state_extension]
     trait Counter {
@@ -267,10 +268,10 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
         }
     }
 
-    impl Spawn<4> for State {
+    impl Spawn<16> for State {
         fn spawn<D: Dispatch>(
             &mut self,
-            target: U<4>,
+            target: U<16>,
             inputs: &[u64],
             outputs: &[Port],
             dispatcher: &mut D,
@@ -280,32 +281,128 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
                     self.increment();
                     dispatcher.dispatch(1, inputs, outputs)
                 }
-                [99] => outputs[0].send(17u64),
+                [99] => dispatcher.write(outputs[0], |words| words[0] = 17),
                 _ => panic!("unexpected target"),
             }
         }
     }
 
-    struct Backend;
-    impl Dispatch for Backend {
-        fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
-            assert_eq!(component, 1);
-            outputs[0].publish(inputs);
-        }
-    }
+    use zoltraak_witness_runtime::discovery::{Lane, Plan, Scheduler};
+    static PLANS: &[Plan] = &[
+        Plan {
+            input_words: 0,
+            normalize: None,
+            outputs: &[],
+            recorded: &[
+                Lane {
+                    bits: 64,
+                    offset: 0,
+                    wake: &[],
+                },
+                Lane {
+                    bits: 64,
+                    offset: 1,
+                    wake: &[],
+                },
+            ],
+            advice_words: 2,
+            joins: &[],
+            groups: 1,
+        },
+        Plan {
+            input_words: 1,
+            normalize: None,
+            outputs: &[64],
+            recorded: &[],
+            advice_words: 0,
+            joins: &[],
+            groups: 1,
+        },
+    ];
+    let mut state = State(0);
+    let records = Scheduler::run(
+        PLANS,
+        &[(); 2],
+        &mut state,
+        0,
+        &[],
+        &mut [],
+        |state, c, _, id| {
+            if c == 0 {
+                state.increment();
+                for (i, target) in [42, 99].into_iter().enumerate() {
+                    state.spawn(
+                        U::<16>::from_words([target]),
+                        &[5],
+                        &[state.dispatcher.port(id, i)],
+                    );
+                }
+                assert_eq!(state.visits(), 2);
+            } else {
+                let x = state.dispatcher.inputs(id)[0];
+                state.dispatcher.output(id, 0, 0, &[x]);
+            }
+        },
+    );
+    assert_eq!(records[0].advice(), [5, 17]);
+    assert_eq!(records.len(), 2);
+}
 
-    fn run<T: Counter + SpawnExt<4>>(state: &mut T) {
-        state.increment();
-        let (tx, rx) = channel::<u64>();
-        state.spawn(U::from_words([42]), &[5u64], &[tx.into()]);
-        assert_eq!(rx.get(), Some(5));
-        let (tx, rx) = channel::<u64>();
-        state.spawn(U::from_words([99]), &[], &[tx.into()]);
-        assert_eq!(rx.get(), Some(17));
-        assert_eq!(state.visits(), 2);
+#[advice(stateful)]
+fn deferred_pair<const N: usize, S: rcs::dsl::build::Deliver>(
+    state: &mut S,
+    input: U<N>,
+    first: rcs::dsl::build::Destination<U<N>>,
+    second: rcs::dsl::build::Destination<U<{ N / 2 }>>,
+) {
+    state.deliver(first, input);
+    state.deliver(second, input.low());
+}
+
+#[test]
+fn destinations_specialize_like_ordinary_outputs() {
+    let mut b = Builder::new(&(), &[64]);
+    let x = b.input(0);
+    let pair = deferred_pair::apply(&mut b, [x]);
+    assert_eq!(pair.map(|x| x.bits()), [64, 32]);
+}
+
+#[advice(pure)]
+fn partial<const N: usize>(v: U<N>) -> U<N> {
+    !v
+}
+
+#[component(inputs = [3, 21, 65, 129])]
+fn private_widths(b: &mut Builder) {
+    for i in 0..4 {
+        let v = b.input(i);
+        let [result] = partial::apply(b, [v]);
+        b.outputs(&[result]);
     }
-    run(&mut __Execution {
-        state: &mut State(0),
-        dispatcher: &mut Backend,
-    });
+}
+
+#[test]
+fn private_widths_mask_the_last_limb() {
+    let program = component_registry!(private_widths)
+        .target(private_widths::ID)
+        .build(&())
+        .unwrap();
+    let code = program.emit_wg1();
+    assert_eq!(program.components[0].witness.bits, 0);
+    for (i, mask) in [(0, 7), (1, 2097151), (3, 1), (6, 1)] {
+        assert!(code.contains(&format!("words[{i}] &= {mask}u64;")));
+    }
+    let mut out = [0; 3];
+    partial::invoke::<129>([&[1, 2, u64::MAX]], [&mut out]);
+    assert_eq!(out, [!1, !2, 0]);
+    let mut narrow = [0];
+    partial::invoke::<21>([&[0]], [&mut narrow]);
+    assert_eq!(narrow, [(1 << 21) - 1]);
+}
+
+#[test]
+fn materializing_a_private_width_preserves_logical_bits() {
+    let mut b = Builder::new(&(), &[21]);
+    assert_eq!(b.witness_input(0).bits(), 21);
+    assert_eq!(b.finish().witness.bits, 32);
 }

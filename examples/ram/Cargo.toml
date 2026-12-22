@@ -19,3 +19,12 @@ writer = { package = "zoltraak-wg2-witness", path = "../../.local/ram-wg2-witnes
 program = { package = "ram-program", path = "program" }
 rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/ram-affine-kernels", features = ["extract"] }
+
+[[bench]]
+name = "overhead"
+path = "baseline.rs"
+harness = false
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"

@@ -8,13 +8,7 @@ fn records(counts: &[usize]) -> Vec<Instance> {
     counts
         .iter()
         .enumerate()
-        .flat_map(|(component, &n)| {
-            (0..n).map(move |_| Instance {
-                component,
-                inputs: vec![],
-                advice: vec![],
-            })
-        })
+        .flat_map(|(component, &n)| (0..n).map(move |_| Instance::new(component, &[], &[])))
         .collect()
 }
 

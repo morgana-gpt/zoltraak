@@ -1,4 +1,4 @@
-//! Build-time sized component declarations. Widths are base-two exponents.
+//! Build-time sized component declarations. Widths are bit counts.
 //! Programs use #[component(inputs = [..])] and the existing registry macros.
 pub mod affine;
 pub use zoltraak_witness_runtime::{U, uint};
@@ -6,43 +6,60 @@ mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
-pub use program::{BuiltProgram, Program};
+pub use program::{BuildPass, BuiltProgram, Program};
 mod export;
 pub mod matrices;
 mod matrix;
 pub(super) mod slots;
+pub mod vspark;
 pub use super::registry::BuildComponent;
 use crate::E;
 pub use crate::{component_registry, id, literal_id};
-pub use layout::{Layout, TargetLocation, Witness, WitnessLocation};
-use layout::{check, width};
+pub use layout::{Bag, Layout, Scope, TargetLocation, Witness, WitnessLocation};
+use layout::{check, check_width};
 pub use matrix::*;
 pub use slots::{Direction, ResolvedSlot, Slot};
 use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
-pub use zoltraak_dsl_macros::{advice, affine, builder_extension, component, state_extension};
+pub use zoltraak_dsl_macros::{
+    Metadata, advice, affine, builder_extension, component, scoped, state_extension,
+};
 mod advice;
 pub use advice::*;
 mod codegen;
 mod evaluate;
+mod execution;
+pub mod helpers;
 pub mod primitives;
 mod wg1;
 mod wg2;
 mod wiring;
 use std::sync::Arc;
 
+/// Emit an immutable WG1 initializer. The generated crate names this type Metadata.
+pub trait Metadata: Default + Sync + 'static {
+    fn initializer(&self) -> String;
+}
+impl Metadata for () {
+    fn initializer(&self) -> String {
+        "()".into()
+    }
+}
+
 /// Required build-time parameters for every program.
 pub trait Config {
-    /// Base-two exponent of the width of a registry index.
-    const COMPONENT_ID_N: usize;
+    type Metadata: Metadata;
+    /// Width of a registry index in bits.
+    const COMPONENT_ID_BITS: usize;
     /// Width in bits of the backend field encoding.
     const FIELD_BITS: usize;
 }
 
 impl Config for () {
-    const COMPONENT_ID_N: usize = 6;
+    type Metadata = ();
+    const COMPONENT_ID_BITS: usize = 64;
     const FIELD_BITS: usize = 128;
 }
 
@@ -50,13 +67,38 @@ impl Config for () {
 pub struct AffineUN {
     owner: usize,
     id: usize,
-    n: usize,
+    bits: usize,
 }
 impl AffineUN {
-    pub fn n(self) -> usize {
-        self.n
+    pub fn bits(self) -> usize {
+        self.bits
     }
 }
+/// A computation handle. Only the builder can expose its affine representation.
+/// A private value can feed advice and WG1 outputs without occupying W.
+/// Matrix operands require explicit materialization.
+///
+/// ```compile_fail
+/// use rcs::dsl::build::Builder;
+/// let mut b = Builder::new(&(), &[64]);
+/// let private = b.input(0);
+/// b.left(&[private]);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Val {
+    expression: AffineUN,
+}
+impl Val {
+    pub fn bits(self) -> usize {
+        self.expression.bits
+    }
+}
+impl From<AffineUN> for Val {
+    fn from(expression: AffineUN) -> Self {
+        Self { expression }
+    }
+}
+
 /// A slot in W and its identity expression, usable by later computations.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WitnessUN {
@@ -106,17 +148,30 @@ pub struct Family {
 
 #[derive(Debug, Default)]
 struct ComponentIr {
-    exprs: Vec<Expression>,
+    execution: std::sync::OnceLock<execution::ExecutionPlan>,
+    // Execution IDs are shared by WG1 and WG2. Private nodes have no matrix formula.
+    exprs: Vec<Option<Expression>>,
+    witnesses: Vec<WitnessUN>,
     defs: Vec<Arc<AffineDefinition>>,
     applications: Vec<AffineApplication>,
-    inputs: Vec<WitnessUN>,
+    inputs: Vec<Val>,
     products: Vec<Product>,
     advice: Vec<Site>,
-    locals: usize,
     outputs: Vec<AffineUN>,
+}
+impl ComponentIr {
+    fn input_source(&self, x: Val) -> Option<WitnessUN> {
+        let expr = self.exprs[x.expression.id].as_ref()?;
+        let Source::Witness(w) = expr.terms[0].source else {
+            unreachable!()
+        };
+        Some(w)
+    }
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
+    scopes: Vec<Scope>,
+    metadata: String,
     owner: usize,
     ir: ComponentIr,
     pub witness: Layout<Witness>,
@@ -124,7 +179,9 @@ pub struct BuiltComponent {
     pub field: Family,
     pub permutation: [Side; 2],
 }
-pub struct Builder<'cfg, C> {
+pub struct Builder<'cfg, C: Config> {
+    active_scope: usize,
+    metadata: C::Metadata,
     owner: usize,
     config: &'cfg C,
     pub(super) slots: slots::Slots,
@@ -133,19 +190,22 @@ pub struct Builder<'cfg, C> {
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     data: BuiltComponent,
 }
-impl<'cfg, C> Builder<'cfg, C> {
-    pub fn new(config: &'cfg C, inputs: &[usize]) -> Self
-    where
-        C: Config,
-    {
+impl<'cfg, C: Config> Builder<'cfg, C> {
+    /// Program-owned metadata, fresh for every component build pass.
+    pub fn metadata(&mut self) -> &mut C::Metadata {
+        &mut self.metadata
+    }
+    pub fn new(config: &'cfg C, inputs: &[usize]) -> Self {
         let field_bits = C::FIELD_BITS;
-        width(C::COMPONENT_ID_N);
+        check_width(C::COMPONENT_ID_BITS);
         assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         let mut b = Self {
+            active_scope: 0,
+            metadata: Default::default(),
             owner,
             config,
             slots: Default::default(),
@@ -153,6 +213,8 @@ impl<'cfg, C> Builder<'cfg, C> {
             cache: AffineCache::default(),
             applications: HashMap::new(),
             data: BuiltComponent {
+                scopes: Vec::new(),
+                metadata: String::new(),
                 owner,
                 ir: ComponentIr::default(),
                 witness: Layout::default(),
@@ -172,21 +234,48 @@ impl<'cfg, C> Builder<'cfg, C> {
 
     pub(super) fn allocate_inputs(&mut self, inputs: &[usize]) {
         for &n in inputs {
-            let x = self.witness(n);
+            let x = self.private(n);
             self.data.ir.inputs.push(x);
         }
     }
 
-    pub fn input(&self, i: usize) -> AffineUN {
-        self.data.ir.inputs[i].expression
+    pub fn input(&self, i: usize) -> Val {
+        self.data.ir.inputs[i]
+    }
+    fn private(&mut self, n: usize) -> Val {
+        check_width(n);
+        let id = self.data.ir.exprs.len();
+        self.data.ir.exprs.push(None);
+        Val {
+            expression: AffineUN {
+                owner: self.owner,
+                id,
+                bits: n,
+            },
+        }
+    }
+
+    /// Bind a private input or advice result to W once. Existing affine
+    /// expressions already have a representation over W and pass through.
+    pub fn to_wtns(&mut self, value: Val) -> AffineUN {
+        let x = value.expression;
+        self.validate(x);
+        if self.data.ir.exprs[x.id].is_none() {
+            self.allocate_source(x);
+        }
+        x
+    }
+    /// Explicit shorthand for materializing a component input.
+    pub fn witness_input(&mut self, i: usize) -> AffineUN {
+        self.to_wtns(self.input(i))
     }
     fn push(&mut self, n: usize, make: impl FnOnce(AffineUN) -> Expression) -> AffineUN {
         let x = AffineUN {
             owner: self.owner,
             id: self.data.ir.exprs.len(),
-            n,
+            bits: n,
         };
-        self.data.ir.exprs.push(make(x));
+        self.data.ir.exprs.push(Some(make(x)));
         x
     }
     fn validate(&self, x: AffineUN) {
@@ -195,40 +284,51 @@ impl<'cfg, C> Builder<'cfg, C> {
     fn equal(&self, a: AffineUN, b: AffineUN) {
         self.validate(a);
         self.validate(b);
-        assert_eq!(a.n, b.n, "width mismatch");
+        assert_eq!(a.bits, b.bits, "width mismatch");
     }
     pub fn constant(&mut self, n: usize, v: &[u64]) -> AffineUN {
         check(n, v);
         self.push(n, |_| Expression {
-            n,
+            bits: n,
             constant: v.to_vec(),
             terms: vec![],
         })
     }
     fn source(&mut self, n: usize, source: impl FnOnce(AffineUN) -> Source) -> AffineUN {
         self.push(n, |x| Expression {
-            n,
+            bits: n,
             constant: Vec::new(),
             terms: vec![AffineTerm {
                 source: source(x),
                 src_offset: 0,
                 dst_offset: 0,
-                length: width(n),
+                length: n,
             }],
         })
     }
-    fn witness(&mut self, n: usize) -> WitnessUN {
+    fn allocate_source(&mut self, expression: AffineUN) -> WitnessUN {
+        let n = expression.bits;
         let location = self.data.witness.allocate(n, Witness);
-        let expression = self.source(n, |expression| {
-            Source::Witness(WitnessUN {
-                location,
-                expression,
-            })
-        });
-        WitnessUN {
+        let w = WitnessUN {
             location,
             expression,
-        }
+        };
+        self.data.ir.exprs[expression.id] = Some(Expression {
+            bits: n,
+            constant: Vec::new(),
+            terms: vec![AffineTerm {
+                source: Source::Witness(w),
+                src_offset: 0,
+                dst_offset: 0,
+                length: n,
+            }],
+        });
+        self.data.ir.witnesses.push(w);
+        w
+    }
+    fn witness(&mut self, n: usize) -> WitnessUN {
+        let value = self.private(n);
+        self.allocate_source(value.expression)
     }
 
     #[doc(hidden)]
@@ -239,9 +339,9 @@ impl<'cfg, C> Builder<'cfg, C> {
     /// Multiply a complete E element by a build-time coefficient, without a product row.
     pub fn field_scale(&mut self, x: AffineUN, coefficient: E) -> AffineUN {
         self.validate(x);
-        assert_eq!(width(x.n), self.field_bits, "field scale width");
+        assert_eq!(x.bits, self.field_bits, "field scale width");
         match (coefficient.c0, coefficient.c1) {
-            (0, 0) => self.constant(x.n, &[0, 0]),
+            (0, 0) => self.constant(x.bits, &[0, 0]),
             (1, 0) => x,
             _ => {
                 let def = self.cache.scale(coefficient);
@@ -273,7 +373,7 @@ impl<'cfg, C> Builder<'cfg, C> {
 
         for (&x, &bits) in args.iter().zip(inputs) {
             self.validate(x);
-            assert_eq!(width(x.n), bits, "affine input width for {name}");
+            assert_eq!(x.bits, bits, "affine input width for {name}");
         }
         let defs = &mut self.data.ir.defs;
         let definition = defs
@@ -296,8 +396,8 @@ impl<'cfg, C> Builder<'cfg, C> {
             .map(|i| {
                 self.source(
                     match def.as_ref() {
-                        AffineDefinition::Binary(b) => b.output_bits[i].ilog2() as usize,
-                        AffineDefinition::FieldScale(_) => args[0].n,
+                        AffineDefinition::Binary(b) => b.output_bits[i],
+                        AffineDefinition::FieldScale(_) => args[0].bits,
                     },
                     |_| Source::Application(id, i),
                 )
@@ -309,10 +409,10 @@ impl<'cfg, C> Builder<'cfg, C> {
     fn product(&mut self, field: bool, x: AffineUN, y: AffineUN, z: Option<AffineUN>) -> AffineUN {
         self.equal(x, y);
         if field {
-            assert_eq!(width(x.n), self.field_bits)
+            assert_eq!(x.bits, self.field_bits)
         }
         let result = z.unwrap_or_else(|| {
-            let result = self.witness(x.n);
+            let result = self.witness(x.bits);
             self.data.ir.products.push(Product {
                 field,
                 operands: [x, y],
@@ -327,7 +427,7 @@ impl<'cfg, C> Builder<'cfg, C> {
             (&mut self.data.boolean, Image::Boolean)
         };
         // All three images use the same row offset, allocated just once.
-        let row = family.layout.allocate(x.n, image(0));
+        let row = family.layout.allocate(x.bits, image(0));
         family.rows.push(std::array::from_fn(|lane| TargetUN {
             location: TargetLocation {
                 image: image(lane),
@@ -350,6 +450,7 @@ impl<'cfg, C> Builder<'cfg, C> {
         self.product(true, x, y, Some(z));
     }
     pub fn finish(mut self) -> BuiltComponent {
+        self.data.metadata = self.metadata.initializer();
         self.data.witness.finish();
         self.data.boolean.layout.finish();
         self.data.field.layout.finish();
@@ -378,21 +479,13 @@ impl BuiltComponent {
     }
     pub fn expression(&self, x: AffineUN) -> &Expression {
         assert_eq!(self.owner, x.owner, "foreign component handle");
-        &self.ir.exprs[x.id]
+        self.ir.exprs[x.id]
+            .as_ref()
+            .expect("private value has no affine representation")
     }
     /// Allocations in W. Physical order is determined by the finalized layout.
     pub fn witnesses(&self) -> impl Iterator<Item = WitnessUN> + '_ {
-        self.ir
-            .inputs
-            .iter()
-            .copied()
-            .chain(
-                self.ir
-                    .advice
-                    .iter()
-                    .flat_map(|s| s.results.iter().copied()),
-            )
-            .chain(self.ir.products.iter().map(|p| p.result))
+        self.ir.witnesses.iter().copied()
     }
     /// Reference witness for components without advice or child results.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
@@ -403,7 +496,10 @@ impl BuiltComponent {
         assert_eq!(inputs.len(), self.ir.inputs.len());
         let mut w = vec![0; self.witness.stride_words];
         for (&x, v) in self.ir.inputs.iter().zip(inputs) {
-            self.witness.write(&mut w, x.location, v)
+            check(x.bits(), v);
+            if let Some(witness) = self.ir.input_source(x) {
+                self.witness.write(&mut w, witness.location, v)
+            }
         }
         let mut cache = evaluate::Evaluation::default();
         for &Product {

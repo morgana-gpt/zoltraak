@@ -26,7 +26,7 @@ impl BuiltProgram {
             assert!(
                 lanes
                     .iter()
-                    .map(|f| width(f.n))
+                    .map(|f| f.bits)
                     .eq(d.output_bits.iter().copied())
             );
             d.extracted.set(lanes).expect("already extracted");
@@ -70,10 +70,10 @@ impl BuiltProgram {
                     Argument::Constant { ty, value } => format!("{value}{ty}"),
                     Argument::OutputBuffer(n) => {
                         let name = format!("buf{}", bytes.len());
-                        writeln!(out, "let mut {name}=[0u8;{}];", width(*n) / 8).unwrap();
+                        writeln!(out, "let mut {name}=[0u8;{}];", *n / 8).unwrap();
                         bytes.push(format!(
                             "::rcs::dsl::build::uint::from_bytes::<{}>(&{name}),",
-                            width(*n).div_ceil(64)
+                            n.div_ceil(64)
                         ));
                         format!("&mut {name}")
                     }
@@ -139,10 +139,7 @@ fn input(shape: &Shape, lane: &mut usize) -> String {
     }
     match shape {
         UInt(n) => format!("::rcs::dsl::build::U::<{n}>::from_words(v{i})"),
-        Bytes(n) => format!(
-            "&::rcs::dsl::build::uint::to_bytes::<{}>(&v{i})",
-            width(*n) / 8
-        ),
+        Bytes(n) => format!("&::rcs::dsl::build::uint::to_bytes::<{}>(&v{i})", *n / 8),
         Scalar { ty, bits } => match bits {
             1 => format!("v{i}[0]!=0"),
             128 => format!("((v{i}[0] as u128)|((v{i}[1] as u128)<<64)) as {ty}"),

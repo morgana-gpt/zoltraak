@@ -5,12 +5,8 @@ use std::collections::HashSet;
 use std::fmt::Write;
 
 pub(super) fn limbs(x: AffineUN) -> usize {
-    width(x.n).div_ceil(64)
+    x.bits.div_ceil(64)
 }
-pub(super) fn words(xs: &[AffineUN]) -> usize {
-    xs.iter().copied().map(limbs).sum()
-}
-
 /// One per generated function. All caches live at code generation time.
 pub(super) struct Emitter<'a> {
     pub(super) g: &'a ComponentIr,
@@ -18,8 +14,8 @@ pub(super) struct Emitter<'a> {
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
-    products: HashMap<usize, Product>,
-    pure: HashMap<usize, usize>,
+    plan: &'a execution::ExecutionPlan,
+    writer: bool,
 }
 impl<'a> Emitter<'a> {
     pub(super) fn new(
@@ -27,34 +23,21 @@ impl<'a> Emitter<'a> {
         out: &'a mut String,
         kernels: &'a [&'a affine::BinaryDefinition],
     ) -> Self {
-        let products = g
-            .products
-            .iter()
-            .map(|&p| (p.result.expression.id, p))
-            .collect();
-        let mut pure = HashMap::new();
-        for (i, s) in g.advice.iter().enumerate() {
-            if !s.decl.stateful {
-                for x in &s.results {
-                    pure.insert(x.expression.id, i);
-                }
-            }
-        }
         Self {
             g,
             kernels,
             out,
-            products,
-            pure,
+            plan: g.execution(),
+            writer: false,
             defined: HashSet::new(),
             applications: HashSet::new(),
         }
     }
 
-    pub(super) fn load_port(&mut self, x: AffineUN, slot: usize) {
+    pub(super) fn load_advice(&mut self, x: AffineUN, lane: usize, start: usize) {
         writeln!(
             self.out,
-            " let v{}: [u64; {}] = frame.slots[{slot}].words().try_into().unwrap();",
+            " let v{}: [u64; {}] = unsafe {{ state.dispatcher.load_static(id,{lane},{start}) }};",
             x.id,
             limbs(x)
         )
@@ -62,9 +45,7 @@ impl<'a> Emitter<'a> {
         assert!(self.defined.insert(x.id));
     }
 
-    /// Bind a witness slot to a fixed-size local read from a packed limb slice.
-    pub(super) fn load(&mut self, slot: WitnessUN, source: &str, start: usize) {
-        let x = slot.expression;
+    fn load_saved(&mut self, x: AffineUN, source: &str, start: usize) {
         let end = start + limbs(x);
         writeln!(
             self.out,
@@ -73,7 +54,43 @@ impl<'a> Emitter<'a> {
             limbs(x)
         )
         .unwrap();
-        assert!(self.defined.insert(x.id), "duplicate witness producer");
+        assert!(self.defined.insert(x.id));
+    }
+
+    /// Bind a recorded value to a fixed-size local read from a packed limb slice.
+    pub(super) fn load(&mut self, slot: Val, source: &str, start: usize) {
+        self.load_saved(slot.expression, source, start);
+    }
+
+    pub(super) fn writer(
+        g: &'a ComponentIr,
+        out: &'a mut String,
+        kernels: &'a [&'a affine::BinaryDefinition],
+    ) -> Self {
+        Self {
+            writer: true,
+            ..Self::new(g, out, kernels)
+        }
+    }
+
+    /// Normalize externally supplied records once at the WG2 boundary.
+    fn load_record(&mut self, slot: Val, source: &str, offset: usize) {
+        let x = slot.expression;
+        if x.bits % 64 == 0 {
+            return self.load(slot, source, offset);
+        }
+        let mask = (1u64 << (x.bits % 64)) - 1;
+        let last = x.bits / 64;
+        let end = offset + limbs(x);
+        writeln!(
+            self.out,
+            " let mut v{}: [u64; {}] = {source}[{offset}..{end}].try_into().unwrap();",
+            x.id,
+            limbs(x)
+        )
+        .unwrap();
+        writeln!(self.out, " v{}[{last}] &= {mask}u64;", x.id).unwrap();
+        assert!(self.defined.insert(x.id));
     }
 
     pub(super) fn invoke(&mut self, s: &Site, state: Option<&str>) {
@@ -85,12 +102,12 @@ impl<'a> Emitter<'a> {
         let state_arg = state.map_or_else(String::new, |name| format!("{name},"));
         let mut inputs = String::new();
         for &x in &s.args {
-            self.require(x);
+            assert!(self.defined.contains(&x.id));
             write!(inputs, "&v{},", x.id).unwrap();
         }
         let mut outputs = String::new();
         if !s.deferred {
-            for &WitnessUN { expression: x, .. } in &s.results {
+            for &Val { expression: x } in &s.results {
                 writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
                 write!(outputs, "&mut v{},", x.id).unwrap();
             }
@@ -109,15 +126,12 @@ impl<'a> Emitter<'a> {
             write!(specialization, "::<{}>", args.join(",")).unwrap();
         }
         if s.deferred {
-            let locals = s
-                .local_inputs
-                .iter()
-                .map(|i| format!("frame.locals[{i}].take().unwrap(),"))
-                .collect::<String>();
-            writeln!(self.out," let (pending,locals) = ::{}::invoke{specialization}({state_arg}[{inputs}],[{locals}]);",s.decl.path).unwrap();
-            for (i, k) in s.local_outputs.iter().enumerate() {
-                writeln!(self.out, " frame.locals[{k}]=Some(locals[{i}].clone());").unwrap();
-            }
+            writeln!(
+                self.out,
+                " ::{}::invoke{specialization}({state_arg}[{inputs}],destinations);",
+                s.decl.path
+            )
+            .unwrap();
             return;
         }
         writeln!(
@@ -126,7 +140,7 @@ impl<'a> Emitter<'a> {
             s.decl.path
         )
         .unwrap();
-        for &WitnessUN { expression: x, .. } in &s.results {
+        for &Val { expression: x } in &s.results {
             assert!(self.defined.insert(x.id), "duplicate witness producer");
         }
     }
@@ -136,9 +150,6 @@ impl<'a> Emitter<'a> {
             return;
         }
         let app = &self.g.applications[id];
-        for &x in &app.arguments {
-            self.require(x)
-        }
         let native = match self.g.defs[app.definition].as_ref() {
             AffineDefinition::Binary(b) => b,
             AffineDefinition::FieldScale(k) => {
@@ -172,39 +183,49 @@ impl<'a> Emitter<'a> {
         if self.defined.contains(&x.id) {
             return;
         }
-        if let Some(&site) = self.pure.get(&x.id) {
-            self.invoke(&self.g.advice[site], None);
-            return;
+        use execution::Producer;
+        for &arg in &self.plan.dependencies[x.id] {
+            self.require(arg);
         }
-        let rhs = if let Some(&Product {
-            field,
-            operands: [a, b],
-            ..
-        }) = self.products.get(&x.id)
-        {
-            self.require(a);
-            self.require(b);
-            let (a, b) = (a.id, b.id);
-            if field {
-                format!(
-                    "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
-                )
-            } else {
-                let values = (0..limbs(x))
-                    .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                format!("[{values}]")
+        let rhs = match self.plan.producers[x.id] {
+            Producer::Input(_, offset) => {
+                assert!(self.writer, "WG1 missing input binding");
+                return self.load_record(x.into(), "inputs", offset);
             }
-        } else {
-            self.expression(x)
+            Producer::Stateful(lane) => {
+                assert!(self.writer, "WG1 missing advice binding");
+                return self.load_record(x.into(), "advice", self.plan.lanes[lane].1);
+            }
+            Producer::Pure(site) => return self.invoke(&self.g.advice[site], None),
+            Producer::Affine => self.expression(x),
+            Producer::Product(i) => {
+                let Product {
+                    field,
+                    operands: [a, b],
+                    ..
+                } = self.g.products[i];
+                let (a, b) = (a.id, b.id);
+                if field {
+                    format!(
+                        "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
+                    )
+                } else {
+                    let values = (0..limbs(x))
+                        .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!("[{values}]")
+                }
+            }
         };
         writeln!(self.out, " let v{}: [u64; {}] = {rhs};", x.id, limbs(x)).unwrap();
         self.defined.insert(x.id);
     }
 
     fn expression(&mut self, x: AffineUN) -> String {
-        let expr = &self.g.exprs[x.id];
+        let expr = self.g.exprs[x.id]
+            .as_ref()
+            .expect("missing private producer");
         let mut lanes = vec![Vec::new(); limbs(x)];
         for (i, &v) in expr.constant.iter().enumerate() {
             if v != 0 {
@@ -217,7 +238,7 @@ impl<'a> Emitter<'a> {
                     expression: wire, ..
                 }) => {
                     assert_ne!(wire, x, "missing witness producer");
-                    self.require(wire);
+                    assert!(self.defined.contains(&wire.id));
                     format!("v{}", wire.id)
                 }
                 Source::Application(id, lane) => {

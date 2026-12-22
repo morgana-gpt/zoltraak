@@ -8,8 +8,8 @@ fn write(prepared: writer::Prepared<'_>) -> writer::Witness {
     writer::write(prepared)
 }
 
-pub fn run(
-    discover: impl Fn() -> (Vec<Instance>, Vec<u64>),
+pub fn run<const M: usize>(
+    discover: impl Fn() -> (Vec<Instance>, [u64; M]),
     threads: usize,
     scheduler: &impl writer::Scheduler,
 ) {
@@ -29,7 +29,9 @@ pub fn run(
     for (index, record) in records.iter().enumerate() {
         println!(
             "instance {index}  component {}  inputs {:?}  stateful advice {:?}",
-            record.component, record.inputs, record.advice
+            record.component,
+            record.inputs(),
+            record.advice()
         );
     }
     println!("outputs {outputs:?}");
@@ -38,8 +40,8 @@ pub fn run(
     }
 }
 
-fn benchmark(
-    discover: impl Fn() -> (Vec<Instance>, Vec<u64>),
+fn benchmark<const M: usize>(
+    discover: impl Fn() -> (Vec<Instance>, [u64; M]),
     threads: usize,
     scheduler: &impl writer::Scheduler,
 ) {

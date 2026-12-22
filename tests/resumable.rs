@@ -1,34 +1,38 @@
-use zoltraak_witness_runtime::discovery::{Dispatch, Execution, Frame, Plan, Scheduler, channel};
+use zoltraak_witness_runtime::discovery::{
+    Deliver, Dispatch, Execution, Lane, Plan, Scheduler, Wake,
+};
 
 // A one-input component with one pending child result. The second group
 // publishes that result plus one. No Rust recursion on descent or return.
 static PLANS: &[Plan] = &[Plan {
-    inputs: &[6],
-    outputs: &[6],
-    slots: &[6],
-    recorded: 1,
-    locals: 0,
-    groups: &[&[], &[0]],
+    input_words: 1,
+    normalize: None,
+    outputs: &[64],
+    joins: &[],
+    advice_words: 1,
+    recorded: &[Lane {
+        bits: 64,
+        offset: 0,
+        wake: &[Wake {
+            group: 1,
+            counter: None,
+        }],
+    }],
+    groups: 2,
 }];
 
-fn countdown(
-    state: &mut Execution<'_, (), Scheduler>,
-    _: usize,
-    group: usize,
-    id: usize,
-    frame: &mut Frame,
-) {
+fn countdown(state: &mut Execution<'_, (), Scheduler>, _: usize, group: usize, id: usize) {
     if group == 0 {
-        let depth = frame.inputs[0];
-        let (send, receive) = channel::<u64>();
+        let depth = state.dispatcher.inputs(id)[0];
+        let dst = state.dispatcher.port(id, 0);
         if depth == 0 {
-            send.send(0);
+            state.deliver(dst.typed(), 0u64);
         } else {
-            state.dispatcher.dispatch(0, &[depth - 1], &[send.into()]);
+            state.dispatcher.dispatch(0, &[depth - 1], &[dst]);
         }
-        state.dispatcher.bind(id, frame, 0, receive.into());
     } else {
-        frame.outputs[0].send(frame.slots[0].words()[0] + 1);
+        let value = state.dispatcher.advice(id, 0).unwrap()[0] + 1;
+        state.dispatcher.output(id, 0, 0, &[value]);
     }
 }
 
@@ -38,12 +42,20 @@ fn deep_calls_use_a_bounded_native_stack() {
         .stack_size(128 * 1024)
         .spawn(|| {
             let mut output = [0];
-            let records = Scheduler::run(PLANS, &mut (), 0, &[20_000], &mut output, countdown);
+            let records = Scheduler::run(
+                PLANS,
+                &[(); PLANS.len()],
+                &mut (),
+                0,
+                &[20_000],
+                &mut output,
+                countdown,
+            );
             assert_eq!(output, [20_001]);
             assert_eq!(records.len(), 20_001);
             for (i, r) in records.iter().enumerate() {
-                assert_eq!(r.inputs, [20_000 - i as u64]);
-                assert_eq!(r.advice, r.inputs);
+                assert_eq!(r.inputs(), [20_000 - i as u64]);
+                assert_eq!(r.advice(), r.inputs());
             }
         })
         .unwrap()
@@ -53,76 +65,318 @@ fn deep_calls_use_a_bounded_native_stack() {
 #[test]
 #[should_panic(expected = "WG1 deadlock")]
 fn unresolved_dependency() {
-    Scheduler::run(PLANS, &mut (), 0, &[0], &mut [0], |_, _, _, _, _| {});
+    Scheduler::run(
+        PLANS,
+        &[(); PLANS.len()],
+        &mut (),
+        0,
+        &[0],
+        &mut [0],
+        |_, _, _, _| {},
+    );
 }
 #[test]
 #[should_panic(expected = "resolved twice")]
 fn duplicate_resolution() {
-    let (sender, _) = channel::<u64>();
-    sender.send(1);
-    sender.send(2);
+    Scheduler::run(
+        PLANS,
+        &[()],
+        &mut (),
+        0,
+        &[0],
+        &mut [0],
+        |state, _, _, id| {
+            let dst = state.dispatcher.port(id, 0);
+            state.deliver(dst.typed(), 1u64);
+            state.deliver(dst.typed(), 2u64);
+        },
+    );
 }
 
 #[test]
 fn reversed_publication_preserves_record_order_and_wakes_each_group_once() {
     static PLAN: &[Plan] = &[Plan {
-        inputs: &[],
+        input_words: 0,
+        normalize: None,
         outputs: &[],
-        slots: &[6, 6],
-        recorded: 2,
-        locals: 0,
-        groups: &[&[], &[0], &[1], &[0, 1]],
+        joins: &[2],
+        advice_words: 2,
+        recorded: &[
+            Lane {
+                bits: 64,
+                offset: 0,
+                wake: &[
+                    Wake {
+                        group: 1,
+                        counter: None,
+                    },
+                    Wake {
+                        group: 3,
+                        counter: Some(0),
+                    },
+                ],
+            },
+            Lane {
+                bits: 64,
+                offset: 1,
+                wake: &[
+                    Wake {
+                        group: 2,
+                        counter: None,
+                    },
+                    Wake {
+                        group: 3,
+                        counter: Some(0),
+                    },
+                ],
+            },
+        ],
+        groups: 4,
     }];
     let mut trace = Vec::new();
     let records = Scheduler::run(
         PLAN,
+        &[(); PLAN.len()],
         &mut trace,
         0,
         &[],
         &mut [],
-        |state, _, group, id, frame| {
+        |state, _, group, id| {
             state.state.push(group);
             if group == 0 {
-                let (first, x) = channel::<u64>();
-                let (second, y) = channel::<u64>();
-                state.dispatcher.bind(id, frame, 0, x.into());
-                state.dispatcher.bind(id, frame, 1, y.into());
-                second.send(20);
-                first.send(10);
+                for (k, v) in [(1, 20u64), (0, 10)] {
+                    state.deliver(state.dispatcher.port(id, k).typed(), v);
+                }
             }
         },
     );
     assert_eq!(trace, [0, 2, 1, 3]);
-    assert_eq!(records[0].advice, [10, 20]);
+    assert_eq!(records[0].advice(), [10, 20]);
 }
 
 #[test]
-fn nested_dispatch_checks_concrete_limb_count_and_padding() {
+fn nested_dispatch_checks_limb_count_and_normalizes_narrow_inputs() {
     static MULTI: &[Plan] = &[Plan {
-        inputs: &[7, 3],
+        input_words: 3,
+        normalize: Some(|words| words[2] &= 255),
         outputs: &[],
-        slots: &[],
-        recorded: 0,
-        locals: 0,
-        groups: &[&[]],
+        joins: &[],
+        advice_words: 0,
+        recorded: &[],
+        groups: 1,
     }];
     let run = |mut child: &[u64]| {
         Scheduler::run(
             MULTI,
+            &[(); MULTI.len()],
             &mut child,
             0,
             &[0, 0, 0],
             &mut [],
-            |state, _, _, _, frame| {
-                if frame.inputs[0] == 0 {
+            |state, _, _, id| {
+                if state.dispatcher.inputs(id)[0] == 0 {
                     state.dispatcher.dispatch(0, state.state, &[]);
                 }
             },
         )
     };
     let records = run(&[1, 2, 255]);
-    assert_eq!(records[1].inputs, [1, 2, 255]);
-    for bad in [&[1, 2][..], &[1, 2, 3, 4], &[1, 2, 256]] {
+    assert_eq!(records[1].inputs(), [1, 2, 255]);
+    assert_eq!(run(&[1, 2, 256])[1].inputs(), [1, 2, 0]);
+    for bad in [&[1, 2][..], &[1, 2, 3, 4]] {
         assert!(std::panic::catch_unwind(|| run(bad)).is_err());
     }
+}
+
+#[test]
+fn wide_reply_fans_out_to_multiple_destinations() {
+    static PLAN: &[Plan] = &[Plan {
+        input_words: 0,
+        normalize: None,
+        outputs: &[],
+        joins: &[],
+        advice_words: 4,
+        groups: 1,
+        recorded: &[
+            Lane {
+                bits: 128,
+                offset: 0,
+                wake: &[],
+            },
+            Lane {
+                bits: 128,
+                offset: 2,
+                wake: &[],
+            },
+        ],
+    }];
+    for mut early in [false, true] {
+        let records = Scheduler::run(
+            PLAN,
+            &[(); PLAN.len()],
+            &mut early,
+            0,
+            &[],
+            &mut [],
+            |state, _, _, id| {
+                let value = (19u128 << 64) | 7;
+                let order = if *state.state { [0, 1] } else { [1, 0] };
+                for k in order {
+                    state.deliver(state.dispatcher.port(id, k).typed(), value);
+                }
+            },
+        );
+        assert_eq!(records[0].advice(), [7, 19, 7, 19]);
+    }
+}
+
+#[test]
+#[should_panic(expected = "foreign WG1 destination")]
+fn stale_destination_cannot_write_to_another_run() {
+    let mut saved = None;
+    for _ in 0..2 {
+        Scheduler::run(
+            PLANS,
+            &[()],
+            &mut saved,
+            0,
+            &[0],
+            &mut [0],
+            |state, _, group, id| {
+                if group == 0 {
+                    let dst = *state.state.get_or_insert(state.dispatcher.port(id, 0));
+                    state.deliver(dst.typed(), 42u64);
+                } else {
+                    state.dispatcher.output(id, 0, 0, &[42]);
+                }
+            },
+        );
+    }
+}
+
+#[test]
+#[should_panic(expected = "wrong destination width")]
+fn destination_width_is_checked_before_writing() {
+    Scheduler::run(PLANS, &[()], &mut (), 0, &[0], &mut [0], |s, _, _, id| {
+        let _ = s.dispatcher.port(id, 0).typed::<u32>();
+    });
+}
+
+#[test]
+#[should_panic(expected = "nonzero WG1 padding")]
+fn bad_destination_padding_does_not_release_a_tasklet() {
+    static PLAN: &[Plan] = &[Plan {
+        input_words: 0,
+        normalize: None,
+        outputs: &[],
+        joins: &[],
+        groups: 1,
+        advice_words: 1,
+        recorded: &[Lane {
+            bits: 8,
+            offset: 0,
+            wake: &[],
+        }],
+    }];
+    Scheduler::run(PLAN, &[()], &mut (), 0, &[], &mut [], |s, _, _, id| {
+        let dst = s.dispatcher.port(id, 0);
+        s.dispatcher.write(dst, |words| words[0] = 256);
+    });
+}
+
+#[test]
+fn assignment_flags_span_multiple_words() {
+    const N: usize = usize::BITS as usize + 1;
+    static PLAN: &[Plan] = &[Plan {
+        input_words: 0,
+        normalize: None,
+        outputs: &[64; N],
+        joins: &[],
+        groups: 1,
+        advice_words: 0,
+        recorded: &[],
+    }];
+    let mut output = [0; N];
+    Scheduler::run(PLAN, &[()], &mut (), 0, &[], &mut output, |s, _, _, id| {
+        for i in (0..N).rev() {
+            s.dispatcher.output(id, i, i, &[i as u64]);
+        }
+    });
+    assert_eq!(output, std::array::from_fn(|i| i as u64));
+}
+
+const WIDE: Plan = Plan {
+    input_words: 0,
+    normalize: None,
+    outputs: &[],
+    joins: &[],
+    groups: 1,
+    advice_words: 2,
+    recorded: &[Lane {
+        bits: 128,
+        offset: 0,
+        wake: &[],
+    }],
+};
+
+#[test]
+fn unwinding_a_partial_fill_does_not_publish_or_leak_it() {
+    let records = Scheduler::run(&[WIDE], &[()], &mut (), 0, &[], &mut [], |s, _, _, id| {
+        let dst = s.dispatcher.port(id, 0);
+        let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            s.dispatcher.write(dst, |words| {
+                words[1] = 99;
+                panic!("aborted advice");
+            });
+        }));
+        assert!(failed.is_err());
+        assert_eq!(s.dispatcher.advice(id, 0), None);
+        s.dispatcher.write(dst, |words| words[0] = 42);
+        assert_eq!(s.dispatcher.advice(id, 0).unwrap(), [42, 0]);
+    });
+    assert_eq!(records[0].advice(), [42, 0]);
+}
+
+#[test]
+#[should_panic(expected = "incomplete WG1 advice layout")]
+fn missing_lane_cannot_publish_an_uninitialized_suffix() {
+    static BAD: &[Plan] = &[Plan {
+        advice_words: 3,
+        ..WIDE
+    }];
+    Scheduler::run(BAD, &[()], &mut (), 0, &[], &mut [], |s, _, _, id| {
+        s.dispatcher.record(id, 0, &[1, 2]);
+    });
+}
+
+#[test]
+#[should_panic(expected = "unpublished WG1 lane")]
+fn incorrect_tasklet_accounting_cannot_publish_an_unwritten_lane() {
+    Scheduler::run(&[WIDE], &[()], &mut (), 0, &[], &mut [], |s, _, _, _| {
+        assert!(s.dispatcher.continue_here());
+    });
+}
+
+#[test]
+#[should_panic(expected = "noncontiguous WG1 advice layout")]
+fn overlapping_lanes_cannot_hide_a_hole() {
+    static BAD: &[Plan] = &[Plan {
+        recorded: &[
+            Lane {
+                bits: 64,
+                offset: 0,
+                wake: &[],
+            },
+            Lane {
+                bits: 64,
+                offset: 0,
+                wake: &[],
+            },
+        ],
+        ..WIDE
+    }];
+    Scheduler::run(BAD, &[()], &mut (), 0, &[], &mut [], |s, _, _, id| {
+        s.dispatcher.record(id, 0, &[1]);
+        s.dispatcher.record(id, 1, &[2]);
+    });
 }
