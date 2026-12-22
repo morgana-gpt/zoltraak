@@ -1,5 +1,6 @@
 //! Native/bit scatter with instance-low columns. Only actual local prefixes
 //! and actual instances are stored, including in heterogeneous programs.
+mod words;
 use super::*;
 use crate::verifier::shape::offset;
 use primitives::bit_fold::{BLOCK, BitFold};
@@ -45,8 +46,27 @@ impl Values {
         }
     }
 }
+pub(super) enum Packed<'a> {
+    Generated(generated::Generated<'a>),
+    Words(words::Words<'a>),
+}
+
+impl Packed<'_> {
+    pub fn groups(&self) -> usize {
+        match self {
+            Self::Generated(g) => g.groups(),
+            Self::Words(w) => w.groups(),
+        }
+    }
+    pub fn boolean(&self, row: usize, channel: usize) -> Vec<u64> {
+        match self {
+            Self::Generated(g) => g.boolean(row, channel),
+            Self::Words(w) => w.boolean(row, channel),
+        }
+    }
+}
 pub(super) struct Part<'a> {
-    pub generated: Option<generated::Generated<'a>>,
+    pub packed: Option<Packed<'a>>,
     pub n: usize,
     pub input: Vec<Column>,
     pub channels: [Vec<Values>; 6],
@@ -225,6 +245,7 @@ impl Map {
 }
 pub(in crate::verifier) struct PreparedMaps {
     components: Vec<[Vec<Map>; 8]>,
+    plans: Vec<Option<words::Plans>>,
 }
 impl PreparedMaps {
     fn new(key: &Verifier) -> Self {
@@ -264,7 +285,10 @@ impl PreparedMaps {
                 })
             })
             .collect();
-        Self { components }
+        Self {
+            components,
+            plans: words::compile(&key.program),
+        }
     }
 }
 impl PreparedMaps {
@@ -376,13 +400,15 @@ impl PreparedMaps {
         }
     }
 }
-pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Vec<Part<'a>> {
+pub(super) fn scatter<'a>(s: &Shape<'a>, source: &[u64], wg2: Option<Wg2<'a>>) -> Vec<Part<'a>> {
     let maps = s.key.maps.get_or_init(|| PreparedMaps::new(s.key));
     let mut width = vec![0; s.program.components.len()];
+    let mut tiles = vec![vec![]; width.len()];
     for tile in &s.header.tiles {
         let x = tile.local.offset as usize + (1 << tile.local.free_bits);
         let i = tile.component as usize;
         width[i] = width[i].max(x);
+        tiles[i].push(tile);
     }
     let mut parts = s
         .program
@@ -391,11 +417,20 @@ pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Ve
         .enumerate()
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
-            let generated = wg2.filter(|_| !c.keccak).map(|w| w.component(i));
+            let packed = if let Some(w) = wg2.filter(|_| !c.keccak) {
+                Some(Packed::Generated(w.component(i)))
+            } else if let Some(plan) = &maps.plans[i]
+                && tiles[i].iter().all(|t| s.program.whole_word(t))
+            {
+                Some(Packed::Words(words::Words::new(
+                    plan, &tiles[i], width[i], n, source,
+                )))
+            } else {
+                None
+            };
             Part {
-                generated,
                 n,
-                input: (0..if n == 0 || generated.is_some() {
+                input: (0..if n == 0 || packed.is_some() {
                     0
                 } else {
                     width[i]
@@ -403,11 +438,10 @@ pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Ve
                     .map(|x| Column::new(c.view_at(x as u64), 0))
                     .collect(),
                 channels: std::array::from_fn(|j| {
-                    if let Some(images) = generated {
-                        return if j < 3 && n != 0 {
-                            images.field_rows(j)
-                        } else {
-                            vec![]
+                    if let Some(images) = &packed {
+                        return match images {
+                            Packed::Generated(g) if j < 3 && n != 0 => g.field_rows(j),
+                            _ => vec![],
                         };
                     }
                     (0..if n == 0 {
@@ -418,6 +452,7 @@ pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Ve
                         .map(|_| Values::zero((3..6).contains(&j), 0))
                         .collect()
                 }),
+                packed,
             }
         })
         .collect::<Vec<_>>();
@@ -518,7 +553,7 @@ pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Ve
         maps.components
             .iter()
             .enumerate()
-            .filter(|(c, _)| parts[*c].n != 0 && parts[*c].generated.is_none())
+            .filter(|(c, _)| parts[*c].n != 0 && parts[*c].packed.is_none())
             .flat_map(|(c, chs)| {
                 chs[..6].iter().enumerate().flat_map(move |(j, rows)| {
                     rows.iter().enumerate().map(move |(r, f)| (c, j, r, f))
@@ -553,15 +588,25 @@ impl InstanceProjection {
 
     // Project ordinary WG2 words only at opening time. Fold one 64 x 256
     // rectangle in cache instead of allocating a heap vector for every bit.
-    fn frames(&self, frames: &[u64], width: usize) -> Vec<F128> {
+    fn frames(
+        &self,
+        n: usize,
+        width: usize,
+        read: impl Fn(usize, usize) -> u64 + Sync,
+    ) -> Vec<F128> {
+        if n == 0 {
+            return vec![];
+        }
         let mut out = vec![F128::ZERO; 64 * width];
         parallel::chunks_mut(&mut out, 64, |word, dst| {
-            for (i, group) in frames.chunks(256 * width).enumerate() {
+            for i in 0..n.div_ceil(256) {
                 let mut rows = [[0u8; 32]; 64];
-                for (j, block) in group.chunks(64 * width).enumerate() {
+                let count = (n - i * 256).min(256);
+                for j in 0..count.div_ceil(64) {
                     let mut plane = [0u64; 64];
-                    for (v, row) in plane.iter_mut().zip(block.chunks_exact(width)) {
-                        *v = row[word];
+                    let first = i * 256 + j * 64;
+                    for (k, v) in plane.iter_mut().take(n - first).enumerate() {
+                        *v = read(first + k, word);
                     }
                     donor::__generic::transpose64(&mut plane);
                     for (row, value) in rows.iter_mut().zip(plane) {
@@ -652,12 +697,13 @@ impl Part<'_> {
         map.columns(&cols[..cols.len().min(width)], self.n)
     }
     pub fn projections(&self, eq: &[F128], map: &InstanceProjection, limit: usize) -> Vec<F128> {
-        if let Some(g) = self.generated {
-            let (frames, width) = g.frames();
-            return if frames.is_empty() {
-                vec![]
-            } else {
-                map.frames(frames, width)
+        if let Some(input) = &self.packed {
+            return match input {
+                Packed::Generated(g) => {
+                    let (frames, width) = g.frames();
+                    map.frames(self.n, width, |i, j| frames[i * width + j])
+                }
+                Packed::Words(w) => map.frames(self.n, w.columns.len(), |i, j| w.columns[j][i]),
             };
         }
         let columns = &self.input[..self.input.len().min(limit)];
@@ -715,6 +761,7 @@ mod tests {
                 });
                 let maps = PreparedMaps {
                     components: vec![component],
+                    plans: vec![None],
                 };
                 // Some referenced columns lie beyond the written local prefix.
                 let input = (0..80)
@@ -731,7 +778,7 @@ mod tests {
                     })
                     .collect();
                 let part = Part {
-                    generated: None,
+                    packed: None,
                     n,
                     input,
                     channels: Default::default(),
