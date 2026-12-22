@@ -9,7 +9,9 @@ license = "MIT OR Apache-2.0"
 description = "Recursive constraint systems over Boolean component circuits"
 
 [features]
-default = ["prover"]
+default = ["prover", "rs64-gfni"]
+# Runtime detection keeps the portable kernel available on every machine.
+rs64-gfni = ["prover"]
 prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing"]
 profile-verifier = ["dep:tracing"]
 legacy-dsl = ["zoltraak-dsl-macros/legacy-dsl", "zoltraak-witness-runtime/legacy-dsl"]
