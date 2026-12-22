@@ -1,4 +1,4 @@
-//! Prover kernels for the Reed-Solomon packing of 64 instances.
+//! Prover kernels for the Reed-Solomon packing of 64 adjacent component rows.
 use super::*;
 use crate::verifier::rs64::{INNER, LOW, MESSAGE, bytes, inner};
 use std::sync::OnceLock;
@@ -338,7 +338,7 @@ fn portable_message(
         .collect()
 }
 
-/// Each pack's three operands at the instance weights `mu`.
+/// Each pack's three operands at the local row weights `mu`.
 pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     assert_eq!(mu.len(), 1 << LOW);
     let mut table = vec![F128::ZERO; 8 << 8];
@@ -361,7 +361,7 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     })
 }
 
-/// For each instance of a pack, the weighted sum of its operand bits over
+/// For each lane of a pack, the weighted sum of its operand bits over
 /// rows and packs: `scale(row) * packs[pack]` times the bit.
 ///
 /// A word adds its weight to one bucket per byte, and the buckets are split

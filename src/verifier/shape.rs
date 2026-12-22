@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 pub enum BooleanBackend {
     Ordinary,
     Rmfe16,
+    /// Reed–Solomon packing across adjacent Boolean rows of each instance.
+    /// Keccak retains its own RMFE projection and round schedule.
+    Rs64Component,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Profile {
@@ -25,7 +28,7 @@ impl Default for Profile {
             y_max: 24,
             z_max: 16,
             chunk_bits: 8,
-            boolean: BooleanBackend::Ordinary,
+            boolean: BooleanBackend::Rs64Component,
         }
     }
 }
@@ -155,6 +158,7 @@ impl Program {
                 && p.chunk_bits > 0
                 && self.input_bits <= p.x_max
                 && self.output_bits <= p.x_max
+                && (p.boolean != BooleanBackend::Rs64Component || self.output_bits >= 6)
                 && self.z() <= usize::from(p.z_max),
             "tiled profile widths",
         )?;

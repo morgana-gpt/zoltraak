@@ -127,6 +127,12 @@ fn permutation(backend: BooleanBackend, damaged: bool) {
     }
 }
 #[test]
+fn checkpointed_keccak_with_rs64_r1cs() {
+    permutation(BooleanBackend::Rs64Component, false);
+    permutation(BooleanBackend::Rs64Component, true);
+}
+
+#[test]
 fn checkpointed_keccak_with_ordinary_r1cs() {
     permutation(BooleanBackend::Ordinary, false);
 }
@@ -332,7 +338,11 @@ fn two_component(
 
 #[test]
 fn mixed_views_batched_rounds_and_accumulation() {
-    for backend in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
+    for backend in [
+        BooleanBackend::Ordinary,
+        BooleanBackend::Rmfe16,
+        BooleanBackend::Rs64Component,
+    ] {
         let (v, st, h, w) = two_component(backend);
         let p = v.prove(&st, &h, &w).unwrap();
         let q = v.verify_core(&st, &h, &p).unwrap();
@@ -408,7 +418,7 @@ fn initial_support_includes_affine_only_components() {
     let p = Program {
         profile: Profile::default(),
         input_bits: 0,
-        output_bits: 1,
+        output_bits: 6,
         tuple_words: 2,
         components: vec![Component {
             boolean_words: None,
@@ -464,7 +474,11 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     keccak256::keccak_f(&mut output);
     let frame = [output, input].concat();
     let statement = entry_statement(vec![1, 1], vec![]);
-    for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
+    for boolean in [
+        BooleanBackend::Ordinary,
+        BooleanBackend::Rmfe16,
+        BooleanBackend::Rs64Component,
+    ] {
         let verifier = verifier::Verifier::new(
             verifier::Program::from_rcs(
                 &program,
@@ -498,7 +512,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
     let p = Program {
         profile: Profile::default(),
         input_bits: 1,
-        output_bits: 2,
+        output_bits: 6,
         tuple_words: 3,
         components: vec![Component {
             boolean_words: None,

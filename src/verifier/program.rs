@@ -18,7 +18,11 @@ impl Program {
         let mut components = Vec::new();
         let mut tensor = Vec::new();
         let mut max_input = 0;
-        let mut max_output = 0;
+        let mut max_output = if profile.boolean == BooleanBackend::Rs64Component {
+            64
+        } else {
+            0
+        };
         for (id, c) in rcs.components.iter().enumerate() {
             let view = if matches!(c.relation, Relation::FieldR1cs { .. }) {
                 View::Word
