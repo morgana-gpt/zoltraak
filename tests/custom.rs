@@ -1,0 +1,45 @@
+use rcs::dsl::build::{custom::keccak, *};
+
+#[component(wtns_inputs = [1600])]
+fn apply(b: &mut Builder) {
+    let result = b.keccak_f(id!(keccak), b.wtns_input(0));
+    b.wtns_return([result]);
+}
+
+#[test]
+fn custom_component_has_only_a_boundary_frame() {
+    let built = component_registry!(apply, keccak)
+        .target(apply::ID)
+        .build(&())
+        .unwrap();
+    let k = &built.components[1];
+    assert_eq!(k.custom(), Some(CustomComponent::Keccak));
+    assert_eq!(k.frame_words(), 50);
+    assert_eq!(k.witnesses().count(), 0);
+    assert!(k.boolean.rows.is_empty());
+    assert!(k.permutation.iter().all(|side| side.tuples.is_empty()));
+    assert!(!built.emit_wg2().contains("evaluate_keccak"));
+    let p = built.lower_sparse(Default::default()).unwrap();
+    assert_eq!(p.components[1].slots, [0, 1]);
+    assert!(p.components[1].keccak);
+    assert!(p.tensor.iter().all(|e| e.component == 0));
+    assert_eq!(p.tuple_words, 52);
+}
+
+#[test]
+#[should_panic(expected = "custom component has DSL witnesses")]
+fn custom_relation_cannot_silently_discard_dsl_rows() {
+    let mut b = Builder::new(&(), &[1600]);
+    let x = b.unconstr_input(0);
+    b.to_wtns(x);
+    b.custom_return(CustomComponent::Keccak, [x]);
+    b.finish();
+}
+
+#[test]
+#[should_panic(expected = "expected a Keccak input state")]
+fn wrong_frame_shape_is_rejected_when_building() {
+    let mut b = Builder::new(&(), &[64]);
+    b.custom_return(CustomComponent::Keccak, [b.unconstr_input(0)]);
+    b.finish();
+}

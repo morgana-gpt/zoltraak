@@ -1,5 +1,5 @@
 //! Lower finalized affine maps to the verifier's sparse tensor.
-use super::{BuiltComponent, BuiltProgram, Image, TargetUN, vspark};
+use super::{BuiltComponent, BuiltProgram, CustomComponent, Image, TargetUN, vspark};
 use crate::verifier::{Channel, Component, Entry, Profile, Program, View};
 use crate::{Error, Result};
 use std::collections::BTreeMap;
@@ -37,7 +37,18 @@ impl BuiltProgram {
             .flat_map(|s| &s.tuples)
             .map(|tuple| tuple_bits(tuple).div_ceil(64))
             .max()
-            .unwrap_or(1);
+            .unwrap_or(1)
+            .max(
+                if self
+                    .components
+                    .iter()
+                    .any(|c| c.custom == Some(CustomComponent::Keccak))
+                {
+                    52
+                } else {
+                    1
+                },
+            );
         let mut program = Program {
             profile,
             // Reserve the six local coordinates of a packed word on both axes.
@@ -49,6 +60,17 @@ impl BuiltProgram {
         };
         let word_bits = axis_bits(tuple_words);
         for c in &self.components {
+            if let Some(CustomComponent::Keccak) = c.custom {
+                program.input_bits = program.input_bits.max(13);
+                program.output_bits = program.output_bits.max(word_bits);
+                program.components.push(Component {
+                    view: View::Bit,
+                    boolean_words: None,
+                    keccak: true,
+                    slots: [0, 1],
+                });
+                continue;
+            }
             let [left, right] = c.permutation.each_ref().map(|s| s.tuples.len());
             program.input_bits = program.input_bits.max(axis_bits(c.witness.bits));
             program.output_bits = program
@@ -70,6 +92,9 @@ impl BuiltProgram {
         // Validate the axis bounds before narrowing any row or column to u32.
         program.validate()?;
         for (id, c) in self.components.iter().enumerate() {
+            if c.custom.is_some() {
+                continue;
+            }
             let component = index(id)?;
             vspark::map_images(c, |image, map| {
                 let channel = match image {

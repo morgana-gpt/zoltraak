@@ -6,6 +6,8 @@ mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 mod layout;
 mod program;
+pub mod custom;
+pub use custom::CustomComponent;
 pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
 mod export;
 pub mod matrices;
@@ -171,6 +173,7 @@ impl ComponentIr {
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
+    custom: Option<CustomComponent>,
     scopes: Vec<Scope>,
     metadata: String,
     owner: usize,
@@ -220,6 +223,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             wtns_count: None,
             wtns_results: None,
             data: BuiltComponent {
+                custom: None,
                 scopes: Vec::new(),
                 metadata: String::new(),
                 owner,
@@ -450,6 +454,9 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         self.product(true, x, y, Some(z));
     }
     pub fn finish(mut self) -> BuiltComponent {
+        if let Some(custom) = self.data.custom {
+            custom.check(&self.data);
+        }
         self.data.metadata = self.metadata.initializer();
         self.data.witness.finish();
         self.data.boolean.layout.finish();

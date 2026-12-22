@@ -14,7 +14,7 @@ impl BuiltProgram {
         for (symbol, c) in self.symbols.iter().zip(&self.components) {
             let permutation = c.permutation.each_ref().map(|s| s.layout.stride_words);
             writeln!(out, "    // {symbol}\n    Layout {{ witness: {}, boolean: {}, field: {}, permutation: {permutation:?} }},",
-                c.witness.stride_words, c.boolean.layout.stride_words, c.field.layout.stride_words).unwrap();
+                c.frame_words(), c.boolean.layout.stride_words, c.field.layout.stride_words).unwrap();
         }
         out.push_str("];\npub fn plan(records: &[Instance]) -> AllocationPlan<C> {\n    AllocationPlan::new(&LAYOUTS, records)\n}\n");
         out.push_str(ENTRY);
@@ -152,6 +152,26 @@ impl Output {
 
 fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
     let mut outputs = BTreeMap::new();
+    if let Some(custom) = c.custom {
+        let mut frame = Output::new("w", "witness", 64 * c.frame_words());
+        match custom {
+            CustomComponent::Keccak => {
+                for (offset, x) in [(0, c.ir.outputs[0]), (1600, c.ir.inputs[0].expression)] {
+                    frame.assign(
+                        Part {
+                            logical: 0,
+                            offset,
+                            bits: 1600,
+                        },
+                        x,
+                        1600,
+                    );
+                }
+            }
+        }
+        outputs.insert(None, frame);
+        return outputs;
+    }
     let mut witness = Output::new("w", "witness", c.witness.bits);
     for w in c.witnesses() {
         for &part in c.witness.parts(w.location) {
