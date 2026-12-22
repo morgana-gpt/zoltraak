@@ -36,6 +36,7 @@ mod evaluate;
 mod execution;
 pub mod helpers;
 pub mod primitives;
+mod sequential;
 mod wg1;
 mod wg2;
 mod wiring;

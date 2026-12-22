@@ -108,7 +108,7 @@ impl<'a> Emitter<'a> {
             write!(inputs, "&v{},", x.id).unwrap();
         }
         let mut outputs = String::new();
-        if !s.deferred {
+        if s.kind != SiteKind::Deferred {
             for &Val { expression: x } in &s.results {
                 writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
                 write!(outputs, "&mut v{},", x.id).unwrap();
@@ -127,7 +127,7 @@ impl<'a> Emitter<'a> {
             }
             write!(specialization, "::<{}>", args.join(",")).unwrap();
         }
-        if s.deferred {
+        if s.kind == SiteKind::Deferred {
             writeln!(
                 self.out,
                 " ::{}::invoke{specialization}({state_arg}[{inputs}],destinations);",

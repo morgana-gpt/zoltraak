@@ -74,7 +74,8 @@ impl<C: Config> Builder<'_, C> {
             C::COMPONENT_ID_BITS <= 64,
             "Keccak target exceeds the ABI word"
         );
-        let [result] = visit_keccak::apply(self, [target, input]);
+        assert_eq!(input.bits(), 1600, "expected a Keccak input state");
+        let [result] = self.invoke_sync(target, &[input.into()], [1600]);
         let output = self.to_wtns(result);
         let tag = self.constant(64, &[0]);
         let mut tuple = vec![tag, target];
@@ -102,15 +103,4 @@ pub fn keccak<C: Config>(b: &mut Builder<C>) {
     let input = b.unconstr_input(0);
     let output = evaluate_keccak::apply(b, [input]);
     b.custom_return(CustomComponent::Keccak, output);
-}
-
-#[doc(hidden)]
-#[advice(stateful, config = C: Config)]
-pub fn visit_keccak<const N: usize, T: SpawnExt<N>>(
-    state: &mut T,
-    #[width(C::COMPONENT_ID_BITS)] target: U<N>,
-    input: U<1600>,
-    out: Destination<U<1600>>,
-) {
-    state.spawn(target, &input.words(), &[out.into()]);
 }

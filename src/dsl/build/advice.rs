@@ -19,12 +19,19 @@ pub struct Advice {
     pub widths: Vec<usize>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SiteKind {
+    Immediate,
+    Deferred,
+    Call,
+}
+
 #[derive(Debug)]
 pub(super) struct Site {
     pub decl: Advice,
     pub args: Vec<AffineUN>,
     pub results: Vec<Val>,
-    pub deferred: bool,
+    pub kind: SiteKind,
 }
 impl<C: super::Config> Builder<'_, C> {
     /// Used by the typed constructor emitted by #[advice].
@@ -53,7 +60,7 @@ impl<C: super::Config> Builder<'_, C> {
             decl,
             args: args.to_vec(),
             results: results.to_vec(),
-            deferred: false,
+            kind: SiteKind::Immediate,
         });
         results
     }
@@ -64,6 +71,6 @@ impl<C: super::Config> Builder<'_, C> {
     pub fn deferred_site(&mut self) {
         let site = self.data.ir.advice.last_mut().unwrap();
         assert!(site.decl.stateful);
-        site.deferred = true;
+        site.kind = SiteKind::Deferred;
     }
 }
