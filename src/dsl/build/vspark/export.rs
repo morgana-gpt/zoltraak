@@ -23,6 +23,7 @@ pub enum Definition {
 }
 
 pub struct Component {
+    pub custom: Option<super::super::CustomComponent>,
     pub witness_bits: usize,
     /// (matrix index, packed constant) in IMAGES order.
     pub maps: [(usize, &'static [u64]); 8],
@@ -120,6 +121,7 @@ impl StaticProgram {
             .iter()
             .map(|c| {
                 ComponentMatrices::new(
+                    c.custom,
                     c.witness_bits,
                     c.maps.map(|(id, constant)| {
                         let matrix = ids[id];
@@ -216,7 +218,8 @@ impl super::BuiltProgram {
         for (name, c) in self.symbols.iter().zip(&program.components) {
             writeln!(
                 out,
-                "// {name}\nComponent {{ witness_bits: {}, maps: [",
+                "// {name}\nComponent {{ custom: {}, witness_bits: {}, maps: [",
+                super::super::custom::declaration(c.custom),
                 c.witness_bits
             )
             .unwrap();

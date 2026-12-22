@@ -337,7 +337,7 @@ pub(super) fn component(
             out.finish(layout.bits, c.witness.bits, dict, mode)
         }
     });
-    ComponentMatrices::new(c.witness.bits, maps)
+    ComponentMatrices::new(c.custom, c.witness.bits, maps)
 }
 
 #[test]

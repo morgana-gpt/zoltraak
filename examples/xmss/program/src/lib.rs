@@ -177,7 +177,12 @@ fn leaf(b: &mut B, pp: Wire, index: Wire, endpoints: &[Wire]) -> Wire {
     ]
     .concat();
     let mut state = b.constant(1600, &[0; 25]);
-    for rate in blocks.as_chunks::<17>().0 {
+    let (rates, tail) = blocks.as_chunks::<17>();
+    assert!(
+        tail.is_empty() && rates.len() == 8,
+        "expected eight full Keccak blocks"
+    );
+    for rate in rates {
         let input = b.apply(absorb, (state, *rate));
         state = b.keccak_f(id!(keccak), input);
     }

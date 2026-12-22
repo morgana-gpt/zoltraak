@@ -9,6 +9,14 @@ pub enum CustomComponent {
     Keccak,
 }
 
+/// Keep the backend relation visible even in exports with empty DSL maps.
+pub(super) fn declaration(kind: Option<CustomComponent>) -> &'static str {
+    match kind {
+        None => "None",
+        Some(CustomComponent::Keccak) => "Some(rcs::dsl::build::CustomComponent::Keccak)",
+    }
+}
+
 impl CustomComponent {
     pub(super) fn check(self, c: &BuiltComponent) {
         assert!(

@@ -38,6 +38,7 @@ pub struct Application {
 }
 pub struct Component {
     pub symbol: &'static str,
+    pub custom: Option<super::CustomComponent>,
     pub witness_bits: usize,
     /// Placement and bit width of each materialized input in input order.
     pub inputs: &'static [(Placement, usize)],

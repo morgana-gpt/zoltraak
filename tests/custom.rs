@@ -18,7 +18,14 @@ fn custom_component_has_only_a_boundary_frame() {
     assert_eq!(k.witnesses().count(), 0);
     assert!(k.boolean.rows.is_empty());
     assert!(k.permutation.iter().all(|side| side.tuples.is_empty()));
+    let wg1 = built.emit_wg1();
+    assert!(wg1.contains("fn visit_1("));
+    assert!(!wg1.contains("Scheduler"));
     assert!(!built.emit_wg2().contains("evaluate_keccak"));
+    assert_eq!(built.lower_vspark().components[1].custom, k.custom());
+    for export in [built.emit_matrices(), built.emit_vspark()] {
+        assert_eq!(export.matches("CustomComponent::Keccak").count(), 1);
+    }
     let p = built.lower_sparse(Default::default()).unwrap();
     assert_eq!(p.components[1].slots, [0, 1]);
     assert!(p.components[1].keccak);

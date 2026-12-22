@@ -13,8 +13,8 @@ fn known_answer() {
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let reference = key.prove(&st, &h, &words).unwrap();
     let proof = key.prove_wg2(&st, &h, words, images(&w)).unwrap();
-    assert_eq!(
-        proof, reference,
+    assert!(
+        proof == reference,
         "WG2 images must agree with the sparse maps"
     );
     key.verify(&st, &h, &proof).unwrap();

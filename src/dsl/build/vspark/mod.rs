@@ -22,6 +22,7 @@ pub struct ProgramMatrices {
 }
 
 pub struct ComponentMatrices {
+    pub custom: Option<super::CustomComponent>,
     pub witness_bits: usize,
     pub boolean: [AffineMap; 3],
     pub field: [AffineMap; 3],
@@ -41,8 +42,13 @@ pub const IMAGES: [Image; 8] = [
 ];
 
 impl ComponentMatrices {
-    fn new(witness_bits: usize, [a, b, c, d, e, f, left, right]: [AffineMap; 8]) -> Self {
+    fn new(
+        custom: Option<super::CustomComponent>,
+        witness_bits: usize,
+        [a, b, c, d, e, f, left, right]: [AffineMap; 8],
+    ) -> Self {
         Self {
+            custom,
             witness_bits,
             boolean: [a, b, c],
             field: [d, e, f],

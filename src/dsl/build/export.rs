@@ -50,7 +50,8 @@ impl BuiltProgram {
             let formula_id = |x: AffineUN| ids_by_node[x.id].expect("private value in matrix");
             writeln!(
                 out,
-                "Component {{ symbol: {symbol:?}, witness_bits: {}, inputs: &[",
+                "Component {{ symbol: {symbol:?}, custom: {}, witness_bits: {}, inputs: &[",
+                custom::declaration(c.custom),
                 c.witness.bits
             )
             .unwrap();
