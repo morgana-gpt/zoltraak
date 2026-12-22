@@ -8,8 +8,9 @@ log_inv_rate = 1, including the historical circuit.
 Reading the program
 
 Start at examples/xmss/program/src/lib.rs. The nine components use
-synchronous Rust calls. An application worker processes one signature
-at a time. The WG2 writer groups records by component. The application
+synchronous Rust calls. Each application worker runs WG1 for a group of
+signatures, appending directly to one stream per component. WG2 writes
+these streams to disjoint slices of the final images. The application
 adds [0, verify_id, public_key, message] to the public left list once per
 claim. The permutation compares claims with multiplicity. The transcript
 binds the supplied order. The signature is private input to stateful advice.
@@ -152,3 +153,44 @@ proofs took over two seconds. They remain in the data. The middle 50%
 of totals at 1,300 signatures were 674 to 730 ms for XMSS on RS64,
 785 to 895 ms for legacy on RS64, and 788 to 857 ms for legacy on RMFE16.
 Treat small differences within these ranges cautiously.
+
+Witness generation follow-up, 22 December 2026
+
+An isolated run of the original XMSS writer at 1,300 signatures and
+16 threads showed where the time went. Median WG1 time was 5.85 ms.
+Flattening 386,100 individually allocated records took 6.72 ms, sorting
+their indices and preparing workers took 5.71 ms, WG2 took 20.39 ms and
+freeing the records took 14.69 ms. The median time to return all nine
+images was 54.67 ms. This diagnostic excluded statement construction,
+packing, proving and destruction of the returned images.
+
+The grouped writer keeps up to eight signatures together. WG1 appends
+to contiguous streams and WG2 uses the existing worker pool to process
+one component of one group per job. The default xmss::witness call
+allocates fresh storage. For repeated batches, xmss::WitnessGenerator
+keeps the stream capacities and reuses equally sized output allocations.
+At 1,300 signatures the images occupy 205.36 MB and the records contain
+101.41 MB of payload plus spare capacity. Reuse retains that memory and
+private data between calls. Each batch recomputes all values.
+
+The following runs used the same signer file, build flags and machine
+as above. XMSS_REUSE=1 adds a separate RS64 case in the same process.
+
+  XMSS_REUSE=1 target/release/xmss 1300 16 15 .local/xmss-one-layer/signers.bin > witness-1300-16.csv
+  XMSS_REUSE=1 target/release/xmss 512 8 9 .local/xmss-one-layer/signers.bin > witness-512-8.csv
+
+RS64 medians in milliseconds. W+P is the median of witness_ms + pack_ms
+per trial. The original rows use the earlier xmss-*.csv files. All other
+rows use witness-*.csv. Each proof verified, including warmups.
+
+                       1,300 signatures, 16 threads     512 signatures, 8 threads
+Mode                    Witness      W+P     Total       Witness     W+P    Total
+XMSS original             50.74    79.04    704.80         19.85   28.48   286.18
+XMSS grouped, fresh       17.71    45.56    652.90          7.15   16.39   273.39
+XMSS grouped, reuse       15.88    47.27    660.92          6.73   16.26   268.22
+Legacy                    12.76    84.70    829.03          4.75   26.30   300.95
+
+Legacy produces frames during the witness phase and reconstructs the
+constraint and permutation images later. XMSS produces all nine images
+up front. Reuse improved witness time in both runs. Its effect on total
+time was within the observed variation, so the default uses fresh storage.

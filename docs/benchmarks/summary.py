@@ -12,6 +12,8 @@ def summarize(path):
     with path.open(newline="") as source:
         for row in csv.DictReader(source):
             if int(row["trial"]) > 0:
+                if "witness_ms" in row and "pack_ms" in row:
+                    row["witness_pack_ms"] = float(row["witness_ms"]) + float(row["pack_ms"])
                 cases[row.get("dsl", "mixer"), row["backend"]].append(row)
 
     print(path.name)
@@ -21,7 +23,7 @@ def summarize(path):
         for field in fields:
             sample = [float(row[field]) for row in rows]
             median = statistics.median(sample)
-            line = f"    {field:<12} {median:9.2f}"
+            line = f"    {field:<15} {median:9.2f}"
             if field == "total_ms" and len(sample) >= 4:
                 q1, _, q3 = statistics.quantiles(sample)
                 line += f"  IQR {q1:.2f} to {q3:.2f}"
