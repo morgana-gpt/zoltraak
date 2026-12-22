@@ -31,23 +31,51 @@ pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     Verifier::new(built.lower_sparse(profile)?)
 }
 
+fn signature(sig: &LeanXmssSignature) -> Signature {
+    Signature {
+        index: sig.leaf_index(),
+        randomizer: u128::from_le_bytes(*sig_randomizer(sig)),
+        chains: sig_chain_values(sig).map(u128::from_le_bytes),
+        path: sig_path(sig).map(u128::from_le_bytes),
+    }
+}
+
+/// Reuse discovery storage and the nine images across independent proofs.
+#[derive(Default)]
+pub struct WitnessGenerator {
+    groups: Vec<wg2::Records>,
+    output: Option<wg2::Witness>,
+}
+
+impl WitnessGenerator {
+    /// `threads` sizes the work groups. The application configures the
+    /// parallel worker pool once, before the first batch.
+    pub fn generate(&mut self, inputs: &[Input], threads: usize) -> &wg2::Witness {
+        assert!(threads > 0, "expected at least one worker");
+        // A signature produces about 78 KB of records. Keep groups small
+        // enough to distribute the two large hash components across workers.
+        let width = inputs.len().div_ceil(threads).clamp(1, 8);
+        self.groups
+            .resize_with(inputs.len().div_ceil(width), Default::default);
+        parallel::chunks_mut(&mut self.groups, 1, |i, group| {
+            let records = &mut group[0];
+            records.clear();
+            for (claim, sig) in inputs[i * width..].iter().take(width) {
+                wg1::wg1_into(&mut signature(sig), &claim.words(), records);
+            }
+        });
+        let result = wg2::write_groups(&self.groups, self.output.take(), |jobs| {
+            parallel::chunks_mut(jobs, 1, |_, job| job[0].run());
+        });
+        self.output.insert(result)
+    }
+}
+
+/// Single proof with fresh storage.
 pub fn witness(inputs: &[Input], threads: usize) -> wg2::Witness {
-    let groups = parallel::map_collect(inputs.len(), |i| {
-        let (claim, sig) = &inputs[i];
-        let mut signature = Signature {
-            index: sig.leaf_index(),
-            randomizer: u128::from_le_bytes(*sig_randomizer(sig)),
-            chains: sig_chain_values(sig).map(u128::from_le_bytes),
-            path: sig_path(sig).map(u128::from_le_bytes),
-        };
-        wg1::wg1(&mut signature, &claim.words()).0
-    });
-    let records: Vec<_> = groups.into_iter().flatten().collect();
-    wg2::write(wg2::allocate(
-        &records,
-        threads,
-        &wg2::BalancedStaticScheduler,
-    ))
+    let mut generator = WitnessGenerator::default();
+    generator.generate(inputs, threads);
+    generator.output.unwrap()
 }
 
 pub fn statement(claims: impl IntoIterator<Item = Claim>, counts: Vec<u32>) -> Statement {
@@ -67,5 +95,30 @@ pub fn images(w: &wg2::Witness) -> rcs::verifier::Wg2<'_> {
         components: &w.components,
         images: &w.images,
         tuple_bits: &wg2::TUPLE_BITS,
+    }
+}
+
+#[test]
+fn grouped_output_matches_flat_records_across_batches() {
+    parallel::set_num_threads(2);
+    let mut generator = WitnessGenerator::default();
+    let mut last = None;
+    for (start, count) in [(1, 17), (18, 17), (35, 1), (36, 0), (36, 9)] {
+        let inputs = fixture::batch_from(start, count);
+        let flat: Vec<_> = inputs
+            .iter()
+            .flat_map(|(claim, sig)| wg1::wg1(&mut signature(sig), &claim.words()).0)
+            .collect();
+        let expected = wg2::write(wg2::allocate(&flat, 1, &wg2::BalancedStaticScheduler));
+        let actual = generator.generate(&inputs, 2);
+        assert_eq!(actual.components, expected.components);
+        assert!(
+            actual.images == expected.images,
+            "batch starting at {start}"
+        );
+        if start == 18 {
+            assert_eq!(last, Some(actual.images.witness.as_ptr()));
+        }
+        last = Some(actual.images.witness.as_ptr());
     }
 }
