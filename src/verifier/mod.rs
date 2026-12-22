@@ -22,6 +22,7 @@ pub use prover::pack_frames;
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
+mod rs64;
 pub(crate) mod round_matrix;
 pub use round_matrix::RoundMatrixClaim;
 pub(crate) mod shape;
