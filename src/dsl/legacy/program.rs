@@ -23,7 +23,7 @@ pub struct External {
     pub outputs: usize,
 }
 
-pub(super) enum LinkComponent {
+pub(in crate::dsl) enum LinkComponent {
     Dsl(Definition),
     Native(NativeDefinition),
     External(External),
@@ -48,7 +48,7 @@ impl Program {
         )
     }
 
-    pub(super) fn link(entry: u32, entries: Vec<LinkComponent>) -> Result<Self> {
+    pub(in crate::dsl) fn link(entry: u32, entries: Vec<LinkComponent>) -> Result<Self> {
         if !matches!(entries.get(entry as usize), Some(LinkComponent::Dsl(_) | LinkComponent::Native(_))) {
             return Err(Error::Description("unknown DSL entry component".into()));
         }

@@ -22,13 +22,11 @@
 //! component these words form the statement's public input. A permutation-only
 //! definition supplies its own ports. Its returned words are available to the coordinator.
 pub(crate) mod affine;
-pub mod build;
 mod execute;
 pub(crate) mod field;
 mod lower;
-mod program;
+pub(super) mod program;
 mod native;
-mod registry;
 mod rust;
 pub mod typed;
 pub(crate) use rust::rust_recursive_witness;

@@ -1,6 +1,7 @@
 *.md
 !/README.md
 !/src/dsl/README.md
+!/src/dsl/legacy/README.md
 /leanVM/
 /lean_model/.lake/
 **/target/

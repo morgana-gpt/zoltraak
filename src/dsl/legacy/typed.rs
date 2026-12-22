@@ -6,18 +6,13 @@
 
 pub use zoltraak_dsl_macros::component;
 pub use super::native::{NativeDefinition, NativeWitness};
-pub use super::registry::{BuildComponent, BuildRegistry, ComponentDefinition, ComponentId, ComponentRegistry, RegisteredComponent, RegistryEntry, Target, component_word, linked_component_id};
+pub use crate::dsl::registry::{BuildComponent, BuildRegistry, ComponentDefinition, ComponentId, ComponentRegistry, ComponentWord, RegisteredComponent, RegistryEntry, Target, component_word, linked_component_id};
 pub use crate::{component_registry, id, literal_id, native_witness};
 
 pub trait CircuitConfig<const WORD_BITS: usize> {
     type BitValue;
     type WordValue;
     type FieldValue;
-}
-
-/// The constant-word constructor used when lowering a symbolic component ID.
-pub trait ComponentWord {
-    fn constant_component_id(id: usize) -> Self;
 }
 
 pub trait RcsBuilder<const WORD_BITS: usize> {
