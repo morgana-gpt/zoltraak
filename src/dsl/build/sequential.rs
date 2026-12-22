@@ -92,18 +92,18 @@ fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
         let plan = self.components[root].ir.execution();
         let (n, m) = (plan.input_words, plan.output_words);
         writeln!(out, r#"
-fn run<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
+pub fn wg1_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
     Target::init_root(state,component,&METADATA[component]);
     let mut outputs = [0;M];
     call(state,records,component,inputs,&mut outputs,None);
     outputs
 }}
 pub fn wg1_into(state:&mut State, inputs:&[u64;{n}], records:&mut impl RecordSink) -> [u64;{m}] {{
-    run(state,{root},inputs,records)
+    wg1_at_into(state,{root},inputs,records)
 }}
 pub fn wg1_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64]) -> (Vec<Instance>, [u64;M]) {{
     let mut records = Vec::new();
-    let outputs = run(state,component,inputs,&mut records);
+    let outputs = wg1_at_into(state,component,inputs,&mut records);
     (records,outputs)
 }}
 pub fn wg1(state:&mut State, inputs:&[u64;{n}]) -> (Vec<Instance>, [u64;{m}]) {{

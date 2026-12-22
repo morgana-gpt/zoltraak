@@ -1,0 +1,26 @@
+[package]
+name = "recursion"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
+rcs = { path = "../..", features = ["recursion"] }
+zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
+program = { package = "recursion-program", path = "program" }
+wg1 = { package = "zoltraak-wg1-witness", path = "../../.local/recursion-wg1-witness" }
+wg2 = { package = "zoltraak-wg2-witness", path = "../../.local/recursion-wg2-witness" }
+affine-kernels = { path = "../../.local/recursion-affine-kernels", features = ["extract"] }
+parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+lean_xmss = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[build-dependencies]
+rcs = { path = "../..", default-features = false, features = ["recursion"] }
+program = { package = "recursion-program", path = "program" }
+affine-kernels = { path = "../../.local/recursion-affine-kernels", features = ["extract"] }

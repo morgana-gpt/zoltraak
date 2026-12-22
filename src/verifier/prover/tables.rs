@@ -417,7 +417,7 @@ pub(super) fn scatter<'a>(s: &Shape<'a>, source: &[u64], wg2: Option<Wg2<'a>>) -
         .enumerate()
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
-            let packed = if let Some(w) = wg2.filter(|_| !c.keccak) {
+            let packed = if let Some(w) = wg2.filter(|w| i < w.components.len() && !c.keccak) {
                 Some(Packed::Generated(w.component(i)))
             } else if let Some(plan) = &maps.plans[i]
                 && tiles[i].iter().all(|t| s.program.whole_word(t))

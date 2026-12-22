@@ -112,20 +112,36 @@ impl Verifier {
         let k = Matrix::Keccak(&prepared.wires);
         let mut tensor = Vec::new();
         let mut keccak = Vec::new();
+        // Leaves all carry the same neutral opening. Keep the full ordered
+        // transcript and combine only the coefficients of identical points.
+        // This saves a sparse matrix pass per repeated tensor opening.
+        let first = &children[0].inherited;
+        let mut shared = [F128::ZERO; 2];
         for child in children {
             let w = ps.sample_vec(child.arity());
-            tensor.push(Functional::inherited(t, p, &child.inherited.tensor, w[0]));
+            let old = &child.inherited;
+            if old.tensor.point == first.tensor.point {
+                shared[0] += w[0];
+            } else {
+                tensor.push(Functional::inherited(t, p, &old.tensor, w[0]));
+            }
             tensor.push(Functional::fresh(t, p, &child.fresh.tensor, w[1]));
-            keccak.push(Functional::point(
-                k,
-                &child.inherited.keccak_point,
-                WIRE_BITS,
-                w[2],
-            ));
+            if old.keccak_point == first.keccak_point {
+                shared[1] += w[2];
+            } else {
+                keccak.push(Functional::point(k, &old.keccak_point, WIRE_BITS, w[2]));
+            }
             for (q, &weight) in child.fresh.keccak.iter().zip(&w[3..]) {
                 keccak.push(Functional::round(k, q, weight));
             }
         }
+        tensor.push(Functional::inherited(t, p, &first.tensor, shared[0]));
+        keccak.push(Functional::point(
+            k,
+            &first.keccak_point,
+            WIRE_BITS,
+            shared[1],
+        ));
         Ok(sumcheck(
             ps,
             vec![MatrixProduct::new(t, tensor), MatrixProduct::new(k, keccak)],

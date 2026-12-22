@@ -31,7 +31,7 @@ impl<'a> Wg2<'a> {
         let program = s.program;
         shape::ensure(
             program.profile.boolean == BooleanBackend::Rs64Component
-                && self.components.len() == program.components.len()
+                && self.components.len() <= program.components.len()
                 && self.tuple_bits.len() == self.components.len(),
             "WG2 requires a matching component-packed program",
         )?;
@@ -43,8 +43,12 @@ impl<'a> Wg2<'a> {
                     .and_then(|n| offset.checked_add(n))
                     .is_some_and(|end| end <= len)
             };
+            // The recursive verifier adds calls to the same Keccak component
+            // as the affine prefix. Its frames are packed after WG2 generation.
+            let shared_keccak = spec.keccak && self.components.len() < program.components.len();
+            let count = s.statement.counts[i] as usize;
             shape::ensure(
-                range.count == s.statement.counts[i] as usize
+                (range.count == count || (shared_keccak && range.count < count))
                     && fits(base.witness, stride.witness, self.images.witness.len()),
                 "WG2 witness range",
             )?;

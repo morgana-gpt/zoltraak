@@ -100,8 +100,20 @@ fn sparse_wide_axes_and_independent_tuple_words() {
     }];
     let proof = key.prove_child_fold(&children).unwrap();
     let opening = key.fold_children(&children, &proof).unwrap();
-    assert_eq!(opening.tensor.value, sum(&|x| eq_eval(&opening.tensor.point, x)));
+    assert_eq!(
+        opening.tensor.value,
+        sum(&|x| eq_eval(&opening.tensor.point, x))
+    );
     key.decide_pair(&opening).unwrap();
+    // Repeated arbitrary points and a different inherited opening in the same batch.
+    let mut mixed = vec![children[0].clone(); 3];
+    mixed[1].inherited = key.empty_matrix_pair().unwrap();
+    let batch = key.prove_child_fold(&mixed).unwrap();
+    key.decide_pair(&key.fold_children(&mixed, &batch).unwrap())
+        .unwrap();
+    mixed[2].inherited.tensor.value += ONE;
+    assert!(key.fold_children(&mixed, &batch).is_err());
+
     children[0].inherited.tensor.value += ONE;
     assert!(key.fold_children(&children, &proof).is_err());
 }

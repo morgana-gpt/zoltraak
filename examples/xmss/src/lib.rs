@@ -1,27 +1,12 @@
 //! Single-layer XMSS application. The verifier receives only public claims
 //! and the component counts. The signature stays in the execution state.
-use lean_xmss::{
-    LeanXmssSignature,
-    internals::{sig_chain_values, sig_path, sig_randomizer},
-};
-use program::{Target, signature::Signature};
+mod input;
+use input::signature;
+pub use input::{Claim, Input};
+use program::Target;
 use rcs::{Statement, Verifier, dsl::build::Program, verifier::Profile};
 
 pub mod fixture;
-
-#[derive(Clone)]
-pub struct Claim {
-    pub public_key: [u8; 32],
-    pub message: [u8; 32],
-}
-impl Claim {
-    pub fn words(&self) -> [u64; 8] {
-        let parts = [&self.public_key, &self.message];
-        std::array::from_fn(|i| u64::from_le_bytes(parts[i / 4].as_chunks::<8>().0[i % 4]))
-    }
-}
-
-pub type Input = (Claim, LeanXmssSignature);
 
 pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     let built = Target::build();
@@ -29,15 +14,6 @@ pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
         .install_extraction(&affine_kernels::extract().expect("affine extraction"))
         .expect("generated kernels match program");
     Verifier::new(built.lower_sparse(profile)?)
-}
-
-fn signature(sig: &LeanXmssSignature) -> Signature {
-    Signature {
-        index: sig.leaf_index(),
-        randomizer: u128::from_le_bytes(*sig_randomizer(sig)),
-        chains: sig_chain_values(sig).map(u128::from_le_bytes),
-        path: sig_path(sig).map(u128::from_le_bytes),
-    }
 }
 
 /// Reuse discovery storage and the nine images across independent proofs.

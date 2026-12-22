@@ -7,7 +7,8 @@ pub use generated::Wg2;
 mod layer;
 mod open;
 mod pack;
-pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
+#[cfg(feature = "recursion")]
+pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames, wg2_frames};
 pub use pack::{pack_frames, pack_wg2};
 mod poly;
 mod prefix;
@@ -44,6 +45,21 @@ impl Verifier {
     /// Consume the same commitment as prove_owned while taking the ordinary
     /// gate and permutation images directly from the generated WG2 writer.
     pub fn prove_wg2(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_>,
+    ) -> Result<Proof> {
+        shape::ensure(
+            wg2.components.len() == self.program().components.len(),
+            "WG2 component count",
+        )?;
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(wg2))
+    }
+
+    #[cfg(feature = "recursion")]
+    pub(crate) fn prove_with_prefix(
         &self,
         st: &Statement,
         header: &Header,

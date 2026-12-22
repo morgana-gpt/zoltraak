@@ -15,9 +15,10 @@ pub(crate) struct KeccakInputBlocks {
 
 /// A recursive parent has to authenticate and evaluate every child descriptor.
 /// Spend up to 192 zero words to remove one, within the existing PCS domain.
+#[cfg(any(test, feature = "recursion"))]
 pub(crate) fn pack_recursive_frames(
     program: &Program,
-    frames: &[Vec<Vec<u64>>],
+    frames: &[Vec<impl std::ops::Deref<Target = [u64]> + Sync>],
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
     pack(program, frames, 192, keccak_input)
@@ -77,6 +78,14 @@ pub fn pack_wg2(
     components: &[zoltraak_witness_runtime::allocation::ComponentRange],
     witness: &[u64],
 ) -> Result<(Header, Vec<u64>)> {
+    let frames = wg2_frames(components, witness)?;
+    pack(program, &frames, 0, None)
+}
+
+pub(crate) fn wg2_frames<'a>(
+    components: &[zoltraak_witness_runtime::allocation::ComponentRange],
+    witness: &'a [u64],
+) -> Result<Vec<Vec<&'a [u64]>>> {
     let mut frames = Vec::with_capacity(components.len());
     let mut next = 0;
     for c in components {
@@ -101,7 +110,7 @@ pub fn pack_wg2(
         next = end;
     }
     shape::ensure(next == witness.len(), "WG2 witness length")?;
-    pack(program, &frames, 0, None)
+    Ok(frames)
 }
 
 fn pack(

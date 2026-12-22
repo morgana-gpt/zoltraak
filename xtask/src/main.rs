@@ -72,13 +72,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
         (Some("codegen"), selection) if args.next().is_none() => {
-            let programs: [(&str, fn() -> BuiltProgram); 6] = [
+            let programs: [(&str, fn() -> BuiltProgram); 7] = [
                 ("wg1", program::Target::build),
                 ("ping_pong", ping_pong_program::Target::build),
                 ("ram", ram_program::Target::build),
                 ("left_shift", left_shift_program::Target::build),
                 ("arithmetic", arithmetic_program::Target::build),
                 ("xmss", xmss_program::Target::build),
+                ("recursion", recursion_program::Target::build),
             ];
             if let Some(selected) = selection {
                 let (name, build) = programs
@@ -93,10 +94,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         (Some("--help" | "-h"), None) => {
-            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss]");
+            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss|recursion]");
             Ok(())
         }
-        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss]".into()),
+        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss|recursion]".into()),
     }
 }
 
