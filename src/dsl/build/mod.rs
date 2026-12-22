@@ -11,6 +11,7 @@ mod export;
 pub mod matrices;
 mod matrix;
 pub(super) mod slots;
+mod sparse;
 pub mod vspark;
 pub use super::registry::BuildComponent;
 use crate::E;

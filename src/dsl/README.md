@@ -1,10 +1,13 @@
-# Writing programs in the typed DSL
+# Writing programs with `dsl::build`
 
-## Standalone witness generation in `dsl::build`
+Use the [affine builder](build/mod.rs) for new programs. The
+[legacy word DSL](legacy/README.md) is available with `--features legacy-dsl`.
+
+## Standalone witness generation
 
 Widths are bit counts. Native `U<N>` values, inputs, advice and witness slots
 support every width from 1 to 65,536 bits. For example,
-`#[component(inputs = [64, 16, 1])]` declares a word, a 16-bit value and a bit.
+`#[component(unconstr_inputs = [64, 16, 1])]` declares a word, a 16-bit value and a bit.
 `b.apply(split, (x, k))` returns the low `k` bits and the remaining high
 bits, in that order. The builder checks `0 < k < x.bits()`. To halve an
 even-width value, pass `x.bits() / 2`. Shift amounts count bits.
@@ -84,8 +87,8 @@ instrumentation stays out of the timed loops.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
-  [trace test](../../examples/ram/tests/trace.rs) compares the logical
-  call and memory tuples in one permutation after decoding the packed lanes.
+  [trace test](../../examples/ram/tests/trace.rs) compares the call and
+  memory tuples in one permutation using their declared field widths.
 - [Left shift](../../examples/left_shift/program/src/lib.rs) shifts
   `0x0123456789abcdef` by 13. WG1 computes the result with a native shift
   in pure advice. WG2 also computes the mask. The component constrains the
@@ -163,6 +166,36 @@ fresh discovery records. For a single component test, `witness::wg1_at::<M>(&mut
 inputs)` takes an input slice and checks input and output lengths at the selected registry index. Both entry
 points use the program's spawning policy for nested calls.
 
+## Component inputs and returns
+
+```rust
+#[component(wtns_inputs = [64], unconstr_inputs = [32])]
+fn echo(b: &mut Builder) {
+    let x = b.wtns_input(0);
+    let hint = b.unconstr_input(0);
+    b.wtns_return([x]);
+    b.unconstr_return([hint]);
+}
+```
+
+Each group starts at index zero. WG1 takes the witness arguments first and
+the executor-only arguments second. It returns results in the same group
+order, regardless of the order of the return methods. Each lane occupies
+its own little-endian sequence of whole words.
+
+Declaring `wtns_inputs` opts into an incoming call. All these inputs get
+witness slots and participate in the right tuple, even unused arguments.
+Call `wtns_return` once with affine results, using `wtns_return([])` for
+no results. A component with `wtns_inputs = []` still receives a call.
+An entrypoint can match its right tuple with a public left tuple.
+
+Omit `wtns_inputs` for custom communication. A bare `#[component]` takes
+no inputs. Such components can still make outgoing calls. The
+`unconstr_input` accessor returns a `Val`. Calling `to_wtns` on it gives it
+a witness slot without adding it to the call tuple. The program supplies
+any constraints needed to validate that value. Use `unconstr_return` for
+executor results that stay outside the tuple.
+
 ## Unsigned arithmetic
 
 Import [the helpers](build/helpers/mod.rs) as ordinary Rust functions.
@@ -170,11 +203,11 @@ Import [the helpers](build/helpers/mod.rs) as ordinary Rust functions.
 ```rust,ignore
 use rcs::dsl::build::{helpers::*, *};
 
-#[component(inputs = [64, 64, 1])]
+#[component(unconstr_inputs = [64, 64, 1])]
 pub fn add_word(b: &mut Builder) {
-    let [x, y, cin] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [x, y, cin] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     let (sum, cout) = carrying_add(b, x, y, cin);
-    b.outputs(&[sum, cout]);
+    b.unconstr_return([sum, cout]);
 }
 ```
 
@@ -206,16 +239,16 @@ equal-width operands. The output has twice their width. If another part of
 the circuit already supplies that output, use `assert_mul` instead.
 
 ```rust,ignore
-#[component(inputs = [21, 21])]
+#[component(unconstr_inputs = [21, 21])]
 fn multiply(b: &mut Builder) {
-    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let product = mul(b, x, y);
-    b.outputs(&[product]);
+    b.unconstr_return([product]);
 }
 
-#[component(inputs = [21, 21, 42])]
+#[component(unconstr_inputs = [21, 21, 42])]
 fn check_product(b: &mut Builder) {
-    let [x, y, claimed] = [0, 1, 2].map(|i| b.witness_input(i));
+    let [x, y, claimed] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
     assert_mul(b, x, y, claimed);
 }
 ```
@@ -227,11 +260,10 @@ bit and twice the next accumulator. The final accumulator must equal the
 high half of the product.
 
 For widths 3 through 64 the helper packs the partial products and addition
-checks into two N²-bit Boolean rows. At 21 bits, these are two 441-bit rows,
-each padded to 512 bits. The example uses 18 witness words including inputs,
-and 16 words per Boolean image. Other widths use separate rows. The full
-product must fit in `U<65536>`. Constraint count grows quadratically, and
-separate rows can incur substantial padding just above a power of two.
+checks into two N²-bit Boolean rows. At 21 bits, the two 441-bit rows occupy
+882 bits in each Boolean image. The example uses 16 witness words including
+inputs and 14 words per Boolean image. Other widths use separate rows.
+The full product must fit in `U<65536>`. Constraint count grows quadratically.
 
 ### GF64 and extension-field embedding
 
@@ -473,7 +505,7 @@ and `Channel::from_id(wire)` to use a received ID. B passes the reply ID on
 to C, which sends its result directly to A.
 
 ```rust
-let [input, cx, cy, reply] = std::array::from_fn(|i| b.witness_input(i));
+let [input, cx, cy, reply] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
 b.accept([id!(component_b), input, cx, cy, reply]);
 let x = b.apply(shift_up, (input, 1));
 b.send(Slot::Remote(component_a::ID, "x"), Channel::from_id(cx), x);
@@ -675,7 +707,7 @@ need separate constraints if the proof relies on their correctness.
 
 Each affine component takes one builder. The builder borrows the program's
 configuration for the duration of the build. Use `b.config()` in the body or
-in the input widths, for example `#[component(inputs = [b.config().address_bits()])]`.
+in the input widths, for example `#[component(unconstr_inputs = [b.config().address_bits()])]`.
 Widths are evaluated before input allocation. Use `b: &mut Builder` as shorthand
 when the component needs no named configuration type.
 
@@ -685,9 +717,8 @@ convention with one 64-bit argument and one 64-bit result.
 
 ```rust
 #[builder_extension]
-pub trait Call: Config + Sized {
+pub trait Call: CallConvention {
     fn call(b: &mut Builder<Self>, target: AffineUN, args: [AffineUN; 1]) -> [AffineUN; 1];
-    fn receive(b: &mut Builder<Self>, id: AffineUN, args: [AffineUN; 1], results: [AffineUN; 1]);
 }
 ```
 
@@ -698,11 +729,11 @@ Put type and const parameters on individual operations. The extension trait
 itself takes no generic parameters.
 
 ```rust
-#[component(inputs = [64])]
+#[component(wtns_inputs = [64])]
 fn branch<C: Call>(b: &mut Builder<C>) {
-    let x = b.witness_input(0);
+    let x = b.wtns_input(0);
     let [result] = b.call(id!(leaf), [x]);
-    b.receive(id!(branch), [x], [result]);
+    b.wtns_return([result]);
 }
 ```
 
@@ -711,8 +742,14 @@ The [program](../../examples/wg1/program/src/call.rs) implements `Call` for
 `C::call(b, target, [x])`. Mutable advice state stays in WG1.
 
 The program implements `call` by applying its stateful `visit` advice and
-emitting the left tuple `[target, argument, result]`. The callee's `receive`
-emits the matching right tuple and declares its result. The root has no incoming call.
+calling `b.constrain_call(target, &[arg], &[result])` for the left tuple.
+The builder emits the matching right tuple when it finishes the callee.
+Both use `CallConvention::call_tuple`. The default order is all witness
+arguments, all witness results, the target ID, then the byte `1u8`. In WG1
+the first two lanes are whole words, followed by 16 target bits and 8
+terminator bits. The terminator preserves the end of the tuple under zero
+extension. The program must agree on the argument and result widths for
+each target. Override the encoder to change both sides together.
 
 ```rust
 impl Config for ProgramConfig {
@@ -720,6 +757,7 @@ impl Config for ProgramConfig {
     const COMPONENT_ID_BITS: usize = 16;
     const FIELD_BITS: usize = 128;
 }
+impl CallConvention for ProgramConfig {}
 ```
 
 `COMPONENT_ID_BITS` and `FIELD_BITS` both count bits.
@@ -736,24 +774,59 @@ In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
 index to `U<{witness::ID_BITS}>`. Regenerate WG1 after changing the width.
 Scheduler records store numeric indices and packed limbs.
 
+### Component registries
+
+A library can export a bundle without choosing a configuration. The WG1
+[component library](../../component-libraries/wg1/library.rs) declares
+
+```rust
+component_registry!(pub CALLS: [branch, leaf]);
+```
+
+The [program](../../examples/wg1/program/src/program.rs) combines the
+bundle with its own root and selects the registry directly.
+
+```rust
+component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
+
+const FIRST_CALL: usize = rcs::literal_id!(COMPONENTS; wg1::branch);
+```
+
+Write `component`, `component as symbol`, `component = 7`, or
+`component as symbol = 7`. The alias controls the display name. The number
+pins the ID in the dense table. Nested bundles flatten in place. Pin
+conflicts and duplicate components are checked across the whole registry.
+
+Each `#[component]` supplies a `BuildComponent<C>` implementation conditional
+on its trait bounds. Rust checks those bounds when compiling the call to
+`build(&config)`. The same registry can build different relations for different
+configurations, with one relation per ID in each build. The component list,
+aliases, and pins determine the numeric IDs. Changing only the configuration
+preserves them. WGC compiles the concrete WG1 calls to check state capabilities
+before publishing the generated crates.
+
+Use `id!(callee)` for a circuit value. For a numeric index use
+`literal_id!(COMPONENTS; callee)` in a constant or `literal_id!(linked callee)`
+during lowering. Import aliases work because lookup uses the canonical
+component identity.
+
 ## Witness values and image destinations
 
-Component inputs and advice results start as private computation handles
+Executor-only inputs and advice results start as private computation handles
 (`Val`). They can feed other advice or become WG1 outputs. To use one in
 a constraint, affine helper or permutation tuple, call `b.to_wtns` to get
 an `AffineUN`. Reusing the same value reuses its witness slot.
 
 ```rust
-let value = b.input(0);
-let shift = b.input(1);
+let value = b.unconstr_input(0);
+let shift = b.unconstr_input(1);
 let [result] = lshift::apply(b, [value, shift]);
 let result = b.to_wtns(result);
 ```
 
 This allocates only the result. The example still needs constraints to
 check the shift. See [left_shift](../../examples/left_shift/program/src/lib.rs)
-for the full check. Use `b.witness_input(i)` as shorthand for
-`b.to_wtns(b.input(i))`. For mixed advice arguments, convert an affine
+for the full check. For mixed advice arguments, convert an affine
 expression to a `Val` with `.into()`.
 
 WG1 records every input and stateful result independently of witness
@@ -765,8 +838,8 @@ recover it.
 For example, this component fragment allocates three witness slots.
 
 ```rust
-let x = b.witness_input(0);
-let y = b.witness_input(1);
+let x = b.to_wtns(b.unconstr_input(0));
+let y = b.to_wtns(b.unconstr_input(1));
 let sum = b.apply(xor, (x, y));
 let z = b.and(sum, y);
 b.left(&[z, sum]);
@@ -779,10 +852,10 @@ own. Boolean C and the first tuple element both read the same `z`. Using
 without allocating a product or replacing the supplied value.
 
 - `component.witnesses()` yields each `WitnessUN` once. Use
-  `component.witness.offset(w.location)` for its bit offset in W.
+  `component.witness.parts(w.location)` for its physical parts in W.
 - `component.targets()` yields each `TargetUN` assignment. Its `expression`
   is the value to write. Use `component.image_layout(t.location.image)`
-  and then `.offset(t.location)` for its bit offset in that image.
+  and then `.parts(t.location)` for its physical parts in that image.
 
 The two location types are distinct. Use the offsets for placement regardless
 of the order in which the values become available.
@@ -794,8 +867,8 @@ Use `b.field_scale(x, coefficient)` for a build-time coefficient in LeanVM's
 holds `c1`. For example, given two 128-bit inputs and `use rcs::dsl::build::primitives::*`,
 
 ```rust
-let x = b.witness_input(0);
-let y = b.witness_input(1);
+let x = b.to_wtns(b.unconstr_input(0));
+let y = b.to_wtns(b.unconstr_input(1));
 let a = b.field_scale(x, rcs::E::new(3, 5));
 let sum = b.apply(xor, (a, y));
 let z = b.field_mul(sum, x);
@@ -810,16 +883,35 @@ reference expander derives binary rows from the images of the basis vectors.
 `.local/wg1-witness/src/matrices.rs`. The example imports them as
 `witness::matrices::PROGRAM`. Component IDs index `PROGRAM.components`.
 Each component has separate Boolean and field ABC blocks, plus both sides
-of one permutation. Each call to `b.left` or `b.right` adds one nonempty tuple.
-Tuples may differ in length and lane widths. The exported `left.tuples` and
-`right.tuples` store each lane’s bit offset and expression index in logical
-order. Read its width from `expressions[index].bits`. Boolean rows count bits and field rows count elements.
-Offsets in witness and permutation layouts count bits. Each witness, Boolean
-ABC and permutation value occupies a contiguous slot rounded up to the next
-power of two. A 21-bit value uses 32 bits, so two fit in a word. A 129-bit
-value uses four words. WG2 zeroes the unused high bits and any whole padding
-words. Matrix expressions read only logical bits. Field ABC keeps one
-128-bit slot per field element. Each image ends on a word boundary.
+of one permutation.
+
+Each call to `b.left` or `b.right` appends one nonempty tuple to that side.
+The encoding is direct concatenation in declaration order, least significant
+bit first within each lane. There is no padding between lanes or tuples.
+Only the end of each side of an instance rounds up to a whole word.
+
+For example, `b.left(&[tag, value])` with widths 3 and 64 puts the tag at
+bits 0–2 and the value at bits 3–66. The next tuple starts at bit 67.
+To put the tag last, write `b.left(&[value, tag])`. Scopes preserve this order.
+The exported `left.tuples` and `right.tuples` retain tuple boundaries and
+store one `(bit_offset, expression_index)` pair per lane. Read the width from
+`expressions[index].bits`. The program defines the tag and field widths.
+The builder does not check the global permutation.
+
+The [verifier statement](../../docs/protocol.txt) appends public tuples to the
+same two sides. Each inner vector in `Statement.left` or `Statement.right`
+starts at word zero. Pack its lanes in declaration order and zero the unused
+high bits of its last word. A tuple in WG2 can start halfway through a word,
+so use the exported tuple boundaries when comparing it with a public value.
+Public additions are independent of WG1's choice of root and `b.unconstr_return()`.
+
+Witness and Boolean ABC slots below 64 bits round up to the
+next power of two. A 21-bit value uses 32 bits. Wider values occupy their
+exact width in descending power-of-two parts, low bits first. For example,
+two 96-bit values can share three words. Their low halves each occupy a
+64-bit word and both high 32-bit parts share the third word. Field ABC keeps
+one 128-bit slot per field element. WG2 clears subword padding and rounds
+each image's final storage to whole words. Matrix expressions use logical bits.
 Each formula XORs its constant with
 its source ranges. An empty constant denotes zero.
 
@@ -833,12 +925,12 @@ use rcs::dsl::build::{Builder, component, scoped};
 
 #[scoped]
 fn swap(b: &mut Builder, first: usize) {
-    let x = b.witness_input(first);
-    let y = b.witness_input(first + 1);
+    let x = b.to_wtns(b.unconstr_input(first));
+    let y = b.to_wtns(b.unconstr_input(first + 1));
     b.left(&[y, x]);
 }
 
-#[component(inputs = [64, 64, 64, 64])]
+#[component(unconstr_inputs = [64, 64, 64, 64])]
 fn pairs(b: &mut Builder) {
     swap(b, 0);
     swap(b, 2);
@@ -857,24 +949,55 @@ an invocation ID. Its group contributes no physical regions.
 
 The builder maintains five physical layouts for W, Boolean ABC, field ABC,
 left and right. Each ABC family uses the same row offsets in all three lanes.
-Within a group the allocator places larger slots first, preserving insertion
-order on ties. It bundles the slots into aligned power-of-two regions called
-bags. For example, slots of 64, 16, 16 and 8 bits form bags of 64, 32 and 8
+For W and ABC the allocator places larger parts first within a group,
+preserving insertion order on ties. It bundles the parts into aligned
+power-of-two regions called bags. Slots of 64, 16, 16 and 8 bits form bags of 64, 32 and 8
 bits. The two 16-bit slots stay together when the parent places those bags.
 Each bag is contiguous. Different bags of the same group may be separated
-by other allocations. Grouping adds no padding.
+by other allocations. Grouping adds no padding. On the left and right
+images, a scope simply marks the consecutive bits it appended for V-SPARK.
 
 On a finalized component, `layout.bags()` exposes the tree in physical order.
 Group zero is the component root. A group's ID links its regions across
 layouts. `location.index` identifies a slot in allocation order within one
-layout. Use `layout.offset(location)` for the final bit position. WGC resolves
-these offsets before emitting the writer.
+layout. Each `Part` maps `bits` consecutive bits starting at `logical` in the
+value to `offset` in the physical image. Use `layout.bit_offset(location, i)`
+for bit `i`. The shorthand `layout.offset(location)` locates only bit zero.
+WGC resolves these offsets before emitting the writer.
 
 ### Reference evaluation
 
 Use `PROGRAM.evaluate(id, Image::Field(0), &witness_words)` to inspect
 the field A image for one packed instance. This reference evaluator
 allocates temporary buffers and runs independently of WG1.
+
+### Sparse verifier input
+
+After affine extraction, lower the eight images of each component into
+the verifier's sparse tensor. The source columns are bits of the same
+physical witness that WG2 writes. Each Boolean row occupies one bit and
+each field row uses the two limbs of one extension field element.
+
+```rust
+use rcs::dsl::build::Program;
+use rcs::verifier::Profile;
+
+let built = program::Target::build();
+built.install_extraction(&affine_kernels::extract().unwrap()).unwrap();
+let sparse = built.lower_sparse(Profile::default()).unwrap();
+```
+
+The application defines its calling convention. WG1's [example](../../examples/wg1/program/src/call.rs)
+implements `Call` on `ProgramConfig`. It pairs the caller's left tuple with
+the callee's right tuple. Two 152-bit calls occupy five consecutive words
+in WG2. In the verifier each occupies three words, with zero extension
+in the last word. The slot stride rounds the maximum tuple length up to a
+power of two in words.
+
+The root selects where WG1 starts. To bind any inputs or outputs publicly,
+emit corresponding tuples and put their counterparts in `Statement.left`
+or `Statement.right`. Calling `b.unconstr_return` alone only affects execution.
+See the [mixed component proof](../../tests/sparse.rs) for an example.
 
 ### V-SPARK maps
 
@@ -892,7 +1015,10 @@ assert_eq!(left, witness::matrices::PROGRAM.evaluate(id, Image::Left, &witness_w
 ```
 
 The [lowerer](build/vspark/lower.rs) composes helpers into sparse blocks of
-up to 64 rows by 64 columns. The [hierarchical pass](build/vspark/hierarchy.rs)
+up to 64 rows by 64 columns. It counts reads backwards from the eight images
+and releases each intermediate transform after its last use. A running XOR
+can reuse the accumulator's blocks when no other expression needs them.
+The [hierarchical pass](build/vspark/hierarchy.rs)
 splits blocks at scope boundaries on both axes, including within a word.
 It emits nested sums with offsets relative to the enclosing regions.
 Equal submatrices can share definitions across invocations. Different widths
@@ -933,7 +1059,7 @@ tuple metadata, generated code and evaluation scratch space.
 ## Writing affine helpers
 
 Use `U<N>` for a native unsigned value of **N bits** inside a helper.
-Inside a component, `b.witness_input(i)` returns an `AffineUN` handle. The builder
+Inside a component, `b.wtns_input(i)` returns an `AffineUN` handle. The builder
 infers the helper's widths from those handles.
 
 ```rust
@@ -945,14 +1071,14 @@ pub fn mix<const N: usize>(x: U<N>, y: U<N>, #[constant] k: usize) -> U<N> {
     x ^ (y << k)
 }
 
-#[component(inputs = [64, 64])]
+#[component(unconstr_inputs = [64, 64])]
 pub fn example(b: &mut Builder) {
-    let x = b.witness_input(0);
-    let y = b.witness_input(1);
+    let x = b.to_wtns(b.unconstr_input(0));
+    let y = b.to_wtns(b.unconstr_input(1));
     let v = b.apply(mix, (x, y, 8));
     let (lo, hi) = b.apply(split, (v, 17)); // 17 low bits and 47 high bits
     let swapped = b.apply(join, (hi, lo));
-    b.outputs(&[swapped]);
+    b.unconstr_return([swapped]);
 }
 ```
 
@@ -1021,221 +1147,12 @@ defined on every input.
 
 The DSL build alone records signatures and applications. Run WGC before
 reading matrices or evaluating component expressions. The generated
-`affine-kernels` crate enables its `extract` feature for WGC and reference
-tests. WG1 only needs the native functions.
+`affine-kernels` crate enables its `extract` feature for WGC, reference
+tests and the WG1 build script. The script compares the current affine
+terms with the `terms.json` used to generate the matrices. If a helper's
+behavior changes, Cargo reports the command to regenerate that program.
+Witness execution uses only the native functions.
 
-## Existing `dsl::typed` interface
-
-The DSL builds a component’s proof relation, its left and right permutation
-tuples, and the witness computation that fills its committed frame. The
-bundled backend uses 64-bit words, little-endian bit indices, and two words
-per extension-field element.
-
-Put reusable components and bundles under [`src/programs`](../programs).
-An executable selects its registry and entrypoint and binds the compiled
-witness kernels. The XMSS example keeps those choices in
-[`program.rs`](../../examples/xmss/program.rs), with fixtures and timings in
-[`harness.rs`](../../examples/xmss/harness.rs) and the wiring in
-[`main.rs`](../../examples/xmss/main.rs).
-
-## Build and execute a component
-
-This example defines a component that extracts the low bit of a word and an
-entrypoint that calls it. Save it as `examples/low_bit.rs` and run
-`cargo run --example low_bit` from the repository root.
-
-```rust
-use rcs::dsl::typed::{ComponentBuilder, Config, component};
-use rcs::{component_registry, id};
-
-#[component(inputs = 1)]
-fn low_bit<'scope>(b: &mut impl ComponentBuilder<'scope, 64, Config>) {
-    let [input] = b.input_words();
-    let [mask] = b.constant_words([1]);
-    let [result] = b.and_words([&input], [&mask]);
-    b.receive(&[result]);
-}
-
-#[component(inputs = 1)]
-fn entry<'scope>(b: &mut impl ComponentBuilder<'scope, 64, Config>) {
-    let args = b.input_words::<1>();
-    let result = b.call::<1>(&id!(low_bit), &args);
-    b.receive(&result);
-}
-
-component_registry!(COMPONENTS: [
-    entry,
-    low_bit,
-]);
-
-fn main() -> rcs::Result<()> {
-    let program = COMPONENTS.target(entry::ID).compile(false, vec![])?;
-    let run = program.run(program.source.entry, &[5], |_, _, _, _| {
-        panic!("unexpected named advice")
-    })?;
-    assert_eq!(run.outputs, vec![1]);
-
-    let rust = program.rust_witness(0, &COMPONENTS.names::<2>())?;
-    assert!(rust.contains("witness_low_bit"));
-    Ok(())
-}
-```
-
-`inputs = 1` declares one packed input word. For a callable component, these
-are the words in the caller’s argument slice, in order. The target ID,
-results, and advice are separate. In this backend, `input_fields::<1>()`
-consumes two words and `input_bits::<1>()` consumes one word and constrains it
-to a bit. The builder consumes inputs in the order they are declared.
-
-A component can take just its typed builder. If its constraints depend on
-build-time configuration, declare that parameter before the builder.
-The macro generates the `Component` implementation and
-exposes the symbolic identity as `foo::ID`. Cell handles belong to the
-component that created them. Pass those handles and the builder to ordinary
-Rust helpers, and use calls or ports to pass values between components.
-
-The [`ComponentBuilder` trait](typed.rs) lists the operations. `xor_words`,
-`add_words32`, and `assert_words_unsigned` work on packed words. Use
-`word_bit` or `word2bits` for bit constraints, and `pack_bits` or `bits2word`
-to assemble bits into words. Use `words2field` and `field2words` for the
-packed field representation, and `mul_fields` or the affine field methods
-for field constraints. Most of these operations accept fixed-size arrays so
-one call can operate on several cells.
-
-## Calls and ports
-
-- `b.call::<N>(&target, &args)` requests a callee with `N` result words and
-  records the call tuple on the left. XMSS’s local `invoke` helper wraps this
-  method.
-- `b.assert_call(&target, &args, &expected)` schedules the call and puts
-  `expected` in the left tuple. The callee's right tuple binds the actual
-  outputs to those words through the permutation argument.
-- `b.receive(&outputs)` declares the component’s outputs and adds the matching
-  incoming call tuple. `b.return_words(&outputs)` declares outputs for a
-  component that supplies its own permutation ports.
-- `send_tagged` adds a left tuple and `receive_tagged` adds a right tuple.
-  Both sides must agree on the tag, field order, and shape. Use `affine_words`
-  with `left_mat` and `right_mat` when you need to supply the tuple directly.
-
-For production examples see [the XMSS call helpers](../programs/xmss_dsl/circuit.rs)
-and [the recursive partition](../programs/aggregate/partition.rs).
-
-## Bundle and link components
-
-Keep ordinary Rust helpers unannotated. Several registered functions can
-call the same helper while retaining their own identities. The compiler
-uses the generated `Component` implementation as its typed build contract.
-
-A native component can declare `#[component(inputs = N)]` on a constructor
-that returns a `NativeDefinition`. The declared input width must match the
-native argument projection. See the
-[Keccak-f registration](../programs/xmss_dsl/circuit.rs).
-
-A library can export a bundle without choosing a configuration. The WG1
-[component library](../../component-libraries/wg1/library.rs) declares
-
-```rust
-component_registry!(pub CALLS: [branch, leaf]);
-```
-
-The [program](../../examples/wg1/program/src/program.rs) combines the
-bundle with its own root and selects the registry directly.
-
-```rust
-component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
-
-const FIRST_CALL: usize = rcs::literal_id!(COMPONENTS; wg1::branch);
-```
-
-Write `component`, `component as symbol`, `component = 7`, or
-`component as symbol = 7`. The alias controls the display name. The number
-pins the ID in the dense table. Nested bundles flatten in place. Pin
-conflicts and duplicate components are checked across the whole registry.
-
-Each `#[component]` supplies a `BuildComponent<C>` implementation conditional
-on its trait bounds. Rust checks those bounds when compiling the call to
-`build(&config)`. The same registry can build different relations for different
-configurations, with one relation per ID in each build. The component list,
-aliases, and pins determine the numeric IDs. Changing only the configuration
-preserves them. WGC compiles the concrete WG1 calls to check state capabilities
-before publishing the generated crates.
-
-Use `id!(callee)` for a circuit value. For a numeric index use
-`literal_id!(COMPONENTS; callee)` in a constant or `literal_id!(linked callee)`
-during lowering. Import aliases work because lookup uses the canonical
-component identity.
-
-## Supply witness code
-
-Choose the witness interface based on where the value comes from.
-
-| Interface | Use it for |
-| --- | --- |
-| `witness_advice!` and `static_advice` | A fixed-arity Rust computation on wire values. The function body is emitted into the witness module and called directly by compiled kernels. Paths in its body must resolve from that module. |
-| `advice_words::<N>("site", &args)` | Values from the application, such as a signature’s private data. The generated kernel asks the host’s `NativeHost::advice` for exactly `N` words. See the [XMSS host](../programs/xmss_dsl/witness.rs). |
-| `NativeDefinition::from_relation` and `native_witness!` | A component with a prebuilt relation, an input and output projection, and a Rust function that returns its frame. See [Keccak-f](../programs/xmss_dsl/circuit.rs). |
-
-For example, define a compiled advice function at module scope.
-
-```rust
-rcs::witness_advice! {
-    fn low_bit_advice(input: [u64; 1]) -> [u64; 1] {
-        [input[0] & 1]
-    }
-}
-```
-
-Inside the component, bind its result to the constrained computation.
-
-```rust
-let [advised] = b.static_advice(low_bit_advice, [&input]);
-let [mask] = b.constant_words([1]);
-let [expected] = b.and_words([&input], [&mask]);
-b.assert_words_equal(&[advised], &[expected]);
-```
-
-Advice supplies values to the witness computation. Add constraints for every
-property the proof needs to enforce about them. Tagged tuples can bind
-application data to the rest of the program.
-
-Generated runners use [`NativeHost`](../../witness-runtime/src/lib.rs) for
-named advice, calls outside the emitted group, and frame collection. A
-frame contains committed words in the layout selected by the relation and
-ports. Intermediate witness registers stay internal to the computation.
-You can inspect dependencies with `program.witness_graph(id)`. The interpreter
-can run components with named host advice. Components that use `static_advice`
-require the compiled witness code.
-
-## Generate and run
-
-For the shipped programs, regenerate `.local/witness/` with the
-[codegen command in the root README](../../README.md#regenerate-the-witness-generators).
-For a new program, add its registry and target to the codegen driver
-[`examples/program_domain.rs`](../../examples/program_domain.rs), or emit a
-contiguous kernel group with `rust_witness` as in the first example. Generated
-functions carry comments pointing to the source that lowered the component.
-
-The XMSS executable attaches both compiled entrypoints to the definition from
-the registry example above.
-
-```rust
-pub fn program() -> rcs::Result<XmssProgram> {
-    Ok(definition()?.with_witness(
-        |host, args| zoltraak_witness::xmss_1_layer::witness_verify_signature(host, args),
-        |id, host, args| zoltraak_witness::xmss_batch::run(id, host, args),
-    ))
-}
-```
-
-The harness calls `solve` to produce the statement, commitment header, and
-packed witness words. It passes those to the verifier key's `prove_owned`
-method and checks the resulting proof with `verify`.
-
-Run the shipped single-layer XMSS harness from the repository root.
-
-```sh
-cargo run --locked --release --example xmss -- --known-answers --repeats 1
-```
-
-Add `--solve-only` to execute the witness generator and pack its frames.
-The regular run also proves and verifies the result.
+The check covers the specializations already generated. Run
+`cargo xtask codegen` after changing the component graph, width arguments,
+constants or layouts, even if the existing helpers still compute the same maps.

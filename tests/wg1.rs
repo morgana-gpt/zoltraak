@@ -4,14 +4,17 @@
 fn discovery() {
     use std::{fs, path::Path, process::Command};
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let run = |args: &[&str]| {
-        let output = Command::new(env!("CARGO"))
+    let cargo = |args: &[&str]| {
+        Command::new(env!("CARGO"))
             .current_dir(repo)
             .env("CARGO_NET_OFFLINE", "true")
             .env("CARGO_TARGET_DIR", repo.join("target"))
             .args(args)
             .output()
-            .unwrap();
+            .unwrap()
+    };
+    let run = |args: &[&str]| {
+        let output = cargo(args);
         assert!(
             output.status.success(),
             "{args:?}: {} {}",
@@ -77,4 +80,47 @@ fn discovery() {
             &format!("examples/{name}/Cargo.toml"),
         ]);
     }
+
+    // Use a private copy so that editing a kernel never affects the examples.
+    let fixture = repo.join("target/wg1-freshness");
+    for name in ["left_shift-affine-kernels", "left_shift-wg1-witness"] {
+        let src = repo.join(".local").join(name);
+        let dst = fixture.join(name);
+        fs::create_dir_all(dst.join("src")).unwrap();
+        let manifest = fs::read_to_string(src.join("Cargo.toml")).unwrap();
+        fs::write(
+            dst.join("Cargo.toml"),
+            manifest.replace("\"../..", "\"../../.."),
+        )
+        .unwrap();
+        for file in ["Cargo.lock", "build.rs", "terms.json"] {
+            if src.join(file).exists() {
+                fs::copy(src.join(file), dst.join(file)).unwrap();
+            }
+        }
+        for file in fs::read_dir(src.join("src")).unwrap() {
+            let file = file.unwrap();
+            fs::copy(file.path(), dst.join("src").join(file.file_name())).unwrap();
+        }
+    }
+    let check = [
+        "check",
+        "--locked",
+        "--manifest-path",
+        "target/wg1-freshness/left_shift-wg1-witness/Cargo.toml",
+    ];
+    run(&check);
+    let kernel = fixture.join("left_shift-affine-kernels/src/lib.rs");
+    let original = fs::read_to_string(&kernel).unwrap();
+    let keep = "::rcs::dsl::build::helpers::shift::keep::native";
+    let changed = original.replace(keep, &format!("!{keep}"));
+    assert_ne!(original, changed);
+    fs::write(kernel, changed).unwrap();
+    let stale = cargo(&check);
+    assert!(!stale.status.success());
+    let error = String::from_utf8_lossy(&stale.stderr);
+    assert!(
+        error.contains("stale generated matrices, run `cargo xtask codegen left_shift`"),
+        "{error}"
+    );
 }

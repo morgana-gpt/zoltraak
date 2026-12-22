@@ -35,7 +35,7 @@ fn main() {
 }
 "#;
 
-const WG1_MANIFEST: &str = r#"[package]
+const WITNESS_MANIFEST: &str = r#"[package]
 name = "zoltraak-wg1-witness"
 version = "0.1.0"
 edition = "2024"
@@ -47,6 +47,25 @@ affine-kernels = { path = "../affine-kernels" }
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
 rcs = { path = "../..", default-features = false }
 @libraries@program = { package = "@name@-program", path = "../../examples/@name@/program" }
+"#;
+
+// Only WG1 publishes matrices. Let Cargo track the native kernels and their
+// transitive dependencies as build inputs, including changes inside helpers.
+const MATRIX_DEPS: &str = r#"
+[build-dependencies]
+affine-kernels = { path = "../affine-kernels", features = ["extract"] }
+"#;
+
+const CHECK_MATRICES: &str = r#"
+fn main() {
+    println!("cargo::rerun-if-changed=terms.json");
+    let command = "cargo xtask codegen @name@";
+    let current = affine_kernels::extract()
+        .unwrap_or_else(|e| panic!("affine extraction failed, run `{command}` after correcting the helper\n{e}"));
+    let expected = std::fs::read("terms.json")
+        .unwrap_or_else(|e| panic!("cannot read generated affine terms, run `{command}`\n{e}"));
+    assert!(current == expected, "stale generated matrices, run `{command}`");
+}
 "#;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -107,7 +126,8 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
             .replace("@libraries@", libraries)
             .replace("../affine-kernels", &format!("../{prefix}affine-kernels"))
     };
-    let generator = specialize(WG1_MANIFEST);
+    let witness_manifest = specialize(WITNESS_MANIFEST);
+    let generator = witness_manifest.clone() + &specialize(MATRIX_DEPS);
     let kernel_path = format!("../{prefix}affine-kernels");
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let candidate = format!("witness-codegen-{}-{nonce}", process::id());
@@ -138,7 +158,7 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     if !status.success() {
         return Err("affine kernel compilation or extraction failed".into());
     }
-    built.install_extraction(&fs::read(terms)?)?;
+    built.install_extraction(&fs::read(&terms)?)?;
     let lib = format!("{}\npub mod matrices;\npub mod vspark;\n", built.emit_wg1());
     let matrices = built.emit_matrices();
     let vspark = built.emit_vspark();
@@ -150,6 +170,8 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     fs::write(draft.join("src/lib.rs"), lib)?;
     fs::write(draft.join("src/matrices.rs"), matrices)?;
     fs::write(draft.join("src/vspark.rs"), vspark)?;
+    fs::rename(terms, draft.join("terms.json"))?;
+    fs::write(draft.join("build.rs"), specialize(CHECK_MATRICES))?;
     fs::write(
         draft.join("Cargo.toml"),
         generator.replace(&kernel_path, &format!("../{candidate}")),
@@ -162,7 +184,7 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     fs::create_dir_all(wg2.0.join("src"))?;
     fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
     // Both generators call the same program and helper crates, independently.
-    let manifest = generator.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
+    let manifest = witness_manifest.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
     fs::write(
         wg2.0.join("Cargo.toml"),
         manifest.replace(&kernel_path, &format!("../{candidate}")),
@@ -181,6 +203,8 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
     for path in [
         "Cargo.toml",
         "Cargo.lock",
+        "build.rs",
+        "terms.json",
         "src/lib.rs",
         "src/matrices.rs",
         "src/vspark.rs",

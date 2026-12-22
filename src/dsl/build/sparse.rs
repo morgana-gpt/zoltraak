@@ -1,0 +1,146 @@
+//! Lower finalized affine maps to the verifier's sparse tensor.
+use super::{BuiltComponent, BuiltProgram, Image, TargetUN, vspark};
+use crate::verifier::{Channel, Component, Entry, Profile, Program, View};
+use crate::{Error, Result};
+use std::collections::BTreeMap;
+
+fn tuple_bits(tuple: &[TargetUN]) -> usize {
+    tuple.iter().map(|t| t.location.bits).sum()
+}
+
+fn axis_bits(size: usize) -> u8 {
+    leanvm_verifier::multilinear::log2_ceil(size as u64) as u8
+}
+
+fn index(n: usize) -> Result<u32> {
+    u32::try_from(n).map_err(|_| Error::Description("DSL tensor dimension exceeds u32".into()))
+}
+
+impl BuiltProgram {
+    /// Call after installing affine extraction. Registry order fixes component
+    /// IDs. The execution root and WG1 outputs do not create public tuples.
+    pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
+        if let Some(d) = self
+            .binary_definitions()
+            .iter()
+            .find(|d| d.extracted.get().is_none())
+        {
+            return Err(Error::Description(format!(
+                "missing affine extraction for {}",
+                d.native.path
+            )));
+        }
+        let tuple_words = self
+            .components
+            .iter()
+            .flat_map(|c| &c.permutation)
+            .flat_map(|s| &s.tuples)
+            .map(|tuple| tuple_bits(tuple).div_ceil(64))
+            .max()
+            .unwrap_or(1);
+        let mut program = Program {
+            profile,
+            // Reserve the six local coordinates of a packed word on both axes.
+            input_bits: 6,
+            output_bits: 6,
+            tuple_words: index(tuple_words)?,
+            components: Vec::with_capacity(self.components.len()),
+            tensor: Vec::new(),
+        };
+        let word_bits = axis_bits(tuple_words);
+        for c in &self.components {
+            let [left, right] = c.permutation.each_ref().map(|s| s.tuples.len());
+            program.input_bits = program.input_bits.max(axis_bits(c.witness.bits));
+            program.output_bits = program
+                .output_bits
+                .max(axis_bits(c.boolean.layout.bits))
+                .max(axis_bits(c.field.layout.bits / 128))
+                .max(axis_bits(left.max(right)) + word_bits);
+            // Field operands are linear combinations of the same witness bits.
+            // In a mixed frame the bit prefix covers the entire physical frame.
+            program.components.push(Component {
+                view: View::Bit,
+                boolean_words: (c.field.layout.bits != 0)
+                    .then(|| index(c.witness.stride_words))
+                    .transpose()?,
+                keccak: false,
+                slots: [index(left)?, index(right)?],
+            });
+        }
+        // Validate the axis bounds before narrowing any row or column to u32.
+        program.validate()?;
+        for (id, c) in self.components.iter().enumerate() {
+            let component = index(id)?;
+            vspark::map_images(c, |image, map| {
+                let channel = match image {
+                    Image::Boolean(i) => [Channel::BitA, Channel::BitB, Channel::BitC][i],
+                    Image::Field(i) => [Channel::A, Channel::B, Channel::C][i],
+                    Image::Left => Channel::Left,
+                    Image::Right => Channel::Right,
+                };
+                emit_image(c, image, &map, word_bits, |row, column, coefficient| {
+                    program.tensor.push(Entry {
+                        channel,
+                        row: row as u32,
+                        column: column.map(|i| i as u32),
+                        component,
+                        coefficient,
+                    });
+                });
+            });
+        }
+        program.validate()?;
+        Ok(program)
+    }
+}
+
+fn emit_image(
+    c: &BuiltComponent,
+    image: Image,
+    map: &vspark::Transform,
+    word_bits: u8,
+    mut emit: impl FnMut(usize, Option<usize>, [u64; 2]),
+) {
+    // Combine both limbs of a field coefficient, or the fragments of a
+    // tuple word straddling two physical words. None is the affine constant.
+    let mut row = |row, start, bits| {
+        let mut terms = BTreeMap::new();
+        map.visit_words(start, bits, |limb, column, value| {
+            terms.entry(column).or_insert([0; 2])[limb] ^= value;
+        });
+        for (column, coefficient) in terms {
+            emit(row, column, coefficient);
+        }
+    };
+    match image {
+        Image::Boolean(_) => {
+            map.visit_words(0, c.boolean.layout.bits, |word, column, mut bits| {
+                while bits != 0 {
+                    emit(64 * word + bits.trailing_zeros() as usize, column, [1, 0]);
+                    bits &= bits - 1;
+                }
+            });
+        }
+        Image::Field(_) => {
+            for i in 0..c.field.layout.bits / 128 {
+                row(i, i * 128, 128);
+            }
+        }
+        Image::Left | Image::Right => {
+            let side = &c.permutation[usize::from(image == Image::Right)];
+            for (slot, tuple) in side.tuples.iter().enumerate() {
+                // WG2 concatenates tuples bit-tight. Each verifier slot starts
+                // at a fresh word and implicitly zero-extends its last limb.
+                let start = side.layout.offset(tuple[0].location);
+                let bits = tuple_bits(tuple);
+                for i in 0..bits.div_ceil(64) {
+                    row(
+                        (slot << word_bits) + i,
+                        start + 64 * i,
+                        (bits - 64 * i).min(64),
+                    );
+                }
+            }
+        }
+    }
+}

@@ -792,6 +792,15 @@ fn emit_deep_shared_chain_in_both_phases() {
             DEPTH
         );
     }
+    assert!(p.lower_sparse(Default::default()).is_err());
+    probe(&p.components[0], x, |v| vec![vec![!v[0][0]]]);
+    let sparse = p.lower_sparse(Default::default()).unwrap();
+    // An even number of NOTs leaves the original word in both lanes.
+    assert_eq!(sparse.tensor.len(), 128);
+    for e in sparse.tensor {
+        assert!(e.row < 2);
+        assert_eq!(e.coefficient, [1 << e.column.unwrap(), 0]);
+    }
 }
 
 #[test]
