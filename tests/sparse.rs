@@ -116,7 +116,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
             .flat_map(|w| c.declaration().evaluate(kind, w))
             .collect::<Box<[_]>>()
     };
-    let images = Images {
+    let mut images = Images {
         witness: frames.concat().into_boxed_slice(),
         boolean: std::array::from_fn(|j| image(Image::Boolean(j))),
         field: std::array::from_fn(|j| image(Image::Field(j))),
@@ -133,10 +133,11 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         },
     }];
     let (h, words) = pack_wg2(key.program(), &ranges, &images.witness).unwrap();
+    let widths: &[[&[usize]; 2]] = &[[&[131, 128], &[256]]];
     let wg2 = Wg2 {
         components: &ranges,
         images: &images,
-        tuple_bits: &[[&[131, 128], &[256]]],
+        tuple_bits: widths,
     };
     let direct = key.prove_wg2(&st, &h, words.clone(), wg2).unwrap();
     key.verify(&st, &h, &direct).unwrap();
@@ -145,5 +146,16 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         tuple_bits: &[[&[131], &[256]]],
         ..wg2
     };
-    assert!(key.prove_wg2(&st, &h, words, wrong).is_err());
+    assert!(key.prove_wg2(&st, &h, words.clone(), wrong).is_err());
+
+    // The verifier derives C from the committed witness and the sparse key,
+    // even when the prover takes a shortcut through the generated images.
+    images.boolean[2][0] ^= 1;
+    let inconsistent = Wg2 {
+        components: &ranges,
+        images: &images,
+        tuple_bits: widths,
+    };
+    let proof = key.prove_wg2(&st, &h, words, inconsistent).unwrap();
+    assert!(key.verify(&st, &h, &proof).is_err());
 }
