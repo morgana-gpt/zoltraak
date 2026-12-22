@@ -1,0 +1,205 @@
+Recursive XMSS on RS64
+======================
+
+One 1,300-signature leaf plus its 16-child root
+-----------------------------------------------
+
+Keep the natural domain for latency. For a smaller final proof, widen
+only the root to 25 word bits. These are measurements on the historical
+20,800-signer file. All measured proofs verified.
+
+Median milliseconds on ten cores, with the matched compiler overrides
+in the reproduction steps. The width columns show actual log2 domain sizes.
+
+                              bits         leaf       root       pair
+                         leaf  root
+Legacy RMFE16              24    25     759.692    980.033   1738.346
+Legacy RS64                24    25     754.917   1033.531   1789.893
+Affine RS64, natural       24    24     726.302    884.140   1613.866
+Affine RS64, wider root    24    25     724.415    942.134   1674.562
+Affine RS64, wider leaves  25    25     845.183    947.522   1792.092
+
+                         packed words, 64-bit       execution proof bytes
+                             leaf        root           leaf       root
+Legacy RMFE16          15,702,684  17,523,862        217,281    273,633
+Legacy RS64            15,702,684  17,557,802        219,409    273,521
+Affine RS64, natural   14,333,604  16,541,078        215,337    313,297
+Wider root             14,333,604  16,541,078        215,337    268,305
+Wider leaves           14,333,604  16,877,394        197,681    270,401
+
+The natural pair took 9.8% less time than legacy RS64 and 7.2% less
+than legacy RMFE16 with these settings. The new root proof is 39,776
+bytes larger than legacy RS64. Widening only the root saved 44,992 bytes
+(14.4%) for 60.696 ms of extra pair latency. That option also produced
+a smaller root stream than either legacy driver.
+
+Median stage times for the natural domain, in milliseconds
+---------------------------------------------------------
+
+         witness    pack     prove    verify     Keccak calls    tiles
+Leaf      15.185  26.137   684.660   311.844          130,000      223
+Root     170.682  35.790   676.925   331.305           98,046      991
+
+Generating the root witness includes reducing the children and folding
+the matrix claims. The 16 leaves share neutral inherited openings, so
+the prover adds their sampled coefficients and evaluates that point once.
+It still processes each child in transcript order. Each group of 16
+public rows also reuses the same permutation challenges. A partial group
+uses individual rows. The affine program uses the same claim wires for
+the parent row, the child boundary and the header hash.
+
+Why the 2^24 threshold matters
+------------------------------
+
+The natural root fits below 16,777,216 words by 236,138 words (1.41%).
+The first WHIR level has 64 lanes. A lane contains 2^(word_bits - 6)
+words. The commitment rounds the packed prefix up to a lane boundary.
+A query transmits just the live lanes and the verifier supplies the zero
+suffix. Doubling lane length can almost halve the transmitted row width
+even as the evaluation domain and authentication paths grow.
+
+For the same 16,541,078-word root, 24 bits require 64 lanes and 25 bits
+require 32. The first level has 218 queries at both widths. The raw row
+payload falls by 218 x 32 x 8 = 55,808 bytes before accounting for other
+changes such as longer paths. The observed net reduction was 44,992.
+
+For the same 14,333,604-word leaf, 24 bits require 55 lanes and 25 bits
+require 28. A wider leaf saves 17,656 bytes. It makes the authentication
+trees one level deeper, and the recursive verifier still hashes full
+leaf images. Across 16 children the parent used 101,607 Keccak calls,
+up 3,561, and 336,316 extra packed words. This took the parent above
+2^24 automatically. The pair took 178.226 ms longer. A smaller child
+proof alone is a poor predictor of the parent's proving cost.
+
+The margin depends on the claims and on shared Merkle paths. The natural
+setting computes the width for each proof. A different workload can cross
+the threshold even with the same fanout.
+
+Paired times in run order, milliseconds rounded to 0.01
+--------------------------------------------------------
+
+Legacy RMFE16      1735.65   1770.85   1738.35   1732.87   1738.39
+Legacy RS64        1783.84   1805.25   1807.59   1788.45   1789.89
+Natural            1618.08   1615.81   1600.84   1613.87   1608.13
+Wider root         1678.58   1665.94   1665.56   1674.56   1676.12
+Wider leaves       1814.57   1814.81   1786.68   1792.09   1787.46
+
+Default release profiles
+------------------------
+
+With each checkout's own pinned toolchain and default release profile,
+the same natural-width comparison gave these median milliseconds.
+
+                           leaf       root       pair
+Legacy RMFE16           728.955    923.586   1652.605
+Legacy RS64             726.433   1007.362   1734.080
+Affine RS64             696.726    853.248   1551.352
+
+The following table gives the five pair samples in milliseconds.
+
+Legacy RMFE16      1649.58   1652.61   1674.13   1661.85   1652.15
+Legacy RS64        1749.23   1714.45   1742.66   1734.08   1710.92
+Affine RS64        1577.09   1551.35   1553.14   1548.91   1549.96
+
+These runs used target-cpu=native, thin LTO and one codegen unit. The
+new build used nightly-2026-12-09. The cached legacy release executable
+used Rust 1.98.1. Its leaf and root proof IDs matched the rebuilt legacy
+driver in both modes. This comparison includes compiler differences.
+For these settings, unset RUSTUP_TOOLCHAIN, CARGO_PROFILE_RELEASE_LTO
+and CARGO_PROFILE_RELEASE_CODEGEN_UNITS before building in each checkout.
+
+Workload and timing
+-------------------
+
+AMD EPYC 7443P, Linux, CPUs 0-9, ten worker threads, jemalloc. This host
+has AVX2 and no GFNI. The width experiment used the same Rust nightly,
+CPU flags and release settings for both drivers. Each leaf proves 1,300
+height-32 signatures at rate 1/4. The root verifies 16 leaves (20,800
+ordered claims) at rate 1/2. All leaves use the same width setting in
+a given run.
+
+The objective is the latency of one fresh leaf plus one root with the
+other 15 leaves ready. Building the key, loading and checking the signer
+file, staging siblings and final verification are outside that sum. The
+timer includes generating witnesses, packing the commitment and proving.
+Proof bytes count the execution proof stream. The public statement, tile
+descriptors and other header metadata are separate. Words count the
+packed commitment prefix including any internal alignment gaps.
+
+The new driver verifies each staged sibling and each warm-up and timed
+proof. It discards trial zero and feeds the newly proved leaf to the root.
+The legacy driver stages all children, warms both workloads once per
+process, checks the fresh leaf matches the stored one and verifies both
+measured proofs. Both reuse the same signer rows, sorted within each leaf.
+Each reported pair is the median of five sums from corresponding trials.
+Individual columns give independent medians and may not add to the total.
+
+Reproduction
+------------
+
+From the repository root on the pinned nightly, set up the compiler and
+build the generated crates and driver. Use a fresh scratch directory.
+The short run in the main README works without a historical signer file.
+
+  export RUSTFLAGS="-C target-cpu=native"
+  export CARGO_PROFILE_RELEASE_LTO=false
+  export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+  export RUSTUP_TOOLCHAIN=nightly-2026-12-09
+  work=$(mktemp -d)
+  cargo xtask codegen recursion
+  cargo build --release --locked --manifest-path examples/recursion/Cargo.toml
+  new="$PWD/examples/recursion/target/release/recursion"
+
+The historical signer file has SHA-256
+e84c44e75442de85d177d97bc9b7f7f6fd64c8d8809f604df0b46c1c51947dd4.
+It contains 20,800 triples of public key, message and signature. Generate
+it with the same LeanVM revision as the original scale benchmark.
+
+  old=e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1
+  git fetch --no-tags https://github.com/morgana-proofs/zoltraak.git "$old"
+  git worktree add --detach "$work/legacy" "$old"
+  git clone --no-checkout https://github.com/leanEthereum/leanVM.git "$work/lean"
+  git -C "$work/lean" checkout --detach 2af6d8f490ec198bed25d87948c89bd896b87832
+  mkdir -p "$work/lean/bench/examples"
+  cp "$work/legacy/scripts/leanvm/xmss_scale.rs" "$work/lean/bench/examples/rcs_xmss_scale.rs"
+  (
+    cd "$work/lean"
+    RUSTC_WRAPPER="$PWD/scripts/tier-rustc" CARGO_TARGET_DIR="$work/export" \
+      cargo build --release --locked -p leanvm-bench --example rcs_xmss_scale
+  )
+  records="$work/signers.bin"
+  "$work/export/release/examples/rcs_xmss_scale" export 8 0 1300 16 "$work" "$records"
+  sha256sum "$records"
+
+The six numeric arguments select threads, signatures per leaf, fanout,
+measured trials, minimum leaf word bits and minimum root word bits.
+Zero chooses the smallest domain for the packed prefix. Higher minima
+extend the implicit zero suffix. No extra signature or child is added.
+Set RECURSION_STATS=1 for a per-component breakdown during warm-up.
+
+  taskset -c 0-9 "$new" 10 1300 16 5 0 0 "$records"
+  taskset -c 0-9 "$new" 10 1300 16 5 0 25 "$records"
+  taskset -c 0-9 "$new" 10 1300 16 5 25 0 "$records"
+
+To compare legacy drivers, build the historical checkout with the same
+settings. Both modes verify the staged children before measurement.
+
+  (
+    cd "$work/legacy"
+    cargo xtask codegen
+    cargo build --release --locked --features bench --example aggregate_scale
+  )
+  legacy="$work/legacy/target/release/examples/aggregate_scale"
+  for mode in rmfe rs64
+  do
+    flag=
+    if [ "$mode" = rs64 ]
+    then
+      flag=--rs64
+    fi
+    taskset -c 0-9 "$legacy" $flag stage 10 0 1300 16 "$work/$mode" "$records"
+    for trial in 1 2 3 4 5
+    do
+      taskset -c 0-9 "$legacy" $flag measure 10 0 1300 16 "$work/$mode" "$records"
+    done
+  done
