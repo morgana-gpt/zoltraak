@@ -70,11 +70,13 @@ fn run(case: &Case, inputs: &[Input], threads: usize, trial: usize) -> Result<()
     };
     drop(writer);
     let proved = Instant::now();
-    key.verify(&st, &h, &proof)?;
+    let tensor = key.verify_core(&st, &h, &proof)?;
+    let reduced = Instant::now();
+    key.decide_fresh(&tensor)?;
     let verified = Instant::now();
     let ms = |end: Instant, begin| end.duration_since(begin).as_secs_f64() * 1000.;
     println!(
-        "{},{:?},{},{},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3},{:.3}",
+        "{},{:?},{},{},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
         case.name,
         p.profile.boolean,
         inputs.len(),
@@ -89,7 +91,8 @@ fn run(case: &Case, inputs: &[Input], threads: usize, trial: usize) -> Result<()
         ms(packed, generated),
         ms(proved, packed),
         ms(proved, start),
-        ms(verified, proved)
+        ms(verified, proved),
+        ms(verified, reduced)
     );
     Ok(())
 }
@@ -109,21 +112,35 @@ fn main() -> Result<()> {
             .map_or(default, |x| x.parse().expect("expected a positive integer"))
     };
     let (n, threads, trials) = (next(8), next(4), next(3));
+    let file = args.next();
     assert!(
         args.next().is_none() && n > 0 && threads > 0 && trials > 0,
-        "xmss [signatures] [threads] [trials]"
+        "xmss [signatures] [threads] [trials] [signers.bin]"
     );
+    let signers = file.map(|path| fixture::signers(path.as_ref()).expect("read signer file"));
+    if let Some(rows) = &signers {
+        assert!(
+            rows.len() / n > trials,
+            "need one batch per trial plus warmup"
+        );
+    }
     parallel::set_num_threads(threads);
     let mut cases = cases()?;
     println!(
-        "dsl,backend,signatures,threads,trial,words,tiles,entries,instances,proof_bytes,witness_ms,pack_ms,prove_ms,total_ms,verify_ms"
+        "dsl,backend,signatures,threads,trial,words,tiles,entries,instances,proof_bytes,witness_ms,pack_ms,prove_ms,total_ms,verify_ms,tensor_ms"
     );
     for trial in 0..=trials {
         // Change the public roots between trials so repeated proofs do not
         // all pay exactly the same transcript-dependent grinding cost.
-        let inputs = fixture::batch_from(1 + trial * n, n);
+        let fixture;
+        let inputs = if let Some(rows) = &signers {
+            &rows[trial * n..(trial + 1) * n]
+        } else {
+            fixture = fixture::batch_from(1 + trial * n, n);
+            &fixture[..]
+        };
         for case in &cases {
-            run(case, &inputs, threads, trial)?;
+            run(case, inputs, threads, trial)?;
         }
         cases.rotate_left(1);
     }

@@ -22,8 +22,39 @@ pub fn known_answer() -> (Claim, LeanXmssSignature) {
     (claim, sig)
 }
 
+/// Read the public key, message and signature triples exported by the
+/// historical one-layer benchmark. Validate the whole batch outside the timer.
+pub fn signers(path: &std::path::Path) -> std::io::Result<Vec<super::Input>> {
+    use lean_xmss::{PUB_KEY_SIZE, SIG_SIZE};
+    let bytes = std::fs::read(path)?;
+    let (records, tail) = bytes.as_chunks::<{ PUB_KEY_SIZE + 32 + SIG_SIZE }>();
+    if !tail.is_empty() {
+        return Err(std::io::Error::other("truncated signer record"));
+    }
+    records
+        .iter()
+        .enumerate()
+        .map(|(i, row)| {
+            let (pk, rest) = row.split_first_chunk().unwrap();
+            let (msg, sig) = rest.split_first_chunk().unwrap();
+            let sig = LeanXmssSignature::from_bytes(sig.try_into().unwrap());
+            if !lean_xmss::verify(&LeanXmssPublicKey::from_bytes(pk), msg, &sig) {
+                return Err(std::io::Error::other(format!(
+                    "invalid XMSS signature at row {i}"
+                )));
+            }
+            Ok((
+                Claim {
+                    public_key: *pk,
+                    message: *msg,
+                },
+                sig,
+            ))
+        })
+        .collect()
+}
+
 /// For small benchmarks, vary the final sibling of the known-answer signature.
-/// The website comparison uses the upstream signers cache for both implementations.
 pub fn batch_from(start: usize, count: usize) -> Vec<(Claim, LeanXmssSignature)> {
     let (base, signature) = known_answer();
     let pp = base.public_key[16..].try_into().unwrap();
