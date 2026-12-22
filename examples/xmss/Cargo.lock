@@ -12,6 +12,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "cfg-if"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
 name = "experimental_keccak_gkr"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
@@ -75,11 +81,27 @@ version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
 
 [[package]]
+name = "lazy_static"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
+
+[[package]]
 name = "lean_xmss"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
 dependencies = [
  "keccak256",
+]
+
+[[package]]
+name = "legacy-xmss"
+version = "0.1.0"
+dependencies = [
+ "experimental_parallel",
+ "lean_xmss",
+ "rcs",
+ "zoltraak-witness-runtime",
 ]
 
 [[package]]
@@ -179,6 +201,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sharded-slab"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
+dependencies = [
+ "lazy_static",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -198,6 +229,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "thread_local"
+version = "1.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
+dependencies = [
+ "cfg-if",
 ]
 
 [[package]]
@@ -229,6 +269,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
+name = "tracing-subscriber"
+version = "0.3.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+dependencies = [
+ "sharded-slab",
+ "thread_local",
+ "tracing-core",
+]
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -246,7 +297,9 @@ dependencies = [
  "affine-kernels",
  "experimental_parallel",
  "lean_xmss",
+ "legacy-xmss",
  "rcs",
+ "tracing-subscriber",
  "xmss-program",
  "zoltraak-wg1-witness",
  "zoltraak-wg2-witness",

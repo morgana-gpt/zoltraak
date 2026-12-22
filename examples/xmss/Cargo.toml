@@ -5,6 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
+tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
+legacy-xmss = { path = "legacy", optional = true }
 rcs = { path = "../.." }
 program = { package = "xmss-program", path = "program" }
 wg1 = { package = "zoltraak-wg1-witness", path = "../../.local/xmss-wg1-witness" }
