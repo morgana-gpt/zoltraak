@@ -22,7 +22,6 @@ fn sparse_wide_axes_and_independent_tuple_words() {
             x_max: 32,
             ..Profile::default()
         },
-        entry: 0,
         input_bits: 32,
         output_bits: 32,
         tuple_words: 1025,

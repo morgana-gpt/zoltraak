@@ -2,12 +2,8 @@ use super::*;
 use shape::{blocks, log, offset};
 /// Pack ordinary per-instance frames into aligned dyadic tiles. Source offsets
 /// are in bits for Boolean frames and in words for native frames.
-pub fn pack_frames(
-    program: &Program,
-    frames: &[Vec<Vec<u64>>],
-    times: Vec<u32>,
-) -> Result<(Header, Vec<u64>)> {
-    pack(program, frames, times, 0, None)
+pub fn pack_frames(program: &Program, frames: &[Vec<Vec<u64>>]) -> Result<(Header, Vec<u64>)> {
+    pack(program, frames, 0, None)
 }
 
 pub(crate) struct KeccakInputBlocks {
@@ -22,10 +18,9 @@ pub(crate) struct KeccakInputBlocks {
 pub(crate) fn pack_recursive_frames(
     program: &Program,
     frames: &[Vec<Vec<u64>>],
-    times: Vec<u32>,
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
-    pack(program, frames, times, 192, keccak_input)
+    pack(program, frames, 192, keccak_input)
 }
 
 fn intervals(mut x: usize, end: usize) -> impl Iterator<Item = (usize, u8)> {
@@ -77,7 +72,6 @@ fn padded_end(
 fn pack(
     program: &Program,
     frames: &[Vec<Vec<u64>>],
-    times: Vec<u32>,
     tile_price: usize,
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
@@ -272,7 +266,6 @@ fn pack(
             word_bits: word_bits as u8,
             instance_bits: ymax as u8,
             tiles,
-            final_times: times,
         },
         words,
     ))
@@ -329,7 +322,6 @@ mod tests {
     fn coalescing_preserves_mixed_frames_and_stays_in_the_compact_domain() {
         let program = Program {
             profile: Profile::default(),
-            entry: 0,
             input_bits: 10,
             output_bits: 0,
             tuple_words: 2,
@@ -355,8 +347,8 @@ mod tests {
                     .collect()
             })
             .collect();
-        let (compact, live) = pack_frames(&program, &frames, vec![]).unwrap();
-        let (padded, source) = pack_recursive_frames(&program, &frames, vec![], None).unwrap();
+        let (compact, live) = pack_frames(&program, &frames).unwrap();
+        let (padded, source) = pack_recursive_frames(&program, &frames, None).unwrap();
         assert!(padded.tiles.len() < compact.tiles.len());
         assert!(source.len() > live.len());
         assert_eq!(padded.word_bits, compact.word_bits);

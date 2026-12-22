@@ -4,8 +4,8 @@ A source rcs::Program defines component IDs by their positions and specifies
 an entry component. Version 14 supports Boolean R1CS rows, native field R1CS
 rows and the fixed callable Keccak-f relation. A Boolean row checks A AND B XOR C
 on frame bits. Native rows use 64-bit words embedded in the 128-bit challenge
-field and admit extension-field coefficients. The call tuple starts with a tag
-and component ID. RAM and read-once cells have their own tags.
+field and admit extension-field coefficients. The source entry selects where
+execution starts. The verifier key contains the component relations and ports.
 
 rcs::verifier::Program::from_rcs lowers these relations and ports into a fixed
 eight-channel tensor. Verifier::new validates the tensor, prepares the fixed
@@ -13,10 +13,33 @@ Keccak rows when present, and binds the program and profile to a Fiat–Shamir
 domain. Programs can also construct the tensor directly. Verifying an execution
 reuses the prepared key.
 
-The Statement supplies the component counts, entry input, public memories and
-inverse-rate parameter. The Header supplies the word and instance dimensions,
-tile descriptors and final RAM timestamps. A tile maps an aligned interval of
-the compact bit table into a component's local and instance coordinates.
+The Statement supplies component counts, two lists of public tuples and the
+inverse-rate parameter. The application constructs these lists from the claim
+it expects to verify. Each tuple contributes once to its side, including
+duplicates. Either list may be empty. The following multisets must be equal.
+
+    component left + public left = component right + public right
+
+Here + appends tuples. For example, if a component consumes [x, y] on the
+right and produces [z] on the left, the caller can supply left = [[x, y]]
+and right = [[z]]. Entry receipts, RAM timestamps and read-once addresses
+are application conventions. The verifier adds no tuples implicitly.
+
+The permutation zero-extends each tuple to the key's tuple_words width.
+Longer tuples are rejected. The RCSST016 statement encoding starts with
+the component counts through the last nonzero count, prefixed by the number
+of counts written. The left list comes next, then the right list, then
+log_inv_rate. Each list starts with its tuple count. Each tuple starts with
+its supplied word count followed by all its words in order, including zeros.
+All integers occupy little-endian 64-bit words.
+
+For example, [x] and [x, 0] match in the permutation. Their transcript
+encodings are [1, x] and [2, x, 0]. A recursive prover can emit a fixed
+number of words for each kind of public tuple, independent of its values.
+
+The Header supplies word and instance dimensions and tile descriptors.
+A tile maps an aligned interval of the compact bit table into a component's
+local and instance coordinates.
 The component fixes which destinations select individual bits and which use
 64 polynomial-basis coefficients. Every tile source offset is in bits.
 pack_frames constructs these intervals from per-component execution frames.

@@ -17,10 +17,7 @@ use crate::{
 use leanvm_verifier::keccak::PRODUCT_BITS;
 
 pub(super) fn fingerprint_degree(s: &Shape) -> u128 {
-    let public = [
-        1 + s.statement.initial_ram.len() + s.statement.read_once.len(),
-        s.statement.initial_ram.len(),
-    ];
+    let public = [s.statement.left.len(), s.statement.right.len()];
     (0..2)
         .map(|i| {
             s.program
@@ -47,13 +44,7 @@ fn frontier(t: &mut ProofTranscript, s: &Shape) -> Result<Frontier> {
     let gamma = t.samples(s.program.tuple_words as usize);
     let beta = t.sample();
     let roots = [t.next_scalar()?, t.next_scalar()?];
-    let external = product::boundary_products(
-        s.program.entry as usize,
-        s.statement,
-        &s.header.final_times,
-        &gamma,
-        beta,
-    );
+    let external = product::boundary_products(s.statement, &gamma, beta);
     require(
         roots[0] * external[0] == roots[1] * external[1],
         "tiled permutation boundary",

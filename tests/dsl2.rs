@@ -80,14 +80,12 @@ fn lowers_and_executes_a_mixed_component_call() {
     {
         let statement = rcs::Statement {
             counts: vec![1, 1],
-            public_input: vec![23, 42, expected.c0, expected.c1],
-            initial_ram: vec![],
-            final_ram: vec![],
-            read_once: vec![],
+            left: vec![vec![0, 0, 23, 42, expected.c0, expected.c1]],
+            right: vec![],
             log_inv_rate: 1,
         };
         let (header, words) =
-            rcs::verifier::pack_frames(verifier.program(), &run.frames, vec![]).unwrap();
+            rcs::verifier::pack_frames(verifier.program(), &run.frames).unwrap();
         let proof = verifier.prove(&statement, &header, &words).unwrap();
         verifier.verify(&statement, &header, &proof).unwrap();
     }
@@ -179,7 +177,7 @@ fn emits_and_runs_static_advice_without_host_dispatch() {
     compiler.component("mask", &Mask).unwrap();
     let program = compiler.finish(0).unwrap();
     let source = program.rust_witness(0..1).unwrap();
-    assert!(source.contains("// Component 0 defined at tests/dsl2.rs:"));
+    assert!(source.contains(concat!("// Component 0 defined at ", file!(), ":")));
     let normalize = |source: &str| {
         source
             .lines()

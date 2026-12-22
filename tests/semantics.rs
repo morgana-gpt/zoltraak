@@ -50,14 +50,12 @@ fn native_word_only_proof_checks_extension_coefficients_with_matching_memory() {
         let z = ((x + rcs::K(1)) * y).0 ^ u64::from(bad);
         let statement = Statement {
             counts: vec![1],
-            public_input: vec![],
-            initial_ram: vec![vec![x.0]],
-            final_ram: vec![vec![z]],
-            read_once: vec![vec![y.0]],
+            left: vec![vec![0, 0], vec![1, 0, x.0], vec![2, 0, y.0]],
+            right: vec![vec![1, 1 << 32, z]],
             log_inv_rate: 1,
         };
         let (header, words) =
-            pack_frames(key.program(), &[vec![vec![x.0, y.0, z]]], vec![1]).unwrap();
+            pack_frames(key.program(), &[vec![vec![x.0, y.0, z]]]).unwrap();
         assert!(header.tiles.iter().all(|tile| tile.source_offset % 64 == 0));
         let proof = key.prove(&statement, &header, &words).unwrap();
         assert_eq!(key.verify(&statement, &header, &proof).is_ok(), !bad);
@@ -76,10 +74,8 @@ fn read_once_inputs_non_power_of_two_counts_and_unknown_call_ids() {
     let program = dsl::Program::compile(0, vec![entry.finish(&[]), reader.finish(&[])]).unwrap();
     let s = Statement {
         counts: vec![1, 3],
-        public_input: vec![],
-        initial_ram: vec![],
-        final_ram: vec![],
-        read_once: vec![vec![7], vec![11], vec![13]],
+        left: vec![vec![0, 0], vec![2, 0, 7], vec![2, 1, 11], vec![2, 2, 13]],
+        right: vec![],
         log_inv_rate: 1,
     };
     let run = |addresses: [usize; 3]| {
@@ -87,12 +83,12 @@ fn read_once_inputs_non_power_of_two_counts_and_unknown_call_ids() {
         program.run(0, &[], |_, site, _, _| {
             assert_eq!(site, "public row");
             let address = addresses.next().unwrap();
-            Ok(vec![address as u64, s.read_once[address][0]])
+            Ok(vec![address as u64, s.left[1 + address][2]])
         }).unwrap().frames
     };
 
     let key = verifier(&program.source);
-    let (h, w) = pack_frames(key.program(), &run([0, 1, 2]), vec![]).unwrap();
+    let (h, w) = pack_frames(key.program(), &run([0, 1, 2])).unwrap();
     let proof = key.prove(&s, &h, &w).unwrap();
     key.verify(&s, &h, &proof).unwrap();
 
@@ -103,11 +99,11 @@ fn read_once_inputs_non_power_of_two_counts_and_unknown_call_ids() {
     assert!(wrong_key.verify(&s, &h, &invalid).is_err());
 
     let (duplicate_header, duplicate_words) =
-        pack_frames(key.program(), &run([0, 0, 2]), vec![]).unwrap();
+        pack_frames(key.program(), &run([0, 0, 2])).unwrap();
     let duplicate = key.prove(&s, &duplicate_header, &duplicate_words).unwrap();
     assert!(key.verify(&s, &duplicate_header, &duplicate).is_err());
     let mut changed = s.clone();
-    changed.read_once[0][0] ^= 1;
+    changed.left[1][2] ^= 1;
     assert!(key.verify(&changed, &h, &proof).is_err());
 }
 
@@ -154,22 +150,20 @@ fn spice_coupled_access_read_and_temporal_handoff() {
     let program = dsl::Program::compile(0, vec![b.finish(&[])]).unwrap();
     let s = Statement {
         counts: vec![1],
-        public_input: vec![0, 2],
-        initial_ram: vec![vec![7]],
-        final_ram: vec![vec![9]],
-        read_once: vec![],
+        left: vec![vec![0, 0, 0, 2], vec![1, 0, 7]],
+        right: vec![vec![1, 2 << 32, 9]],
         log_inv_rate: 1,
     };
-    let frames = program.run(0, &s.public_input, |_, site, _, _| {
+    let frames = program.run(0, &s.left[0][2..], |_, site, _, _| {
         assert_eq!(site, "RAM access");
         Ok(vec![0, 0, 7, 9, 0])
     }).unwrap().frames;
     let key = verifier(&program.source);
-    let (h, w) = pack_frames(key.program(), &frames, vec![2]).unwrap();
+    let (h, w) = pack_frames(key.program(), &frames).unwrap();
     let proof = key.prove(&s, &h, &w).unwrap();
     key.verify(&s, &h, &proof).unwrap();
     let mut wrong = s.clone();
-    wrong.final_ram[0][0] = 8;
+    wrong.right[0][2] = 8;
     assert!(key.verify(&wrong, &h, &proof).is_err());
 }
 
@@ -177,10 +171,8 @@ fn spice_coupled_access_read_and_temporal_handoff() {
 fn isolated_ram_cycle_balances_the_multiset_but_fails_strict_time() {
     let s = Statement {
         counts: vec![1],
-        public_input: vec![0, 1],
-        initial_ram: vec![vec![7]],
-        final_ram: vec![vec![7]],
-        read_once: vec![],
+        left: vec![vec![0, 0, 0, 1], vec![1, 0, 7]],
+        right: vec![vec![1, 0, 7]],
         log_inv_rate: 1,
     };
     for strict in [false, true] {
@@ -196,12 +188,12 @@ fn isolated_ram_cycle_balances_the_multiset_but_fails_strict_time() {
         b.assert_unsigned(difference, 0);
         ram_transition(&mut b, address, previous, time, value, value);
         let program = dsl::Program::compile(0, vec![b.finish(&[])]).unwrap();
-        let frames = program.run(0, &s.public_input, |_, site, _, _| {
+        let frames = program.run(0, &s.left[0][2..], |_, site, _, _| {
             assert_eq!(site, "RAM read");
             Ok(vec![0, 1, 7, 0])
         }).unwrap().frames;
         let key = verifier(&program.source);
-        let (h, w) = pack_frames(key.program(), &frames, vec![0]).unwrap();
+        let (h, w) = pack_frames(key.program(), &frames).unwrap();
         let proof = key.prove(&s, &h, &w).unwrap();
         assert_eq!(key.verify(&s, &h, &proof).is_ok(), !strict);
     }

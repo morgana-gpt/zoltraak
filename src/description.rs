@@ -151,16 +151,16 @@ pub struct Program {
     pub components: Vec<Component>,
 }
 
+/// The application supplies the public tuples to append to each side of
+/// the component permutation. Each inner vector is one tuple in wire order.
+/// The permutation zero-extends each tuple to the program's width. The
+/// transcript binds the supplied word count, including explicit high zeros.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statement {
     pub counts: Vec<u32>,
-    pub public_input: Vec<u64>,
-    pub initial_ram: Vec<Vec<u64>>,
-    /// Empty means all-zero final memory, with the initial cells' word widths.
-    pub final_ram: Vec<Vec<u64>>,
-    /// Address-indexed public cells, each consumed exactly once by a flag=2 port.
-    pub read_once: Vec<Vec<u64>>,
+    pub left: Vec<Vec<u64>>,
+    pub right: Vec<Vec<u64>>,
     pub log_inv_rate: u32,
 }
 
@@ -264,10 +264,11 @@ impl Program {
 }
 
 impl Statement {
-    /// Canonical witness-verifier input. Each integer occupies a little-endian
-    /// word, including vector lengths, so the guest can absorb whole rate blocks.
+    /// The key fixes the component count, so trailing zero counts are implicit.
+    /// Prefix each side and tuple with its length so recursive programs can
+    /// emit a fixed number of words per tuple regardless of its values.
     pub fn transcript_bytes(&self) -> Vec<u8> {
-        let mut bytes = b"RCSST014".to_vec();
+        let mut bytes = b"RCSST016".to_vec();
         let mut word = |v: u64| bytes.extend(v.to_le_bytes());
         let used = self
             .counts
@@ -276,22 +277,45 @@ impl Statement {
             .map_or(0, |i| i + 1);
         word(used as u64);
         for &n in &self.counts[..used] {
-            word(u64::from(n));
+            word(n.into());
         }
-        word(self.public_input.len() as u64);
-        for &v in &self.public_input {
-            word(v);
-        }
-        for memory in [&self.initial_ram, &self.final_ram, &self.read_once] {
-            word(memory.len() as u64);
-            for cell in memory {
-                word(cell.len() as u64);
-                for &v in cell {
-                    word(v);
+        for side in [&self.left, &self.right] {
+            word(side.len() as u64);
+            for tuple in side {
+                word(tuple.len() as u64);
+                for &value in tuple {
+                    word(value);
                 }
             }
         }
         word(self.log_inv_rate.into());
         bytes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Statement;
+
+    #[test]
+    fn transcript_preserves_tuple_and_side_boundaries() {
+        let mut st = Statement {
+            counts: vec![3, 0],
+            left: vec![vec![7], vec![8, 0]],
+            right: vec![vec![]],
+            log_inv_rate: 1,
+        };
+        let encoded = st.transcript_bytes();
+        // Counts, left tuples, right tuples, then log_inv_rate.
+        let words = [1u64, 3, 2, 1, 7, 2, 8, 0, 1, 0, 1];
+        assert_eq!(&encoded[..8], b"RCSST016");
+        assert_eq!(&encoded[8..], words.map(u64::to_le_bytes).as_flattened());
+
+        // The concatenated payload is identical in all three statements.
+        st.left = vec![vec![7, 8], vec![0]];
+        assert_ne!(encoded, st.transcript_bytes());
+        st.left = vec![vec![7]];
+        st.right.insert(0, vec![8, 0]);
+        assert_ne!(encoded, st.transcript_bytes());
     }
 }

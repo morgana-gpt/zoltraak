@@ -42,6 +42,7 @@ pub(crate) fn require(ok: bool, name: &'static str) -> Result<()> {
     }
 }
 
+#[cfg(feature = "legacy-dsl")]
 impl From<zoltraak_witness_runtime::NativeError> for Error {
     fn from(error: zoltraak_witness_runtime::NativeError) -> Self {
         match error {

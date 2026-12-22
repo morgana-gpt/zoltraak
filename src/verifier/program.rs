@@ -13,8 +13,7 @@ impl Program {
             .flat_map(|c| c.left.iter().chain(&c.right))
             .map(Vec::len)
             .max()
-            .unwrap_or(2)
-            .max(2);
+            .unwrap_or(1);
         let word_bits = log(tuple_words as u64);
         let mut components = Vec::new();
         let mut tensor = Vec::new();
@@ -125,7 +124,6 @@ impl Program {
         }
         let p = Self {
             profile,
-            entry: rcs.entry,
             input_bits: log(max_input as u64) as u8,
             output_bits: log(max_output as u64) as u8,
             tuple_words: tuple_words as u32,

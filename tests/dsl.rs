@@ -85,13 +85,11 @@ fn verifies(program: &Program, public_input: &[u64], frames: &[Vec<Vec<u64>>]) -
     let key = rcs::Verifier::new(tensor).unwrap();
     let st = rcs::Statement {
         counts: frames.iter().map(|f| f.len() as u32).collect(),
-        public_input: public_input.to_vec(),
-        initial_ram: vec![],
-        final_ram: vec![],
-        read_once: vec![],
+        left: vec![[&[0, u64::from(program.source.entry)][..], public_input].concat()],
+        right: vec![],
         log_inv_rate: 1,
     };
-    let (h, words) = pack_frames(key.program(), frames, vec![]).unwrap();
+    let (h, words) = pack_frames(key.program(), frames).unwrap();
     let proof = key.prove(&st, &h, &words).unwrap();
     key.verify(&st, &h, &proof).is_ok()
 }
@@ -298,13 +296,11 @@ fn mixed_tiles_cover_each_word_once_and_cannot_cross_the_view_boundary() {
         .unwrap();
         let st = rcs::Statement {
             counts: vec![1, 17],
-            public_input: vec![],
-            initial_ram: vec![],
-            final_ram: vec![],
-            read_once: vec![],
+            left: vec![vec![0, 0]],
+            right: vec![],
             log_inv_rate: 1,
         };
-        let (h, data) = pack_frames(key.program(), &run.frames, vec![]).unwrap();
+        let (h, data) = pack_frames(key.program(), &run.frames).unwrap();
         assert_eq!(
             data.len(),
             run.frames.iter().flatten().map(Vec::len).sum::<usize>()

@@ -104,9 +104,9 @@ impl Entry {
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Program {
     pub profile: Profile,
-    pub entry: u32,
     pub input_bits: u8,
     pub output_bits: u8,
     pub tuple_words: u32,
@@ -142,7 +142,7 @@ impl Program {
     pub fn tensor_dimension(&self) -> usize {
         4 + usize::from(self.output_bits) + usize::from(self.input_bits) + self.z()
     }
-    pub(super) fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         let p = self.profile;
         // Components, input columns, rows and counts have u32 wire encodings.
         ensure(
@@ -159,8 +159,8 @@ impl Program {
             "tiled profile widths",
         )?;
         ensure(
-            (self.entry as usize) < self.components.len() && self.tuple_words >= 2,
-            "tiled program entry or tuple width",
+            !self.components.is_empty() && self.tuple_words > 0,
+            "tiled components or tuple width",
         )?;
         ensure(
             self.slots() + self.words() <= usize::from(self.output_bits),
@@ -255,12 +255,12 @@ pub struct Tile {
     pub source_offset: u64,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Header {
     /// Width of the compact word table, before the PCS minimum-size padding.
     pub word_bits: u8,
     pub instance_bits: u8,
     pub tiles: Vec<Tile>,
-    pub final_times: Vec<u32>,
 }
 #[cfg(feature = "prover")]
 pub(super) fn blocks(n: u64) -> impl Iterator<Item = (usize, u64)> {
@@ -296,10 +296,6 @@ impl Header {
             bytes.extend(t.local.offset.to_le_bytes());
             bytes.extend(t.source_offset.to_le_bytes());
         }
-        bytes.extend((self.final_times.len() as u64).to_le_bytes());
-        for v in &self.final_times {
-            bytes.extend(v.to_le_bytes());
-        }
         Digest(keccak256::hash(&bytes))
     }
 }
@@ -324,23 +320,10 @@ impl<'a> Shape<'a> {
             "tiled component counts",
         )?;
         ensure(
-            st.initial_ram.len() == h.final_times.len()
-                && (st.final_ram.is_empty()
-                    || st.initial_ram.len() == st.final_ram.len()
-                        && st
-                            .initial_ram
-                            .iter()
-                            .zip(&st.final_ram)
-                            .all(|(a, b)| a.len() == b.len()))
-                && st.initial_ram.len() <= u32::MAX as usize
-                && st.read_once.len() <= u32::MAX as usize,
-            "tiled memory boundary",
-        )?;
-        ensure(
-            std::iter::once(&st.public_input)
-                .chain(&st.initial_ram)
-                .chain(&st.read_once)
-                .all(|c| c.len() <= program.tuple_words as usize - 2),
+            st.left
+                .iter()
+                .chain(&st.right)
+                .all(|tuple| tuple.len() <= program.tuple_words as usize),
             "tiled public tuple width",
         )?;
         for tile in &h.tiles {
@@ -352,10 +335,7 @@ impl<'a> Shape<'a> {
             tile.local.validate(usize::from(program.input_bits))?;
             let last = tile.local.offset + ((1u64 << tile.local.free_bits) - 1);
             let view = component.view_at(tile.local.offset);
-            ensure(
-                component.view_at(last) == view,
-                "tiled source view",
-            )?;
+            ensure(component.view_at(last) == view, "tiled source view")?;
             let b = usize::from(tile.instance_bits);
             ensure(
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
