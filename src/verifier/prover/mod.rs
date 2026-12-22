@@ -5,7 +5,7 @@ mod fold;
 mod layer;
 mod open;
 mod pack;
-pub use pack::pack_frames;
+pub use pack::{pack_frames, pack_wg2};
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
 mod poly;
 mod prefix;

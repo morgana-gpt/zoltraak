@@ -18,7 +18,7 @@ mod program;
 #[cfg(feature = "prover")]
 pub(crate) mod prover;
 #[cfg(feature = "prover")]
-pub use prover::pack_frames;
+pub use prover::{pack_frames, pack_wg2};
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;

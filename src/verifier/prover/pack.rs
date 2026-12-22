@@ -1,7 +1,7 @@
 use super::*;
 use shape::{blocks, log, offset};
 /// Pack ordinary per-instance frames into aligned dyadic tiles. Source offsets
-/// are in bits for Boolean frames and in words for native frames.
+/// count bits in the shared commitment, including for native frames.
 pub fn pack_frames(program: &Program, frames: &[Vec<Vec<u64>>]) -> Result<(Header, Vec<u64>)> {
     pack(program, frames, 0, None)
 }
@@ -69,9 +69,44 @@ fn padded_end(
     best
 }
 
+/// Read the component-major WG2 witness buffer without copying frame contents.
+/// The custom Keccak frame goes through the same checkpoint builder as legacy
+/// frames. Zero-width components still have a well-defined invocation count.
+pub fn pack_wg2(
+    program: &Program,
+    components: &[zoltraak_witness_runtime::allocation::ComponentRange],
+    witness: &[u64],
+) -> Result<(Header, Vec<u64>)> {
+    let mut frames = Vec::with_capacity(components.len());
+    let mut next = 0;
+    for c in components {
+        let stride = c.stride.witness;
+        let end = c
+            .count
+            .checked_mul(stride)
+            .and_then(|len| c.base.witness.checked_add(len))
+            .ok_or(crate::Error::Statement("WG2 frame length overflow"))?;
+        shape::ensure(
+            c.count <= u32::MAX as usize && c.base.witness == next && end <= witness.len(),
+            "WG2 component range",
+        )?;
+        frames.push(
+            (0..c.count)
+                .map(|i| {
+                    let start = next + i * stride;
+                    &witness[start..start + stride]
+                })
+                .collect(),
+        );
+        next = end;
+    }
+    shape::ensure(next == witness.len(), "WG2 witness length")?;
+    pack(program, &frames, 0, None)
+}
+
 fn pack(
     program: &Program,
-    frames: &[Vec<Vec<u64>>],
+    frames: &[Vec<impl std::ops::Deref<Target = [u64]> + Sync>],
     tile_price: usize,
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
@@ -90,7 +125,7 @@ fn pack(
             .try_fold(0usize, |total, (c, rows)| {
                 let words = rows
                     .first()
-                    .map_or(0, Vec::len)
+                    .map_or(0, |row| row.len())
                     .checked_add(25 * usize::from(c.keccak))?;
                 let mut used = words.checked_mul(rows.len())?;
                 if let (true, Some(s)) = (c.keccak, &keccak_input) {
