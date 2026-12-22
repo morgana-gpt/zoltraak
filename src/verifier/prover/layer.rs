@@ -241,11 +241,32 @@ fn packed_component_rs64(
     rows: &[rs64::Operands],
     q: &LocalPoint,
 ) -> (Cubic, Vec<F128>) {
-    use crate::verifier::rs64::{LOW, PRODUCT_DEGREE, weights};
+    use crate::verifier::rs64::{INNER, LOW, PRODUCT_DEGREE, weights};
     let (packs, rest) = rs64::pack_weights(&native_point(&q.y));
     let zz = eq_table(&native_point(&q.z));
     let aa = eq_table(&native_point(&q.a[LOW..]));
-    let sent = rs64::message(rows, &rest, |row| zz[row.component] * aa[row.row]);
+    // Split long instance columns above the fixed seven pack bits. Dynamic
+    // high weights belong to each piece and the low weights repeat within it.
+    let sent = if parallel::num_threads() == 1 || s.y() <= 12 {
+        rs64::message(rows, &rest, |row| zz[row.component] * aa[row.row])
+    } else {
+        let low = eq_table(&native_point(&q.y[INNER..12]));
+        let high = eq_table(&native_point(&q.y[12..]));
+        let mut segments = Vec::new();
+        let mut scales = Vec::new();
+        for row in rows {
+            for start in (0..row.words[0].len()).step_by(4096) {
+                let end = (start + 4096).min(row.words[0].len());
+                scales.push(zz[row.component] * aa[row.row] * high[start / 4096]);
+                segments.push(rs64::Operands {
+                    component: row.component,
+                    row: segments.len(),
+                    words: row.words.map(|words| &words[start..end]),
+                });
+            }
+        }
+        rs64::message(&segments, &low, |r| scales[r.row])
+    };
     ps.add_scalars(&sent);
     ps.grind(grinding_bits(PRODUCT_DEGREE));
     let mu: Vec<_> = weights(scalar(ps.sample()))

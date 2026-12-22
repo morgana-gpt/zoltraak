@@ -40,37 +40,46 @@ impl Cubic {
         v
     }
     pub fn message(&self) -> [F128; 4] {
+        // A busy component may supply just one long row. Split on even
+        // boundaries so that each adjacent pair belongs to exactly one job.
+        const BLOCK: usize = 2048;
+        let jobs: Vec<_> = self
+            .rows
+            .iter()
+            .flat_map(|row| {
+                row.values
+                    .chunks(BLOCK)
+                    .enumerate()
+                    .map(move |(i, chunk)| (row.index, i * BLOCK, chunk))
+            })
+            .collect();
         parallel::map_reduce_with_state(
-            self.rows.len(),
-            Vec::new,
+            jobs.len(),
+            || (),
             || [F128::ZERO; 4],
-            |buffer: &mut Vec<[F128; 4]>, out, i| {
-                let row = &self.rows[i];
-                let n = row.values.len().next_multiple_of(2);
-                buffer.resize(n, [F128::ZERO; 4]);
-                for (j, q) in buffer.iter_mut().enumerate() {
-                    *q = [F128::ZERO; 4];
-                    q[1..].copy_from_slice(row.values.get(j).unwrap_or(&EMPTY));
-                }
+            |(), out, i| {
+                let (index, start, values) = jobs[i];
                 for w in &self.weights {
-                    let v = self.tail(w, row.index);
-                    if v == F128::ZERO {
+                    let scale = self.tail(w, index);
+                    if scale == F128::ZERO {
                         continue;
                     }
-                    for (q, &x) in buffer.iter_mut().zip(&w.axes[self.axis]) {
-                        q[0] += v * x;
+                    let msg = weighted_round_part(values, &w.axes[self.axis][start..], self.kappa);
+                    for j in 0..4 {
+                        out[j] += scale * msg[j];
                     }
-                }
-                let msg = local_round_part(buffer, self.kappa);
-                for j in 0..4 {
-                    out[j] += msg[j];
                 }
             },
             |a, b| std::array::from_fn(|j| a[j] + b[j]),
         )
     }
     pub fn bind(&mut self, r: F128) {
-        parallel::chunks_mut(&mut self.rows, 16, |_, rows| {
+        let grain = if self.axis == 0 && self.widths[0] >= 10 {
+            1
+        } else {
+            16
+        };
+        parallel::chunks_mut(&mut self.rows, grain, |_, rows| {
             for row in rows {
                 let n = row.values.len().div_ceil(2);
                 for i in 0..n {
@@ -113,14 +122,23 @@ impl Cubic {
     }
 }
 
-pub(crate) fn local_round_part(tables: &[[F128; 4]], kappa: F128) -> [F128; 4] {
+/// Sum w(X) (A(X) B(X) + kappa C(X)) over pairs, with zero extension.
+fn weighted_round_part(values: &[Abc], weights: &[F128], kappa: F128) -> [F128; 4] {
     let mut h = [F128::ZERO; 4];
-    for pair in tables.as_chunks::<2>().0 {
-        let [w, a, b, c] = std::array::from_fn(|k| (pair[0][k], pair[0][k] + pair[1][k]));
+    let plain = kappa == F128::ONE;
+    let zero = F128::ZERO;
+    for j in 0..values.len().min(weights.len()).div_ceil(2) {
+        let lo = values[2 * j];
+        let hi = values.get(2 * j + 1).copied().unwrap_or(EMPTY);
+        let w0 = weights[2 * j];
+        let w = (w0, w0 + weights.get(2 * j + 1).copied().unwrap_or(zero));
+        let [a, b, c] = std::array::from_fn(|k| (lo[k], lo[k] + hi[k]));
+        let c = if plain { c } else { (kappa * c.0, kappa * c.1) };
+        let (low, high) = (a.0 * b.0, a.1 * b.1);
         let p = [
-            a.0 * b.0 + kappa * c.0,
-            a.0 * b.1 + a.1 * b.0 + kappa * c.1,
-            a.1 * b.1,
+            low + c.0,
+            (a.0 + a.1) * (b.0 + b.1) + low + high + c.1,
+            high,
         ];
         h[0] += w.0 * p[0];
         h[1] += w.0 * p[1] + w.1 * p[0];

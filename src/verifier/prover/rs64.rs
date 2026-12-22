@@ -353,12 +353,34 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
             v + table[k << 8 | (word >> (8 * k)) as usize & 255]
         })
     };
-    parallel::map_collect(rows.len(), |i| {
-        let row = &rows[i];
-        (0..row.packs())
-            .map(|p| std::array::from_fn(|j| at(row.word(j, p))))
-            .collect()
-    })
+    const BLOCK: usize = 4096;
+    let get = |row: &Operands, p| std::array::from_fn(|j| at(row.word(j, p)));
+    if parallel::num_threads() == 1 || rows.iter().all(|r| r.packs() <= BLOCK) {
+        return parallel::map_collect(rows.len(), |i| {
+            let row = &rows[i];
+            (0..row.packs()).map(|p| get(row, p)).collect()
+        });
+    }
+    let mut out: Vec<_> = rows
+        .iter()
+        .map(|row| vec![[F128::ZERO; 3]; row.packs()])
+        .collect();
+    let mut jobs: Vec<_> = rows
+        .iter()
+        .zip(&mut out)
+        .flat_map(|(row, dst)| {
+            dst.chunks_mut(BLOCK)
+                .enumerate()
+                .map(move |(i, chunk)| (row, i * BLOCK, chunk))
+        })
+        .collect();
+    parallel::chunks_mut(&mut jobs, 1, |_, job| {
+        let (row, start, chunk) = &mut job[0];
+        for (i, v) in chunk.iter_mut().enumerate() {
+            *v = get(row, *start + i);
+        }
+    });
+    out
 }
 
 /// For each lane of a pack, the weighted sum of its operand bits over

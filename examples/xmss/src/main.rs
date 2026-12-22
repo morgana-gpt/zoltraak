@@ -114,12 +114,14 @@ fn main() -> Result<()> {
         "xmss [signatures] [threads] [trials]"
     );
     parallel::set_num_threads(threads);
-    let inputs = fixture::batch_from(1, n);
     let mut cases = cases()?;
     println!(
         "dsl,backend,signatures,threads,trial,words,tiles,entries,instances,proof_bytes,witness_ms,pack_ms,prove_ms,total_ms,verify_ms"
     );
     for trial in 0..=trials {
+        // Change the public roots between trials so repeated proofs do not
+        // all pay exactly the same transcript-dependent grinding cost.
+        let inputs = fixture::batch_from(1 + trial * n, n);
         for case in &cases {
             run(case, &inputs, threads, trial)?;
         }

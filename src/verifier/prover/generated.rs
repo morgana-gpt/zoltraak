@@ -98,6 +98,15 @@ impl<'a> Wg2<'a> {
 }
 
 impl Generated<'_> {
+    pub fn frames(&self) -> (&[u64], usize) {
+        let start = self.range.base.witness;
+        let width = self.range.stride.witness;
+        (
+            &self.images.witness[start..start + self.range.count * width],
+            width,
+        )
+    }
+
     pub fn field_rows(&self, channel: usize) -> Vec<tables::Values> {
         let r = self.range;
         let words = &self.images.field[channel][r.base.field..];

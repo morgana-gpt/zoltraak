@@ -395,7 +395,11 @@ pub(super) fn scatter<'a>(s: &Shape, source: &[u64], wg2: Option<Wg2<'a>>) -> Ve
             Part {
                 generated,
                 n,
-                input: (0..if n == 0 { 0 } else { width[i] })
+                input: (0..if n == 0 || generated.is_some() {
+                    0
+                } else {
+                    width[i]
+                })
                     .map(|x| Column::new(c.view_at(x as u64), 0))
                     .collect(),
                 channels: std::array::from_fn(|j| {
@@ -547,6 +551,33 @@ impl InstanceProjection {
         }
     }
 
+    // Project ordinary WG2 words only at opening time. Fold one 64 x 256
+    // rectangle in cache instead of allocating a heap vector for every bit.
+    fn frames(&self, frames: &[u64], width: usize) -> Vec<F128> {
+        let mut out = vec![F128::ZERO; 64 * width];
+        parallel::chunks_mut(&mut out, 64, |word, dst| {
+            for (i, group) in frames.chunks(256 * width).enumerate() {
+                let mut rows = [[0u8; 32]; 64];
+                for (j, block) in group.chunks(64 * width).enumerate() {
+                    let mut plane = [0u64; 64];
+                    for (v, row) in plane.iter_mut().zip(block.chunks_exact(width)) {
+                        *v = row[word];
+                    }
+                    donor::__generic::transpose64(&mut plane);
+                    for (row, value) in rows.iter_mut().zip(plane) {
+                        row[j * 8..j * 8 + 8].copy_from_slice(&value.to_le_bytes());
+                    }
+                }
+                let mut partial = [F128::ZERO; BLOCK];
+                self.low.fold_block(&rows, &mut partial);
+                for (x, v) in dst.iter_mut().zip(partial) {
+                    *x += self.high[i] * v;
+                }
+            }
+        });
+        out
+    }
+
     fn column(&self, words: &[u64]) -> F128 {
         let mut result = F128::ZERO;
         for (i, group) in words.chunks(4 * BLOCK).enumerate() {
@@ -621,6 +652,14 @@ impl Part<'_> {
         map.columns(&cols[..cols.len().min(width)], self.n)
     }
     pub fn projections(&self, eq: &[F128], map: &InstanceProjection, limit: usize) -> Vec<F128> {
+        if let Some(g) = self.generated {
+            let (frames, width) = g.frames();
+            return if frames.is_empty() {
+                vec![]
+            } else {
+                map.frames(frames, width)
+            };
+        }
         let columns = &self.input[..self.input.len().min(limit)];
         let split = columns.partition_point(|c| matches!(c, Column::Bits(_)));
         let mut out = map.columns(&columns[..split], self.n);
