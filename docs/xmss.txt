@@ -1,4 +1,7 @@
-Single-layer XMSS aggregation benchmark
+Historical single-layer XMSS aggregation benchmark
+
+These instructions describe the aggregation harness at e59d6e0.
+See benchmarks/xmss.txt for the current DSL and backend comparison.
 
 Run from the repository root on Linux with Python 3.11 or later, Git, rustup
 and taskset. The default run needs 16 available logical CPUs and a new or

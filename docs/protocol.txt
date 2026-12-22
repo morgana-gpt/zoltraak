@@ -43,16 +43,30 @@ local and instance coordinates.
 The component fixes which destinations select individual bits and which use
 64 polynomial-basis coefficients. Every tile source offset is in bits.
 pack_frames constructs these intervals from per-component execution frames.
-The source index advances along instances first inside each local position.
+pack_wg2 reads the same frames from the generated contiguous witness image.
+For an aligned whole-word bit tile under Rs64Component, the source index
+advances through the six low local bits, then instances, then local words.
+Subword bit tiles and Keccak keep their instance-first bit planes. Native
+tiles store one 64-bit word per local position and instance.
+
+The generated prover path takes W, three Boolean images, three native
+images and two permutation images. It reads exact tuple bit lengths from
+WG2 to zero-extend each slot independently. The verifier uses the sparse
+maps in its key for all eight images. A Keccak frame holds 25 output
+lanes followed by 25 input lanes. The prover supplies the midpoint and
+the Hashcaster2 round witnesses.
 
 Verification order
 
   1. Bind the statement and header, read the WHIR commitment and its
      out-of-domain evaluation.
   2. Reduce the paired Keccak traces. Their base round shares challenges with
-     Boolean R1CS, native R1CS and the tuple-product frontier. The ordinary
-     and sixteen-instance RMFE Boolean profiles use the same common-point
-     interface. XMSS selects RMFE.
+     Boolean R1CS, native R1CS and the tuple-product frontier. The default
+     Rs64Component profile packs 64 adjacent Boolean rows of one instance.
+     The six low row coordinates are reduced separately. The instance
+     coordinates remain shared. Keccak uses its own sixteen-instance RMFE
+     reduction for every profile. Ordinary and Rmfe16 remain available
+     for comparison.
   3. Reduce the operand claims through the fixed program tensor to one claim
      on the logical witness and one weighted claim on the tensor.
   4. Run one quadratic tiling sumcheck on the bits of the compact table.

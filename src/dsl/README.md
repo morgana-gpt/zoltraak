@@ -22,7 +22,8 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
 To regenerate one program, pass its name to codegen. Each program has its
-own generated crates under `.local/`. All examples use the same harness.
+own generated crates under `.local/`. The witness examples below use the
+same harness. [XMSS](../../examples/xmss/src/main.rs) also proves and verifies.
 
 ```sh
 cargo xtask codegen ping_pong
@@ -164,7 +165,7 @@ Outputs are zeroed local arrays returned by value, with no output heap allocatio
 Tasklet intermediates are local variables and arrays, with no shared scratch storage. Each run gets
 fresh discovery records. For a single component test, `witness::wg1_at::<M>(&mut state, index,
 inputs)` takes an input slice and checks input and output lengths at the selected registry index. Both entry
-points use the program's spawning policy for nested calls.
+points use the same call implementation for nested calls.
 
 ## Component inputs and returns
 
@@ -188,6 +189,8 @@ witness slots and participate in the right tuple, even unused arguments.
 Call `wtns_return` once with affine results, using `wtns_return([])` for
 no results. A component with `wtns_inputs = []` still receives a call.
 An entrypoint can match its right tuple with a public left tuple.
+`Program::Inputs` supplies WG1 data only. The application must put the
+intended public values into `Statement.left` or `Statement.right`.
 
 Omit `wtns_inputs` for custom communication. A bare `#[component]` takes
 no inputs. Such components can still make outgoing calls. The
@@ -195,6 +198,56 @@ no inputs. Such components can still make outgoing calls. The
 a witness slot without adding it to the call tuple. The program supplies
 any constraints needed to validate that value. Use `unconstr_return` for
 executor results that stay outside the tuple.
+
+## Synchronous calls
+
+For a bounded call tree, use `call_sync` with an affine component ID,
+affine arguments and the result widths in bits. It executes the child
+immediately and constrains both sides with the program's `CallConvention`.
+The default tuple is the concatenation of arguments, results, target ID
+and an eight-bit 1. Each tuple keeps its declared order.
+
+```rust,ignore
+let [digest] = b.call_sync(id!(short_hash), &[pp, addr, payload], [128]);
+```
+
+A target can also be a computed expression. In
+[XMSS](../../examples/xmss/program/src/lib.rs), four chain components
+have pinned IDs 0 through 3. A zero-extended two-bit digit selects the
+target and appears in the constrained tuple. WG1 checks lane widths
+against the selected component. Each target must have one agreed tuple
+encoding across the program.
+
+Using `call_sync` or `invoke_sync` selects direct Rust calls for the
+whole program. Each child records its inputs and stateful advice before
+its parent completes. Stateful advice takes `&mut State`. Keep nesting
+bounded by the Rust stack and parallelize independent roots in the
+application. Programs using deferred `Destination` results use the
+separate scheduler path and cannot mix the two execution modes.
+
+`invoke_sync` supplies only the execution effect. Its arguments and results
+are `Val`s. Use it for custom protocols where you supply the constraints
+separately. When mixing witness and executor lanes in one child, pass
+both groups in WG1 order and bind the witness group with `constrain_call`.
+
+## Custom components
+
+Register [`custom::keccak`](build/custom.rs) and call
+`b.keccak_f(id!(keccak), input)` with a 1,600-bit affine state. The
+helper binds the result to the fixed tuple `[0, target, input, output]`
+with a 64-bit tag and target. Reserve that encoding in the program's
+communication convention. XMSS uses it for every component.
+
+The component implements WG1 with stateful advice and `custom_return`.
+WG2 copies the 25 output and 25 input lanes into a boundary frame.
+Hashcaster2 supplies its own internal witness. The builder rejects extra
+DSL witnesses, gates or tuples on this component. Each new kind needs a
+frame layout and a corresponding verifier relation. Keccak is currently
+the only supported kind.
+
+The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
+affine extraction, call `lower_sparse`, pack WG2 frames with `pack_wg2`
+and pass all nine buffers to `Verifier::prove_wg2` for RS64.
 
 ## Unsigned arithmetic
 

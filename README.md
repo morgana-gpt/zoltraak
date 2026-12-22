@@ -19,8 +19,9 @@ reduction on the bits of that table and opens it with LeanVM's ringswitch and WH
 Start with the [affine DSL guide](src/dsl/README.md) to build a program and
 generate its witness code. The [word-based DSL](src/dsl/legacy/README.md)
 and its tests are available with the optional `legacy-dsl` feature.
-The [XMSS benchmark and aggregation harness](https://github.com/morgana-proofs/zoltraak/blob/e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1/README.md#single-layer-xmss-aggregation-benchmark)
-are preserved at `e59d6e0`.
+By default, the prover packs 64 adjacent Boolean rows per instance with
+RS64. Keccak uses Hashcaster2 with RMFE. The optional `rs64-gfni` feature
+is on by default and selects the accelerated kernel on supported CPUs.
 
 ## Build and check
 
@@ -34,6 +35,23 @@ cargo test --locked --features legacy-dsl --all-targets
 The default `prover` feature enables proof construction. The standalone
 witness generators work independently of that feature. The last command
 also runs the word-based compiler and interpreter tests.
+
+## XMSS
+
+The [XMSS program](examples/xmss/program/src/lib.rs) verifies a height-32
+signature with synchronous calls and a custom Keccak component. Run its
+known-answer and rejection tests, then compare both DSLs and Boolean
+backends on the same inputs. Every timed proof is verified.
+
+```sh
+cargo xtask codegen xmss
+cargo test --release --locked --manifest-path examples/xmss/Cargo.toml
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features legacy-xmss -- 64 8 3
+```
+
+The three numbers select signatures per proof, threads and measured trials.
+See the [benchmark results and reproduction steps](docs/benchmarks/xmss.txt)
+for the historical signer file and the Boolean-only comparison.
 
 ## Witness generation examples
 
@@ -59,7 +77,8 @@ for configuration, state and call conventions.
 
 - [Writing programs with the affine DSL](src/dsl/README.md)
 - [Protocol and program interfaces](docs/protocol.txt)
-- [Historical XMSS signature dispatch, witness generation and benchmark method](docs/xmss.txt)
+- [XMSS proof benchmarks](docs/benchmarks/xmss.txt)
+- [Historical aggregation harness at e59d6e0](https://github.com/morgana-proofs/zoltraak/blob/e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1/README.md#single-layer-xmss-aggregation-benchmark)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 
 ## License
