@@ -42,6 +42,11 @@ fn discover(input: [u64; 2]) -> Trace {
     )
 }
 
+// The target and terminator occupy the final 24 bits of each call.
+fn call(target: u64, arg: u64, result: u64) -> [u64; 3] {
+    [arg, result, target | (1 << 16)]
+}
+
 fn write(records: &[Instance], dst: &mut writer::Witness) {
     let [root, branch, first, second] = records else {
         unreachable!()
@@ -72,27 +77,19 @@ fn write(records: &[Instance], dst: &mut writer::Witness) {
     }
     let leaf = LEAF as u64;
     let [left, right] = &mut images.permutation;
-    left.copy_from_slice(&[
-        x,
-        root.advice()[0],
-        root.inputs()[0],
+    left[..3].copy_from_slice(&call(root.inputs()[0], x, root.advice()[0]));
+    // Both outgoing calls belong to the branch instance, with no gap between them.
+    let suffix = leaf | (1 << 16);
+    left[3..].copy_from_slice(&[
         twice,
         a,
-        twice,
-        b,
-        leaf | (leaf << 16),
+        suffix | (twice << 24),
+        (twice >> 40) | (b << 24),
+        (b >> 40) | (suffix << 24),
     ]);
-    right.copy_from_slice(&[
-        y,
-        a ^ b,
-        BRANCH as u64,
-        first.inputs()[0],
-        first.advice()[0],
-        leaf,
-        second.inputs()[0],
-        second.advice()[0],
-        leaf,
-    ]);
+    right[..3].copy_from_slice(&call(BRANCH as u64, y, a ^ b));
+    right[3..6].copy_from_slice(&call(leaf, first.inputs()[0], first.advice()[0]));
+    right[6..].copy_from_slice(&call(leaf, second.inputs()[0], second.advice()[0]));
 }
 fn main() {
     overhead::run();

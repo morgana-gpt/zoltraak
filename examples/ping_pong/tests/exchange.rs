@@ -190,7 +190,7 @@ fn call_arity_includes_empty_and_wide_payloads() {
     }
     fn check<const N: usize>() {
         let mut builder = Builder::new(&program::ProgramConfig, &[64; N]);
-        let tuple = std::array::from_fn::<_, N, _>(|i| builder.witness_input(i));
+        let tuple = std::array::from_fn::<_, N, _>(|i| builder.to_wtns(builder.unconstr_input(i)));
         builder.call(tuple);
         builder.accept(tuple);
         let component = builder.finish();

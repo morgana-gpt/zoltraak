@@ -2,7 +2,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Location<K> {
     pub image: K,
-    /// Logical width, excluding high padding in the physical slot.
+    /// Logical width, excluding any subword padding.
     pub bits: usize,
     /// Stable allocation ordinal within this layout, independent of placement.
     pub index: usize,
@@ -21,16 +21,42 @@ pub(super) fn check_width(bits: usize) {
 
 pub(super) fn slot_bits(bits: usize) -> usize {
     check_width(bits);
-    bits.checked_next_power_of_two()
-        .expect("slot width overflow")
+    if bits < 64 {
+        bits.next_power_of_two()
+    } else {
+        bits
+    }
 }
 
-/// One aligned physical region. A group can own several regions, linked by
-/// the same component-local ID across layouts. Group zero is the component.
+/// A run of logical bits and its position in the finalized image.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Part {
+    pub logical: usize,
+    pub offset: usize,
+    pub bits: usize,
+}
+
+/// Restrict a placement to a logical slice, numbering the result from zero.
+pub(super) fn slice(parts: &[Part], start: usize, len: usize) -> impl Iterator<Item = Part> {
+    parts.iter().filter_map(move |p| {
+        let lo = start.max(p.logical);
+        let hi = (start + len).min(p.logical + p.bits);
+        (lo < hi).then(|| Part {
+            logical: lo - start,
+            offset: p.offset + (lo - p.logical),
+            bits: hi - lo,
+        })
+    })
+}
+
+/// One physical region. Witness and ABC bags are aligned powers of two.
+/// Permutation bags mark consecutive lanes at their exact widths.
+/// Group IDs link scopes across layouts. Group zero is the component.
 #[derive(Debug)]
 pub enum Bag {
     Leaf {
         index: usize,
+        part: usize,
         bits: usize,
     },
     Group {
@@ -48,14 +74,14 @@ impl Bag {
         }
     }
 
-    fn place(&self, offset: usize, offsets: &mut [usize]) {
+    fn place(&self, offset: usize, parts: &mut [Part]) {
         debug_assert!(offset.is_multiple_of(self.bits()));
         match self {
-            Self::Leaf { index, .. } => offsets[*index] = offset,
+            Self::Leaf { part, .. } => parts[*part].offset = offset,
             Self::Group { children, .. } => {
                 let mut next = offset;
                 for child in children {
-                    child.place(next, offsets);
+                    child.place(next, parts);
                     next += child.bits();
                 }
                 debug_assert_eq!(next - offset, self.bits());
@@ -110,7 +136,8 @@ fn group(bags: &mut Vec<Bag>, start: usize, id: usize) {
 pub struct Layout<K> {
     kind: std::marker::PhantomData<K>,
     bags: Vec<Bag>,
-    offsets: Vec<usize>,
+    starts: Vec<usize>,
+    parts: Vec<Part>,
     pub bits: usize,
     pub stride_words: usize,
 }
@@ -119,7 +146,8 @@ impl<K> Default for Layout<K> {
         Self {
             kind: std::marker::PhantomData,
             bags: Vec::new(),
-            offsets: Vec::new(),
+            starts: Vec::new(),
+            parts: Vec::new(),
             bits: 0,
             stride_words: 0,
         }
@@ -127,19 +155,33 @@ impl<K> Default for Layout<K> {
 }
 impl<K> Layout<K> {
     pub(super) fn allocate(&mut self, bits: usize, image: K) -> Location<K> {
-        let index = self.offsets.len();
-        self.bags.push(Bag::Leaf {
-            index,
-            bits: slot_bits(bits),
-        });
-        self.offsets.push(0);
+        let index = self.starts.len();
+        self.starts.push(self.parts.len());
+        // Round only a standalone subword. A 67-bit lane has parts 64, 2, 1.
+        let mut remaining = slot_bits(bits);
+        let mut logical = 0;
+        while remaining > 0 {
+            let size = 1 << remaining.ilog2();
+            self.bags.push(Bag::Leaf {
+                index,
+                part: self.parts.len(),
+                bits: size,
+            });
+            self.parts.push(Part {
+                logical,
+                offset: 0,
+                bits: size.min(bits),
+            });
+            logical += size;
+            remaining -= size;
+        }
         Location { bits, index, image }
     }
     pub(super) fn finish(&mut self) {
         group(&mut self.bags, 0, 0);
         let mut bits = 0;
         for bag in &self.bags {
-            bag.place(bits, &mut self.offsets);
+            bag.place(bits, &mut self.parts);
             bits += bag.bits();
         }
         self.bits = bits;
@@ -149,38 +191,94 @@ impl<K> Layout<K> {
     pub fn bags(&self) -> &[Bag] {
         &self.bags
     }
+    /// Physical runs in logical order, starting with the least significant bits.
+    pub fn parts(&self, loc: Location<K>) -> &[Part] {
+        let end = self
+            .starts
+            .get(loc.index + 1)
+            .copied()
+            .unwrap_or(self.parts.len());
+        &self.parts[self.starts[loc.index]..end]
+    }
+    /// Position of bit zero. For other bits use `bit_offset` or `parts`.
     pub fn offset(&self, loc: Location<K>) -> usize {
-        self.offsets[loc.index]
+        self.parts(loc)[0].offset
+    }
+    pub fn bit_offset(&self, loc: Location<K>, bit: usize) -> usize {
+        assert!(bit < loc.bits);
+        let parts = self.parts(loc);
+        let p = &parts[parts.partition_point(|p| p.logical <= bit) - 1];
+        p.offset + (bit - p.logical)
     }
     pub fn read(&self, words: &[u64], loc: Location<K>) -> Vec<u64> {
-        let size = loc.bits;
-        let offset = self.offset(loc);
-        if size < 64 {
-            vec![(words[offset / 64] >> (offset % 64)) & ((1 << size) - 1)]
-        } else {
-            let mut value = words[offset / 64..offset / 64 + size.div_ceil(64)].to_vec();
-            if size % 64 != 0 {
-                value[size / 64] &= (1u64 << (size % 64)) - 1;
-            }
-            value
+        let mut value = vec![0; loc.bits.div_ceil(64)];
+        for p in self.parts(loc) {
+            super::wiring::chunks(p.offset, p.logical, p.bits, |s, d, mask| {
+                value[d / 64] |= ((words[s / 64] >> (s % 64)) & mask) << (d % 64);
+            });
         }
+        value
     }
 }
 
 impl Layout<Witness> {
     pub(super) fn write(&self, words: &mut [u64], loc: WitnessLocation, value: &[u64]) {
         check(loc.bits, value);
-        let offset = self.offset(loc);
-        let stride = slot_bits(loc.bits);
-        if stride < 64 {
-            let mask = ((1u64 << stride) - 1) << (offset % 64);
-            let word = &mut words[offset / 64];
-            *word = (*word & !mask) | (value[0] << (offset % 64));
-        } else {
-            let slot = &mut words[offset / 64..offset / 64 + stride / 64];
-            slot[..value.len()].copy_from_slice(value);
-            slot[value.len()..].fill(0);
+        for p in self.parts(loc) {
+            super::wiring::chunks(p.logical, p.offset, slot_bits(p.bits), |s, d, mask| {
+                let v = (value[s / 64] >> (s % 64)) & mask;
+                let word = &mut words[d / 64];
+                *word = (*word & !(mask << (d % 64))) | (v << (d % 64));
+            });
         }
+    }
+}
+
+impl super::Side {
+    /// Fix the position immediately. Permutation lanes never go through
+    /// the power-of-two allocator or its placement pass.
+    pub(super) fn append_lane(&mut self, image: super::Image, bits: usize) -> TargetLocation {
+        let layout = &mut self.layout;
+        let index = layout.parts.len();
+        let offset = layout.bits;
+        layout.bits = offset
+            .checked_add(bits)
+            .expect("permutation layout overflow");
+        layout.starts.push(index);
+        layout.parts.push(Part {
+            logical: 0,
+            offset,
+            bits,
+        });
+        layout.bags.push(Bag::Leaf {
+            index,
+            part: index,
+            bits,
+        });
+        TargetLocation { image, bits, index }
+    }
+
+    /// Record the scope for V-SPARK without changing offsets or sorting children.
+    fn enclose_lanes(&mut self, start: usize, id: usize) {
+        let bags = &mut self.layout.bags;
+        if start == bags.len() {
+            return;
+        }
+        let children = if start == 0 {
+            std::mem::take(bags)
+        } else {
+            bags.split_off(start)
+        };
+        bags.push(Bag::Group {
+            id,
+            bits: children.iter().map(Bag::bits).sum(),
+            children: children.into_boxed_slice(),
+        });
+    }
+
+    pub(super) fn finish(&mut self) {
+        self.enclose_lanes(0, 0);
+        self.layout.stride_words = self.layout.bits.div_ceil(64);
     }
 }
 
@@ -204,14 +302,11 @@ impl super::BuiltComponent {
         &self.scopes
     }
 
-    fn pending_bags(&mut self) -> [&mut Vec<Bag>; 5] {
-        let [left, right] = &mut self.permutation;
+    fn pending_bags(&mut self) -> [&mut Vec<Bag>; 3] {
         [
             &mut self.witness.bags,
             &mut self.boolean.layout.bags,
             &mut self.field.layout.bags,
-            &mut left.layout.bags,
-            &mut right.layout.bags,
         ]
     }
 }
@@ -230,10 +325,18 @@ impl<C: super::Config> super::Builder<'_, C> {
         self.data.scopes.push(Scope { id, parent, helper });
         self.active_scope = id;
         let starts = self.data.pending_bags().map(|bags| bags.len());
+        let lanes = self
+            .data
+            .permutation
+            .each_ref()
+            .map(|s| s.layout.bags.len());
         let result = build(self);
         self.active_scope = parent;
         for (bags, start) in self.data.pending_bags().into_iter().zip(starts) {
             group(bags, start, id);
+        }
+        for (side, start) in self.data.permutation.iter_mut().zip(lanes) {
+            side.enclose_lanes(start, id);
         }
         result
     }

@@ -1,5 +1,5 @@
-use super::{ComponentMatrices, IMAGES, hierarchy};
-use crate::dsl::build::{AffineDefinition, BuiltComponent, Source, wiring};
+use super::{ComponentMatrices, IMAGES, Image, hierarchy};
+use crate::dsl::build::{AffineDefinition, BuiltComponent, Source, layout, wiring};
 use crate::vspark::{AffineMap, Dictionary, Matrix, MatrixId, Term};
 use crate::{E, K};
 use std::collections::BTreeMap;
@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 // Each occupied (output word, witness word) stores 64 packed columns.
 // Keeping the output word first makes a slice a range query.
 type Columns = [u64; 64];
-pub(super) struct Transform {
+pub(in crate::dsl::build) struct Transform {
     pub(super) constant: Vec<u64>,
     pub(super) blocks: BTreeMap<(usize, usize), Box<Columns>>,
 }
@@ -46,6 +46,10 @@ impl Transform {
                 for (y, &x) in out.iter_mut().zip(columns.iter()) {
                     *y ^= slice(x);
                 }
+                // Check only the modified blocks, even for a long XOR fold.
+                if out.iter().all(|&v| v == 0) {
+                    self.blocks.remove(&(d / 64, col));
+                }
             }
         });
     }
@@ -68,7 +72,33 @@ impl Transform {
                 }
             }
         }
+        out.blocks.retain(|_, block| block.iter().any(|&v| v != 0));
         out
+    }
+
+    /// Read a bit range as little-endian words. Contributions to the same
+    /// word and source bit XOR together when a range starts mid-word.
+    pub(in crate::dsl::build) fn visit_words(
+        &self,
+        start: usize,
+        bits: usize,
+        mut emit: impl FnMut(usize, Option<usize>, u64),
+    ) {
+        wiring::chunks(start, 0, bits, |s, d, mask| {
+            let mut visit = |column, word: u64| {
+                let value = ((word >> (s % 64)) & mask) << (d % 64);
+                if value != 0 {
+                    emit(d / 64, column, value);
+                }
+            };
+            let r = s / 64;
+            visit(None, self.constant[r]);
+            for (&(_, col), columns) in self.blocks.range((r, 0)..=(r, usize::MAX)) {
+                for (i, &value) in columns.iter().enumerate() {
+                    visit(Some(64 * col + i), value);
+                }
+            }
+        });
     }
 
     fn finish(
@@ -152,46 +182,103 @@ pub(super) fn leaf(dict: &mut Dictionary, rows: usize, columns: &[u64]) -> Matri
     })
 }
 
-pub(super) fn component(
-    c: &BuiltComponent,
-    dict: &mut Dictionary,
-    mode: &mut super::Mode,
-) -> ComponentMatrices {
-    // Expression IDs are topological. Private execution values have no formula.
-    let mut memo: Vec<Option<Transform>> = Vec::with_capacity(c.ir.exprs.len());
-    for expr in &c.ir.exprs {
-        let Some(expr) = expr else {
-            memo.push(None);
+#[derive(Default)]
+struct Operand {
+    reads: usize,
+    value: Option<Transform>,
+}
+
+impl Operand {
+    fn consume<T>(&mut self, f: impl FnOnce(&mut Transform, bool) -> T) -> T {
+        self.reads -= 1;
+        let last = self.reads == 0;
+        let result = f(self.value.as_mut().expect("missing affine input"), last);
+        if last {
+            self.value = None;
+        }
+        result
+    }
+}
+
+fn count_reads(c: &BuiltComponent) -> Vec<Operand> {
+    // Walk backwards from the images. Count individual runs since a single
+    // helper may read one argument many times or ignore it in an output lane.
+    let mut memo: Vec<_> = c.ir.exprs.iter().map(|_| Operand::default()).collect();
+    for t in c.targets() {
+        memo[t.expression.id].reads += 1;
+    }
+    for (i, expr) in c.ir.exprs.iter().enumerate().rev() {
+        if memo[i].reads == 0 {
             continue;
-        };
+        }
+        for t in &expr.as_ref().unwrap().terms {
+            if let Source::Application(id, lane) = t.source {
+                let app = &c.applications()[id];
+                let mut count = |j: usize| memo[app.arguments[j].id].reads += 1;
+                match c.definitions()[app.definition].as_ref() {
+                    AffineDefinition::FieldScale(_) => count(0),
+                    AffineDefinition::Binary(b) => {
+                        for run in &b.outputs()[lane].terms {
+                            count(run.source);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    memo
+}
+
+fn apply(c: &BuiltComponent, id: usize, lane: usize, memo: &mut [Operand]) -> (usize, Transform) {
+    let app = &c.applications()[id];
+    match c.definitions()[app.definition].as_ref() {
+        AffineDefinition::FieldScale(k) => {
+            let y = memo[app.arguments[0].id].consume(|x, _| Transform::scale(x, *k));
+            (128, y)
+        }
+        AffineDefinition::Binary(b) => {
+            let f = &b.outputs()[lane];
+            let mut y = Transform::zero(f.bits);
+            y.constant.copy_from_slice(&f.constant);
+            for run in &f.terms {
+                let arg = app.arguments[run.source];
+                memo[arg.id].consume(|x, last| {
+                    // Whole-width XOR is commutative. Reuse the larger block map
+                    // on its last read, leaving the two constants in place.
+                    if last
+                        && run.length == arg.bits()
+                        && run.length == f.bits
+                        && x.blocks.len() > y.blocks.len()
+                    {
+                        std::mem::swap(&mut x.blocks, &mut y.blocks);
+                    }
+                    y.add(x, run.src_offset, run.dst_offset, run.length);
+                });
+            }
+            (f.bits, y)
+        }
+    }
+}
+
+fn transforms(c: &BuiltComponent) -> Vec<Operand> {
+    let mut memo = count_reads(c);
+    for (i, expr) in c.ir.exprs.iter().enumerate() {
+        if memo[i].reads == 0 {
+            continue;
+        }
+        let expr = expr.as_ref().unwrap();
         let mut out = Transform::zero(expr.bits);
         out.constant[..expr.constant.len()].copy_from_slice(&expr.constant);
         for t in &expr.terms {
             match t.source {
-                Source::Witness(w) => out.witness(
-                    c.witness.offset(w.location) + t.src_offset,
-                    t.dst_offset,
-                    t.length,
-                ),
+                Source::Witness(w) => {
+                    let parts = c.witness.parts(w.location);
+                    for p in layout::slice(parts, t.src_offset, t.length) {
+                        out.witness(p.offset, t.dst_offset + p.logical, p.bits);
+                    }
+                }
                 Source::Application(id, lane) => {
-                    let app = &c.applications()[id];
-                    let arg = |i: usize| {
-                        memo[app.arguments[i].id]
-                            .as_ref()
-                            .expect("private affine input")
-                    };
-                    let (width, applied) = match c.definitions()[app.definition].as_ref() {
-                        AffineDefinition::FieldScale(k) => (128, Transform::scale(arg(0), *k)),
-                        AffineDefinition::Binary(b) => {
-                            let f = &b.outputs()[lane];
-                            let mut y = Transform::zero(f.bits);
-                            y.constant.copy_from_slice(&f.constant);
-                            for run in &f.terms {
-                                y.add(arg(run.source), run.src_offset, run.dst_offset, run.length);
-                            }
-                            (f.bits, y)
-                        }
-                    };
+                    let (width, applied) = apply(c, id, lane, &mut memo);
                     // Helper outputs are usually whole expressions. Move their
                     // block maps straight into the memo in that case.
                     if expr.terms.len() == 1
@@ -208,20 +295,42 @@ pub(super) fn component(
                 }
             }
         }
-        out.blocks.retain(|_, block| block.iter().any(|&v| v != 0));
-        memo.push(Some(out));
+        memo[i].value = Some(out);
     }
-    let source = (!matches!(mode, super::Mode::Flat) && !c.scopes().is_empty())
-        .then(|| hierarchy::Axis::new(&c.witness));
+    memo
+}
+
+/// Compose the affine DAG once and consume one finalized image at a time.
+pub(in crate::dsl::build) fn map_images<T>(
+    c: &BuiltComponent,
+    mut finish: impl FnMut(Image, Transform) -> T,
+) -> [T; 8] {
+    let mut memo = transforms(c);
     let maps = IMAGES.map(|image| {
         let layout = c.image_layout(image);
         let mut out = Transform::zero(layout.bits);
         for t in c.targets().filter(|t| t.location.image == image) {
-            let x = memo[t.expression.id]
-                .as_ref()
-                .expect("private matrix operand");
-            out.add(x, 0, layout.offset(t.location), t.location.bits);
+            memo[t.expression.id].consume(|x, _| {
+                for p in layout.parts(t.location) {
+                    out.add(x, p.logical, p.offset, p.bits);
+                }
+            });
         }
+        finish(image, out)
+    });
+    debug_assert!(memo.iter().all(|x| x.reads == 0 && x.value.is_none()));
+    maps
+}
+
+pub(super) fn component(
+    c: &BuiltComponent,
+    dict: &mut Dictionary,
+    mode: &mut super::Mode,
+) -> ComponentMatrices {
+    let source = (!matches!(mode, super::Mode::Flat) && !c.scopes().is_empty())
+        .then(|| hierarchy::Axis::new(&c.witness));
+    let maps = map_images(c, |image, out| {
+        let layout = c.image_layout(image);
         if let Some(x) = &source {
             hierarchy::finish(out, x, &hierarchy::Axis::new(layout), dict, mode)
         } else {
@@ -229,4 +338,32 @@ pub(super) fn component(
         }
     });
     ComponentMatrices::new(c.witness.bits, maps)
+}
+
+#[test]
+fn xor_fold_releases_prefixes_and_preserves_shared_targets() {
+    use crate::dsl::build::{Builder, primitives::xor};
+
+    const N: usize = 1024;
+    let mut b = Builder::new(&(), &[64; N]);
+    let first = b.witness_input(0);
+    let mut sum = first;
+    for i in 1..N {
+        let x = b.witness_input(i);
+        sum = b.apply(xor, if i % 2 == 0 { (sum, x) } else { (x, sum) });
+    }
+    let tail = b.apply(xor, (sum, first));
+    b.left(&[sum, tail]);
+    b.right(&[sum]);
+    let c = b.finish();
+    let AffineDefinition::Binary(xor_def) = c.definitions()[0].as_ref() else {
+        unreachable!()
+    };
+    xor_def.extract(|v| vec![vec![v[0][0] ^ v[1][0]]]).unwrap();
+
+    let memo = transforms(&c);
+    assert_eq!(memo.iter().filter(|x| x.value.is_some()).count(), 2);
+    assert_eq!(memo[sum.id].reads, 2);
+    assert_eq!(memo[sum.id].value.as_ref().unwrap().blocks.len(), N);
+    assert_eq!(memo[tail.id].value.as_ref().unwrap().blocks.len(), N - 1);
 }

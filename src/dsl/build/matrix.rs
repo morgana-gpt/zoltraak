@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default, Debug)]
 pub struct Side {
     pub layout: Layout<Image>,
-    /// Each tuple retains its logical positions after physical packing.
+    /// Direct concatenation in declaration order, with no gaps between lanes or tuples.
     pub tuples: Vec<Vec<TargetUN>>,
 }
 impl<C: super::Config> Builder<'_, C> {
@@ -17,19 +17,20 @@ impl<C: super::Config> Builder<'_, C> {
         }
         let s = &mut self.data.permutation[side];
         let image = [Image::Left, Image::Right][side];
-        s.tuples.push(
-            tuple
-                .iter()
-                .map(|&expression| TargetUN {
-                    location: s.layout.allocate(expression.bits, image),
-                    expression,
-                })
-                .collect(),
-        );
+        let lanes = tuple
+            .iter()
+            .map(|&expression| TargetUN {
+                location: s.append_lane(image, expression.bits),
+                expression,
+            })
+            .collect();
+        s.tuples.push(lanes);
     }
+    /// Append a tuple to the left image, first lane at the lowest bit offset.
     pub fn left(&mut self, tuple: &[AffineUN]) {
         self.port(0, tuple)
     }
+    /// Append a tuple to the right image using the same concatenation as `left`.
     pub fn right(&mut self, tuple: &[AffineUN]) {
         self.port(1, tuple)
     }
@@ -48,6 +49,7 @@ pub struct Block {
     pub bit: usize,
     pub bits: usize,
     pub expression: usize,
+    pub src_offset: usize,
 }
 pub struct Map {
     pub bits: usize,
@@ -101,11 +103,15 @@ impl BuiltComponent {
         }
         for target in self.targets() {
             let loc = target.location;
-            maps.get_mut(&loc.image).unwrap().blocks.push(Block {
-                bit: self.image_layout(loc.image).offset(loc),
-                bits: loc.bits,
-                expression: target.expression.id,
-            });
+            let blocks = &mut maps.get_mut(&loc.image).unwrap().blocks;
+            for p in self.image_layout(loc.image).parts(loc) {
+                blocks.push(Block {
+                    bit: p.offset,
+                    bits: p.bits,
+                    expression: target.expression.id,
+                    src_offset: p.logical,
+                });
+            }
         }
         Declaration {
             definitions: self.definitions(),
@@ -163,7 +169,7 @@ impl Declaration<'_> {
         for t in &expr.terms {
             let Some(bit) = t.source_bit(i) else { continue };
             match t.source {
-                Source::Witness(w) => r.toggle(self.witness.offset(w.location) + bit),
+                Source::Witness(w) => r.toggle(self.witness.bit_offset(w.location, bit)),
                 Source::Application(id, lane) => {
                     let app = &self.applications[id];
                     let mut add = |arg: usize, j: usize, cache: &mut Expansion| {
@@ -217,7 +223,7 @@ impl Declaration<'_> {
         let mut cache = Expansion::default();
         for b in &m.blocks {
             for i in 0..b.bits {
-                rows[b.bit + i] = self.row(b.expression, i, &mut cache);
+                rows[b.bit + i] = self.row(b.expression, b.src_offset + i, &mut cache);
             }
         }
         rows

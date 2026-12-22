@@ -34,7 +34,7 @@ fn concat(x: &[Vec<u64>]) -> Vec<Vec<u64>> {
 #[test]
 fn affine() {
     let mut b = Builder::new(&(), &[128, 128, 1]);
-    let (x, y, bit) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let [x, y, bit] = [0, 1, 2].map(|i| b.witness_input(i));
     let (lo, hi) = b.apply(split, (x, 64));
     let joined = b.apply(join, (lo, hi));
     let mask = b.apply(not, bit);
@@ -96,7 +96,7 @@ fn affine() {
 #[test]
 fn constraints() {
     let mut b = Builder::new(&(), &[128, 128, 128]);
-    let (a, x, z) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let [a, x, z] = [0, 1, 2].map(|i| b.witness_input(i));
     let p = b.field_mul(a, x);
     b.assert_field_mul(a, x, z);
     let t = b.and(a, x);
@@ -118,7 +118,7 @@ fn constraints() {
 #[test]
 fn witnesses_and_targets_have_independent_roles() {
     let mut b = Builder::new(&(), &[128, 128]);
-    let (x, y) = (b.witness_input(0), b.witness_input(1));
+    let [x, y] = [0, 1].map(|i| b.witness_input(i));
     let sum = b.apply(xor, (x, y));
     let product = b.and(sum, y);
     let [advised] = b.advise(
@@ -233,9 +233,9 @@ fn padded_slots_share_buckets_and_ignore_high_bits() {
         .witnesses()
         .map(|w| c.witness.offset(w.location))
         .collect();
-    assert_eq!(offsets, [480, 484, 448, 384, 256, 0]);
-    assert_eq!(c.witness.bits, 488);
-    let ones = [u64::MAX; 8];
+    assert_eq!(offsets, [288, 292, 256, 128, 192, 0]);
+    assert_eq!(c.witness.bits, 298);
+    let ones = [u64::MAX; 5];
     let values: &[&[u64]] = &[
         &[7],
         &[15],
@@ -247,29 +247,21 @@ fn padded_slots_share_buckets_and_ignore_high_bits() {
     let w = c.reference(values);
     assert_eq!(
         w,
-        [
-            u64::MAX,
-            u64::MAX,
-            1,
-            0,
-            u64::MAX,
-            1,
-            u64::MAX >> 1,
-            0xf7_001f_ffff
-        ]
+        [u64::MAX, u64::MAX, u64::MAX >> 1, u64::MAX, 0x3f7_001f_ffff]
     );
     for (src, &value) in c.witnesses().zip(values) {
         assert_eq!(c.witness.read(&ones, src.location), value);
     }
     let d = c.declaration();
-    for image in [
-        Image::Boolean(0),
-        Image::Boolean(1),
-        Image::Boolean(2),
-        Image::Left,
-        Image::Right,
-    ] {
+    for image in [Image::Boolean(0), Image::Boolean(1), Image::Boolean(2)] {
         assert_eq!(d.evaluate(image, &ones), w);
+    }
+    // The same inputs occupy exactly 285 consecutive permutation bits.
+    for image in [Image::Left, Image::Right] {
+        assert_eq!(c.image_layout(image).bits, 285);
+        let mut expected = ones;
+        expected[4] = (1 << 29) - 1;
+        assert_eq!(d.evaluate(image, &ones), expected);
     }
 }
 
@@ -315,7 +307,8 @@ fn invalid() {
                         b.apply(xor, (x, y));
                     }
                     3 => {
-                        b.apply(not, Builder::new(&(), &[1]).witness_input(0));
+                        let mut other = Builder::new(&(), &[1]);
+                        b.apply(not, other.witness_input(0));
                     }
                     4 => {
                         struct BadField;
@@ -345,7 +338,7 @@ fn invalid() {
 #[test]
 fn declarations() {
     let mut b = Builder::new(&(), &[128, 128, 16]);
-    let (x, y, addr) = (b.witness_input(0), b.witness_input(1), b.witness_input(2));
+    let [x, y, addr] = [0, 1, 2].map(|i| b.witness_input(i));
     let (lo, hi) = b.apply(split, (x, 64));
     let reversed = b.apply(join, (hi, lo));
     let v = b.apply(not, reversed);
@@ -397,9 +390,10 @@ fn declarations() {
     }
     let left = d.evaluate(Image::Left, &w);
     let right = d.evaluate(Image::Right, &w);
-    assert_eq!(&left[..4], &right[..4]);
-    assert_eq!(&left[4..], [1, 7, 42]);
-    assert_eq!(&right[4..], [0, 15, 42]);
+    // Both sides start with the 16-bit address, followed by two 64-bit lanes.
+    assert_eq!(&left[..2], &[42 | (1 << 16), 7 << 16]);
+    assert_eq!(&right[..2], &[42, 15 << 16]);
+    assert_eq!(&left[2..], &right[2..]);
     assert_eq!(
         c.permutation[0]
             .tuples
@@ -410,15 +404,18 @@ fn declarations() {
     );
 }
 
-#[component(inputs=[16,64])]
+#[component(inputs = [16,64])]
 fn child(b: &mut Builder) {
     let [x, y] = std::array::from_fn(|i| b.witness_input(i));
     b.right(&[id!(child), x, y]);
     b.outputs(&[y]);
 }
-#[component(inputs=[16,64])]
+#[component(inputs = [16,64])]
 fn parent(b: &mut Builder) {
-    let args = [b.witness_input(0), b.witness_input(1)];
+    let args = [
+        b.witness_input(0),
+        b.witness_input(1),
+    ];
     let r = b.witness_input(1);
     b.left(&[id!(child), args[0], r]);
 }
@@ -447,7 +444,7 @@ fn relink() {
         let w = c.reference(&[&[1], &[123]]);
         assert_eq!(
             c.declaration().evaluate(Image::Right, &w),
-            [(1 - root) as u64, 123, 1]
+            [(1 - root) as u64, 1 | (123 << 16), 0]
         );
     }
     let bad = component_registry!(parent = 0, child = 0,);
@@ -508,7 +505,10 @@ fn ram_port<C>(b: &mut Builder<C>)
 where
     C: RamConfig + RamAccess,
 {
-    let args = [b.witness_input(0), b.witness_input(1)];
+    let args = [
+        b.witness_input(0),
+        b.witness_input(1),
+    ];
     b.send(args);
 }
 
@@ -775,6 +775,26 @@ fn nested_subword_groups_share_one_word() {
 }
 
 #[test]
+fn emit_deep_shared_chain_in_both_phases() {
+    const DEPTH: usize = 32_768;
+    let mut b = Builder::new(&(), &[64]);
+    let mut x = b.witness_input(0);
+    for _ in 0..DEPTH {
+        x = b.apply(not, x);
+    }
+    // Both roots share the same producer, which should only be emitted once.
+    b.outputs(&[x, x]);
+    b.left(&[x, x]);
+    let p = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
+    for emit in [BuiltProgram::emit_wg1, BuiltProgram::emit_wg2] {
+        assert_eq!(
+            emit(&p).matches("::affine_kernels::kernel_0(").count(),
+            DEPTH
+        );
+    }
+}
+
+#[test]
 fn phases_share_record_offsets_but_select_independent_roots() {
     let mut b = Builder::new(&(), &[65, 8]);
     let advice = |path, stateful| Advice {
@@ -783,7 +803,12 @@ fn phases_share_record_offsets_but_select_independent_roots() {
         widths: vec![],
     };
     let [unused, hint] = b.advise(advice("effect", true), [], [], [129, 8]);
-    let [shared] = b.advise(advice("shared", false), [hint, b.input(1)], [8, 8], [8]);
+    let [shared] = b.advise(
+        advice("shared", false),
+        [hint, b.input(1)],
+        [8, 8],
+        [8],
+    );
     let [discover] = b.advise(advice("discover", false), [shared], [8], [8]);
     let [write] = b.advise(advice("write_only", false), [shared], [8], [8]);
     let [_] = b.advise(advice("dead", false), [unused], [129], [8]);

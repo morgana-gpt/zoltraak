@@ -99,22 +99,29 @@ impl Output {
             stores: (0..bits.div_ceil(64)).map(|_| Store::default()).collect(),
         }
     }
-    fn assign(&mut self, bit: usize, x: AffineUN) {
-        let len = x.bits;
+    fn assign(&mut self, part: Part, x: AffineUN, reserved: usize) {
+        let Part {
+            logical,
+            offset: bit,
+            bits: len,
+        } = part;
+        assert!(logical + len <= x.bits);
         assert!(
-            bit.checked_add(layout::slot_bits(len))
-                .is_some_and(|end| end <= self.bits),
+            len <= reserved
+                && bit
+                    .checked_add(reserved)
+                    .is_some_and(|end| end <= self.bits),
             "WG2 store out of bounds"
         );
         // Reserve the entire slot, but only generate terms for logical bits.
-        wiring::chunks(0, bit, layout::slot_bits(len), |_, dst, mask| {
+        wiring::chunks(0, bit, reserved, |_, dst, mask| {
             let shift = dst % 64;
             let store = &mut self.stores[dst / 64];
             let occupied = mask << shift;
             assert_eq!(store.mask & occupied, 0, "overlapping WG2 stores");
             store.mask |= occupied;
         });
-        wiring::chunks(0, bit, len, |src, dst, mask| {
+        wiring::chunks(logical, bit, len, |src, dst, mask| {
             let shift = dst % 64;
             let store = &mut self.stores[dst / 64];
             let mut piece = format!("v{}[{}]", x.id, src / 64);
@@ -147,7 +154,9 @@ fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
     let mut outputs = BTreeMap::new();
     let mut witness = Output::new("w", "witness", c.witness.bits);
     for w in c.witnesses() {
-        witness.assign(c.witness.offset(w.location), w.expression);
+        for &part in c.witness.parts(w.location) {
+            witness.assign(part, w.expression, layout::slot_bits(part.bits));
+        }
     }
     outputs.insert(None, witness);
     for i in 0..3 {
@@ -180,11 +189,14 @@ fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
     }
     for target in c.targets() {
         let loc = target.location;
-        let bit = c.image_layout(loc.image).offset(loc);
-        outputs
-            .get_mut(&Some(loc.image))
-            .unwrap()
-            .assign(bit, target.expression);
+        let output = outputs.get_mut(&Some(loc.image)).unwrap();
+        for &part in c.image_layout(loc.image).parts(loc) {
+            let reserved = match loc.image {
+                Image::Left | Image::Right => part.bits,
+                Image::Boolean(_) | Image::Field(_) => layout::slot_bits(part.bits),
+            };
+            output.assign(part, target.expression, reserved);
+        }
     }
     outputs.retain(|_, output| output.bits != 0);
     outputs
@@ -218,11 +230,7 @@ fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mu
     // Keep stores near their producers. The emitter loads only reachable records.
     stores.sort_by_key(|s| s.0);
     for (_, name, i, store) in stores {
-        if store.pieces.is_empty() {
-            // A padded slot can contain whole unused words, e.g. U<129>.
-            writeln!(e.out, " {name}[{i}].write(0);").unwrap();
-            continue;
-        }
+        assert!(!store.pieces.is_empty(), "empty WG2 word");
         for &(x, _) in &store.pieces {
             e.require(x);
         }
@@ -243,21 +251,27 @@ mod tests {
 
     #[test]
     fn rejects_gaps_overlaps_and_out_of_range_stores() {
-        let x = Builder::new(&(), &[16]).witness_input(0);
+        let mut other = Builder::new(&(), &[16]);
+        let x = other.witness_input(0);
+        let part = |offset| Part {
+            logical: 0,
+            offset,
+            bits: 16,
+        };
         for bit in [0, 8, 20] {
             assert!(
                 std::panic::catch_unwind(|| {
                     let mut output = Output::new("w", "witness", 32);
-                    output.assign(0, x);
-                    output.assign(bit, x);
+                    output.assign(part(0), x, 16);
+                    output.assign(part(bit), x, 16);
                 })
                 .is_err()
             );
         }
         let mut output = Output::new("w", "witness", 32);
-        output.assign(0, x);
+        output.assign(part(0), x, 16);
         assert!(std::panic::catch_unwind(|| output.check()).is_err());
-        output.assign(16, x);
+        output.assign(part(16), x, 16);
         output.check();
     }
 }

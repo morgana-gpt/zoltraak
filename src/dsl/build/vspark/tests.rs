@@ -63,14 +63,41 @@ fn padding_unequal_slices_and_cancellation() {
         .unwrap();
     }
     let mut w = c.reference(&[&[5], &[131], &[0x123, 0xabcd, 1]]);
-    // Poison padding within both wide and subword slots.
-    w[2] |= !1;
-    w[3] = u64::MAX;
-    w[4] |= (0x7ff << 21) | (1 << 35);
+    // The final word contains 21 and 3 bits in padded slots, then bit 128
+    // of the wide witness. Poison both subword gaps within the matrix width.
+    assert_eq!(c.witness.bits, 165);
+    w[2] |= (0x7ff << 21) | (1 << 35);
     let p = check(&c, &w);
     let zero = p.components[0].map(Image::Boolean(2));
     assert!(matches!(p.dictionary.get(zero.matrix()), Matrix::Sum{terms,..} if terms.is_empty()));
-    assert_eq!(zero.constant(), &[0; 4]);
+    assert_eq!(zero.constant(), &[0; 3]);
+}
+
+#[test]
+fn permutation_is_direct_concatenation_even_across_scopes() {
+    let mut b = Builder::new(&(), &[96, 96]);
+    let [x, y] = [0, 1].map(|i| b.witness_input(i));
+    let [call, message] = [1, 5].map(|tag| b.constant(3, &[tag]));
+    b.left(&[call, x]);
+    b.left(&[message, y]);
+    b.right(&[call, x]);
+    b.allocation_group("message", |b| b.right(&[message, y]));
+    let c = b.finish();
+    let w = c.reference(&[&[u64::MAX, 22], &[33, 0xffff_ffff]]);
+    assert_eq!(w, [u64::MAX, 33, 0xffff_ffff_0000_0016]);
+    let maps = check(&c, &w);
+    // [tag:3, x:96, tag:3, y:96]. Compare raw words independently of Layout::read.
+    let expected = [
+        1 | (u64::MAX << 3),
+        7 | (22 << 3) | (5 << 35) | (33 << 38),
+        u64::MAX << 38,
+        0x3f,
+    ];
+    for (side, image) in c.permutation.iter().zip([Image::Left, Image::Right]) {
+        assert_eq!(side.layout.bits, 198);
+        assert_eq!(side.layout.offset(side.tuples[1][0].location), 99);
+        assert_eq!(maps.evaluate(0, image, &w), expected);
+    }
 }
 
 #[test]

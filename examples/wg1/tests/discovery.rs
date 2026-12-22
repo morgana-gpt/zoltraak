@@ -58,7 +58,7 @@ fn nested_calls_and_state_reuse() {
 #[should_panic(expected = "advice argument width")]
 fn reject_width_mismatch_at_build_time() {
     let mut b = Builder::new(&(), &[16]);
-    let x = b.input(0);
+    let x = b.unconstr_input(0);
     double::apply(&mut b, [x]);
 }
 
@@ -66,7 +66,7 @@ fn reject_width_mismatch_at_build_time() {
 #[should_panic(expected = "foreign component handle")]
 fn reject_foreign_input_at_build_time() {
     let mut b = Builder::new(&(), &[]);
-    let x = Builder::new(&(), &[64]).input(0);
+    let x = Builder::new(&(), &[64]).unconstr_input(0);
     append::apply(&mut b, [x]);
 }
 
@@ -144,7 +144,7 @@ fn generated_call_images_match_the_receiving_instances() {
     let [entry, branch, first, second] = records.as_slice() else {
         panic!("expected four visits")
     };
-    // For this fixture the 64-bit lanes precede the 16-bit target in packed storage.
+    // The witness still packs the 64-bit words before the 16-bit target.
     let [target, x] = program::Target::inputs();
     let entry_w = [x, x, entry.advice()[0], target];
     let branch_w = [x, 2 * x, branch.advice()[0], branch.advice()[1]];
@@ -154,21 +154,25 @@ fn generated_call_images_match_the_receiving_instances() {
             .iter()
             .map(|&(_, i)| call.expressions[i].bits)
             .collect::<Vec<_>>(),
-        [16, 64, 64]
+        [64, 64, 16, 8]
     );
     let (left, right) = (Image::Left, Image::Right);
     let outgoing = matrices.evaluate(root, left, &entry_w);
-    assert_eq!(outgoing, [x, 3, BRANCH as u64]);
+    assert_eq!(outgoing, [x, 3, BRANCH as u64 | (1 << 16)]);
     assert_eq!(outgoing, matrices.evaluate(BRANCH, right, &branch_w));
     let leaves = matrices.evaluate(BRANCH, left, &branch_w);
-    for (i, record) in [first, second].into_iter().enumerate() {
+    // Two consecutive 152-bit calls share the middle word.
+    let calls = [
+        [leaves[0], leaves[1], leaves[2] & 0xff_ffff],
+        [
+            (leaves[2] >> 24) | (leaves[3] << 40),
+            (leaves[3] >> 24) | (leaves[4] << 40),
+            leaves[4] >> 24,
+        ],
+    ];
+    for (sent, record) in calls.into_iter().zip([first, second]) {
         let received = matrices.evaluate(LEAF, right, &[record.inputs()[0], record.advice()[0]]);
-        let sent = [
-            leaves[2 * i],
-            leaves[2 * i + 1],
-            (leaves[4] >> (i * 16)) & 0xffff,
-        ];
-        assert_eq!(sent, [10, (i + 1) as u64, LEAF as u64]);
+        assert_eq!(sent, [10, record.advice()[0], LEAF as u64 | (1 << 16)]);
         assert_eq!(sent.as_slice(), received);
     }
 }

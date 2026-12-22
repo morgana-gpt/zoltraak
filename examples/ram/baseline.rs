@@ -36,29 +36,22 @@ fn pair(lo: u64, hi: u64) -> u64 {
     lo | (hi << 32)
 }
 
+fn call([idx, read, write, time]: [u64; 4]) -> [u64; 5] {
+    [
+        0,
+        RAM as u64,
+        pair(idx, read),
+        pair(read >> 32, write),
+        pair(write >> 32, time),
+    ]
+}
+
 fn write(records: &[Instance], dst: &mut writer::Witness) {
     let images = &mut dst.images;
     let [left, right] = &mut images.permutation;
-    let id = RAM as u64;
-    // Entry calls and memory boundaries, with all 32-bit lanes packed last.
-    left[..16].copy_from_slice(&[
-        0,
-        id,
-        20,
-        30,
-        0,
-        id,
-        30,
-        40,
-        1,
-        0,
-        10,
-        1,
-        1,
-        20,
-        pair(1, 1),
-        pair(1, 2),
-    ]);
+    left[..5].copy_from_slice(&call(ACCESSES[0]));
+    left[5..10].copy_from_slice(&call(ACCESSES[1]));
+    left[10..16].copy_from_slice(&[1, 0, 10, 1, 1, 20]);
     right[..6].copy_from_slice(&[1, 0, 10, 1, pair(1, 2), 40]);
     for (j, record) in records[1..].iter().enumerate() {
         let [idx, r, w, time] = record.inputs()[..] else {
@@ -74,7 +67,9 @@ fn write(records: &[Instance], dst: &mut writer::Witness) {
         images.boolean[1][j] = pair(1, gap ^ carry);
         images.boolean[2][j] = pair(1, (carry >> 1) ^ carry);
         left[16 + 3 * j..][..3].copy_from_slice(&[1, addr, w]);
-        right[6 + 8 * j..][..8].copy_from_slice(&[1, pair(idx, previous), r, 0, id, r, w, addr]);
+        let row = &mut right[6 + 8 * j..][..8];
+        row[..3].copy_from_slice(&[1, pair(idx, previous), r]);
+        row[3..].copy_from_slice(&call([idx, r, w, time]));
     }
 }
 fn main() {

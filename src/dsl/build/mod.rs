@@ -15,7 +15,7 @@ pub mod vspark;
 pub use super::registry::BuildComponent;
 use crate::E;
 pub use crate::{component_registry, id, literal_id};
-pub use layout::{Bag, Layout, Scope, TargetLocation, Witness, WitnessLocation};
+pub use layout::{Bag, Layout, Part, Scope, TargetLocation, Witness, WitnessLocation};
 use layout::{check, check_width};
 pub use matrix::*;
 pub use slots::{Direction, ResolvedSlot, Slot};
@@ -455,7 +455,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         self.data.boolean.layout.finish();
         self.data.field.layout.finish();
         for s in &mut self.data.permutation {
-            s.layout.finish();
+            s.finish();
         }
         self.data
     }

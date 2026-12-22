@@ -14,6 +14,7 @@ pub(super) struct Emitter<'a> {
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
+    pending: Vec<(AffineUN, usize)>,
     plan: &'a execution::ExecutionPlan,
     writer: bool,
 }
@@ -31,6 +32,7 @@ impl<'a> Emitter<'a> {
             writer: false,
             defined: HashSet::new(),
             applications: HashSet::new(),
+            pending: Vec::new(),
         }
     }
 
@@ -183,10 +185,24 @@ impl<'a> Emitter<'a> {
         if self.defined.contains(&x.id) {
             return;
         }
-        use execution::Producer;
-        for &arg in &self.plan.dependencies[x.id] {
-            self.require(arg);
+        // A long unrolled circuit can exceed the compiler thread's stack.
+        // Resume each producer at its next argument, preserving emission order.
+        self.pending.push((x, 0));
+        while let Some((node, next)) = self.pending.last_mut() {
+            if let Some(&arg) = self.plan.dependencies[node.id].get(*next) {
+                *next += 1;
+                if !self.defined.contains(&arg.id) {
+                    self.pending.push((arg, 0));
+                }
+            } else {
+                let (ready, _) = self.pending.pop().unwrap();
+                self.define(ready);
+            }
         }
+    }
+
+    fn define(&mut self, x: AffineUN) {
+        use execution::Producer;
         let rhs = match self.plan.producers[x.id] {
             Producer::Input(_, offset) => {
                 assert!(self.writer, "WG1 missing input binding");

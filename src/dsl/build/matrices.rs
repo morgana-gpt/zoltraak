@@ -1,6 +1,9 @@
 //! Static matrix data. No builder handles, native helper paths or advice are
 //! needed to evaluate a component. All bit offsets are least-significant first.
-use super::{AffineTerm, E, Image};
+use super::{AffineTerm, E, Image, Part, layout};
+
+/// One logical value, in low-to-high bit order regardless of physical placement.
+pub type Placement = &'static [Part];
 
 pub struct Matrices {
     pub root: usize,
@@ -26,7 +29,7 @@ pub struct Formula<S: 'static> {
 }
 #[derive(Clone, Copy)]
 pub enum Operand {
-    Witness(usize),
+    Witness(Placement),
     Application(usize, usize),
 }
 pub struct Application {
@@ -36,8 +39,8 @@ pub struct Application {
 pub struct Component {
     pub symbol: &'static str,
     pub witness_bits: usize,
-    /// Physical bit ranges (offset, length) of materialized inputs in input order.
-    pub inputs: &'static [(usize, usize)],
+    /// Placement and bit width of each materialized input in input order.
+    pub inputs: &'static [(Placement, usize)],
     pub applications: &'static [Application],
     pub expressions: &'static [Formula<Operand>],
     pub boolean: Abc,
@@ -50,15 +53,15 @@ pub struct Abc {
     pub blocks: &'static [RowBlock],
 }
 pub struct RowBlock {
-    pub row: usize,
-    pub count: usize,
+    /// The three operands have identical bit placements in their respective images.
+    pub parts: Placement,
     /// Expression indices in A, B, C order.
     pub abc: [usize; 3],
 }
 pub struct Side {
     pub bits: usize,
-    /// Tuples in insertion order, each containing (bit offset, expression)
-    /// pairs in logical tuple order. Each side is independently word-padded.
+    /// Each lane is (bit offset, expression index). Offsets are cumulative
+    /// logical widths in declaration order, including across tuple boundaries.
     pub tuples: &'static [&'static [(usize, usize)]],
 }
 
@@ -69,18 +72,24 @@ fn xor_bits(dst: &mut [u64], to: usize, src: &[u64], from: usize, len: usize) {
     }
 }
 impl<S: Copy> Formula<S> {
-    fn eval<'a>(&self, source: impl Fn(S) -> (&'a [u64], usize)) -> Vec<u64> {
+    fn eval<'a>(&self, source: impl Fn(S) -> (&'a [u64], Option<Placement>)) -> Vec<u64> {
         let mut result = self.constant.to_vec();
         result.resize(self.bits.div_ceil(64), 0);
         for t in self.terms {
-            let (words, base) = source(t.source);
-            xor_bits(
-                &mut result,
-                t.dst_offset,
-                words,
-                base + t.src_offset,
-                t.length,
-            );
+            let (words, parts) = source(t.source);
+            if let Some(parts) = parts {
+                for p in layout::slice(parts, t.src_offset, t.length) {
+                    xor_bits(
+                        &mut result,
+                        t.dst_offset + p.logical,
+                        words,
+                        p.offset,
+                        p.bits,
+                    );
+                }
+            } else {
+                xor_bits(&mut result, t.dst_offset, words, t.src_offset, t.length);
+            }
         }
         result
     }
@@ -94,16 +103,17 @@ impl Matrices {
         let mut apps: Vec<Vec<Vec<u64>>> = Vec::new();
         let read = |i: usize, apps: &[Vec<Vec<u64>>]| {
             c.expressions[i].eval(|source| match source {
-                Operand::Witness(offset) => (witness, offset),
-                Operand::Application(a, lane) => (&apps[a][lane], 0),
+                Operand::Witness(parts) => (witness, Some(parts)),
+                Operand::Application(a, lane) => (&apps[a][lane], None),
             })
         };
         for app in c.applications {
             let args: Vec<_> = app.arguments.iter().map(|&i| read(i, &apps)).collect();
             let outputs = match &self.definitions[app.definition] {
-                Definition::Binary { outputs, .. } => {
-                    outputs.iter().map(|f| f.eval(|i| (&args[i], 0))).collect()
-                }
+                Definition::Binary { outputs, .. } => outputs
+                    .iter()
+                    .map(|f| f.eval(|i| (&args[i], None)))
+                    .collect(),
                 Definition::FieldScale([lo, hi]) => {
                     let p = E::new(*lo, *hi) * E::new(args[0][0], args[0][1]);
                     vec![vec![p.c0, p.c1]]
@@ -111,6 +121,12 @@ impl Matrices {
             };
             apps.push(outputs);
         }
+        let store = |out: &mut [u64], parts: Placement, i| {
+            let value = read(i, &apps);
+            for p in parts {
+                xor_bits(out, p.offset, &value, p.logical, p.bits);
+            }
+        };
         match image {
             Image::Boolean(lane) | Image::Field(lane) => {
                 let (abc, bits) = if matches!(image, Image::Field(_)) {
@@ -120,13 +136,7 @@ impl Matrices {
                 };
                 let mut out = vec![0; (abc.rows * bits).div_ceil(64)];
                 for block in abc.blocks {
-                    xor_bits(
-                        &mut out,
-                        block.row * bits,
-                        &read(block.abc[lane], &apps),
-                        0,
-                        block.count * bits,
-                    );
+                    store(&mut out, block.parts, block.abc[lane]);
                 }
                 out
             }
@@ -139,8 +149,7 @@ impl Matrices {
                 let mut out = vec![0; side.bits.div_ceil(64)];
                 for tuple in side.tuples {
                     for &(offset, i) in *tuple {
-                        let bits = c.expressions[i].bits;
-                        xor_bits(&mut out, offset, &read(i, &apps), 0, bits);
+                        xor_bits(&mut out, offset, &read(i, &apps), 0, c.expressions[i].bits);
                     }
                 }
                 out

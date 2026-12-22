@@ -8,6 +8,8 @@ mod hierarchy;
 mod lower;
 mod subdivide;
 
+pub(super) use lower::{Transform, map_images};
+
 enum Mode {
     Flat,
     Scoped,

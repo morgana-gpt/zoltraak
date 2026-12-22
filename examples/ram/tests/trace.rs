@@ -19,8 +19,7 @@ fn calls_and_memory_balance_in_one_permutation() {
     let result = write(1);
     let images = result.images;
     assert_eq!(images, write(4).images);
-    // Width buckets can separate lanes of a tuple. Decode the actual images
-    // using each component's logical tuple positions before comparing sides.
+    // Decode the declared field widths, including calls with unaligned words.
     let built = Target::build();
     let mut tuples = [Vec::new(), Vec::new()];
     for (component, range) in built.components.iter().zip(result.components) {
