@@ -215,6 +215,17 @@ pub struct Instance {
     words: Box<[u64]>,
 }
 
+/// Synchronous WG1 emits a completed call before returning to its parent.
+pub trait RecordSink {
+    fn record(&mut self, component: usize, inputs: &[u64], advice: &[u64]);
+}
+
+impl RecordSink for Vec<Instance> {
+    fn record(&mut self, component: usize, inputs: &[u64], advice: &[u64]) {
+        self.push(Instance::new(component, inputs, advice));
+    }
+}
+
 impl Instance {
     pub fn new(component: usize, inputs: &[u64], advice: &[u64]) -> Self {
         let split = inputs.len();

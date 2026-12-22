@@ -61,7 +61,9 @@ impl BuiltProgram {
         let mut functions = String::new();
         out.push_str(
             r#"
-fn call(state: &mut State, records: &mut Vec<Instance>, id: usize,
+pub use zoltraak_witness_runtime::discovery::RecordSink;
+
+fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
         inputs: &[u64], outputs: &mut [u64], signature: Option<(&[usize], &[usize])>) {
     match id {
 "#,
@@ -90,11 +92,18 @@ fn call(state: &mut State, records: &mut Vec<Instance>, id: usize,
         let plan = self.components[root].ir.execution();
         let (n, m) = (plan.input_words, plan.output_words);
         writeln!(out, r#"
-pub fn wg1_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64]) -> (Vec<Instance>, [u64;M]) {{
+fn run<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
     Target::init_root(state,component,&METADATA[component]);
-    let mut records = Vec::new();
     let mut outputs = [0;M];
-    call(state,&mut records,component,inputs,&mut outputs,None);
+    call(state,records,component,inputs,&mut outputs,None);
+    outputs
+}}
+pub fn wg1_into(state:&mut State, inputs:&[u64;{n}], records:&mut impl RecordSink) -> [u64;{m}] {{
+    run(state,{root},inputs,records)
+}}
+pub fn wg1_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64]) -> (Vec<Instance>, [u64;M]) {{
+    let mut records = Vec::new();
+    let outputs = run(state,component,inputs,&mut records);
     (records,outputs)
 }}
 pub fn wg1(state:&mut State, inputs:&[u64;{n}]) -> (Vec<Instance>, [u64;{m}]) {{
@@ -111,7 +120,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
     let ir = e.g;
     let plan = ir.execution();
     let (n, m, a) = (plan.input_words, plan.output_words, plan.advice_words);
-    writeln!(e.out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut State, records:&mut Vec<Instance>, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
+    writeln!(e.out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut State, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
         let mut inputs = *inputs;
         let mut advice = [0u64;{a}];").unwrap();
     for &v in &ir.inputs {
@@ -181,9 +190,5 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         )
         .unwrap();
     }
-    writeln!(
-        e.out,
-        " records.push(Instance::new({i}, &inputs, &advice));\n}}"
-    )
-    .unwrap();
+    writeln!(e.out, " records.record({i}, &inputs, &advice);\n}}").unwrap();
 }

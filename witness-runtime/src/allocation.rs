@@ -3,6 +3,8 @@
 use crate::discovery::Instance;
 use std::{array, mem::MaybeUninit};
 
+pub mod grouped;
+
 /// One entry per component. ABC share the same row numbering within a family.
 /// Permutation images are [left, right].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,7 +44,7 @@ pub type Buffers = Images<Buffer>;
 pub type Destinations<'a> = Images<&'a mut [Word]>;
 
 /// The same image order for owned storage and disjoint mutable views.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct Images<T> {
     pub witness: T,
     pub boolean: [T; 3],
@@ -62,6 +64,28 @@ impl<T> Images<T> {
 }
 
 impl Buffers {
+    fn new(size: Layout, previous: Option<Images<Box<[u64]>>>) -> Self {
+        fn buffer(words: Box<[u64]>, len: usize) -> Buffer {
+            if words.len() != len {
+                return Box::<[u64]>::new_uninit_slice(len);
+            }
+            // SAFETY: MaybeUninit<u64> has the same size and alignment as
+            // u64. Preserve the slice length and transfer exclusive ownership.
+            unsafe { Box::from_raw(Box::into_raw(words) as *mut [Word]) }
+        }
+        let old = previous.unwrap_or_default();
+        let [left, right] = old.permutation;
+        Images {
+            witness: buffer(old.witness, size.witness),
+            boolean: old.boolean.map(|words| buffer(words, size.boolean)),
+            field: old.field.map(|words| buffer(words, size.field)),
+            permutation: [
+                buffer(left, size.permutation[0]),
+                buffer(right, size.permutation[1]),
+            ],
+        }
+    }
+
     fn borrow(&mut self) -> Destinations<'_> {
         Images {
             witness: &mut self.witness,
@@ -117,6 +141,25 @@ pub struct ComponentRange {
     pub stride: Layout,
 }
 
+fn ranges<const C: usize>(
+    layouts: &[Layout; C],
+    counts: [usize; C],
+) -> ([ComponentRange; C], Layout) {
+    let mut total = Layout::ZERO;
+    let components = array::from_fn(|id| {
+        let count = counts[id];
+        let stride = layouts[id];
+        let base = total;
+        total = total.advance(stride, count);
+        ComponentRange {
+            count,
+            base,
+            stride,
+        }
+    });
+    (components, total)
+}
+
 /// Stable counting sort of record indices. No inputs or advice are copied.
 pub struct AllocationPlan<const C: usize> {
     components: [ComponentRange; C],
@@ -158,21 +201,12 @@ impl<const C: usize> AllocationPlan<C> {
                 .get_mut(record.component)
                 .expect("unknown component ID") += 1;
         }
-        let mut total = Layout::ZERO;
-        let mut cursor = [0usize; C];
+        let (components, total) = ranges(layouts, counts);
         let mut next = 0;
-        let components = array::from_fn(|id| {
-            cursor[id] = next;
-            let count = counts[id];
+        let mut cursor = counts.map(|count| {
+            let start = next;
             next += count;
-            let stride = layouts[id];
-            let base = total;
-            total = total.advance(stride, count);
-            ComponentRange {
-                count,
-                base,
-                stride,
-            }
+            start
         });
         let mut order = Box::<[usize]>::new_uninit_slice(records.len());
         for (index, record) in records.iter().enumerate() {
@@ -195,13 +229,7 @@ impl<const C: usize> AllocationPlan<C> {
     }
 
     pub fn allocate(&self) -> Buffers {
-        let alloc = Box::<[u64]>::new_uninit_slice;
-        Images {
-            witness: alloc(self.total.witness),
-            boolean: array::from_fn(|_| alloc(self.total.boolean)),
-            field: array::from_fn(|_| alloc(self.total.field)),
-            permutation: self.total.permutation.map(alloc),
-        }
+        Buffers::new(self.total, None)
     }
 
     /// Visit populated components in registry order with mutually disjoint slices.

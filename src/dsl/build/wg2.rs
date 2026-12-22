@@ -46,7 +46,7 @@ impl BuiltProgram {
 // memory in the generated crate, next to the loop that covers every batch.
 const ENTRY: &str = r#"
 pub use zoltraak_witness_runtime::distribution::{Scheduler, ComponentCount, Distribution, BalancedStaticScheduler};
-use zoltraak_witness_runtime::{allocation::Batch, distribution::Workers};
+use zoltraak_witness_runtime::{allocation::{Batch, Destinations, grouped}, distribution::Workers};
 
 pub struct Prepared<'a> {
     workers: Workers,
@@ -70,15 +70,40 @@ pub struct Witness {
 pub fn write(prepared: Prepared<'_>) -> Witness {
     let Prepared { records, plan, mut buffers, workers } = prepared;
     workers.run(&plan, &mut buffers, records, write_batch);
-    // SAFETY: the validated schedule exhausts each batch exactly once.
-    // WGC checks every store, and a failed worker unwinds before conversion.
+    // SAFETY: the validated schedule covers every batch exactly once.
+    // A failed worker unwinds before conversion. WGC checks every kernel store.
+    unsafe { finish(*plan.components(), buffers) }
+}
+
+pub type Records = grouped::Records<C>;
+pub use grouped::Job;
+
+/// Reuse equally sized images from a previous proof. Each word is written anew.
+pub fn write_groups(groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
+    let (components, buffers) = grouped::write(&LAYOUTS, groups, previous.map(|w| w.images), schedule,
+        |id, stream, dst| write_rows(id, stream.rows(), dst));
+    // SAFETY: grouped::write checks that every disjoint job completed.
+    // write_rows exhausts its destinations and WGC checks every kernel store.
+    unsafe { finish(components, buffers) }
+}
+
+/// # Safety
+/// Every word in each of the nine buffers must have been initialized.
+unsafe fn finish(components: [ComponentRange; C], buffers: Buffers) -> Witness {
     let images = buffers.map(|buffer| unsafe { buffer.assume_init() });
-    Witness { components: *plan.components(), images }
+    Witness { components, images }
 }
 
 fn write_batch(records: &[Instance], batch: Batch<'_>) {
-        let mut dst = batch.destinations;
-        match batch.component {
+    let rows = batch.indices.iter().map(|&index| {
+        let r = &records[index];
+        (r.inputs(), r.advice())
+    });
+    write_rows(batch.component, rows, batch.destinations)
+}
+
+fn write_rows<'a>(id: usize, rows: impl Iterator<Item = (&'a [u64], &'a [u64])>, mut dst: Destinations<'_>) {
+        match id {
 "#;
 
 const END: &str = r#"            _ => unreachable!("unknown component"),
@@ -239,7 +264,7 @@ fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mu
     let inputs = plan.input_words;
     let advice = plan.advice_words;
     writeln!(e.out, "#[allow(unused_variables, clippy::too_many_arguments)]\nfn write_{id}(inputs: &[u64; {inputs}], advice: &[u64; {advice}],").unwrap();
-    writeln!(dispatch, "            {id} => for &index in batch.indices {{\n                let r = &records[index];\n                write_{id}(r.inputs().try_into().expect(\"wrong input length\"), r.advice().try_into().expect(\"wrong advice length\"),").unwrap();
+    writeln!(dispatch, "            {id} => for (inputs, advice) in rows {{\n                write_{id}(inputs.try_into().expect(\"wrong input length\"), advice.try_into().expect(\"wrong advice length\"),").unwrap();
     let mut stores = Vec::new();
     for output in outputs.values() {
         output.check();

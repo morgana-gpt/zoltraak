@@ -131,3 +131,34 @@ fn fixed_size_borrow_cannot_cross_a_batch_boundary() {
     let mut first = plan.batches(&mut storage).next().unwrap();
     take_words::<2>(&mut first.destinations.witness);
 }
+
+#[test]
+fn incomplete_group_schedules_never_publish_buffers() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use zoltraak_witness_runtime::{allocation::grouped, discovery::RecordSink};
+
+    let layout = Layout {
+        witness: 1,
+        ..Layout::ZERO
+    };
+    let mut records = grouped::Records::<1>::default();
+    records.record(0, &[], &[]);
+    let groups = [records];
+    for start in [false, true] {
+        let result = catch_unwind(|| {
+            grouped::write(
+                &[layout],
+                &groups,
+                None,
+                |jobs| {
+                    if start {
+                        // Even a scheduler that swallows a worker panic must fail.
+                        let _ = catch_unwind(AssertUnwindSafe(|| jobs[0].run()));
+                    }
+                },
+                |_, _, _| panic!("interrupted writer"),
+            )
+        });
+        assert!(result.is_err());
+    }
+}

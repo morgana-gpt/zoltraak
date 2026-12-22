@@ -230,6 +230,32 @@ are `Val`s. Use it for custom protocols where you supply the constraints
 separately. When mixing witness and executor lanes in one child, pass
 both groups in WG1 order and bind the witness group with `constrain_call`.
 
+### Generating witnesses for independent roots
+
+For a synchronous program, `wg1::wg1` returns a flat `Vec<Instance>` in
+call completion order. If only the per-component order matters, append
+directly to `wg2::Records` with `wg1_into`. Each producer owns a group
+and can append several roots to it.
+
+```rust,ignore
+let mut groups = [wg2::Records::default()];
+let outputs = wg1::wg1_into(&mut state, &inputs, &mut groups[0]);
+let witness = wg2::write_groups(&groups, None, |jobs| {
+    for job in jobs {
+        job.run();
+    }
+});
+```
+
+WG2 lays out each component in group order, then in call completion
+order within each group. A job writes one nonempty component of one
+group. Run each job once, in any order, before the callback returns.
+[XMSS](../../examples/xmss/src/lib.rs) distributes both phases over
+the application's worker pool. For the next batch, `groups[0].clear()`
+retains record capacity and passing `Some(previous_witness)` to
+`write_groups` reuses each image whose word count still matches.
+Every call runs again and every output word is overwritten.
+
 ## Custom components
 
 Register [`custom::keccak`](build/custom.rs) and call

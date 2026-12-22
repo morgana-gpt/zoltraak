@@ -134,6 +134,7 @@ pub fn invoke([x,y]: [&[u64];2], [sum,other]: [&mut [u64];2]) {
     other[0] = 123;
 }
 fn main() {
+    use zoltraak_witness_runtime::discovery::RecordSink;
     let records = [
         Instance::new(1, &[], &[]),
         Instance::new(2, &[99, 40, u64::MAX], &[2 | (1 << 21)]),
@@ -141,6 +142,23 @@ fn main() {
     ];
     let result = write(allocate(&records, 2, &BalancedStaticScheduler));
     assert_eq!(result.components[1].count, 1);
+    let mut groups = [Records::default(), Records::default(), Records::default()];
+    for (group, r) in [0, 2, 2].into_iter().zip(&records) {
+        groups[group].record(r.component, r.inputs(), r.advice());
+    }
+    let grouped = write_groups(&groups, None, |jobs| {
+        for job in jobs.iter_mut().rev() { job.run() }
+    });
+    assert_eq!(grouped.components, result.components);
+    assert_eq!(grouped.images, result.images);
+    // A component with no inputs, advice or output words still has a count.
+    groups[0].record(1, &[], &[]);
+    groups[2].clear();
+    groups[2].record(0, &[3,4], &[5,6]);
+    let changed = write_groups(&groups, Some(grouped), |jobs| jobs.iter_mut().for_each(Job::run));
+    assert_eq!(changed.components.map(|c| c.count), [1,2,0,0]);
+    assert_eq!(&*changed.images.witness, &[3,4,5,6]);
+    assert!(changed.images.permutation[1].is_empty());
     let images = result.images;
     assert_eq!(&*images.witness, &[1,0,7,8,42]);
     assert_eq!(&*images.permutation[1], &[42]);
