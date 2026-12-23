@@ -36,38 +36,8 @@ fn component_stats(
     }
 }
 
-// Replay only the fold prover on the same verified leaves used by the root.
-// Reducing the children and checking the root are outside this timer.
-fn fold_stats<'a>(
-    app: &AggregateProgram,
-    claims: &[Claim],
-    leaves: impl Iterator<Item = &'a NodeProof>,
-    root: &NodeProof,
-) -> rcs::Result<()> {
-    let key = &app.verifier;
-    let children = leaves
-        .map(|leaf| {
-            Ok(rcs::verifier::FoldChild {
-                inherited: key.empty_matrix_pair()?,
-                fresh: key.child_obligations(&leaf.statement, &leaf.header, &leaf.proof)?,
-            })
-        })
-        .collect::<rcs::Result<Vec<_>>>()?;
-    let expected = app.verify(claims, root)?;
-    let mut times = Vec::new();
-    for _ in 0..9 {
-        let start = Instant::now();
-        let proof = key.prove_child_fold(&children)?;
-        times.push(start.elapsed());
-        assert_eq!(key.fold_children(&children, &proof)?, expected);
-    }
-    times.sort_unstable();
-    eprintln!(
-        "median_fold_prover_ms={:.3}",
-        times[times.len() / 2].as_secs_f64() * 1e3
-    );
-    Ok(())
-}
+#[path = "../../common/fold.rs"]
+mod fold;
 
 fn measure(
     app: &AggregateProgram,
@@ -193,7 +163,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             .collect::<Vec<_>>();
         let (node, root) = measure(&app, &claims, &children, 1, root_bits, Some(trial))?;
         if trial == 0 && std::env::var_os("RECURSION_STATS").is_some() {
-            fold_stats(&app, &claims, std::iter::once(&first).chain(&staged), &node)?;
+            fold::measure(
+                &app.verifier,
+                std::iter::once(&first).chain(&staged),
+                &app.verify(&claims, &node)?,
+            )?;
         }
         if trial > 0 {
             totals.push(leaf + root);

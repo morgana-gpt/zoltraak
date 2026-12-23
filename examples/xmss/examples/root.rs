@@ -11,6 +11,9 @@ use rcs::{
 };
 use std::time::{Duration, Instant};
 
+#[path = "../../common/fold.rs"]
+mod fold;
+
 // Match page retention and huge-page settings of the recursive benchmark.
 #[global_allocator]
 static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;
@@ -121,6 +124,9 @@ fn main() -> Result<()> {
             }
         }
         if sample == 0 {
+            if std::env::var_os("RECURSION_STATS").is_some() {
+                fold::measure(key, leaves.iter(), &proof.inner)?;
+            }
             // Every root source tile addresses bits, including field limbs.
             let words: u64 = proof
                 .header
