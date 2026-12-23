@@ -18,7 +18,7 @@ fn custom_component_has_only_a_boundary_frame() {
     assert_eq!(k.witnesses().count(), 0);
     assert!(k.boolean.rows.is_empty());
     assert!(k.permutation.iter().all(|side| side.tuples.is_empty()));
-    let wg1 = built.emit_wg1();
+    let wg1 = built.emit_wg1::<()>();
     assert!(wg1.contains("fn visit_1("));
     assert!(!wg1.contains("Scheduler"));
     assert!(!built.emit_wg2().contains("evaluate_keccak"));

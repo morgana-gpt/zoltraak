@@ -380,7 +380,7 @@ fn sharing_is_scoped_to_one_program_build() {
         &p.components[0].definitions()[0],
         &p.components[1].definitions()[0]
     ));
-    let code = p.emit_wg1();
+    let code = p.emit_wg1::<()>();
     assert_eq!(code.matches("::affine_kernels::kernel_0(").count(), 2);
 }
 

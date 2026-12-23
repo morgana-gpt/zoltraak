@@ -215,7 +215,7 @@ serde_json = "1"
     fs::write(src.join("loops.rs"), include_str!("wg1/loops.rs")).unwrap();
     fs::write(src.join("main.rs"), include_str!("wg1/check_loops.rs")).unwrap();
     fs::write(src.join("kernels.rs"), p.emit_kernels()).unwrap();
-    fs::write(src.join("wg1.rs"), p.emit_wg1()).unwrap();
+    fs::write(src.join("wg1.rs"), p.emit_wg1::<<loops::Target as Program>::Config>()).unwrap();
     fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
     let output = Command::new(env!("CARGO"))
         .current_dir(fixture)

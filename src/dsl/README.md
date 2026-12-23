@@ -158,6 +158,8 @@ impl Program for MyProgram {
 ```
 
 The driver calls `Target::build()` to get the linked relations and layouts.
+It passes the same target’s configuration type to `emit_wg1::<P::Config>()`.
+The generated width checks use the configuration constants directly.
 WG1 initializes `State` with `Default` and reads the root inputs through
 `AsRef<[u64]>`, so an array or a vector works. Advice and affine helpers
 called across crate boundaries must remain accessible at their definition

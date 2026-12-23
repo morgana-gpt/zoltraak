@@ -143,7 +143,7 @@ fn distinct_field_constants_share_partial_sums() {
     let values = [0x3f01, 0x3f02, 0x3f04, 0xf000_0000_0000_3f08]
         .map(|mask| b.field_scale(x, E::new(mask, 0)));
     b.left(&values);
-    let built = BuiltProgram::link(0, 1, vec![("scales", b.finish())]);
+    let built = BuiltProgram::link(0, vec![("scales", b.finish())]);
     let flat = built.lower_vspark_flat();
     let recursive = built.lower_vspark();
     assert!(recursive.stats().placements < flat.stats().placements);
@@ -172,7 +172,7 @@ fn construction_checks_constants_and_every_column_after_inlining() {
     let mut b = Builder::new(&(), &[128]);
     let x = b.to_wtns(b.unconstr_input(0));
     b.left(&[x]);
-    let built = BuiltProgram::link(0, 1, vec![("copy", b.finish())]);
+    let built = BuiltProgram::link(0, vec![("copy", b.finish())]);
     let mut maps = built.lower_vspark();
     let check = |maps: &ProgramMatrices| built.sparse_images(Some(maps), |_, _, _, _| {});
     let copy = maps.components[0].left.matrix();

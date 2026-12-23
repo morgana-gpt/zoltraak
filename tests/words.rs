@@ -35,21 +35,23 @@ fn generated_images_pack_32_and_128_bit_words_without_a_payload_array() {
         .build(&Cfg::<128>)
         .unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    for (bits, program, inputs, expected) in [
+    for (bits, program, code, inputs, expected) in [
         (
             32,
-            narrow,
+            &narrow,
+            narrow.emit_wg1::<Cfg<32>>(),
             "[0xbeef,0x0123456789abcdef,0xaabb]",
             "[42,0x89abcdef0000beef,0x0000aabb01234567]",
         ),
         (
             128,
-            wide,
+            &wide,
+            wide.emit_wg1::<Cfg<128>>(),
             "[0xabcdef,1,0xfedcba9876543210,0x0011223344556677,1]",
             "[42,0xabcdef,1,0xfedcba9876543210,0x0011223344556677,1,0]",
         ),
     ] {
-        let code = program.emit_wg1();
+        assert!(code.contains(&format!("WORD_BITS == {bits},")));
         assert!(!code.contains("ReadWord"));
         assert!(!code.contains("read_frame("));
         assert!(!code.contains("permutation"));

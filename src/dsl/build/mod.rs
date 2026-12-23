@@ -183,7 +183,6 @@ impl ComponentIr {
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
-    word_bits: usize,
     custom: Option<CustomComponent>,
     scopes: Vec<Scope>,
     metadata: String,
@@ -199,7 +198,6 @@ pub struct Builder<'cfg, C: Config> {
     metadata: C::Metadata,
     owner: usize,
     config: &'cfg C,
-    field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
     // The incoming call supplies both the context arity and its tuple encoder.
@@ -214,13 +212,12 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
     }
     /// Standalone builders have only executor inputs and no incoming call.
     pub fn new(config: &'cfg C, inputs: &[usize]) -> Self {
-        let field_bits = C::FIELD_BITS;
         check_width(C::COMPONENT_ID_BITS);
         assert!(
             (1..=uint::MAX_BITS).contains(&C::WORD_BITS),
             "invalid communication word width"
         );
-        assert_eq!(field_bits, 128, "unsupported field encoding");
+        assert_eq!(C::FIELD_BITS, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
@@ -230,13 +227,11 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             metadata: Default::default(),
             owner,
             config,
-            field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
             incoming: None,
             wtns_results: None,
             data: BuiltComponent {
-                word_bits: C::WORD_BITS,
                 custom: None,
                 scopes: Vec::new(),
                 metadata: String::new(),
@@ -357,7 +352,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
     /// Multiply a complete E element by a build-time coefficient, without a product row.
     pub fn field_scale(&mut self, x: AffineUN, coefficient: E) -> AffineUN {
         self.validate(x);
-        assert_eq!(x.bits, self.field_bits, "field scale width");
+        assert_eq!(x.bits, C::FIELD_BITS, "field scale width");
         match (coefficient.c0, coefficient.c1) {
             (0, 0) => self.constant(x.bits, &[0, 0]),
             (1, 0) => x,
@@ -427,7 +422,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
     fn product(&mut self, field: bool, x: AffineUN, y: AffineUN, z: Option<AffineUN>) -> AffineUN {
         self.equal(x, y);
         if field {
-            assert_eq!(x.bits, self.field_bits)
+            assert_eq!(x.bits, C::FIELD_BITS)
         }
         let result = z.unwrap_or_else(|| {
             let result = self.witness(x.bits);

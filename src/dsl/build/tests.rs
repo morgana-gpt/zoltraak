@@ -720,8 +720,8 @@ fn emit_deep_shared_chain_in_both_phases() {
     // Both roots share the same producer, which should only be emitted once.
     b.unconstr_return([x, x]);
     b.left(&[x, x]);
-    let p = BuiltProgram::link(0, 1, vec![("root", b.finish())]);
-    for emit in [BuiltProgram::emit_wg1, BuiltProgram::emit_wg2] {
+    let p = BuiltProgram::link(0, vec![("root", b.finish())]);
+    for emit in [BuiltProgram::emit_wg1::<()>, BuiltProgram::emit_wg2] {
         assert_eq!(
             emit(&p).matches("::affine_kernels::kernel_0(").count(),
             DEPTH
@@ -758,10 +758,10 @@ fn phases_share_record_offsets_but_select_independent_roots() {
     let [_] = b.advise(advice("dead", false), [unused], [129], [8]);
     b.unconstr_return([discover]);
     b.to_wtns(write);
-    let program = BuiltProgram::link(0, 1, vec![("root", b.finish())]);
+    let program = BuiltProgram::link(0, vec![("root", b.finish())]);
     // Generate in reverse order to exercise WG2 without any WG1 initialization.
     let writer = program.emit_wg2();
-    let discovery = program.emit_wg1();
+    let discovery = program.emit_wg1::<()>();
     for code in [&discovery, &writer] {
         assert_eq!(code.matches("::shared::invoke").count(), 1);
         assert!(!code.contains("::dead::invoke"));
@@ -797,7 +797,7 @@ fn deferred_completion_survives_publication_compaction() {
             b.deferred_site();
         }
     }
-    let code = BuiltProgram::link(0, 1, vec![("root", b.finish())]).emit_wg1();
+    let code = BuiltProgram::link(0, vec![("root", b.finish())]).emit_wg1::<()>();
     assert_eq!(code.matches("Lane::new(").count(), 1);
     assert!(code.contains("Lane::new(0,1,64,"));
     assert!(code.contains("ports.port(&PLANS[0].recorded[0])"));
@@ -826,10 +826,10 @@ fn permutation_declarations_do_not_change_discovery() {
             b.left(&[header, x, y]);
             b.right(&[header, y, x]);
         }
-        BuiltProgram::link(0, 1, vec![("root", b.finish())])
+        BuiltProgram::link(0, vec![("root", b.finish())])
     };
     let plain = build(false);
     let constrained = build(true);
-    assert_eq!(plain.emit_wg1(), constrained.emit_wg1());
+    assert_eq!(plain.emit_wg1::<()>(), constrained.emit_wg1::<()>());
     assert_ne!(plain.emit_wg2(), constrained.emit_wg2());
 }

@@ -128,7 +128,7 @@ fn codegen<P: Program>(name: &str) -> Result<(), Box<dyn std::error::Error>> {
     built.install_extraction(&fs::read(&terms)?)?;
     let lib = format!(
         "{}\npub mod matrices;\npub mod vspark;\n",
-        built.emit_wg1()
+        built.emit_wg1::<P::Config>()
     );
     let matrices = built.emit_matrices();
     let vspark = built.emit_vspark();

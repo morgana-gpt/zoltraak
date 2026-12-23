@@ -199,7 +199,7 @@ fn wg1_specializes_each_call_site_independently() {
         .target(mixed_widths::ID)
         .build(&())
         .unwrap();
-    let code = program.emit_wg1();
+    let code = program.emit_wg1::<()>();
     assert!(code.contains("::fold::invoke_native::<128,8,64>("));
     assert!(code.contains("::fold::invoke_native::<64,8,32>("));
 }
@@ -245,7 +245,7 @@ fn advice_config_stays_in_the_builder() {
         .target(ram_read::ID)
         .build(&TestConfig::<16>)
         .unwrap();
-    let code = program.emit_wg1();
+    let code = program.emit_wg1::<TestConfig<16>>();
     assert!(code.contains("::read_half::invoke_native::<8,32>("));
     assert!(!code.contains("RamConfig"));
     let mut out = [0];
@@ -391,7 +391,7 @@ fn private_widths_mask_the_last_limb() {
         .target(private_widths::ID)
         .build(&())
         .unwrap();
-    let code = program.emit_wg1();
+    let code = program.emit_wg1::<()>();
     assert_eq!(program.components[0].witness.bits, 0);
     for (i, mask) in [(0, 7), (1, 2097151), (3, 1), (6, 1)] {
         assert!(code.contains(&format!("words[{i}] &= {mask}u64;")));

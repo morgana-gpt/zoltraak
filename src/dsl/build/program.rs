@@ -132,7 +132,6 @@ pub trait Program {
 /// Linked component relations and layouts produced by a DSL build.
 pub struct BuiltProgram {
     pub root: usize,
-    pub(super) component_id_bits: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
     pub(crate) symbols: Vec<&'static str>,
@@ -140,13 +139,11 @@ pub struct BuiltProgram {
 impl BuiltProgram {
     pub(crate) fn link(
         root: usize,
-        component_id_bits: usize,
         entries: Vec<(&'static str, BuiltComponent)>,
     ) -> Self {
         let (symbols, components) = entries.into_iter().unzip();
         Self {
             root,
-            component_id_bits,
             components,
             symbols,
         }

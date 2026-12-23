@@ -401,7 +401,7 @@ impl<R: Copy> Target<'_, R> {
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        Ok(super::build::BuiltProgram::link(root as usize, n, components))
+        Ok(super::build::BuiltProgram::link(root as usize, components))
     }
 }
 
