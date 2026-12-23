@@ -1193,6 +1193,12 @@ specifies the Keccak encoding. An explicit naive key for the same tensor
 has its own ID. To compare the two, evaluate both matrices at the same
 point and verify each proof with its original key.
 
+When folding, the prover reuses intermediate matrix images and chooses
+equality table widths separately for the forward and transpose products.
+[src/verifier/vspark.rs:144-148](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark.rs#L144-L148) exposes the chosen widths.
+The widths depend on the requested prefixes and leave the key digest
+unchanged. See [fold measurements](../../docs/benchmarks/recursive-dsl.md#folding-with-v-spark-images).
+
 Verifier-only builds discard the checked sparse images as they go. With
 the prover feature, the key also keeps sparse entries to reconstruct
 witness images when a caller supplies only packed frames.

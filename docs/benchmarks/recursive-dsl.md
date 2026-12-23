@@ -1,10 +1,181 @@
 # Fixed and self-recursive XMSS roots on the affine DSL
 
+## Folding with V-SPARK images
+
+The 16-child self-recursive fold fell from **82–84 ms to 43–46 ms**.
+One fresh leaf plus the root fell from **1,032.3 to 988.4 ms** (4.2%).
+Fixed recursion folds the smaller XMSS key. The fold there took under
+6 ms on both builds and the paired median increased by 1.9 ms (0.2%).
+
+| Topology | Fold products | V-SPARK ops in root | Leaf ms | Root ms | Paired ms | Paired A / B ms | Fold A / B ms | Root verify ms |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|
+| Self | Previous | 91,713 | 391.8 | 638.8 | 1,032.3 | 1,030.9 / 1,036.4 | 81.59 / 83.63 | 50.7 |
+| Self | DAG products | 91,713 | 392.2 | 592.5 | 988.4 | 987.6 / 989.2 | 42.56 / 45.86 | 51.6 |
+| Fixed | Previous | 75,058 | 380.5 | 489.1 | 870.3 | 870.0 / 871.1 | 5.84 / 5.89 | 41.4 |
+| Fixed | DAG products | 75,058 | 380.5 | 490.6 | 872.2 | 871.7 / 875.8 | 5.65 / 5.67 | 41.8 |
+
+Both topologies used the [same ordered 20,800 signatures](#reproduction)
+on 24 physical cores. Block A ran self-recursion first, then fixed,
+with the previous build first for each. Block B reversed all four runs.
+Each process staged 15 proofs, warmed up, then proved five pairs. The
+paired median is over ten individual sums of one fresh leaf and one
+16-child root. Each fold number is the median of nine checked replays
+on that process's warmup children. Key preparation, verification and the
+replays are outside the paired timer. The root time includes its actual fold.
+
+All 40 measured pairs verified. Both builds had identical component
+call counts, tile counts, word counts, Keccak calls and proof lengths. The
+self-recursive leaf and root were 215,145 and 270,817 bytes. The fixed
+pair was 210,233 and 308,049 bytes. Peak RSS in MiB
+in blocks A and B was 3,798 / 3,752 before and 3,802 / 3,730 after for
+self-recursion, and 3,700 / 3,739 before and 3,874 / 3,726 after for fixed.
+
+The new plans cost time at startup. In three separate starts per build
+the median time from launching the self-recursion runner to its first
+program summary rose from 5.140 to 5.585 s. This includes key construction
+and reading the same signer file. For this check only, use two leaves of
+two signatures each, one trial and the same 24 cores. The summary is printed
+before the first proof at [examples/recursion/src/main.rs:85-122](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/examples/recursion/src/main.rs#L85-L122). The extra startup time corresponds
+to about ten paired runs at the observed saving.
+
+### Fold profile
+
+In self-recursion the **dense tensor sumcheck took 28.75–29.52 ms**
+(64–66% of the fold) and **V-SPARK products took 11.36–12.33 ms**
+(25–27%). The column side of sumcheck alone accounted for 23.44–24.46 ms.
+Folding the standalone XMSS key in the fixed topology took 1.34 ms for
+the tensor sumcheck and 0.34–0.37 ms for V-SPARK.
+
+Times are in milliseconds of wall time. Each row shows one median
+replay. Forward measures the parallel batch as one interval.
+The Keccak column includes the separate round matrix products and their
+sumcheck. Transcript covers absorption and sampling during the rounds.
+Other includes preparing claims and weights, the initial transcript,
+padding and cleanup. Rounding can shift a row sum by a few microseconds.
+
+| Run | Forward | Transpose | Row setup | Row rounds | Column setup | Column rounds | Keccak | Transcript | Other | Total |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| Self A | 6.395 | 4.961 | 3.074 | 1.982 | 16.415 | 8.047 | 1.800 | 0.025 | 2.251 | 44.952 |
+| Self B | 6.699 | 5.630 | 3.121 | 2.191 | 15.367 | 8.068 | 1.854 | 0.023 | 2.228 | 45.181 |
+| Fixed A | 0.164 | 0.172 | 0.121 | 0.292 | 0.287 | 0.637 | 1.872 | 0.017 | 2.126 | 5.688 |
+| Fixed B | 0.164 | 0.204 | 0.115 | 0.294 | 0.289 | 0.643 | 1.802 | 0.017 | 2.140 | 5.668 |
+
+The largest cost in self-recursion is preparing the **first column block**.
+The transpose has already finished. Each incoming weight gets a parallel
+job that contracts the same 2,827,830 live values into a small table,
+skipping groups with zero high weight. There are 16 fresh weights and a
+shared neutral one. Later binding parallelizes across vectors. On the
+column side only one vector remains, so this split gives a single job.
+See [src/verifier/prover/fold/axis.rs:168-187](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/prover/fold/axis.rs#L168-L187) and
+[src/verifier/prover/fold/axis.rs:198-220](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/prover/fold/axis.rs#L198-L220).
+The rounds include binding, contractions at block boundaries and setting
+up subsequent blocks. Setup includes constructing the first block and,
+on the column side, releasing the old row data.
+
+These were separate profiled runs on the same 16 × 1,300 signatures,
+with two timed pairs after warmup. Order was self, fixed, fixed, self.
+Set `RECURSION_STATS=1` on either runner. It verifies all nine profiled
+replays against the expected folded pair and checks each proof byte for
+byte against an ordinary proof. It then reports the replay in the middle
+by total time, including the two subtotals. The ordinary proving path
+uses the same computation with clock reads compiled out. See [examples/common/fold.rs:20-56](https://github.com/morgana-gpt/zoltraak/blob/3d5a810ebf318236ba5715b373b64915c19be9d6/examples/common/fold.rs#L20-L56)
+and [src/verifier/prover/fold.rs:142-158](https://github.com/morgana-gpt/zoltraak/blob/3d5a810ebf318236ba5715b373b64915c19be9d6/src/verifier/prover/fold.rs#L142-L158).
+
+### Encoded description versus fold cost
+
+The ratio depends on the unit. The first ratio compares sparse entries
+with unique dictionary operations. The second compares the bytes passed
+to the two matrix hashes, including their eight-byte domain tags.
+It excludes the common outer key metadata, hash padding and prover
+schedules. These are input lengths, independent of the digest length.
+
+| Key | Sparse entries | V-SPARK ops | Count ratio | Sparse bytes | V-SPARK bytes | Byte ratio |
+|:--|--:|--:|--:|--:|--:|--:|
+| Self-recursive | 11,781,095 | 91,713 | 128.5× | 565,492,576 | 3,030,440 | 186.6× |
+| Fixed root | 10,114,075 | 75,058 | 134.8× | 485,475,616 | 2,524,640 | 192.3× |
+| XMSS | 73,249 | 4,204 | 17.4× | 3,515,968 | 56,000 | 62.8× |
+
+For this comparison a local counter recorded the length of every write
+to [src/verifier/key.rs:8-23](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/key.rs#L8-L23) for each matrix domain.
+The sparse encoding takes 16 bytes plus six 64-bit words per entry,
+including the fixed Keccak port. See [src/verifier/matrix.rs:129-142](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/matrix.rs#L129-L142)
+and [src/verifier/keccak.rs:27-57](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/keccak.rs#L27-L57). The V-SPARK encoding includes headers,
+binary coordinates, multipliers, placements, constants and windows in
+[src/verifier/vspark/identity.rs:6-57](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark/identity.rs#L6-L57). The operation count includes only
+binary coordinates, multipliers and placements, with shared definitions
+counted once in [src/verifier/stats.rs:61-81](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/stats.rs#L61-L81).
+
+The earlier fold already combined copies and coefficients in a projected
+matrix. Both versions also perform the sumcheck over live output vectors.
+The description ratio therefore overstates the work removed from folding.
+
+### Which work changed
+
+The fold evaluates T eq(c) for each incoming column point. A fresh claim
+also weights the component coordinates by a second equality polynomial.
+After the row rounds the prover evaluates Tᵀ eq(r) once at the shared row
+point. The two products now take the points directly. The sumcheck still
+works on the live output coordinates. Ordinary proving can still apply
+the matrix to arbitrary row weights, and Keccak uses its dedicated map.
+
+At key construction, each placement separates the fixed high bits of
+its input interval from the low bits that vary. The prover computes a
+shared child image on those low coordinates and adds a scaled copy at
+each output offset. Different low residues, clipping and packing can
+require different images of the same definition. The compiler records these
+operations in dependency order. Empty gaps occupy no intermediate slots.
+
+In the self-recursive case, 16 fresh points and one shared inherited
+point previously required 17 separate input vectors of 2,827,830 field
+elements each. A diagnostic build counted 218,099 image slots and
+15,214 coefficient slots per forward product, about 3.6 MiB together
+compared with 43.1 MiB for an explicit input vector. Both product paths
+write the same 80,075 live rows. The transpose still needs to produce
+all 2,827,830 live columns.
+
+Caching every reusable transpose image took 5,338,573 slots in an
+initial trial. Many placements just moved wide column ranges without
+combining them. The current policy streams these contributions into
+disjoint output blocks in parallel. It keeps shared single-row images,
+which can be evaluated at key time, and multi-row sums whose children
+span more than twice the parent width in total. The latter estimates
+when computing an image once and copying it twice saves work for two
+uses. This reduced the diagnostic count to 347,875 transpose slots.
+These are local plan counts. Whole-process memory also includes the
+key, witness, commitment and opening workspaces.
+
+### Choosing equality tables
+
+Each direction tries chunk widths from 1 to 16 bits, stopping at the
+axis width. It splits only the fixed intervals requested by placements
+and reuses tables and partial products. For a table of k bits the score
+charges 2ᵏ − 1 multiplications, plus one per distinct product joining
+chunks. Ties favor fewer slots. This estimates ordinary equality work.
+The extra component weights in fresh claims and memory latency can
+change the actual cost.
+
+| Folded key | Forward width | Transpose width |
+|:--|--:|--:|
+| XMSS in the fixed topology | 5 | 7 |
+| Self-recursive program | 9 | 10 |
+
+The planner sees only prefix queries. It uses no circuit-specific settings.
+Its decisions are local to the prover and leave the key digest and proof
+format unchanged. The scalar verifier's table width is independent.
+
+To repeat the comparison, use the [benchmark setup](#reproduction) with
+`RECURSION_STATS=1` and five timed trials per process. Compare the projected products
+in [src/verifier/vspark/products.rs:239-257](https://github.com/morgana-gpt/zoltraak/blob/766e60439ac00cae87206b78883bf740d38744e4/src/verifier/vspark/products.rs#L239-L257) with the new forward and transpose calls in [src/verifier/prover/fold.rs:26-44](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/prover/fold.rs#L26-L44)
+and [src/verifier/prover/fold.rs:72-84](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/prover/fold.rs#L72-L84). See [src/verifier/vspark/dag.rs:319-351](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark/dag.rs#L319-L351) for the placement rule, [src/verifier/vspark/dag/prefix.rs:68-82](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark/dag/prefix.rs#L68-L82)
+for the score and [examples/common/fold.rs:5-31](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/examples/common/fold.rs#L5-L31) for the isolated timer.
+Tests check both directions against explicit sparse multiplication in
+[tests/sparse.rs:412-459](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/tests/sparse.rs#L412-L459) and byte-for-byte fold proof identity in [tests/sparse.rs:354-364](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/tests/sparse.rs#L354-L364).
+
 ## V-SPARK description size
 
 The self-recursive key uses **91,713 V-SPARK operations**, down 65.8%
 from 268,337. The fixed root went from 153,992 to 75,058. A smaller
-description had little effect on the fold prover.
+description alone had little effect on the previous fold prover.
 
 ### Why scopes increased the XMSS count
 
@@ -59,9 +230,9 @@ summing those component counts would overstate their cost to the key.
 
 ### Effect on folding and proof time
 
-At key construction the prover compiles the graph into forward and
-transpose products for folding. Many different descriptions give the same packed
-word operations. The comparison below counts the shared definitions
+Before the DAG product change, key construction compiled the graph
+into forward and transpose products for folding. Many descriptions give
+the same packed word operations. The comparison below counts the shared definitions
 once in the dictionary and the live entries separately in the product
 plan. The size estimate uses in-memory static declarations on this
 64-bit target. Proof lengths and the key hash input have different layouts.
@@ -120,7 +291,7 @@ previous program in [src/programs/aggregate/field.rs:376-394](https://github.com
 selectors alone in [src/programs/aggregate/field.rs:376-422](https://github.com/morgana-gpt/zoltraak/blob/5dc1dcc2d92c5101dd20428c0276eb1dfa3363b4/src/programs/aggregate/field.rs#L376-L422),
 and both changes in [src/dsl/build/vspark/subdivide.rs:7-40](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/subdivide.rs#L7-L40).
 The count flags are used in [src/programs/aggregate/header.rs:169-182](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/programs/aggregate/header.rs#L169-L182).
-The fold uses the products compiled in [src/verifier/vspark/products.rs:146-237](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/verifier/vspark/products.rs#L146-L237).
+That fold used the products compiled in [src/verifier/vspark/products.rs:146-237](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/verifier/vspark/products.rs#L146-L237).
 
 To reproduce the XMSS scope comparison, vary the scope attributes on
 [examples/xmss/program/src/lib.rs:90-102](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/examples/xmss/program/src/lib.rs#L90-L102)
@@ -392,7 +563,7 @@ for workers in 24 10; do
 done
 ```
 
-To measure the isolated fold and print [component reports](recursion-components.md),
+To print the fold breakdown and [component reports](recursion-components.md),
 rerun each binary with `RECURSION_STATS=1` and one measured trial.
 Each runner reports static sizes once per key and call counts for the
 verified warmup leaf and root. The fold replay runs outside the timer.
