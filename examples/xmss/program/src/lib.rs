@@ -2,8 +2,8 @@
 //! Independent claims share the same key and are batched by the application.
 use rcs::dsl::build::{
     custom::keccak,
-    helpers::checked_add,
-    primitives::{join, sign_ext_high, split, xor, zero_ext_high},
+    helpers::{checked_add, conditional_swap},
+    primitives::{join, split, zero_ext_high},
     *,
 };
 
@@ -144,11 +144,7 @@ pub fn parent(b: &mut Builder<Xmss>) {
     let [other] = sibling::apply(b, [height]);
     let other = b.to_wtns(other);
     let (right_child, parent_index) = b.apply(split, (position, 1));
-    let mask = b.apply(sign_ext_high, (right_child, 128));
-    let diff = b.apply(xor, (node, other));
-    let swap = b.and(mask, diff);
-    let left = b.apply(xor, (node, swap));
-    let right = b.apply(xor, (other, swap));
+    let (left, right) = conditional_swap(b, right_child, node, other);
     let addr = b.apply(parent_address, (parent_index, height));
     let payload = b.apply(node_payload, (left, right));
     let result = b.call_sync(id!(short_hash), &[pp, addr, payload], [128]);

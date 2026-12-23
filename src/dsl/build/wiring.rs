@@ -14,13 +14,12 @@ pub(super) fn chunks(
     }
 }
 
-#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 use super::{AffineTerm, AffineUN, Builder, Config, Expression};
 
-#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 impl<C: Config> Builder<'_, C> {
     /// A new private input, allocated when an application supplies an
     /// interleaved stream of advice and child results.
+    #[cfg(any(feature = "recursion", feature = "xmss-root"))]
     pub(crate) fn private_input(&mut self, width: usize) -> AffineUN {
         let x = self.private(width);
         self.data.ir.inputs.push(x);

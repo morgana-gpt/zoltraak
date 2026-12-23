@@ -122,9 +122,8 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         Ok(binding) => binding,
         Err(err) => return err.to_compile_error().into(),
     };
-    let mut bounds = function.sig.generics.clone();
     let receive = if options.wtns_inputs.is_some() {
-        bounds.make_where_clause().predicates.push(syn::parse_quote!(
+        function.sig.generics.make_where_clause().predicates.push(syn::parse_quote!(
             #config_ty: ::rcs::dsl::build::CallConvention
         ));
         quote!(Some(|b, args, results| {
@@ -140,7 +139,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
     };
     let wtns = widths(options.wtns_inputs);
     let unconstr = widths(options.unconstr_inputs);
-    let (generics, _, where_clause) = bounds.split_for_impl();
+    let (generics, _, where_clause) = function.sig.generics.split_for_impl();
     quote! {
         #function
         #[doc(hidden)]

@@ -28,20 +28,6 @@ fn scalar(v: &[WordSource]) -> Vec<WordSource> {
 fn nonce(v: &[WordSource]) -> Vec<WordSource> {
     [v.to_vec(), vec![C(0), C(4)]].concat()
 }
-fn select(b: &mut Builder, s: &Expr, yes: &[WordSource], no: &[WordSource]) -> Vec<WordSource> {
-    assert_eq!(yes.len(), no.len());
-    yes.iter()
-        .zip(no)
-        .map(|(a, c)| {
-            if a == c {
-                return c.clone();
-            }
-            let diff = Expr::word(a).add(&Expr::word(c));
-            let t = b.mul(s.clone(), diff);
-            b.base(t.add(&Expr::word(c)))
-        })
-        .collect()
-}
 fn duplex(
     b: &mut Builder,
     cap: &[WordSource],
@@ -52,10 +38,11 @@ fn duplex(
     rate.resize(16, C(0));
     rate.extend_from_slice(cap);
     let target = when.map_or(C(partition::PERM as u64), |s| {
-        let value = s
-            .clone()
-            .scale(E::new((partition::PERM ^ IDENTITY) as u64, 0))
-            .add(&Expr::lit(E::new(IDENTITY as u64, 0)));
+        let value = b.select(
+            s.clone(),
+            Expr::lit(E::new(partition::PERM as u64, 0)),
+            Expr::lit(E::new(IDENTITY as u64, 0)),
+        );
         b.base(value)
     });
     b.call(target, rate, 25)
@@ -130,7 +117,7 @@ fn open(max_y: usize) -> Definition {
         } else {
             let live = sum(&dd[j + 1..]);
             state = duplex(&mut b, &state[16..], vec![], Some(&live));
-            ood.extend(select(&mut b, &live, &state[..2], &[C(0), C(0)]));
+            ood.extend(b.select_words(&live, &state[..2], &[C(0), C(0)]));
         }
     }
     b.left.push(tag(
@@ -160,9 +147,9 @@ fn open(max_y: usize) -> Definition {
     let mut current = state[..2].to_vec();
     let mut instance = vec![];
     for live in &active {
-        instance.extend(select(&mut b, live, &current, &[C(0), C(0)]));
+        instance.extend(b.select_words(live, &current, &[C(0), C(0)]));
         state = duplex(&mut b, &state[16..], vec![], Some(live));
-        current = select(&mut b, live, &state[..2], &current);
+        current = b.select_words(live, &state[..2], &current);
     }
     let segment = current;
     let mut wire = vec![];
@@ -234,7 +221,7 @@ fn layer(max_y: usize) -> Definition {
     let mut observations = Vec::new();
     for j in 0..PRODUCT_BITS {
         let prev = if j == 0 { &w[12..14] } else { &v[j - 1] };
-        observations.push(select(&mut b, first, prev, &v[j]));
+        observations.push(b.select_words(first, prev, &v[j]));
     }
     for block in observations[..44].chunks_exact(4) {
         cap = duplex(
@@ -258,7 +245,7 @@ fn layer(max_y: usize) -> Definition {
     tail.extend(nonce(&grind));
     let mut first_tail = nonce(&grind);
     first_tail.resize(16, C(0));
-    let rate = select(&mut b, first, &first_tail, &tail);
+    let rate = b.select_words(first, &first_tail, &tail);
     let state = duplex(&mut b, &cap, rate, None);
     zero_low(
         &mut b,

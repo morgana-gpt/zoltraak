@@ -25,7 +25,7 @@ impl<C: CallConvention> Builder<'_, C> {
     }
 }
 
-type Receive<C> = fn(&mut Builder<C>, &[AffineUN], &[AffineUN]) -> Vec<AffineUN>;
+pub(super) type Receive<C> = fn(&mut Builder<C>, &[AffineUN], &[AffineUN]) -> Vec<AffineUN>;
 
 /// Shared registry pass. Only affine constructors require a DSL Config.
 #[doc(hidden)]
@@ -46,7 +46,7 @@ impl BuildPass<'_> {
         let (wtns, unconstr) = inputs(&b);
         b.allocate_inputs(&wtns);
         b.allocate_inputs(&unconstr);
-        b.wtns_count = receive.map(|_| wtns.len());
+        b.incoming = receive.map(|encode| (wtns.len(), encode));
         // Include unused arguments too, in signature order.
         let args: Vec<_> = (0..wtns.len())
             .map(|i| b.to_wtns(b.data.ir.inputs[i]))
@@ -72,14 +72,14 @@ impl BuildPass<'_> {
 impl<C: Config> Builder<'_, C> {
     /// Argument i of the incoming call, already materialized in W.
     pub fn wtns_input(&self, i: usize) -> AffineUN {
-        let n = self.wtns_count.expect("wtns_input requires wtns_inputs");
+        let (n, _) = self.incoming.expect("wtns_input requires wtns_inputs");
         self.data.ir.inputs[..n][i].expression
     }
 
     /// Executor-only argument i. Explicitly materializing it with to_wtns
     /// leaves the incoming call tuple unchanged.
     pub fn unconstr_input(&self, i: usize) -> Val {
-        let first = self.wtns_count.unwrap_or(0);
+        let first = self.incoming.map_or(0, |(n, _)| n);
         self.data.ir.inputs[first..][i]
     }
 
@@ -89,10 +89,7 @@ impl<C: Config> Builder<'_, C> {
         for &x in &values {
             self.validate(x);
         }
-        assert!(
-            self.wtns_count.is_some(),
-            "wtns_return requires wtns_inputs"
-        );
+        assert!(self.incoming.is_some(), "wtns_return requires wtns_inputs");
         assert!(self.wtns_results.is_none(), "duplicate wtns_return");
         self.wtns_results = Some(values.into());
     }

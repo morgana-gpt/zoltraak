@@ -131,8 +131,8 @@ fn packet(rate: usize) -> Definition {
             &[w[0].clone(), w[1].clone(), idx.clone(), x],
         );
         let next = b.increment(&idx);
-        let d = b.mul(live, Expr::word(&next).add(&Expr::word(&idx)));
-        idx = b.base(Expr::word(&idx).add(&d));
+        let selected = b.select(live, Expr::word(&next), Expr::word(&idx));
+        idx = b.base(selected);
     }
     b.left
         .push(port(POS, &[&w[..4], &[cur.at.clone(), idx.clone()]]));

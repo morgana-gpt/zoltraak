@@ -127,3 +127,79 @@ fn witness_indices_cannot_reach_executor_inputs() {
         .build(&())
         .unwrap();
 }
+
+#[component(wtns_inputs = [1])]
+fn repeat_once(b: &mut Builder) {
+    let again = b.wtns_input(0);
+    let stop = b.constant(1, &[0]);
+    let data = b.constant(65, &[9, 1]);
+    b.finish_loop(again, &[stop], (id!(exit_wide), &[data]));
+}
+
+#[component(wtns_inputs = [65])]
+fn exit_wide(b: &mut Builder) {
+    b.wtns_return([]);
+}
+
+#[test]
+fn loop_pads_after_encoding_and_selects_literal_payloads_affinely() {
+    let p = component_registry!(repeat_once, exit_wide)
+        .target(repeat_once::ID)
+        .build(&())
+        .unwrap();
+    let [step, exit] = p.components.as_slice() else {
+        unreachable!()
+    };
+    assert_eq!(step.permutation[0].tuples.len(), 1);
+    assert!(step.boolean.rows.is_empty());
+    let start = step.reference(&[&[1]]);
+    let last = step.reference(&[&[0]]);
+    let done = exit.reference(&[&[9, 1]]);
+    let mut repeat = step.declaration().evaluate(Image::Right, &last);
+    repeat.resize(3, 0);
+    assert_eq!(step.declaration().evaluate(Image::Left, &start), repeat);
+    assert_eq!(
+        step.declaration().evaluate(Image::Left, &last),
+        exit.declaration().evaluate(Image::Right, &done)
+    );
+    #[cfg(feature = "prover")]
+    {
+        use rcs::{Statement, Verifier, verifier::pack_frames};
+        let key = Verifier::vspark(&p, Default::default()).unwrap();
+        let st = Statement {
+            counts: vec![2, 1],
+            left: vec![step.declaration().evaluate(Image::Right, &start)],
+            right: vec![],
+            log_inv_rate: 1,
+        };
+        for (second, valid) in [(last, true), (start.clone(), false)] {
+            let frames = [vec![start.clone(), second], vec![done.clone()]];
+            let (header, words) = pack_frames(key.program(), &frames).unwrap();
+            let proof = key.prove(&st, &header, &words).unwrap();
+            assert_eq!(key.verify(&st, &header, &proof).is_ok(), valid);
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "selection requires a single bit")]
+fn selection_rejects_a_word_even_for_identical_arms() {
+    let mut b = Builder::new(&(), &[]);
+    let word = b.constant(2, &[1]);
+    helpers::select(&mut b, word, word, word);
+}
+
+#[component(wtns_inputs = [1])]
+fn bad_context(b: &mut Builder) {
+    let wide = b.constant(2, &[0]);
+    b.finish_loop(b.wtns_input(0), &[wide], (id!(empty), &[]));
+}
+
+#[test]
+#[should_panic(expected = "width mismatch")]
+fn loop_context_must_match_even_when_the_exit_is_different() {
+    component_registry!(bad_context, empty)
+        .target(bad_context::ID)
+        .build(&())
+        .unwrap();
+}

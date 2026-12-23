@@ -317,8 +317,8 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
         );
     }
     let pn = Expr::word(padding).add(&Expr::lit(E::new(W_PAD, 0)));
-    let delta = b.mul(wx[0].clone(), pn.clone().add(&Expr::word(&end_bytes)));
-    let last = b.base(pn.add(&delta));
+    let last = b.select(wx[0].clone(), Expr::word(&end_bytes), pn);
+    let last = b.base(last);
     b.left.push(port(
         HASH,
         &[&[id.clone(), C(0), C(BEGIN)], &vec![C(0); 25]],

@@ -6,6 +6,21 @@ use super::*;
 use std::fmt::Write;
 
 impl<C: Config> Builder<'_, C> {
+    // Keep native call lanes intact. Only the permutation encoder pads tuples.
+    fn direct_args(
+        &self,
+        target: AffineUN,
+        inputs: impl IntoIterator<Item = AffineUN>,
+    ) -> Vec<AffineUN> {
+        assert_eq!(target.bits(), C::COMPONENT_ID_BITS);
+        assert!(target.bits() <= 64, "direct target must fit a word");
+        let args: Vec<_> = std::iter::once(target).chain(inputs).collect();
+        for &x in &args {
+            self.validate(x);
+        }
+        args
+    }
+
     /// A synchronous execution effect, without a permutation constraint.
     /// For ordinary calls, use call_sync to bind the results to the callee.
     pub fn invoke_sync<const N: usize>(
@@ -14,14 +29,7 @@ impl<C: Config> Builder<'_, C> {
         args: &[Val],
         result_bits: [usize; N],
     ) -> [Val; N] {
-        assert_eq!(target.bits, C::COMPONENT_ID_BITS);
-        assert!(target.bits <= 64, "direct target must fit a word");
-        let args: Vec<_> = std::iter::once(target)
-            .chain(args.iter().map(|x| x.expression))
-            .collect();
-        for &x in &args {
-            self.validate(x);
-        }
+        let args = self.direct_args(target, args.iter().map(|x| x.expression));
         let results = result_bits.map(|bits| self.private(bits));
         self.data.ir.advice.push(Site {
             decl: Advice {
@@ -37,7 +45,49 @@ impl<C: Config> Builder<'_, C> {
     }
 }
 
+#[derive(Debug)]
+pub(super) struct LoopEnd {
+    again: AffineUN,
+    next: Vec<AffineUN>,
+    exit: Vec<AffineUN>,
+}
+
 impl<C: CallConvention> Builder<'_, C> {
+    /// End one step of a post-test loop. A set bit calls this component
+    /// with the next context. A clear bit calls the given target with its
+    /// own argument layout. Both calls pass results onward through arguments.
+    /// This replaces `wtns_return([])` and emits one authenticated send.
+    pub fn finish_loop(
+        &mut self,
+        again: AffineUN,
+        next: &[AffineUN],
+        (target, args): (AffineUN, &[AffineUN]),
+    ) {
+        let (n, encode_self) = self.incoming.expect("loop requires wtns_inputs");
+        assert_eq!(
+            self.data.ir.inputs.len(),
+            n,
+            "loop inputs must be the context"
+        );
+        assert_eq!(n, next.len(), "loop context arity");
+        for (&input, &x) in self.data.ir.inputs.iter().zip(next) {
+            self.equal(input.expression, x);
+        }
+        self.validate(again);
+        assert_eq!(again.bits(), 1, "loop condition must be one bit");
+        let exit = self.direct_args(target, args.iter().copied());
+        self.wtns_return([]);
+        let repeat = encode_self(self, next, &[]);
+        let leave = C::call_tuple(self, target, args, &[]);
+        let tuple = helpers::select_tuple(self, again, repeat, leave);
+        self.left(&tuple);
+        self.data.ir.loop_end = Some(Box::new(LoopEnd {
+            again,
+            next: next.to_vec(),
+            exit,
+        }));
+    }
+
     /// Execute a child immediately and bind its authenticated arguments and
     /// results using the same convention as wtns_input and wtns_return.
     pub fn call_sync<const N: usize>(
@@ -116,13 +166,41 @@ pub fn generate() -> (Vec<Instance>, [u64;{m}]) {{
     }
 }
 
+fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], outputs: &[Val]) {
+    let (target, args) = call.split_first().unwrap();
+    let widths: Vec<_> = args.iter().map(|v| v.bits).collect();
+    let results: Vec<_> = outputs.iter().map(|v| v.bits()).collect();
+    let n: usize = args.iter().map(|&x| limbs(x)).sum();
+    let m: usize = outputs.iter().map(|v| limbs(v.expression)).sum();
+    writeln!(
+        e.out,
+        " let mut args = [0u64;{n}];\n let mut result = [0u64;{m}];"
+    )
+    .unwrap();
+    let mut off = 0;
+    for &x in args {
+        let end = off + limbs(x);
+        writeln!(e.out, " args[{off}..{end}].copy_from_slice(&v{});", x.id).unwrap();
+        off = end;
+    }
+    writeln!(e.out," call(state,records,usize::try_from(v{}[0]).unwrap(),&args,&mut result,Some((&{widths:?},&{results:?})));",target.id).unwrap();
+    off = 0;
+    for &v in outputs {
+        e.load(v, "result", off);
+        off += limbs(v.expression);
+    }
+}
+
 fn emit_direct(e: &mut Emitter<'_>, i: usize) {
     let ir = e.g;
     let plan = ir.execution();
     let (n, m, a) = (plan.input_words, plan.output_words, plan.advice_words);
     writeln!(e.out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut State, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
-        let mut inputs = *inputs;
-        let mut advice = [0u64;{a}];").unwrap();
+        let mut inputs = *inputs;").unwrap();
+    if ir.loop_end.is_some() {
+        e.out.push_str("loop {\n");
+    }
+    writeln!(e.out, " let mut advice = [0u64;{a}];").unwrap();
     for &v in &ir.inputs {
         let Producer::Input(_, off) = plan.producers[v.expression.id] else {
             unreachable!()
@@ -145,28 +223,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         match site.kind {
             SiteKind::Immediate => e.invoke(site, Some("state")),
             SiteKind::Call => {
-                let (target, args) = site.args.split_first().unwrap();
-                let widths: Vec<_> = args.iter().map(|v| v.bits).collect();
-                let results: Vec<_> = site.results.iter().map(|v| v.bits()).collect();
-                let n: usize = args.iter().map(|&x| limbs(x)).sum();
-                let m: usize = site.results.iter().map(|v| limbs(v.expression)).sum();
-                writeln!(
-                    e.out,
-                    " let mut args = [0u64;{n}];\n let mut result = [0u64;{m}];"
-                )
-                .unwrap();
-                let mut off = 0;
-                for &x in args {
-                    let end = off + limbs(x);
-                    writeln!(e.out, " args[{off}..{end}].copy_from_slice(&v{});", x.id).unwrap();
-                    off = end;
-                }
-                writeln!(e.out," call(state,records,usize::try_from(v{}[0]).unwrap(),&args,&mut result,Some((&{widths:?},&{results:?})));",target.id).unwrap();
-                off = 0;
-                for &v in &site.results {
-                    e.load(v, "result", off);
-                    off += limbs(v.expression);
-                }
+                emit_call(e, &site.args, &site.results);
             }
             SiteKind::Deferred => panic!("synchronous WG1 cannot suspend on a Destination"),
         }
@@ -190,5 +247,33 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         )
         .unwrap();
     }
-    writeln!(e.out, " records.record({i}, &inputs, &advice);\n}}").unwrap();
+    writeln!(e.out, " records.record({i}, &inputs, &advice);").unwrap();
+    if let Some(end) = &ir.loop_end {
+        // Feed the next iteration directly. Each step still records its
+        // own WG1 instance. The exit uses the ordinary typed dispatcher.
+        e.require(end.again);
+        for &x in &end.next {
+            e.require(x);
+        }
+        writeln!(e.out, " if v{}[0] != 0 {{", end.again.id).unwrap();
+        for (&input, &x) in ir.inputs.iter().zip(&end.next) {
+            let Producer::Input(_, off) = plan.producers[input.expression.id] else {
+                unreachable!()
+            };
+            writeln!(
+                e.out,
+                " inputs[{off}..{}].copy_from_slice(&v{});",
+                off + limbs(x),
+                x.id
+            )
+            .unwrap();
+        }
+        e.out.push_str("continue;\n}\n");
+        for &x in &end.exit {
+            e.require(x);
+        }
+        emit_call(e, &end.exit, &[]);
+        e.out.push_str("break;\n}\n");
+    }
+    e.out.push_str("}\n");
 }

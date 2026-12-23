@@ -55,11 +55,7 @@ pub fn prefix<const M: usize>(high: U<M>) -> U<M> {
 }
 
 #[doc(hidden)]
-#[affine]
-pub fn broadcast<const M: usize, const N: usize>(count: U<M>, #[constant] bit: usize) -> U<N> {
-    let zero = U::<1>::from_words([0]).extend::<N>();
-    if count.bit(bit) { !zero } else { zero }
-}
+pub use super::broadcast;
 
 // Shift counts with any excess bit set must produce zero. Prove the prefix
 // with one packed row instead of shifting the value once per excess bit.
@@ -112,13 +108,12 @@ fn barrel<C: Config>(
     let n = x.bits();
     let mut k = 1;
     for i in 0..count.bits() {
-        let select = b.apply(broadcast, (count, i, n));
         let delta = b.apply(stage_delta, (x, k, right, rotate));
         if i + 1 == count.bits() {
             let expected = b.apply(xor, (x, result));
-            b.assert_and(select, delta, expected);
+            super::select::masked(b, count, i, delta, Some(expected));
         } else {
-            let change = b.and(select, delta);
+            let change = super::select::masked(b, count, i, delta, None);
             x = b.apply(xor, (x, change));
         }
         k = if rotate { (k * 2) % n } else { k * 2 };

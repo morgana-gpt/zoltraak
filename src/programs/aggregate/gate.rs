@@ -53,8 +53,8 @@ fn coordinate() -> Definition {
     let c = cur.io(&mut b, on.clone(), true, C(0));
     let r = cur.io(&mut b, on.clone(), false, C(0));
     let next = keccak::poly(&mut b, &[a, claim.clone().add(&c), c], &r);
-    let delta = b.mul(on, next.add(&claim));
-    let result = [vec![cur.at], b.field(claim.add(&delta)), b.field(r)].concat();
+    let claim = b.select(on, next, claim);
+    let result = [vec![cur.at], b.field(claim), b.field(r)].concat();
     b.finish(Some(COORD), result)
 }
 fn ordinary(b: &mut Builder, cur: &mut Cursor, on: &Expr, v: &Expr, degree: usize) -> Vec<Expr> {
@@ -87,8 +87,7 @@ fn axis() -> Definition {
     let vals = (0..3)
         .map(|i| {
             let next = keccak::poly(&mut b, &ps[i], &r);
-            let d = b.mul(flags[i].clone(), next.add(&orig[i]));
-            orig[i].clone().add(&d)
+            b.select(flags[i].clone(), next, orig[i].clone())
         })
         .collect::<Vec<_>>();
     k.push(r);

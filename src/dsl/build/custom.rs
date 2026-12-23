@@ -65,7 +65,7 @@ impl<C: Config> Builder<'_, C> {
     /// including the incoming tuple. Use raw executor inputs for this component.
     pub fn custom_return<const N: usize>(&mut self, kind: CustomComponent, results: [Val; N]) {
         assert!(
-            self.wtns_count.is_none(),
+            self.incoming.is_none(),
             "custom component uses unconstr_inputs"
         );
         assert!(

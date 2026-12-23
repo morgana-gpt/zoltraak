@@ -66,24 +66,24 @@ fn fingerprint_grind(b: &mut Builder, totals: &[WordSource], width: usize) -> Wo
     let mut choose = Expr::default();
     for (a, c) in left.iter().zip(&right) {
         let different = a.clone().add(c);
-        let take = b.mul(different, choose.clone().add(a));
-        choose = Expr::word(&b.base(choose.add(&take)));
+        choose = b.select(different, a.clone(), choose);
+        choose = Expr::word(&b.base(choose));
     }
     let mut nonzero = Expr::default();
     let mut strength = Expr::default();
     for (j, (l, r)) in left.into_iter().zip(right).enumerate() {
-        let pick = b.mul(choose.clone(), l.add(&r));
-        let bit = r.add(&pick);
+        let bit = b.select(choose.clone(), l, r);
         let exact = grinding_bits(1u128 << j);
         let higher = grinding_bits((1u128 << j) + 1);
-        let next = nonzero
-            .clone()
-            .scale(E::new((exact ^ higher).into(), 0))
-            .add(&Expr::lit(E::new(exact.into(), 0)));
-        let change = b.mul(bit.clone(), strength.clone().add(&next));
-        strength = Expr::word(&b.base(strength.add(&change)));
-        let add = b.mul(bit, nonzero.clone().plus_one());
-        nonzero = Expr::word(&b.base(nonzero.add(&add)));
+        let next = b.select(
+            nonzero.clone(),
+            Expr::lit(E::new(higher.into(), 0)),
+            Expr::lit(E::new(exact.into(), 0)),
+        );
+        strength = b.select(bit.clone(), next, strength);
+        strength = Expr::word(&b.base(strength));
+        nonzero = b.select(bit, Expr::lit(ONE), nonzero);
+        nonzero = Expr::word(&b.base(nonzero));
     }
     b.base(strength)
 }

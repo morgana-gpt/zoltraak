@@ -165,6 +165,7 @@ struct ComponentIr {
     inputs: Vec<Val>,
     products: Vec<Product>,
     advice: Vec<Site>,
+    loop_end: Option<Box<sequential::LoopEnd>>,
     outputs: Vec<AffineUN>,
 }
 impl ComponentIr {
@@ -197,8 +198,8 @@ pub struct Builder<'cfg, C: Config> {
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
-    // None means custom communication. Some(0) is a zero-argument call.
-    wtns_count: Option<usize>,
+    // The incoming call supplies both the context arity and its tuple encoder.
+    incoming: Option<(usize, program::Receive<C>)>,
     wtns_results: Option<Vec<AffineUN>>,
     data: BuiltComponent,
 }
@@ -225,7 +226,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
-            wtns_count: None,
+            incoming: None,
             wtns_results: None,
             data: BuiltComponent {
                 custom: None,
@@ -459,6 +460,12 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         self.product(true, x, y, Some(z));
     }
     pub fn finish(mut self) -> BuiltComponent {
+        if self.data.ir.loop_end.is_some() {
+            assert!(
+                self.data.ir.outputs.is_empty(),
+                "loop components pass results to their exit call"
+            );
+        }
         if let Some(custom) = self.data.custom {
             custom.check(&self.data);
         }

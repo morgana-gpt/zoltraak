@@ -301,8 +301,7 @@ fn base(max_y: usize) -> Definition {
         );
         if j < 4 {
             let live = larger_than_pow2(&mut b, &nb, j);
-            let diff = b.mul(live, next.add(&v));
-            v = v.add(&diff);
+            v = b.select(live, next, v);
         } else {
             v = next;
         }

@@ -140,6 +140,30 @@ impl Builder {
         self.left.push([vec![C(0), id], args, out.clone()].concat());
         out
     }
+    /// The caller supplies a Boolean flag. Keep packed field expressions
+    /// in the same representation as the rest of the recursive verifier.
+    pub fn select(&mut self, flag: Expr, yes: Expr, no: Expr) -> Expr {
+        let change = self.mul(flag, yes.add(&no));
+        no.add(&change)
+    }
+    pub fn select_words(
+        &mut self,
+        flag: &Expr,
+        yes: &[WordSource],
+        no: &[WordSource],
+    ) -> Vec<WordSource> {
+        assert_eq!(yes.len(), no.len());
+        yes.iter()
+            .zip(no)
+            .map(|(x, y)| {
+                if x == y {
+                    return x.clone();
+                }
+                let selected = self.select(flag.clone(), Expr::word(x), Expr::word(y));
+                self.base(selected)
+            })
+            .collect()
+    }
     pub fn mul(&mut self, a: Expr, c: Expr) -> Expr {
         if a.0.terms.is_empty() {
             return c.scale(E::new(a.0.constant[0], a.0.constant[1]));
