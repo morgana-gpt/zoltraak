@@ -1,5 +1,8 @@
 # One XMSS leaf and a fixed root over sixteen proofs
 
+These are historical runs. See the [current comparison](recursive-dsl.md)
+for both roots on the affine DSL with parallel folds.
+
 ## Parallel linear sumcheck and V-SPARK transpose
 
 One 1,300-signature leaf and the root over all 16 proofs took **900.7 ms**

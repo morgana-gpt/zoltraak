@@ -1,7 +1,6 @@
 # Writing programs with `dsl::build`
 
-Use the [affine builder](build/mod.rs) for new programs. The
-[legacy word DSL](legacy/README.md) is available with `--features legacy-dsl`.
+Build the components and their witness generators from the same affine program.
 
 ## Standalone witness generation
 

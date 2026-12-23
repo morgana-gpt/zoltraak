@@ -1,6 +1,9 @@
 Recursive XMSS on RS64
 ======================
 
+Historical results. Commands using the word DSL require the corresponding
+older revision. See recursive-dsl.md for current aggregation results.
+
 One 1,300-signature leaf plus its 16-child root
 -----------------------------------------------
 

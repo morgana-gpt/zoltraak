@@ -1,5 +1,8 @@
 XMSS execution proofs
 
+Historical results. Commands using the word DSL require the corresponding
+older revision. See recursive-dsl.md for current aggregation results.
+
 The application in examples/xmss proves one batch of height-32 leanXMSS
 claims. Each claim is a public key and message. It checks one signature
 per WG1 root, with no recursive aggregation stage. All comparisons use

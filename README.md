@@ -1,6 +1,6 @@
 # ZoltraaK VM
 
-This project uses a "circuits with branching" paradigm, which we call RCS (Recursive Constaint Systems) arithmetization. 
+This project uses a "circuits with branching" paradigm, which we call RCS (Recursive Constraint Systems) arithmetization.
 Read the [paper](./paper.pdf) for the high-level mathematical description of the protocol.
 
 Use the nightly toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).
@@ -9,16 +9,18 @@ runtime uses generic constants to choose storage for each integer width.
 
 ## Current layout
 
-RCS proves executions of Boolean and native-word R1CS components with one
-optional Keccak-f[1600] component. Applications supply public tuples on
-either side of the [permutation](docs/protocol.txt) to express calls,
-read-once inputs and RAM boundaries.
-The prover commits a single table of 64-bit words. The verifier checks the tiled
-reduction on the bits of that table and opens it with LeanVM's ringswitch and WHIR.
+RCS proves Boolean and field constraints with one optional Keccak-f[1600]
+component. Applications supply public tuples on either side of the
+[permutation](docs/protocol.txt) to express calls, read-once inputs and RAM
+boundaries. Every witness column represents one bit. The prover packs bits
+into 64-bit words for commitment. Field arithmetic uses basis-weighted bit
+columns in the same tensor. The verifier checks the tiled reduction and opens
+the packed table with LeanVM's ringswitch and WHIR.
 
 Start with the [affine DSL guide](src/dsl/README.md) to build a program and
-generate its witness code. The [word-based DSL](src/dsl/legacy/README.md)
-and its tests are available with the optional `legacy-dsl` feature.
+generate its witness code. Regenerate program keys and proofs after migrating
+from the retired word DSL and mixed witness layout.
+
 By default, the prover packs 64 adjacent Boolean rows per instance with
 RS64. Keccak uses Hashcaster2 with RMFE. The optional `rs64-gfni` feature
 is on by default and selects the accelerated kernel on supported CPUs.
@@ -28,35 +30,33 @@ is on by default and selects the accelerated kernel on supported CPUs.
 ```sh
 cargo xtask codegen
 cargo check --locked --no-default-features
-cargo test --locked --all-targets
-cargo test --locked --features legacy-dsl --all-targets
+cargo test --locked --all-features --all-targets
 ```
 
 The default `prover` feature enables proof construction. The standalone
-witness generators work independently of that feature. The last command
-also runs the word-based compiler and interpreter tests.
+witness generators work independently of that feature.
 
 ## XMSS
 
-The [XMSS program](examples/xmss/program/src/lib.rs) verifies a height-32
-signature with synchronous calls and a custom Keccak component. Run its
-known-answer and rejection tests, then compare both DSLs and Boolean
-backends on the same inputs. Every timed proof is verified.
+The XMSS program verifies a height-32 signature with synchronous calls and a
+custom Keccak component. See [examples/xmss/program/src/lib.rs:1-13](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/examples/xmss/program/src/lib.rs#L1-L13).
+Run its known-answer and rejection tests, then compare the RS64 and RMFE16
+Boolean backends on the same inputs. Every timed proof is verified.
 
 ```sh
 cargo xtask codegen xmss
 cargo test --release --locked --manifest-path examples/xmss/Cargo.toml
-cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features legacy-xmss -- 64 8 3
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml -- 64 8 3
 ```
 
 The three numbers select signatures per proof, threads and measured trials.
-See the [benchmark results and reproduction steps](docs/benchmarks/xmss.txt)
-for the historical signer file and the Boolean-only comparison.
+See the [historical benchmarks](docs/benchmarks/xmss.txt) for the signer file
+format and results for older releases.
 
 ## Fixed root for sixteen standalone XMSS proofs
 
 The `xmss-root` feature builds the root and its child verifier with the
-affine DSL. It works without `legacy-dsl`. Choose a trusted standalone
+affine DSL. Choose a trusted standalone
 XMSS key and one child WHIR rate when building the root key. Rate 1/2
 is the default. The sixteen proofs can have different positive batch sizes.
 
@@ -67,7 +67,8 @@ folds the remaining evaluations in one sumcheck. Its public output contains
 one opening of the XMSS program tensor and one of the Keccak linear map.
 Use `verify_deferred` when passing these obligations to a parent. Use
 `verify` for the final decision. The root proof omits the public rows
-and all child proof streams.
+and all child proof streams. See
+[src/programs/xmss_root/mod.rs:199-213](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/xmss_root/mod.rs#L199-L213).
 
 After generating the XMSS witness crates, run the mixed-size test and
 the benchmark with two signatures per leaf and eight workers.
@@ -84,7 +85,8 @@ fresh sixteenth leaf plus its root on each trial. It verifies every proof
 outside the proving timer. Byte counts cover proof streams only.
 For 16 × 1,300 signatures, child rate 1/4 gave the lowest combined
 latency on both 10 and 24 cores. See the [fixed-root benchmark](docs/benchmarks/xmss-root.md)
-for the comparison with self-recursion and the commands to reproduce it.
+for the rate sweep and the [matched comparison](docs/benchmarks/recursive-dsl.md)
+for current timings.
 
 ## Recursive XMSS aggregation
 
@@ -100,46 +102,20 @@ cargo test --release --locked --manifest-path examples/recursion/Cargo.toml
 cargo run --release --locked --manifest-path examples/recursion/Cargo.toml -- 4 8 2 1 0 0
 ```
 
-The last command times one eight-signature leaf and a two-child root. See
-the [timings and reproduction steps](docs/benchmarks/recursion.txt) for the
-20,800-signer comparison and the proof size trade-off at 2²⁴ words.
+The last command times one eight-signature leaf and a two-child root.
+The recursive verifier and XMSS components share one affine program. Its
+layout is computed until the dimensions used by the verifier match the
+program it verifies. Only then is the V-SPARK key built.
 
-- The affine application reuses the XMSS verifier. A cursor tracks the next
-  address and child ordinal. Each translated row supplies the public claim,
-  the child's permutation factor and its serialized statement. The sponge
-  absorbs 17 words per Keccak call.
-  [examples/recursion/program/src/lib.rs:53-126](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/examples/recursion/program/src/lib.rs#L53-L126),
-  [examples/recursion/program/src/lib.rs:145-183](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/examples/recursion/program/src/lib.rs#L145-L183)
-- The `recursion` feature enables the word DSL for the verifier's native
-  field arithmetic. This keeps field words compact. Linking adjusts tuple
-  strides and rebuilds the layout until the verifier's own dimensions and
-  component metadata agree.
-  [src/programs/aggregate/mod.rs:133-165](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/programs/aggregate/mod.rs#L133-L165),
-  [src/programs/aggregate/mod.rs:186-250](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/programs/aggregate/mod.rs#L186-L250)
-- Child reductions run in parallel. A single fold combines the inherited and
-  fresh openings. The final receiver checks the ordered list, execution proof
-  and both carried matrix openings. Use the aggregate verifier for this step.
-  [src/programs/aggregate/prove/scheduled.rs:40-71](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/programs/aggregate/prove/scheduled.rs#L40-L71),
-  [src/programs/aggregate/mod.rs:252-266](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/programs/aggregate/mod.rs#L252-L266)
+A node reduces its children in parallel. One fold combines their fresh
+and inherited openings. The receiver checks the ordered list, execution
+proof and both carried matrix openings. The same key handles leaves,
+mixed nodes and roots. See
+[src/programs/aggregate/mod.rs:97-184](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/aggregate/mod.rs#L97-L184).
 
-For a three-level example with both signatures and child proofs, see
-[examples/recursion/tests/roundtrip.rs:16-55](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/examples/recursion/tests/roundtrip.rs#L16-L55).
-The 20,800-signer comparison uses the historical signer export and the
-same leaf ordering as the legacy benchmark.
-[examples/recursion/src/main.rs:119-179](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/examples/recursion/src/main.rs#L119-L179),
-[scripts/leanvm/xmss_scale.rs:20-47](https://github.com/morgana-gpt/zoltraak/blob/e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1/scripts/leanvm/xmss_scale.rs#L20-L47)
-
-Two optimizations affect large roots. Adjacent rows share permutation
-challenges in batches of 16, and the fold prover combines weights for
-inherited openings at the first child's point.
-[src/programs/aggregate/common.rs:420-439](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/programs/aggregate/common.rs#L420-L439),
-[src/verifier/prover/fold.rs:115-144](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/verifier/prover/fold.rs#L115-L144)
-
-The proof size comparison depends on how many WHIR lanes are live.
-Each lane grows with the domain, so a wider domain can transmit fewer
-words per query.
-[src/verifier/prover/mod.rs:127-137](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/verifier/prover/mod.rs#L127-L137),
-[src/verifier/whir_trace.rs:43-62](https://github.com/morgana-gpt/zoltraak/blob/f8caaaf56b2c86b8074bbe285d720020f54b0133/src/verifier/whir_trace.rs#L43-L62)
+See the [matched benchmark](docs/benchmarks/recursive-dsl.md) for one
+1,300-signature leaf and a root over 16 proofs, including the cost of
+the fold and the word-domain boundary.
 
 ## Witness generation examples
 
@@ -165,7 +141,8 @@ for configuration, state and call conventions.
 
 - [Writing programs with the affine DSL](src/dsl/README.md)
 - [Protocol and program interfaces](docs/protocol.txt)
-- [XMSS proof benchmarks](docs/benchmarks/xmss.txt)
+- [Fixed and self-recursive XMSS roots](docs/benchmarks/recursive-dsl.md)
+- [Historical XMSS proof benchmarks](docs/benchmarks/xmss.txt)
 - [Historical aggregation harness at e59d6e0](https://github.com/morgana-proofs/zoltraak/blob/e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1/README.md#single-layer-xmss-aggregation-benchmark)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 
