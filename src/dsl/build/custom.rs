@@ -5,7 +5,7 @@ use super::*;
 /// Adding a variant requires both a frame ABI and a verifier relation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CustomComponent {
-    /// Keccak-f[1600]. The Hashcaster2 prover derives its own round witnesses.
+    /// `Keccak-f[1600]`. The Hashcaster2 prover derives its own round witnesses.
     Keccak,
 }
 

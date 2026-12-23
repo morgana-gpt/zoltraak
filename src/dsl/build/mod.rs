@@ -1,7 +1,9 @@
 //! Build-time sized component declarations. Widths are bit counts.
 //! Components declare optional wtns_inputs and unconstr_inputs in bits.
 pub mod affine;
-pub use zoltraak_witness_runtime::{U, uint};
+pub use zoltraak_witness_runtime::U;
+#[doc(no_inline)]
+pub use zoltraak_witness_runtime::uint;
 mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
 pub mod custom;

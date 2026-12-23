@@ -3,7 +3,7 @@
 //!
 //! Build a [`Verifier`] once per program. [`Verifier::verify`] makes the
 //! final decision. [`Verifier::verify_core`] exposes the obligation for
-//! callers that accumulate it with [`Verifier::fold`].
+//! callers that accumulate it with [`Verifier::fold_children`].
 //!
 //! A callable Keccak-f receives 25 input and 25 expected output lanes.
 //! Each call additionally commits its private 25-lane state after twelve rounds.
