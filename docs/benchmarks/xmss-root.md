@@ -1,6 +1,103 @@
 # One XMSS leaf and a fixed root over sixteen proofs
 
-On 24 cores the fastest fixed configuration took **1,048.4 ms** for one
+## Parallel linear sumcheck and V-SPARK transpose
+
+One 1,300-signature leaf and the root over all 16 proofs took **900.7 ms**
+on 24 cores, down from **1,045.7 ms**. The fixed program kept its affine
+DSL, bit columns, V-SPARK keys and child WHIR rate of 1/4 throughout.
+The root used rate 1/2. Its 15,764,266 packed words, 92,965 Keccak calls,
+848 tiles and 308,609 proof bytes stayed unchanged.
+
+Each row gives median milliseconds over seven timed trials following
+one warmup. The paired column uses the sum within each trial. The timing
+includes witness generation, packing and proving. The harness verifies
+every proof outside the proving timer. See
+[examples/xmss/examples/root.rs:70-122](https://github.com/morgana-gpt/zoltraak/blob/06dc6c7529f643043fcd407ffb3221b3eba9a2bb/examples/xmss/examples/root.rs#L70-L122).
+
+| Cores | Change | Leaf | Root | Leaf + root | Final verification |
+|---|---|---:|---:|---:|---:|
+| 24 | Baseline | 390.6 | 654.4 | 1,045.7 | 44.0 |
+| 24 | Parallel sumcheck | 387.4 | 531.2 | 918.4 | 42.8 |
+| 24 | Parallel sumcheck and transpose | 389.7 | 511.0 | 900.7 | 43.3 |
+| 10 | Baseline | 722.4 | 938.6 | 1,661.3 | 43.5 |
+| 10 | Parallel sumcheck | 721.3 | 830.5 | 1,550.1 | 43.0 |
+| 10 | Parallel sumcheck and transpose | 724.1 | 812.0 | 1,538.3 | 43.2 |
+
+Peak process RSS rose from 4.53 to 4.67 GiB on 24 cores and from 4.48
+to 4.81 GiB on 10 cores. These are single process peaks including key
+construction, sibling proofs and memory retained by jemalloc.
+
+The baseline allocated the full affine selector dimension and folded
+each component in sequence. See [src/verifier/prover/open.rs:38-100](https://github.com/morgana-gpt/zoltraak/blob/f689d79a4a85f662f0602ef67f29fa7230f7548b/src/verifier/prover/open.rs#L38-L100).
+
+The first change keeps the two affine constants separate. After the
+selector challenge r and a prefix x of the column challenges, the dense
+terms have coefficient 1 + r. The constants contribute only at column
+zero with coefficient r · eq(x, 0). Each worker folds a block of the two
+dense vectors and immediately computes its contribution to the next
+round. The folded witness already supplies the column evaluation needed
+at the end. See [src/verifier/prover/open/columns.rs:95-178](https://github.com/morgana-gpt/zoltraak/blob/ca5a333ee89ced999dbd664cf576cc31f08aaec8/src/verifier/prover/open/columns.rs#L95-L178)
+and [src/verifier/prover/open.rs:41-67](https://github.com/morgana-gpt/zoltraak/blob/ca5a333ee89ced999dbd664cf576cc31f08aaec8/src/verifier/prover/open.rs#L41-L67).
+
+The second change partitions the V-SPARK transpose by live output
+column. Each worker writes to a disjoint range. A packed placement that
+crosses a range boundary keeps the original basis powers on both sides.
+The forward product shares this layout. See
+[src/verifier/vspark/products.rs:217-258](https://github.com/morgana-gpt/zoltraak/blob/06dc6c7529f643043fcd407ffb3221b3eba9a2bb/src/verifier/vspark/products.rs#L217-L258).
+
+### Root contraction in milliseconds
+
+These stage medians come from separate diagnostic runs with local timers.
+The 24-core runs and the optimized 10-core run used seven measured trials.
+The 10-core baseline used five. Independently calculated medians can
+differ from the sum of the rows.
+
+| Stage | 24 before | 24 after | 10 before | 10 after |
+|---|---:|---:|---:|---:|
+| Witness projection | 13.67 | 13.87 | 23.72 | 24.00 |
+| Row weights | 0.62 | 0.62 | 0.64 | 0.62 |
+| V-SPARK transpose | 23.43 | 3.18 | 23.54 | 3.71 |
+| Prepare column vectors | 28.88 | 3.07 | 28.32 | 3.68 |
+| Affine selector and column rounds | 84.65 | 6.46 | 81.15 | 7.22 |
+| Component rounds and final openings | 6.35 | 0.01 | 6.31 | 0.01 |
+| Full contraction | 157.56 | 27.21 | 163.79 | 39.15 |
+
+On 24 cores, the dense rounds now take about 1.3% of root proving time.
+Witness projection is the largest remaining part of the contraction.
+At both core counts the 16 leaf transcripts and root transcript matched
+the baseline byte for byte. The dense reference test also checks ragged
+lengths, empty columns and constants. A separate test compares both
+V-SPARK products to the explicit matrix across a block boundary. See
+[src/verifier/prover/open/columns.rs:182-261](https://github.com/morgana-gpt/zoltraak/blob/06dc6c7529f643043fcd407ffb3221b3eba9a2bb/src/verifier/prover/open/columns.rs#L182-L261) and
+[tests/sparse.rs:284-323](https://github.com/morgana-gpt/zoltraak/blob/06dc6c7529f643043fcd407ffb3221b3eba9a2bb/tests/sparse.rs#L284-L323).
+
+### Reproducing the three runs
+
+Use the signer records and build settings in
+[docs/benchmarks/xmss-root.md:120-131](https://github.com/morgana-gpt/zoltraak/blob/f689d79a4a85f662f0602ef67f29fa7230f7548b/docs/benchmarks/xmss-root.md#L120-L131) on each revision linked
+above. These runs used the same generated XMSS kernels on an AMD EPYC
+7443P with one worker per physical core. Use the following command after
+building the fixed root.
+
+```sh
+for n in 10 24; do
+    taskset -c "0-$((n-1))" examples/xmss/target/release/examples/root 1300 "$n" "$records" 7 2
+done
+```
+
+| Cores | Change | Paired trial times (ms) |
+|---|---|---|
+| 24 | Baseline | 1045.7, 1041.6, 1042.8, 1044.4, 1046.0, 1049.6, 1048.9 |
+| 24 | Parallel sumcheck | 919.2, 930.0, 917.3, 917.9, 916.9, 918.4, 922.5 |
+| 24 | Parallel sumcheck and transpose | 902.9, 899.7, 920.1, 900.7, 907.8, 898.3, 896.7 |
+| 10 | Baseline | 1660.6, 1657.8, 1666.8, 1666.5, 1656.8, 1664.6, 1661.3 |
+| 10 | Parallel sumcheck | 1555.2, 1550.1, 1552.8, 1546.5, 1549.5, 1554.6, 1550.1 |
+| 10 | Parallel sumcheck and transpose | 1537.9, 1533.1, 1537.3, 1538.7, 1550.7, 1548.3, 1538.3 |
+
+## Earlier selector and child rate experiments
+
+Before the parallel sumcheck and transpose changes, the fastest fixed
+configuration on 24 cores took **1,048.4 ms** for one
 fresh 1,300-signature leaf and the root covering all 20,800 signatures.
 Child WHIR rate **1/4** minimized this sum on both core counts. Rate 1/2
 still gives the fastest individual leaf and matches the standalone default.
