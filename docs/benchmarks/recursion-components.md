@@ -1,15 +1,103 @@
-# XMSS and recursion component reports
+# XMSS and recursion checkpoint
 
-Both topologies use the [smaller V-SPARK dictionary](recursive-dsl.md#v-spark-description-size)
-and the [two-level path loop](recursive-dsl.md#xmss-loop-unrolling).
-Both verified the same 20,800 signatures. Leaf calls cover the first
-batch of 1,300 signatures. Root calls cover one proof over all 16 child proofs.
-A zero means that the component was available and never called in that run.
+**One fresh leaf plus one root took 872.5 ms for fixed recursion and
+987.2 ms for self-recursion.** The self-recursive root proof was
+37,232 bytes smaller (12.1%). See the [component profiles](#component-profiles)
+and [separate walker experiments](#walker-experiments-outside-the-checkpoint).
 
-The largest difference in component description size is `header.root`.
-The fixed root uses 2,473 V-SPARK operations for this component and
-self-recursion uses 8,737. Each root calls it 16 times. These are static
-description sizes. Timing the check requires a separate measurement.
+## Benchmark
+
+Both topologies used the same 20,800 signatures on 24 physical cores.
+Each timed pair proves one fresh leaf of 1,300 signatures and one root
+over that proof and 15 staged siblings. All 20 measured pairs verified.
+Times include witness generation, packing and proving. Key setup and
+verification are separate. All times are medians over ten trials per
+topology. The paired column uses the sum within each trial. Proof bytes
+cover the transcript only. The last column gives the base-two logarithm
+of each padded word domain.
+
+| Topology | Leaf ms | Root ms | Paired ms | Root verify ms | Leaf bytes | Root bytes | Leaf / root logs |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| Fixed | 380.3 | 490.5 | 872.5 | 41.3 | 210,233 | 308,049 | 24 / 24 |
+| Self-recursive | 392.6 | 594.0 | 987.2 | 50.2 | 215,145 | 270,817 | 24 / 25 |
+
+The fixed root packs 15,644,842 words across 648 tiles. The self-recursive
+root packs 17,064,562 words across 727 tiles, exceeding 2²⁴ by 287,346
+words. Both leaves fit in 2²⁴.
+
+### Inside the fold
+
+The root timer includes the fold. For the breakdown each process also
+replays that fold nine times on its verified warmup, checks each transcript
+against an ordinary proof, then reports the replay with median elapsed time.
+Each cell shows the two processes in milliseconds, in run order. The
+sumcheck column includes both row and column contractions. Keccak covers
+the fixed round matrix and its sumcheck. Other includes preparing claims
+and weights, the transcript and cleanup.
+
+| Topology | V-SPARK products | Tensor sumcheck | Keccak | Other | Whole fold |
+|:--|--:|--:|--:|--:|--:|
+| Fixed | 0.34 / 0.33 | 1.49 / 1.35 | 1.79 / 1.81 | 2.14 / 2.15 | 5.76 / 5.65 |
+| Self-recursive | 11.84 / 11.71 | 29.39 / 29.99 | 1.86 / 2.02 | 2.24 / 2.38 | 45.33 / 46.09 |
+
+The gap between the two folds is about 40 ms, roughly a third of the
+115 ms difference between paired medians. These fold times come from
+separate replays. The largest part of the self-recursive fold is still
+the dense tensor sumcheck. The column side alone takes 24.0–24.1 ms.
+
+The fixed root folds openings of the 10-component XMSS program. The
+self-recursive root folds openings of its own 94-component key. Both
+combine 16 fresh tensor points and the shared neutral opening. See the
+[detailed phase breakdown](recursive-dsl.md#fold-profile) and the
+[earlier comparison with projected products](recursive-dsl.md#folding-with-v-spark-images).
+
+## Component profiles
+
+### Static sizes
+
+Each component contributes one instance to the widths and target counts.
+The V-SPARK total counts shared definitions once across the program.
+
+| Program | Components | Witness bits | I/O bits | Boolean targets | Field targets | V-SPARK ops |
+|:--|--:|--:|--:|--:|--:|--:|
+| XMSS | 10 | 41,500 | 75,245 | 820 | 0 | 4,204 |
+| Fixed root | 80 | 2,448,271 | 2,775,412 | 111,690 | 11,308 | 75,058 |
+| Self-recursion | 94 | 2,889,342 | 3,995,457 | 126,281 | 12,528 | 91,713 |
+
+### Work per execution
+
+Active types are components called at least once.
+Each width or target count below is summed after multiplication by the
+component's actual call count. These totals describe the logical work
+before prover packing and padding. Keccak calls are included in total
+calls. Both leaf programs make 100 Keccak calls per signature.
+
+| Execution | Active types | Calls | Witness bits | I/O bits | Boolean targets | Field targets | Keccak calls |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| Standalone XMSS leaf | 10 | 323,700 | 971,774,700 | 1,148,131,400 | 6,708,000 | 0 | 130,000 |
+| Self-recursive leaf | 14 | 325,003 | 972,989,848 | 1,151,320,969 | 6,749,600 | 0 | 130,000 |
+| Fixed root | 76 | 225,812 | 1,026,411,583 | 1,291,697,818 | 42,719,398 | 1,596,830 | 92,873 |
+| Self-recursive root | 78 | 244,974 | 1,121,451,059 | 1,402,665,558 | 52,621,438 | 1,872,751 | 98,126 |
+
+- Keccak accounts for 64% of logical witness bits in either leaf and
+  42–43% in the roots. The standalone leaf's [two-level path loop](recursive-dsl.md#xmss-loop-unrolling)
+  runs 19,500 times, accounting for 5,421,000 of its 6,708,000 Boolean
+  targets (81%).
+- The self-recursive root has 9,902,040 more Boolean targets than the
+  fixed root. The child count check (`common.count`) accounts for
+  6,767,424 of the difference (68%). It processes every component of
+  each child, including zero counts. That gives 16 × 94 calls versus
+  16 × 10. Each call also has 4,821 targets versus 3,021. See
+  [src/programs/aggregate/common.rs:377-395](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/src/programs/aggregate/common.rs#L377-L395).
+- Both roots call `header.root` 16 times. Its static description
+  grows from 2,473 to 8,737 V-SPARK operations.
+
+These percentages and counts describe circuit size. Timing each
+component would require a separate measurement.
+
+The complete tables below list every component, including the ones with
+zero calls. Jump to [XMSS](#xmss), [fixed root](#fixed-root) or
+[self-recursion](#self-recursion).
 
 ## Reading the tables
 
@@ -28,7 +116,8 @@ Its internal rounds are outside the ordinary Boolean and field targets.
 Each binary coordinate, basis multiplier or submatrix placement counts as
 one V-SPARK operation. Each component counts the definitions it uses once.
 The program total counts definitions shared across components once. Other
-static totals sum the component widths. Call counts never multiply the sizes.
+static totals sum the component widths. In the tables below, the call
+counts are listed separately from the sizes.
 
 ## XMSS
 
@@ -232,12 +321,69 @@ static totals sum the component widths. Call counts never multiply the sizes.
 | 93 | `whir.final_batch` | 99,422 | 41,208 | 1,127 | 680 | 2,865 | 0 | 32 |
 | | **Total** | **2,889,342** | **3,995,457** | **126,281** | **12,528** | **91,713** |  |  |
 
+## Walker experiments outside the checkpoint
+
+The checkpoint timings above use the published prover. I tested the
+following scheduling changes locally. The prototype code is unpublished.
+
+In the self-recursive fold, 17 forward products already run concurrently.
+Splitting the final writes across workers made that pass slower. The
+published transpose computes shared images serially and distributes
+the final writes. Its intermediate images had only two dependency
+levels, with 45,203 and 4,352 entries respectively. Within each level,
+workers can update disjoint ranges.
+
+The table shows seven of the twelve schedules tested. Each median
+covers 24 measured replays on the same 16 children, rotating the
+schedules and reversing their order in the second run. The combined
+column takes the median of each replay's sum.
+
+| Local schedule | Forward ms | Transpose ms | Combined ms |
+|:--|--:|--:|--:|
+| Reference | 5.621 | 5.141 | 10.842 |
+| Split forward output by block | 6.946 | 5.054 | 11.971 |
+| Parallel transpose levels | 5.581 | 4.265 | 9.869 |
+| Compact forward instructions | 4.994 | 5.224 | 10.295 |
+| Parallel transpose levels, parallel initialization and fused output | 5.639 | 3.523 | 9.187 |
+| Compact forward instructions and all transpose changes | 4.979 | 3.513 | 8.570 |
+| Grouped forward dot products and all transpose changes | 4.891 | 3.564 | 8.508 |
+
+Compact forward instructions plus the transpose changes reduced the
+combined median by 21%. The two products together took less time than
+the reference in all 24 paired replays. In the same diagnostic build the
+median whole fold went from 42.22 to 39.63 ms. Grouping forward updates
+by destination and reducing once per dot product gave a similar result.
+These replays exclude all other root work.
+
+The combined prototype initialized the transpose workspace in
+parallel and zeroed each output block in the job that wrote it. The
+forward change packed single-element updates into three 32-bit indices
+and the intermediate instructions into four. All these indices fit the
+measured key. Any production version would need to handle larger keys
+and assess the effect of extra synchronization on smaller programs.
+
+A separate test interleaved 193 Keccak points with 17 tensor points.
+Each schedule had 48 measured replays. Sharing the forward dispatch
+changed the median whole fold from 44.56 to 44.55 ms. Including the
+first Keccak row contraction gave 44.30 ms. Including both first row
+contractions raised it to 45.33 ms. There was no clear gain from
+sharing that dispatch. Every measured prototype reproduced the ordinary
+proof byte for byte and verified against the expected openings. The two
+experiments used different diagnostic builds, so compare timings within
+each experiment only. The published scheduling is visible in
+[src/verifier/prover/fold.rs:31-38](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/src/verifier/prover/fold.rs#L31-L38) and
+[src/verifier/vspark/dag.rs:129-162](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/src/verifier/vspark/dag.rs#L129-L162).
+
 ## Reproduction
 
 Use the [matched benchmark commands and signer file](recursive-dsl.md#reproduction)
-with 24 workers, five measured pairs and `RECURSION_STATS=1`. Both runners
-write tab-separated reports to standard error. The counts come from the
-verified warmup. Two independent runs produced identical component reports.
+with 24 workers, five measured pairs per process and `RECURSION_STATS=1`.
+The order was self-recursive, fixed, fixed, self-recursive. The leaf rate
+was 1/4 and the root rate was 1/2. Both runs of each topology returned
+identical component sizes and call counts from the verified warmup.
+For timing and reporting see [examples/recursion/src/main.rs:120-152](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/recursion/src/main.rs#L120-L152)
+and [examples/xmss/examples/root.rs:100-136](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/xmss/examples/root.rs#L100-L136).
+The fold replay is in [examples/common/fold.rs:20-56](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/common/fold.rs#L20-L56).
 
 The runners share the same [reporting interface](../../README.md#component-reports).
 For the padding calculation see [src/dsl/build/sparse.rs:99-134](https://github.com/morgana-gpt/zoltraak/blob/f4cba3a9aa39d09d957dbbb10095bccd5fc0085a/src/dsl/build/sparse.rs#L99-L134)

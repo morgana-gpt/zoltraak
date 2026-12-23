@@ -115,9 +115,10 @@ proof and both carried matrix openings. The same key handles leaves,
 mixed nodes and roots. See
 [src/programs/aggregate/mod.rs:97-184](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/aggregate/mod.rs#L97-L184).
 
-See the [matched benchmark](docs/benchmarks/recursive-dsl.md) for one
-1,300-signature leaf and a root over 16 proofs, including the cost of
-the fold and the word-domain boundary.
+See the [current benchmark and component profiles](docs/benchmarks/recursion-components.md)
+for one 1,300-signature leaf and a root over 16 proofs. The
+[earlier comparisons](docs/benchmarks/recursive-dsl.md) cover the fold,
+V-SPARK description size and the word-domain boundary.
 
 ## Component reports
 

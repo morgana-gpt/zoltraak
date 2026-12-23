@@ -1,5 +1,9 @@
 # Fixed and self-recursive XMSS roots on the affine DSL
 
+The [current checkpoint](recursion-components.md) includes matched
+timings, static sizes and measured call counts for all three programs.
+The comparisons below track changes across earlier builds.
+
 ## Folding with V-SPARK images
 
 The 16-child self-recursive fold fell from **82–84 ms to 43–46 ms**.
