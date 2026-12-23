@@ -1176,7 +1176,7 @@ into six-bit windows. Once two constants share a window at the same
 position, its partial sum can be stored once. A window used only once
 is inlined. The flat and scoped builders keep each multiplier as one sum.
 See [src/dsl/build/vspark/subdivide.rs:7-40](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/subdivide.rs#L7-L40)
-and the [measurements](../../docs/benchmarks/recursive-dsl.md#v-spark-description-size).
+and the [program sizes](../../docs/benchmarks/recursion-components.md#static-sizes).
 
 After affine extraction, compare three descriptions of the same physical
 layout with `built.lower_vspark_flat()`, `built.lower_vspark_scoped()` and
@@ -1197,7 +1197,7 @@ When folding, the prover reuses intermediate matrix images and chooses
 equality table widths separately for the forward and transpose products.
 [src/verifier/vspark.rs:144-148](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark.rs#L144-L148) exposes the chosen widths.
 The widths depend on the requested prefixes and leave the key digest
-unchanged. See [fold measurements](../../docs/benchmarks/recursive-dsl.md#folding-with-v-spark-images).
+unchanged. See [fold measurements](../../docs/benchmarks/recursion-components.md#inside-the-fold).
 
 Verifier-only builds discard the checked sparse images as they go. With
 the prover feature, the key also keeps sparse entries to reconstruct

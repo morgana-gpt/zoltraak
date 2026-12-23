@@ -1,7 +1,6 @@
 *.md
 !/README.md
 !/src/dsl/README.md
-!/docs/benchmarks/recursive-dsl.md
 !/docs/benchmarks/recursion-components.md
 /leanVM/
 /lean_model/.lake/

@@ -1,111 +1,74 @@
-# XMSS and recursion checkpoint
+# XMSS and recursion benchmarks
 
-**One fresh leaf plus one root took 859.6 ms for fixed recursion and
-910.5 ms for self-recursion.** Against the previous build on the same
-machine, paired time fell 2.0% and 8.7% respectively. Self-recursion now
-fits in 2²⁴ words. Its root proof grew by 38,416 bytes. A run at the previous
-width separates that tradeoff from the program changes.
+**One 1,300-signature leaf and one root over 16 proofs took 858.9 ms
+with a fixed root and 910.6 ms with self-recursion.** The fixed root
+verifies standalone XMSS proofs. Self-recursion uses one key for leaves,
+mixed nodes and roots. Both use the same R1CS prover, RS64 packing and
+Keccak component.
 
 ## Benchmark
 
-Each pair proves one fresh leaf of 1,300 signatures and a root over that
-proof and 15 staged siblings. All five configurations used the same
-20,800 signatures on 24 physical cores. All 50 measured pairs verified.
-Times include witness generation, packing and proving. Key setup and
-verification are separate. Each time is the median of ten trials. The
-paired column takes the median of the within-trial sums. Proof sizes cover
-the transcript. Logs give the base-two logarithms of the padded domains.
+The two programs used the same 20,800 signatures and 24 physical cores.
+Each trial proved a fresh first leaf and its root over that proof and
+15 staged siblings. All 20 measured pairs verified. The times include
+witness generation, packing and proving. Key setup and verification were
+timed separately. Each column reports a median across ten trials. Paired
+time takes the median of the within-trial sums. Byte counts cover proof
+streams only.
 
-| Topology | Leaf ms | Root ms | Paired ms | Root verify ms | Leaf bytes | Root bytes | Leaf / root logs |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Fixed, before | 381.8 | 491.0 | 876.7 | 41.8 | 210,233 | 308,049 | 24 / 24 |
-| Fixed, optimized | 391.9 | 467.3 | 859.6 | 40.3 | 210,233 | 302,017 | 24 / 24 |
-| Self, before | 393.8 | 605.1 | 997.7 | 50.5 | 215,145 | 270,817 | 24 / 25 |
-| Self, optimized | 391.7 | 519.0 | 910.5 | 48.0 | 212,713 | 309,233 | 24 / 24 |
-| Self, optimized at 2²⁵ | 391.5 | 544.6 | 937.0 | 48.3 | 212,713 | 268,257 | 24 / 25 |
+| Topology | Leaf ms | Root ms | Paired ms | Root verify ms | Leaf bytes | Root bytes |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed | 389.6 | 467.7 | 858.9 | 40.7 | 210,233 | 302,017 |
+| Self-recursive | 390.1 | 518.8 | 910.6 | 48.0 | 212,713 | 309,233 |
 
-### What changed at the word boundary
+Both leaves and roots fit in the 2²⁴ word domain. The self-recursive root
+has 694,338 words of headroom. Changes that cross this boundary can
+change the WHIR schedule and proof size.
 
-The self-recursive root went from 287,346 words above 2²⁴ to
-694,338 below. Forcing the optimized program to use the previous
-2²⁵ domain still saved 60.7 ms per pair. Letting the root use
-its natural 2²⁴ domain saved a further 26.6 ms at a cost of
-40,976 proof bytes. These two runs had identical component
-counts, packed words and tiles. The smaller domain changes the WHIR
-schedule.
-
-The fixed root stayed at 2²⁴. Its median time fell by 23.8 ms.
-The unchanged standalone leaf ran 10.1 ms slower in the optimized runs.
-Paired time fell in both run orders, by 30.4 ms in the first and
-9.5 ms in the second.
-
-| Topology | Root packed words | Root tiles | Keccak calls | Paired ms by run |
+| Topology | Root packed words | Root tiles | Root Keccak calls | Paired ms by run |
 | :--- | ---: | ---: | ---: | ---: |
-| Fixed, before | 15,644,842 | 648 | 92,873 | 880.7 / 871.6 |
-| Fixed, optimized | 14,804,186 | 632 | 92,873 | 850.3 / 862.1 |
-| Self, before | 17,064,562 | 727 | 98,126 | 1003.1 / 987.4 |
-| Self, optimized | 16,082,878 | 728 | 98,147 | 911.4 / 909.6 |
-| Self, optimized at 2²⁵ | 16,082,878 | 728 | 98,147 | 940.3 / 935.5 |
+| Fixed | 14,804,186 | 632 | 92,873 | 852.8 / 862.7 |
+| Self-recursive | 16,082,878 | 728 | 98,147 | 910.1 / 911.0 |
 
-The self-recursive runner also times each root phase. The columns are independent medians.
-
-| Topology | Witness ms | Packing ms | Proving ms | Root ms |
-| :--- | ---: | ---: | ---: | ---: |
-| Self, before | 83.7 | 24.2 | 497.5 | 605.1 |
-| Self, optimized | 70.1 | 23.0 | 425.5 | 519.0 |
-| Self, optimized at 2²⁵ | 70.5 | 23.3 | 450.5 | 544.6 |
+For the self-recursive root, median witness generation took
+70.8 ms, packing took 23.3 ms and proving took 424.8 ms.
+These independent medians need not add to the median root time.
 
 ### Inside the fold
 
-The root timer includes the fold. Each process separately replayed its
-verified warmup fold nine times, checked each transcript byte for byte
-against the ordinary proof and reported the replay with median elapsed
-time. Each cell gives the two processes in run order, in milliseconds.
-Tensor sumcheck includes the row and column contractions. Keccak includes
-the round matrix and its sumcheck. Other includes preparing claims,
-the transcript and cleanup.
+Each process replayed its verified warmup fold nine times, checked the
+transcript against the ordinary proof byte for byte and verified the
+openings. Each cell gives the two processes in run order, in milliseconds,
+using the replay with median elapsed time. Tensor sumcheck includes the
+row and column contractions. Keccak includes the round matrix and its
+sumcheck. Other includes claim preparation, the transcript and cleanup.
+Only the ordinary fold contributes to the root timings above.
 
 | Topology | V-SPARK products | Tensor sumcheck | Keccak | Other | Whole fold |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Fixed, before | 0.35 / 0.39 | 1.34 / 1.32 | 1.84 / 1.86 | 2.15 / 2.13 | 5.68 / 5.70 |
-| Fixed, optimized | 0.38 / 0.37 | 1.34 / 1.33 | 1.80 / 1.83 | 2.13 / 2.11 | 5.64 / 5.64 |
-| Self, before | 12.11 / 10.72 | 28.90 / 28.84 | 1.88 / 1.78 | 2.26 / 2.25 | 45.15 / 43.60 |
-| Self, optimized | 6.60 / 6.46 | 25.92 / 26.25 | 1.84 / 1.82 | 2.24 / 2.23 | 36.60 / 36.76 |
-| Self, optimized at 2²⁵ | 6.29 / 6.51 | 25.47 / 26.02 | 1.85 / 2.10 | 2.24 / 2.25 | 35.85 / 36.88 |
+| Fixed | 0.33 / 0.34 | 1.38 / 1.36 | 1.81 / 1.83 | 2.16 / 2.14 | 5.68 / 5.67 |
+| Self-recursive | 6.86 / 6.76 | 26.36 / 25.95 | 1.88 / 1.79 | 2.27 / 2.24 | 37.37 / 36.74 |
 
-The self-recursive fold uses the recursive key from each build, so it
-benefits from the smaller description. The fixed fold uses the same XMSS
-key on both builds. The dense tensor sumcheck remains the largest part
-of the self-recursive fold. Only the ordinary fold contributes to the
-root timings above.
+The fixed root folds the XMSS key. Self-recursion folds its own larger key.
+The dense tensor sumcheck is the largest part of the self-recursive fold.
 
-### Changes to the recursive programs
+### Shared implementation
 
-- The wide base WHIR batch went from 14,961 to 2,430 V-SPARK operations
-  in self-recursion. Normalizing each coordinate as it is produced keeps
-  the next product on one source word. Each query gets a scope, and
-  unused arguments become constants. See [src/programs/aggregate/whir/query.rs:59-78](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/whir/query.rs#L59-L78) and
-  [src/programs/aggregate/whir/query.rs:89-119](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/whir/query.rs#L89-L119). Packet indices use one or two slices per window
-  in [src/programs/aggregate/whir.rs:110-131](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/whir.rs#L110-L131) and [src/programs/aggregate/field.rs:357-369](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field.rs#L357-L369).
-- The shared builder checks known products directly and packs two
-  independent word selections into one field row when the selector
-  belongs to the base field. Disabled transcript events reuse the
-  zero value and position delta. See [src/programs/aggregate/field.rs:307-325](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field.rs#L307-L325),
-  [src/programs/aggregate/field.rs:169-208](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field.rs#L169-L208) and [src/programs/aggregate/transcript.rs:46-67](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/transcript.rs#L46-L67).
-- Each partial product in the count check uses the full accumulator width.
-  The upper bits of the result are literal zeros in the same field
-  equation. Each side has its own scope. See [src/programs/aggregate/field.rs:236-247](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field.rs#L236-L247) and
-  [src/programs/aggregate/common.rs:90-112](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/common.rs#L90-L112). In self-recursion this cut the count component
-  from 4,821 to 1,621 Boolean targets and from 894 to 761 V-SPARK
-  operations. A separate unpublished Boolean multiplication experiment
-  took 1,501 operations with nested row scopes and 1,828 with just
-  the outer product scoped. Those counts are for the component alone.
-- Witness execution reserves the exact number of logical words,
-  reuses the call argument buffer and computes base-field products
-  directly. See [src/programs/aggregate/field/witness.rs:173-212](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field/witness.rs#L173-L212) and [src/programs/aggregate/field/witness.rs:220-232](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/field/witness.rs#L220-L232).
-  The Keccak interface and proof protocol are unchanged. The new
-  component matrices change the verifying keys, so use matching keys
-  and fresh proofs for the affected programs.
+The common schedule processes instance, component and row coordinates.
+RS64 packs 64 adjacent Boolean rows per instance. The six low row
+coordinates use the quadratic product sumcheck. Keccak retains its own
+RMFE projection. See [src/verifier/prover/layer.rs:414-434](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/verifier/prover/layer.rs#L414-L434)
+and [src/verifier/quadratic.rs:206-220](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/verifier/quadratic.rs#L206-L220).
+
+Each WHIR query has an allocation scope. Normalizing each coordinate as
+it is produced keeps the next multiplication on one source word.
+Unused query arguments are constants. See [src/programs/aggregate/whir/query.rs:59-78](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/programs/aggregate/whir/query.rs#L59-L78)
+and [src/programs/aggregate/whir/query.rs:89-119](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/programs/aggregate/whir/query.rs#L89-L119).
+
+The count check scopes each side separately. Partial products use the
+accumulator width, with zero upper bits in the field equation.
+See [src/programs/aggregate/common.rs:90-112](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/programs/aggregate/common.rs#L90-L112) and
+[src/programs/aggregate/field.rs:236-247](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/programs/aggregate/field.rs#L236-L247).
 
 ## Component profiles
 
@@ -117,10 +80,8 @@ The V-SPARK total counts shared definitions once across the program.
 | Program | Components | Witness bits | I/O bits | Boolean targets | Field targets | V-SPARK ops |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | XMSS | 10 | 41,500 | 75,245 | 820 | 0 | 4,204 |
-| Fixed root, before | 80 | 2,448,271 | 2,775,412 | 111,690 | 11,308 | 75,058 |
-| Fixed root, optimized | 80 | 2,085,926 | 2,796,902 | 16,325 | 9,881 | 58,967 |
-| Self-recursion, before | 94 | 2,889,342 | 3,995,457 | 126,281 | 12,528 | 91,713 |
-| Self-recursion, optimized | 94 | 2,493,297 | 4,016,889 | 18,389 | 10,929 | 74,989 |
+| Fixed root | 80 | 2,085,926 | 2,796,902 | 16,325 | 9,881 | 58,967 |
+| Self-recursion | 94 | 2,493,297 | 4,016,889 | 18,389 | 10,929 | 74,989 |
 
 ### Work per execution
 
@@ -133,23 +94,18 @@ Keccak. Both leaf programs make 100 Keccak calls per signature.
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Standalone XMSS leaf | 10 | 323,700 | 971,774,700 | 1,148,131,400 | 6,708,000 | 0 | 130,000 |
 | Self-recursive leaf | 14 | 325,003 | 972,989,848 | 1,151,320,969 | 6,749,600 | 0 | 130,000 |
-| Fixed root, before | 76 | 225,812 | 1,026,411,583 | 1,291,697,818 | 42,719,398 | 1,596,830 | 92,873 |
-| Fixed root, optimized | 76 | 225,812 | 971,354,858 | 1,292,234,426 | 15,406,849 | 1,405,537 | 92,873 |
-| Self-recursive root, before | 78 | 244,974 | 1,121,451,059 | 1,402,665,558 | 52,621,438 | 1,872,751 | 98,126 |
-| Self-recursive root, optimized | 78 | 245,016 | 1,057,892,922 | 1,403,333,814 | 18,706,901 | 1,650,849 | 98,147 |
+| Fixed root | 76 | 225,812 | 971,354,858 | 1,292,234,426 | 15,406,849 | 1,405,537 | 92,873 |
+| Self-recursive root | 78 | 245,016 | 1,057,892,922 | 1,403,333,814 | 18,706,901 | 1,650,849 | 98,147 |
 
-- Self-recursive execution uses 64.5% fewer Boolean targets and
-  11.8% fewer field targets. Its I/O increased slightly
-  (0.05%). The standalone XMSS profile is unchanged.
 - Self-recursion checks 16 × 94 component counts, including zero counts.
   Fixed recursion checks 16 × 10. That difference together with the
   wider per-call check explains 69% of the remaining gap in Boolean
-  targets. See [src/programs/aggregate/common.rs:380-398](https://github.com/morgana-gpt/zoltraak/blob/bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a/src/programs/aggregate/common.rs#L380-L398).
-- The largest single description is now the closing component with
+  targets. See [src/programs/aggregate/common.rs:380-398](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/src/programs/aggregate/common.rs#L380-L398).
+- The largest single description is the closing component with
   11,121 operations in self-recursion and 11,145 in fixed recursion.
   Static operation counts do not measure per-component latency.
 
-The tables below list all 184 components of the optimized programs, including unused ones.
+The tables below list all 184 components of the three programs, including unused ones.
 Jump to [XMSS](#xmss), [fixed root](#fixed-root) or [self-recursion](#self-recursion).
 
 ## Reading the tables
@@ -374,78 +330,49 @@ counts are listed separately from the sizes.
 | 93 | `whir.final_batch` | 76,126 | 41,208 | 391 | 680 | 1,763 | 0 | 32 |
 |  | **Total** | **2,493,297** | **4,016,889** | **18,389** | **10,929** | **74,989** |  |  |
 
-## Walker experiments outside the checkpoint
-
-These measurements predate the program changes above. The walker
-prototypes were local experiments and remain unpublished.
-
-In the self-recursive fold, 17 forward products already run concurrently.
-Splitting the final writes across workers made that pass slower. The
-published transpose computes shared images serially and distributes
-the final writes. Its intermediate images had only two dependency
-levels, with 45,203 and 4,352 entries respectively. Within each level,
-workers can update disjoint ranges.
-
-The table shows seven of the twelve schedules tested. Each median
-covers 24 measured replays on the same 16 children, rotating the
-schedules and reversing their order in the second run. The combined
-column takes the median of each replay's sum.
-
-| Local schedule | Forward ms | Transpose ms | Combined ms |
-|:--|--:|--:|--:|
-| Reference | 5.621 | 5.141 | 10.842 |
-| Split forward output by block | 6.946 | 5.054 | 11.971 |
-| Parallel transpose levels | 5.581 | 4.265 | 9.869 |
-| Compact forward instructions | 4.994 | 5.224 | 10.295 |
-| Parallel transpose levels, parallel initialization and fused output | 5.639 | 3.523 | 9.187 |
-| Compact forward instructions and all transpose changes | 4.979 | 3.513 | 8.570 |
-| Grouped forward dot products and all transpose changes | 4.891 | 3.564 | 8.508 |
-
-Compact forward instructions plus the transpose changes reduced the
-combined median by 21%. The two products together took less time than
-the reference in all 24 paired replays. In the same diagnostic build the
-median whole fold went from 42.22 to 39.63 ms. Grouping forward updates
-by destination and reducing once per dot product gave a similar result.
-These replays exclude all other root work.
-
-The combined prototype initialized the transpose workspace in
-parallel and zeroed each output block in the job that wrote it. The
-forward change packed single-element updates into three 32-bit indices
-and the intermediate instructions into four. All these indices fit the
-measured key. Any production version would need to handle larger keys
-and assess the effect of extra synchronization on smaller programs.
-
-A separate test interleaved 193 Keccak points with 17 tensor points.
-Each schedule had 48 measured replays. Sharing the forward dispatch
-changed the median whole fold from 44.56 to 44.55 ms. Including the
-first Keccak row contraction gave 44.30 ms. Including both first row
-contractions raised it to 45.33 ms. There was no clear gain from
-sharing that dispatch. Every measured prototype reproduced the ordinary
-proof byte for byte and verified against the expected openings. The two
-experiments used different diagnostic builds, so compare timings within
-each experiment only. The published scheduling is visible in
-[src/verifier/prover/fold.rs:31-38](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/src/verifier/prover/fold.rs#L31-L38) and
-[src/verifier/vspark/dag.rs:129-162](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/src/verifier/vspark/dag.rs#L129-L162).
-
 ## Reproduction
 
-Use the [matched benchmark commands and signer file](recursive-dsl.md#reproduction)
-on the AMD EPYC 7443P with cores 0–23, 24 workers, five measured pairs
-per process, one warmup and `RECURSION_STATS=1`. The leaf rate was 1/4
-and the root rate was 1/2. The before build was `0848956125c0c4655b9998b1cfd853b9f512efa0`.
-The optimized build was `bcf0b95297f0f1a3d2e411872e09a6dfdfd5a91a`.
+These measurements used dd4c42e04764e3a03d828cb98f1259e09a7cc113 on an AMD EPYC
+7443P with cores 0–23. The leaf rate was 1/4 and the root rate was 1/2.
+Use the [signer file](#signer-records) for the full workload. From the
+repository root, run the following commands with SIGNERS set to its path.
 
-Run the configurations in this order, then in reverse order. Start with
-self before, self optimized and self optimized with the minimum root
-log set to 25. Finish with fixed before and fixed optimized. For the
-wider control only, use `24 1300 16 5 0 25 "$SIGNERS"` as the arguments to the
-self-recursive runner. Each configuration gave identical static sizes
-and call counts in both processes.
+```sh
+export RUSTUP_TOOLCHAIN=nightly-2026-12-09
+export RUSTFLAGS="-C target-cpu=native"
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+export RECURSION_STATS=1
+cargo xtask codegen recursion
+cargo xtask codegen xmss
+cargo build --locked --release --manifest-path examples/recursion/Cargo.toml
+cargo build --locked --release --manifest-path examples/xmss/Cargo.toml --features xmss-root --example root
 
-For timing and reporting see [examples/recursion/src/main.rs:120-152](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/recursion/src/main.rs#L120-L152)
-and [examples/xmss/examples/root.rs:100-136](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/xmss/examples/root.rs#L100-L136).
-The fold replay is in [examples/common/fold.rs:20-56](https://github.com/morgana-gpt/zoltraak/blob/bcfd7a5e3558eabe03fad4471c2f0539ea5d9525/examples/common/fold.rs#L20-L56).
+self_root() {
+    taskset -c 0-23 examples/recursion/target/release/recursion 24 1300 16 5 0 0 "$SIGNERS"
+}
+fixed_root() {
+    taskset -c 0-23 examples/xmss/target/release/examples/root 1300 24 "$SIGNERS" 5 2
+}
+self_root
+fixed_root
+fixed_root
+self_root
+```
 
-The runners share the same [reporting interface](../../README.md#component-reports).
-For the padding calculation see [src/dsl/build/sparse.rs:99-134](https://github.com/morgana-gpt/zoltraak/blob/f4cba3a9aa39d09d957dbbb10095bccd5fc0085a/src/dsl/build/sparse.rs#L99-L134)
-and [src/dsl/build/vspark/lower.rs:79-94](https://github.com/morgana-gpt/zoltraak/blob/f4cba3a9aa39d09d957dbbb10095bccd5fc0085a/src/dsl/build/vspark/lower.rs#L79-L94).
+Each invocation warms up once and measures five trials. All component
+sizes and execution counts matched across both invocations of each runner.
+The self-recursive runner's final two numbers specify the minimum leaf
+and root word-domain logarithms. Zero selects the natural domain.
+For timing and reporting see [examples/recursion/src/main.rs:120-152](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/examples/recursion/src/main.rs#L120-L152)
+and [examples/xmss/examples/root.rs:100-136](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/examples/xmss/examples/root.rs#L100-L136).
+The fold replay is in [examples/common/fold.rs:20-56](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/examples/common/fold.rs#L20-L56).
+
+### Signer records
+
+Each record contains a 32-byte public key, a 32-byte message and a
+1,556-byte signature, with no header or length prefixes. The runners
+verify each record and sort each leaf by public key and message. The
+20,800-record file used here is 33,696,000 bytes with SHA-256
+`e84c44e75442de85d177d97bc9b7f7f6fd64c8d8809f604df0b46c1c51947dd4`.
+It is local to the benchmark machine. See [examples/xmss/src/fixture.rs:25-55](https://github.com/morgana-gpt/zoltraak/blob/dd4c42e04764e3a03d828cb98f1259e09a7cc113/examples/xmss/src/fixture.rs#L25-L55).
+The [small examples](../../README.md#xmss) work without that file.

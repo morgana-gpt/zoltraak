@@ -18,11 +18,10 @@ columns in the same tensor. The verifier checks the tiled reduction and opens
 the packed table with LeanVM's ringswitch and WHIR.
 
 Start with the [affine DSL guide](src/dsl/README.md) to build a program and
-generate its witness code. Regenerate program keys and proofs after migrating
-from the retired word DSL and mixed witness layout.
+generate its witness code. Regenerate the key and proofs whenever the
+program matrices change.
 
-By default, the prover packs 64 adjacent Boolean rows per instance with
-RS64. Keccak uses Hashcaster2 with RMFE. The optional `rs64-gfni` feature
+The prover packs 64 adjacent Boolean rows per instance with RS64. Keccak uses Hashcaster2 with RMFE. The optional `rs64-gfni` feature
 is on by default and selects the accelerated kernel on supported CPUs.
 
 ## Build and check
@@ -40,10 +39,10 @@ witness generators work independently of that feature.
 
 The XMSS program verifies a height-32 signature with synchronous calls and a
 custom Keccak component. Each call along the authentication path processes
-two levels. See the [unrolling measurements](docs/benchmarks/recursive-dsl.md#xmss-loop-unrolling)
-and [examples/xmss/program/src/lib.rs:150-206](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/examples/xmss/program/src/lib.rs#L150-L206).
-Run its known-answer and rejection tests, then compare the RS64 and RMFE16
-Boolean backends on the same inputs. Every timed proof is verified.
+two levels. The [component profile](docs/benchmarks/recursion-components.md#xmss)
+lists the call counts for a 1,300-signature batch. Run the known-answer
+and rejection tests, then benchmark the RS64 prover. The runner reuses
+witness buffers and verifies every timed proof.
 
 ```sh
 cargo xtask codegen xmss
@@ -52,8 +51,8 @@ cargo run --release --locked --manifest-path examples/xmss/Cargo.toml -- 64 8 3
 ```
 
 The three numbers select signatures per proof, threads and measured trials.
-See the [historical benchmarks](docs/benchmarks/xmss.txt) for the signer file
-format and results for older releases.
+An optional fourth argument supplies a [signer file](docs/benchmarks/recursion-components.md#signer-records).
+Include one batch for warmup and one per measured trial.
 
 ## Fixed root for sixteen standalone XMSS proofs
 
@@ -77,7 +76,7 @@ the benchmark with two signatures per leaf and eight workers.
 
 ```sh
 cargo test --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --test root
-cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --example root -- 2 8 - 3 1
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --example root -- 2 8 - 3 2
 ```
 
 The arguments select signatures per child, workers, a signer file or
@@ -85,10 +84,8 @@ The arguments select signatures per child, workers, a signer file or
 (1 or 2). The benchmark stages fifteen leaves, warms up once and times a
 fresh sixteenth leaf plus its root on each trial. It verifies every proof
 outside the proving timer. Byte counts cover proof streams only.
-For 16 × 1,300 signatures, child rate 1/4 gave the lowest combined
-latency on both 10 and 24 cores. See the [fixed-root benchmark](docs/benchmarks/xmss-root.md)
-for the rate sweep and the [matched comparison](docs/benchmarks/recursive-dsl.md)
-for current timings.
+The [matched benchmark](docs/benchmarks/recursion-components.md#benchmark)
+uses child rate 1/4 and root rate 1/2 for both topologies.
 
 ## Recursive XMSS aggregation
 
@@ -115,10 +112,9 @@ proof and both carried matrix openings. The same key handles leaves,
 mixed nodes and roots. See
 [src/programs/aggregate/mod.rs:97-184](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/aggregate/mod.rs#L97-L184).
 
-See the [current benchmark and component profiles](docs/benchmarks/recursion-components.md)
-for one 1,300-signature leaf and a root over 16 proofs. The
-[earlier comparisons](docs/benchmarks/recursive-dsl.md) cover the fold,
-V-SPARK description size and the word-domain boundary.
+See the [benchmark and component profiles](docs/benchmarks/recursion-components.md)
+for one 1,300-signature leaf and a root over 16 proofs, including the
+fold timing and packed word counts.
 
 ## Component reports
 
@@ -154,9 +150,7 @@ for configuration, state and call conventions.
 
 - [Writing programs with the affine DSL](src/dsl/README.md)
 - [Protocol and program interfaces](docs/protocol.txt)
-- [Fixed and self-recursive XMSS roots](docs/benchmarks/recursive-dsl.md)
-- [Historical XMSS proof benchmarks](docs/benchmarks/xmss.txt)
-- [Historical aggregation harness at e59d6e0](https://github.com/morgana-proofs/zoltraak/blob/e59d6e0d543e4297fb1c8d5761cc69977ec0f7e1/README.md#single-layer-xmss-aggregation-benchmark)
+- [XMSS, fixed root and self-recursion benchmarks](docs/benchmarks/recursion-components.md)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 
 ## License
