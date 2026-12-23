@@ -1,28 +1,30 @@
 //! Each incoming functional is L(row) R(column). The three row terms of a
 //! fresh program claim share one R and therefore one forward matrix product.
 use super::super::{F128, Program, native, native_point};
-use super::{Matrix, Weight, axis::Axis};
+use super::{FoldMap, Weight, axis::Axis};
 use crate::verifier::{Accumulator, RoundMatrixClaim, TemplateClaim, round_matrix::WIRE_BITS};
 use primitives::multilinear::eq_table_serial;
 
 pub(super) struct Functional {
     pub rows: Vec<Weight>,
-    pub column: Weight,
+    pub point: Vec<F128>,
+    pub suffix: Vec<F128>,
 }
 impl Functional {
-    pub fn point(m: Matrix<'_>, point: &[crate::E], row_bits: usize, scale: F128) -> Self {
+    pub fn point(m: FoldMap<'_>, point: &[crate::E], row_bits: usize, scale: F128) -> Self {
         let (row, column) = point.split_at(row_bits);
-        let mut row = m.rows().equality(&native_point(row));
+        let mut row = m.rows.equality(&native_point(row));
         row.scale = scale;
         Self {
             rows: vec![row],
-            column: m.columns().equality(&native_point(column)),
+            point: native_point(column),
+            suffix: vec![],
         }
     }
-    pub fn inherited(m: Matrix<'_>, p: &Program, q: &Accumulator, scale: F128) -> Self {
+    pub fn inherited(m: FoldMap<'_>, p: &Program, q: &Accumulator, scale: F128) -> Self {
         Self::point(m, &q.point, 3 + usize::from(p.output_bits), scale)
     }
-    pub fn round(m: Matrix<'_>, q: &RoundMatrixClaim, scale: F128) -> Self {
+    pub fn round(q: &RoundMatrixClaim, scale: F128) -> Self {
         let mut lane = native_point(&q.output_lanes());
         lane.resize(1 << (WIRE_BITS - 6), F128::ZERO);
         Self {
@@ -30,17 +32,18 @@ impl Functional {
                 scale,
                 tables: vec![eq_table_serial(&native_point(&q.output[..6])), lane],
             }],
-            column: m.columns().equality(&native_point(&q.input)),
+            point: native_point(&q.input),
+            suffix: vec![],
         }
     }
-    pub fn fresh(m: Matrix<'_>, p: &Program, q: &TemplateClaim, scale: F128) -> Self {
+    pub fn fresh(m: FoldMap<'_>, p: &Program, q: &TemplateClaim, scale: F128) -> Self {
         let operands = &q.operands;
         let row_weight = |group: std::ops::Range<usize>, coordinates: &[crate::E]| {
             let point: Vec<_> = [F128::ZERO; 3]
                 .into_iter()
                 .chain(coordinates.iter().copied().map(native))
                 .collect();
-            let mut row = m.rows().equality(&point);
+            let mut row = m.rows.equality(&point);
             row.scale = scale;
             row.tables[0].fill(F128::ZERO);
             for op in group {
@@ -70,24 +73,23 @@ impl Functional {
                 row_weight(3..6, &operands.boolean),
                 tuple,
             ],
-            column: component_weight(m.columns(), q),
+            point: q.u.iter().chain(&q.z0).copied().map(native).collect(),
+            suffix: native_point(&q.z),
         }
     }
 }
 
 /// The component factor is the MLE of the Boolean product of two eq tables.
-fn component_weight(axis: &Axis, q: &TemplateClaim) -> Weight {
-    let mut point = native_point(&q.u);
-    point.extend(native_point(&q.z0));
-    let z = native_point(&q.z);
-    let mut w = axis.equality(&point);
+pub(super) fn column_weight(axis: &Axis, point: &[F128], z: &[F128]) -> Weight {
+    let mut w = axis.equality(point);
+    let offset = point.len() - z.len();
     let mut start = 0;
     for (bits, table) in axis.widths().zip(&mut w.tables) {
         let end = start + bits;
-        if end > q.u.len() {
-            let lo = start.saturating_sub(q.u.len());
-            let eq = eq_table_serial(&z[lo..end - q.u.len()]);
-            let shift = q.u.len().saturating_sub(start);
+        if end > offset {
+            let lo = start.saturating_sub(offset);
+            let eq = eq_table_serial(&z[lo..end - offset]);
+            let shift = offset.saturating_sub(start);
             for (i, v) in table.iter_mut().enumerate() {
                 *v *= eq[i >> shift];
             }

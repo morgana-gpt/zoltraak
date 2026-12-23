@@ -1,12 +1,14 @@
 //! Build-time sized component declarations. Widths are bit counts.
 //! Components declare optional wtns_inputs and unconstr_inputs in bits.
 pub mod affine;
-pub use zoltraak_witness_runtime::{U, uint};
+pub use zoltraak_witness_runtime::U;
+#[doc(no_inline)]
+pub use zoltraak_witness_runtime::uint;
 mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
+pub mod custom;
 mod layout;
 mod program;
-pub mod custom;
 pub use custom::CustomComponent;
 pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
 mod export;
@@ -35,6 +37,8 @@ mod codegen;
 mod evaluate;
 mod execution;
 pub mod helpers;
+#[cfg(all(any(feature = "recursion", feature = "xmss-root"), feature = "prover"))]
+pub(crate) mod images;
 pub mod primitives;
 mod sequential;
 mod wg1;
@@ -161,6 +165,7 @@ struct ComponentIr {
     inputs: Vec<Val>,
     products: Vec<Product>,
     advice: Vec<Site>,
+    loop_end: Option<Box<sequential::LoopEnd>>,
     outputs: Vec<AffineUN>,
 }
 impl ComponentIr {
@@ -193,8 +198,8 @@ pub struct Builder<'cfg, C: Config> {
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
-    // None means custom communication. Some(0) is a zero-argument call.
-    wtns_count: Option<usize>,
+    // The incoming call supplies both the context arity and its tuple encoder.
+    incoming: Option<(usize, program::Receive<C>)>,
     wtns_results: Option<Vec<AffineUN>>,
     data: BuiltComponent,
 }
@@ -210,7 +215,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         let mut b = Self {
             active_scope: 0,
@@ -221,7 +226,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),
-            wtns_count: None,
+            incoming: None,
             wtns_results: None,
             data: BuiltComponent {
                 custom: None,
@@ -455,6 +460,12 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         self.product(true, x, y, Some(z));
     }
     pub fn finish(mut self) -> BuiltComponent {
+        if self.data.ir.loop_end.is_some() {
+            assert!(
+                self.data.ir.outputs.is_empty(),
+                "loop components pass results to their exit call"
+            );
+        }
         if let Some(custom) = self.data.custom {
             custom.check(&self.data);
         }

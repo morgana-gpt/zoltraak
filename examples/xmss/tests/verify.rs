@@ -1,4 +1,7 @@
-use rcs::verifier::pack_wg2;
+use rcs::{
+    E, Verifier,
+    verifier::{FoldChild, pack_wg2},
+};
 use xmss::*;
 
 #[test]
@@ -8,16 +11,54 @@ fn known_answer() {
     let key = verifier(Default::default()).unwrap();
     let w = witness(std::slice::from_ref(&input), 2);
     let counts = w.components.map(|c| c.count as u32);
-    assert_eq!(counts.last(), Some(&100));
+    assert_eq!(counts[wg1::id!(rcs::dsl::build::custom::keccak)], 100);
+    assert_eq!(counts[wg1::id!(program::verify)], 1);
+    assert_eq!(counts[wg1::id!(program::chains)], 8);
+    assert_eq!(counts[wg1::id!(program::short_hash)], 60);
+    assert_eq!(
+        counts[wg1::id!(program::path)] as usize + 1,
+        32 / program::PATH_CHUNK
+    );
+    assert_eq!(counts[wg1::id!(program::check_root)], 1);
     let mut st = statement([input.0], counts.to_vec());
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
-    let reference = key.prove(&st, &h, &words).unwrap();
-    let proof = key.prove_wg2(&st, &h, words, images(&w)).unwrap();
+    let naive = Verifier::naive(key.program().clone()).unwrap();
+    assert_ne!(naive.program_id(), key.program_id());
+    let reference = naive.prove(&st, &h, &words).unwrap();
+    naive.verify(&st, &h, &reference).unwrap();
+    let proof = key.prove_wg2(&st, &h, words.clone(), images(&w)).unwrap();
     assert!(
-        proof == reference,
-        "WG2 images must agree with the sparse maps"
+        proof == key.prove(&st, &h, &words).unwrap(),
+        "WG2 images must agree with direct reconstruction"
     );
     key.verify(&st, &h, &proof).unwrap();
+    assert!(naive.verify(&st, &h, &proof).is_err());
+    assert!(key.verify(&st, &h, &reference).is_err());
+    // Check a genuine folded point using both representations. This includes
+    // the fixed Keccak port in the tensor and leaves the round check intact.
+    let child = FoldChild {
+        inherited: key.empty_matrix_pair().unwrap(),
+        fresh: key.child_obligations(&st, &h, &proof).unwrap(),
+    };
+    let children = [child];
+    let fold = key.prove_child_fold(&children).unwrap();
+    assert!(naive.prove_child_fold(&children).is_err());
+    let fresh = &children[0].fresh.tensor;
+    assert_eq!(naive.matrix().eval_fresh(fresh).unwrap(), fresh.value);
+    let pair = key.fold_children(&children, &fold).unwrap();
+    key.decide_pair(&pair).unwrap();
+    assert!(naive.decide_pair(&pair).is_err());
+    assert_eq!(
+        naive.matrix().eval(&pair.tensor.point).unwrap(),
+        pair.tensor.value
+    );
+    let mut wrong = pair;
+    wrong.tensor.value += E::ONE;
+    assert!(key.decide_pair(&wrong).is_err());
+    wrong.tensor.value += E::ONE;
+    wrong.keccak_value += E::ONE;
+    assert!(key.decide_pair(&wrong).is_err());
+
     st.left[0][2] ^= 1;
     assert!(key.verify(&st, &h, &proof).is_err());
 }

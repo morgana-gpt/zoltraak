@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! LeanVM's sliced round cache. The input planes already contain packed bits.
 //! Pack 2p starts at the input, pack 2p+1 at the committed midpoint.
-use super::super::{Part, tables::Column};
+use super::super::Part;
 use crate::{
     programs::keccak::HALF_ROUNDS,
     verifier::keccak::{BITS, INPUT, MIDDLE},
@@ -27,10 +27,8 @@ impl Cache {
                     | (a & 0xffff_0000) << 16
                     | (b & 0xffff_0000) << 32
             };
-            let read = |axis, w: usize| match p.input.get(axis) {
-                Some(Column::Bits(v)) => {
-                    v.get(4 * g + w / 2).copied().unwrap_or(0) >> (32 * (w % 2))
-                }
+            let read = |axis: usize, w: usize| match p.input.get(axis) {
+                Some(v) => v.get(4 * g + w / 2).copied().unwrap_or(0) >> (32 * (w % 2)),
                 _ => 0,
             };
             for (j, col) in state.iter_mut().enumerate() {

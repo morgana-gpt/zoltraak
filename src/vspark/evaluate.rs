@@ -22,9 +22,31 @@ fn xor_into(words: &mut [u64], bit: usize, width: usize, value: u64) {
     }
 }
 
+impl Matrix {
+    /// Packed columns of a single leaf, shared by dictionary evaluation,
+    /// scalar openings and equality-weighted products.
+    pub(crate) fn with_columns(&self, visit: impl FnOnce(&[u64])) {
+        static POWERS: std::sync::LazyLock<[[u64; 64]; 64]> = std::sync::LazyLock::new(|| {
+            std::array::from_fn(|k| std::array::from_fn(|j| (K(1 << k) * K(1 << j)).0))
+        });
+        match self {
+            Matrix::Binary { cols, entries, .. } => {
+                let mut columns = [0; 64];
+                for &e in entries {
+                    let (col, row) = coordinates(e);
+                    columns[col] |= 1u64 << row;
+                }
+                visit(&columns[..*cols]);
+            }
+            Matrix::MulPower(k) => visit(&POWERS[*k as usize]),
+            Matrix::Sum { .. } => unreachable!(),
+        }
+    }
+}
+
 impl Dictionary {
     /// Translate relative placements without recursing on the Rust stack.
-    fn leaves(&self, matrix: MatrixId, mut visit: impl FnMut(usize, usize, &Matrix)) {
+    pub(crate) fn leaves(&self, matrix: MatrixId, mut visit: impl FnMut(usize, usize, &Matrix)) {
         let mut stack = vec![Term {
             source: 0,
             target: 0,
@@ -88,26 +110,26 @@ impl Dictionary {
         out
     }
 
+    /// Visit the placed blocks as at most 64 packed columns. Overlaps XOR.
+    pub(crate) fn column_blocks(
+        &self,
+        matrix: MatrixId,
+        mut visit: impl FnMut(usize, usize, &[u64]),
+    ) {
+        self.leaves(matrix, |source, target, leaf| {
+            leaf.with_columns(|columns| visit(source, target, columns))
+        });
+    }
+
     /// Expand into explicit packed columns for small tests and debugging.
     /// Column j is M applied to the j-th input basis vector.
     pub fn expand(&self, matrix: MatrixId) -> Vec<Vec<u64>> {
         let (rows, cols) = self.get(matrix).dimensions();
         let mut out = vec![vec![0; rows.div_ceil(64)]; cols];
-        self.leaves(matrix, |source, target, leaf| match leaf {
-            Matrix::Binary { entries, .. } => {
-                for &entry in entries {
-                    let (col, row) = coordinates(entry);
-                    let bit = target + row;
-                    out[source + col][bit / 64] ^= 1 << (bit % 64);
-                }
+        self.column_blocks(matrix, |col, row, columns| {
+            for (dst, &bits) in out[col..].iter_mut().zip(columns) {
+                xor_into(dst, row, (rows - row).min(64), bits);
             }
-            Matrix::MulPower(k) => {
-                for j in 0..64 {
-                    let column = (K(1 << k) * K(1 << j)).0;
-                    xor_into(&mut out[source + j], target, 64, column);
-                }
-            }
-            Matrix::Sum { .. } => unreachable!(),
         });
         out
     }

@@ -64,11 +64,9 @@ pub fn target(index:usize) -> U<ID_BITS> {
             writeln!(out, "    {}, // {symbol}", component.metadata).unwrap();
         }
         out.push_str("];\n");
-        if self
-            .components
-            .iter()
-            .any(|c| c.ir.advice.iter().any(|s| s.kind == SiteKind::Call))
-        {
+        if self.components.iter().any(|c| {
+            c.ir.loop_end.is_some() || c.ir.advice.iter().any(|s| s.kind == SiteKind::Call)
+        }) {
             return self.direct_wg1(out);
         }
         out.push_str(

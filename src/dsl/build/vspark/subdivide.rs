@@ -5,6 +5,40 @@ use crate::vspark::{Dictionary, Matrix, MatrixId, Term};
 use std::collections::{HashMap, HashSet};
 
 impl super::Mode {
+    /// Share partial sums of basis powers across different field constants.
+    /// A six-bit window has only 63 nonzero patterns at a given offset.
+    /// Single-use partial sums are inlined with the other generated nodes.
+    pub(super) fn multiplier(&mut self, dict: &mut Dictionary, mut mask: u64) -> MatrixId {
+        if mask.is_power_of_two() {
+            return dict.intern(Matrix::MulPower(mask.trailing_zeros()));
+        }
+        let width = if matches!(self, Self::Recursive(_)) {
+            6
+        } else {
+            64
+        };
+        let place = |matrix| Term {
+            source: 0,
+            target: 0,
+            matrix,
+        };
+        let mut parts = Vec::new();
+        while mask != 0 {
+            let end = (mask.trailing_zeros() / width + 1) * width;
+            let mut powers = Vec::new();
+            while mask != 0 && mask.trailing_zeros() < end {
+                powers.push(place(dict.intern(Matrix::MulPower(mask.trailing_zeros()))));
+                mask &= mask - 1;
+            }
+            parts.push(place(sum(dict, 64, 64, powers)));
+        }
+        let id = sum(dict, 64, 64, parts);
+        if let Self::Recursive(keep) = self {
+            keep.insert(id);
+        }
+        id
+    }
+
     pub(super) fn intern(
         &mut self,
         dict: &mut Dictionary,
@@ -106,11 +140,7 @@ impl super::ProgramMatrices {
         for (id, matrix) in self.dictionary.entries() {
             let def = match matrix {
                 Matrix::Sum { rows, cols, terms } => {
-                    let multiplier = (*rows, *cols) == (64, 64)
-                        && terms
-                            .iter()
-                            .all(|t| matches!(self.dictionary.get(t.matrix), Matrix::MulPower(_)));
-                    if !keep.contains(&id) && !multiplier {
+                    if !keep.contains(&id) {
                         continue;
                     }
                     let mut pending: Vec<_> = terms.iter().rev().copied().collect();

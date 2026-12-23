@@ -1,17 +1,59 @@
 Tiled proof protocol
 
 A source rcs::Program defines component IDs by their positions and specifies
-an entry component. Version 14 supports Boolean R1CS rows, native field R1CS
-rows and the fixed callable Keccak-f relation. A Boolean row checks A AND B XOR C
-on frame bits. Native rows use 64-bit words embedded in the 128-bit challenge
-field and admit extension-field coefficients. The source entry selects where
-execution starts. The verifier key contains the component relations and ports.
+an entry component. Version 14 supports Boolean R1CS rows, field R1CS rows
+and the fixed callable Keccak-f relation. A Boolean row checks A AND B XOR C
+on frame bits. Field rows use 64-bit limbs embedded in the 128-bit challenge
+field and admit extension-field coefficients.
 
-rcs::verifier::Program::from_rcs lowers these relations and ports into a fixed
-eight-channel tensor. Verifier::new validates the tensor, prepares the fixed
-Keccak rows when present, and binds the program and profile to a Fiat–Shamir
-domain. Programs can also construct the tensor directly. Verifying an execution
+Lowering produces a fixed eight-channel tensor. All witness coordinates are
+bits. A term with coefficient c on limb i contributes c times the basis
+element X^k at column 64i + k for 0 <= k < 64. Tuple words use the same
+columns. The verifier key validates the tensor, prepares the fixed Keccak
+rows when present and binds the program and profile to a Fiat–Shamir domain.
+Programs can also construct the tensor directly. Verifying an execution
 reuses the prepared key.
+
+Verifying key identity
+
+Execution, child folding and recursive public inputs use the same 32-byte
+program ID. Both hashes below use Keccak-256. A domain tag is eight ASCII
+bytes. All numbers are little-endian u64 words and indices start at zero.
+
+The program ID hashes RCSkey01 followed by the profile (x_max, y_max,
+z_max, chunk_bits, Boolean backend), input_bits, output_bits, tuple_words
+and component count. The Boolean backend tag is 2 for Rs64Component.
+Each component contributes its Keccak flag (0 or 1) and its left and
+right slot counts in order. The final 32 bytes are the matrix digest.
+
+For V-SPARK the matrix digest hashes RCSvsp01, the definition count and
+the ordered dictionary after adding the callable Keccak port. Children
+precede parents. Encode each definition as follows.
+
+  0, rows, cols, entry count, binary entries packed four u16s per word
+     from the low end, with zero padding in the last word. An entry is
+     64 times its column plus its row.
+  1, exponent of the binary-field basis multiplier.
+  2, rows, cols, placement count, followed by (source bit, target bit,
+     child index) for each placement in order.
+
+Append the total number of windows. For each nonempty component channel
+in construction order, append component index, channel index, basis width
+exponent, root index, constant word count, the packed affine constant,
+window count and each (start bit, exclusive end bit, target bit) triple.
+Component order is increasing. Channel order is Boolean A/B/C (3,4,5),
+field A/B/C (0,1,2), left (6) and right (7). The basis exponents are 0
+for Boolean, 7 for field and 6 for tuple channels. Dictionary handles and
+the local equality-table sizing chosen by the evaluator never enter the
+encoding.
+
+An explicit naive key hashes RCSsp001, the entry count and each entry in
+order, including the fixed Keccak port last. Each entry encodes component,
+channel, row, source (twice the column or 1 for an affine constant) and
+the two coefficient limbs. The same matrix in different representations
+has different IDs. Proofs and folds must use the key that produced them.
+
+Statement and header
 
 The Statement supplies component counts, two lists of public tuples and the
 inverse-rate parameter. The application constructs these lists from the claim
@@ -40,19 +82,16 @@ number of words for each kind of public tuple, independent of its values.
 The Header supplies word and instance dimensions and tile descriptors.
 A tile maps an aligned interval of the compact bit table into a component's
 local and instance coordinates.
-The component fixes which destinations select individual bits and which use
-64 polynomial-basis coefficients. Every tile source offset is in bits.
-pack_frames constructs these intervals from per-component execution frames.
-pack_wg2 reads the same frames from the generated contiguous witness image.
-For an aligned whole-word bit tile under Rs64Component, the source index
-advances through the six low local bits, then instances, then local words.
-Subword bit tiles and Keccak keep their instance-first bit planes. Native
-tiles store one 64-bit word per local position and instance.
+Every tile source offset is in bits. The prover packs per-component execution
+frames or reads them from generated witness images. For an aligned whole-word
+tile under Rs64Component, the source index advances through the six low local
+bits, then instances, then local words. Subword tiles and Keccak keep their
+instance-first bit planes.
 
-The generated prover path takes W, three Boolean images, three native
+The generated prover path takes W, three Boolean images, three field
 images and two permutation images. It reads exact tuple bit lengths from
-WG2 to zero-extend each slot independently. The verifier uses the sparse
-maps in its key for all eight images. A Keccak frame holds 25 output
+WG2 to zero-extend each slot independently. The verifier uses the chosen
+matrix for all eight images. A Keccak frame holds 25 output
 lanes followed by 25 input lanes. The prover supplies the midpoint and
 the Hashcaster2 round witnesses.
 
@@ -61,20 +100,17 @@ Verification order
   1. Bind the statement and header, read the WHIR commitment and its
      out-of-domain evaluation.
   2. Reduce the paired Keccak traces. Their base round shares challenges with
-     Boolean R1CS, native R1CS and the tuple-product frontier. The default
-     Rs64Component profile packs 64 adjacent Boolean rows of one instance.
-     The six low row coordinates are reduced separately. The instance
-     coordinates remain shared. Keccak uses its own sixteen-instance RMFE
-     reduction for every profile. Ordinary and Rmfe16 remain available
-     for comparison.
+     Boolean R1CS, field R1CS and the tuple-product frontier. RS64 packs
+     64 adjacent Boolean rows of one instance. A quadratic sumcheck
+     reduces the six low row coordinates separately. The instance
+     coordinates remain shared. Keccak uses its own sixteen-instance
+     RMFE reduction.
   3. Reduce the operand claims through the fixed program tensor to one claim
      on the logical witness and one weighted claim on the tensor.
   4. Run one quadratic tiling sumcheck on the bits of the compact table.
-     Its six low coordinates index the bits of each word. A native tile
-     assigns bit k the base-field polynomial-basis coefficient X^k.
-     At a challenge t its ordinary word selector is multiplied by
-     product_i (1 + t_i (1 + X^(2^i))). The two Keccak endpoint queries
-     join the logical witness claim with independent batching challenges.
+     Its six low coordinates index the bits of each word. The two Keccak
+     endpoint queries join the logical witness claim with independent
+     batching challenges.
      Check one vector of 64 bit-slice evaluations at their common word point.
   5. Pass the slices and that point to the stock ringswitch. WHIR batches
      the resulting claim with the out-of-domain opening. The prover rounds

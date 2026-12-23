@@ -1,7 +1,7 @@
 #![cfg(feature = "prover")]
 use rcs::{
     Statement,
-    verifier::{self, BooleanBackend, Profile, pack_frames},
+    verifier::{self, Profile, pack_frames},
 };
 
 // The older callable components in these fixtures receive [0, 0, ...payload].
@@ -31,7 +31,7 @@ fn public_tuples_balance_both_sides_without_a_call_convention() {
     };
     let program = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
     assert_eq!(program.tuple_words, 1);
-    let key = verifier::Verifier::new(program).unwrap();
+    let key = verifier::Verifier::naive(program).unwrap();
     let (header, words) = pack_frames(key.program(), &[vec![vec![17, 23]]]).unwrap();
     let mut st = Statement {
         counts: vec![1],
@@ -76,7 +76,7 @@ fn public_tuples_balance_both_sides_without_a_call_convention() {
 
 #[test]
 fn public_tuples_use_the_same_zero_extension_as_component_slots() {
-    let (key, mut st, header, words) = two_component(BooleanBackend::Ordinary);
+    let (key, mut st, header, words) = two_component();
     st.left.push(vec![42]);
     st.right.push(vec![42, 0, 0]);
     let proof = key.prove(&st, &header, &words).unwrap();
@@ -93,21 +93,14 @@ fn public_tuples_use_the_same_zero_extension_as_component_slots() {
     assert!(key.verify(&st, &header, &wrong).is_err());
 }
 
-fn permutation(backend: BooleanBackend, damaged: bool) {
+fn permutation(damaged: bool) {
     let k = rcs::programs::keccak::callable_permutation(0);
     let program = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
         components: vec![k],
     };
-    let p = verifier::Program::from_rcs(
-        &program,
-        Profile {
-            boolean: backend,
-            ..Profile::default()
-        },
-    )
-    .unwrap();
+    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
     let input = std::array::from_fn::<_, 25, _>(|j| ((j + 13) * 87997) as u64);
     let mut output = input;
     keccak256::keccak_f(&mut output);
@@ -117,7 +110,7 @@ fn permutation(backend: BooleanBackend, damaged: bool) {
     let statement = entry_statement(vec![1], [input, output].concat());
     let (header, words) = pack_frames(&p, &[vec![[output, input].concat()]]).unwrap();
     assert_eq!(words.len(), 75);
-    let verifier = verifier::Verifier::new(p).unwrap();
+    let verifier = verifier::Verifier::naive(p).unwrap();
     let proof = verifier.prove(&statement, &header, &words).unwrap();
     let decision = verifier.verify(&statement, &header, &proof);
     if damaged {
@@ -128,13 +121,8 @@ fn permutation(backend: BooleanBackend, damaged: bool) {
 }
 #[test]
 fn checkpointed_keccak_with_rs64_r1cs() {
-    permutation(BooleanBackend::Rs64Component, false);
-    permutation(BooleanBackend::Rs64Component, true);
-}
-
-#[test]
-fn checkpointed_keccak_with_ordinary_r1cs() {
-    permutation(BooleanBackend::Ordinary, false);
+    permutation(false);
+    permutation(true);
 }
 
 #[test]
@@ -146,8 +134,9 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         entry: 0,
         components: vec![perm],
     };
-    let key = rcs::Verifier::new(verifier::Program::from_rcs(&source, Profile::default()).unwrap())
-        .unwrap();
+    let key =
+        rcs::Verifier::naive(verifier::Program::from_rcs(&source, Profile::default()).unwrap())
+            .unwrap();
     let old = key.empty_matrix_pair().unwrap();
     key.decide_pair(&old).unwrap();
     let mut children = Vec::new();
@@ -196,15 +185,6 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
     bad.keccak_value += rcs::transcript::ONE;
     assert!(key.decide_pair(&bad).is_err());
 }
-#[test]
-fn checkpointed_keccak_with_rmfe_r1cs() {
-    permutation(BooleanBackend::Rmfe16, false);
-}
-#[test]
-fn consistently_wrong_last_output_lane_fails() {
-    permutation(BooleanBackend::Rmfe16, true);
-}
-
 /// The second half and the call tuple agree with an alternate permutation.
 /// Only the transition from the actual input to the committed midpoint is false.
 #[test]
@@ -229,7 +209,7 @@ fn midpoint_is_bound_as_the_output_of_the_first_half() {
             claimed[start..end].copy_from_slice(&alternate[start..end]);
         }
     }
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let st = entry_statement(vec![1], [input, output].concat());
     let proof = v.prove(&st, &h, &claimed).unwrap();
     assert!(v.verify(&st, &h, &proof).is_err());
@@ -260,18 +240,11 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
         entry: 0,
         components: vec![caller, rcs::programs::keccak::callable_permutation(1)],
     };
-    let p = verifier::Program::from_rcs(
-        &program,
-        Profile {
-            boolean: BooleanBackend::Rmfe16,
-            ..Profile::default()
-        },
-    )
-    .unwrap();
+    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
     let frames = [vec![vec![0]], vec![[output, input].concat(); N]];
     let (h, mut words) = pack_frames(&p, &frames).unwrap();
     assert_eq!(words.len(), 75 * N + 1);
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let st = entry_statement(vec![1, N as u32], vec![]);
     let proof = v.prove(&st, &h, &words).unwrap();
     v.verify(&st, &h, &proof).unwrap();
@@ -285,24 +258,24 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
     assert!(v.verify(&st, &h, &proof).is_err());
 }
 
-fn two_component(
-    backend: BooleanBackend,
-) -> (verifier::Verifier, Statement, verifier::Header, Vec<u64>) {
+fn two_component() -> (verifier::Verifier, Statement, verifier::Header, Vec<u64>) {
     use rcs::description::{AffineBit, FieldAffine, Layer, Relation, WordSource::*};
-    let coefficient = [23, 17];
+    // The all-zero suffix and a word with bit 63 set are both valid.
+    // Check (23 + 17u) w (w + value) = 0 against the same bits as the calls.
+    let value = (1u64 << 63) | 111;
     let x = FieldAffine {
-        constant: [3, 12],
-        terms: vec![(0, coefficient)],
+        constant: [0, 0],
+        terms: vec![(0, [23, 17])],
     };
-    let one = FieldAffine {
-        constant: [1, 0],
-        terms: vec![],
+    let y = FieldAffine {
+        constant: [value, 0],
+        terms: vec![(0, [1, 0])],
     };
     let child = vec![Constant(0), Constant(1), Witness(0)];
     let caller = rcs::Component {
         witness_words: 1,
         relation: Relation::FieldR1cs {
-            rows: vec![[x.clone(), one, x]],
+            rows: vec![[x, y, FieldAffine::default()]],
         },
         left: vec![child.clone(); 17],
         right: vec![vec![Constant(0), Constant(0), Witness(0)]],
@@ -323,59 +296,54 @@ fn two_component(
         entry: 0,
         components: vec![caller, callee],
     };
-    let p = verifier::Program::from_rcs(
-        &program,
-        Profile {
-            boolean: backend,
-            ..Profile::default()
+    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
+    let st = entry_statement(vec![1, 17], vec![value]);
+    let (header, words) = pack_frames(&p, &[vec![vec![value]], vec![vec![value]; 17]]).unwrap();
+    (verifier::Verifier::naive(p).unwrap(), st, header, words)
+}
+
+#[test]
+fn field_and_boolean_gates_share_bit_columns_in_batched_rounds_and_accumulation() {
+    let (v, st, h, w) = two_component();
+    let p = v.prove(&st, &h, &w).unwrap();
+    let q = v.verify_core(&st, &h, &p).unwrap();
+    v.decide_fresh(&q).unwrap();
+    // This program finishes its tensor coordinates before the carried
+    // Keccak matrix. The remaining joint rounds bind its zero-padding.
+    assert!(v.program().tensor_dimension() < 22);
+    let children = [verifier::FoldChild {
+        inherited: v.empty_matrix_pair().unwrap(),
+        fresh: verifier::ChildObligations {
+            tensor: q,
+            keccak: vec![],
         },
-    )
-    .unwrap();
-    let st = entry_statement(vec![1, 17], vec![111]);
-    let (header, words) = pack_frames(&p, &[vec![vec![111]], vec![vec![111]; 17]]).unwrap();
-    (verifier::Verifier::new(p).unwrap(), st, header, words)
+    }];
+    let joint = v.prove_child_fold(&children).unwrap();
+    v.decide_pair(&v.fold_children(&children, &joint).unwrap())
+        .unwrap();
+    let mut wrong = st.clone();
+    wrong.left[0][2] ^= 1;
+    let bad = v.prove(&wrong, &h, &w).unwrap();
+    assert!(v.verify(&wrong, &h, &bad).is_err());
+    // Match every call and public tuple while violating only the field row.
+    let mut wrong = st.clone();
+    wrong.left[0][2] ^= 1 << 63;
+    let x = wrong.left[0][2];
+    let (header, words) = pack_frames(v.program(), &[vec![vec![x]], vec![vec![x]; 17]]).unwrap();
+    let bad = v.prove(&wrong, &header, &words).unwrap();
+    assert!(v.verify(&wrong, &header, &bad).is_err());
+
+    let mut overlap = h.clone();
+    overlap.tiles.extend_from_slice(&h.tiles[..1]);
+    overlap.tiles.extend_from_slice(&h.tiles[..1]);
+    let p = v.prove(&st, &overlap, &w).unwrap();
+    v.verify(&st, &overlap, &p).unwrap();
 }
 
 #[test]
-fn mixed_views_batched_rounds_and_accumulation() {
-    for backend in [
-        BooleanBackend::Ordinary,
-        BooleanBackend::Rmfe16,
-        BooleanBackend::Rs64Component,
-    ] {
-        let (v, st, h, w) = two_component(backend);
-        let p = v.prove(&st, &h, &w).unwrap();
-        let q = v.verify_core(&st, &h, &p).unwrap();
-        v.decide_fresh(&q).unwrap();
-        // This program finishes its tensor coordinates before the carried
-        // Keccak matrix. The remaining joint rounds bind its zero-padding.
-        assert!(v.program().tensor_dimension() < 22);
-        let children = [verifier::FoldChild {
-            inherited: v.empty_matrix_pair().unwrap(),
-            fresh: verifier::ChildObligations {
-                tensor: q,
-                keccak: vec![],
-            },
-        }];
-        let joint = v.prove_child_fold(&children).unwrap();
-        v.decide_pair(&v.fold_children(&children, &joint).unwrap())
-            .unwrap();
-        let mut wrong = st.clone();
-        wrong.left[0][2] ^= 1;
-        let bad = v.prove(&wrong, &h, &w).unwrap();
-        assert!(v.verify(&wrong, &h, &bad).is_err());
-        let mut overlap = h.clone();
-        overlap.tiles.extend_from_slice(&h.tiles[..1]);
-        overlap.tiles.extend_from_slice(&h.tiles[..1]);
-        let p = v.prove(&st, &overlap, &w).unwrap();
-        v.verify(&st, &overlap, &p).unwrap();
-    }
-}
-
-#[test]
-fn both_views_can_read_the_unwritten_zero_suffix() {
-    let (v, mut st, mut h, words) = two_component(BooleanBackend::Rmfe16);
-    // Both views open across many absent WHIR lanes, with a live prefix shorter than one lane.
+fn field_and_boolean_components_read_the_unwritten_zero_suffix() {
+    let (v, mut st, mut h, words) = two_component();
+    // Both components open across absent WHIR lanes with less than one live lane.
     h.word_bits = 16;
     for live in [words.as_slice(), &[]] {
         if live.is_empty() {
@@ -401,8 +369,8 @@ fn both_views_can_read_the_unwritten_zero_suffix() {
 }
 
 #[test]
-fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
-    let (key, st, mut header, words) = two_component(BooleanBackend::Rmfe16);
+fn overlapping_tiles_add_in_the_shared_opening() {
+    let (key, st, mut header, words) = two_component();
     let repeated = header.tiles.clone();
     header.tiles.extend(repeated.iter().copied());
     let cancelled = key.prove(&st, &header, &words).unwrap();
@@ -414,15 +382,13 @@ fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
 
 #[test]
 fn initial_support_includes_affine_only_components() {
-    use verifier::{Channel, Component, Entry, Program, View};
+    use verifier::{Channel, Component, Entry, Program};
     let p = Program {
         profile: Profile::default(),
         input_bits: 0,
         output_bits: 6,
         tuple_words: 2,
         components: vec![Component {
-            boolean_words: None,
-            view: View::Word,
             keccak: false,
             slots: [0, 1],
         }],
@@ -440,7 +406,7 @@ fn initial_support_includes_affine_only_components() {
         instance_bits: 0,
         tiles: vec![],
     };
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let proof = v.prove(&s, &h, &[]).unwrap();
     v.verify(&s, &h, &proof).unwrap();
     let mut extra = proof.clone();
@@ -474,49 +440,33 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     keccak256::keccak_f(&mut output);
     let frame = [output, input].concat();
     let statement = entry_statement(vec![1, 1], vec![]);
-    for boolean in [
-        BooleanBackend::Ordinary,
-        BooleanBackend::Rmfe16,
-        BooleanBackend::Rs64Component,
-    ] {
-        let verifier = verifier::Verifier::new(
-            verifier::Program::from_rcs(
-                &program,
-                Profile {
-                    boolean,
-                    ..Profile::default()
-                },
-            )
-            .unwrap(),
-        )
-        .unwrap();
-        for flag in [0, 1] {
-            let mut caller = frame.clone();
-            caller.push(flag);
-            let (h, w) =
-                pack_frames(verifier.program(), &[vec![caller], vec![frame.clone()]]).unwrap();
-            let p = verifier.prove(&statement, &h, &w).unwrap();
-            let result = verifier.verify(&statement, &h, &p);
-            if flag == 0 {
-                result.unwrap();
-            } else {
-                assert!(result.is_err());
-            }
+    let verifier = verifier::Verifier::naive(
+        verifier::Program::from_rcs(&program, Profile::default()).unwrap(),
+    )
+    .unwrap();
+    for flag in [0, 1] {
+        let mut caller = frame.clone();
+        caller.push(flag);
+        let (h, w) = pack_frames(verifier.program(), &[vec![caller], vec![frame.clone()]]).unwrap();
+        let p = verifier.prove(&statement, &h, &w).unwrap();
+        let result = verifier.verify(&statement, &h, &p);
+        if flag == 0 {
+            result.unwrap();
+        } else {
+            assert!(result.is_err());
         }
     }
 }
 
 #[test]
 fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
-    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile, View};
+    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile};
     let p = Program {
         profile: Profile::default(),
         input_bits: 1,
         output_bits: 6,
         tuple_words: 3,
         components: vec![Component {
-            boolean_words: None,
-            view: View::Bit,
             keccak: false,
             slots: [0, 1],
         }],
@@ -528,7 +478,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             coefficient: [1, 0],
         }],
     };
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let h = Header {
         word_bits: 0,
         instance_bits: 0,

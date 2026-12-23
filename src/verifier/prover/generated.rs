@@ -19,32 +19,47 @@ pub(super) struct Generated<'a> {
 }
 
 impl<'a> Wg2<'a> {
-    pub(super) fn component(self, i: usize) -> Generated<'a> {
-        Generated {
-            range: self.components[i],
-            images: self.images,
-            tuples: self.tuple_bits[i],
+    /// All ordinary components must have images. Consecutive producers
+    /// can borrow separate allocations without copying their image buffers.
+    pub(super) fn collect(batches: &[Self], s: &Shape) -> Result<Vec<Generated<'a>>> {
+        let mut out = Vec::with_capacity(s.program.components.len());
+        for batch in batches {
+            batch.append(s, &mut out)?;
         }
+        shape::ensure(
+            out.len() == s.program.components.len(),
+            "WG2 component count",
+        )?;
+        Ok(out)
     }
 
-    pub(super) fn validate(self, s: &Shape) -> Result<()> {
+    fn append(self, s: &Shape, out: &mut Vec<Generated<'a>>) -> Result<()> {
         let program = s.program;
         shape::ensure(
-            program.profile.boolean == BooleanBackend::Rs64Component
-                && self.components.len() == program.components.len()
+            self.components.len() <= program.components.len() - out.len()
                 && self.tuple_bits.len() == self.components.len(),
             "WG2 requires a matching component-packed program",
         )?;
-        for (i, &range) in self.components.iter().enumerate() {
+        for (&range, &tuples) in self.components.iter().zip(self.tuple_bits) {
+            let i = out.len();
             let spec = program.components[i];
+            out.push(Generated {
+                range,
+                images: self.images,
+                tuples,
+            });
             let (base, stride) = (range.base, range.stride);
             let fits = |offset: usize, step: usize, len: usize| {
                 step.checked_mul(range.count)
                     .and_then(|n| offset.checked_add(n))
                     .is_some_and(|end| end <= len)
             };
+            // The recursive verifier adds calls to the same Keccak component
+            // as the affine prefix. Its frames are packed after WG2 generation.
+            let shared_keccak = spec.keccak && self.components.len() < program.components.len();
+            let count = s.statement.counts[i] as usize;
             shape::ensure(
-                range.count == s.statement.counts[i] as usize
+                (range.count == count || (shared_keccak && range.count < count))
                     && fits(base.witness, stride.witness, self.images.witness.len()),
                 "WG2 witness range",
             )?;
@@ -53,11 +68,7 @@ impl<'a> Wg2<'a> {
                 continue;
             }
             shape::ensure(
-                spec.view == View::Bit
-                    && spec
-                        .boolean_words
-                        .is_none_or(|n| n as usize == stride.witness)
-                    && stride.witness <= (1usize << s.x()) / 64
+                stride.witness <= (1usize << s.x()) / 64
                     && stride.boolean <= (1usize << s.a()) / 64
                     && stride.field % 2 == 0
                     && stride.field / 2 <= 1usize << s.a()
@@ -74,7 +85,7 @@ impl<'a> Wg2<'a> {
                 "WG2 gate layout",
             )?;
             for side in 0..2 {
-                let widths = self.tuple_bits[i][side];
+                let widths = tuples[side];
                 let total = widths
                     .iter()
                     .try_fold(0usize, |n, &bits| n.checked_add(bits));

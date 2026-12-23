@@ -135,7 +135,7 @@ pub(super) fn finish(
                 }
                 let data = &data[..columns.len()];
                 if data.iter().any(|&v| v != 0) {
-                    root.insert(x, y, leaf(dict, y.part.bits, data));
+                    root.insert(x, y, leaf(dict, mode, y.part.bits, data));
                 }
             }
         }

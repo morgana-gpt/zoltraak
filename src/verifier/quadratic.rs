@@ -1,20 +1,14 @@
 //! Batched final product layer and native/Boolean sumchecks. In each shared
 //! coordinate every active polynomial is fixed before a challenge is drawn.
-use super::{
-    shape::{BooleanBackend, Shape},
-    tensor::Operands,
-    tiling::LocalPoint,
-};
+use super::{shape::Shape, tensor::Operands, tiling::LocalPoint};
 use crate::{
     E, Result,
     error::require,
     transcript::{
-        ONE, ProofTranscript, ZERO, dot, eq_eval, eq_kernel, grinding_bits, multilinear_eval,
-        poly_eval,
+        ONE, ProofTranscript, ZERO, dot, eq_eval, grinding_bits, multilinear_eval, poly_eval,
     },
-    verifier::{product, rmfe, rs64},
+    verifier::{product, rs64},
 };
-use leanvm_verifier::keccak::PRODUCT_BITS;
 
 pub(super) fn fingerprint_degree(s: &Shape) -> u128 {
     let public = [s.statement.left.len(), s.statement.right.len()];
@@ -59,7 +53,7 @@ fn frontier(t: &mut ProofTranscript, s: &Shape) -> Result<Frontier> {
         value: parents[0].value + mix * parents[1].value,
     })
 }
-/// High instance, component, then row. The product tree can finish its
+/// Instance, component, then row. The product tree can finish its
 /// private slot coordinates before the two gate checks finish their rows.
 pub(super) struct Schedule<F> {
     pub points: [Vec<F>; 3],
@@ -68,13 +62,12 @@ pub(super) struct Schedule<F> {
     slot: usize,
 }
 impl<F> Schedule<F> {
-    pub fn new(s: &Shape, low: usize) -> Self {
+    pub fn new(s: &Shape) -> Self {
         let slot = s.slot_bits.saturating_sub(1);
-        let packed = s.program.profile.boolean == BooleanBackend::Rs64Component;
         Self {
             points: std::array::from_fn(|_| Vec::new()),
-            widths: [s.y() - low, s.z(), s.a().max(slot)],
-            gates: [s.a(), s.a() - usize::from(packed) * rs64::LOW],
+            widths: [s.y(), s.z(), s.a().max(slot)],
+            gates: [s.a(), s.a() - rs64::LOW],
             slot,
         }
     }
@@ -103,28 +96,6 @@ fn polynomial(t: &mut ProofTranscript, claim: E, degree: usize) -> Result<Vec<E>
     let c = t.next_scalar()?;
     let tail = t.next_scalars(degree - 1)?;
     Ok([vec![c, claim + tail.iter().copied().sum::<E>()], tail].concat())
-}
-fn shared(
-    t: &mut ProofTranscript,
-    n: usize,
-    values: &mut [E; 3],
-    degrees: [usize; 3],
-) -> Result<Vec<E>> {
-    let mut point = Vec::with_capacity(n);
-    for _ in 0..n {
-        let polys = [
-            polynomial(t, values[0], degrees[0])?,
-            polynomial(t, values[1], degrees[1])?,
-            polynomial(t, values[2], degrees[2])?,
-        ];
-        t.grind_check(grinding_bits(*degrees.iter().max().unwrap() as u128))?;
-        let r = t.sample();
-        point.push(r);
-        for (p, v) in polys.iter().zip(&mut *values) {
-            *v = poly_eval(p, r);
-        }
-    }
-    Ok(point)
 }
 struct Common {
     schedule: Schedule<E>,
@@ -176,12 +147,9 @@ impl Common {
         self.round(t, Some((axis, claim, eq)))
     }
 }
-fn abc(t: &mut ProofTranscript, c: E, eq: E, k: E) -> Result<[E; 3]> {
+fn abc(t: &mut ProofTranscript, c: E, eq: E) -> Result<[E; 3]> {
     let v = [t.next_scalar()?, t.next_scalar()?, t.next_scalar()?];
-    require(
-        c == eq * (v[0] * v[1] + k * v[2]),
-        "tiled quadratic terminal",
-    )?;
+    require(c == eq * (v[0] * v[1] + v[2]), "tiled quadratic terminal")?;
     Ok(v)
 }
 pub(super) struct Reduction {
@@ -203,46 +171,19 @@ pub(super) fn reduce(
 ) -> Result<Reduction> {
     let tau = LocalPoint::from_rounds(super::query(t, s.a() + s.y() + s.z())?, s.a(), s.y());
     let q = LocalPoint::from_rounds(super::query(t, s.a() + s.y() + s.z())?, s.a(), s.y());
-    let rmfe = s.program.profile.boolean == BooleanBackend::Rmfe16;
-    let packed = s.program.profile.boolean == BooleanBackend::Rs64Component;
-    let low = if rmfe { 4 } else { 0 };
-    let (bit_start, mu, kappa) = if rmfe {
-        let coeff = t.next_scalars(PRODUCT_BITS)?;
-        let qmu = eq_kernel(&q.y[..4]).try_into().unwrap();
-        require(
-            dot(&rmfe::projection_weights(&qmu), &coeff) == ZERO,
-            "tiled RMFE zero projection",
-        )?;
-        t.grind_check(grinding_bits(rmfe::PROJECTION_DEGREE))?;
-        let xi = t.sample();
-        let next = rmfe::embedding_weights(xi);
-        (
-            poly_eval(&coeff, xi),
-            next.to_vec(),
-            next.into_iter().sum::<E>(),
-        )
-    } else if packed {
-        let values = t.next_scalars(rs64::MESSAGE)?;
-        t.grind_check(grinding_bits(rs64::PRODUCT_DEGREE))?;
-        let zeta = t.sample();
-        (
-            rs64::evaluate(&values, zeta),
-            rs64::weights(zeta).to_vec(),
-            ONE,
-        )
-    } else {
-        (ZERO, vec![], ONE)
-    };
+    let values = t.next_scalars(rs64::MESSAGE)?;
+    t.grind_check(grinding_bits(rs64::PRODUCT_DEGREE))?;
+    let zeta = t.sample();
+    let bit_start = rs64::evaluate(&values, zeta);
+    let mu = rs64::weights(zeta);
     let f = frontier(t, s)?;
     let mut common = Common {
-        schedule: Schedule::new(s, low),
+        schedule: Schedule::new(s),
         claims: [ZERO, bit_start, f.value],
     };
     let endpoints = if let Some(k) = prefix {
-        if !rmfe {
-            for _ in 0..s.y().min(4) {
-                common.round(t, None)?;
-            }
+        for _ in 0..s.y().min(4) {
+            common.round(t, None)?;
         }
         Some(super::keccak::base(
             t,
@@ -257,64 +198,30 @@ pub(super) fn reduce(
     while common.schedule.axis() < 3 {
         common.round(t, None)?;
     }
-    let [high, z, rows] = common.schedule.points;
+    let [y, z, rows] = common.schedule.points;
     let an = &rows[..s.a()];
     let mut slot = rows[..s.slot_bits.saturating_sub(1)].to_vec();
     let [nvalue, bvalue, pvalue] = common.claims;
     // Packing removes the six low row coordinates from the Boolean cubic
     // only. Native gates, the bus, and the Keccak base share every instance bit.
-    let (qa, ab, packs) = if packed {
-        let m = rs64::INNER.min(high.len());
-        let packs = multilinear_eval(&rs64::inner()[..1 << m], &high[..m])?
-            * eq_eval(&q.y[m..], &high[m..]);
-        (&q.a[rs64::LOW..], &an[..s.a() - rs64::LOW], packs)
-    } else {
-        (&q.a[..], an, eq_eval(&q.y[low..], &high))
-    };
-    let b_eq = eq_eval(qa, ab) * packs * eq_eval(&q.z, &z);
-    let bit = abc(t, bvalue, b_eq, kappa)?;
-    let mut bit_scale = [ONE; 3];
-    let mut boolean = Vec::with_capacity(s.a());
-    let (y, nvalue, pvalue, bit_value) = if packed {
-        bit_scale = std::array::from_fn(|_| t.sample());
-        let mut pending = dot(&bit_scale, &bit);
-        for _ in 0..rs64::LOW {
-            let poly = polynomial(t, pending, 2)?;
-            t.grind_check(grinding_bits(2))?;
-            let r = t.sample();
-            boolean.push(r);
-            pending = poly_eval(&poly, r);
-        }
-        let merged = t.next_scalar()?;
-        require(
-            pending == multilinear_eval(&mu, &boolean)? * merged,
-            "RS64 Boolean row normalization",
-        )?;
-        (high, nvalue, pvalue, Some(merged))
-    } else if rmfe {
-        bit_scale = std::array::from_fn(|_| t.sample());
-        let mut pending = [nvalue, dot(&bit_scale, &bit), pvalue];
-        let lowpoint = shared(t, 4, &mut pending, [3, 2, 3])?;
-        let merged = t.next_scalar()?;
-        require(
-            pending[1] == multilinear_eval(&mu, &lowpoint)? * merged,
-            "tiled RMFE ordinary-point normalization",
-        )?;
-        (
-            [lowpoint, high].concat(),
-            pending[0],
-            pending[2],
-            Some(merged),
-        )
-    } else {
-        (high, nvalue, pvalue, None)
-    };
+    let m = rs64::INNER.min(y.len());
+    let packs = multilinear_eval(&rs64::inner()[..1 << m], &y[..m])? * eq_eval(&q.y[m..], &y[m..]);
+    let ab = &an[..s.a() - rs64::LOW];
+    let b_eq = eq_eval(&q.a[rs64::LOW..], ab) * packs * eq_eval(&q.z, &z);
+    let bit = abc(t, bvalue, b_eq)?;
+    let bit_scale: [E; 3] = std::array::from_fn(|_| t.sample());
+    let (mut boolean, pending) =
+        leanvm_verifier::transcript::sumcheck(t, dot(&bit_scale, &bit), 3, &[None; rs64::LOW])?;
+    let merged = t.next_scalar()?;
+    require(
+        pending == multilinear_eval(&mu, &boolean)? * merged,
+        "RS64 Boolean row normalization",
+    )?;
     boolean.extend_from_slice(ab);
     let native = abc(
         t,
         nvalue,
         eq_eval(&tau.a, an) * eq_eval(&tau.y, &y) * eq_eval(&tau.z, &z),
-        ONE,
     )?;
     let left = [t.next_scalar()?, t.next_scalar()?];
     let right = [t.next_scalar()?, t.next_scalar()?];
@@ -331,17 +238,10 @@ pub(super) fn reduce(
         *w = t.sample();
     }
     let mut value = dot(&scales[..3], &native);
-    if let Some(merged) = bit_value {
-        let alpha = t.sample();
-        value += alpha * merged;
-        for (s, w) in scales[3..6].iter_mut().zip(bit_scale) {
-            *s = alpha * w;
-        }
-    } else {
-        for w in &mut scales[3..6] {
-            *w = t.sample();
-        }
-        value += dot(&scales[3..6], &bit);
+    let alpha = t.sample();
+    value += alpha * merged;
+    for (s, w) in scales[3..6].iter_mut().zip(bit_scale) {
+        *s = alpha * w;
     }
     for i in 0..2 {
         scales[6 + i] = t.sample();

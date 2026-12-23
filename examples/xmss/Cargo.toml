@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
+allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
-legacy-xmss = { path = "legacy", optional = true }
 rcs = { path = "../.." }
 program = { package = "xmss-program", path = "program" }
 wg1 = { package = "zoltraak-wg1-witness", path = "../../.local/xmss-wg1-witness" }
@@ -18,3 +18,10 @@ lean_xmss = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+[features]
+xmss-root = ["rcs/xmss-root", "dep:allocator"]
+
+[[example]]
+name = "root"
+required-features = ["xmss-root"]

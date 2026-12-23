@@ -150,6 +150,17 @@ pub fn checked_sub<C: Config>(b: &mut Builder<C>, x: AffineUN, y: AffineUN) -> A
     b.apply(not, sum)
 }
 
+#[doc(hidden)]
+#[affine]
+pub fn broadcast<const M: usize, const N: usize>(count: U<M>, #[constant] bit: usize) -> U<N> {
+    let zero = U::<1>::from_words([0]).extend::<N>();
+    if count.bit(bit) { !zero } else { zero }
+}
+
+mod select;
+pub(super) use select::select_tuple;
+pub use select::{conditional_swap, select};
+
 pub mod shift;
 pub use shift::{checked_shl64, rotate_left, rotate_right, shl, shr};
 

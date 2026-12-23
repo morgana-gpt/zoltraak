@@ -1,7 +1,10 @@
 //! W-to-image maps. Tuple boundaries and logical lane widths remain in
 //! the component metadata. The maps operate on the finalized physical layout.
-use super::{BuiltProgram, Image};
-use crate::vspark::{AffineMap, Dictionary};
+use super::{BuiltComponent, BuiltProgram, Image};
+use crate::{
+    Error, Result,
+    vspark::{AffineMap, Dictionary},
+};
 
 pub mod export;
 mod hierarchy;
@@ -70,20 +73,36 @@ impl ComponentMatrices {
 impl BuiltProgram {
     /// Call after installing the native affine extraction.
     pub fn lower_vspark(&self) -> ProgramMatrices {
-        self.lower(Mode::Recursive(Default::default()))
+        self.checked_recursive(|_, _, _, _| {})
+            .expect("invalid recursive V-SPARK")
     }
 
     /// Reference baseline with identical physical offsets and no nested placements.
     pub fn lower_vspark_flat(&self) -> ProgramMatrices {
-        self.lower(Mode::Flat)
+        self.lower(Mode::Flat, |_, _, _, _| {})
+            .expect("invalid flat V-SPARK")
     }
 
     /// Reference baseline that groups only at explicit helper boundaries.
     pub fn lower_vspark_scoped(&self) -> ProgramMatrices {
-        self.lower(Mode::Scoped)
+        self.lower(Mode::Scoped, |_, _, _, _| {})
+            .expect("invalid scoped V-SPARK")
     }
 
-    fn lower(&self, mut mode: Mode) -> ProgramMatrices {
+    // The direct prover reconstructs images from sparse entries when WG2
+    // is absent. Emit them during the graph check, outside the key digest.
+    pub(super) fn checked_recursive(
+        &self,
+        emit: impl FnMut(usize, &BuiltComponent, Image, &Transform),
+    ) -> Result<ProgramMatrices> {
+        self.lower(Mode::Recursive(Default::default()), emit)
+    }
+
+    fn lower(
+        &self,
+        mut mode: Mode,
+        emit: impl FnMut(usize, &BuiltComponent, Image, &Transform),
+    ) -> Result<ProgramMatrices> {
         let mut dictionary = Dictionary::default();
         let components = self
             .components
@@ -94,10 +113,37 @@ impl BuiltProgram {
             dictionary,
             components,
         };
-        match mode {
+        let program = match mode {
             Mode::Recursive(boundaries) => program.inline_single_use(boundaries),
             _ => program,
+        };
+        self.sparse_images(Some(&program), emit)?;
+        Ok(program)
+    }
+
+    pub(super) fn sparse_images(
+        &self,
+        check: Option<&ProgramMatrices>,
+        mut emit: impl FnMut(usize, &BuiltComponent, Image, &Transform),
+    ) -> Result<()> {
+        for (id, c) in self.components.iter().enumerate() {
+            let checks = map_images(c, |image, sparse| {
+                emit(id, c, image, &sparse);
+                if let Some(maps) = check {
+                    let size = (c.image_layout(image).bits, c.witness.bits);
+                    if !sparse.matches(&maps.dictionary, maps.components[id].map(image), size) {
+                        return Err(Error::Description(format!(
+                            "V-SPARK differs from sparse component {id} image {image:?}"
+                        )));
+                    }
+                }
+                Ok(())
+            });
+            for check in checks {
+                check?;
+            }
         }
+        Ok(())
     }
 }
 

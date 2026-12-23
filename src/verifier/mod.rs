@@ -3,7 +3,7 @@
 //!
 //! Build a [`Verifier`] once per program. [`Verifier::verify`] makes the
 //! final decision. [`Verifier::verify_core`] exposes the obligation for
-//! callers that accumulate it with [`Verifier::fold`].
+//! callers that accumulate it with [`Verifier::fold_children`].
 //!
 //! A callable Keccak-f receives 25 input and 25 expected output lanes.
 //! Each call additionally commits its private 25-lane state after twelve rounds.
@@ -14,24 +14,30 @@
 pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 mod keccak;
+mod key;
+mod matrix;
+pub use matrix::{Matrix, NaiveMatrix, ProgramMatrix};
+#[cfg(feature = "prover")]
+pub use primitives::field::F128;
 mod program;
 #[cfg(feature = "prover")]
 pub(crate) mod prover;
 #[cfg(feature = "prover")]
-pub use prover::{Wg2, pack_frames, pack_wg2};
+pub use prover::{FoldProfile, MatrixProfile, Wg2, pack_frames, pack_wg2};
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
-mod rs64;
 pub(crate) mod round_matrix;
-pub use round_matrix::RoundMatrixClaim;
+pub(crate) mod rs64;
+pub use round_matrix::{KeccakMatrix, RoundMatrixClaim};
 pub(crate) mod shape;
+mod stats;
+pub use stats::{ComponentStats, ExecutionStats, ProgramStats};
 mod sumcheck;
 mod tensor;
 mod tiling;
-pub(crate) use tiling::basis_power;
-#[cfg(feature = "prover")]
-pub(crate) use tiling::word_basis as tiling_basis;
+mod vspark;
+pub use vspark::VsparkMatrix;
 #[cfg(feature = "prover")]
 pub(crate) mod whir_trace;
 
@@ -42,7 +48,7 @@ use crate::{
 };
 use shape::Shape;
 pub use shape::{
-    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile, View,
+    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile,
 };
 pub use tensor::{Accumulator, TemplateClaim};
 use tiling::LocalPoint;
@@ -52,44 +58,50 @@ pub struct ChildObligations {
     pub keccak: Vec<RoundMatrixClaim>,
 }
 pub struct Verifier {
-    program: Program,
+    matrix: Box<dyn ProgramMatrix>,
     id: Digest,
-    fixed: Vec<Entry>,
     #[cfg(feature = "prover")]
-    maps: std::sync::OnceLock<prover::PreparedMaps>,
+    maps: [std::sync::OnceLock<prover::PreparedMaps>; 2],
     #[cfg(feature = "prover")]
-    fold_matrices: std::sync::OnceLock<prover::FoldMatrices>,
+    fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }
 fn query(t: &mut ProofTranscript, n: usize) -> Result<Vec<E>> {
     t.grind_check(grinding_bits(n as u128))?;
     Ok(t.samples(n))
 }
 impl Verifier {
-    pub fn new(program: Program) -> Result<Self> {
+    /// The key producer supplies the matrix once. No evaluation path can
+    /// replace it, including when evaluating a fresh (unfolded) proof.
+    pub fn new(matrix: impl ProgramMatrix + 'static) -> Result<Self> {
+        let program = matrix.program();
         program.validate()?;
-        let id = program.identity()?;
-        let fixed = program
-            .components
-            .iter()
-            .position(|c| c.keccak)
-            .map(keccak::fixed_entries)
-            .unwrap_or_default();
+        let id = key::identity(&matrix);
         Ok(Self {
-            program,
+            matrix: Box::new(matrix),
             id,
-            fixed,
             #[cfg(feature = "prover")]
             maps: Default::default(),
             #[cfg(feature = "prover")]
-            fold_matrices: Default::default(),
+            fold_axes: Default::default(),
         })
     }
-    fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.program.tensor.iter().chain(&self.fixed)
+    /// Explicit entry-based key for programs supplied as sparse tensors.
+    pub fn naive(program: Program) -> Result<Self> {
+        Self::new(NaiveMatrix::new(program)?)
     }
+    /// The standard key for an extracted affine DSL program.
+    pub fn vspark(built: &crate::dsl::build::BuiltProgram, profile: Profile) -> Result<Self> {
+        Self::new(VsparkMatrix::new(built, profile, 3)?)
+    }
+    pub fn matrix(&self) -> &dyn ProgramMatrix {
+        self.matrix.as_ref()
+    }
+    /// Program layout. V-SPARK retains sparse entries only in prover builds
+    /// for direct witness reconstruction. Use lower_sparse for an explicit key.
     pub fn program(&self) -> &Program {
-        &self.program
+        self.matrix.program()
     }
+    /// Fiat–Shamir identity of this verifying key, including its matrix description.
     pub fn program_id(&self) -> Digest {
         self.id
     }
@@ -263,8 +275,7 @@ fn close(
         .collect::<Vec<_>>();
     if s.header.tiles.is_empty() {
         require(p == crate::transcript::ZERO, "empty initial tiling")?;
-    }
-    if !extra.is_empty() && !s.header.tiles.iter().any(|tile| s.tile_is_bit(tile)) {
+
         require(
             extra.iter().all(|(_, v, _)| *v == crate::transcript::ZERO),
             "empty Keccak bit witness",
@@ -283,10 +294,10 @@ fn close(
         }
     };
     let (low, words) = open.point.split_at(6);
-    let mut weight = s.initial(r, &open.point, false);
+    let mut weight = s.initial(r, &open.point);
     record(0, r, &open.point, weight);
     for (i, (q, _, mix)) in extra.iter().enumerate() {
-        let value = s.initial(q, &open.point, true);
+        let value = s.initial(q, &open.point);
         record(i + 1, q, &open.point, value);
         weight += *mix * value;
     }

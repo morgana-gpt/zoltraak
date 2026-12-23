@@ -22,8 +22,8 @@ pub fn known_answer() -> (Claim, LeanXmssSignature) {
     (claim, sig)
 }
 
-/// Read the public key, message and signature triples exported by the
-/// historical one-layer benchmark. Validate the whole batch outside the timer.
+/// Read consecutive public key, message and signature triples.
+/// Validate every record before starting the benchmark timer.
 pub fn signers(path: &std::path::Path) -> std::io::Result<Vec<super::Input>> {
     use lean_xmss::{PUB_KEY_SIZE, SIG_SIZE};
     let bytes = std::fs::read(path)?;

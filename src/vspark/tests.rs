@@ -166,3 +166,92 @@ fn sparse_coordinates_preserve_shape_and_extreme_bits() {
     assert_eq!(d.evaluate(empty, &[0x1ffff]), [0]);
     assert_eq!(d.expand(empty), vec![vec![0]; 17]);
 }
+
+#[test]
+fn openings_match_expansion_with_carries_and_overlaps() {
+    use crate::transcript::eq_kernel;
+    let mut d = Dictionary::default();
+    let leaf = d.intern(binary(3, 2, &[0, 2, 64, 65]));
+    let block = d.intern(sum(6, 4, vec![term(leaf, 1, 2)]));
+    let root = d.intern(sum(
+        70,
+        67,
+        vec![
+            term(block, 62, 61),
+            term(leaf, 64, 64),
+            term(leaf, 3, 1),
+            term(leaf, 3, 1),
+            term(block, 5, 7),
+        ],
+    ));
+    let mut cases = vec![
+        root,
+        d.intern(binary(1, 1, &[0])),
+        d.intern(sum(0, 5, vec![])),
+    ];
+    for k in [0, 1, 17, 63] {
+        let power = d.intern(Matrix::MulPower(k));
+        cases.push(d.intern(sum(130, 133, vec![term(power, 0, 0), term(power, 69, 66)])));
+    }
+    for id in cases {
+        let (rows, cols) = d.get(id).dimensions();
+        let bits = |n: usize| n.next_power_of_two().ilog2() as usize;
+        let dim = bits(rows) + bits(cols);
+        let expanded = d.expand(id);
+        for point in [
+            vec![E::ZERO; dim],
+            vec![E::ONE; dim],
+            (0..dim as u64).map(|i| E::new(i & 1, 0)).collect(),
+            (0..dim as u64)
+                .map(|i| E::new(13 * i + 4, 77 * i + 2))
+                .collect(),
+        ] {
+            let (row, col) = point.split_at(bits(rows));
+            let (a, x) = (eq_kernel(row), eq_kernel(col));
+            let mut expected = E::ZERO;
+            for (j, column) in expanded.iter().enumerate() {
+                for i in 0..rows {
+                    if column[i / 64] >> (i % 64) & 1 != 0 {
+                        expected += a[i] * x[j];
+                    }
+                }
+            }
+            for chunk in [1, 3, 8, 16] {
+                let v = d.opening(id, chunk).unwrap();
+                assert_eq!(v.evaluate(&point).unwrap(), expected);
+                assert!(v.evaluate(&vec![E::ZERO; dim + 1]).is_err());
+            }
+        }
+    }
+    assert!(d.opening(root, 0).is_err());
+    assert!(d.opening(root, 17).is_err());
+}
+
+#[test]
+fn openings_share_repeated_aligned_children() {
+    let mut d = Dictionary::default();
+    let mut id = d.intern(binary(1, 1, &[0]));
+    for i in 0..24 {
+        let n = 1usize << i;
+        id = d.intern(sum(2 * n, 2 * n, vec![term(id, 0, 0), term(id, n, n)]));
+    }
+    let v = d.opening(id, 4).unwrap();
+    // A diagonal of 2^24 nonzeros only needs two placements per level.
+    assert!(v.stats().arena_elements < 500);
+    let point: Vec<_> = (0..48).map(|i| E::new(i * 3, i * i + 4)).collect();
+    assert_eq!(
+        v.evaluate(&point).unwrap(),
+        crate::transcript::eq_eval(&point[..24], &point[24..])
+    );
+}
+
+#[test]
+fn deeply_nested_openings_use_an_explicit_stack() {
+    let mut d = Dictionary::default();
+    let mut id = d.intern(binary(1, 1, &[0]));
+    for _ in 0..10000 {
+        id = d.intern(sum(1, 1, vec![term(id, 0, 0)]));
+    }
+    let v = d.opening(id, 3).unwrap();
+    assert_eq!(v.evaluate(&[]).unwrap(), E::ONE);
+}

@@ -1,0 +1,151 @@
+//! Static sizes of one instance of each component and call counts for a run.
+use super::{Verifier, keccak, shape::ensure};
+use crate::{
+    Error, Result,
+    dsl::build::{
+        CustomComponent,
+        vspark::{IMAGES, ProgramMatrices},
+    },
+    vspark::Matrix,
+};
+use std::fmt::{self, Display, Formatter};
+
+/// Sizes count the live prefix, including internal holes. Each A/B/C triple
+/// contributes one Boolean bit or one extension-field element.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+pub struct ComponentStats {
+    pub name: &'static str,
+    pub witness_bits: usize,
+    /// Combined width of all send and receive tuples, including calls.
+    pub io_bits: usize,
+    pub boolean_targets: usize,
+    pub field_targets: usize,
+    /// One op per binary coordinate, basis multiplier or child placement.
+    pub vspark_ops: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct ProgramStats {
+    /// Component ID is the index in this list.
+    pub components: Vec<ComponentStats>,
+    /// Each size is summed once per component. V-SPARK counts definitions
+    /// shared by several components only once in the program total.
+    pub total: ComponentStats,
+}
+
+impl ProgramStats {
+    pub(super) fn new(mut components: Vec<ComponentStats>, maps: &ProgramMatrices) -> Self {
+        let d = &maps.dictionary;
+        let mut total = ComponentStats {
+            name: "total",
+            ..Default::default()
+        };
+        let mut seen = vec![None; d.entries().len()];
+        let mut stack = Vec::new();
+        for (i, c) in components.iter_mut().enumerate() {
+            let m = &maps.components[i];
+            match m.custom {
+                None => {}
+                Some(CustomComponent::Keccak) => {
+                    // The committed Keccak input, midpoint and output are separate
+                    // states. Its only tuple is the fixed right port installed by the key.
+                    c.witness_bits = keccak::STATES.len() * keccak::BITS;
+                    c.io_bits = d.get(m.right.matrix()).dimensions().0;
+                }
+            }
+            total.witness_bits += c.witness_bits;
+            total.io_bits += c.io_bits;
+            total.boolean_targets += c.boolean_targets;
+            total.field_targets += c.field_targets;
+
+            // Visit the DAG once per component, even when a block is placed
+            // repeatedly or shared by different channels. Never expand it.
+            stack.extend(IMAGES.map(|image| m.map(image).matrix()));
+            while let Some(id) = stack.pop() {
+                let previous = seen[d.index(id)].replace(i);
+                if previous == Some(i) {
+                    continue;
+                }
+                let ops = match d.get(id) {
+                    Matrix::Binary { entries, .. } => entries.len(),
+                    Matrix::MulPower(_) => 1,
+                    Matrix::Sum { terms, .. } => {
+                        stack.extend(terms.iter().map(|t| t.matrix));
+                        terms.len()
+                    }
+                };
+                c.vspark_ops += ops;
+                if previous.is_none() {
+                    total.vspark_ops += ops;
+                }
+            }
+        }
+        Self { components, total }
+    }
+}
+
+/// Calls in component ID order, including components with zero calls.
+pub struct ExecutionStats<'a> {
+    components: &'a [ComponentStats],
+    pub counts: &'a [u32],
+}
+
+impl ExecutionStats<'_> {
+    /// Component ID, symbol and number of calls, in registry order.
+    pub fn calls(&self) -> impl ExactSizeIterator<Item = (usize, &'static str, u32)> + '_ {
+        self.components
+            .iter()
+            .zip(self.counts)
+            .enumerate()
+            .map(|(id, (component, &count))| (id, component.name, count))
+    }
+}
+
+impl Verifier {
+    /// Exact DSL sizes are unavailable from a bare list of sparse entries.
+    pub fn program_stats(&self) -> Result<&ProgramStats> {
+        self.matrix()
+            .program_stats()
+            .ok_or_else(|| Error::Description("this key has no component layout statistics".into()))
+    }
+
+    /// Pass the component counts from the statement or a fixed root proof.
+    pub fn execution_stats<'a>(&'a self, counts: &'a [u32]) -> Result<ExecutionStats<'a>> {
+        let components = &self.program_stats()?.components;
+        ensure(
+            counts.len() == components.len(),
+            "execution component counts",
+        )?;
+        Ok(ExecutionStats { components, counts })
+    }
+}
+
+impl Display for ProgramStats {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        writeln!(
+            f,
+            "id\tcomponent\twitness_bits\tio_bits\tboolean_targets\tfield_targets\tvspark_ops"
+        )?;
+        let mut row = |id: &dyn Display, c: &ComponentStats| {
+            writeln!(
+                f,
+                "{id}\t{}\t{}\t{}\t{}\t{}\t{}",
+                c.name, c.witness_bits, c.io_bits, c.boolean_targets, c.field_targets, c.vspark_ops
+            )
+        };
+        for (i, c) in self.components.iter().enumerate() {
+            row(&i, c)?;
+        }
+        row(&"-", &self.total)
+    }
+}
+
+impl Display for ExecutionStats<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        writeln!(f, "id\tcomponent\tcalls")?;
+        for (i, name, count) in self.calls() {
+            writeln!(f, "{i}\t{name}\t{count}")?;
+        }
+        Ok(())
+    }
+}

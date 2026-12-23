@@ -1,46 +1,30 @@
 //! Single-layer XMSS application. The verifier receives only public claims
 //! and the component counts. The signature stays in the execution state.
-use lean_xmss::{
-    LeanXmssSignature,
-    internals::{sig_chain_values, sig_path, sig_randomizer},
-};
-use program::{Target, signature::Signature};
+mod input;
+use input::signature;
+pub use input::{Claim, Input};
+use program::Target;
 use rcs::{Statement, Verifier, dsl::build::Program, verifier::Profile};
 
 pub mod fixture;
 
-#[derive(Clone)]
-pub struct Claim {
-    pub public_key: [u8; 32],
-    pub message: [u8; 32],
-}
-impl Claim {
-    pub fn words(&self) -> [u64; 8] {
-        let parts = [&self.public_key, &self.message];
-        std::array::from_fn(|i| u64::from_le_bytes(parts[i / 4].as_chunks::<8>().0[i % 4]))
-    }
-}
-
-pub type Input = (Claim, LeanXmssSignature);
+const _: () = {
+    use rcs::programs::ranges::{PERM, SHORT_HASH, XMSS_COMPONENTS, XMSS_ENTRY};
+    assert!(wg1::COMPONENT_IDS.len() == XMSS_COMPONENTS);
+    assert!(wg1::id!(program::verify) == XMSS_ENTRY as usize);
+    assert!(wg1::id!(program::short_hash) == SHORT_HASH);
+    assert!(wg1::id!(rcs::dsl::build::custom::keccak) == PERM);
+};
 
 pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     let built = Target::build();
     built
         .install_extraction(&affine_kernels::extract().expect("affine extraction"))
         .expect("generated kernels match program");
-    Verifier::new(built.lower_sparse(profile)?)
+    Verifier::vspark(&built, profile)
 }
 
-fn signature(sig: &LeanXmssSignature) -> Signature {
-    Signature {
-        index: sig.leaf_index(),
-        randomizer: u128::from_le_bytes(*sig_randomizer(sig)),
-        chains: sig_chain_values(sig).map(u128::from_le_bytes),
-        path: sig_path(sig).map(u128::from_le_bytes),
-    }
-}
-
-/// Reuse discovery storage and the nine images across independent proofs.
+/// Reuse discovery storage and image buffers across independent proofs.
 #[derive(Default)]
 pub struct WitnessGenerator {
     groups: Vec<wg2::Records>,
@@ -95,6 +79,34 @@ pub fn images(w: &wg2::Witness) -> rcs::verifier::Wg2<'_> {
         components: &w.components,
         images: &w.images,
         tuple_bits: &wg2::TUPLE_BITS,
+    }
+}
+
+#[test]
+fn path_passes_the_context_once_per_chunk() {
+    let (claim, sig) = fixture::known_answer();
+    let words = claim.words();
+    let mut state = signature(&sig);
+    let index = state.index;
+    let (records, []) = wg1::wg1(&mut state, &words);
+    let path = wg1::id!(program::path);
+    let last = wg1::id!(program::check_root);
+    let chunks = records
+        .iter()
+        .filter(|r| r.component == path || r.component == last)
+        .collect::<Vec<_>>();
+    assert_eq!(chunks.len() * program::PATH_CHUNK, 32);
+    for (i, record) in chunks.iter().enumerate() {
+        let height = i * program::PATH_CHUNK;
+        assert_eq!(
+            record.component,
+            if i + 1 == chunks.len() { last } else { path }
+        );
+        let args = record.inputs();
+        assert_eq!(&args[..2], &words[..2]); // public root
+        assert_eq!(&args[4..6], &words[2..4]); // public parameter
+        assert_eq!(args[6], u64::from(index >> height));
+        assert_eq!(args[7], height as u64);
     }
 }
 

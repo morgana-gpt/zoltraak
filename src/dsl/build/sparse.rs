@@ -1,6 +1,6 @@
 //! Lower finalized affine maps to the verifier's sparse tensor.
 use super::{BuiltComponent, BuiltProgram, CustomComponent, Image, TargetUN, vspark};
-use crate::verifier::{Channel, Component, Entry, Profile, Program, View};
+use crate::verifier::{Channel, Component, ComponentStats, Entry, Profile, Program};
 use crate::{Error, Result};
 use std::collections::BTreeMap;
 
@@ -17,19 +17,9 @@ fn index(n: usize) -> Result<u32> {
 }
 
 impl BuiltProgram {
-    /// Call after installing affine extraction. Registry order fixes component
-    /// IDs. The execution root and WG1 outputs do not create public tuples.
-    pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
-        if let Some(d) = self
-            .binary_definitions()
-            .iter()
-            .find(|d| d.extracted.get().is_none())
-        {
-            return Err(Error::Description(format!(
-                "missing affine extraction for {}",
-                d.native.path
-            )));
-        }
+    /// Only the physical dimensions and component metadata enter a recursive
+    /// key's fixed point. Materialize the linear map once, after convergence.
+    pub(crate) fn layout(&self, profile: Profile) -> Result<Program> {
         let tuple_words = self
             .components
             .iter()
@@ -64,8 +54,6 @@ impl BuiltProgram {
                 program.input_bits = program.input_bits.max(13);
                 program.output_bits = program.output_bits.max(word_bits);
                 program.components.push(Component {
-                    view: View::Bit,
-                    boolean_words: None,
                     keccak: true,
                     slots: [0, 1],
                 });
@@ -79,43 +67,130 @@ impl BuiltProgram {
                 .max(axis_bits(c.field.layout.bits / 128))
                 .max(axis_bits(left.max(right)) + word_bits);
             // Field operands are linear combinations of the same witness bits.
-            // In a mixed frame the bit prefix covers the entire physical frame.
             program.components.push(Component {
-                view: View::Bit,
-                boolean_words: (c.field.layout.bits != 0)
-                    .then(|| index(c.witness.stride_words))
-                    .transpose()?,
                 keccak: false,
                 slots: [index(left)?, index(right)?],
             });
         }
         // Validate the axis bounds before narrowing any row or column to u32.
         program.validate()?;
-        for (id, c) in self.components.iter().enumerate() {
-            if c.custom.is_some() {
-                continue;
-            }
-            let component = index(id)?;
-            vspark::map_images(c, |image, map| {
-                let channel = match image {
-                    Image::Boolean(i) => [Channel::BitA, Channel::BitB, Channel::BitC][i],
-                    Image::Field(i) => [Channel::A, Channel::B, Channel::C][i],
-                    Image::Left => Channel::Left,
-                    Image::Right => Channel::Right,
-                };
-                emit_image(c, image, &map, word_bits, |row, column, coefficient| {
-                    program.tensor.push(Entry {
-                        channel,
-                        row: row as u32,
-                        column: column.map(|i| i as u32),
-                        component,
-                        coefficient,
-                    });
-                });
-            });
-        }
+        Ok(program)
+    }
+
+    /// Call after installing affine extraction. Registry order fixes component
+    /// IDs. The execution root and WG1 outputs do not create public tuples.
+    pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
+        let mut program = self.sparse_layout(profile)?;
+        self.sparse_images(None, tensor_writer(&mut program))?;
         program.validate()?;
         Ok(program)
+    }
+
+    pub(crate) fn lower_key(
+        &self,
+        profile: Profile,
+    ) -> Result<(Program, vspark::ProgramMatrices, Vec<ComponentStats>)> {
+        let mut program = self.sparse_layout(profile)?;
+        let mut sizes: Vec<_> = self
+            .components
+            .iter()
+            .zip(&self.symbols)
+            .map(|(c, &name)| {
+                // Witness slots are independent variables, including a slot
+                // unused by all gates. Only the final allocation tail is padding.
+                let witness_bits = c
+                    .witnesses()
+                    .flat_map(|w| c.witness.parts(w.location))
+                    .map(|p| p.offset + p.bits)
+                    .max()
+                    .unwrap_or(0);
+                ComponentStats {
+                    name,
+                    witness_bits,
+                    ..Default::default()
+                }
+            })
+            .collect();
+        let maps = {
+            let mut emit = tensor_writer(&mut program);
+            self.checked_recursive(|id, c, image, map| {
+                let row = &mut sizes[id];
+                match image {
+                    Image::Boolean(_) => {
+                        row.boolean_targets = row
+                            .boolean_targets
+                            .max(map.live_bits(0, c.boolean.layout.bits))
+                    }
+                    Image::Field(_) => {
+                        row.field_targets = row
+                            .field_targets
+                            .max(map.live_bits(0, c.field.layout.bits).div_ceil(128))
+                    }
+                    Image::Left | Image::Right => {
+                        for (start, bits) in c.tuple_ranges(image) {
+                            row.io_bits += map.live_bits(start, bits);
+                        }
+                    }
+                }
+                if cfg!(feature = "prover") {
+                    emit(id, c, image, map);
+                }
+            })?
+        };
+        program.validate()?;
+        Ok((program, maps, sizes))
+    }
+
+    fn sparse_layout(&self, profile: Profile) -> Result<Program> {
+        if let Some(d) = self
+            .binary_definitions()
+            .iter()
+            .find(|d| d.extracted.get().is_none())
+        {
+            return Err(Error::Description(format!(
+                "missing affine extraction for {}",
+                d.native.path
+            )));
+        }
+        index(self.components.len())?;
+        self.layout(profile)
+    }
+}
+
+fn tensor_writer(
+    program: &mut Program,
+) -> impl FnMut(usize, &BuiltComponent, Image, &vspark::Transform) {
+    let word_bits = axis_bits(program.tuple_words as usize);
+    move |id, c, image, map| {
+        if c.custom.is_some() {
+            return;
+        }
+        let channel = match image {
+            Image::Boolean(i) => [Channel::BitA, Channel::BitB, Channel::BitC][i],
+            Image::Field(i) => [Channel::A, Channel::B, Channel::C][i],
+            Image::Left => Channel::Left,
+            Image::Right => Channel::Right,
+        };
+        emit_image(c, image, map, word_bits, |row, column, coefficient| {
+            program.tensor.push(Entry {
+                channel,
+                row: row as u32,
+                column: column.map(|i| i as u32),
+                component: id as u32,
+                coefficient,
+            });
+        });
+    }
+}
+
+impl BuiltComponent {
+    // WG2 concatenates tuples bit-tight. Each verifier slot independently
+    // zero-extends the high end, including the last partial word.
+    pub(crate) fn tuple_ranges(&self, image: Image) -> impl Iterator<Item = (usize, usize)> + '_ {
+        let side = &self.permutation[usize::from(image == Image::Right)];
+        side.tuples
+            .iter()
+            .map(|tuple| (side.layout.offset(tuple[0].location), tuple_bits(tuple)))
     }
 }
 
@@ -152,12 +227,7 @@ fn emit_image(
             }
         }
         Image::Left | Image::Right => {
-            let side = &c.permutation[usize::from(image == Image::Right)];
-            for (slot, tuple) in side.tuples.iter().enumerate() {
-                // WG2 concatenates tuples bit-tight. Each verifier slot starts
-                // at a fresh word and implicitly zero-extends its last limb.
-                let start = side.layout.offset(tuple[0].location);
-                let bits = tuple_bits(tuple);
+            for (slot, (start, bits)) in c.tuple_ranges(image).enumerate() {
                 for i in 0..bits.div_ceil(64) {
                     row(
                         (slot << word_bits) + i,

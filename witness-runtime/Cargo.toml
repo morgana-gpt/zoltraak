@@ -6,7 +6,6 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [features]
-legacy-dsl = []
 field = ["dep:leanvm_verifier"]
 fast-field = ["dep:primitives"]
 keccak = ["dep:keccak256", "dep:tracing"]

@@ -1,7 +1,6 @@
 # Writing programs with `dsl::build`
 
-Use the [affine builder](build/mod.rs) for new programs. The
-[legacy word DSL](legacy/README.md) is available with `--features legacy-dsl`.
+Build the components and their witness generators from the same affine program.
 
 ## Standalone witness generation
 
@@ -218,7 +217,7 @@ target and appears in the constrained tuple. WG1 checks lane widths
 against the selected component. Each target must have one agreed tuple
 encoding across the program.
 
-Using `call_sync` or `invoke_sync` selects direct Rust calls for the
+Using `call_sync`, `invoke_sync` or `finish_loop` selects direct Rust calls for the
 whole program. Each child records its inputs and stateful advice before
 its parent completes. Stateful advice takes `&mut State`. Keep nesting
 bounded by the Rust stack and parallelize independent roots in the
@@ -256,6 +255,55 @@ retains record capacity and passing `Some(previous_witness)` to
 `write_groups` reuses each image whose word count still matches.
 Every call runs again and every output word is overwritten.
 
+### Post-test loops
+
+A loop is a component. Its authenticated arguments hold the context for
+one iteration. End the body with `finish_loop(again, next, (target, args))`
+in place of `wtns_return([])`. The body runs once before testing `again`.
+
+- If `again` is one, execute the same component with `next`. Its lane count and
+  widths must match the context exactly.
+- If `again` is zero, call `target` once with `args`. This call can have a different
+  arity and different widths. Both paths pass values forward as arguments
+  and have no return lanes.
+
+For example, start the following component with a 16-bit word and a
+five-bit count of zero. It counts trailing ones and passes the count to
+`done`. Even an all-ones input reaches a zero low bit after 16 shifts.
+
+```rust,ignore
+use rcs::dsl::build::{helpers::checked_add, primitives::{shift_down, split}, *};
+
+#[component(wtns_inputs = [16, 5])]
+fn step(b: &mut Builder) {
+    let x = b.wtns_input(0);
+    let count = b.wtns_input(1);
+    let (again, _) = b.apply(split, (x, 1));
+    let shifted = b.apply(shift_down, (x, 1));
+    let one = b.constant(5, &[1]);
+    let next = checked_add(b, count, one);
+    b.finish_loop(again, &[shifted, next], (id!(done), &[count]));
+}
+
+#[component(wtns_inputs = [5])]
+fn done(b: &mut Builder) {
+    b.wtns_return([]);
+}
+```
+
+WG1 records each step and reuses the same stack frame for the next iteration.
+The exit goes through the ordinary dispatcher with its native argument widths.
+Choose a condition that eventually clears. WG1 imposes no iteration limit.
+
+The circuit encodes each complete call according to `CallConvention`, extends
+the shorter tuple with high zeros, and selects one outgoing tuple. This
+preserves the position of a tag even when it follows a variable-length
+payload. A custom convention must distinguish valid calls after padding.
+The loop uses one component instance per step. Its context includes any
+captured values that the next step needs.
+
+See [src/dsl/build/sequential.rs:56-89](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/src/dsl/build/sequential.rs#L56-L89) and the generated witness test in [tests/wg1/check_loops.rs:13-53](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/tests/wg1/check_loops.rs#L13-L53).
+
 ## Custom components
 
 Register [`custom::keccak`](build/custom.rs) and call
@@ -272,8 +320,19 @@ frame layout and a corresponding verifier relation. Keccak is currently
 the only supported kind.
 
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
-affine extraction, call `lower_sparse`, pack WG2 frames with `pack_wg2`
+affine extraction, call `Verifier::vspark`, pack WG2 frames with `pack_wg2`
 and pass all nine buffers to `Verifier::prove_wg2` for RS64.
+
+## Bit selection
+
+Use `helpers::select(b, flag, yes, no)` for two equal-width values and a
+one-bit affine flag. It returns `yes` for one and `no` for zero. Identical
+handles, constant flags and pairs of literal values need no product row.
+Other selections use one Boolean product per bit.
+
+Use `helpers::conditional_swap(b, flag, x, y)` when both outputs are needed.
+A single masked difference updates both words. This keeps the product
+cost of a swap between two variable words equal to one selection. See [src/dsl/build/helpers/select.rs:23-74](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/src/dsl/build/helpers/select.rs#L23-L74).
 
 ## Unsigned arithmetic
 
@@ -1052,8 +1111,8 @@ allocates temporary buffers and runs independently of WG1.
 
 ### Sparse verifier input
 
-After affine extraction, lower the eight images of each component into
-the verifier's sparse tensor. The source columns are bits of the same
+For an explicit naive key, lower the eight images of each component into
+a sparse tensor. The source columns are bits of the same
 physical witness that WG2 writes. Each Boolean row occupies one bit and
 each field row uses the two limbs of one extension field element.
 
@@ -1112,10 +1171,38 @@ even across components. Only repetitions aligned to the chosen subdivision
 are discovered. The final pass folds single-use automatic sums into their
 parents while retaining scope boundaries, image roots and field multipliers.
 
+For a 64-bit field multiplier, the recursive builder groups basis powers
+into six-bit windows. Once two constants share a window at the same
+position, its partial sum can be stored once. A window used only once
+is inlined. The flat and scoped builders keep each multiplier as one sum.
+See [src/dsl/build/vspark/subdivide.rs:7-40](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/subdivide.rs#L7-L40)
+and the [program sizes](../../docs/benchmarks/recursion-components.md#static-sizes).
+
 After affine extraction, compare three descriptions of the same physical
 layout with `built.lower_vspark_flat()`, `built.lower_vspark_scoped()` and
 `built.lower_vspark()`. The first places leaves directly, the second follows
 explicit groups, and the third also discovers repeated regions recursively.
+Code generation and verifier key construction use the recursive form.
+All three builders check the final graphs against the naive sparse maps,
+one image at a time. They compare the dimensions, every coefficient and
+the affine constant. A mismatch stops construction.
+
+The V-SPARK key binds the final dictionary, affine roots, constants and
+tensor windows to Fiat–Shamir. The [protocol](../../docs/protocol.txt)
+specifies the Keccak encoding. An explicit naive key for the same tensor
+has its own ID. To compare the two, evaluate both matrices at the same
+point and verify each proof with its original key.
+
+When folding, the prover reuses intermediate matrix images and chooses
+equality table widths separately for the forward and transpose products.
+[src/verifier/vspark.rs:144-148](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark.rs#L144-L148) exposes the chosen widths.
+The widths depend on the requested prefixes and leave the key digest
+unchanged. See [fold measurements](../../docs/benchmarks/recursion-components.md#inside-the-fold).
+
+Verifier-only builds discard the checked sparse images as they go. With
+the prover feature, the key also keeps sparse entries to reconstruct
+witness images when a caller supplies only packed frames.
+
 The overhead benchmark times reference evaluation of all eight images for
 every instance in a trace. Construction and loading are outside the timer.
 

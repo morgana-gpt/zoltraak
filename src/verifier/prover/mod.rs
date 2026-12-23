@@ -7,6 +7,9 @@ pub use generated::Wg2;
 mod layer;
 mod open;
 mod pack;
+#[cfg(feature = "recursion")]
+pub(crate) use pack::wg2_frames;
+#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
 pub use pack::{pack_frames, pack_wg2};
 mod poly;
@@ -16,7 +19,8 @@ mod tables;
 mod tiles;
 use super::{shape::Shape, *};
 use crate::transcript::grinding_bits;
-pub(super) use fold::FoldMatrices;
+pub(super) use fold::FoldAxes;
+pub use fold::{FoldProfile, MatrixProfile};
 use primitives::{
     field::{F64, F128},
     multilinear::eq_table,
@@ -50,7 +54,18 @@ impl Verifier {
         words: Vec<u64>,
         wg2: Wg2<'_>,
     ) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(wg2))
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(&[wg2]))
+    }
+
+    #[cfg(feature = "recursion")]
+    pub(crate) fn prove_wg2_parts(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        batches: &[Wg2<'_>],
+    ) -> Result<Proof> {
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(batches))
     }
 
     fn prove_words(
@@ -58,17 +73,15 @@ impl Verifier {
         st: &Statement,
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
-        wg2: Option<Wg2<'_>>,
+        wg2: Option<&[Wg2<'_>]>,
     ) -> Result<Proof> {
         let s = Shape::new(self, st, header)?;
-        if let Some(w) = wg2 {
-            w.validate(&s)?;
-        }
+        let generated = wg2.map(|batches| Wg2::collect(batches, &s)).transpose()?;
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
-        let parts = tracing::info_span!("Tiled scatter and linear maps")
-            .in_scope(|| tables::scatter(&s, &words, wg2));
+        let (parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
+            .in_scope(|| tables::scatter(&s, &words, generated.as_deref()));
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
         let written = stack_words(live, s.stack);
@@ -90,7 +103,7 @@ impl Verifier {
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
-            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix));
+            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix, maps));
         let r = tracing::info_span!("Tiled universal contraction")
             .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
         drop(parts);

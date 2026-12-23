@@ -1,7 +1,7 @@
 use super::*;
 use shape::{blocks, log, offset};
 /// Pack ordinary per-instance frames into aligned dyadic tiles. Source offsets
-/// count bits in the shared commitment, including for native frames.
+/// count bits in the shared commitment.
 pub fn pack_frames(program: &Program, frames: &[Vec<Vec<u64>>]) -> Result<(Header, Vec<u64>)> {
     pack(program, frames, 0, None)
 }
@@ -15,9 +15,10 @@ pub(crate) struct KeccakInputBlocks {
 
 /// A recursive parent has to authenticate and evaluate every child descriptor.
 /// Spend up to 192 zero words to remove one, within the existing PCS domain.
+#[cfg(any(test, feature = "recursion", feature = "xmss-root"))]
 pub(crate) fn pack_recursive_frames(
     program: &Program,
-    frames: &[Vec<Vec<u64>>],
+    frames: &[Vec<impl std::ops::Deref<Target = [u64]> + Sync>],
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
     pack(program, frames, 192, keccak_input)
@@ -36,7 +37,7 @@ fn intervals(mut x: usize, end: usize) -> impl Iterator<Item = (usize, u8)> {
 }
 
 // Only a carry into a higher address bit can merge two existing tiles. Stop
-// at a view boundary or when the remaining commitment space is exhausted.
+// at a component boundary or when the remaining commitment space is exhausted.
 fn padded_end(
     start: usize,
     end: usize,
@@ -70,13 +71,20 @@ fn padded_end(
 }
 
 /// Read the component-major WG2 witness buffer without copying frame contents.
-/// The custom Keccak frame goes through the same checkpoint builder as legacy
-/// frames. Zero-width components still have a well-defined invocation count.
+/// Zero-width components still have a well-defined invocation count.
 pub fn pack_wg2(
     program: &Program,
     components: &[zoltraak_witness_runtime::allocation::ComponentRange],
     witness: &[u64],
 ) -> Result<(Header, Vec<u64>)> {
+    let frames = wg2_frames(components, witness)?;
+    pack(program, &frames, 0, None)
+}
+
+pub(crate) fn wg2_frames<'a>(
+    components: &[zoltraak_witness_runtime::allocation::ComponentRange],
+    witness: &'a [u64],
+) -> Result<Vec<Vec<&'a [u64]>>> {
     let mut frames = Vec::with_capacity(components.len());
     let mut next = 0;
     for c in components {
@@ -101,7 +109,7 @@ pub fn pack_wg2(
         next = end;
     }
     shape::ensure(next == witness.len(), "WG2 witness length")?;
-    pack(program, &frames, 0, None)
+    Ok(frames)
 }
 
 fn pack(
@@ -169,34 +177,21 @@ fn pack(
                     .split_off(25 * BLOCK)
             });
             keccak::STATES
-                .map(|start| (start, keccak::BITS, View::Bit))
+                .map(|start| (start / 64, keccak::BITS / 64))
                 .to_vec()
-        } else if let Some(prefix) = c.boolean_words {
-            let p = prefix as usize;
-            shape::ensure(words >= p, "mixed frame word count")?;
-            vec![(0, p * 64, View::Bit), (p * 64, words - p, View::Word)]
         } else {
-            vec![(
-                0,
-                words
-                    .checked_mul(if c.view == View::Bit { 64 } else { 1 })
-                    .ok_or(crate::Error::Statement("tiled frame width"))?,
-                c.view,
-            )]
+            vec![(0, words)]
         };
-        for (start, len, view) in ranges {
-            shape::ensure(start + len <= width, "tiled frame width")?;
+        for (start, len) in ranges {
             if len == 0 {
                 continue;
             }
-            let shift = if view == View::Bit { 6 } else { 0 };
-            let end = (start + len) >> shift;
-            let start = start >> shift;
-            let limit = if c.keccak || (view == View::Bit && c.boolean_words.is_some()) {
-                end
-            } else {
-                width >> shift
-            };
+            shape::ensure(
+                len <= width / 64 && start <= width / 64 - len,
+                "tiled frame width",
+            )?;
+            let end = start + len;
+            let limit = if c.keccak { end } else { width / 64 };
             let first_tile = tiles.len();
             for (b, _) in blocks(n as u64) {
                 let instances = 1 << b;
@@ -206,8 +201,8 @@ fn pack(
                     tiles.push(Tile {
                         component: id as u32,
                         local: Interval {
-                            offset: (x << shift) as u64,
-                            free_bits: a + shift as u8,
+                            offset: (x * 64) as u64,
+                            free_bits: a + 6,
                         },
                         instance_bits: b as u8,
                         source_offset: 0,
@@ -215,7 +210,7 @@ fn pack(
                 };
                 if let Some(s) = &keccak_input
                     && c.keccak
-                    && (start << shift) == keccak::INPUT
+                    && start * 64 == keccak::INPUT
                     && s.instances & instances != 0
                 {
                     for &(lo, hi) in s.lanes {
@@ -230,12 +225,7 @@ fn pack(
                 .sort_unstable_by_key(|t| (t.local.offset, std::cmp::Reverse(t.instance_bits)));
         }
     }
-    let word_log = |t: &Tile| {
-        u32::from(t.local.free_bits + t.instance_bits)
-            - 6 * u32::from(
-                program.components[t.component as usize].view_at(t.local.offset) == View::Bit,
-            )
-    };
+    let word_log = |t: &Tile| t.local.free_bits + t.instance_bits - 6;
     tiles.sort_by_key(|t| std::cmp::Reverse(word_log(t)));
     let mut total = 0;
     for t in &mut tiles {
@@ -266,12 +256,8 @@ fn pack(
         let y = offset(rows.len() as u64, t.instance_bits as usize) as usize;
         let x = t.local.offset as usize;
         let component = &program.components[t.component as usize];
-        if component.view_at(t.local.offset) == View::Word || program.whole_word(t) {
-            let x = if program.whole_word(t) {
-                x / 64
-            } else {
-                x - 63 * component.boolean_words.unwrap_or(0) as usize
-            } + *first;
+        if program.whole_word(t) {
+            let x = x / 64 + *first;
             let live = rows[0].len().saturating_sub(x);
             for (j, col) in dst.chunks_exact_mut(n).take(live).enumerate() {
                 for (d, row) in col.iter_mut().zip(&rows[y..y + n]) {
@@ -299,9 +285,6 @@ fn pack(
             pack_bits(&mut dst[..live * n], n, |i, j| rows[y + i][lane + j]);
         }
     });
-    if program.profile.boolean == BooleanBackend::Rmfe16 {
-        ymax = ymax.max(4);
-    }
     Ok((
         Header {
             word_bits: word_bits as u8,
@@ -360,20 +343,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn coalescing_preserves_mixed_frames_and_stays_in_the_compact_domain() {
+    fn coalescing_preserves_packed_frames_and_stays_in_the_compact_domain() {
         let program = Program {
             profile: Profile::default(),
             input_bits: 10,
             output_bits: 0,
             tuple_words: 2,
-            components: [(View::Bit, None), (View::Bit, Some(2)), (View::Word, None)]
-                .map(|(view, boolean_words)| Component {
-                    view,
-                    boolean_words,
+            components: vec![
+                Component {
                     keccak: false,
-                    slots: [0, 0],
-                })
-                .to_vec(),
+                    slots: [0, 0]
+                };
+                3
+            ],
             tensor: vec![],
         };
         let frames: Vec<Vec<Vec<_>>> = [13, 9, 7]
@@ -398,29 +380,19 @@ mod tests {
             let c = t.component as usize;
             let n = 1 << t.instance_bits;
             let y = offset(frames[c].len() as u64, t.instance_bits as usize) as usize;
-            let prefix = program.components[c].boolean_words.unwrap_or(0) as usize;
             for j in 0..1 << t.local.free_bits {
                 let x = t.local.offset as usize + j;
                 for i in 0..n {
                     let addr = t.source_offset as usize + (j / 64 * n + i) * 64 + j % 64;
                     let row = &frames[c][y + i];
-                    let (actual, expected) =
-                        match program.components[t.component as usize].view_at(t.local.offset) {
-                            View::Bit => (
-                                source[addr / 64] >> (addr % 64) & 1,
-                                row.get(x / 64).map(|v| v >> (x % 64) & 1),
-                            ),
-                            View::Word => (
-                                source[(t.source_offset as usize >> 6) + j * n + i],
-                                row.get(x - 63 * prefix).copied(),
-                            ),
-                        };
+                    let actual = source[addr / 64] >> (addr % 64) & 1;
+                    let expected = row.get(x / 64).map(|v| v >> (x % 64) & 1);
                     assert_eq!(actual, expected.unwrap_or(0));
                     seen[c] += usize::from(expected.is_some());
                 }
             }
         }
-        assert_eq!(seen, [13 * 13 * 64, 9 * (2 * 64 + 11), 7 * 13]);
+        assert_eq!(seen, [13 * 13 * 64, 9 * 13 * 64, 7 * 13 * 64]);
         // Near a power of two the width that would save a descriptor may be unaffordable.
         assert_eq!(padded_end(0, 7, 16, 8, 192, 7), 7);
         assert_eq!(padded_end(0, 7, 16, 8, 192, 8), 8);

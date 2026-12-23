@@ -90,6 +90,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "recursion-program"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+ "xmss-program",
+]
+
+[[package]]
 name = "serde"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -249,6 +257,7 @@ dependencies = [
  "ping_pong-program",
  "ram-program",
  "rcs",
+ "recursion-program",
  "wg1-program",
  "xmss-program",
 ]

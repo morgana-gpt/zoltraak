@@ -1,15 +1,13 @@
 //! Packed products and field projections for the tiled prover.
 mod column_fold;
 pub(crate) use column_fold::BitColumnWeights;
-pub(crate) mod groups;
-mod products;
-pub(crate) use products::products;
 #[cfg(all(
     target_arch = "x86_64",
     target_feature = "avx2",
     target_feature = "pclmulqdq"
 ))]
 pub(crate) mod clmul;
+pub(crate) mod groups;
 #[cfg(all(
     target_arch = "x86_64",
     target_feature = "avx2",

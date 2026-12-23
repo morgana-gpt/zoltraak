@@ -14,7 +14,8 @@ default = ["prover", "rs64-gfni"]
 rs64-gfni = ["prover"]
 prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing"]
 profile-verifier = ["dep:tracing"]
-legacy-dsl = ["zoltraak-dsl-macros/legacy-dsl", "zoltraak-witness-runtime/legacy-dsl"]
+recursion = []
+xmss-root = []
 
 [dependencies]
 zoltraak-dsl-macros = { path = "dsl-macros" }
@@ -35,32 +36,6 @@ fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgan
 [profile.release]
 lto = "thin"
 codegen-units = 1
-
-# Preserve the original Cargo test targets for the word-based DSL.
-[[test]]
-name = "compiler"
-path = "tests/legacy/compiler.rs"
-required-features = ["legacy-dsl", "prover"]
-
-[[test]]
-name = "dsl"
-path = "tests/legacy/dsl.rs"
-required-features = ["legacy-dsl"]
-
-[[test]]
-name = "dsl2"
-path = "tests/legacy/dsl2.rs"
-required-features = ["legacy-dsl"]
-
-[[test]]
-name = "dsl2_scheduler"
-path = "tests/legacy/dsl2_scheduler.rs"
-required-features = ["legacy-dsl"]
-
-[[test]]
-name = "semantics"
-path = "tests/legacy/semantics.rs"
-required-features = ["legacy-dsl", "prover"]
 
 [[example]]
 name = "boolean"

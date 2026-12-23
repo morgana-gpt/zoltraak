@@ -1,7 +1,7 @@
 use super::*;
 use crate::transcript::{ONE, ZERO, eq_eval};
 use crate::verifier::{
-    Accumulator, Channel, ChildObligations, Component, Entry, Profile, TemplateClaim, View,
+    Accumulator, Channel, ChildObligations, Component, Entry, Profile, TemplateClaim,
     tensor::Operands,
 };
 
@@ -17,7 +17,7 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         coefficient,
     };
     let repeated = entry(Channel::A, u32::MAX, Some(9), 0, [5, 19]);
-    let key = Verifier::new(Program {
+    let key = Verifier::naive(Program {
         profile: Profile {
             x_max: 32,
             ..Profile::default()
@@ -27,14 +27,10 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         tuple_words: 1025,
         components: vec![
             Component {
-                boolean_words: None,
-                view: View::Word,
                 keccak: false,
                 slots: [2, 0],
             },
             Component {
-                boolean_words: None,
-                view: View::Bit,
                 keccak: false,
                 slots: [0, 0],
             },
@@ -55,7 +51,9 @@ fn sparse_wide_axes_and_independent_tuple_words() {
             .collect::<Vec<_>>()
     };
     let sum = |weight: &dyn Fn(&[E]) -> E| {
-        key.entries()
+        key.program()
+            .tensor
+            .iter()
             .map(|e| {
                 let source = e.column.map_or(1, |c| 2 * u128::from(c));
                 let column = (u128::from(e.component) << 33) | source;
@@ -100,8 +98,20 @@ fn sparse_wide_axes_and_independent_tuple_words() {
     }];
     let proof = key.prove_child_fold(&children).unwrap();
     let opening = key.fold_children(&children, &proof).unwrap();
-    assert_eq!(opening.tensor.value, sum(&|x| eq_eval(&opening.tensor.point, x)));
+    assert_eq!(
+        opening.tensor.value,
+        sum(&|x| eq_eval(&opening.tensor.point, x))
+    );
     key.decide_pair(&opening).unwrap();
+    // Repeated arbitrary points and a different inherited opening in the same batch.
+    let mut mixed = vec![children[0].clone(); 3];
+    mixed[1].inherited = key.empty_matrix_pair().unwrap();
+    let batch = key.prove_child_fold(&mixed).unwrap();
+    key.decide_pair(&key.fold_children(&mixed, &batch).unwrap())
+        .unwrap();
+    mixed[2].inherited.tensor.value += ONE;
+    assert!(key.fold_children(&mixed, &batch).is_err());
+
     children[0].inherited.tensor.value += ONE;
     assert!(key.fold_children(&children, &proof).is_err());
 }

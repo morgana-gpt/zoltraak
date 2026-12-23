@@ -76,6 +76,23 @@ impl Transform {
         out
     }
 
+    /// Last live bit within one target or tuple, after XOR cancellation.
+    /// Inspect the affine constant as well as the columns of each output word.
+    pub(in crate::dsl::build) fn live_bits(&self, start: usize, bits: usize) -> usize {
+        let end = start + bits;
+        for row in (start / 64..end.div_ceil(64)).rev() {
+            let mut mask = self.constant[row];
+            for (_, columns) in self.blocks.range((row, 0)..=(row, usize::MAX)) {
+                mask |= columns.iter().fold(0, |acc, &v| acc | v);
+            }
+            mask &= u64::MAX >> (64 - (end - row * 64).min(64));
+            if mask != 0 {
+                return (64 * (row + 1) - mask.leading_zeros() as usize).saturating_sub(start);
+            }
+        }
+        0
+    }
+
     /// Read a bit range as little-endian words. Contributions to the same
     /// word and source bit XOR together when a range starts mid-word.
     pub(in crate::dsl::build) fn visit_words(
@@ -101,6 +118,36 @@ impl Transform {
         });
     }
 
+    /// Cancel the final graph against the sparse columns used for naive
+    /// lowering. Work on one image at a time, including unaligned submatrices.
+    pub(super) fn matches(
+        mut self,
+        dict: &Dictionary,
+        map: &AffineMap,
+        size: (usize, usize),
+    ) -> bool {
+        if self.constant != map.constant() || dict.get(map.matrix()).dimensions() != size {
+            return false;
+        }
+        dict.column_blocks(map.matrix(), |col, row, columns| {
+            wiring::chunks(0, col, columns.len(), |src, dst, mask| {
+                let columns = &columns[src..src + mask.count_ones() as usize];
+                let shift = row % 64;
+                let block = self.block(row / 64, dst / 64);
+                for (v, &bits) in block[dst % 64..].iter_mut().zip(columns) {
+                    *v ^= bits << shift;
+                }
+                if shift != 0 && columns.iter().any(|bits| bits >> (64 - shift) != 0) {
+                    let next = self.block(row / 64 + 1, dst / 64);
+                    for (v, &bits) in next[dst % 64..].iter_mut().zip(columns) {
+                        *v ^= bits >> (64 - shift);
+                    }
+                }
+            });
+        });
+        self.blocks.values().all(|b| b.iter().all(|&v| v == 0))
+    }
+
     fn finish(
         self,
         rows: usize,
@@ -116,7 +163,7 @@ impl Transform {
             let (source, target) = (c * 64, r * 64);
             let height = (rows - target).min(64);
             let width = (cols - source).min(64);
-            let matrix = leaf(dict, height, &block[..width]);
+            let matrix = leaf(dict, mode, height, &block[..width]);
             terms.push(Term {
                 source,
                 target,
@@ -135,7 +182,12 @@ pub(super) fn sum(dict: &mut Dictionary, rows: usize, cols: usize, terms: Vec<Te
     }
 }
 
-pub(super) fn leaf(dict: &mut Dictionary, rows: usize, columns: &[u64]) -> MatrixId {
+pub(super) fn leaf(
+    dict: &mut Dictionary,
+    mode: &mut super::Mode,
+    rows: usize,
+    columns: &[u64],
+) -> MatrixId {
     // The image of 1 fixes the candidate. Verify all basis vectors before
     // representing this block by multiplication in K.
     if rows == 64
@@ -146,25 +198,7 @@ pub(super) fn leaf(dict: &mut Dictionary, rows: usize, columns: &[u64]) -> Matri
             .enumerate()
             .all(|(i, &v)| v == (K(columns[0]) * K(1 << i)).0)
     {
-        let mut mask = columns[0];
-        let mut terms = Vec::new();
-        while mask != 0 {
-            let matrix = dict.intern(Matrix::MulPower(mask.trailing_zeros()));
-            terms.push(Term {
-                source: 0,
-                target: 0,
-                matrix,
-            });
-            mask &= mask - 1;
-        }
-        if terms.len() == 1 {
-            return terms[0].matrix;
-        }
-        return dict.intern(Matrix::Sum {
-            rows,
-            cols: 64,
-            terms,
-        });
+        return mode.multiplier(dict, columns[0]);
     }
     // Traverse source columns and enumerate their set bits low to high.
     let mut entries = Vec::new();

@@ -1,6 +1,8 @@
 //! Functionals on the fixed theta/rho/pi matrix. Its two 11-bit axes
 //! enumerate output and input wires respectively, with zeros beyond wire 1599.
-use super::keccak::BITS;
+#[cfg(feature = "prover")]
+use super::F128;
+use super::{Matrix, keccak::BITS, shape::ensure};
 use crate::transcript::{ZERO, dot, eq_eval, eq_kernel};
 use crate::{E, Error, Result};
 
@@ -127,10 +129,42 @@ impl RoundMatrixClaim {
     }
 }
 
-pub(super) fn evaluate(point: &[E]) -> E {
-    let (out, input) = point.split_at(WIRE_BITS);
-    let transposed = leanvm_verifier::keccak::linear_transpose(&eq_kernel(out)[..BITS]);
-    dot(&transposed, &eq_kernel(input)[..BITS])
+/// Keccak's fixed theta/rho/pi map. Iota is handled by the round reduction.
+#[derive(Clone, Copy, Default)]
+pub struct KeccakMatrix;
+
+impl KeccakMatrix {
+    fn project(&self, rows: &[E], input: &[E]) -> E {
+        let transposed = leanvm_verifier::keccak::linear_transpose(rows);
+        dot(&transposed, &eq_kernel(input)[..BITS])
+    }
+}
+
+impl Matrix for KeccakMatrix {
+    fn eval(&self, point: &[E]) -> Result<E> {
+        ensure(point.len() == MATRIX_BITS, "Keccak matrix point dimension")?;
+        let (out, input) = point.split_at(WIRE_BITS);
+        Ok(self.project(&eq_kernel(out)[..BITS], input))
+    }
+
+    #[cfg(feature = "prover")]
+    fn support(&self) -> (&[u128], &[u128]) {
+        static WIRES: std::sync::LazyLock<[u128; BITS]> =
+            std::sync::LazyLock::new(|| std::array::from_fn(|i| i as u128));
+        (&WIRES[..], &WIRES[..])
+    }
+
+    #[cfg(feature = "prover")]
+    fn forward(&self, columns: &[F128]) -> Vec<F128> {
+        let mut out = vec![F128::ZERO; BITS];
+        keccak256::positions::linear(columns, &mut out, |a, b| a + b);
+        out
+    }
+
+    #[cfg(feature = "prover")]
+    fn backward(&self, rows: &[F128]) -> Vec<F128> {
+        leanvm_verifier::keccak::linear_transpose(rows)
+    }
 }
 
 /// Witness for the recursive round circuit. Each coordinate stores the
@@ -200,8 +234,7 @@ impl Projections<'_> {
                 .get(self.claims.len())
                 .ok_or(Error::Statement("missing Keccak matrix value"))?
         } else {
-            let dense = leanvm_verifier::keccak::linear_transpose(&w.full());
-            dot(&dense, &eq_kernel(point)[..BITS])
+            KeccakMatrix.project(&w.full(), point)
         };
         self.claims.push(RoundMatrixClaim {
             output: w.output,
@@ -217,6 +250,35 @@ impl Projections<'_> {
 mod tests {
     use super::*;
     use crate::transcript::ONE;
+    #[test]
+    fn matrix_point_matches_wire_images() {
+        let map: &dyn Matrix = &KeccakMatrix;
+        let point: [E; MATRIX_BITS] =
+            std::array::from_fn(|i| E::new(23 * i as u64 + 2, i as u64 + 5));
+        let rows = &eq_kernel(&point[..WIRE_BITS])[..BITS];
+        let cols = &eq_kernel(&point[WIRE_BITS..])[..BITS];
+        let mut forward = vec![ZERO; BITS];
+        let mut backward = vec![ZERO; BITS];
+        for (j, &x) in cols.iter().enumerate() {
+            for i in image(j) {
+                forward[i] += x;
+                backward[j] += rows[i];
+            }
+        }
+        assert_eq!(map.eval(&point).unwrap(), dot(rows, &forward));
+        assert_eq!(dot(rows, &forward), dot(cols, &backward));
+        assert!(map.eval(&point[1..]).is_err());
+        #[cfg(feature = "prover")]
+        {
+            use crate::verifier::prover::native_point;
+            let (r, c) = map.support();
+            assert_eq!(r, c);
+            assert!(r.iter().copied().eq(0..BITS as u128));
+            assert_eq!(map.forward(&native_point(cols)), native_point(&forward));
+            assert_eq!(map.backward(&native_point(rows)), native_point(&backward));
+        }
+    }
+
     #[test]
     fn iota_is_public_for_all_rounds_and_both_halves() {
         let point = std::array::from_fn(|i| E::new(0xa329 + 97 * i as u64, 0x91d + 73 * i as u64));

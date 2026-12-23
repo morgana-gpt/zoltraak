@@ -182,14 +182,14 @@ fn separate_rows<C: Config>(b: &mut Builder<C>, x: AffineUN, y: AffineUN, p: Aff
         b.assert_and(zero, zero, hi);
         return;
     }
-    let select = b.apply(super::shift::broadcast, (y, 0, n));
+    let select = b.apply(super::broadcast, (y, 0, n));
     let first = b.and(x, select);
     let bit = b.apply(bit_at, (lo, 0));
     let first_bit = b.apply(bit_at, (first, 0));
     b.assert_and(first_bit, first_bit, bit);
     let mut prev = b.apply(shift_down, (first, 1));
     for i in 1..n {
-        let select = b.apply(super::shift::broadcast, (y, i, n));
+        let select = b.apply(super::broadcast, (y, i, n));
         let row = b.and(x, select);
         let next = if i + 1 == n {
             hi
