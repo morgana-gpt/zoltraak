@@ -37,6 +37,7 @@ enum Step {
     Call(WordSource, Vec<WordSource>, usize),
     And(Expr, Expr),
     Mul(Expr, Expr),
+    MulBase(Expr, Expr),
     Inverse(Expr),
     Field(Expr, bool),
     Slice(WordSource, usize, usize),
@@ -45,9 +46,15 @@ enum Step {
 
 impl Builder {
     pub fn new(args: usize, results: usize) -> Self {
+        Self::with_args(&wires(0, args), results)
+    }
+
+    /// Specializations keep the same logical argument indices as the caller.
+    /// A literal is wired directly and occupies no private witness slot.
+    pub fn with_args(args: &[WordSource], results: usize) -> Self {
         let mut this = Self {
             b: Affine::new(&(), &[]),
-            args,
+            args: args.len(),
             results,
             words: vec![],
             steps: vec![],
@@ -55,22 +62,35 @@ impl Builder {
             left: vec![],
             right: vec![],
         };
-        this.inputs(args);
+        for (i, arg) in args.iter().enumerate() {
+            match arg {
+                W(j) if *j as usize == i => {
+                    this.input(64);
+                }
+                C(_) => {
+                    let x = this.wire(arg);
+                    this.push(x);
+                }
+                _ => panic!("expected a positional argument or a literal"),
+            }
+        }
         this
+    }
+    pub fn scoped<R>(&mut self, name: &'static str, build: impl FnOnce(&mut Self) -> R) -> R {
+        Affine::allocation_group_with(self, name, |b| &mut b.b, build)
     }
     fn push(&mut self, x: AffineUN) -> WordSource {
         let w = W(self.words.len().try_into().unwrap());
         self.words.push(x);
         w
     }
+    fn input(&mut self, bits: usize) -> WordSource {
+        self.allocations.push(self.words.len());
+        let x = self.b.private_input(bits);
+        self.push(x)
+    }
     fn inputs(&mut self, n: usize) -> Vec<WordSource> {
-        (0..n)
-            .map(|_| {
-                self.allocations.push(self.words.len());
-                let x = self.b.private_input(64);
-                self.push(x)
-            })
-            .collect()
+        (0..n).map(|_| self.input(64)).collect()
     }
     fn wire(&mut self, w: &WordSource) -> AffineUN {
         match *w {
@@ -153,16 +173,41 @@ impl Builder {
         no: &[WordSource],
     ) -> Vec<WordSource> {
         assert_eq!(yes.len(), no.len());
-        yes.iter()
-            .zip(no)
-            .map(|(x, y)| {
-                if x == y {
-                    return x.clone();
+        let pairable = flag.is_base() && !flag.0.terms.is_empty();
+        let mut out = Vec::with_capacity(yes.len());
+        for (x, y) in yes.chunks(2).zip(no.chunks(2)) {
+            // A base-field selector acts independently on the two limbs.
+            // Keep literal differences affine and identical words free.
+            if pairable
+                && x.len() == 2
+                && x.iter()
+                    .zip(y)
+                    .all(|(a, b)| a != b && !matches!((a, b), (C(_), C(_))))
+            {
+                let selected = self.select(flag.clone(), Expr::pair(x), Expr::pair(y));
+                out.extend(self.field(selected));
+            } else {
+                for (a, b) in x.iter().zip(y) {
+                    let selected = self.select(flag.clone(), Expr::word(a), Expr::word(b));
+                    out.push(self.base(selected));
                 }
-                let selected = self.select(flag.clone(), Expr::word(x), Expr::word(y));
-                self.base(selected)
-            })
-            .collect()
+            }
+        }
+        out
+    }
+    /// Switch a complete message to its idle tag and zero payload.
+    pub fn masked_port(&mut self, on: &Expr, tag: u64, idle: u64, data: &[WordSource]) -> Tuple {
+        if on.0.terms.is_empty() && on.0.constant == [1, 0] {
+            return port(tag, &[data]);
+        }
+        let active = on.clone().scale(E::new(tag ^ idle, 0));
+        let mut out = Vec::with_capacity(data.len() + 1);
+        out.push(self.base(active.add(&Expr::lit(E::new(idle, 0)))));
+        out.extend(self.select_words(on, data, &vec![C(0); data.len()]));
+        out
+    }
+    fn bit_wire(&mut self, x: AffineUN) -> AffineUN {
+        self.b.wire_sum(1, vec![], [(x, 0, 0, 1)])
     }
     pub fn mul(&mut self, a: Expr, c: Expr) -> Expr {
         if a.0.terms.is_empty() {
@@ -172,12 +217,14 @@ impl Builder {
             return a.scale(E::new(c.0.constant[0], c.0.constant[1]));
         }
         let bits = self.bit(&a) && self.bit(&c);
+        if !bits && a.is_base() && c.is_base() {
+            return Expr::word(&self.base_product(a, c, 64));
+        }
         let (x, y) = (self.expr(&a), self.expr(&c));
         self.allocations.push(self.words.len());
         if bits {
             self.steps.push(Step::And(a, c));
-            let x = self.b.wire_sum(1, vec![], [(x, 0, 0, 1)]);
-            let y = self.b.wire_sum(1, vec![], [(y, 0, 0, 1)]);
+            let (x, y) = (self.bit_wire(x), self.bit_wire(y));
             let z = self.b.and(x, y);
             Expr::word(&self.push(z))
         } else {
@@ -186,17 +233,36 @@ impl Builder {
             Expr::pair(&self.halves(z))
         }
     }
+    /// The same field row binds all 128 bits. Literal zeros above the
+    /// requested width enforce the bound without a second range check.
+    pub fn base_product(&mut self, a: Expr, c: Expr, width: usize) -> WordSource {
+        assert!(a.is_base() && c.is_base() && (1..=64).contains(&width));
+        let (x, y) = (self.expr(&a), self.expr(&c));
+        self.steps.push(Step::MulBase(a, c));
+        let product = self.input(width);
+        let wire = self.wire(&product);
+        let result = self.b.wire_sum(128, vec![], [(wire, 0, 0, width)]);
+        self.b.assert_field_mul(x, y, result);
+        product
+    }
     pub fn field(&mut self, a: Expr) -> Vec<WordSource> {
-        if a.0.terms.is_empty() {
-            return a.0.constant.into_iter().map(C).collect();
+        match (a.0.constant, a.0.terms.as_slice()) {
+            ([lo, hi], []) => return vec![C(lo), C(hi)],
+            ([0, 0], [(i, [1, 0]), (j, [0, 1])]) => return vec![W(*i), W(*j)],
+            _ => {}
         }
         let x = self.expr(&a);
         self.steps.push(Step::Field(a, true));
         self.halves(x)
     }
     pub fn base(&mut self, a: Expr) -> WordSource {
+        match (a.0.constant, &a.0.terms[..]) {
+            ([lo, 0], []) => return C(lo),
+            ([0, 0], [(i, [1, 0])]) => return W(*i),
+            _ => {}
+        }
         let x = self.expr(&a);
-        if a.0.constant[1] != 0 || a.0.terms.iter().any(|t| t.1[1] != 0) {
+        if !a.is_base() {
             self.zero_slice(x, 64, 64);
         }
         let n = if self.bit(&a) { 1 } else { 64 };
@@ -205,6 +271,9 @@ impl Builder {
         self.push(w)
     }
     pub fn zero(&mut self, a: Expr) {
+        if a.0.terms.is_empty() && a.0.constant == [0; 2] {
+            return;
+        }
         let w = self.expr(&a);
         if self.bit(&a) {
             self.zero_slice(w, 0, 1)
@@ -223,6 +292,10 @@ impl Builder {
         self.halves(inv);
         self.b.assert_field_mul(w, inv, one);
     }
+    pub fn zero_low(&mut self, w: &WordSource, n: usize) {
+        let x = self.wide(w);
+        self.zero_slice(x, 0, n);
+    }
     fn zero_slice(&mut self, x: AffineUN, start: usize, n: usize) {
         if n == 0 {
             return;
@@ -231,17 +304,41 @@ impl Builder {
         let zero = self.b.constant(n, &vec![0; n.div_ceil(64)]);
         self.b.assert_and(bits, bits, zero);
     }
+    pub fn zero_product(&mut self, a: Expr, c: Expr) {
+        self.assert_product(a, c, Expr::default());
+    }
+    /// When the result is already known, constrain it directly. This saves
+    /// the product witness and the separate row comparing it to the result.
     pub fn assert_product(&mut self, a: Expr, c: Expr, z: Expr) {
+        if a.0.terms.is_empty() || c.0.terms.is_empty() {
+            let v = self.mul(a, c);
+            self.zero(v.add(&z));
+            return;
+        }
         let (x, y, r) = (self.expr(&a), self.expr(&c), self.expr(&z));
-        self.b.assert_field_mul(x, y, r);
+        if self.bit(&a) && self.bit(&c) && self.bit(&z) {
+            let (x, y, r) = (self.bit_wire(x), self.bit_wire(y), self.bit_wire(r));
+            self.b.assert_and(x, y, r);
+        } else {
+            self.b.assert_field_mul(x, y, r);
+        }
     }
     pub fn same(&mut self, x: &[WordSource], y: &[WordSource]) {
         assert_eq!(x.len(), y.len());
+        let (x, tail_x) = x.as_chunks::<2>();
+        let (y, tail_y) = y.as_chunks::<2>();
         for (a, b) in x.iter().zip(y) {
+            self.zero(Expr::pair(a).add(&Expr::pair(b)));
+        }
+        if let ([a], [b]) = (tail_x, tail_y) {
             self.zero(Expr::word(a).add(&Expr::word(b)));
         }
     }
     pub fn unsigned(&mut self, w: &WordSource, n: usize) {
+        if let C(value) = w {
+            assert!(n >= 64 || value >> n == 0, "literal exceeds unsigned width");
+            return;
+        }
         let x = self.wire(w);
         if x.bits() > n {
             self.zero_slice(x, n, x.bits() - n);
@@ -256,6 +353,19 @@ impl Builder {
         let y = self.b.wire_sum(n, vec![], [(x, start, 0, n)]);
         self.steps.push(Step::Slice(w.clone(), start, n));
         self.push(y)
+    }
+    /// Extract a little-endian window of a challenge, joining
+    /// two slices only when the window straddles the limb boundary.
+    pub fn window(&mut self, w: &[WordSource], start: usize, n: usize) -> Expr {
+        assert!(n > 0 && n <= 64 && start + n <= w.len() * 64);
+        let (i, offset) = (start / 64, start % 64);
+        let lo = n.min(64 - offset);
+        let low = Expr::word(&self.slice(&w[i], offset, lo));
+        if lo == n {
+            return low;
+        }
+        let high = Expr::word(&self.slice(&w[i + 1], 0, n - lo));
+        low.add(&high.scale(E::new(1 << lo, 0)))
     }
     pub fn bits(&mut self, w: &WordSource, n: usize) -> Vec<Expr> {
         self.unsigned(w, n);
@@ -287,7 +397,7 @@ impl Builder {
     }
     pub fn add_width(&mut self, x: &WordSource, y: &WordSource, n: usize) -> WordSource {
         self.steps.push(Step::Sum(x.clone(), y.clone()));
-        let s = self.inputs(1).pop().unwrap();
+        let s = self.input(n);
         self.check_sum_width(x, y, &s, n);
         s
     }
@@ -327,6 +437,7 @@ impl Builder {
         let component = self.b.finish();
         let plan = witness::Plan::new(
             self.args,
+            self.words.len(),
             self.steps,
             self.allocations,
             &component,
@@ -561,6 +672,87 @@ mod tests {
         assert!(!accepts(0xffff_ffff, 1, 0));
         assert!(!accepts(0xffff_ffff, 1, 1 << 32));
         assert!(!accepts(0, 0, 1));
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn bounded_products_and_sums_enforce_the_full_result() {
+        let mut b = Builder::new(3, 2);
+        let p = b.base_product(Expr::word(&W(0)), Expr::word(&W(1)), 40);
+        let s = b.add_width(&p, &W(2), 40);
+        let mut assembly = Assembly::default();
+        let kernel = assembly.add("test", b.finish(None, vec![p, s]));
+        let program = assembly.finish();
+        let component = &program.components[1];
+        let max = (1u64 << 40) - 1;
+        for (x, y, z, valid) in [
+            (1, max, 0, true),
+            (1, max, 1, false),
+            (1, max + 1, 0, false),
+            (1 << 24, 1 << 9, 1, true),
+            (1 << 24, 1 << 16, 0, false),
+            (0, u64::MAX, max, true),
+        ] {
+            let (frame, result) = kernel.run(&[x, y, z], &[], |_, _| unreachable!()).unwrap();
+            if valid {
+                let p = (crate::K(x) * crate::K(y)).0;
+                assert_eq!(result, [p, p + z]);
+            }
+            let mut rows = [vec![]];
+            frame.emit(0, &mut rows);
+            assert_eq!(component.satisfies(&rows[0][0]), valid, "{x} {y} {z}");
+        }
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn masked_messages_keep_both_limbs_and_an_odd_tail() {
+        let mut b = Builder::with_args(&[W(0), C(9), W(2), W(3)], 4);
+        let on = b.bits(&W(0), 1).pop().unwrap();
+        let msg = b.masked_port(&on, 17, 21, &[W(2), W(3), C(9)]);
+        let mut assembly = Assembly::default();
+        let kernel = assembly.add("test", b.finish(None, msg));
+        let program = assembly.finish();
+        let component = &program.components[1];
+        let (lo, hi) = (u64::MAX, 1 << 63);
+        for (flag, expected) in [(0, [21, 0, 0, 0]), (1, [17, lo, hi, 9])] {
+            let (frame, result) = kernel
+                .run(&[flag, 9, lo, hi], &[], |_, _| unreachable!())
+                .unwrap();
+            assert_eq!(result, expected);
+            let mut rows = [vec![]];
+            frame.emit(0, &mut rows);
+            assert!(component.satisfies(&rows[0][0]));
+        }
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn windows_match_little_endian_bit_extraction() {
+        let cases = [
+            (0, 64),
+            (8, 23),
+            (60, 4),
+            (61, 5),
+            (32, 64),
+            (64, 64),
+            (99, 29),
+        ];
+        let mut b = Builder::new(2, cases.len());
+        let words = wires(0, 2);
+        let outputs = cases.map(|(start, n)| {
+            let part = b.window(&words, start, n);
+            b.base(part)
+        });
+        let kernel = Assembly::default().add("test", b.finish(None, outputs.to_vec()));
+        let x = 0xfedcba9876543210_0123456789abcdefu128;
+        let (_, result) = kernel
+            .run(&[x as u64, (x >> 64) as u64], &[], |_, _| unreachable!())
+            .unwrap();
+        assert_eq!(
+            result,
+            cases.map(|(start, n)| ((x >> start) & ((1u128 << n) - 1)) as u64)
+        );
     }
 
     #[cfg(feature = "prover")]

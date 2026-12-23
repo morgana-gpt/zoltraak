@@ -28,17 +28,7 @@ pub(super) const BEGIN: u64 = u64::from_le_bytes(*b"RCSfsbeg");
 pub(super) const FINISH: u64 = u64::from_le_bytes(*b"RCSfsend");
 
 pub(super) fn masked(b: &mut Builder, on: &Expr, tag: u64, data: &[WordSource]) -> Vec<WordSource> {
-    let tag = b.base(
-        on.clone()
-            .scale(E::new(tag ^ UNUSED, 0))
-            .add(&Expr::lit(E::new(UNUSED, 0))),
-    );
-    std::iter::once(tag)
-        .chain(data.iter().map(|w| {
-            let x = b.mul(on.clone(), Expr::word(w));
-            b.base(x)
-        }))
-        .collect()
+    b.masked_port(on, tag, UNUSED, data)
 }
 /// Disabled events return zero and preserve their predecessor. Their one
 /// dummy tuple cancels on the issuing component itself.
@@ -56,28 +46,20 @@ impl Cursor {
     pub fn io(&mut self, b: &mut Builder, on: Expr, observe: bool, bits: WordSource) -> Expr {
         let flag = b.base(on.clone());
         let old = self.at.clone();
-        let event = b.event(old.clone(), flag, observe, bits.clone());
+        let event = b.event(old.clone(), flag.clone(), observe, bits.clone());
         let disabled = on.clone().plus_one();
-        let unchanged = b.mul(
-            disabled.clone(),
-            Expr::word(&old).add(&Expr::word(&event[0])),
-        );
-        b.zero(unchanged);
+        let advance = Expr::word(&old).add(&Expr::word(&event[0]));
+        b.zero_product(disabled.clone(), advance.clone());
         let v = Expr::pair(&event[1..]);
-        let z = b.mul(disabled, v.clone());
-        b.zero(z);
-        let data = [
-            vec![
-                self.child.clone(),
-                old,
-                event[0].clone(),
-                C(u64::from(observe)),
-                bits,
-            ],
-            event[1..].to_vec(),
-        ]
-        .concat();
-        let msg = masked(b, &on, EVENT, &data);
+        b.zero_product(disabled, v.clone());
+        // A disabled event has zero value and zero position delta. Reuse
+        // those constraints when producing its all-zero idle payload.
+        let mut msg = masked(b, &on, EVENT, &[self.child.clone(), old.clone()]);
+        msg.push(b.base(Expr::word(&msg[2]).add(&advance)));
+        msg.push(if observe { flag } else { C(0) });
+        let grind = b.mul(on, Expr::word(&bits));
+        msg.push(b.base(grind));
+        msg.extend_from_slice(&event[1..]);
         b.left.push(msg);
         b.right.push(vec![C(UNUSED)]);
         self.at = event[0].clone();
@@ -108,26 +90,24 @@ fn start() -> Definition {
 fn block(fixed: Option<(u64, bool)>) -> Definition {
     // child, position, previous overflow flag, cap, number of ordinary
     // observations, is draw, grinding bits, observation slots, nonce.
-    let mut b = Builder::new(25, 0);
     let mut w = wires(0, 25);
     if let Some((observations, draw)) = fixed {
         w[12..15].clone_from_slice(&[C(observations), C(u64::from(draw)), C(0)]);
+        // The fixed schedules have no nonce and a known rate prefix.
+        w[15 + 2 * observations as usize..].fill(C(0));
     }
+    let mut b = Builder::with_args(&w, 0);
     let n = table(&mut b, &w[12], 3);
     b.zero(sum(&n[5..]));
     let draw = b.bits(&w[13], 1)[0].clone();
     let grind = table(&mut b, &w[14], 6);
     let nonce = grind[0].clone().plus_one();
     let overflow = draw.clone().plus_one();
-    let z = b.mul(overflow.clone(), n[4].clone().plus_one());
-    b.zero(z);
-    let z = b.mul(overflow.clone(), nonce.clone());
-    b.zero(z);
-    let z = b.mul(n[4].clone(), nonce.clone());
-    b.zero(z);
+    b.zero_product(overflow.clone(), n[4].clone().plus_one());
+    b.zero_product(overflow.clone(), nonce.clone());
+    b.zero_product(n[4].clone(), nonce.clone());
     let empty = b.mul(n[0].clone(), nonce.clone().plus_one());
-    let z = b.mul(Expr::word(&w[2]), empty);
-    b.zero(z);
+    b.zero_product(Expr::word(&w[2]), empty);
     b.right.push(port(STATE, &[&w[..12]]));
     let mut rate = vec![];
     let mut cur = w[1].clone();
@@ -166,8 +146,7 @@ fn block(fixed: Option<(u64, bool)>) -> Definition {
     let state = b.permute(rate);
     let bits = b.bits(&state[2], 64);
     for (j, v) in bits[..63].iter().enumerate() {
-        let z = b.mul(sum(&grind[j + 1..]), v.clone());
-        b.zero(z);
+        b.zero_product(sum(&grind[j + 1..]), v.clone());
     }
     let next = b.increment(&cur);
     let msg = masked(

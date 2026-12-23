@@ -49,8 +49,7 @@ fn root() -> Definition {
     let term = parameter(&mut b, &w[0], 6, D);
     let s = table(&mut b, &w[1], 5);
     for (j, v) in term.iter().enumerate() {
-        let z = b.mul(sum(&s[..=j]), v.clone());
-        b.zero(z);
+        b.zero_product(sum(&s[..=j]), v.clone());
     }
     let term = packed(&mut b, &term);
     send(
@@ -105,34 +104,30 @@ fn packet(rate: usize) -> Definition {
     };
     let sample = cur.io(&mut b, Expr::lit(ONE), false, grind);
     let words = b.field(sample);
-    let bits = words.iter().flat_map(|a| b.bits(a, 64)).collect::<Vec<_>>();
     let dep = table(&mut b, &w[2], 5);
     let rem = table(&mut b, &w[6], 8);
     let depths = depths(rate);
     let mut idx = w[5].clone();
     for j in 0..128 / depths[0] {
-        let valid = depths
-            .iter()
-            .copied()
-            .filter(|d| (j + 1) * d <= 128)
-            .collect::<Vec<_>>();
-        let avail = sum(&valid.iter().map(|d| dep[*d].clone()).collect::<Vec<_>>());
-        let live = b.mul(avail, sum(&rem[j + 1..]));
-        let mut x = Expr::default();
-        for d in valid {
-            let chunk = encode(&bits[j * d..(j + 1) * d], |k| 1 << k);
-            x = x.add(&b.mul(dep[d].clone(), chunk));
-        }
-        let x = b.base(x);
-        send(
-            &mut b,
-            live.clone(),
-            INDEX,
-            &[w[0].clone(), w[1].clone(), idx.clone(), x],
-        );
-        let next = b.increment(&idx);
-        let selected = b.select(live, Expr::word(&next), Expr::word(&idx));
-        idx = b.base(selected);
+        idx = b.scoped("whir.index", |b| {
+            let mut avail = Expr::default();
+            let mut x = Expr::default();
+            for &d in depths.iter().take_while(|&&d| (j + 1) * d <= 128) {
+                avail = avail.add(&dep[d]);
+                let chunk = b.window(&words, j * d, d);
+                x = x.add(&b.mul(dep[d].clone(), chunk));
+            }
+            let live = b.mul(avail, sum(&rem[j + 1..]));
+            let x = b.base(x);
+            send(
+                b,
+                live.clone(),
+                INDEX,
+                &[w[0].clone(), w[1].clone(), idx.clone(), x],
+            );
+            let step = b.base(live);
+            b.add32(&idx, &step)
+        });
     }
     b.left
         .push(port(POS, &[&w[..4], &[cur.at.clone(), idx.clone()]]));
@@ -350,15 +345,13 @@ fn level(ext: bool, rate: usize) -> Definition {
         let on = b.mul(last.clone(), sum(&shape.mu[j + 1..]));
         let (next, r) = gate::poly2(&mut b, &mut cur, claim, on.clone());
         claim = next;
-        let v = b.mul(on, r.clone().add(&suffix[j]));
-        b.zero(v);
+        b.zero_product(on, r.clone().add(&suffix[j]));
         tail.push(r);
     }
     let eq = b.eq_table(&tail);
     let final_open = b.dot(&low, &eq);
     let v = b.mul(weight, final_open).add(&claim);
-    let v = b.mul(last.clone(), v);
-    b.zero(v);
+    b.zero_product(last.clone(), v);
     send(&mut b, last, transcript::FINISH, &[w[0].clone(), cur.at]);
     b.finish(None, vec![])
 }

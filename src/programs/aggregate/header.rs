@@ -8,7 +8,7 @@ use super::field::Kernel;
 use super::field::{Assembly, Definition};
 use super::{
     child,
-    field::{Builder, Expr, port, wires},
+    field::{Builder, Expr, port, sum, wires},
     fold::Layout,
     sponge,
 };
@@ -47,10 +47,6 @@ fn expr_token(section: u64, index: &WordSource, offset: u64) -> Expr {
 fn token(b: &mut Builder, section: u64, index: &WordSource, offset: u64) -> WordSource {
     b.base(expr_token(section, index, offset))
 }
-fn mask(b: &mut Builder, flag: &Expr, v: &WordSource) -> WordSource {
-    let v = b.mul(flag.clone(), Expr::word(v));
-    b.base(v)
-}
 fn send(
     b: &mut Builder,
     family: u64,
@@ -62,14 +58,7 @@ fn send(
 ) {
     let values = [child.clone(), from, to, val];
     let tuple = if let Some(f) = flag {
-        let t = b.base(
-            f.clone()
-                .scale(E::new(family ^ IDLE, 0))
-                .add(&Expr::lit(E::new(IDLE, 0))),
-        );
-        std::iter::once(t)
-            .chain(values.iter().map(|v| mask(b, f, v)))
-            .collect()
+        b.masked_port(f, family, IDLE, &values)
     } else {
         port(family, &[&values])
     };
@@ -87,14 +76,8 @@ fn receive(
         .push(port(family, &[&[child.clone(), from, to, val]]));
 }
 fn bytes(b: &mut Builder, w: &WordSource, n: usize) -> Vec<WordSource> {
-    let bits = b.bits(w, 8 * n);
-    bits.chunks_exact(8)
-        .map(|v| {
-            b.base(v.iter().enumerate().fold(Expr::default(), |acc, (i, x)| {
-                acc.add(&x.clone().scale(E::new(1 << i, 0)))
-            }))
-        })
-        .collect()
+    b.unsigned(w, 8 * n);
+    (0..n).map(|i| b.slice(w, i * 8, 8)).collect()
 }
 fn data_edges(
     b: &mut Builder,
@@ -167,19 +150,25 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
         None,
     );
     for (i, c) in counts.iter().enumerate() {
-        let live = uu[i + 1..].iter().fold(Expr::default(), |v, x| v.add(x));
-        let v = b.mul(live.clone().plus_one(), Expr::word(c));
-        b.zero(v);
-        last_count = last_count.add(&b.mul(uu[i + 1].clone(), Expr::word(c)));
-        send(
-            &mut b,
-            WORD,
-            id,
-            C(COUNTS | ((i as u64) << 16)),
-            C(COUNTS | (((i + 1) as u64) << 16)),
-            c.clone(),
-            Some(&live),
-        );
+        let live = sum(&uu[i + 1..]);
+        let contribution = b.scoped("header.count", |b| {
+            b.zero_product(live.clone().plus_one(), Expr::word(c));
+            let mut msg = b.masked_port(
+                &live,
+                WORD,
+                IDLE,
+                &[
+                    id.clone(),
+                    C(COUNTS | ((i as u64) << 16)),
+                    C(COUNTS | (((i + 1) as u64) << 16)),
+                ],
+            );
+            // The count is already constrained to zero outside the live prefix.
+            msg.push(c.clone());
+            b.left.push(msg);
+            b.mul(uu[i + 1].clone(), Expr::word(c))
+        });
+        last_count = last_count.add(&contribution);
         b.left.push(port(
             COUNT,
             &[&[id.clone(), C(i as u64), c.clone(), y.clone()]],
@@ -207,7 +196,7 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
     let yy = b.eq_table(&dy);
     let min = leanvm_verifier::MIN_STACKED_LOG;
     let max = leanvm_verifier::MAX_STACKED_LOG;
-    b.zero(dd[max + 1..].iter().fold(Expr::default(), |v, x| v.add(x)));
+    b.zero(sum(&dd[max + 1..]));
     b.zero(
         yy[..min_y]
             .iter()
@@ -297,10 +286,10 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
     }
     let wb = b.bits(padding, 5);
     let wx = b.eq_table(&wb);
-    b.zero(wx[17..].iter().fold(Expr::default(), |v, x| v.add(x)));
+    b.zero(sum(&wx[17..]));
     let end_bytes = b.base(Expr::word(&pb).add(&Expr::lit(E::new(B_PAD, 0))));
     for j in 0..16 {
-        let live = wx[j + 1..].iter().fold(Expr::default(), |v, x| v.add(x));
+        let live = sum(&wx[j + 1..]);
         let prev = if j == 0 {
             end_bytes.clone()
         } else {

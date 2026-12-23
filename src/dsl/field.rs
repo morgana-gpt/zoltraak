@@ -19,6 +19,12 @@ impl Expr {
             terms: vec![],
         })
     }
+    /// Every source is a base-field word. A linear combination of them
+    /// stays in the base field when the coefficients and offset do.
+    #[cfg(any(feature = "recursion", feature = "xmss-root"))]
+    pub(crate) fn is_base(&self) -> bool {
+        self.0.constant[1] == 0 && self.0.terms.iter().all(|(_, c)| c[1] == 0)
+    }
     pub fn word(w: &WordSource) -> Self {
         match *w {
             C(v) => Self::lit(E::new(v, 0)),

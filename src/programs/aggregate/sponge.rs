@@ -47,24 +47,11 @@ fn duplex(
     });
     b.call(target, rate, 25)
 }
-fn only_if(b: &mut Builder, s: &Expr, a: &[WordSource], c: &[WordSource]) {
-    for (v, w) in a.iter().zip(c) {
-        let z = b.mul(s.clone(), Expr::word(v).add(&Expr::word(w)));
-        b.zero(z);
-    }
-}
-fn zero_low(b: &mut Builder, w: &WordSource, n: usize) {
-    let bits = b.bits(w, 64);
-    for x in &bits[..n] {
-        b.zero(x.clone());
-    }
-}
 fn power_flags(b: &mut Builder, n: &WordSource, max: usize) -> Vec<Expr> {
     let bs = b.bits(n, max + 1);
     b.nonzero(Expr::word(n));
     for v in &bs[..max] {
-        let e = b.mul(bs[max].clone(), v.clone());
-        b.zero(e);
+        b.zero_product(bs[max].clone(), v.clone());
     }
     b.above_powers_of_two(&bs)
 }
@@ -102,11 +89,7 @@ fn open(max_y: usize) -> Definition {
         [scalar(&raw[..2]), scalar(&raw[2..4]), nonce(&raw[4..6])].concat(),
         None,
     );
-    zero_low(
-        &mut b,
-        &state[2],
-        leanvm_verifier::OOD_GRINDING_BITS as usize,
-    );
+    b.zero_low(&state[2], leanvm_verifier::OOD_GRINDING_BITS as usize);
     let mut ood = state[..2].to_vec();
     for j in 1..max {
         if j < min {
@@ -138,8 +121,7 @@ fn open(max_y: usize) -> Definition {
     b.zero(pow[0].clone());
     for (j, axis) in [(1, 4), (2, 20)] {
         if let Some(a) = active.get(axis) {
-            let v = b.mul(a.clone(), pow[j].clone());
-            b.zero(v);
+            b.zero_product(a.clone(), pow[j].clone());
         }
     }
     let mut current = state[..2].to_vec();
@@ -245,8 +227,7 @@ fn layer(max_y: usize) -> Definition {
     first_tail.resize(16, C(0));
     let rate = b.select_words(first, &first_tail, &tail);
     let state = duplex(&mut b, &cap, rate, None);
-    zero_low(
-        &mut b,
+    b.zero_low(
         &state[2],
         crate::transcript::grinding_bits((PRODUCT_BITS - 1) as u128) as usize,
     );
@@ -258,7 +239,10 @@ fn layer(max_y: usize) -> Definition {
         let live = (j != 0).then(|| &active[j + 3]);
         let state = duplex(&mut b, &cap, [scalar(&c[0]), scalar(&c[1])].concat(), live);
         if let Some(flag) = live {
-            only_if(&mut b, flag, &state[..2], &c[2]);
+            b.zero_product(
+                flag.clone(),
+                Expr::pair(&state[..2]).add(&Expr::pair(&c[2])),
+            );
         } else {
             b.same(&state[..2], &c[2]);
         }

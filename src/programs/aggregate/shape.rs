@@ -88,12 +88,10 @@ fn tile(layout: Layout) -> Definition {
     b.zero(set.plus_one());
     b.zero(sum(&aeq[x + 1..]));
     // Ordinary Boolean tiles must keep the six lane bits together.
-    let subword = b.mul(is_k.clone().plus_one(), sum(&aeq[..6]));
-    b.zero(subword);
+    b.zero_product(is_k.clone().plus_one(), sum(&aeq[..6]));
     let offset = b.bits(&w[5], x);
     for (i, v) in offset.iter().enumerate() {
-        let bad = b.mul(sum(&aeq[i + 1..]), v.clone());
-        b.zero(bad);
+        b.zero_product(sum(&aeq[i + 1..]), v.clone());
     }
     b.check_sum(&w[7], &C(6), &aux[3]);
     b.check_sum(&w[3], &w[4], &aux[4]);
@@ -104,12 +102,10 @@ fn tile(layout: Layout) -> Definition {
     for (i, v) in source.iter().enumerate() {
         // The set of forbidden bits is below free or at and above width.
         let forbidden = sum(&free[i + 1..]).add(&sum(&width[..=i]));
-        let bad = b.mul(v.clone(), forbidden);
-        b.zero(bad);
+        b.zero_product(v.clone(), forbidden);
     }
     for v in &offset[13..] {
-        let bad = b.mul(is_k.clone(), v.clone());
-        b.zero(bad);
+        b.zero_product(is_k.clone(), v.clone());
     }
     let gap = b.product([is_k.clone(), offset[11].clone(), offset[12].clone()]);
     b.zero(gap);

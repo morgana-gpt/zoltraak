@@ -320,22 +320,31 @@ impl<C: super::Config> super::Builder<'_, C> {
         helper: &'static str,
         build: impl FnOnce(&mut Self) -> R,
     ) -> R {
-        let parent = self.active_scope;
-        let id = self.data.scopes.len() + 1;
-        self.data.scopes.push(Scope { id, parent, helper });
-        self.active_scope = id;
-        let starts = self.data.pending_bags().map(|bags| bags.len());
-        let lanes = self
-            .data
-            .permutation
-            .each_ref()
-            .map(|s| s.layout.bags.len());
-        let result = build(self);
-        self.active_scope = parent;
-        for (bags, start) in self.data.pending_bags().into_iter().zip(starts) {
+        Self::allocation_group_with(self, helper, |b| b, build)
+    }
+
+    /// A builder with a host-side witness plan can share exactly the same
+    /// scope boundaries as a DSL helper, including nested invocations.
+    pub(crate) fn allocation_group_with<B, R>(
+        owner: &mut B,
+        helper: &'static str,
+        inner: fn(&mut B) -> &mut Self,
+        build: impl FnOnce(&mut B) -> R,
+    ) -> R {
+        let b = inner(owner);
+        let parent = b.active_scope;
+        let id = b.data.scopes.len() + 1;
+        b.data.scopes.push(Scope { id, parent, helper });
+        b.active_scope = id;
+        let starts = b.data.pending_bags().map(|bags| bags.len());
+        let lanes = b.data.permutation.each_ref().map(|s| s.layout.bags.len());
+        let result = build(owner);
+        let b = inner(owner);
+        b.active_scope = parent;
+        for (bags, start) in b.data.pending_bags().into_iter().zip(starts) {
             group(bags, start, id);
         }
-        for (side, start) in self.data.permutation.iter_mut().zip(lanes) {
+        for (side, start) in b.data.permutation.iter_mut().zip(lanes) {
             side.enclose_lanes(start, id);
         }
         result

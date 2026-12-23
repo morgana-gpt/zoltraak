@@ -56,8 +56,28 @@ impl Kind {
     }
 }
 
+fn subspace_scales(cap: usize) -> Vec<E> {
+    leanvm_verifier::whir::subspace_roots(cap)
+        .windows(2)
+        .map(|r| E::new((r[0].square() * r[1].inv()).0, 0))
+        .collect()
+}
+
+/// Normalize at every step. For wᵢ = sᵢ / rᵢ the next coordinate is
+/// (rᵢ² / rᵢ₊₁) wᵢ (wᵢ + 1). This keeps each expression on one source
+/// word instead of carrying all earlier squares through every query.
+fn subspace(b: &mut Builder, index: &WordSource, scales: &[E]) -> Vec<Expr> {
+    let mut x = Expr::word(index);
+    let mut values = Vec::with_capacity(scales.len() + 1);
+    values.push(x.clone());
+    for &scale in scales {
+        x = b.mul(x.clone(), x.plus_one()).scale(scale);
+        values.push(x.clone());
+    }
+    values
+}
+
 pub(super) fn worker(kind: Kind, count: usize) -> Definition {
-    let mut b = Builder::new(CTX + 7, 7);
     let mut ctx = wires(0, CTX);
     let cap = kind.cap();
     let final_level = kind == Kind::Final;
@@ -77,6 +97,7 @@ pub(super) fn worker(kind: Kind, count: usize) -> Definition {
     ctx[96 + 2 * folds..108].fill(C(0));
     ctx[108 + 2 * cap..168].fill(C(0));
     let mut state = wires(CTX, 7);
+    let mut b = Builder::with_args(&[&ctx[..], &state].concat(), 7);
     b.right.push(port(WALK, &[&ctx, &state]));
     let mu = table(&mut b, &ctx[3], 5);
     b.zero(sum(&mu[cap + 1..]));
@@ -84,60 +105,51 @@ pub(super) fn worker(kind: Kind, count: usize) -> Definition {
     let high = fields(&ctx[96..96 + 2 * folds]);
     let low = fields(&ctx[32..96]);
     let basis_len = if final_level { low.len() } else { high.len() };
-    let roots = leanvm_verifier::whir::subspace_roots(cap);
+    let scales = subspace_scales(cap);
     for _ in 0..count {
-        let row = b.advice(3);
-        let key = [&ctx[..2], &state[..1], &row[..1]].concat();
-        receive(&mut b, INDEX, &key);
-        b.left.push(port(
-            merkle::QUERY,
-            &[&ctx[6..7], &key, &ctx[7..8 + 4 * folds]],
-        ));
-        b.right.push(port(merkle::VALUE, &[&key, &row[1..]]));
+        state = b.scoped("whir.query", |b| {
+            let row = b.advice(3);
+            let key = [&ctx[..2], &state[..1], &row[..1]].concat();
+            receive(b, INDEX, &key);
+            b.left.push(port(
+                merkle::QUERY,
+                &[&ctx[6..7], &key, &ctx[7..8 + 4 * folds]],
+            ));
+            b.right.push(port(merkle::VALUE, &[&key, &row[1..]]));
 
-        let mut x = Expr::word(&row[0]);
-        let mut what = Vec::with_capacity(cap + 1);
-        for (i, root) in roots.iter().enumerate() {
-            what.push(x.clone().scale(E::new(root.inv().0, 0)));
-            if i < cap {
-                x = b.mul(x.clone(), x.clone()).add(&x.scale(E::new(root.0, 0)));
+            let what = subspace(b, &row[0], &scales);
+            let at = b.dot(&mu[..=cap], &what);
+            let mut basis = Vec::with_capacity(basis_len);
+            basis.push(Expr::lit(ONE));
+            for wi in &what {
+                let n = basis.len();
+                if n == basis_len {
+                    break;
+                }
+                for i in 0..n.min(basis_len - n) {
+                    let v = b.mul(basis[i].clone(), wi.clone());
+                    basis.push(v);
+                }
             }
-        }
-        let at = b.dot(&mu[..=cap], &what);
-        let mut basis = Vec::with_capacity(basis_len);
-        basis.push(Expr::lit(ONE));
-        for wi in &what {
-            let n = basis.len();
-            if n == basis_len {
-                break;
+            let high_value = b.dot(&high, &basis[..folds]);
+            let corrected = b.mul(at, high_value).add(&Expr::pair(&row[1..]));
+            if final_level {
+                let low_value = b.dot(&low, &basis);
+                b.zero(corrected.clone().add(&low_value));
             }
-            for i in 0..n.min(basis_len - n) {
-                let v = b.mul(basis[i].clone(), wi.clone());
-                basis.push(v);
+            let mut weight = Expr::lit(ONE);
+            for (r, x) in point.iter().zip(&what) {
+                let factor = b.mul(r.clone(), x.clone().plus_one()).plus_one();
+                weight = b.mul(weight, factor);
             }
-        }
-        let high_value = b.dot(&high, &basis[..folds]);
-        let corrected = b.mul(at, high_value).add(&Expr::pair(&row[1..]));
-        if final_level {
-            let low_value = b.dot(&low, &basis);
-            b.zero(corrected.clone().add(&low_value));
-        }
-        let mut weight = Expr::lit(ONE);
-        for (r, x) in point.iter().zip(&what) {
-            let factor = b.mul(r.clone(), x.clone().plus_one()).plus_one();
-            weight = b.mul(weight, factor);
-        }
-        let power = Expr::pair(&state[1..3]);
-        let v = b
-            .mul(power.clone(), corrected)
-            .add(&Expr::pair(&state[3..5]));
-        let wt = b.mul(power.clone(), weight).add(&Expr::pair(&state[5..]));
-        let power = b.mul(power, Expr::pair(&ctx[168..]));
-        state = [
-            vec![b.increment(&state[0])],
-            packed(&mut b, &[power, v, wt]),
-        ]
-        .concat();
+            let power = Expr::pair(&state[1..3]);
+            let v = b
+                .mul(power.clone(), corrected)
+                .add(&Expr::pair(&state[3..5]));
+            let wt = b.mul(power.clone(), weight).add(&Expr::pair(&state[5..]));
+            let power = b.mul(power, Expr::pair(&ctx[168..]));
+            [vec![b.increment(&state[0])], packed(b, &[power, v, wt])].concat()
+        });
     }
     b.left.push(port(WALK, &[&ctx, &state]));
     b.finish(None, state)
@@ -204,6 +216,28 @@ impl Opening {
 mod tests {
     use super::*;
     use crate::{K, transcript::ZERO};
+
+    #[test]
+    fn normalized_coordinates_match_every_native_basis_value() {
+        let mut b = Builder::new(1, D + 1);
+        let w = wires(0, 1);
+        let coords = subspace(&mut b, &w[0], &subspace_scales(D));
+        let outputs = coords.into_iter().map(|x| b.base(x)).collect();
+        let mut assembly = Assembly::default();
+        let kernel = assembly.add("test", b.finish(None, outputs));
+        let program = assembly.finish();
+        let space = leanvm_verifier::whir::Subspace::new(D);
+        for index in (0..=D).flat_map(|i| [(1 << i) - 1, 1 << i, (1 << i) + 1]) {
+            let (frame, values) = kernel.run(&[index], &[], |_, _| unreachable!()).unwrap();
+            assert_eq!(
+                values,
+                space.at(K(index)).iter().map(|v| v.0).collect::<Vec<_>>()
+            );
+            let mut rows = [vec![]];
+            frame.emit(0, &mut rows);
+            assert!(program.components[1].satisfies(&rows[0][0]));
+        }
+    }
 
     #[test]
     fn query_groups_cover_the_pinned_ladder_and_match_native_weights() {

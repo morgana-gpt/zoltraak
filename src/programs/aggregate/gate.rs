@@ -343,8 +343,7 @@ fn gate(l: Layout) -> Definition {
     let abc = (0..3).map(|_| shared.cur.read(&mut b)).collect::<Vec<_>>();
     let ab = b.mul(abc[0].clone(), abc[1].clone());
     let c = abc[2].clone().add(&ab);
-    let terminal = b.mul(beq, c);
-    b.zero(terminal.add(&shared.v[1]));
+    b.assert_product(beq, c, shared.v[1].clone());
     let bit_scale = (0..3)
         .map(|_| shared.cur.sample(&mut b, 0))
         .collect::<Vec<_>>();
@@ -358,15 +357,13 @@ fn gate(l: Layout) -> Definition {
     let merged = shared.cur.read(&mut b);
     let lo = b.eq_table(&low);
     let muv = b.dot(&mu[..pack], &lo);
-    let term = b.mul(muv, merged.clone());
-    b.zero(term.add(&shared.v[1]));
+    b.assert_product(muv, merged.clone(), shared.v[1].clone());
     let boolean_point = [&low[..], bit_rows].concat();
     let y = high;
     let abc = (0..3).map(|_| shared.cur.read(&mut b)).collect::<Vec<_>>();
     let n_eq = b.eq(&tau, &[rows.clone(), y.clone(), z.clone()].concat());
     let cv = b.mul(abc[0].clone(), abc[1].clone()).add(&abc[2]);
-    let term = b.mul(n_eq, cv);
-    b.zero(term.add(&shared.v[0]));
+    b.assert_product(n_eq, cv, shared.v[0].clone());
     let left = [shared.cur.read(&mut b), shared.cur.read(&mut b)];
     let right = [shared.cur.read(&mut b), shared.cur.read(&mut b)];
     let mut terms = vec![];
@@ -381,8 +378,7 @@ fn gate(l: Layout) -> Definition {
     let eq = b.product(terms);
     let p = b.mul(left[0].clone(), left[1].clone());
     let f = b.product([mix, right[0].clone(), right[1].clone()]).add(&p);
-    let t = b.mul(eq, f);
-    b.zero(t.add(&shared.v[2]));
+    b.assert_product(eq, f, shared.v[2].clone());
     let child = shared.cur.sample(&mut b, 0);
     let slot = [vec![child.clone()], rows[..l.slots - 1].to_vec()].concat();
     let lr = [left, right].map(|p| b.mul(child.clone(), p[0].clone().add(&p[1])).add(&p[0]));

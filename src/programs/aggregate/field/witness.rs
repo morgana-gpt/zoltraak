@@ -52,6 +52,7 @@ pub(in super::super) struct Kernel(Arc<Plan>);
 #[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub(super) struct Plan {
     args: usize,
+    words: usize,
     steps: Vec<Step>,
     stores: Vec<(usize, usize, u64)>,
     stride: usize,
@@ -62,6 +63,7 @@ pub(super) struct Plan {
 impl Plan {
     pub(super) fn new(
         args: usize,
+        words: usize,
         steps: Vec<Step>,
         slots: Vec<usize>,
         c: &BuiltComponent,
@@ -86,6 +88,7 @@ impl Plan {
         }
         Self {
             args,
+            words,
             steps,
             stores,
             stride: c.witness.stride_words,
@@ -170,8 +173,9 @@ impl Kernel {
         if args.len() != plan.args {
             return Err(Error::Statement("root argument length"));
         }
-        let mut words = Vec::with_capacity(plan.args + plan.steps.len() * 2);
+        let mut words = Vec::with_capacity(plan.words);
         words.extend_from_slice(args);
+        let mut call_args = Vec::new();
         for step in &plan.steps {
             let get = |w: &WordSource| w.evaluate(&words);
             match step {
@@ -199,10 +203,9 @@ impl Kernel {
                     }
                 }
                 Step::Call(id, params, n) => {
-                    let v = solve(Request::Call(
-                        get(id) as usize,
-                        &params.iter().map(get).collect::<Vec<_>>(),
-                    ))?;
+                    call_args.clear();
+                    call_args.extend(params.iter().map(get));
+                    let v = solve(Request::Call(get(id) as usize, &call_args))?;
                     if v.len() != *n {
                         return Err(Error::Statement("root call result length"));
                     }
@@ -216,6 +219,12 @@ impl Kernel {
                             .fold(e.0.constant[0], |v, &(i, _)| v ^ words[i as usize])
                     };
                     words.push(bit(a) & bit(b));
+                }
+                Step::MulBase(a, b) => {
+                    use primitives::field::F64;
+                    let x = F64(eval(a, &words).c0);
+                    let y = F64(eval(b, &words).c0);
+                    words.push((x * y).0);
                 }
                 Step::Mul(a, b) => {
                     let product = eval(a, &words) * eval(b, &words);
@@ -242,6 +251,7 @@ impl Kernel {
         if !advice.is_empty() {
             return Err(Error::Statement("extra root advice"));
         }
+        debug_assert_eq!(words.len(), plan.words);
         let mut witness = vec![0; plan.stride];
         for &(src, dst, mask) in &plan.stores {
             witness[dst / 64] |= ((words[src / 64] >> (src % 64)) & mask) << (dst % 64);

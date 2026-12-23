@@ -211,8 +211,7 @@ fn round(max_y: usize) -> Definition {
         if j != 0 {
             let disabled = flags[j + 3].clone().plus_one();
             for x in co {
-                let v = b.mul(disabled.clone(), x.clone());
-                b.zero(v);
+                b.zero_product(disabled.clone(), x.clone());
             }
         }
     }
@@ -234,8 +233,7 @@ fn round(max_y: usize) -> Definition {
         [w[..2].to_vec(), local_words.clone(), proj_words].concat(),
     ));
     let eq = ordinary_wire(&mut b, &old.wire, &local);
-    let first = b.mul(selectors[0].clone(), eq.add(&proj));
-    b.zero(first);
+    b.zero_product(selectors[0].clone(), eq.add(&proj));
     let ka = b.mul(k.clone(), u.clone());
     let bc = b.mul(k.add(v), z.clone());
     let terminal = b.mul(proj, ka.add(&bc));

@@ -27,9 +27,11 @@ fn psi() -> Definition {
     let v = fields(&w);
     let mut x = v[0].clone();
     let mut out = Expr::default();
-    for g in &v[1..] {
+    for (i, g) in v[1..].iter().enumerate() {
+        if i != 0 {
+            x = square(&mut b, x);
+        }
         out = out.add(&b.mul(g.clone(), x.clone()));
-        x = square(&mut b, x);
     }
     let out = b.field(out);
     b.finish(Some(PSI), out)
@@ -129,8 +131,7 @@ fn close(l: Layout) -> Definition {
     }
     let bit_v = cur.read(&mut b);
     let weight = b.dot(&extra, &eval[1..]).add(&eval[0]);
-    let t = b.mul(weight, bit_v.clone());
-    b.zero(t.add(&value));
+    b.assert_product(weight, bit_v.clone(), value);
     point(&mut b, id, 0, [a, y, z, &bits]);
     point(&mut b, id, 1, [&end_a, &oo[..Y], &kz, &bits]);
     point(&mut b, id, 2, [&start_a, &start_y, &kz, &bits]);

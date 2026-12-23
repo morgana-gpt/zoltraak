@@ -94,8 +94,7 @@ fn query(l: Layout) -> Definition {
             .push(port(POINT, &[&w[..2], &[C(axis as u64)], &point]));
         let len = table(&mut b, &lens[axis], 6);
         for (i, v) in fields(&point).into_iter().enumerate() {
-            let invalid = b.mul(sum(&len[..=i]), v);
-            b.zero(invalid);
+            b.zero_product(sum(&len[..=i]), v);
         }
         for (j, data) in point.chunks(2 * W).enumerate() {
             let n = b.base(map(&len, |i| i.saturating_sub(j * W).min(W) as u64));
@@ -161,8 +160,7 @@ fn chunk() -> Definition {
         let coord = b.field(coord);
         // A zero-length history at inactive heights makes it impossible to
         // split past this chunk's actual width.
-        let inactive = b.mul(sum(&eq[..=j]), Expr::word(&reads[j]));
-        b.zero(inactive);
+        b.zero_product(sum(&eq[..=j]), Expr::word(&reads[j]));
         let key = [w[..4].to_vec(), vec![C(base)]].concat();
         b.left.push(port(COORD, &[&key, &[C(0)], &coord]));
         b.right.push(port(COORD, &[&key, &reads[j..j + 1], &coord]));

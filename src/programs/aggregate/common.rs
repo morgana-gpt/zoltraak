@@ -98,11 +98,14 @@ fn count(l: Layout) -> Definition {
     assert!(MAX_Y + l.slots < width);
     let mut totals = w[6..].to_vec();
     for (side, total) in totals.iter_mut().enumerate() {
-        for (i, bit) in b.bits(&w[4 + side], l.slots + 1).into_iter().enumerate() {
-            let part = b.mul(bit, Expr::word(&w[2]).scale(E::new(1 << i, 0)));
-            let part = b.base(part);
-            *total = b.add_width(total, &part, width);
-        }
+        b.scoped("common.degree", |b| {
+            for (i, bit) in b.bits(&w[4 + side], l.slots + 1).into_iter().enumerate() {
+                // Shifting a bounded count by i stays below the field degree.
+                let shifted = Expr::word(&w[2]).scale(E::new(1 << i, 0));
+                let part = b.base_product(bit, shifted, width);
+                *total = b.add_width(total, &part, width);
+            }
+        });
     }
     b.left.push(port(DEGREE, &[&[w[0].clone(), next], &totals]));
     b.finish(None, totals)
@@ -128,19 +131,20 @@ fn rows(count: usize) -> Definition {
     };
     b.right.push(port(BOUND, &[&w[..2], params]));
     for row in data[2..].chunks_exact(8) {
-        b.right.push(port(
-            header::BOUNDARY,
-            &[&[w[0].clone(), C(2), index.clone()], row],
-        ));
-        let mut hash = tag.clone();
-        if !super::DIRECT {
-            hash = hash.add(&b.mul(Expr::word(&index), g[2].clone()));
-        }
-        for (v, weight) in row.iter().zip(&g[3..11]) {
-            hash = hash.add(&b.mul(Expr::word(v), weight.clone()));
-        }
-        acc = b.mul(hash, acc);
-        index = b.increment(&index);
+        (acc, index) = b.scoped("common.row", |b| {
+            b.right.push(port(
+                header::BOUNDARY,
+                &[&[w[0].clone(), C(2), index.clone()], row],
+            ));
+            let mut hash = tag.clone();
+            if !super::DIRECT {
+                hash = hash.add(&b.mul(Expr::word(&index), g[2].clone()));
+            }
+            for (v, weight) in row.iter().zip(&g[3..11]) {
+                hash = hash.add(&b.mul(Expr::word(v), weight.clone()));
+            }
+            (b.mul(hash, acc), b.increment(&index))
+        });
     }
     let result = b.field(acc);
     b.left.push(port(
@@ -312,8 +316,7 @@ fn layer(l: Layout, k: usize) -> Definition {
     let children: [Vec<Expr>; 2] =
         std::array::from_fn(|_| (0..(1 << k)).map(|_| cur.read(&mut b)).collect());
     let [left, right] = children.clone().map(|a| b.product(a));
-    let mix = b.mul(bta, right).add(&left);
-    b.zero(mix.add(&check));
+    b.assert_product(bta, right, left.add(&check));
     // step * 2 <= 4 for the private selection query, so it takes no grind.
     let y = (0..k).map(|_| cur.sample(&mut b, 0)).collect::<Vec<_>>();
     let ee = b.eq_table(&y);
